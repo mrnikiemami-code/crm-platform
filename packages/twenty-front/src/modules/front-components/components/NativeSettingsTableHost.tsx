@@ -45,9 +45,17 @@ export const NativeRowMenuBoundary = forwardRef<HTMLDivElement, Props>((props, f
     if (!element) return;
     const isOpen = () =>
       dataState === 'open' || element.querySelector('[role="menu"]') !== null;
-    // Use the actual remote button's event bridge, not a synthetic value on a div.
+    // Prefer the ledger-level dismiss button (proven remote onClick path), then the
+    // per-row bridge button. Never synthesize a value on a plain div.
     const dismiss = () => {
       if (!isOpen()) return;
+      const ledgerDismiss = element.ownerDocument.querySelector<HTMLButtonElement>(
+        'button[data-ledger-menu-dismiss="true"]',
+      );
+      if (ledgerDismiss) {
+        ledgerDismiss.click();
+        return;
+      }
       element.querySelector<HTMLButtonElement>('button[data-row-menu-dismiss="true"]')?.click();
     };
     const outside = (event: PointerEvent) => {

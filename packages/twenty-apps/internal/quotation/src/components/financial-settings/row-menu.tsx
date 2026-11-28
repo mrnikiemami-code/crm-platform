@@ -116,7 +116,7 @@ export const RowMenu = ({ label, items, open, onOpenChange }: RowMenuProps) => {
 
   return (
     <div className="twenty-native-row-menu-boundary" data-state={open ? 'open' : 'closed'} title={open ? 'open' : 'closed'}>
-    <button type="button" data-row-menu-dismiss="true" aria-hidden="true" tabIndex={-1} style={{ display: 'none' }} onClick={() => onOpenChangeRef.current(false)} />
+    <button type="button" data-row-menu-dismiss="true" aria-label="بستن منوی ردیف" tabIndex={-1} style={{ position: 'absolute', width: 1, height: 1, padding: 0, margin: -1, overflow: 'hidden', clip: 'rect(0, 0, 0, 0)', border: 0 }} onClick={() => onOpenChangeRef.current(false)} />
     <div
       ref={rootRef}
       className={open ? 'fs-menu-root is-open' : 'fs-menu-root'}

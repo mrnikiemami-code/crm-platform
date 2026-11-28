@@ -60,7 +60,7 @@ const CSS = `
 .tl-lock { width: 13px; height: 13px; stroke: var(--t-color-orange11); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .tl-used { font-size: 12.5px; color: var(--t-color-gray11); }
 .tl-actions { display: inline-flex; align-items: center; gap: 8px; justify-self: end; }
-.tl-menu-dismiss { position: fixed; inset: 0; z-index: 35; background: transparent; }
+.tl-menu-dismiss { position: fixed; inset: 0; z-index: 35; background: transparent; border: 0; padding: 0; margin: 0; cursor: default; }
 .tl-empty { border: 1px solid var(--t-color-gray5); border-radius: 8px; background: var(--t-color-gray1); padding: 52px 28px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .tl-empty-ic { width: 46px; height: 46px; border-radius: 12px; background: var(--t-color-gray4); display: flex; align-items: center; justify-content: center; color: var(--t-color-gray11); margin-bottom: 4px; }
 .tl-empty-ic svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -232,7 +232,13 @@ export const TaxLedger = ({
     >
       <style>{CSS}</style>
       {openMenuId !== null ? (
-        <div className="tl-menu-dismiss" aria-hidden="true" />
+        <button
+          type="button"
+          className="tl-menu-dismiss"
+          data-ledger-menu-dismiss="true"
+          aria-label="بستن منو"
+          onClick={() => setOpenMenuId(null)}
+        />
       ) : null}
 
       {loading && (

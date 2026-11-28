@@ -47,7 +47,7 @@ const CSS = `
 .rl-badge-off { background: var(--t-color-gray4); color: var(--t-color-gray11); }
 .rl-used { font-size: 12.5px; color: var(--t-color-gray11); }
 .rl-step-tail { display: flex; align-items: center; gap: 8px; padding-top: 2px; }
-.rl-menu-dismiss { position: fixed; inset: 0; z-index: 35; background: transparent; }
+.rl-menu-dismiss { position: fixed; inset: 0; z-index: 35; background: transparent; border: 0; padding: 0; margin: 0; cursor: default; }
 .rl-empty { border: 1px solid var(--t-color-gray5); border-radius: 8px; background: var(--t-color-gray1); padding: 48px 28px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .rl-empty h3 { margin: 0; font-size: 17px; font-weight: 600; color: var(--t-color-gray12); }
 .rl-empty p { margin: 0; font-size: 14px; color: var(--t-color-gray11); max-width: 440px; line-height: 1.7; }
@@ -140,7 +140,13 @@ export const RoundingList = ({
     >
       <style>{CSS}</style>
       {openMenuId !== null ? (
-        <div className="rl-menu-dismiss" aria-hidden="true" />
+        <button
+          type="button"
+          className="rl-menu-dismiss"
+          data-ledger-menu-dismiss="true"
+          aria-label="بستن منو"
+          onClick={() => setOpenMenuId(null)}
+        />
       ) : null}
 
       <div className="rl-banner">

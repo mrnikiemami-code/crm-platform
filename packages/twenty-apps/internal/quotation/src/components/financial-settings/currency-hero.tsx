@@ -18,7 +18,7 @@ export type CurrencyHeroProps = {
 
 const CSS = `
 .ch-root { direction: rtl; }
-.ch-menu-dismiss { position: fixed; inset: 0; z-index: 35; background: transparent; }
+.ch-menu-dismiss { position: fixed; inset: 0; z-index: 35; background: transparent; border: 0; padding: 0; margin: 0; cursor: default; }
 .ch-dossier { border: 1px solid var(--t-color-gray5); border-radius: 8px; background: var(--t-color-gray1); overflow: hidden; }
 .ch-top { padding: 26px 28px 22px; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px; justify-content: space-between; }
 .ch-id { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
@@ -123,7 +123,15 @@ export const CurrencyHero = ({
     }}
   >
     <style>{CSS}</style>
-    {menuOpen ? <div className="ch-menu-dismiss" aria-hidden="true" /> : null}
+    {menuOpen ? (
+      <button
+        type="button"
+        className="ch-menu-dismiss"
+        data-ledger-menu-dismiss="true"
+        aria-label="بستن منو"
+        onClick={() => setMenuOpen(false)}
+      />
+    ) : null}
 
     {loading && (
       <>
