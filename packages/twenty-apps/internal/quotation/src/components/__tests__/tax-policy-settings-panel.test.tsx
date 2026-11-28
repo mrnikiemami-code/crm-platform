@@ -434,7 +434,7 @@ describe('tax policy settings panel', () => {
     await openMoreMenu('مالیات ۱۰٪');
     fireEvent.click(moreItem('مالیات ۱۰٪', /^پیش‌فرض$/));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('تغییر سیاست پیش‌فرض در پاسخ سرور تأیید نشد');
+    expect((await screen.findByRole('alert')).textContent).toContain('تغییر سیاست پیش‌فرض در پاسخ سرور تأیید نشد');
     expect(snackbarMock).not.toHaveBeenCalledWith(expect.objectContaining({ variant: 'success' }));
     expect(within(rowOf('مالیات ۹٪')).getByText('پیش‌فرض')).toBeTruthy();
     await openMoreMenu('مالیات ۱۰٪');
