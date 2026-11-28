@@ -17,8 +17,9 @@ export type CurrencyHeroProps = {
 };
 
 const CSS = `
-.ch-root { direction: rtl; }
-.ch-menu-dismiss { position: fixed; inset: 0; z-index: 35; background: transparent; border: 0; padding: 0; margin: 0; cursor: default; }
+.ch-root { direction: rtl; position: relative; }
+.ch-menu-dismiss { position: absolute; inset: 0; z-index: 30; background: transparent; border: 0; padding: 0; margin: 0; cursor: default; }
+.ch-root .fs-menu-root.is-open { position: relative; z-index: 40; }
 .ch-dossier { border: 1px solid var(--t-color-gray5); border-radius: 8px; background: var(--t-color-gray1); overflow: hidden; }
 .ch-top { padding: 26px 28px 22px; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px; justify-content: space-between; }
 .ch-id { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
