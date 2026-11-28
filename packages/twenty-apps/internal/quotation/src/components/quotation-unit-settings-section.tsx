@@ -7,6 +7,7 @@ import { toPersianUiMessage } from 'src/domain/quotation/ui-message';
 
 type QuotationUnitSettingsSectionProps = {
   alwaysOpen?: boolean;
+  onCountChange?: (count: number) => void;
 };
 
 type UnitRow = {
@@ -77,6 +78,7 @@ const toast = (
 
 export const QuotationUnitSettingsSection = ({
   alwaysOpen = false,
+  onCountChange,
 }: QuotationUnitSettingsSectionProps) => {
   const [opened, setOpened] = useState(alwaysOpen);
   const [rows, setRows] = useState<UnitRow[]>([]);
@@ -87,6 +89,12 @@ export const QuotationUnitSettingsSection = ({
   const applyPayload = useCallback((data: Record<string, unknown>) => {
     setRows(readRows(data));
   }, []);
+
+  const unitCount = rows.length;
+
+  useEffect(() => {
+    onCountChange?.(unitCount);
+  }, [onCountChange, unitCount]);
 
   const runAction = useCallback(
     async (

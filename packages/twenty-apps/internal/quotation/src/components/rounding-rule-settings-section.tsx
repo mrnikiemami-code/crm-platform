@@ -11,6 +11,7 @@ import { toPersianUiMessage } from 'src/domain/quotation/ui-message';
 
 type RoundingRuleSettingsSectionProps = {
   alwaysOpen?: boolean;
+  onCountChange?: (count: number) => void;
 };
 
 type RoundingRuleRow = {
@@ -87,6 +88,7 @@ const toast = (
 
 export const RoundingRuleSettingsSection = ({
   alwaysOpen = false,
+  onCountChange,
 }: RoundingRuleSettingsSectionProps) => {
   const [opened, setOpened] = useState(alwaysOpen);
   const [rows, setRows] = useState<RoundingRuleRow[]>([]);
@@ -102,6 +104,12 @@ export const RoundingRuleSettingsSection = ({
   const applyPayload = useCallback((data: Record<string, unknown>) => {
     setRows(readRows(data));
   }, []);
+
+  const roundingCount = rows.length;
+
+  useEffect(() => {
+    onCountChange?.(roundingCount);
+  }, [onCountChange, roundingCount]);
 
   const runAction = useCallback(
     async (body: Record<string, unknown>, successMessage: string) => {

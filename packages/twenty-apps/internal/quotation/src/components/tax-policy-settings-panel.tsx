@@ -4,6 +4,10 @@ import { enqueueSnackbar } from 'twenty-sdk/front-component';
 import { SettingsShell } from 'src/components/financial-settings/settings-shell';
 import { TaxLedger } from 'src/components/financial-settings/tax-ledger';
 import { callTaxPoliciesNestAction } from 'src/components/quotation-api';
+import {
+  callQuotationUnitsNestAction,
+  callRoundingRulesNestAction,
+} from 'src/components/quotation-api';
 import { QuotationCurrencySettingsSection } from 'src/components/quotation-currency-settings-section';
 import { QuotationUnitSettingsSection } from 'src/components/quotation-unit-settings-section';
 import { RoundingRuleSettingsSection } from 'src/components/rounding-rule-settings-section';
@@ -190,6 +194,34 @@ type TaxFilterId = 'all' | 'active' | 'default';
 
 export const TaxPolicySettingsPanel = () => {
   const [activeTab, setActiveTab] = useState<SettingsTab>('tax');
+  const [unitCount, setUnitCount] = useState(0);
+  const [roundingCount, setRoundingCount] = useState(0);
+
+  // The tab badges must state the real prerequisite counts on first paint, not
+  // only after that tab has been opened.
+  useEffect(() => {
+    let cancelled = false;
+    void callQuotationUnitsNestAction({ action: 'list' })
+      .then((response) => {
+        const units = response.data.units;
+        if (!cancelled && Array.isArray(units)) {
+          setUnitCount(units.length);
+        }
+      })
+      .catch(() => undefined);
+    void callRoundingRulesNestAction({ action: 'list' })
+      .then((response) => {
+        const rules = response.data.rules;
+        if (!cancelled && Array.isArray(rules)) {
+          setRoundingCount(rules.length);
+        }
+      })
+      .catch(() => undefined);
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const [taxFilter, setTaxFilter] = useState<TaxFilterId>('all');
   const [rows, setRows] = useState<TaxPolicyRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -573,12 +605,12 @@ export const TaxPolicySettingsPanel = () => {
     {
       id: 'units',
       label: 'واحدهای اندازه‌گیری',
-      count: 0,
+      count: unitCount,
     },
     {
       id: 'rounding',
       label: 'قواعد رُند کردن',
-      count: 0,
+      count: roundingCount,
     },
   ];
 
@@ -769,10 +801,16 @@ export const TaxPolicySettingsPanel = () => {
           <QuotationCurrencySettingsSection alwaysOpen />
         ) : null}
         {activeTab === 'units' ? (
-          <QuotationUnitSettingsSection alwaysOpen />
+          <QuotationUnitSettingsSection
+            alwaysOpen
+            onCountChange={setUnitCount}
+          />
         ) : null}
         {activeTab === 'rounding' ? (
-          <RoundingRuleSettingsSection alwaysOpen />
+          <RoundingRuleSettingsSection
+            alwaysOpen
+            onCountChange={setRoundingCount}
+          />
         ) : null}
       </SettingsShell>
 
