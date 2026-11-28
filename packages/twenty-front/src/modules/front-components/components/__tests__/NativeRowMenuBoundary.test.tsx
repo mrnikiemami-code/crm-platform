@@ -31,4 +31,17 @@ describe('native host row menu boundary', () => {
     fireEvent.pointerDown(screen.getByText('Outside'));
     expect(close).toHaveBeenCalledTimes(1);
   });
+  it('re-dispatches a menu activation so the guest worker receives it once', () => {
+    const onEdit = jest.fn();
+    render(<NativeRowMenuBoundary data-state="open"><button aria-haspopup="menu">Menu</button><button role="menuitem" onClick={onEdit}>Edit</button></NativeRowMenuBoundary>);
+    const notPrevented = screen.getByRole('menuitem').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    expect(notPrevented).toBe(false);
+    expect(onEdit).toHaveBeenCalledTimes(1);
+  });
+  it('does not swallow a disabled menu activation', () => {
+    const onEdit = jest.fn();
+    render(<NativeRowMenuBoundary data-state="open"><button aria-haspopup="menu">Menu</button><button role="menuitem" disabled onClick={onEdit}>Delete</button></NativeRowMenuBoundary>);
+    fireEvent.click(screen.getByRole('menuitem'));
+    expect(onEdit).not.toHaveBeenCalled();
+  });
 });

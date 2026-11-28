@@ -77,12 +77,36 @@ export const NativeRowMenuBoundary = forwardRef<HTMLDivElement, Props>((props, f
         items[next]?.focus();
       }
     };
+    // A trusted pointer click on a menu node mounted after the guest's initial
+    // sync is serialized but never reaches the worker handler, while activating
+    // the same node programmatically does run it. Re-dispatch those clicks as a
+    // synthetic activation; the WeakSet guard stops the synthetic one looping.
+    const normalizingNodes = new WeakSet<HTMLButtonElement>();
+    const normalizeMenuActivation = (event: MouseEvent) => {
+      const menuNode = event.composedPath().find(
+        (node): node is HTMLButtonElement =>
+          node instanceof HTMLButtonElement &&
+          !node.disabled &&
+          (node.getAttribute('role') === 'menuitem'),
+      );
+      if (!menuNode || normalizingNodes.has(menuNode)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      normalizingNodes.add(menuNode);
+      try {
+        menuNode.click();
+      } finally {
+        normalizingNodes.delete(menuNode);
+      }
+    };
     const doc = element.ownerDocument;
     doc.addEventListener('pointerdown', outside, true);
     doc.addEventListener('keydown', keyboard, true);
+    doc.addEventListener('click', normalizeMenuActivation, true);
     return () => {
       doc.removeEventListener('pointerdown', outside, true);
       doc.removeEventListener('keydown', keyboard, true);
+      doc.removeEventListener('click', normalizeMenuActivation, true);
     };
   }, [dataState]);
   return <div ref={root}>{children}</div>;

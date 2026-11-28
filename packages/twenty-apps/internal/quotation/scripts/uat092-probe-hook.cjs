@@ -1,0 +1,33 @@
+﻿const os = require('node:os'); const path = require('node:path');
+const { chromium } = require('playwright');
+const PAGE = 'http://glorious-aqua-whale.localhost:3002/page/3eb639f7-d39c-4705-9685-c0330b1c7c0d';
+(async () => {
+  const browser = await chromium.launch({ headless: true, channel: 'msedge' });
+  const context = await browser.newContext({ viewport: { width: 1600, height: 1000 }, locale: 'fa-IR', storageState: path.join(os.tmpdir(), 'crm129-uat092-auth.json') });
+  const page = await context.newPage();
+  page.on('console', (m) => console.log('[console.' + m.type() + ']', m.text().slice(0, 300)));
+  page.on('pageerror', (e) => console.log('[pageerror]', String(e).slice(0, 300)));
+  await page.goto(PAGE, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await page.waitForTimeout(9000);
+  const trig = page.locator('button[aria-haspopup="menu"]').first();
+  const r = await trig.evaluate((n) => { const b = n.getBoundingClientRect(); return { x: b.x + b.width/2, y: b.y + b.height/2 }; });
+  await page.mouse.click(r.x, r.y);
+  await page.waitForTimeout(700);
+  const hooked = await page.evaluate(() => {
+    window.__hostCalls = [];
+    const item = document.querySelector('[role="menuitem"]');
+    const key = Object.keys(item).find(k => k.startsWith('__reactProps'));
+    const props = item[key];
+    const original = props.onClick;
+    props.onClick = (event) => { window.__hostCalls.push('called:' + (event && event.type)); try { original(event); window.__hostCalls.push('ok'); } catch (err) { window.__hostCalls.push('threw:' + String(err).slice(0,120)); } };
+    window.__restore = () => { props.onClick = original; };
+    return { key, same: true };
+  });
+  console.log('hooked', JSON.stringify(hooked));
+  const ir = await page.locator('[role="menuitem"]').first().evaluate((n) => { const b = n.getBoundingClientRect(); return { x: b.x + b.width/2, y: b.y + b.height/2 }; });
+  await page.mouse.click(ir.x, ir.y);
+  await page.waitForTimeout(1500);
+  console.log('HOST_CALLS', JSON.stringify(await page.evaluate(() => window.__hostCalls)));
+  console.log('menus', await page.locator('[role="menu"]').count(), 'dialogs', await page.locator('[role="dialog"]').count());
+  await browser.close();
+})().catch((e)=>{console.error('FAIL', String(e).split('\n')[0]); process.exit(1)});
