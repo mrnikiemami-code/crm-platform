@@ -7,7 +7,7 @@ import { TableRow } from '@/ui/layout/table/components/TableRow';
 import { TableHeader } from '@/ui/layout/table/components/TableHeader';
 import { TableCell } from '@/ui/layout/table/components/TableCell';
 
-type Props = { children?: ReactNode; style?: CSSProperties; id?: string; title?: string; 'aria-label'?: string; 'data-connection-id'?: string; 'data-default'?: string; onClick?: (event: unknown) => void; colSpan?: number | string; };
+type Props = { children?: ReactNode; style?: CSSProperties; id?: string; title?: string; 'aria-label'?: string; 'data-connection-id'?: string; 'data-default'?: string; 'data-state'?: string; onClick?: (event: unknown) => void; colSpan?: number | string; };
 const NativeTable = forwardRef<HTMLDivElement, Props>(({ children, style, ...props }, ref) => <Table ref={ref} role="table" aria-label={props['aria-label']} style={{ minWidth: style?.minWidth }}>{children}</Table>);
 const NativeHead = forwardRef<HTMLDivElement, Props>(({ children }, ref) => <div ref={ref} role="rowgroup" style={{ position: 'sticky', top: 0, background: themeCssVariables.background.primary, zIndex: 1 }}>{children}</div>);
 const NativeBody = forwardRef<HTMLDivElement, Props>(({ children }, ref) => <TableBody ref={ref} role="rowgroup">{children}</TableBody>);
@@ -32,18 +32,30 @@ const NativePager = forwardRef<HTMLDivElement, Props>(({ title, onClick }, ref) 
 });
 // Outside events and focus belong to the real host DOM, not the guest worker.
 // The only event sent to the guest is the presentation-only dismissal signal.
-export const NativeRowMenuBoundary = forwardRef<HTMLDivElement, Props>(({ children, title }, forwardedRef) => {
+// Do not gate listeners on remote `title`: Front Component prop updates for title
+// stay stuck at the initial "closed" value across the host boundary. Detect open
+// state from the mounted menu node instead, and keep data-state as a durable signal.
+export const NativeRowMenuBoundary = forwardRef<HTMLDivElement, Props>((props, forwardedRef) => {
+  const { children } = props;
+  const dataState = typeof props['data-state'] === 'string' ? props['data-state'] : undefined;
   const root = useRef<HTMLDivElement>(null);
   useImperativeHandle(forwardedRef, () => root.current!, []);
   useEffect(() => {
     const element = root.current;
-    if (title !== 'open' || !element) return;
+    if (!element) return;
+    const isOpen = () =>
+      dataState === 'open' || element.querySelector('[role="menu"]') !== null;
     // Use the actual remote button's event bridge, not a synthetic value on a div.
-    const dismiss = () => element.querySelector<HTMLButtonElement>('button[data-row-menu-dismiss="true"]')?.click();
+    const dismiss = () => {
+      if (!isOpen()) return;
+      element.querySelector<HTMLButtonElement>('button[data-row-menu-dismiss="true"]')?.click();
+    };
     const outside = (event: PointerEvent) => {
+      if (!isOpen()) return;
       if (!event.composedPath().includes(element)) dismiss();
     };
     const keyboard = (event: KeyboardEvent) => {
+      if (!isOpen()) return;
       if (event.key === 'Escape') {
         event.preventDefault();
         dismiss();
@@ -64,7 +76,7 @@ export const NativeRowMenuBoundary = forwardRef<HTMLDivElement, Props>(({ childr
       doc.removeEventListener('pointerdown', outside, true);
       doc.removeEventListener('keydown', keyboard, true);
     };
-  }, [title]);
+  }, [dataState]);
   return <div ref={root}>{children}</div>;
 });
 const optIn = (marker: string, component: ElementType) => (props: Readonly<Record<string, unknown>>) => props.className === marker ? component : undefined;

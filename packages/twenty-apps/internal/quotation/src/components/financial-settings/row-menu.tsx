@@ -115,7 +115,7 @@ export const RowMenu = ({ label, items, open, onOpenChange }: RowMenuProps) => {
   }, [open]);
 
   return (
-    <div className="twenty-native-row-menu-boundary" title={open ? 'open' : 'closed'}>
+    <div className="twenty-native-row-menu-boundary" data-state={open ? 'open' : 'closed'} title={open ? 'open' : 'closed'}>
     <button type="button" data-row-menu-dismiss="true" aria-hidden="true" tabIndex={-1} style={{ display: 'none' }} onClick={() => onOpenChangeRef.current(false)} />
     <div
       ref={rootRef}
