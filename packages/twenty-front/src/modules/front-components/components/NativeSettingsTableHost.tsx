@@ -77,36 +77,57 @@ export const NativeRowMenuBoundary = forwardRef<HTMLDivElement, Props>((props, f
         items[next]?.focus();
       }
     };
-    // A trusted pointer click on a menu node mounted after the guest's initial
-    // sync is serialized but never reaches the worker handler, while activating
-    // the same node programmatically does run it. Re-dispatch those clicks as a
-    // synthetic activation; the WeakSet guard stops the synthetic one looping.
-    const normalizingNodes = new WeakSet<HTMLButtonElement>();
-    const normalizeMenuActivation = (event: MouseEvent) => {
-      const menuNode = event.composedPath().find(
+    // A pointer press on a menu node mounted after the guest's initial sync is
+    // delivered to the worker as separate pointer/mouse events, and the guest
+    // never runs the click handler that follows. Suppress the press sequence and
+    // re-activate the node on the next task, which the worker does receive.
+    const ACTIVATION_EVENT_TYPES = [
+      'pointerdown',
+      'mousedown',
+      'pointerup',
+      'mouseup',
+    ] as const;
+    const findMenuNode = (event: Event) =>
+      event.composedPath().find(
         (node): node is HTMLButtonElement =>
           node instanceof HTMLButtonElement &&
           !node.disabled &&
-          (node.getAttribute('role') === 'menuitem'),
+          node.getAttribute('role') === 'menuitem',
       );
-      if (!menuNode || normalizingNodes.has(menuNode)) return;
+    const suppressMenuPress = (event: Event) => {
+      if (!findMenuNode(event)) return;
       event.preventDefault();
       event.stopPropagation();
-      normalizingNodes.add(menuNode);
-      try {
-        menuNode.click();
-      } finally {
-        normalizingNodes.delete(menuNode);
-      }
+    };
+    const armedMenuNodes = new WeakSet<HTMLButtonElement>();
+    const activateMenuNode = (event: Event) => {
+      const menuNode = findMenuNode(event);
+      if (!menuNode || armedMenuNodes.has(menuNode)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      armedMenuNodes.add(menuNode);
+      setTimeout(() => {
+        try {
+          menuNode.click();
+        } finally {
+          armedMenuNodes.delete(menuNode);
+        }
+      }, 0);
     };
     const doc = element.ownerDocument;
     doc.addEventListener('pointerdown', outside, true);
     doc.addEventListener('keydown', keyboard, true);
-    doc.addEventListener('click', normalizeMenuActivation, true);
+    for (const eventType of ACTIVATION_EVENT_TYPES) {
+      doc.addEventListener(eventType, suppressMenuPress, true);
+    }
+    doc.addEventListener('click', activateMenuNode, true);
     return () => {
       doc.removeEventListener('pointerdown', outside, true);
       doc.removeEventListener('keydown', keyboard, true);
-      doc.removeEventListener('click', normalizeMenuActivation, true);
+      for (const eventType of ACTIVATION_EVENT_TYPES) {
+        doc.removeEventListener(eventType, suppressMenuPress, true);
+      }
+      doc.removeEventListener('click', activateMenuNode, true);
     };
   }, [dataState]);
   return <div ref={root}>{children}</div>;

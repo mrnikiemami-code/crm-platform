@@ -31,11 +31,16 @@ describe('native host row menu boundary', () => {
     fireEvent.pointerDown(screen.getByText('Outside'));
     expect(close).toHaveBeenCalledTimes(1);
   });
-  it('re-dispatches a menu activation so the guest worker receives it once', () => {
+  it('re-activates a menu item on the next task so the guest worker receives it', async () => {
     const onEdit = jest.fn();
     render(<NativeRowMenuBoundary data-state="open"><button aria-haspopup="menu">Menu</button><button role="menuitem" onClick={onEdit}>Edit</button></NativeRowMenuBoundary>);
-    const notPrevented = screen.getByRole('menuitem').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
-    expect(notPrevented).toBe(false);
+    const menuItem = screen.getByRole('menuitem');
+    const pointerDown = new MouseEvent('pointerdown', { bubbles: true, cancelable: true });
+    expect(menuItem.dispatchEvent(pointerDown)).toBe(false);
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true });
+    expect(menuItem.dispatchEvent(click)).toBe(false);
+    expect(onEdit).not.toHaveBeenCalled();
+    await new Promise((resolve) => setTimeout(resolve, 5));
     expect(onEdit).toHaveBeenCalledTimes(1);
   });
   it('does not swallow a disabled menu activation', () => {
