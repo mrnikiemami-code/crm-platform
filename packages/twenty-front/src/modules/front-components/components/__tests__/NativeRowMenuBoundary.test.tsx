@@ -64,4 +64,23 @@ describe('native host row menu boundary', () => {
     fireEvent.click(screen.getByRole('menuitem'));
     expect(onEdit).not.toHaveBeenCalled();
   });
+  it('does not intercept unrelated menus or replay a click in sibling boundaries', async () => {
+    const own = jest.fn();
+    const unrelated = jest.fn();
+    render(
+      <>
+        <NativeRowMenuBoundary data-state="closed"><button aria-haspopup="menu">First</button></NativeRowMenuBoundary>
+        <NativeRowMenuBoundary data-state="open"><button aria-haspopup="menu">Second</button><div role="menu"><button role="menuitem" onClick={own}>Own</button></div></NativeRowMenuBoundary>
+        <button role="menuitem" onClick={unrelated}>Unrelated</button>
+      </>,
+    );
+    const outside = screen.getByText('Unrelated');
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true });
+    expect(outside.dispatchEvent(click)).toBe(true);
+    expect(unrelated).toHaveBeenCalledTimes(1);
+    const item = screen.getByText('Own');
+    item.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    expect(own).toHaveBeenCalledTimes(1);
+  });
 });
