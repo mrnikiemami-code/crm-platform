@@ -49,7 +49,7 @@ export const NativeRowMenuBoundary = forwardRef<HTMLDivElement, Props>((props, f
     // per-row bridge button. Never synthesize a value on a plain div.
     const dismiss = () => {
       if (!isOpen()) return;
-      const ledgerDismiss = element.ownerDocument.querySelector<HTMLButtonElement>(
+      const ledgerDismiss = element.closest('.tl-root, .rl-root')?.querySelector<HTMLButtonElement>(
         'button[data-ledger-menu-dismiss="true"]',
       );
       if (ledgerDismiss) {
@@ -76,6 +76,7 @@ export const NativeRowMenuBoundary = forwardRef<HTMLDivElement, Props>((props, f
       return true;
     };
     const keyboard = (event: KeyboardEvent) => {
+      if (event.defaultPrevented) return;
       if (event.key === 'Escape' && !isOpen() && closeDialog()) {
         event.preventDefault();
 
@@ -105,13 +106,16 @@ export const NativeRowMenuBoundary = forwardRef<HTMLDivElement, Props>((props, f
       'pointerup',
       'mouseup',
     ] as const;
-    const findMenuNode = (event: Event) =>
-      event.composedPath().find(
+    const findMenuNode = (event: Event) => {
+      if (!isOpen() || !event.composedPath().includes(element)) return undefined;
+      return event.composedPath().find(
         (node): node is HTMLButtonElement =>
           node instanceof HTMLButtonElement &&
+          element.contains(node) &&
           !node.disabled &&
           node.getAttribute('role') === 'menuitem',
       );
+    };
     const suppressMenuPress = (event: Event) => {
       if (!findMenuNode(event)) return;
       event.preventDefault();
@@ -126,7 +130,9 @@ export const NativeRowMenuBoundary = forwardRef<HTMLDivElement, Props>((props, f
       armedMenuNodes.add(menuNode);
       setTimeout(() => {
         try {
-          menuNode.click();
+          if (menuNode.isConnected && element.contains(menuNode) && !menuNode.disabled && isOpen()) {
+            menuNode.click();
+          }
         } finally {
           armedMenuNodes.delete(menuNode);
         }
