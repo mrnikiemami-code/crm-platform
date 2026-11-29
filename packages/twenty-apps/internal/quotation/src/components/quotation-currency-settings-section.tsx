@@ -98,7 +98,9 @@ export const QuotationCurrencySettingsSection = ({
             data.message,
             'عملیات ارز ناموفق بود',
           );
-          setLoadError(message);
+          // A refused save is a business answer about the draft, not a failed
+          // load: keeping it in loadError would swap the dossier (and its edit
+          // control) for the retry block and strand the operator.
           toast(message, 'error', `currency-error:${String(body.action)}`);
 
           return message;
@@ -112,7 +114,8 @@ export const QuotationCurrencySettingsSection = ({
         return null;
       } catch {
         const message = 'ارتباط با سرور برقرار نشد';
-        setLoadError(message);
+        // Same reason as above: the roster is still on screen, so a transport
+        // failure on save must not replace it with the load-error block.
         toast(message, 'error', 'currency-network');
 
         return message;

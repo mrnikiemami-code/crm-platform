@@ -1,0 +1,412 @@
+{
+  "channel": "chrome",
+  "base": "http://localhost:3002",
+  "stamp": "UXMX1Z9ZGW",
+  "results": [
+    {
+      "id": "origin.root-stays-on-app-origin",
+      "ok": true,
+      "detail": "landed on localhost/objects/people"
+    },
+    {
+      "id": "origin.no-subdomain-hop",
+      "ok": true,
+      "detail": "hostname=localhost"
+    },
+    {
+      "id": "origin.direct-page-navigation",
+      "ok": true,
+      "detail": "pathname=/page/3eb639f7-d39c-4705-9685-c0330b1c7c0d host=localhost"
+    },
+    {
+      "id": "origin.worker-mounted",
+      "ok": true,
+      "detail": "worker=yes"
+    },
+    {
+      "id": "units.ledger-renders",
+      "ok": true,
+      "detail": "ul-register present"
+    },
+    {
+      "id": "units.worker-alive",
+      "ok": true,
+      "detail": "worker=2"
+    },
+    {
+      "id": "units.dialog-opens",
+      "ok": true,
+      "detail": "dialogs=1"
+    },
+    {
+      "id": "units.dialog-closes-on-escape",
+      "ok": true,
+      "detail": "dialog dismissed"
+    },
+    {
+      "id": "units.worker-alive-after-escape",
+      "ok": true,
+      "detail": "worker=2"
+    },
+    {
+      "id": "units.name-typed",
+      "ok": true,
+      "detail": "کیلوگرم UXMX1Z9ZGW"
+    },
+    {
+      "id": "units.accounting-code-typed",
+      "ok": true,
+      "detail": "7Z9ZGW"
+    },
+    {
+      "id": "units.dialog-closed-after-save",
+      "ok": true,
+      "detail": "dialog gone"
+    },
+    {
+      "id": "units.create-persisted",
+      "ok": true,
+      "detail": "count 13->14 row=bcf092e6-08ca-4f59-95e2-8c396ce3ce26|7Z9ZGW|t"
+    },
+    {
+      "id": "units.create-once",
+      "ok": true,
+      "detail": "rows=1"
+    },
+    {
+      "id": "units.accounting-code-saved",
+      "ok": true,
+      "detail": "row=bcf092e6-08ca-4f59-95e2-8c396ce3ce26|7Z9ZGW|t"
+    },
+    {
+      "id": "units.menu-opens",
+      "ok": true,
+      "detail": "menus=1"
+    },
+    {
+      "id": "units.menu-closes-on-row-press",
+      "ok": true,
+      "detail": "menus=0"
+    },
+    {
+      "id": "units.worker-alive-after-row-press",
+      "ok": true,
+      "detail": "worker=2"
+    },
+    {
+      "id": "units.page-interactive-after-row-press",
+      "ok": true,
+      "detail": "dialog reopened"
+    },
+    {
+      "id": "units.menu-closes-on-escape",
+      "ok": true,
+      "detail": "menus=0"
+    },
+    {
+      "id": "units.worker-alive-after-menu-escape",
+      "ok": true,
+      "detail": "worker=2"
+    },
+    {
+      "id": "units.edit-dialog-opens",
+      "ok": true,
+      "detail": "dialog present"
+    },
+    {
+      "id": "units.edit-dialog-prefilled",
+      "ok": true,
+      "detail": "value=کیلوگرم UXMX1Z9ZGW"
+    },
+    {
+      "id": "units.edit-dialog-closes-on-escape",
+      "ok": true,
+      "detail": "dismissed"
+    },
+    {
+      "id": "units.dialog-closes-on-backdrop",
+      "ok": true,
+      "detail": "dialogs=0"
+    },
+    {
+      "id": "units.worker-alive-after-backdrop",
+      "ok": true,
+      "detail": "worker=2"
+    },
+    {
+      "id": "units.rename-typed",
+      "ok": true,
+      "detail": "کیلوگرم UXMX1Z9ZGW ویرایش"
+    },
+    {
+      "id": "units.edit-persisted",
+      "ok": true,
+      "detail": "rows=1"
+    },
+    {
+      "id": "units.deactivate-persisted",
+      "ok": true,
+      "detail": "isActive=f"
+    },
+    {
+      "id": "units.deactivated-row-shows-inactive",
+      "ok": true,
+      "detail": "badge غیرفعال"
+    },
+    {
+      "id": "units.worker-alive-after-deactivate",
+      "ok": true,
+      "detail": "worker=2"
+    },
+    {
+      "id": "units.reactivate-persisted",
+      "ok": true,
+      "detail": "isActive=t"
+    },
+    {
+      "id": "rapid.single-menu-open",
+      "ok": true,
+      "detail": "menus=1"
+    },
+    {
+      "id": "rapid.worker-alive",
+      "ok": true,
+      "detail": "worker=2"
+    },
+    {
+      "id": "rapid.no-duplicate-execution",
+      "ok": true,
+      "detail": "rows=1"
+    },
+    {
+      "id": "persist.units-survives-reload",
+      "ok": true,
+      "detail": "matches=1"
+    },
+    {
+      "id": "persist.worker-alive-after-reload",
+      "ok": true,
+      "detail": "worker=2"
+    },
+    {
+      "id": "taxes.panel-renders",
+      "ok": true,
+      "detail": "rows=3"
+    },
+    {
+      "id": "taxes.dialog-opens",
+      "ok": true,
+      "detail": "dialogs=1"
+    },
+    {
+      "id": "taxes.dialog-closes-on-escape",
+      "ok": true,
+      "detail": "dismissed"
+    },
+    {
+      "id": "taxes.worker-alive-after-escape",
+      "ok": true,
+      "detail": "worker=2"
+    },
+    {
+      "id": "taxes.menu-opens",
+      "ok": true,
+      "detail": "menus=1"
+    },
+    {
+      "id": "taxes.menu-closes-on-row-press",
+      "ok": true,
+      "detail": "menus=0"
+    },
+    {
+      "id": "taxes.worker-alive-after-row-press",
+      "ok": true,
+      "detail": "worker=2"
+    },
+    {
+      "id": "taxes.no-accidental-write",
+      "ok": true,
+      "detail": "count 3->3 (first row: مالیات بر ارزش افزوده ۹٪)"
+    },
+    {
+      "id": "taxes.set-default-persisted",
+      "ok": true,
+      "detail": "مالیات بر ارزش افزوده ۹٪ -> مالیات ۱۰٪ 007"
+    },
+    {
+      "id": "taxes.single-default",
+      "ok": true,
+      "detail": "defaults=1"
+    },
+    {
+      "id": "taxes.default-restored",
+      "ok": true,
+      "detail": "default=مالیات بر ارزش افزوده ۹٪"
+    },
+    {
+      "id": "currencies.hero-renders",
+      "ok": true,
+      "detail": "ch-root present"
+    },
+    {
+      "id": "currencies.edit-control-labelled",
+      "ok": true,
+      "detail": "labelled ویرایش"
+    },
+    {
+      "id": "currencies.dialog-opens",
+      "ok": true,
+      "detail": "dialogs=1"
+    },
+    {
+      "id": "currencies.dialog-states-iso-fixed",
+      "ok": true,
+      "detail": "dialog explains the fixed ISO code"
+    },
+    {
+      "id": "currencies.code-field-prefilled",
+      "ok": true,
+      "detail": "value=888"
+    },
+    {
+      "id": "currencies.new-code-typed",
+      "ok": true,
+      "detail": "NZ9ZGW"
+    },
+    {
+      "id": "currencies.locked-code-refused",
+      "ok": true,
+      "detail": "ر سند قفل می‌شود. کد حسابداری این ارز پس از استفاده در پیش‌فاکتور قفل شده است ذخیره انصراف"
+    },
+    {
+      "id": "currencies.locked-code-unchanged",
+      "ok": true,
+      "detail": "code=888"
+    },
+    {
+      "id": "currencies.cancel-closes-dialog",
+      "ok": true,
+      "detail": "dialogs=0"
+    },
+    {
+      "id": "currencies.second-open",
+      "ok": true,
+      "detail": "dialogs=1"
+    },
+    {
+      "id": "currencies.dialog-closes-on-escape",
+      "ok": true,
+      "detail": "dialogs=0"
+    },
+    {
+      "id": "currencies.unchanged-save-closes-dialog",
+      "ok": true,
+      "detail": "dialogs=0"
+    },
+    {
+      "id": "currencies.original-code-restored",
+      "ok": true,
+      "detail": "original code back"
+    },
+    {
+      "id": "currencies.worker-alive",
+      "ok": true,
+      "detail": "worker=2"
+    },
+    {
+      "id": "rounding.list-renders",
+      "ok": true,
+      "detail": "rows=11"
+    },
+    {
+      "id": "rounding.dialog-opens",
+      "ok": true,
+      "detail": "dialogs=1"
+    },
+    {
+      "id": "rounding.create-persisted",
+      "ok": true,
+      "detail": "count 11->12 row=35beb339-b31e-4d2f-93a5-9a86a8d28c08|100|t"
+    },
+    {
+      "id": "rounding.row-present",
+      "ok": true,
+      "detail": "id=35beb339-b31e-4d2f-93a5-9a86a8d28c08 rows=1"
+    },
+    {
+      "id": "rounding.menu-opens",
+      "ok": true,
+      "detail": "menus=1"
+    },
+    {
+      "id": "rounding.menu-offers-edit",
+      "ok": true,
+      "detail": "items=ویرایش / پیش‌فرض / حذف"
+    },
+    {
+      "id": "rounding.menu-closes-on-escape",
+      "ok": true,
+      "detail": "menus=0"
+    },
+    {
+      "id": "rounding.worker-alive-after-menu",
+      "ok": true,
+      "detail": "worker=2"
+    },
+    {
+      "id": "rounding.edit-dialog-opens",
+      "ok": true,
+      "detail": "dialogs=1"
+    },
+    {
+      "id": "rounding.edit-dialog-prefilled",
+      "ok": true,
+      "detail": "name=قاعده UXMX1Z9ZGW step=100"
+    },
+    {
+      "id": "rounding.edit-dialog-closes-on-escape",
+      "ok": true,
+      "detail": "dialogs=0"
+    },
+    {
+      "id": "rounding.worker-alive",
+      "ok": true,
+      "detail": "worker=2"
+    },
+    {
+      "id": "session.refresh-keeps-app-origin",
+      "ok": true,
+      "detail": "host=localhost"
+    },
+    {
+      "id": "session.refresh-not-on-welcome",
+      "ok": true,
+      "detail": "path=/page/3eb639f7-d39c-4705-9685-c0330b1c7c0d"
+    },
+    {
+      "id": "session.worker-alive-after-refresh",
+      "ok": true,
+      "detail": "worker=2"
+    },
+    {
+      "id": "limited.member-lands-on-app-origin",
+      "ok": true,
+      "detail": "host=localhost"
+    },
+    {
+      "id": "limited.ledger-visible-but-read-only",
+      "ok": true,
+      "detail": "tabs=مالیات و عوارض\n3 / ارزها\n1 / واحدهای اندازه‌گیری\n14 / قواعد رُند کردن\n12"
+    },
+    {
+      "id": "limited.create-control-not-offered",
+      "ok": true,
+      "detail": "visible=false"
+    },
+    {
+      "id": "limited.settings-write-refused",
+      "ok": true,
+      "detail": "count 14->14"
+    }
+  ]
+}
