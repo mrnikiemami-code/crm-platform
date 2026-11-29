@@ -84,10 +84,20 @@ export class WorkspaceDomainsService {
       );
     }
 
+    // A self-hosted instance can name the workspace it serves, which is what
+    // lets a leftover test workspace in the database stay invisible. Cloud
+    // never has a workspace on the reserved default subdomain, so this only
+    // applies when the deployment explicitly pins one.
+    const defaultSubdomain = this.twentyConfigService.get('DEFAULT_SUBDOMAIN');
+
+    const pinnedWorkspace = workspaces.find(
+      (workspace) => workspace.subdomain === defaultSubdomain,
+    );
+
     const foundWorkspace =
-      workspaces.find(
-        (workspace) => workspace.id === SEED_APPLE_WORKSPACE_ID,
-      ) ?? workspaces[0];
+      pinnedWorkspace ??
+      workspaces.find((workspace) => workspace.id === SEED_APPLE_WORKSPACE_ID) ??
+      workspaces[0];
 
     assertIsDefinedOrThrow(foundWorkspace, WorkspaceNotFoundDefaultError);
 

@@ -1,0 +1,18 @@
+# Dev-only overlay: serve the Dev workspace on the app origin itself.
+#
+# Dev is one workspace (`4d`, subdomain glorious-aqua-whale) on one origin.
+# With multi-workspace on, the server prefixes that subdomain onto every
+# workspace URL and the front end hops from http://localhost:3002 to
+# http://glorious-aqua-whale.localhost:3002, which Chrome on Windows cannot
+# even resolve. Single-workspace mode keeps one origin, one workspace and the
+# same data; DEFAULT_SUBDOMAIN names the workspace so the throwaway test
+# workspaces in the database stay invisible.
+services:
+  server:
+    environment:
+      IS_MULTIWORKSPACE_ENABLED: 'false'
+      DEFAULT_SUBDOMAIN: glorious-aqua-whale
+  worker:
+    environment:
+      IS_MULTIWORKSPACE_ENABLED: 'false'
+      DEFAULT_SUBDOMAIN: glorious-aqua-whale
