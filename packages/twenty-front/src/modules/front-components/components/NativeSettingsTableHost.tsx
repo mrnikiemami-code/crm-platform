@@ -30,6 +30,17 @@ const NativePager = forwardRef<HTMLDivElement, Props>(({ title, onClick }, ref) 
     onPageChange={(index) => send('page:' + (index + 1))}
     numbered={{ total, pageSize: size, locale: 'fa-IR', onPageSizeChange: (next) => send('size:' + next) }} /></div>;
 });
+// A pointer press on a node mounted after the guest's initial sync is delivered to
+// the worker as separate pointer/mouse events, and the guest never runs the click
+// handler that follows. Suppress the press sequence and re-activate the node on the
+// next task, which the worker does receive.
+const ACTIVATION_EVENT_TYPES = [
+  'pointerdown',
+  'mousedown',
+  'pointerup',
+  'mouseup',
+] as const;
+
 // Outside events and focus belong to the real host DOM, not the guest worker.
 // The only event sent to the guest is the presentation-only dismissal signal.
 // Do not gate listeners on remote `title`: Front Component prop updates for title
@@ -100,12 +111,6 @@ export const NativeRowMenuBoundary = forwardRef<HTMLDivElement, Props>((props, f
     // delivered to the worker as separate pointer/mouse events, and the guest
     // never runs the click handler that follows. Suppress the press sequence and
     // re-activate the node on the next task, which the worker does receive.
-    const ACTIVATION_EVENT_TYPES = [
-      'pointerdown',
-      'mousedown',
-      'pointerup',
-      'mouseup',
-    ] as const;
     const findMenuNode = (event: Event) => {
       if (!isOpen() || !event.composedPath().includes(element)) return undefined;
       return event.composedPath().find(
@@ -157,6 +162,73 @@ export const NativeRowMenuBoundary = forwardRef<HTMLDivElement, Props>((props, f
   return <div ref={root}>{children}</div>;
 });
 const optIn = (marker: string, component: ElementType) => (props: Readonly<Record<string, unknown>>) => props.className === marker ? component : undefined;
+
+// Dialog controls are mounted by the guest long after the initial sync, so the
+// guest never runs their click handlers and never sees host keystrokes: a modal
+// could only be dismissed by a lucky press. This boundary re-activates every button
+// it owns and forwards Escape to the dialog close control.
+export const NativeActionBoundary = forwardRef<HTMLDivElement, Props>((props, forwardedRef) => {
+  const { children } = props;
+  const root = useRef<HTMLDivElement>(null);
+  useImperativeHandle(forwardedRef, () => root.current!, []);
+  useEffect(() => {
+    const element = root.current;
+    if (!element) return;
+    const findAction = (event: Event) => {
+      if (!event.composedPath().includes(element)) return undefined;
+      return event.composedPath().find(
+        (node): node is HTMLButtonElement =>
+          node instanceof HTMLButtonElement &&
+          element.contains(node) &&
+          !node.disabled,
+      );
+    };
+    const suppressActionPress = (event: Event) => {
+      if (!findAction(event)) return;
+      event.preventDefault();
+      event.stopPropagation();
+    };
+    const armed = new WeakSet<HTMLButtonElement>();
+    const activateAction = (event: Event) => {
+      const action = findAction(event);
+      if (!action || armed.has(action)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      armed.add(action);
+      setTimeout(() => {
+        try {
+          if (action.isConnected && element.contains(action) && !action.disabled) {
+            action.click();
+          }
+        } finally {
+          armed.delete(action);
+        }
+      }, 0);
+    };
+    const keyboard = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.key !== 'Escape') return;
+      const close = element.querySelector<HTMLButtonElement>('button.fs-dialog-close');
+      if (!close || close.disabled) return;
+      event.preventDefault();
+      close.click();
+    };
+    const doc = element.ownerDocument;
+    for (const eventType of ACTIVATION_EVENT_TYPES) {
+      doc.addEventListener(eventType, suppressActionPress, true);
+    }
+    doc.addEventListener('click', activateAction, true);
+    doc.addEventListener('keydown', keyboard, true);
+    return () => {
+      for (const eventType of ACTIVATION_EVENT_TYPES) {
+        doc.removeEventListener(eventType, suppressActionPress, true);
+      }
+      doc.removeEventListener('click', activateAction, true);
+      doc.removeEventListener('keydown', keyboard, true);
+    };
+  }, []);
+  return <div ref={root}>{children}</div>;
+});
+
 // No dynamic registry access from the guest. Unmarked HTML renders exactly as before.
 export const nativeSettingsTableResolvers = {
   table: optIn('twenty-native-settings-table', NativeTable),
@@ -165,5 +237,5 @@ export const nativeSettingsTableResolvers = {
   tr: optIn('twenty-native-settings-row', NativeRow),
   th: optIn('twenty-native-settings-header', NativeHeader),
   td: optIn('twenty-native-settings-cell', NativeCell),
-  div: (props: Readonly<Record<string, unknown>>) => props.className === 'twenty-native-row-menu-boundary' ? NativeRowMenuBoundary : optIn('twenty-native-settings-pager', NativePager)(props),
+  div: (props: Readonly<Record<string, unknown>>) => props.className === 'twenty-native-row-menu-boundary' ? NativeRowMenuBoundary : props.className === 'twenty-native-action-boundary' ? NativeActionBoundary : optIn('twenty-native-settings-pager', NativePager)(props),
 };

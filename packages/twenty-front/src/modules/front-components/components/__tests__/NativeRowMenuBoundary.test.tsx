@@ -1,5 +1,8 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { NativeRowMenuBoundary } from '@/front-components/components/NativeSettingsTableHost';
+import {
+  NativeActionBoundary,
+  NativeRowMenuBoundary,
+} from '@/front-components/components/NativeSettingsTableHost';
 
 describe('native host row menu boundary', () => {
   afterEach(cleanup);
@@ -82,5 +85,50 @@ describe('native host row menu boundary', () => {
     item.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
     await new Promise((resolve) => setTimeout(resolve, 5));
     expect(own).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('native host action boundary', () => {
+  afterEach(cleanup);
+  const dialogWithActions = (onClose: () => void, onSave: () => void) => (
+    <NativeActionBoundary>
+      <div role="dialog" aria-modal="true">
+        <button className="fs-dialog-close" aria-label="بستن" onClick={onClose}>×</button>
+        <button className="tax-btn" onClick={onSave}>ذخیره</button>
+      </div>
+    </NativeActionBoundary>
+  );
+  it('closes a dialog from Escape because the guest never sees host keys', async () => {
+    const onClose = jest.fn();
+    render(dialogWithActions(onClose, jest.fn()));
+    fireEvent.keyDown(document, { key: 'Escape' });
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+  it('re-activates a dialog button on the next task so the guest worker receives it', async () => {
+    const onSave = jest.fn();
+    render(dialogWithActions(jest.fn(), onSave));
+    const save = screen.getByText('ذخیره');
+    expect(save.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, cancelable: true }))).toBe(false);
+    expect(save.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))).toBe(false);
+    expect(onSave).not.toHaveBeenCalled();
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    expect(onSave).toHaveBeenCalledTimes(1);
+  });
+  it('leaves buttons outside the boundary and disabled controls alone', async () => {
+    const outside = jest.fn();
+    render(
+      <>
+        <NativeActionBoundary><div role="dialog"><button disabled>حذف</button></div></NativeActionBoundary>
+        <button onClick={outside}>Outside</button>
+      </>,
+    );
+    const outsideButton = screen.getByText('Outside');
+    expect(outsideButton.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))).toBe(true);
+    expect(outside).toHaveBeenCalledTimes(1);
+    const disabled = screen.getByText('حذف');
+    disabled.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    expect(disabled.getAttribute('disabled')).not.toBeNull();
   });
 });

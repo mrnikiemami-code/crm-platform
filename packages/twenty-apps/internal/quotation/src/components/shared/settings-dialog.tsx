@@ -102,6 +102,7 @@ export const SettingsDialog = ({
   };
 
   return (
+    <div className="twenty-native-action-boundary">
     <div className="fs-dialog-root" dir="rtl">
       <style>{DIALOG_CSS}</style>
       {/* The full-bleed backdrop button owns outside dismissal. A root-level
@@ -113,6 +114,7 @@ export const SettingsDialog = ({
         type="button"
         className="fs-dialog-backdrop"
         aria-label="بستن"
+        tabIndex={-1}
         disabled={busy}
         onMouseDown={(event) => {
           event.preventDefault();
@@ -152,6 +154,7 @@ export const SettingsDialog = ({
           <footer className="fs-dialog-foot">{footer}</footer>
         )}
       </div>
+    </div>
     </div>
   );
 };

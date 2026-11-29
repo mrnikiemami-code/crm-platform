@@ -438,7 +438,7 @@ export const AccountingDocumentsSection = ({
           />
         </form>
         <SecondaryButton
-          label={loading || busy ? 'در حال خواندن…' : 'بازخوانی'}
+          label={loading || busy ? 'در حال خواندن…' : 'بارگزاری مجدد'}
           onClick={() => {
             setReloadToken((token) => token + 1);
             onReload();

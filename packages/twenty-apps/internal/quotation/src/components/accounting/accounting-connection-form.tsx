@@ -246,7 +246,7 @@ export const ConnectionEditForm = ({
           {taxCatalog.stale
             ? ' آخرین فهرست موفق فقط برای نمایش نگه‌داری شده و قابل اتکا برای ویرایش نیست.'
             : ''}
-          <SecondaryButton label="بازخوانی مالیات" onClick={onRetryCatalogs} />
+          <SecondaryButton label="بارگزاری مجدد مالیات" onClick={onRetryCatalogs} />
         </InlineAlert>
       ) : null}
 
@@ -256,7 +256,7 @@ export const ConnectionEditForm = ({
           {currencyCatalog.stale
             ? ' آخرین فهرست موفق فقط برای نمایش نگه‌داری شده و قابل اتکا برای ویرایش نیست.'
             : ''}
-          <SecondaryButton label="بازخوانی ارز" onClick={onRetryCatalogs} />
+          <SecondaryButton label="بارگزاری مجدد ارز" onClick={onRetryCatalogs} />
         </InlineAlert>
       ) : null}
 

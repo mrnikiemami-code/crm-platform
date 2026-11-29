@@ -1,7 +1,3 @@
-import { useState } from 'react';
-
-import { RowMenu } from 'src/components/financial-settings/row-menu';
-
 export type CurrencyHeroProps = {
   recordId: string;
   code: string;
@@ -18,7 +14,6 @@ export type CurrencyHeroProps = {
 
 const CSS = `
 .ch-root { direction: rtl; position: relative; }
-.ch-menu-dismiss { position: absolute; inset: 0; z-index: 30; background: transparent; border: 0; padding: 0; margin: 0; cursor: default; }
 .ch-root .fs-menu-root.is-open { position: relative; z-index: 40; }
 .ch-dossier { border: 1px solid var(--t-color-gray5); border-radius: 8px; background: var(--t-color-gray1); overflow: hidden; }
 .ch-top { padding: 26px 28px 22px; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px; justify-content: space-between; }
@@ -38,6 +33,7 @@ const CSS = `
 .ch-cell:first-child { border-inline-start: 0; }
 .ch-cap { font-size: 11.5px; font-weight: 600; color: var(--t-color-gray11); }
 .ch-acct { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ch-btn-edit { height: 30px; font-size: 13px; padding: 0 10px; }
 .ch-acct-val { font-size: 26px; font-weight: 600; font-family: var(--t-code-font-family, ui-monospace, monospace); letter-spacing: 0.02em; color: var(--t-color-gray12); direction: ltr; unicode-bidi: isolate; }
 .ch-val { font-size: 17px; font-weight: 600; color: var(--t-color-gray12); }
 .ch-sub { font-size: 13px; color: var(--t-color-gray11); line-height: 1.6; }
@@ -111,29 +107,9 @@ export const CurrencyHero = ({
   onRetry,
   onEditCode,
 }: CurrencyHeroProps) => {
-  const [menuOpen, setMenuOpen] = useState(false);
-
   return (
-  <div
-    className="ch-root"
-    dir="rtl"
-    onPointerDown={() => {
-      if (menuOpen) {
-        setMenuOpen(false);
-      }
-    }}
-  >
+  <div className="ch-root" dir="rtl">
     <style>{CSS}</style>
-    {menuOpen ? (
-      <button
-        type="button"
-        className="ch-menu-dismiss"
-        data-ledger-menu-dismiss="true"
-        aria-label="بستن منو"
-        onClick={() => setMenuOpen(false)}
-      />
-    ) : null}
-
     {loading && (
       <>
         <div className="ch-skel-note">
@@ -182,18 +158,13 @@ export const CurrencyHero = ({
             <span className="ch-cap">کد حسابداری</span>
             <div className="ch-acct">
               <span className="ch-acct-val">{accountingCode}</span>
-              <RowMenu
-                label={`عملیات ${name}`}
-                open={menuOpen}
-                onOpenChange={setMenuOpen}
-                items={[
-                  {
-                    id: 'edit',
-                    label: 'ویرایش',
-                    onSelect: () => onEditCode(recordId),
-                  },
-                ]}
-              />
+              <button
+                type="button"
+                className="ch-btn ch-btn-ghost ch-btn-edit"
+                onClick={() => onEditCode(recordId)}
+              >
+                ویرایش
+              </button>
             </div>
             <span className="ch-sub">در اسناد مالی با این کد ثبت می‌شود</span>
           </div>

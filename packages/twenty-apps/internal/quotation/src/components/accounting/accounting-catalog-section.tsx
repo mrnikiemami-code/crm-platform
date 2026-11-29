@@ -651,7 +651,7 @@ export const AccountingCatalogSection = ({
         </div>
 
         <SecondaryButton
-          label={loading ? 'در حال خواندن…' : 'بازخوانی'}
+          label={loading ? 'در حال خواندن…' : 'بارگزاری مجدد'}
           onClick={() => setReloadToken((token) => token + 1)}
           disabled={loading || applying}
         />

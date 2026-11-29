@@ -1,7 +1,11 @@
-﻿import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { enqueueSnackbar } from 'twenty-sdk/front-component';
 
 import { CurrencyHero } from 'src/components/financial-settings/currency-hero';
+import {
+  FINANCIAL_FORM_CSS,
+  FINANCIAL_FORM_MEDIA_CSS,
+} from 'src/components/financial-settings/form-css';
 import { callQuotationCurrenciesNestAction } from 'src/components/quotation-api';
 import { SettingsDialog } from 'src/components/shared/settings-dialog';
 import { toPersianUiMessage } from 'src/domain/quotation/ui-message';
@@ -267,7 +271,7 @@ export const QuotationCurrencySettingsSection = ({
 
       {editingRow === null ? null : (
         <SettingsDialog
-          title={`ویرایش ${editingRow.code}`}
+          title={`ویرایش کد حسابداری ${editingRow.code}`}
           busy={busy}
           onClose={closeEdit}
           footer={
@@ -292,12 +296,13 @@ export const QuotationCurrencySettingsSection = ({
           }
         >
           <p className="currency-dialog-meta">
-            {editingRow.name}
+            {editingRow.name} · کد ارز {editingRow.code}
             {editingRow.isDefault ? ' · پیش‌فرض' : ''}
           </p>
-          <label className="currency-field">
-            کد حسابداری
+          <div className="tax-field">
+            <label htmlFor="currency-accounting-code">کد حسابداری</label>
             <input
+              id="currency-accounting-code"
               aria-label={`کد حسابداری ${editingRow.code}`}
               value={draftCode}
               dir="ltr"
@@ -306,7 +311,11 @@ export const QuotationCurrencySettingsSection = ({
               disabled={busy}
               onChange={(event) => setDraftCode(event.target.value)}
             />
-          </label>
+          </div>
+          <p className="tax-hint">
+            کد ارز (ISO) ثابت است و فقط کد حسابداری تغییر می‌کند. کد تکراری
+            پذیرفته نمی‌شود و بعد از اولین ثبت در سند قفل می‌شود.
+          </p>
           {fieldError === null ? null : (
             <p role="alert" className="currency-field-error">
               {fieldError}
@@ -329,45 +338,6 @@ const CURRENCY_CSS = `
   font-size: 13px;
   color: var(--t-color-red11);
 }
-.currency-field {
-  display: grid;
-  gap: 4px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--t-color-gray11);
-}
-.currency-field input {
-  height: 36px;
-  padding: 0 12px;
-  border: 1px solid var(--t-color-gray6);
-  border-radius: 8px;
-  background: var(--t-color-gray1);
-  color: var(--t-color-gray12);
-  font: inherit;
-}
-.tax-btn {
-  appearance: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 36px;
-  height: 36px;
-  padding: 0 14px;
-  border-radius: 6px;
-  border: 1px solid var(--t-color-gray6);
-  background: var(--t-color-gray1);
-  color: var(--t-color-gray12);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.tax-btn-primary {
-  background: var(--t-color-blue9);
-  border-color: var(--t-color-blue9);
-  color: var(--t-color-gray1);
-}
-@media (max-width: 720px) {
-  .currency-field input { height: 44px; }
-}
+${FINANCIAL_FORM_CSS}
+${FINANCIAL_FORM_MEDIA_CSS}
 `;
