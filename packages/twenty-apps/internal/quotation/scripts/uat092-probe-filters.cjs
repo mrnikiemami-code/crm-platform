@@ -1,0 +1,20 @@
+﻿const os = require('node:os'); const path = require('node:path');
+const { chromium } = require('playwright');
+const ACC = 'http://glorious-aqua-whale.localhost:3002/page/20c28688-fc16-42f8-a231-9d5735d1b2c2';
+(async () => {
+  const browser = await chromium.launch({ headless: true, channel: 'msedge' });
+  const context = await browser.newContext({ viewport: { width: 1700, height: 1000 }, locale: 'fa-IR', storageState: path.join(os.tmpdir(), 'crm129-uat092-auth.json') });
+  const page = await context.newPage();
+  await page.goto(ACC, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await page.waitForTimeout(9000);
+  const cc = async (loc) => { await loc.evaluate((n) => n.scrollIntoView({ block: 'center' })).catch(() => {}); await page.waitForTimeout(300); const b = await loc.evaluate((n) => { const r = n.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }); await page.mouse.click(b.x, b.y); };
+  await cc(page.getByRole('button', { name: /کالاها/ }).first());
+  await page.waitForTimeout(4000);
+  const filters = await page.evaluate(() => Array.from(document.querySelectorAll('[class*="fs-filter"], [role="group"] button')).map((n) => n.textContent.trim()).slice(0, 10));
+  console.log('FILTERS', JSON.stringify(filters));
+  const enabled = await page.evaluate(() => Array.from(document.querySelectorAll('input[type=checkbox]')).filter((n) => !n.disabled).length);
+  console.log('enabled checkboxes on page 1 =', enabled);
+  const texts = await page.evaluate(() => Array.from(document.querySelectorAll('button')).map((n) => n.textContent.trim()).filter((t) => /تعیین واحد|ایجاد|نگاشت|پیشنهاد|تغییر/.test(t)).slice(0, 8));
+  console.log('ROW_ACTIONS', JSON.stringify(texts));
+  await browser.close();
+})().catch((e)=>{console.error('FAIL', String(e).split('\n')[0]); process.exit(1)});

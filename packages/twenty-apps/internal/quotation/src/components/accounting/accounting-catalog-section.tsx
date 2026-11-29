@@ -118,7 +118,9 @@ const canSelectMappedItem = (
   choice?: UnitChoice,
 ) =>
   isSelectableItem(row) &&
-  !!row.remoteVersion &&
+  // A CREATE row has no remote counterpart yet, so there is no version to pin;
+  // demanding one would leave every new item permanently unselectable.
+  (row.decision === 'CREATE' || !!row.remoteVersion) &&
   (row.decision !== 'CREATE' || (!!choice?.unitRecordId && !!choice.kind)) &&
   crmUnitCompatible(row, units, choice);
 
