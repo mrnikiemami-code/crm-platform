@@ -48,16 +48,18 @@ const CSS = `
 .fs-titles { min-width: 0; }
 .fs-title { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.4; }
 .fs-sub { margin: 0; font-size: 12.5px; color: var(--t-color-gray11); line-height: 1.5; }
-.fs-tabs { display: flex; gap: 4px; padding: 0 20px; overflow-x: auto; scrollbar-width: none; }
+.fs-tabs { display: flex; gap: 6px; padding: 8px 20px 12px; overflow-x: auto; scrollbar-width: none; }
 .fs-tabs::-webkit-scrollbar { display: none; }
-.fs-tab { position: relative; display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; border: 0; background: transparent; padding: 10px 6px 12px; margin-inline-start: 14px; font: inherit; font-size: 14px; font-weight: 500; color: var(--t-color-gray11); cursor: pointer; transition: color 0.15s ease; }
-.fs-tab:first-child { margin-inline-start: 0; }
-.fs-tab:hover { color: var(--t-color-gray12); }
-.fs-tab[aria-selected='true'] { color: var(--t-color-gray12); font-weight: 600; }
-.fs-tab[aria-selected='true']::after { content: ''; position: absolute; inset-inline: 0; bottom: 0; height: 2px; background: var(--t-color-blue9); border-radius: 2px 2px 0 0; }
-.fs-tab:focus-visible { outline: 2px solid var(--t-color-blue9); outline-offset: -2px; border-radius: 4px; }
+.fs-tab { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; border: 1px solid transparent; border-radius: 999px; background: transparent; padding: 7px 13px; font: inherit; font-size: 14px; font-weight: 500; color: var(--t-color-gray11); cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease; }
+.fs-tab:hover:not(.is-active) { background: var(--t-color-gray3); color: var(--t-color-gray12); }
+/* A filled pill is the only state that survives the front-component bridge on
+   first paint. Selection is keyed off a class, not aria-selected: the bridge
+   serializes a boolean true as an empty attribute, so [aria-selected='true']
+   never matches and the active tab painted like an idle one. */
+.fs-tab.is-active { background: var(--t-color-blue9); border-color: var(--t-color-blue9); color: var(--t-color-gray1); font-weight: 600; }
+.fs-tab:focus-visible { outline: 2px solid var(--t-color-blue9); outline-offset: 2px; }
 .fs-tab-count { font-size: 11px; font-weight: 600; background: var(--t-color-gray4); color: var(--t-color-gray11); border-radius: 999px; padding: 1px 7px; line-height: 1.5; font-variant-numeric: tabular-nums; }
-.fs-tab[aria-selected='true'] .fs-tab-count { background: var(--t-color-blue3); color: var(--t-color-blue11); }
+.fs-tab.is-active .fs-tab-count { background: rgba(255, 255, 255, 0.3); color: var(--t-color-gray1); }
 .fs-split { flex: 1; display: grid; grid-template-columns: 264px minmax(0, 1fr); min-height: 0; }
 .fs-rail { background: var(--t-color-gray1); border-inline-end: 1px solid var(--t-color-gray4); padding: 20px 18px 24px; overflow-y: auto; display: flex; flex-direction: column; gap: 20px; }
 .fs-rail-label { font-size: 11.5px; font-weight: 600; color: var(--t-color-gray11); letter-spacing: 0.02em; margin: 0 0 8px; }
@@ -79,7 +81,9 @@ const CSS = `
 .fs-chip { border: 1px solid var(--t-color-gray6); background: var(--t-color-gray1); color: var(--t-color-gray11); border-radius: 999px; padding: 4px 12px; font: inherit; font-size: 12.5px; font-weight: 500; cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease; }
 .fs-chip:hover { background: var(--t-color-gray4); color: var(--t-color-gray12); }
 .fs-chip:focus-visible { outline: 2px solid var(--t-color-blue9); outline-offset: 2px; }
-.fs-chip[aria-pressed='true'] { background: var(--t-color-gray12); border-color: var(--t-color-gray12); color: var(--t-color-gray1); }
+/* Same bridge limitation as the tabs: a boolean aria-pressed arrives as an
+   empty attribute, so the pressed state has to be a class. */
+.fs-chip.is-active { background: var(--t-color-gray12); border-color: var(--t-color-gray12); color: var(--t-color-gray1); }
 .fs-chip-count { font-variant-numeric: tabular-nums; opacity: 0.75; margin-inline-start: 4px; }
 .fs-help { font-size: 12.5px; line-height: 1.6; color: var(--t-color-gray11); background: var(--t-color-gray2); border: 1px solid var(--t-color-gray4); border-radius: 8px; padding: 10px 12px; margin-top: auto; }
 .fs-help strong { color: var(--t-color-gray12); font-weight: 600; }
@@ -161,7 +165,7 @@ export const SettingsShell = ({
             key={tab.id}
             type="button"
             role="tab"
-            className="fs-tab"
+            className={tab.id === activeTabId ? 'fs-tab is-active' : 'fs-tab'}
             aria-selected={tab.id === activeTabId}
             tabIndex={tab.id === activeTabId ? 0 : -1}
             onClick={() => onTabChange(tab.id)}
@@ -222,7 +226,7 @@ export const SettingsShell = ({
                 <button
                   key={option.id}
                   type="button"
-                  className="fs-chip"
+                  className={filters.value === option.id ? 'fs-chip is-active' : 'fs-chip'}
                   aria-pressed={filters.value === option.id}
                   onClick={() => filters.onChange(option.id)}
                 >

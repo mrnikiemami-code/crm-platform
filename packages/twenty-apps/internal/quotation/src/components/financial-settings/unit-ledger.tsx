@@ -37,7 +37,6 @@ const CSS = `
 .ul-badge-on { background: var(--t-color-gray4); color: var(--t-color-gray11); }
 .ul-badge-on::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--t-color-turquoise9); }
 .ul-badge-off { background: var(--t-color-gray4); color: var(--t-color-gray11); }
-.ul-code { font-size: 12px; color: var(--t-color-gray11); direction: ltr; unicode-bidi: isolate; font-family: var(--t-code-font-family, ui-monospace, monospace); }
 .ul-acct { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .ul-acct-chip { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; background: var(--t-color-gray3); border: 1px solid var(--t-color-gray4); border-radius: 4px; padding: 3px 8px; font-size: 13px; color: var(--t-color-gray12); direction: ltr; unicode-bidi: isolate; font-family: var(--t-code-font-family, ui-monospace, monospace); }
 .ul-acct-empty { color: var(--t-color-gray9); }
@@ -224,7 +223,6 @@ export const UnitLedger = ({
                     <span className="ul-badge ul-badge-off">در کالاها استفاده شده</span>
                   )}
                 </div>
-                <span className="ul-code">{row.code}</span>
               </div>
 
               <div className="ul-acct">

@@ -87,6 +87,9 @@ describe('quotation unit settings section', () => {
     expect(within(row).getByText('فعال')).toBeTruthy();
     expect(within(row).getByText('در کالاها استفاده شده')).toBeTruthy();
     expect(within(row).getByText('۴')).toBeTruthy();
+    // The generated record code is internal plumbing; showing it made operators
+    // read a database id as a business field.
+    expect(within(row).queryByText('UNIT_1')).toBeNull();
   });
 
   it('keeps row actions inside the three-dot menu', async () => {

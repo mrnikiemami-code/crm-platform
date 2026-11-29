@@ -45,7 +45,6 @@ const CSS = `
 .tl-badge-on::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--t-color-turquoise9); }
 .tl-badge-off { background: var(--t-color-gray4); color: var(--t-color-gray11); }
 .tl-badge-exempt { background: var(--t-color-orange3); color: var(--t-color-orange12); }
-.tl-code { font-size: 12px; color: var(--t-color-gray11); direction: ltr; unicode-bidi: isolate; font-family: var(--t-code-font-family, ui-monospace, monospace); }
 .tl-trio { display: grid; grid-template-columns: 1fr 1fr 1fr; }
 .tl-st { padding-inline: 12px; border-inline-start: 1px solid var(--t-color-gray4); min-width: 0; }
 .tl-st:first-child { border-inline-start: 0; padding-inline-start: 0; }
@@ -323,7 +322,6 @@ export const TaxLedger = ({
                       {row.isActive ? 'فعال' : 'غیرفعال'}
                     </span>
                   </div>
-                  <span className="tl-code">{row.code}</span>
                 </div>
 
                 {exempt ? (
