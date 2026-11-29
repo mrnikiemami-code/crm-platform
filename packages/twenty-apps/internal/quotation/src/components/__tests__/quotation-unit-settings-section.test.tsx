@@ -102,6 +102,28 @@ describe('quotation unit settings section', () => {
     expect(screen.getByRole('menuitem', { name: 'غیرفعال' })).toBeTruthy();
   });
 
+  // A press that unmounts the open menu leaves the host's dispatch of that press
+  // unfinished, which freezes the component. Only a click may dismiss it.
+  it('ignores a press on the row and dismisses the menu on click', async () => {
+    await renderSection();
+    await openRowMenu('کیلوگرم');
+
+    fireEvent.pointerDown(screen.getByText('کیلوگرم'));
+
+    expect(screen.queryByRole('menu')).toBeTruthy();
+
+    const dismiss = document.querySelector(
+      '[data-ledger-menu-dismiss="true"]',
+    ) as HTMLElement;
+
+    expect(dismiss).not.toBeNull();
+    expect(dismiss.getAttribute('aria-label')).toBe('بستن منو');
+
+    fireEvent.click(dismiss);
+
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+  });
+
   it('opens a styled editor with the shared field markup and closes on Escape', async () => {
     await renderSection();
     await openRowMenu('کیلوگرم');

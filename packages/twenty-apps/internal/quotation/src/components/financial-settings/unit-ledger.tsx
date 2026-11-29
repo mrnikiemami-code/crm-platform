@@ -137,11 +137,6 @@ export const UnitLedger = ({
     <div
       className="ul-root"
       dir="rtl"
-      onPointerDown={() => {
-        if (openMenuId !== null) {
-          setOpenMenuId(null);
-        }
-      }}
     >
       <style>{CSS}</style>
       {openMenuId !== null ? (

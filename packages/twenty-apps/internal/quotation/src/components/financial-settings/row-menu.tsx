@@ -107,7 +107,9 @@ export const RowMenu = ({ label, items, open, onOpenChange }: RowMenuProps) => {
 
     const onOutsidePointerDown = (event: PointerEvent) => {
       if (event.target instanceof Node && !rootRef.current?.contains(event.target)) {
-        onOpenChangeRef.current(false);
+        // Unmounting while the browser is still dispatching the press leaves the
+        // worker's commit unfinished and the component inert, so close on the next task.
+        setTimeout(() => onOpenChangeRef.current(false), 0);
       }
     };
     document.addEventListener('pointerdown', onOutsidePointerDown, true);

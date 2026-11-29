@@ -226,11 +226,6 @@ export const TaxLedger = ({
     <div
       className="tl-root"
       dir="rtl"
-      onPointerDown={() => {
-        if (openMenuId !== null) {
-          setOpenMenuId(null);
-        }
-      }}
     >
       <style>{CSS}</style>
       {openMenuId !== null ? (

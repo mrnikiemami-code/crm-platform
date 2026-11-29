@@ -6,16 +6,38 @@ import {
 
 describe('native host row menu boundary', () => {
   afterEach(cleanup);
-  it('dismisses from the real document without swallowing the outside action', () => {
+  it('dismisses from the real document without swallowing the outside action', async () => {
     const close = jest.fn();
     const outside = jest.fn();
     render(<><NativeRowMenuBoundary data-state="open"><button data-row-menu-dismiss="true" style={{ display: "none" }} onClick={close} /><button aria-haspopup="menu">Menu</button><button role="menuitem">Edit</button></NativeRowMenuBoundary><button onClick={outside}>Outside</button></>);
     fireEvent.pointerDown(screen.getByRole('menuitem'));
+    await new Promise((resolve) => setTimeout(resolve, 5));
     expect(close).not.toHaveBeenCalled();
     fireEvent.pointerDown(screen.getByText('Outside'));
     fireEvent.click(screen.getByText('Outside'));
+    await new Promise((resolve) => setTimeout(resolve, 5));
     expect(close).toHaveBeenCalledTimes(1);
     expect(outside).toHaveBeenCalledTimes(1);
+  });
+  // Unmounting the guest menu while the browser is still dispatching the press
+  // leaves the worker's commit unfinished and the component inert. The ledger's
+  // own dismiss button answers presses inside it, so the host must stay out.
+  it('never answers a press inside the ledger from the host boundary', async () => {
+    const close = jest.fn();
+    render(
+      <div className="ul-root">
+        <NativeRowMenuBoundary data-state="open">
+          <button data-row-menu-dismiss="true" style={{ display: 'none' }} onClick={close} />
+          <button aria-haspopup="menu">Menu</button>
+          <div role="menu"><button role="menuitem">Edit</button></div>
+        </NativeRowMenuBoundary>
+        <button data-ledger-menu-dismiss="true" onClick={close}>بستن منو</button>
+        <div className="ul-name">کیلوگرم</div>
+      </div>,
+    );
+    fireEvent.pointerDown(screen.getByText('کیلوگرم'));
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    expect(close).not.toHaveBeenCalled();
   });
   it('restores trigger focus on Escape and ignores outside clicks after the menu unmounts', () => {
     const close = jest.fn();
@@ -28,10 +50,11 @@ describe('native host row menu boundary', () => {
     fireEvent.pointerDown(document.body);
     expect(close).toHaveBeenCalledTimes(1);
   });
-  it('dismisses from a mounted menu node even when data-state stays closed', () => {
+  it('dismisses from a mounted menu node even when data-state stays closed', async () => {
     const close = jest.fn();
     render(<><NativeRowMenuBoundary data-state="closed"><button data-row-menu-dismiss="true" style={{ display: "none" }} onClick={close} /><button aria-haspopup="menu">Menu</button><div role="menu"><button role="menuitem">Edit</button></div></NativeRowMenuBoundary><button>Outside</button></>);
     fireEvent.pointerDown(screen.getByText('Outside'));
+    await new Promise((resolve) => setTimeout(resolve, 5));
     expect(close).toHaveBeenCalledTimes(1);
   });
   it('re-activates a menu item on the next task so the guest worker receives it', async () => {

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AccountingConnectionsSection } from 'src/components/accounting/accounting-connections-section';
@@ -423,7 +423,7 @@ describe('choosing between several connections', () => {
     renderSection();
     await openRowMenu('conn-2');
     fireEvent.pointerDown(document.body);
-    expect(screen.queryByRole('menu')).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
     await openRowMenu('conn-2');
     await openRowMenu('conn-3');
     expect(screen.getAllByRole('menu')).toHaveLength(1);

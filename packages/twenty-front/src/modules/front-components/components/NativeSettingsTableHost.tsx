@@ -60,7 +60,7 @@ export const NativeRowMenuBoundary = forwardRef<HTMLDivElement, Props>((props, f
     // per-row bridge button. Never synthesize a value on a plain div.
     const dismiss = () => {
       if (!isOpen()) return;
-      const ledgerDismiss = element.closest('.tl-root, .rl-root')?.querySelector<HTMLButtonElement>(
+      const ledgerDismiss = element.closest('.tl-root, .rl-root, .ul-root')?.querySelector<HTMLButtonElement>(
         'button[data-ledger-menu-dismiss="true"]',
       );
       if (ledgerDismiss) {
@@ -69,9 +69,18 @@ export const NativeRowMenuBoundary = forwardRef<HTMLDivElement, Props>((props, f
       }
       element.querySelector<HTMLButtonElement>('button[data-row-menu-dismiss="true"]')?.click();
     };
+    // A press inside the ledger is answered by the ledger's own dismiss button, so
+    // the host must not synthesize a second activation. Closing the guest tree from
+    // inside the browser's dispatch of that same press leaves the worker's commit
+    // unfinished and the whole component inert, so any host-driven dismissal waits
+    // for the press to finish.
     const outside = (event: PointerEvent) => {
       if (!isOpen()) return;
-      if (!event.composedPath().includes(element)) dismiss();
+      const path = event.composedPath();
+      if (path.includes(element)) return;
+      const ledgerRoot = element.closest('.tl-root, .rl-root, .ul-root');
+      if (ledgerRoot !== null && path.includes(ledgerRoot)) return;
+      setTimeout(dismiss, 0);
     };
     // The guest's own `document` keydown listener never sees host keystrokes, so
     // an Escape that should close a mounted dialog has to be bridged here too.
