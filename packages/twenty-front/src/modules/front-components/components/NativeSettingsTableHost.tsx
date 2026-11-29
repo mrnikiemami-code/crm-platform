@@ -62,7 +62,25 @@ export const NativeRowMenuBoundary = forwardRef<HTMLDivElement, Props>((props, f
       if (!isOpen()) return;
       if (!event.composedPath().includes(element)) dismiss();
     };
+    // The guest's own `document` keydown listener never sees host keystrokes, so
+    // an Escape that should close a mounted dialog has to be bridged here too.
+    const closeDialog = () => {
+      const dialog = element.ownerDocument.querySelector<HTMLElement>(
+        '[role="dialog"]',
+      );
+      const closeButton = dialog?.querySelector<HTMLButtonElement>(
+        'button.fs-dialog-close, button[aria-label="بستن"]',
+      );
+      if (!closeButton || closeButton.disabled) return false;
+      closeButton.click();
+      return true;
+    };
     const keyboard = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !isOpen() && closeDialog()) {
+        event.preventDefault();
+
+        return;
+      }
       if (!isOpen()) return;
       if (event.key === 'Escape') {
         event.preventDefault();

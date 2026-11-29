@@ -43,6 +43,21 @@ describe('native host row menu boundary', () => {
     await new Promise((resolve) => setTimeout(resolve, 5));
     expect(onEdit).toHaveBeenCalledTimes(1);
   });
+  it('closes a mounted dialog from Escape because the guest never sees host keys', () => {
+    const onClose = jest.fn();
+    render(
+      <>
+        <NativeRowMenuBoundary data-state="closed">
+          <button aria-haspopup="menu">Menu</button>
+        </NativeRowMenuBoundary>
+        <div role="dialog">
+          <button className="fs-dialog-close" onClick={onClose}>×</button>
+        </div>
+      </>,
+    );
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
   it('does not swallow a disabled menu activation', () => {
     const onEdit = jest.fn();
     render(<NativeRowMenuBoundary data-state="open"><button aria-haspopup="menu">Menu</button><button role="menuitem" disabled onClick={onEdit}>Delete</button></NativeRowMenuBoundary>);
