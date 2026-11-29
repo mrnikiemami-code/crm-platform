@@ -277,7 +277,9 @@ export const ConnectionEditForm = ({
           }
         />
 
-        <div style={styles.row}>
+        {/* Top-align the pair: «نام اتصال» carries a helper line, and centering the
+            row pushed it a line above its sibling so the two labels never lined up. */}
+        <div style={{ ...styles.row, alignItems: 'flex-start' }}>
           <Field label="نرم‌افزار حسابداری">
             <select
               style={styles.input}
