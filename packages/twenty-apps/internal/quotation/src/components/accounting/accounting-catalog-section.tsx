@@ -486,7 +486,7 @@ export const AccountingCatalogSection = ({
     const confirmedSelection = new Map(selected);
     try {
       if (!await confirmAccountingAction(
-        `انتقال ${confirmedSelection.size.toLocaleString('fa-IR')} کالا انتخاب‌شده انجام شود؟`,
+        `انتقال ${confirmedSelection.size.toLocaleString('fa-IR')} کالای انتخاب‌شده انجام شود؟`,
       )) return;
       await applySelections(confirmedSelection);
     } catch {
@@ -536,7 +536,7 @@ export const AccountingCatalogSection = ({
             collected.set(row.externalItemId, selectionForRow(row, unitChoices.get(row.externalItemId)));
           } else if (
             row.decision === 'DUPLICATE_REMOTE_CODE' ||
-            row.decision === 'LINK_AMBIGUOUS' || row.decision === 'CREATE'
+            row.decision === 'LINK_AMBIGUOUS' || isSelectableItem(row)
           ) {
             blocked += 1;
           }
@@ -570,6 +570,7 @@ export const AccountingCatalogSection = ({
 
       await applySelections(collected);
     } catch {
+      setTransferError('انتقال کامل نشد؛ قبل از تکرار، وضعیت ثبت‌شده را بازخوانی کنید.');
       await enqueueSnackbar({
         message: 'ارتباط با سرور برقرار نشد.',
         variant: 'error',
