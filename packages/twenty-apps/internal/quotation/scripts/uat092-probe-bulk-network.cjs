@@ -22,10 +22,12 @@ const ACCOUNTING_PAGE =
     });
   });
 
+  // Run only against architect-provisioned disposable mock fixtures.
+  if (process.env.CRM129_UAT_OWNED_FIXTURES !== '1') throw new Error('Owned mock fixtures required; do not run against operator data');
   const calls = [];
   page.on('request', (request) => {
     const url = request.url();
-    if (!/accounting-import|accounting-operation/.test(url)) {
+    if (new URL(url).pathname !== '/rest/quotation/actions') {
       return;
     }
     const body = request.postData() ?? '';
@@ -34,11 +36,11 @@ const ACCOUNTING_PAGE =
     console.log('REQUEST', action);
   });
   page.on('response', async (response) => {
-    if (!/accounting-import|accounting-operation/.test(response.url())) {
+    if (new URL(response.url()).pathname !== '/rest/quotation/actions') {
       return;
     }
-    const text = await response.text().catch(() => '');
-    console.log('RESPONSE', response.status(), text.slice(0, 300).replace(/\s+/g, ' '));
+    const action = (response.request().postData() ?? '').match(/"action"\s*:\s*"([^"]+)"/)?.[1] ?? '?';
+    console.log('RESPONSE', response.status(), action);
   });
   page.on('console', (message) => console.log('CONSOLE', message.type(), message.text().slice(0, 240)));
 
