@@ -69,6 +69,7 @@ const CSS = `
 .rl-skel { background: var(--t-color-gray4); border-radius: 6px; animation: rl-pulse 1.2s ease-in-out infinite alternate; }
 @keyframes rl-pulse { from { opacity: 1; } to { opacity: 0.45; } }
 .rl-banner { display: flex; gap: 10px; align-items: flex-start; padding: 13px 16px; background: var(--t-color-gray2); border: 1px solid var(--t-color-gray4); border-radius: 8px; font-size: 13.5px; line-height: 1.6; color: var(--t-color-gray11); }
+.rl-toolbar { display: flex; justify-content: flex-start; }
 .rl-banner svg { width: 16px; height: 16px; stroke: var(--t-color-orange11); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; margin-top: 3px; flex: none; }
 @media (max-width: 720px) {
   .rl-step { grid-template-columns: 30px minmax(0, 1fr); padding: 14px 16px; }
@@ -149,6 +150,15 @@ export const RoundingList = ({
           onClick={() => setOpenMenuId(null)}
         />
       ) : null}
+
+      {onCreate && rows.length > 0 && (
+        <div className="rl-toolbar">
+          <button type="button" className="rl-btn rl-btn-primary" onClick={onCreate}>
+            {plusIcon}
+            قاعده جدید
+          </button>
+        </div>
+      )}
 
       <div className="rl-banner">
         {infoIcon}

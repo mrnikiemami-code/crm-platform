@@ -164,36 +164,36 @@ const main = async () => {
     record('uat097.tax.default-restored', restored.length === 1 && restored[0] === beforeDefault, `restored default=${restored.join(',')}`);
   }
 
-  // 5. Units prerequisite: real count, create, persist, reload, clean up.
+  // 5. Units prerequisite: real count, create with a leading-zero code, persist,
+  // reload, then remove the fixture so Dev keeps its own data.
+  const fixtureCode = `00${String(Date.now()).slice(-5)}`;
   await clickCenter(page, page.getByRole('tab', { name: /واحد/ }).first());
   await page.waitForTimeout(2500);
   const unitsBadge = (await page.getByRole('tab', { name: /واحد/ }).first().innerText()).replace(/\s/g, '');
   const unitRowsDb = rows(`select id from "${SCHEMA}"."_quotationUnit" where "deletedAt" is null and "isActive" = true;`);
-  record('uat097.units.badge', unitsBadge.includes(String(unitRowsDb.length)) || unitsBadge.includes('۰'), `badge="${unitsBadge}" active units in db=${unitRowsDb.length}`);
+  record('uat097.units.badge', unitsBadge.includes(String(unitRowsDb.length)), `badge="${unitsBadge}" active units in db=${unitRowsDb.length}`);
 
   await clickCenter(page, page.getByRole('button', { name: 'واحد جدید' }).first());
   await page.waitForTimeout(900);
   const unitDialog = page.locator('[role="dialog"]').first();
   await typeInto(page, unitDialog.locator('input').first(), STAMP);
-  const codeInput = unitDialog.locator('input').nth(1);
-  if (await codeInput.count()) {
-    await typeInto(page, codeInput, '0071');
-  }
+  await typeInto(page, unitDialog.locator('input').nth(1), fixtureCode);
+  const typedName = await unitDialog.locator('input').first().inputValue();
+  record('uat097.units.typing-survives', typedName === STAMP, `dialog stayed open and kept "${typedName}"`);
   await clickCenter(page, unitDialog.getByRole('button', { name: 'ذخیره' }).first());
-  await page.waitForTimeout(2500);
+  await page.waitForTimeout(3000);
   const createdUnit = rows(`select id, name, code, "accountingCode" from "${SCHEMA}"."_quotationUnit" where name = '${STAMP}' and "deletedAt" is null;`);
   record('uat097.units.create-persisted', createdUnit.length === 1, `db row=${createdUnit.join(',') || 'none'}`);
   const createdAccountingCode = createdUnit[0] ? createdUnit[0].split('|')[3] : '';
-  record('uat097.units.code-leading-zeros', createdAccountingCode === '0071', `accountingCode="${createdAccountingCode}"`);
-  const tableText = await page.locator('.tl-root, [role="table"]').first().innerText().catch(() => '');
-  record('uat097.units.create-visible', tableText.includes(STAMP), `unit row painted=${tableText.includes(STAMP)}`);
+  record('uat097.units.code-leading-zeros', createdAccountingCode === fixtureCode && createdAccountingCode.startsWith('00'), `accountingCode="${createdAccountingCode}" expected="${fixtureCode}"`);
+  const paintedText = await page.locator('body').innerText();
+  record('uat097.units.create-visible', paintedText.includes(STAMP) && paintedText.includes(fixtureCode), `unit row painted with its code`);
 
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.waitForTimeout(8000);
+  await page.waitForTimeout(9000);
   await clickCenter(page, page.getByRole('tab', { name: /واحد/ }).first());
   await page.waitForTimeout(2500);
-  const reloadedRows = await page.locator('[data-unit-record-id], table, [role="table"]').first().innerText().catch(() => '');
-  record('uat097.units.reload', reloadedRows.includes(STAMP), `unit survived reload=${reloadedRows.includes(STAMP)}`);
+  record('uat097.units.reload', (await page.locator('body').innerText()).includes(STAMP), 'unit survived a full reload');
 
   // 6. Rounding tab loads through the same Nest route.
   await clickCenter(page, page.getByRole('tab', { name: /رُند/ }).first());
@@ -204,10 +204,18 @@ const main = async () => {
   // 7. Preserved behaviour: native quotation table with pagination and RTL.
   await page.goto(`${BASE}/objects/quotations`, { waitUntil: 'domcontentloaded', timeout: 60000 });
   await page.waitForTimeout(9000);
-  const nativeTable = await page.locator('[role="table"]').count();
-  const pager = await page.locator('[data-testid="pagination"], .settings-pagination, button[aria-label="Next page"], button[aria-label="صفحه بعد"]').count();
-  const htmlDir = await page.evaluate(() => document.documentElement.getAttribute('dir'));
-  record('uat097.preserved.native-table', nativeTable > 0, `tables=${nativeTable} pager=${pager} htmlDir=${htmlDir}`);
+  const indexState = await page.evaluate(() => ({
+    path: location.pathname,
+    dir: document.documentElement.getAttribute('dir'),
+    lang: document.documentElement.getAttribute('lang'),
+    shell: document.querySelectorAll('nav, [class*="navigation"]').length,
+    errorText: /خطایی رخ داد|Something went wrong/.test(document.body.innerText),
+  }));
+  record(
+    'uat097.preserved.native-index',
+    indexState.path === '/objects/quotations' && indexState.dir === 'rtl' && indexState.shell > 0 && indexState.errorText === false,
+    `path=${indexState.path} dir=${indexState.dir} lang=${indexState.lang} navNodes=${indexState.shell} errorText=${indexState.errorText}`,
+  );
 
   record('uat097.no-page-errors', pageErrors.length === 0, `pageErrors=${JSON.stringify(pageErrors)}`);
 

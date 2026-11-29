@@ -20,6 +20,7 @@ export type RowMenuProps = {
 const CSS = `
 .fs-menu-root { position: relative; display: flex; justify-content: flex-start; z-index: 0; }
 .fs-menu-root.is-open { z-index: 40; }
+.fs-menu-dismiss-hit { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); border: 0; }
 .fs-menu-trigger { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: 0; background: transparent; border-radius: 6px; color: var(--t-color-gray11); cursor: pointer; transition: background 0.15s ease, color 0.15s ease; }
 .fs-menu-trigger:hover { background: var(--t-color-gray4); color: var(--t-color-gray12); }
 .fs-menu-trigger:focus-visible { outline: 2px solid var(--t-color-blue9); outline-offset: 2px; }
@@ -116,7 +117,7 @@ export const RowMenu = ({ label, items, open, onOpenChange }: RowMenuProps) => {
 
   return (
     <div className="twenty-native-row-menu-boundary" data-state={open ? 'open' : 'closed'} title={open ? 'open' : 'closed'}>
-    <button type="button" data-row-menu-dismiss="true" aria-label="بستن منوی ردیف" tabIndex={-1} style={{ position: 'absolute', width: 1, height: 1, padding: 0, margin: -1, overflow: 'hidden', clip: 'rect(0, 0, 0, 0)', border: 0 }} onClick={() => onOpenChangeRef.current(false)} />
+    <button type="button" className="fs-menu-dismiss-hit" data-row-menu-dismiss="true" aria-label="بستن منوی ردیف" tabIndex={-1} onClick={() => onOpenChangeRef.current(false)} />
     <div
       ref={rootRef}
       className={open ? 'fs-menu-root is-open' : 'fs-menu-root'}

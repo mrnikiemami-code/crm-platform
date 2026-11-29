@@ -12,11 +12,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TaxPolicySettingsPanel } from 'src/components/tax-policy-settings-panel';
 
-const { callTaxPoliciesNestActionMock, callQuotationCurrenciesNestActionMock, callRoundingRulesNestActionMock } =
+const { callTaxPoliciesNestActionMock, callQuotationCurrenciesNestActionMock, callRoundingRulesNestActionMock, callQuotationUnitsNestActionMock } =
   vi.hoisted(() => ({
     callTaxPoliciesNestActionMock: vi.fn(),
     callQuotationCurrenciesNestActionMock: vi.fn(),
     callRoundingRulesNestActionMock: vi.fn(),
+    callQuotationUnitsNestActionMock: vi.fn(),
   }));
 const { snackbarMock, confirmDestructiveActionMock } = vi.hoisted(() => ({
   snackbarMock: vi.fn(),
@@ -29,6 +30,7 @@ vi.mock('src/components/quotation-api', () => ({
   callTaxPoliciesNestAction: callTaxPoliciesNestActionMock,
   callQuotationCurrenciesNestAction: callQuotationCurrenciesNestActionMock,
   callRoundingRulesNestAction: callRoundingRulesNestActionMock,
+  callQuotationUnitsNestAction: callQuotationUnitsNestActionMock,
 }));
 
 vi.mock('twenty-sdk/front-component', () => ({

@@ -198,25 +198,35 @@ export const TaxPolicySettingsPanel = () => {
   const [roundingCount, setRoundingCount] = useState(0);
 
   // The tab badges must state the real prerequisite counts on first paint, not
-  // only after that tab has been opened.
+  // only after that tab has been opened. A failed count read stays silent: it is
+  // advisory, and the tab itself reports its own load error.
   useEffect(() => {
     let cancelled = false;
-    void callQuotationUnitsNestAction({ action: 'list' })
-      .then((response) => {
-        const units = response.data.units;
+    const readCounts = async () => {
+      try {
+        const unitResponse = await callQuotationUnitsNestAction({
+          action: 'list',
+        });
+        const units = unitResponse.data.units;
         if (!cancelled && Array.isArray(units)) {
           setUnitCount(units.length);
         }
-      })
-      .catch(() => undefined);
-    void callRoundingRulesNestAction({ action: 'list' })
-      .then((response) => {
-        const rules = response.data.rules;
+      } catch {
+        // keep the last known badge count
+      }
+      try {
+        const roundingResponse = await callRoundingRulesNestAction({
+          action: 'list',
+        });
+        const rules = roundingResponse.data.rules;
         if (!cancelled && Array.isArray(rules)) {
           setRoundingCount(rules.length);
         }
-      })
-      .catch(() => undefined);
+      } catch {
+        // keep the last known badge count
+      }
+    };
+    void readCounts();
 
     return () => {
       cancelled = true;
