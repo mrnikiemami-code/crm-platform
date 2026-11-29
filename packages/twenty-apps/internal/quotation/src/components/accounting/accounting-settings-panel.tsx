@@ -869,10 +869,13 @@ export const AccountingSettingsPanel = () => {
           position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
           overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
         }
+        /* No focus ring on this page. The bridge maps focus to :focus-visible for every
+           press, including a mouse click, so a ring written for keyboard users drew a
+           black box around whatever was just clicked. Tab is consumed by the host, so
+           the component cannot tell the two inputs apart and must not paint one. */
+        .acct-root :focus,
         .acct-root :focus-visible {
-          outline: 2px solid var(--t-color-blue);
-          outline-offset: 2px;
-          border-radius: var(--t-border-radius-sm);
+          outline: none !important;
         }
         .acct-crumb { min-height: 36px; }
         /* A floor the components can share: 38px for a pointer, 44px for a thumb below.

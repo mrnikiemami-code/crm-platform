@@ -121,6 +121,9 @@ export const RowActionsMenu = ({
         ref={triggerRef}
         type="button"
         className="tax-btn"
+        // Inline on purpose: the bridge reports every press as :focus-visible, so a
+        // stylesheet ring fires on click. Inline style is the one thing it cannot beat.
+        style={{ outline: 'none' }}
         aria-label={label}
         aria-haspopup="menu"
         aria-expanded={open ? 'true' : 'false'}
