@@ -1,6 +1,19 @@
 # CRM — Canonical Architect Recovery (read first)
 
-## CURRENT — Goal 040 regression stabilization / SOURCE_PARTIAL (2026-11-28)
+## CURRENT — Goal 040 UAT-092 regression closure / STOP_FOR_USER_UAT (2026-11-29)
+
+Read first: [UAT-092-REGRESSION-CLOSURE-HANDOFF.md](goal-040/UAT-092-REGRESSION-CLOSURE-HANDOFF.md).
+
+- **Branch:** `feat/crm-129-quotation` (worktree `feat/crm129-g040-uat-092-closure`), baseline `293cb27e2679`.
+- **Candidate:** quotation **0.1.103** on Dev `http://glorious-aqua-whale.localhost:3002` (workspace `4d`).
+- **Root cause of all three reported regressions:** the Front Component remote bridge does not preserve node identity or deliver host keystrokes to the guest worker. Menu actions never ran, Escape never reached dialogs, and `event.target === event.currentTarget` made every field click look like a backdrop click — so dialogs unmounted before typing, which blocked unit creation outright.
+- **Fixes:** host boundary dismiss + deferred menuitem re-activation + Escape forwarding (`NativeRowMenuBoundary`); rect-based backdrop detection in both dialogs; real prerequisite tab counts; rounding toolbar create action; row menu chrome moved to the stylesheet.
+- **Evidence (automated, real browser + Postgres, all PASS):** 20/20 regression suite, 9/9 catalog transfer + persistence suite, 3/3 prerequisite persistence suite; quotation unit suite 873 passed / 3 skipped. Transfer proof includes catalog item creation, item link, pinned `remoteVersion`, and unit stored as the master record id (`unitRecordId`).
+- **Verdict:** STOP_FOR_USER_UAT. Automated evidence is not acceptance.
+- **Known limits:** in-session unit mapping is discarded on reload (pre-existing); existing items without a CRM unit stay unselectable by design; Phase 1 offline gaps unchanged (seal fixture, ORM P05, P04 > 100, PDF font, G1/G2). Chrome cannot resolve `*.localhost:3002` on Windows; use Edge or a hosts entry.
+- **Isolation:** Dev `:3002` only; Asan/Intranet `:6080` untouched; no schema or vendor changes.
+
+## SUPERSEDED — Goal 040 regression stabilization / SOURCE_PARTIAL (2026-11-28)
 
 User directed existing errors first; new commercial development paused. [Regression stabilization](goal-040/UAT-092-REGRESSION-CLOSURE.md) 5b0dd0618d10b8a26ca2b762770fee7ddcc69f4b. Source/test tip d8f9247ca83b9247957410f59c8548579807f1f0: 3 commits/16 changed paths since ccb05ba74670de4cfaa56c6217f9e39616437204. Shared row-menu real Host button dismissal, no guest suppression/stale close; tax default response authority; four prerequisite route constants use Nest; catalog page reads authoritative unit FK, existing row uses it, new unit/kind in dedicated searchable dialog, missing/incompatible blocks and differentiated refusal. Targeted tests added NOT_RUN. Local bridge and Wake health failed; no build/deploy/schema/data/vendor changes. User-confirmed customer/confirmation untouched. Full prerequisites operational failure not yet reproduced or closed. Single focused build and authenticated UI/API/PG readback next; all remaining P0 gates and existing Phase 2 owner corrections preserved. Phase 1 NOT_CLOSED, G1/G2 NOT_AUTHORIZED.
 

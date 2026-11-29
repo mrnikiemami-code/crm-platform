@@ -1,0 +1,208 @@
+Preparing worktree (detached HEAD 321a347c08)
+Updating files:  11% (3916/34754)Updating files:  12% (4171/34754)Updating files:  13% (4519/34754)Updating files:  14% (4866/34754)Updating files:  15% (5214/34754)Updating files:  16% (5561/34754)Updating files:  17% (5909/34754)Updating files:  18% (6256/34754)Updating files:  19% (6604/34754)Updating files:  19% (6618/34754)Updating files:  20% (6951/34754)Updating files:  21% (7299/34754)Updating files:  22% (7646/34754)Updating files:  23% (7994/34754)Updating files:  24% (8341/34754)Updating files:  25% (8689/34754)Updating files:  26% (9037/34754)Updating files:  27% (9384/34754)Updating files:  28% (9732/34754)Updating files:  29% (10079/34754)Updating files:  29% (10225/34754)Updating files:  30% (10427/34754)Updating files:  31% (10774/34754)Updating files:  32% (11122/34754)Updating files:  33% (11469/34754)Updating files:  34% (11817/34754)Updating files:  35% (12164/34754)Updating files:  36% (12512/34754)Updating files:  37% (12859/34754)Updating files:  38% (13207/34754)Updating files:  39% (13555/34754)Updating files:  40% (13902/34754)Updating files:  41% (14250/34754)Updating files:  41% (14317/34754)Updating files:  42% (14597/34754)Updating files:  43% (14945/34754)Updating files:  44% (15292/34754)Updating files:  45% (15640/34754)Updating files:  46% (15987/34754)Updating files:  47% (16335/34754)Updating files:  48% (16682/34754)Updating files:  49% (17030/34754)Updating files:  50% (17377/34754)Updating files:  51% (17725/34754)Updating files:  52% (18073/34754)Updating files:  52% (18352/34754)Updating files:  53% (18420/34754)Updating files:  54% (18768/34754)Updating files:  55% (19115/34754)Updating files:  56% (19463/34754)Updating files:  57% (19810/34754)Updating files:  58% (20158/34754)Updating files:  59% (20505/34754)Updating files:  60% (20853/34754)Updating files:  61% (21200/34754)Updating files:  62% (21548/34754)Updating files:  63% (21896/34754)Updating files:  63% (22071/34754)Updating files:  64% (22243/34754)Updating files:  65% (22591/34754)Updating files:  66% (22938/34754)Updating files:  67% (23286/34754)Updating files:  68% (23633/34754)Updating files:  69% (23981/34754)Updating files:  70% (24328/34754)Updating files:  71% (24676/34754)Updating files:  72% (25023/34754)Updating files:  73% (25371/34754)Updating files:  74% (25718/34754)Updating files:  74% (25785/34754)Updating files:  75% (26066/34754)Updating files:  76% (26414/34754)Updating files:  77% (26761/34754)Updating files:  78% (27109/34754)Updating files:  79% (27456/34754)Updating files:  80% (27804/34754)Updating files:  81% (28151/34754)Updating files:  82% (28499/34754)Updating files:  83% (28846/34754)Updating files:  84% (29194/34754)Updating files:  84% (29521/34754)Updating files:  85% (29541/34754)Updating files:  86% (29889/34754)Updating files:  87% (30236/34754)Updating files:  88% (30584/34754)Updating files:  89% (30932/34754)Updating files:  90% (31279/34754)Updating files:  91% (31627/34754)Updating files:  92% (31974/34754)Updating files:  93% (32322/34754)Updating files:  94% (32669/34754)Updating files:  95% (33017/34754)Updating files:  96% (33364/34754)Updating files:  96% (33572/34754)Updating files:  97% (33712/34754)Updating files:  98% (34059/34754)Updating files:  99% (34407/34754)Updating files: 100% (34754/34754)Updating files: 100% (34754/34754), done.
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 15.55kB done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/node:24.19.0-alpine3.23@sha256:244cc2b53f46f9e876304391d17682b0ddae9ac33491f4857e25e35a36ba7995
+#2 DONE 0.0s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 104B done
+#3 DONE 0.0s
+
+#4 [internal] load build context
+#4 DONE 0.0s
+
+#5 [front-deps  1/12] FROM docker.io/library/node:24.19.0-alpine3.23@sha256:244cc2b53f46f9e876304391d17682b0ddae9ac33491f4857e25e35a36ba7995
+#5 resolve docker.io/library/node:24.19.0-alpine3.23@sha256:244cc2b53f46f9e876304391d17682b0ddae9ac33491f4857e25e35a36ba7995 0.0s done
+#5 DONE 0.0s
+
+#4 [internal] load build context
+#4 transferring context: 65.34MB 5.0s
+#4 transferring context: 131.32MB 10.1s
+#4 transferring context: 169.27MB 13.2s done
+#4 DONE 13.3s
+
+#6 [twenty-server  4/22] RUN chmod +x /app/entrypoint.sh
+#6 CACHED
+
+#7 [server-deps 11/12] COPY ./packages/twenty-oxlint-rules/package.json /app/packages/twenty-oxlint-rules/
+#7 CACHED
+
+#8 [twenty-server  2/22] RUN apk add --no-cache     'curl>=8.22.0-r0'     'nghttp2-libs>=1.69.0-r0'     'libcrypto3>=3.5.8-r0'     'libssl3>=3.5.8-r0'     'postgresql18-client>=18.5-r0'     'jq>=1.8.2-r0'
+#8 CACHED
+
+#9 [twenty-server  7/22] COPY --chown=1000 --from=twenty-server-build /app/tsconfig.base.json /app/nx.json /app/
+#9 CACHED
+
+#10 [twenty-server 14/22] RUN chmod +x /app/packages/twenty-server/scripts/command-background.sh
+#10 CACHED
+
+#11 [twenty-server 17/22] COPY --chown=1000 --from=twenty-server-build /app/packages/twenty-emails/package.json /app/packages/twenty-emails/
+#11 CACHED
+
+#12 [front-deps 11/12] COPY ./packages/twenty-client-sdk/package.json /app/packages/twenty-client-sdk/
+#12 CACHED
+
+#13 [twenty-front-build 4/8] COPY ./packages/twenty-shared /app/packages/twenty-shared
+#13 CACHED
+
+#14 [twenty-server 20/22] COPY --chown=1000 --from=twenty-server-build /app/packages/twenty-client-sdk/dist /app/packages/twenty-client-sdk/dist
+#14 CACHED
+
+#15 [twenty-server-build 5/9] RUN npx nx run twenty-server:lingui:extract &&     npx nx run twenty-server:lingui:compile &&     npx nx run twenty-emails:lingui:extract &&     npx nx run twenty-emails:lingui:compile
+#15 CACHED
+
+#16 [twenty-front-build 6/8] COPY ./packages/twenty-client-sdk /app/packages/twenty-client-sdk
+#16 CACHED
+
+#17 [server-deps 10/12] COPY ./packages/twenty-client-sdk/package.json /app/packages/twenty-client-sdk/
+#17 CACHED
+
+#18 [twenty-server 21/22] RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx       /usr/local/include/node &&     find /app/node_modules -type d -name example -prune -exec rm -rf {} +
+#18 CACHED
+
+#19 [twenty-front-build 8/8] RUN if [ -d /app/packages/twenty-front/build ]; then       echo "Using pre-built frontend from host";     else       NODE_OPTIONS="--max-old-space-size=8192" npx nx build twenty-front;     fi
+#19 CACHED
+
+#20 [front-deps 10/12] COPY ./packages/twenty-sdk/package.json /app/packages/twenty-sdk/
+#20 CACHED
+
+#21 [twenty-server-build 4/9] COPY ./packages/twenty-server /app/packages/twenty-server
+#21 CACHED
+
+#22 [twenty-server-build 1/9] COPY ./packages/twenty-emails /app/packages/twenty-emails
+#22 CACHED
+
+#23 [twenty-server  9/22] COPY --chown=1000 --from=twenty-server-build /app/node_modules /app/node_modules
+#23 CACHED
+
+#24 [front-deps  2/12] WORKDIR /app
+#24 CACHED
+
+#25 [twenty-front-build 5/8] COPY ./packages/twenty-sdk /app/packages/twenty-sdk
+#25 CACHED
+
+#26 [twenty-server 18/22] COPY --chown=1000 --from=twenty-server-build /app/packages/twenty-emails/dist /app/packages/twenty-emails/dist
+#26 CACHED
+
+#27 [front-deps  4/12] COPY ./.yarn/releases /app/.yarn/releases
+#27 CACHED
+
+#28 [twenty-server-build 9/9] RUN yarn workspaces focus --production twenty-emails twenty-shared twenty-client-sdk twenty-server
+#28 CACHED
+
+#29 [server-deps 12/12] RUN yarn workspaces focus twenty twenty-server twenty-emails twenty-shared twenty-client-sdk && yarn cache clean && npx nx reset
+#29 CACHED
+
+#30 [twenty-front-build 3/8] COPY ./packages/twenty-ui /app/packages/twenty-ui
+#30 CACHED
+
+#31 [twenty-server-build 3/9] COPY ./packages/twenty-client-sdk /app/packages/twenty-client-sdk
+#31 CACHED
+
+#32 [twenty-server-build 7/9] RUN find /app/packages/twenty-server/dist -name '*.d.ts' -delete  && rm -rf /app/packages/twenty-server/dist/packages/twenty-server/test
+#32 CACHED
+
+#33 [twenty-server-build 8/9] RUN cmp /app/packages/twenty-server/src/modules/quotation/pdf/fonts/Vazirmatn-Regular.ttf /app/packages/twenty-server/dist/modules/quotation/pdf/fonts/Vazirmatn-Regular.ttf  && cmp /app/packages/twenty-server/src/modules/quotation/pdf/fonts/OFL.txt /app/packages/twenty-server/dist/modules/quotation/pdf/fonts/OFL.txt
+#33 CACHED
+
+#34 [twenty-front-build 2/8] COPY ./packages/twenty-front-component-renderer /app/packages/twenty-front-component-renderer
+#34 CACHED
+
+#35 [server-deps  9/12] COPY ./packages/twenty-shared/package.json /app/packages/twenty-shared/
+#35 CACHED
+
+#36 [twenty-front-build 7/8] RUN npx nx run twenty-front:lingui:extract &&     npx nx run twenty-front:lingui:compile
+#36 CACHED
+
+#37 [front-deps  8/12] COPY ./packages/twenty-front/package.json /app/packages/twenty-front/
+#37 CACHED
+
+#38 [front-deps  9/12] COPY ./packages/twenty-front-component-renderer/package.json /app/packages/twenty-front-component-renderer/
+#38 CACHED
+
+#39 [twenty-server  5/22] WORKDIR /app/packages/twenty-server
+#39 CACHED
+
+#40 [twenty-server 16/22] COPY --chown=1000 --from=twenty-server-build /app/packages/twenty-shared/dist /app/packages/twenty-shared/dist
+#40 CACHED
+
+#41 [front-deps 12/12] RUN yarn workspaces focus twenty twenty-front twenty-front-component-renderer twenty-ui twenty-shared twenty-sdk twenty-client-sdk && yarn cache clean && npx nx reset
+#41 CACHED
+
+#42 [front-deps  6/12] COPY ./packages/twenty-ui/package.json /app/packages/twenty-ui/
+#42 CACHED
+
+#43 [server-deps  8/12] COPY ./packages/twenty-server/patches /app/packages/twenty-server/patches
+#43 CACHED
+
+#44 [twenty-server  8/22] COPY --chown=1000 --from=twenty-server-build /app/.yarn /app/.yarn
+#44 CACHED
+
+#45 [front-deps  7/12] COPY ./packages/twenty-shared/package.json /app/packages/twenty-shared/
+#45 CACHED
+
+#46 [twenty-server 13/22] COPY --chown=1000 --from=twenty-server-build /app/packages/twenty-server/scripts /app/packages/twenty-server/scripts
+#46 CACHED
+
+#47 [twenty-server 10/22] COPY --chown=1000 --from=twenty-server-build /app/packages/twenty-server/package.json /app/packages/twenty-server/
+#47 CACHED
+
+#48 [twenty-server-build 6/9] RUN npx nx run twenty-server:build
+#48 CACHED
+
+#49 [twenty-server 11/22] COPY --chown=1000 --from=twenty-server-build /app/packages/twenty-server/dist /app/packages/twenty-server/dist
+#49 CACHED
+
+#50 [twenty-server 22/22] RUN mkdir -p /app/.local-storage /app/packages/twenty-server/.local-storage &&     chown 1000:1000 /app/.local-storage /app/packages/twenty-server/.local-storage
+#50 CACHED
+
+#51 [server-deps  6/12] COPY ./packages/twenty-emails/package.json /app/packages/twenty-emails/
+#51 CACHED
+
+#52 [server-deps  7/12] COPY ./packages/twenty-server/package.json /app/packages/twenty-server/
+#52 CACHED
+
+#53 [twenty-front-build 1/8] COPY ./packages/twenty-front /app/packages/twenty-front
+#53 CACHED
+
+#54 [front-deps  3/12] COPY ./package.json ./yarn.lock ./.yarnrc.yml ./tsconfig.base.json ./nx.json /app/
+#54 CACHED
+
+#55 [twenty-server  3/22] COPY ./packages/twenty-docker/twenty/entrypoint.sh /app/entrypoint.sh
+#55 CACHED
+
+#56 [twenty-server 19/22] COPY --chown=1000 --from=twenty-server-build /app/packages/twenty-client-sdk/package.json /app/packages/twenty-client-sdk/
+#56 CACHED
+
+#57 [twenty-server 12/22] COPY --chown=1000 --from=twenty-server-build /app/packages/twenty-server/patches /app/packages/twenty-server/patches
+#57 CACHED
+
+#58 [front-deps  5/12] COPY ./.yarn/patches /app/.yarn/patches
+#58 CACHED
+
+#59 [twenty-server-build 2/9] COPY ./packages/twenty-shared /app/packages/twenty-shared
+#59 CACHED
+
+#60 [twenty-server  6/22] COPY --chown=1000 --from=twenty-server-build /app/package.json /app/yarn.lock /app/.yarnrc.yml /app/
+#60 CACHED
+
+#61 [twenty-server 15/22] COPY --chown=1000 --from=twenty-server-build /app/packages/twenty-shared/package.json /app/packages/twenty-shared/
+#61 CACHED
+
+#62 [twenty 1/1] COPY --chown=1000 --from=twenty-front-build /app/packages/twenty-front/build /app/packages/twenty-server/dist/front
+#62 CACHED
+
+#63 exporting to image
+#63 exporting layers done
+#63 exporting manifest sha256:8b4fb0ce91912339569b28f895fd2deb329d700b614198bdcf7000538d87ef51 0.0s done
+#63 exporting config sha256:43493682ae96917895a3a54a9936d69127b13caaecf4a467720aea11445ed200 0.0s done
+#63 exporting attestation manifest sha256:feed4b81edd8df0f57e4be6dcc6a3cfb39b09b8b8438c00bcd15e8127c6865bc 0.0s done
+#63 exporting manifest list sha256:27a97cc7f4cec2644a996b0eb608769abf50c05cc222f6ebeb56d773d64d5301 0.0s done
+#63 naming to docker.io/twenty-dev/crm129:321a347c08ecf95f54256d638431026d4a5d2a30 done
+#63 unpacking to docker.io/twenty-dev/crm129:321a347c08ecf95f54256d638431026d4a5d2a30 done
+#63 DONE 0.1s

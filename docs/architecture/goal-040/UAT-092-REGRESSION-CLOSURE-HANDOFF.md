@@ -11,9 +11,9 @@ Baseline: `293cb27e2679559f2f0d7ed0f4142aca4926a71a`
 | Item | Value |
 |---|---|
 | Quotation app | **0.1.103** |
-| Tip SHA | `736db38723259a612592e0cbe3198fe2b322992a` |
-| Image | `twenty-dev/crm129:736db38723259a612592e0cbe3198fe2b322992a` |
-| Image digest | `sha256:8887d770b1dafb8a69c77d3373b0bd1d1bcfce17a603d844a14b75d6b2421274` |
+| Tip SHA | `321a347c08` (image built from this tip) |
+| Image | `twenty-dev/crm129:321a347c08ecf95f54256d638431026d4a5d2a30` |
+| Image digest | `sha256:27a97cc7f4cec2644a996b0eb608769abf50c05cc222f6ebeb56d773d64d5301` |
 | Dev URL | `http://glorious-aqua-whale.localhost:3002` (workspace `4d`) |
 | Compose project | existing `twenty` on `:3002` (Intranet `:6080` untouched) |
 | Metadata | `dev-crm129` apply + idempotent re-apply |
@@ -63,7 +63,7 @@ two verification-driven adjustments produced the 0.1.97 → 0.1.103 sequence.
 
 | Acceptance | Status | Evidence |
 |---|---|---|
-| Host/Nest/Quotation build + Dev publish | **PASS** | `verification-uat-097/image-build-0.1.103.log`, `health=200`, apply synced 45 files |
+| Host/Nest/Quotation build + Dev publish | **PASS** | `verification-uat-097/image-build-final.log`, `health=200`, apply synced 45 files |
 | Menu closes on outside click | **PASS** | `uat097.menu.outside-close` |
 | Menu closes on Escape | **PASS** | `uat097.menu.escape-close` |
 | Action selection runs the handler + closes | **PASS** | `uat097.menu.action-opens-dialog` (prefilled edit dialog) |
