@@ -18,7 +18,7 @@ const setup = (priceFails = false) => {
   const linkInsert = jest.fn(async (data: { id: string }) => ({ identifiers: [{ id: data.id }] }));
   const linkFind = jest.fn(async (_options: unknown): Promise<unknown[]> => []);
   const linkFindOne = jest.fn(async (_options: unknown): Promise<unknown | null> => null);
-  const itemFindOne = jest.fn(async (_options: unknown) => ({ id: 'item-1', sku: '100', isActive: true, unitRecordId: 'unit-1', deletedAt: null }));
+  const itemFindOne = jest.fn(async (_options: unknown) => ({ id: 'item-1', sku: '100', isActive: true, unitRecordId: 'unit-1', deletedAt: null as string | null }));
   const linkUpdate = jest.fn(async (_criteria: unknown, _fields: unknown) => ({ affected: 1 }));
   const repositories: Record<string, unknown> = {
     accountingConnection: { findOne: jest.fn(async () => ({ id: 'c-1', isActive: true, adapterId: 'mock' })) },
@@ -100,7 +100,7 @@ describe('Goal 040 atomic item apply source boundary', () => {
 
   it('does not revive a deleted catalog target', async () => {
     const { service, itemFindOne, linkInsert, priceInsert } = setup();
-    itemFindOne.mockResolvedValue({ id: 'item-1', sku: '100', isActive: false, unitRecordId: 'unit-1', deletedAt: null });
+    itemFindOne.mockResolvedValue({ id: 'item-1', sku: '100', isActive: true, unitRecordId: 'unit-1', deletedAt: '2026-11-28T00:00:00.000Z' });
     expect(await service.apply(linkInput)).toMatchObject({ success: false, code: 'CATALOG_IDENTITY_CONFLICT' });
     expect(linkInsert).not.toHaveBeenCalled();
     expect(priceInsert).not.toHaveBeenCalled();
@@ -111,5 +111,17 @@ describe('Goal 040 atomic item apply source boundary', () => {
     linkFindOne.mockResolvedValue({ ...retired, externalItemId: 'different' });
     expect(await service.apply(linkInput)).toMatchObject({ success: false, code: 'ACCOUNTING_LINK_CONFLICT' });
     expect(linkInsert).not.toHaveBeenCalled();
+  });
+
+  it('updates only the expected active generation, irrespective of retired history', async () => {
+    const { service, linkFind, linkFindOne, linkInsert, linkUpdate } = setup();
+    const live = { ...retired, id: 'live-link', deletedAt: null, remoteVersion: 'old', syncStatus: 'LINKED' };
+    linkFind.mockResolvedValueOnce([live]).mockResolvedValueOnce([live]);
+    const updateRow = { ...linkRow, action: 'UPDATE_LINK_VERSION', expectedLinkId: 'live-link', expectedLinkVersion: 'old' };
+    expect(await service.apply({ ...linkInput, allowUpdate: true, plan: { ...plan, rows: [updateRow] } }))
+      .toMatchObject({ success: true, outcome: { updatedLinks: 1, createdLinks: 0 } });
+    expect(linkUpdate).toHaveBeenCalledWith({ id: 'live-link', remoteVersion: 'old' }, expect.objectContaining({ remoteVersion: 'v1' }));
+    expect(linkInsert).not.toHaveBeenCalled();
+    expect(linkFindOne).not.toHaveBeenCalled();
   });
 });
