@@ -296,6 +296,10 @@ export const AccountingCustomerSection = ({
         }
 
         const outcome = asRecord(response.data.outcome);
+        if (typeof outcome?.createdLinks !== 'number' || typeof outcome?.updatedLinks !== 'number' || !Array.isArray(outcome?.refused)) {
+          setTransferError('نتیجه انتقال قابل تأیید نیست؛ قبل از تکرار، فهرست را بازخوانی کنید.');
+          return;
+        }
         createdLinks +=
           (typeof outcome?.createdLinks === 'number' ? outcome.createdLinks : 0) +
           (typeof outcome?.updatedLinks === 'number' ? outcome.updatedLinks : 0);
@@ -304,7 +308,7 @@ export const AccountingCustomerSection = ({
 
       await enqueueSnackbar({
         message: `موفق: ${createdLinks.toLocaleString('fa-IR')} · ردشده: ${refused.toLocaleString('fa-IR')}`,
-        variant: refused > 0 ? 'warning' : 'success',
+        variant: refused > 0 || createdLinks === 0 ? 'warning' : 'success',
       });
       setSelected(new Map());
       setPickerFor(null);
@@ -428,6 +432,7 @@ export const AccountingCustomerSection = ({
 
       await applySelections(collected);
     } catch {
+      setTransferError('انتقال کامل نشد؛ قبل از تکرار، وضعیت ثبت‌شده را بازخوانی کنید.');
       await enqueueSnackbar({
         message: 'ارتباط با سرور برقرار نشد.',
         variant: 'error',
