@@ -1,6 +1,17 @@
 # CRM — Canonical Architect Recovery (read first)
 
-## CURRENT — Goal 040 architect intervention / SOURCE_REPAIR_COMMITTED, NOT_CLOSED (2026-11-29)
+## CURRENT — Goal 040 UAT-092 runtime re-proof / FAST_LOOP_ACTIVATED / ONE BLOCKER LEFT (2026-11-29)
+
+**Read first:** [UAT-092-RUNTIME-REPROOF-CUSTODY.md](goal-040/UAT-092-RUNTIME-REPROOF-CUSTODY.md). This runs the architect source repair at `c067ffa253bd487bc7e10793a96e5ac005ee56f7` in a real browser against a real install and supersedes the previous “not activated / not run” checkpoint.
+
+- **Fast loop activated and measured:** Vite HMR on `:3001` proxying Dev `:3002` applies an edit to the client in **110 ms**; `twenty dev -r dev-crm129 --no-delete` runs a full watch cycle in ~45 s and synced **98 entities**; renderer rebuilt in place, no full Docker cycle per iteration.
+- **One coherent build and install:** image `twenty-dev/crm129:c067ffa253bd487bc7e10793a96e5ac005ee56f7`, digest `sha256:336587d2a81…`, revision label matches; only Dev `server`/`worker` recreated, Healthy, `healthz=ok`. No product-source edit, no version bump, no schema command, workspace/DB/Intranet untouched.
+- **Source gates green:** quotation 876 passed / 3 skipped, renderer confirmation 2/2, host row-menu boundary 7/7, `tsgo` clean for quotation and renderer. `twenty-front` `tsgo` carries one pre-existing error at `NativeSettingsTableHost.tsx:14` (`dd92809e3b`), which does not block esbuild or the image.
+- **Runtime campaign:** 20/20 menu/dialog/RTL/reload, 9/9 catalog mapping + selected transfer + cancel, 3/3 prerequisite persistence all PASS on the installed artifact with Postgres readback.
+- **Remaining blocker (architect-owned, proven):** the confirmation bridge is fixed end to end (host event → worker → `POST /rest/quotation/actions apply-items`). The apply is refused by `ACCOUNTING_LINK_CONFLICT` because `accounting-item-apply.service.ts:126/131/155` loads links `withDeleted: true` and demands zero rows for `CREATE_LINK`, while external items `1018`/`1019` carry soft-deleted links from an earlier round. Preview still lists them as eligible, so «انتقال همه» and the selected transfer fail 4/9 and 3/9 respectively, with no writes and a transient refusal message. Decision required: permit re-link over soft-deleted rows, or classify them blocked in preview/eligibility; also stop `loadPage` clearing the inline refusal.
+- **Verdict:** STOP_FOR_ARCHITECT. No acceptance criterion was weakened, no operator row was deleted to obtain a PASS.
+
+## SUPERSEDED — Goal 040 architect intervention / SOURCE_REPAIR_COMMITTED, NOT_CLOSED (2026-11-29)
 
 **Read first:** [ARCHITECT-UAT-092-SOURCE-REPAIR-AND-DEV-LOOP.md](goal-040/ARCHITECT-UAT-092-SOURCE-REPAIR-AND-DEV-LOOP.md) (document commit 593a3b07e87b0af5abe99ef91a8ff1f00e53d332). This supersedes the earlier STOP_FOR_USER_UAT verdict for 0.1.103; the original acceptance and remaining Phase 1 gates are unchanged.
 
