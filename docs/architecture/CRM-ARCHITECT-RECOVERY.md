@@ -1,6 +1,17 @@
 # CRM — Canonical Architect Recovery (read first)
 
-## CURRENT — Goal 040 UAT-092 regression closure / STOP_FOR_USER_UAT (2026-11-29)
+## CURRENT — Goal 040 architect intervention / SOURCE_REPAIR_COMMITTED, NOT_CLOSED (2026-11-29)
+
+**Read first:** [ARCHITECT-UAT-092-SOURCE-REPAIR-AND-DEV-LOOP.md](goal-040/ARCHITECT-UAT-092-SOURCE-REPAIR-AND-DEV-LOOP.md) (document commit 593a3b07e87b0af5abe99ef91a8ff1f00e53d332). This supersedes the earlier STOP_FOR_USER_UAT verdict for 0.1.103; the original acceptance and remaining Phase 1 gates are unchanged.
+
+- Reported live candidate remains quotation **0.1.103**, image 321a347c08ecf95f54256d638431026d4a5d2a30, Dev :3002. Not independently run in this checkpoint. Cursor's last push e2866e2e4c recorded an actual bulk transfer failure (5 PASS / 4 FAIL), no DB write, no visible error. Customer preservation, assigned existing unit and actual price persistence unproven; all prerequisites actions not fully exercised. Network probe had incorrect URL filter, so absence of Nest request is unproven.
+- Architect independently inspected remote source and committed focused repairs to catalog/customer transfer operation ownership and explicit refusal, confirmation renderer caller-shape compatibility (strict matching ID and valid confirm/cancel), helper refusal feedback, menu event scoping, and targeted tests. Product/test checkpoint f6e160ccf1b0d485bb81bfe7d2892110573f870e. Corrected Nest probe and protected it against accidental operator-data runs. No source claim of operational PASS. Actual root of bulk failure still requires same-run host→renderer→worker→HTTP→DB proof.
+- Local bridge list_projects and health returned internal errors; tests/build/deploy NOT_RUN. No version bump, schema/DB mutation, worker restart, live Asan or Intranet change.
+- Development rule: use existing Vite HMR on :3001, existing Dev API :3002, SDK yarn twenty dev source watch/sync, and Nest watch only for actual Nest edits. Renderer library rebuild may be required; no repeated full Docker image cycle for app-only/Host iteration once fast loop is proven. Verify Dev-only auth/origin and artifact identity. One final coherent release-style build and install after focused proof. The fast loop is documented, not yet activated or benchmarked. Chrome root cause remains unconfirmed; Edge workaround is not resolution.
+- **Next:** one focused runtime campaign per the linked document, exact disposable mock fixtures and cleanup IDs, no name-based cleanup or weakened tests, then owner UAT. No new commercial implementation; Phase 1 NOT_CLOSED, remaining U02/U04 and prior P0/P01–P15 unchanged; G1/G2 NOT_AUTHORIZED.
+
+
+## SUPERSEDED — Goal 040 UAT-092 regression handoff / partial evidence (2026-11-29)
 
 Read first: [UAT-092-REGRESSION-CLOSURE-HANDOFF.md](goal-040/UAT-092-REGRESSION-CLOSURE-HANDOFF.md).
 
