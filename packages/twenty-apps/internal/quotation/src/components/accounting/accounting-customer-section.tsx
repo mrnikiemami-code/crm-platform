@@ -110,6 +110,10 @@ export const AccountingCustomerSection = ({
   const [cursorStack, setCursorStack] = useState<(string | null)[]>([null]);
   const [selected, setSelected] = useState<Map<string, PartySelection>>(new Map());
   const [applying, setApplying] = useState(false);
+  // One synchronous owner spans collection, confirmation and all write batches.
+  // React state is presentation only and must not be used as a re-entrant lock.
+  const transferInProgress = useRef(false);
+  const [transferError, setTransferError] = useState<string | null>(null);
   const [outboundOpen, setOutboundOpen] = useState(false);
   const [financeOpen, setFinanceOpen] = useState(false);
   const [pickerFor, setPickerFor] = useState<string | null>(null);
@@ -254,11 +258,9 @@ export const AccountingCustomerSection = ({
   };
 
   const applySelections = async (entries: Map<string, PartySelection>) => {
-    if (connectionId === null || entries.size === 0 || applying) {
-      return;
+    if (connectionId === null || entries.size === 0 || !canManage || !transferInProgress.current) {
+      throw new Error('ACCOUNTING_TRANSFER_PRECONDITION_FAILED');
     }
-
-    setApplying(true);
     let createdLinks = 0;
     let refused = 0;
 
@@ -282,6 +284,7 @@ export const AccountingCustomerSection = ({
         });
 
         if (!response.ok || response.data.success !== true) {
+          setTransferError(toPersianUiMessage(readString(response.data.message), 'انتقال مشتریان انجام نشد.'));
           await enqueueSnackbar({
             message: toPersianUiMessage(
               readString(response.data.message),
@@ -308,36 +311,44 @@ export const AccountingCustomerSection = ({
       setCursorStack([null]);
       void loadPage({ atCursor: null, search: submittedSearch, refresh: true });
     } catch {
+      setTransferError('پاسخ انتقال دریافت نشد؛ قبل از تکرار، وضعیت ثبت‌شده را بازخوانی کنید.');
       await enqueueSnackbar({
         message: 'ارتباط با سرور برقرار نشد.',
         variant: 'error',
       });
-    } finally {
-      setApplying(false);
     }
+  };
+
+  const beginTransfer = () => {
+    if (transferInProgress.current || !canManage || connectionId === null) return false;
+    transferInProgress.current = true;
+    setTransferError(null);
+    setApplying(true);
+    return true;
+  };
+
+  const finishTransfer = () => {
+    transferInProgress.current = false;
+    setApplying(false);
   };
 
   const transferSelected = async () => {
-    if (selected.size === 0) {
-      return;
-    }
+    if (selected.size === 0 || !beginTransfer()) return;
     const confirmedSelection = new Map(selected);
-    if (
-      !await confirmAccountingAction(
-        `انتقال ${selected.size.toLocaleString('fa-IR')} مشتری انتخاب‌شده انجام شود؟`,
-      )
-    ) {
-      return;
+    try {
+      if (!await confirmAccountingAction(
+        `انتقال ${confirmedSelection.size.toLocaleString('fa-IR')} مشتری انتخاب‌شده انجام شود؟`,
+      )) return;
+      await applySelections(confirmedSelection);
+    } catch {
+      setTransferError('انتقال انجام نشد؛ وضعیت اتصال و اطلاعات را بررسی کنید.');
+    } finally {
+      finishTransfer();
     }
-    void applySelections(confirmedSelection);
   };
 
   const transferAllEligible = async () => {
-    if (connectionId === null || applying || !canManage) {
-      return;
-    }
-
-    setApplying(true);
+    if (!beginTransfer()) return;
     try {
       const collected = new Map<string, PartySelection>();
       let atCursor: string | null = null;
@@ -415,7 +426,6 @@ export const AccountingCustomerSection = ({
         return;
       }
 
-      setApplying(false);
       await applySelections(collected);
     } catch {
       await enqueueSnackbar({
@@ -423,7 +433,7 @@ export const AccountingCustomerSection = ({
         variant: 'error',
       });
     } finally {
-      setApplying(false);
+      finishTransfer();
     }
   };
 
@@ -569,6 +579,10 @@ export const AccountingCustomerSection = ({
           />
         ) : null}
       </div>
+
+      {transferError !== null ? (
+        <InlineAlert tone="danger" title="انتقال انجام نشد">{transferError}</InlineAlert>
+      ) : null}
 
       {error !== null ? (
         <InlineAlert tone="danger" title="خواندن مشتریان انجام نشد">
