@@ -220,6 +220,10 @@ export const AccountingCatalogSection = ({
   const [unitChoices, setUnitChoices] = useState<Map<string, UnitChoice>>(new Map());
   const [selected, setSelected] = useState<Map<string, Selection>>(new Map());
   const [applying, setApplying] = useState(false);
+  // One synchronous owner spans collection, confirmation and all write batches.
+  // React state is presentation only and must not be used as a re-entrant lock.
+  const transferInProgress = useRef(false);
+  const [transferError, setTransferError] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
 
   const sizeRef = useRef(PAGE_SIZE);
@@ -388,11 +392,9 @@ export const AccountingCatalogSection = ({
   };
 
   const applySelections = async (entries: Map<string, Selection>) => {
-    if (connectionId === null || entries.size === 0 || applying) {
-      return;
+    if (connectionId === null || entries.size === 0 || !canManage || !transferInProgress.current) {
+      throw new Error('ACCOUNTING_TRANSFER_PRECONDITION_FAILED');
     }
-
-    setApplying(true);
     let createdLinks = 0;
     let updatedLinks = 0;
     let refused = 0;
@@ -424,6 +426,7 @@ export const AccountingCatalogSection = ({
         if (!response.ok || response.data.success !== true) {
           const code = readString(response.data.code);
           const reason = code === 'UNIT_MAPPING_REQUIRED' ? 'واحد معتبر کالا یا تطابق آن با حسابداری را بررسی کنید.' : code === 'PRICE_LIST_REQUIRED' ? 'فهرست قیمت مورد نیاز انتقال تنظیم نشده است.' : code === 'CATALOG_IDENTITY_CONFLICT' ? 'کالای متناظر فعال و دارای واحد معتبر نیست یا کد آن تغییر کرده است.' : toPersianUiMessage(readString(response.data.message), 'انتقال کالاها انجام نشد.');
+          setTransferError(reason + (createdLinks + updatedLinks > 0 ? '؛ دسته‌های قبلی ثبت شده‌اند.' : ''));
           await enqueueSnackbar({
             message: reason + (createdLinks + updatedLinks > 0 ? '؛ دسته‌های قبلی ثبت شده‌اند.' : ''),
             variant: 'error',
@@ -434,6 +437,10 @@ export const AccountingCatalogSection = ({
         }
 
         const outcome = asRecord(response.data.outcome);
+        if (typeof outcome?.createdLinks !== 'number' || typeof outcome?.updatedLinks !== 'number' || !Array.isArray(outcome?.refused)) {
+          setTransferError('نتیجه انتقال قابل تأیید نیست؛ قبل از تکرار، فهرست را بازخوانی کنید.');
+          return;
+        }
         createdLinks +=
           typeof outcome?.createdLinks === 'number' ? outcome.createdLinks : 0;
         updatedLinks +=
@@ -447,42 +454,50 @@ export const AccountingCatalogSection = ({
           updatedLinks,
           refused: Array.from({ length: refused }),
         }),
-        variant: refused > 0 && createdLinks + updatedLinks === 0 ? 'warning' : 'success',
+        variant: refused > 0 || createdLinks + updatedLinks === 0 ? 'warning' : 'success',
       });
       setSelected(new Map());
       setCursorStack([null]);
       void loadPage({ atCursor: null, search: submittedSearch, refresh: true });
     } catch {
+      setTransferError('پاسخ انتقال دریافت نشد؛ قبل از تکرار، وضعیت ثبت‌شده را بازخوانی کنید.');
       await enqueueSnackbar({
         message: 'ارتباط با سرور برقرار نشد.',
         variant: 'error',
       });
-    } finally {
-      setApplying(false);
     }
+  };
+
+  const beginTransfer = () => {
+    if (transferInProgress.current || !canManage || connectionId === null) return false;
+    transferInProgress.current = true;
+    setTransferError(null);
+    setApplying(true);
+    return true;
+  };
+
+  const finishTransfer = () => {
+    transferInProgress.current = false;
+    setApplying(false);
   };
 
   const transferSelected = async () => {
-    if (selected.size === 0) {
-      return;
-    }
+    if (selected.size === 0 || !beginTransfer()) return;
     const confirmedSelection = new Map(selected);
-    if (
-      !await confirmAccountingAction(
-        `انتقال ${selected.size.toLocaleString('fa-IR')} کالای انتخاب‌شده انجام شود؟`,
-      )
-    ) {
-      return;
+    try {
+      if (!await confirmAccountingAction(
+        `انتقال ${confirmedSelection.size.toLocaleString('fa-IR')} کالا انتخاب‌شده انجام شود؟`,
+      )) return;
+      await applySelections(confirmedSelection);
+    } catch {
+      setTransferError('انتقال انجام نشد؛ وضعیت اتصال و اطلاعات را بررسی کنید.');
+    } finally {
+      finishTransfer();
     }
-    void applySelections(confirmedSelection);
   };
 
   const transferAllEligible = async () => {
-    if (connectionId === null || applying || !canManage) {
-      return;
-    }
-
-    setApplying(true);
+    if (!beginTransfer()) return;
     try {
       // Transfer-all always ignores the active search and walks the full eligible set.
       const collected = new Map<string, Selection>();
@@ -553,7 +568,6 @@ export const AccountingCatalogSection = ({
         return;
       }
 
-      setApplying(false);
       await applySelections(collected);
     } catch {
       await enqueueSnackbar({
@@ -561,7 +575,7 @@ export const AccountingCatalogSection = ({
         variant: 'error',
       });
     } finally {
-      setApplying(false);
+      finishTransfer();
     }
   };
 
@@ -661,6 +675,10 @@ export const AccountingCatalogSection = ({
       </div>
 
       {unitsState === 'error' ? <InlineAlert tone="danger" title="خواندن واحدها انجام نشد">بازخوانی کنید.</InlineAlert> : unitsState === 'ready' && units.length === 0 ? <InlineAlert tone="warning" title="واحد اندازه‌گیری تعریف نشده است">ابتدا در پیش‌نیازهای حسابداری، واحدهای اندازه‌گیری را تعریف کنید.</InlineAlert> : null}
+
+      {transferError !== null ? (
+        <InlineAlert tone="danger" title="انتقال انجام نشد">{transferError}</InlineAlert>
+      ) : null}
 
       {error !== null ? (
         <InlineAlert tone="danger" title="خواندن کالاها انجام نشد">
