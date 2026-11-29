@@ -1,0 +1,24 @@
+﻿const os = require('node:os'); const path = require('node:path');
+const { chromium } = require('playwright');
+const PAGE = 'http://glorious-aqua-whale.localhost:3002/page/3eb639f7-d39c-4705-9685-c0330b1c7c0d';
+(async () => {
+  const browser = await chromium.launch({ headless: true, channel: 'msedge' });
+  const context = await browser.newContext({ viewport: { width: 1600, height: 1000 }, locale: 'fa-IR', storageState: path.join(os.tmpdir(), 'crm129-uat092-auth.json') });
+  const page = await context.newPage();
+  await page.goto(PAGE, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await page.waitForTimeout(9000);
+  const clickCenter = async (loc) => { const b = await loc.evaluate((n) => { const r = n.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }); await page.mouse.click(b.x, b.y); };
+  await clickCenter(page.getByRole('tab', { name: /واحد/ }).first());
+  await page.waitForTimeout(2500);
+  await clickCenter(page.getByRole('button', { name: 'واحد جدید' }).first());
+  await page.waitForTimeout(1200);
+  const info = await page.evaluate(() => Array.from(document.querySelectorAll('[role="dialog"] input')).map((n, i) => ({ i, value: n.value, tag: n.tagName, disabled: n.disabled, readOnly: n.readOnly, rect: n.getBoundingClientRect().toJSON() })));
+  console.log('INPUTS', JSON.stringify(info));
+  const b = await page.locator('[role="dialog"] input').first().evaluate((n) => { const r = n.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+  await page.mouse.click(b.x, b.y);
+  await page.keyboard.type('ABC123', { delay: 40 });
+  await page.waitForTimeout(600);
+  console.log('AFTER_TYPE', JSON.stringify(await page.evaluate(() => Array.from(document.querySelectorAll('[role="dialog"] input')).map((n) => n.value))));
+  console.log('activeEl', await page.evaluate(() => document.activeElement && document.activeElement.tagName + '.' + String(document.activeElement.className).slice(0, 30)));
+  await browser.close();
+})().catch((e)=>{console.error('FAIL', String(e).split('\n')[0]); process.exit(1)});

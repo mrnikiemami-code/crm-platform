@@ -102,16 +102,13 @@ export const SettingsDialog = ({
   };
 
   return (
-    <div
-      className="fs-dialog-root"
-      dir="rtl"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) {
-          requestClose();
-        }
-      }}
-    >
+    <div className="fs-dialog-root" dir="rtl">
       <style>{DIALOG_CSS}</style>
+      {/* The full-bleed backdrop button owns outside dismissal. A root-level
+          mousedown target comparison cannot work across the Front Component
+          bridge: the serialized event carries no usable target identity, so any
+          press inside a field was read as a press on the overlay and closed the
+          dialog before it could be typed into. */}
       <button
         type="button"
         className="fs-dialog-backdrop"
@@ -135,7 +132,6 @@ export const SettingsDialog = ({
         aria-modal="true"
         aria-labelledby={titleId}
         style={styles.panel}
-        onMouseDown={(event) => event.stopPropagation()}
       >
         <header className="fs-dialog-head">
           <h3 id={titleId} className="fs-dialog-title">

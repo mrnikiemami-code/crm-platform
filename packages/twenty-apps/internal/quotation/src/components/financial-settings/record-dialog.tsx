@@ -199,7 +199,19 @@ export const RecordDialog = ({
       className="rd-overlay"
       dir="rtl"
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) requestClose();
+        // `event.target === event.currentTarget` is meaningless across the Front
+        // Component bridge, where a transported press carries no node identity
+        // and every press inside a field read as an overlay press. The serialized
+        // pointer coordinates survive the bridge, so geometry decides instead.
+        const panel = panelRef.current;
+        if (panel === null) return;
+        const rect = panel.getBoundingClientRect();
+        const isOutsidePanel =
+          event.clientX < rect.left ||
+          event.clientX > rect.right ||
+          event.clientY < rect.top ||
+          event.clientY > rect.bottom;
+        if (isOutsidePanel) requestClose();
       }}
     >
       <style>{CSS}</style>
