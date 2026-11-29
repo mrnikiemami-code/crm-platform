@@ -1,0 +1,3 @@
+HEAD is now at 1a684846e8 fix(goal-040): give rounding a create entry point and keep row chrome in CSS
+image=sha256:6777f0200a3019b7826855b8d0023beb11797cbef1947ee323ea840f04205a9f
+CRM129_DEV_IMAGE=twenty-dev/crm129:1a684846e8ab57f4ca381a261d76a3cb34969b0c

@@ -1,0 +1,3 @@
+HEAD is now at cceb684dfd fix(goal-040): close a mounted dialog from Escape at the host boundary
+image=sha256:ab2e559379d7454b9fcbf4aab2875f596102f89acb0ec1f22ef99595c4b4f6ef
+CRM129_DEV_IMAGE=twenty-dev/crm129:cceb684dfdba6d728989f5ad2ad1b517e3b200a5

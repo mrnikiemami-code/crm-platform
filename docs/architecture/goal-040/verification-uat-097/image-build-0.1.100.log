@@ -1,0 +1,3 @@
+HEAD is now at 71cb1840a8 fix(goal-040): keep settings and record dialogs open while fields are used
+image=sha256:9e405ebdbf9b02a3bd34c836a0f03967b43e97d12a80f1552513d63840a284a4
+CRM129_DEV_IMAGE=twenty-dev/crm129:71cb1840a859a57d0d07cc64a9c6ddff4a6192e8

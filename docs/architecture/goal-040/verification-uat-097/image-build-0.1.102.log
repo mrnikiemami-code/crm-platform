@@ -1,0 +1,3 @@
+HEAD is now at 86886fee96 fix(goal-040): let newly created catalog items take part in a transfer
+image=sha256:115f66577d484202b7d6d885a602be1888cef13111f8606fe98bd8e0d2eeb24b
+CRM129_DEV_IMAGE=twenty-dev/crm129:86886fee96daef8d5a5ceec0ba6a40e33936a4de

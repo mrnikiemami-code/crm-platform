@@ -1,0 +1,3 @@
+HEAD is now at 78f142d05a fix(goal-040): show real unit and rounding counts in prerequisite tabs
+image=sha256:c8d437b9e45e779d02b183029481cbcdf8308fd270c3795a7da530afba320ee4
+CRM129_DEV_IMAGE=twenty-dev/crm129:78f142d05ab8b1569dcab400bf16d35109c30a87

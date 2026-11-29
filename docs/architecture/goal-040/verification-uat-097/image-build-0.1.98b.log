@@ -1,0 +1,3 @@
+HEAD is now at a7537a7591 fix(goal-040): activate row-menu items after the pointer press completes
+image=sha256:86774fc53851409b20d46ba0906514390c95d3d7047136ef93f9f53ee44e75b4
+CRM129_DEV_IMAGE=twenty-dev/crm129:a7537a7591a4063ed3acf6bd096e6a67d6944d1f
