@@ -1,0 +1,75 @@
+﻿Using remote: dev-crm129
+Applying application manifest on dev-crm129...
+App path: D:\CrmSource\twenty-g040-phase1\packages\twenty-apps\internal\quotation
+
+Checking server...
+Building manifest...
+Building application files...
+Running typecheck...
+Computing metadata plan...
+
+Twenty will perform the following actions:
+
+  # logicFunction "accounting-connection-action" will be updated in-place
+  ~ checksum = "[default-checksum]" -> "c85b166c9345adb000c0703b48ccf03e"
+
+  # logicFunction "accounting-import-action" will be updated in-place
+  ~ checksum = "[default-checksum]" -> "8b4a87f05483f1419566c1b84f698899"
+
+  # logicFunction "accounting-outbound-action" will be updated in-place
+  ~ checksum = "[default-checksum]" -> "067d55b34aee253fa801afcb98f55fb0"
+
+  # logicFunction "create-customer-link" will be updated in-place
+  ~ checksum = "[default-checksum]" -> "d4fde7bd57e1ce916b14cde227353b5c"
+
+  # logicFunction "quotation-currencies" will be updated in-place
+  ~ checksum = "[default-checksum]" -> "4ef86bedcb29eb3599c503dd6c42babe"
+
+  # logicFunction "quotation-units" will be updated in-place
+  ~ checksum = "[default-checksum]" -> "15f135c72e5c082a06e379be3290ee69"
+
+  # logicFunction "revoke-customer-link" will be updated in-place
+  ~ checksum = "[default-checksum]" -> "7727dd01d66387a3269b9e8481e6dfba"
+
+  # logicFunction "rounding-rules" will be updated in-place
+  ~ checksum = "[default-checksum]" -> "91f3d3d4385cf8fd0e7d8c2c5aec060a"
+
+  # logicFunction "save-catalog-item" will be updated in-place
+  ~ checksum = "[default-checksum]" -> "94bb5aac7dcfa70f678d03fa1393ce1c"
+
+  # logicFunction "save-draft-quotation" will be updated in-place
+  ~ checksum = "[default-checksum]" -> "bcc0681cb565c7c03c91d8f25f25fcf1"
+
+  # logicFunction "search-catalog-items" will be updated in-place
+  ~ checksum = "[default-checksum]" -> "472ed97d5b0bff393f8bbc01dec6ed92"
+
+  # logicFunction "search-customers" will be updated in-place
+  ~ checksum = "[default-checksum]" -> "1155b6aac7ba3ba0297644465e4b50a5"
+
+  # logicFunction "share-quotation" will be updated in-place
+  ~ checksum = "[default-checksum]" -> "6e0c0debcfb3f153042b192c7cc8bdba"
+
+  # logicFunction "tax-policies" will be updated in-place
+  ~ checksum = "[default-checksum]" -> "8861bfccc1e4197a1ac4c661d0bfd490"
+
+  # logicFunction "view-customer-quotation" will be updated in-place
+  ~ checksum = "[default-checksum]" -> "1bff2243473ed900a80de45a830a64d3"
+
+  # frontComponent "مالیات و عوارض" will be updated in-place
+  ~ builtComponentChecksum = "1ed3aabf362f7f56b3802fc42e1da6c8eb420547407602b1606bf08102c9a986" -> "f94a0e9fd10cb9f3cc6e6466bb011dec52930aa6d700c057aee3e4299e0b6299"
+
+  # frontComponent "مالیات و عوارض" will be updated in-place
+  ~ builtComponentChecksum = "f5c4d8ac7306ceeca89db4526564d063486b4b8b5a87aeec1ad768222e6491e9" -> "971640abd6822854debcb03233d822daa825a50f32314320e3a72588d39a4976"
+
+  # frontComponent "accounting-settings-page" will be updated in-place
+  ~ builtComponentChecksum = "47df8fb44c7ed0373591fa711291013def13c0c202d8d7582d9e2d03815f260b" -> "b6b03eea55f64eea9a746b99348af75b8d01f00a89587eb1ea00a7d8bd87fe3a"
+
+Plan: 0 to add, 18 to change, 0 to destroy.
+
+Registering application...
+Uploading 45 files...
+Syncing manifest...
+Generating API client...
+
+✓ Synced پیش‌فاکتور (45 files)
+Output: D:/CrmSource/twenty-g040-phase1/packages/twenty-apps/internal/quotation/.twenty/output
