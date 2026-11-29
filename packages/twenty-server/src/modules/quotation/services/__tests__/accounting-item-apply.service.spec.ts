@@ -16,10 +16,14 @@ const setup = (priceFails = false) => {
     return { identifiers: [{ id: data.id }] };
   });
   const linkInsert = jest.fn(async (data: { id: string }) => ({ identifiers: [{ id: data.id }] }));
+  const linkFind = jest.fn(async (_options: unknown): Promise<unknown[]> => []);
+  const linkFindOne = jest.fn(async (_options: unknown): Promise<unknown | null> => null);
+  const itemFindOne = jest.fn(async (_options: unknown) => ({ id: 'item-1', sku: '100', isActive: true, unitRecordId: 'unit-1', deletedAt: null }));
+  const linkUpdate = jest.fn(async (_criteria: unknown, _fields: unknown) => ({ affected: 1 }));
   const repositories: Record<string, unknown> = {
     accountingConnection: { findOne: jest.fn(async () => ({ id: 'c-1', isActive: true, adapterId: 'mock' })) },
-    catalogItem: { find: jest.fn(async () => []), insert },
-    accountingItemLink: { find: jest.fn(async () => []), insert: linkInsert },
+    catalogItem: { find: jest.fn(async () => []), findOne: itemFindOne, insert },
+    accountingItemLink: { find: linkFind, findOne: linkFindOne, insert: linkInsert, update: linkUpdate },
     quotationUnit: { findOne: jest.fn(async () => ({ id: 'unit-1', name: 'عدد', isActive: true })) },
     priceList: { find: jest.fn(async () => [{ id: 'list-1', currencyCode: 'IRR', isDefault: true }]) },
     price: { find: jest.fn(async () => []), insert: priceInsert },
@@ -28,7 +32,7 @@ const setup = (priceFails = false) => {
   const transaction = jest.fn(async (work: (scope: unknown) => Promise<unknown>) => work(scope));
   const orm = { executeInWorkspaceContext: jest.fn(async (work: () => Promise<unknown>) => work()), runInWorkspaceTransaction: transaction };
   const service = new AccountingItemApplyService(orm as never, { resolveSettingsAuthority: jest.fn(async () => 'SETTINGS_ROLE') } as never);
-  return { service, transaction, insert, priceInsert, linkInsert };
+  return { service, transaction, insert, priceInsert, linkInsert, linkFind, linkFindOne, itemFindOne, linkUpdate };
 };
 const input = { connectionId: 'c-1', selections, applyPrices: true, allowUpdate: false, plan, authContext };
 
@@ -60,6 +64,52 @@ describe('Goal 040 atomic item apply source boundary', () => {
     const { service, transaction, linkInsert } = setup(true);
     expect(await service.apply(input)).toMatchObject({ success: false, code: 'PERSISTENCE_FAILED' });
     expect(transaction).toHaveBeenCalledTimes(1);
+    expect(linkInsert).not.toHaveBeenCalled();
+  });
+
+  const existingSelection = { externalItemId: '100', expectedRemoteVersion: 'v1', internalItemId: 'item-1', unitRecordId: 'unit-1' };
+  const linkRow = { ...row, action: 'CREATE_LINK', internalItemId: 'item-1', kind: null };
+  const linkInput = { ...input, selections: [existingSelection], plan: { ...plan, rows: [linkRow] } };
+  const retired = { id: 'retired-id', connectionId: 'c-1', externalItemId: '100', itemId: 'item-1', deletedAt: '2026-11-28T00:00:00.000Z' };
+
+  it('relinks a confirmed active item without touching its retired mapping or reusing its primary key', async () => {
+    const { service, linkFind, linkFindOne, linkInsert, linkUpdate, insert, priceInsert } = setup();
+    linkFindOne.mockResolvedValue(retired);
+    expect(await service.apply(linkInput)).toMatchObject({ success: true, outcome: { createdItems: 0, createdLinks: 1, createdPrices: 1 } });
+    expect(linkFind).toHaveBeenNthCalledWith(1, { where: { connectionId: 'c-1', externalItemId: '100' }, withDeleted: false, take: 2 });
+    expect(linkFind).toHaveBeenNthCalledWith(2, { where: { connectionId: 'c-1', itemId: 'item-1' }, withDeleted: false, take: 2 });
+    const firstId = (linkFindOne.mock.calls[0][0] as { where: { id: string } }).where.id;
+    expect(linkInsert).toHaveBeenCalledWith(expect.objectContaining({ id: expect.stringMatching(/^[a-f0-9-]{36}$/), itemId: 'item-1', externalItemId: '100' }));
+    expect(linkInsert.mock.calls[0][0].id).not.toBe(firstId);
+    expect(linkUpdate).not.toHaveBeenCalled();
+    expect(insert).not.toHaveBeenCalled();
+    expect(priceInsert).toHaveBeenCalledWith(expect.objectContaining({ itemId: 'item-1', unitPriceExact: '100.000000' }));
+  });
+
+  it('refuses a live source or live reverse mapping before changing price or link', async () => {
+    for (const conflictAt of [0, 1]) {
+      const { service, linkFind, linkInsert, priceInsert } = setup();
+      const live = { ...retired, deletedAt: null };
+      if (conflictAt === 0) linkFind.mockResolvedValueOnce([live]);
+      else linkFind.mockResolvedValueOnce([]).mockResolvedValueOnce([live]);
+      expect(await service.apply(linkInput)).toMatchObject({ success: false, code: 'ACCOUNTING_LINK_CONFLICT' });
+      expect(linkInsert).not.toHaveBeenCalled();
+      expect(priceInsert).not.toHaveBeenCalled();
+    }
+  });
+
+  it('does not revive a deleted catalog target', async () => {
+    const { service, itemFindOne, linkInsert, priceInsert } = setup();
+    itemFindOne.mockResolvedValue({ id: 'item-1', sku: '100', isActive: false, unitRecordId: 'unit-1', deletedAt: null });
+    expect(await service.apply(linkInput)).toMatchObject({ success: false, code: 'CATALOG_IDENTITY_CONFLICT' });
+    expect(linkInsert).not.toHaveBeenCalled();
+    expect(priceInsert).not.toHaveBeenCalled();
+  });
+
+  it('refuses a first-generation primary key occupied by a different identity', async () => {
+    const { service, linkFindOne, linkInsert } = setup();
+    linkFindOne.mockResolvedValue({ ...retired, externalItemId: 'different' });
+    expect(await service.apply(linkInput)).toMatchObject({ success: false, code: 'ACCOUNTING_LINK_CONFLICT' });
     expect(linkInsert).not.toHaveBeenCalled();
   });
 });

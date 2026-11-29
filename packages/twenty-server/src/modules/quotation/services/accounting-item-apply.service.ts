@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { type WorkspaceAuthContext } from 'src/engine/core-modules/auth/types/workspace-auth-context.type';
 import { WorkspaceOrmManager } from 'src/engine/twenty-orm/workspace-orm.manager';
@@ -123,7 +123,9 @@ export class AccountingItemApplyService {
           let createdItems = 0, createdLinks = 0, updatedLinks = 0, createdPrices = 0;
           const at = new Date().toISOString();
           for (const row of rows) {
-            const existing = await links.find({ where: { connectionId, externalItemId: row.externalItemId }, withDeleted: true, take: 2 });
+            // Uniqueness is for the live mapping, not its retired history.
+            // Keep tombstones immutable; they do not claim a live source or target.
+            const existing = await links.find({ where: { connectionId, externalItemId: row.externalItemId }, withDeleted: false, take: 2 });
             const expected = existing[0];
             if (row.action === 'UPDATE_LINK_VERSION') {
               assert(existing.length === 1 && expected.id === row.expectedLinkId && !expected.deletedAt &&
@@ -151,8 +153,19 @@ export class AccountingItemApplyService {
               assert(row.vendorUnitName?.trim() && unit &&
                 normalizeUnitName(row.vendorUnitName) === normalizeUnitName(unit.name), 'UNIT_MAPPING_REQUIRED');
             }
-            const reverse = await links.find({ where: { connectionId, itemId }, withDeleted: true, take: 2 });
+            const reverse = await links.find({ where: { connectionId, itemId }, withDeleted: false, take: 2 });
             assert(row.action === 'UPDATE_LINK_VERSION' ? reverse.length === 1 && reverse[0].id === expected.id : reverse.length === 0, 'ACCOUNTING_LINK_CONFLICT');
+            const newLinkId = row.action === 'UPDATE_LINK_VERSION' ? null : await (async () => {
+              const firstLinkId = stableId('item-link', connectionId, row.externalItemId);
+              // A soft-deleted first generation still owns its primary key.
+              // A subsequent confirmed link is a new generation, not a restore
+              // or reassignment of a historical record. The transaction holds
+              // both live-identity locks before allocating this identifier.
+              const prior = await links.findOne({ where: { id: firstLinkId }, withDeleted: true });
+              assert(!prior || (!!prior.deletedAt && prior.connectionId === connectionId &&
+                prior.externalItemId === row.externalItemId), 'ACCOUNTING_LINK_CONFLICT');
+              return prior ? randomUUID() : firstLinkId;
+            })();
             if (row.action === 'UPDATE_LINK_VERSION') {
               let old: Record<string, unknown> | null = null;
               try { old = object(JSON.parse(expected.observationJson ?? 'null')); } catch { /* review required */ }
@@ -180,7 +193,7 @@ export class AccountingItemApplyService {
               assert(changed.affected === 1, 'ACCOUNTING_LINK_CONFLICT');
               updatedLinks++;
             } else {
-              const linkId = stableId('item-link', connectionId, row.externalItemId);
+              const linkId = newLinkId!;
               const inserted = await links.insert({ id: linkId, connectionId, itemId, externalItemId: row.externalItemId,
                 name: row.name + ' @ ' + connectionId.slice(0, 8), ...fields } as never);
               assert(inserted.identifiers[0]?.id === linkId, 'PERSISTENCE_FAILED');

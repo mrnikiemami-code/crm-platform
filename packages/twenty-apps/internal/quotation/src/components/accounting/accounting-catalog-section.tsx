@@ -254,6 +254,8 @@ export const AccountingCatalogSection = ({
       const id = ++requestId.current;
       setLoading(true);
       setError(null);
+      // A list refresh must not clear the preceding transfer refusal. Only an
+      // explicit new transfer (beginTransfer) resets that error.
 
       try {
         const response = await callAppRoute(ACCOUNTING_IMPORT_ROUTE, {
@@ -425,7 +427,7 @@ export const AccountingCatalogSection = ({
 
         if (!response.ok || response.data.success !== true) {
           const code = readString(response.data.code);
-          const reason = code === 'UNIT_MAPPING_REQUIRED' ? 'واحد معتبر کالا یا تطابق آن با حسابداری را بررسی کنید.' : code === 'PRICE_LIST_REQUIRED' ? 'فهرست قیمت مورد نیاز انتقال تنظیم نشده است.' : code === 'CATALOG_IDENTITY_CONFLICT' ? 'کالای متناظر فعال و دارای واحد معتبر نیست یا کد آن تغییر کرده است.' : toPersianUiMessage(readString(response.data.message), 'انتقال کالاها انجام نشد.');
+          const reason = code === 'UNIT_MAPPING_REQUIRED' ? 'واحد معتبر کالا یا تطابق آن با حسابداری را بررسی کنید.' : code === 'PRICE_LIST_REQUIRED' ? 'فهرست قیمت مورد نیاز انتقال تنظیم نشده است.' : code === 'ACCOUNTING_LINK_CONFLICT' ? 'تعارض اتصال فعال کالا؛ ارتباط کالا با حسابداری را بررسی کنید.' : code === 'CATALOG_IDENTITY_CONFLICT' ? 'کالای متناظر حذف شده، غیرفعال یا فاقد واحد معتبر است یا کد آن تغییر کرده است.' : toPersianUiMessage(readString(response.data.message), 'انتقال کالاها انجام نشد.');
           setTransferError(reason + (createdLinks + updatedLinks > 0 ? '؛ دسته‌های قبلی ثبت شده‌اند.' : ''));
           await enqueueSnackbar({
             message: reason + (createdLinks + updatedLinks > 0 ? '؛ دسته‌های قبلی ثبت شده‌اند.' : ''),

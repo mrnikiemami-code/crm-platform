@@ -82,4 +82,18 @@ describe('catalog bulk transfer', () => {
     expect(writes()).toHaveLength(1);
     expect(snackbar.mock.calls.some(([arg]) => arg.variant === 'success')).toBe(false);
   });
+
+  it('keeps a visible conflict refusal after the automatic preview refresh', async () => {
+    confirm.mockResolvedValue(true);
+    const original = route.getMockImplementation()!;
+    route.mockImplementation(async (path, body) => body.action === 'apply-items'
+      ? reply({ success: false, code: 'ACCOUNTING_LINK_CONFLICT' })
+      : original(path, body));
+    fireEvent.click(await renderReady());
+    const message = 'تعارض اتصال فعال کالا؛ ارتباط کالا با حسابداری را بررسی کنید.';
+    await waitFor(() => expect(route.mock.calls.filter(([, body]) => body.action === 'preview-items-page' && body.refresh === true)).toHaveLength(2));
+    await waitFor(() => expect((screen.getByRole('button', { name: 'انتقال همه' }) as HTMLButtonElement).disabled).toBe(false));
+    expect(screen.getByText(message)).toBeTruthy();
+    expect(snackbar.mock.calls.some(([arg]) => arg.variant === 'success')).toBe(false);
+  });
 });
