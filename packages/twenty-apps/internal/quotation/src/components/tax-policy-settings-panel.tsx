@@ -17,7 +17,10 @@ import {
   QuotationUnitSettingsSection,
   type QuotationUnitSettingsSectionHandle,
 } from 'src/components/quotation-unit-settings-section';
-import { RoundingRuleSettingsSection } from 'src/components/rounding-rule-settings-section';
+import {
+  RoundingRuleSettingsSection,
+  type RoundingRuleSettingsSectionHandle,
+} from 'src/components/rounding-rule-settings-section';
 import { runDestructiveConfirm } from 'src/components/shared/run-destructive-confirm';
 import { SettingsDialog } from 'src/components/shared/settings-dialog';
 import { toPersianDigits } from 'src/domain/money/display-format';
@@ -211,6 +214,7 @@ export const TaxPolicySettingsPanel = () => {
   // one instead of threading an imperative handle through every section.
   const [tabEpoch, setTabEpoch] = useState(0);
   const unitsRef = useRef<QuotationUnitSettingsSectionHandle>(null);
+  const roundingRef = useRef<RoundingRuleSettingsSectionHandle>(null);
 
   // The tab badges must state the real prerequisite counts on first paint, not
   // only after that tab has been opened. A failed count read stays silent: it is
@@ -734,7 +738,12 @@ export const TaxPolicySettingsPanel = () => {
                   label: 'واحد جدید',
                   onClick: () => unitsRef.current?.openCreate(),
                 }
-              : undefined
+              : activeTab === 'rounding'
+                ? {
+                    label: 'قاعده جدید',
+                    onClick: () => roundingRef.current?.openCreate(),
+                  }
+                : undefined
         }
         secondaryAction={{
           label: 'بارگزاری مجدد',
@@ -873,6 +882,7 @@ export const TaxPolicySettingsPanel = () => {
         {activeTab === 'rounding' ? (
           <RoundingRuleSettingsSection
             key={`rounding:${tabEpoch}`}
+            ref={roundingRef}
             alwaysOpen
             onCountChange={setRoundingCount}
           />

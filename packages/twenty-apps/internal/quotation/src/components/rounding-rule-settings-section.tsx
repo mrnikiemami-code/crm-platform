@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useRef, useState } from 'react';
+﻿import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { enqueueSnackbar } from 'twenty-sdk/front-component';
 
 import { RoundingList } from 'src/components/financial-settings/rounding-list';
@@ -12,6 +12,11 @@ import { toPersianUiMessage } from 'src/domain/quotation/ui-message';
 type RoundingRuleSettingsSectionProps = {
   alwaysOpen?: boolean;
   onCountChange?: (count: number) => void;
+};
+
+export type RoundingRuleSettingsSectionHandle = {
+  reload: () => void;
+  openCreate: () => void;
 };
 
 type RoundingRuleRow = {
@@ -86,10 +91,10 @@ const toast = (
   void enqueueSnackbar({ message, variant, dedupeKey });
 };
 
-export const RoundingRuleSettingsSection = ({
-  alwaysOpen = false,
-  onCountChange,
-}: RoundingRuleSettingsSectionProps) => {
+export const RoundingRuleSettingsSection = forwardRef<
+  RoundingRuleSettingsSectionHandle,
+  RoundingRuleSettingsSectionProps
+>(({ alwaysOpen = false, onCountChange }, forwardedRef) => {
   const [opened, setOpened] = useState(alwaysOpen);
   const [rows, setRows] = useState<RoundingRuleRow[]>([]);
   const [busy, setBusy] = useState(false);
@@ -334,6 +339,17 @@ export const RoundingRuleSettingsSection = ({
     setStepError(null);
   };
 
+  useImperativeHandle(
+    forwardedRef,
+    () => ({
+      reload: () => {
+        void ensureCatalog();
+      },
+      openCreate,
+    }),
+    [ensureCatalog],
+  );
+
   return (
     <section className="rounding-section" dir="rtl">
       <style>{ROUNDING_CSS}</style>
@@ -472,7 +488,7 @@ export const RoundingRuleSettingsSection = ({
       )}
     </section>
   );
-};
+});
 
 const ROUNDING_CSS = `
 .rounding-field {
