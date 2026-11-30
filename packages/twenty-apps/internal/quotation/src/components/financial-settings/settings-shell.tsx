@@ -38,6 +38,10 @@ export type SettingsShellProps = {
 };
 
 const CSS = `
+/* No focus ring on this page. The bridge reports every press as :focus-visible, so a
+   ring written for keyboard users drew a black box around whatever was just clicked,
+   and Tab is consumed by the host so the two inputs cannot be told apart. */
+.fs-shell :focus, .fs-shell :focus-visible { outline: none !important; }
 .fs-shell { display: flex; flex-direction: column; height: 100%; min-height: 0; background: var(--t-color-gray2); color: var(--t-color-gray12); font-family: inherit; }
 .fs-shell * { box-sizing: border-box; }
 .fs-bar { background: var(--t-color-gray1); border-bottom: 1px solid var(--t-color-gray4); flex: none; }
