@@ -1,6 +1,10 @@
+import { i18n } from '@lingui/core';
+import { I18nProvider } from '@lingui/react';
 import { act, render, screen } from '@testing-library/react';
 import { type ReactNode } from 'react';
 import { type Store } from 'jotai/vanilla/store';
+import { SOURCE_LOCALE } from 'twenty-shared/translations';
+import { dynamicActivate } from '~/utils/i18n/dynamicActivate';
 
 import { SidePanelFrontComponentPage } from '@/side-panel/pages/front-component/components/SidePanelFrontComponentPage';
 import { viewableFrontComponentIdComponentState } from '@/side-panel/pages/front-component/states/viewableFrontComponentIdComponentState';
@@ -31,6 +35,8 @@ jest.mock('@/front-components/components/FrontComponentRenderer', () => ({
 
 const FRONT_COMPONENT_ID = 'fc-test-id';
 const PAGE_INSTANCE_ID = 'side-panel-page-instance-id';
+
+dynamicActivate(SOURCE_LOCALE);
 
 const renderSidePanelPage = (
   context: {
@@ -63,11 +69,13 @@ const renderSidePanelPage = (
 
   const wrapper = ({ children }: { children: ReactNode }) => (
     <BaseWrapper>
-      <SidePanelPageComponentInstanceContext.Provider
-        value={{ instanceId: PAGE_INSTANCE_ID }}
-      >
-        {children}
-      </SidePanelPageComponentInstanceContext.Provider>
+      <I18nProvider i18n={i18n}>
+        <SidePanelPageComponentInstanceContext.Provider
+          value={{ instanceId: PAGE_INSTANCE_ID }}
+        >
+          {children}
+        </SidePanelPageComponentInstanceContext.Provider>
+      </I18nProvider>
     </BaseWrapper>
   );
 
