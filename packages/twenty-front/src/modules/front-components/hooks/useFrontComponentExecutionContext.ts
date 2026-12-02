@@ -42,6 +42,7 @@ import { useDirectFileUpload } from '@/file/hooks/useDirectFileUpload';
 import { useRequestApplicationTokenRefresh } from '@/front-components/hooks/useRequestApplicationTokenRefresh';
 import { getMediaFileExtension } from '@/front-components/media-session/utils/getMediaFileExtension';
 import { setRecordPageActiveTabId } from '@/page-layout/utils/setRecordPageActiveTabId';
+import { recordPageLayoutByObjectMetadataIdFamilySelector } from '@/page-layout/states/selectors/recordPageLayoutByObjectMetadataIdFamilySelector';
 import { useNavigateSidePanel } from '@/side-panel/hooks/useNavigateSidePanel';
 import { useOpenComposeEmailInSidePanel } from '@/side-panel/hooks/useOpenComposeEmailInSidePanel';
 import { useOpenFrontComponentInSidePanel } from '@/side-panel/hooks/useOpenFrontComponentInSidePanel';
@@ -282,12 +283,32 @@ export const useFrontComponentExecutionContext = ({
       }
 
       if (params.page === SidePanelPages.ViewRecord) {
-        const { recordId, objectNameSingular, tab, resetNavigationStack } =
-          params;
+        const { recordId, objectNameSingular, resetNavigationStack } = params;
+        let tab = params.tab;
 
         const objectMetadataItem = objectMetadataItems.find(
           (item) => item.nameSingular === objectNameSingular,
         );
+
+        // Apps may request the native timeline semantically; the actual tab
+        // identity is a workspace-specific layout UUID, not the string "timeline".
+        if (tab === 'timeline' && isDefined(objectMetadataItem)) {
+          const layout = store.get(
+            recordPageLayoutByObjectMetadataIdFamilySelector.selectorFamily({
+              objectMetadataId: objectMetadataItem.id,
+            }),
+          );
+          const timelineTab = layout?.tabs.find((candidate) =>
+            candidate.widgets.some((widget) => String(widget.type) === 'TIMELINE'),
+          );
+          if (!isDefined(timelineTab)) {
+            throw new CustomError(
+              'No native timeline tab is configured for this object',
+              'FRONT_COMPONENT_TIMELINE_TAB_NOT_FOUND',
+            );
+          }
+          tab = timelineTab.id;
+        }
 
         const resolvedOpenRecordIn = resolveOpenRecordIn({
           objectOpenRecordIn:
