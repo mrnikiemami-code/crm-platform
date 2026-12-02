@@ -113,10 +113,8 @@ export class QuotationDraftPersistenceService {
     }
 
     const request = parsed.value;
-    // Authorization is decided once, here, before a connection is taken. The
-    // repositories below bypass the per-object check for the same reason every
-    // other quotation service does: with the actor's map absent they would deny
-    // every write, and the intended authority for this path is this explicit gate.
+    // Commercial permission and native record authority are independent gates.
+    // Never grant a public draft write merely because the caller may edit quotations.
     const heldPermissions =
       await this.quotationPermissionService.resolveHeldPermissions(authContext);
 
@@ -126,6 +124,9 @@ export class QuotationDraftPersistenceService {
         'quotation.edit is required to save a draft',
       );
     }
+
+    const roleId = await this.quotationPermissionService.resolveRoleId(authContext);
+    if (!roleId) return rejected('PERMISSION_MISSING', 'quotation draft requires an actor role');
 
     try {
       return await this.workspaceOrmManager.executeInWorkspaceContext(
@@ -151,8 +152,8 @@ export class QuotationDraftPersistenceService {
               if (priceRejection) return priceRejection;
 
               return isNonEmptyString(request.quotationId)
-                ? this.updateDraft({ transactionScope, request })
-                : this.createDraft({ transactionScope, request });
+                ? this.updateDraft({ transactionScope, request, roleId })
+                : this.createDraft({ transactionScope, request, roleId });
             },
           ),
         authContext,
@@ -172,13 +173,16 @@ export class QuotationDraftPersistenceService {
   private async createDraft({
     transactionScope,
     request,
+    roleId,
   }: {
     transactionScope: WorkspaceTransactionScope;
     request: QuotationDraftSaveRequest;
+    roleId: string;
   }): Promise<QuotationDraftSaveOutcome> {
     const customerName = await this.resolveCustomerName({
       transactionScope,
       header: request.header,
+      roleId,
     });
 
     if (customerName === null) {
@@ -207,7 +211,7 @@ export class QuotationDraftPersistenceService {
     }
 
     const quotationRepository = transactionScope.getRepository('quotation', {
-      shouldBypassPermissionChecks: true,
+      unionOf: [roleId],
     });
     const created = await quotationRepository.insert({
       ...this.buildHeaderColumns(
@@ -251,13 +255,15 @@ export class QuotationDraftPersistenceService {
   private async updateDraft({
     transactionScope,
     request,
+    roleId,
   }: {
     transactionScope: WorkspaceTransactionScope;
     request: QuotationDraftSaveRequest;
+    roleId: string;
   }): Promise<QuotationDraftSaveOutcome> {
     const quotationId = request.quotationId as string;
     const quotationRepository = transactionScope.getRepository('quotation', {
-      shouldBypassPermissionChecks: true,
+      unionOf: [roleId],
     });
     const existing = await quotationRepository.findOne({
       where: { id: quotationId },
@@ -268,6 +274,8 @@ export class QuotationDraftPersistenceService {
         taxPolicy: true,
         taxRateBasisPoints: true,
         dutyRateBasisPoints: true,
+        personId: true,
+        companyId: true,
       },
     });
 
@@ -276,6 +284,18 @@ export class QuotationDraftPersistenceService {
     }
 
     const row = existing as unknown as QuotationHeaderRow;
+
+    // A reassignment must not turn an inaccessible old customer into an editable
+    // quotation. Check both its stored party and the requested destination.
+    const oldPerson = typeof existing.personId === 'string' ? existing.personId : null;
+    const oldCompany = typeof existing.companyId === 'string' ? existing.companyId : null;
+    if ((oldPerson === null) === (oldCompany === null)) {
+      return rejected('PERMISSION_MISSING', 'quotation customer authority is missing');
+    }
+    const oldParty = await transactionScope
+      .getRepository<{ id: string }>(oldPerson ? 'person' : 'company', { unionOf: [roleId] })
+      .findOne({ where: { id: oldPerson ?? oldCompany }, select: { id: true } });
+    if (!oldParty) return rejected('PERMISSION_MISSING', 'quotation customer is not readable');
 
     if (!canEditQuotationContent(row.status)) {
       return rejected(
@@ -331,6 +351,7 @@ export class QuotationDraftPersistenceService {
     const customerName = await this.resolveCustomerName({
       transactionScope,
       header: request.header,
+      roleId,
     });
 
     if (customerName === null) {
@@ -366,7 +387,7 @@ export class QuotationDraftPersistenceService {
     );
 
     if (updated.affected === 0) {
-      return this.describeLostClaim({ transactionScope, quotationId, row });
+      return this.describeLostClaim({ transactionScope, quotationId, row, roleId });
     }
 
     await this.reconcileLines({
@@ -895,16 +916,19 @@ export class QuotationDraftPersistenceService {
     }
   }
 
-  private async describeLostClaim({    transactionScope,
+  private async describeLostClaim({
+    transactionScope,
     quotationId,
     row,
+    roleId,
   }: {
     transactionScope: WorkspaceTransactionScope;
     quotationId: string;
     row: QuotationHeaderRow;
+    roleId: string;
   }): Promise<QuotationDraftSaveOutcome> {
     const quotationRepository = transactionScope.getRepository('quotation', {
-      shouldBypassPermissionChecks: true,
+      unionOf: [roleId],
     });
     const refreshed = await quotationRepository.findOne({
       where: { id: quotationId },
@@ -1097,9 +1121,11 @@ export class QuotationDraftPersistenceService {
   private async resolveCustomerName({
     transactionScope,
     header,
+    roleId,
   }: {
     transactionScope: WorkspaceTransactionScope;
     header: QuotationDraftSaveHeader;
+    roleId: string;
   }): Promise<string | null> {
     if (header.customerType === 'PERSON') {
       if (!isNonEmptyString(header.personId)) {
@@ -1108,9 +1134,9 @@ export class QuotationDraftPersistenceService {
 
       const person = await transactionScope
         .getRepository<PersonNameRow>('person', {
-          shouldBypassPermissionChecks: true,
+          unionOf: [roleId],
         })
-        .findOne({ where: { id: header.personId } });
+        .findOne({ where: { id: header.personId }, select: { id: true, name: true } });
 
       if (!isDefined(person)) {
         return null;
@@ -1133,7 +1159,7 @@ export class QuotationDraftPersistenceService {
 
     const company = await transactionScope
       .getRepository<CompanyNameRow>('company', {
-        shouldBypassPermissionChecks: true,
+        unionOf: [roleId],
       })
       .findOne({
         where: { id: header.companyId },
