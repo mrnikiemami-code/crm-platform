@@ -48,7 +48,7 @@ const input: DraftQuotationInput = {
     isExempt: Number(rateBasisPoints) === 0 && Number(dutyRateBasisPoints) === 0,
   },
   currencyCode: 'IRR',
-  displayMoneyUnit: 'RIAL',
+  displayMoneyUnit: 'IRR',
   documentDiscount: { kind: 'NONE' },
   lines: [
     {
