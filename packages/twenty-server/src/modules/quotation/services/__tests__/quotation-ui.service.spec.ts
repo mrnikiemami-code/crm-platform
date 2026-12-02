@@ -171,3 +171,53 @@ describe('QuotationUiService.listCustomerDocuments', () => {
     },
   );
 });
+
+describe('QuotationUiService.assertDocumentActionAccess', () => {
+  const setup = () => {
+    const quote = { id: 'quotation-1', personId: 'person-1', companyId: null };
+    const quoteFind = jest.fn().mockResolvedValue(quote);
+    const partyFind = jest.fn().mockResolvedValue({ id: 'person-1' });
+    const query = {
+      setFindOptions: jest.fn().mockReturnThis(),
+      where: jest.fn().mockReturnThis(),
+      getOne: jest.fn().mockResolvedValue({ id: 'quotation-1' }),
+    };
+    const applyWriteRowLevelPermissions = jest.fn();
+    const getRepository = jest.fn((name: string) => name === 'quotation'
+      ? { findOne: quoteFind, createQueryBuilder: () => query, applyWriteRowLevelPermissions }
+      : { findOne: partyFind });
+    const manager = {
+      executeInWorkspaceContext: jest.fn((callback: () => Promise<unknown>) => callback()),
+      getRepository,
+    };
+    const service = new QuotationUiService(manager as never,
+      { resolveRoleId: jest.fn().mockResolvedValue('role-1') } as never, {} as never);
+    return { service, quoteFind, partyFind, query, applyWriteRowLevelPermissions, getRepository };
+  };
+
+  it('refuses a guessed or hidden quotation before checking anything else', async () => {
+    const { service, quoteFind, partyFind } = setup();
+    quoteFind.mockResolvedValue(null);
+    await expect(service.assertDocumentActionAccess(authContext, 'quotation-1', false))
+      .rejects.toBeInstanceOf(QuotationQueryValidationException);
+    expect(partyFind).not.toHaveBeenCalled();
+  });
+
+  it('refuses a quotation whose attached customer is not readable', async () => {
+    const { service, partyFind } = setup();
+    partyFind.mockResolvedValue(null);
+    await expect(service.assertDocumentActionAccess(authContext, 'quotation-1', false))
+      .rejects.toBeInstanceOf(QuotationQueryValidationException);
+  });
+
+  it('applies the original role and native update policy, not just visibility', async () => {
+    const { service, query, applyWriteRowLevelPermissions, getRepository } = setup();
+    await service.assertDocumentActionAccess(authContext, 'quotation-1', false);
+    expect(applyWriteRowLevelPermissions).not.toHaveBeenCalled();
+    expect(getRepository).toHaveBeenCalledWith('quotation', { unionOf: ['role-1'] });
+    query.getOne.mockResolvedValue(null);
+    await expect(service.assertDocumentActionAccess(authContext, 'quotation-1', true))
+      .rejects.toBeInstanceOf(QuotationQueryValidationException);
+    expect(applyWriteRowLevelPermissions).toHaveBeenCalledWith(query, 'update');
+  });
+});
