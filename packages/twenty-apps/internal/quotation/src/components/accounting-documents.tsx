@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   copyToClipboard,
   enqueueSnackbar,
@@ -29,10 +29,7 @@ import {
   formatDocumentDate,
   isPersianLocale,
 } from 'src/domain/accounting-documents/document-format';
-import {
-  filterAndPageDocuments,
-  type AccountingDocumentSort,
-} from 'src/domain/accounting-documents/document-query';
+import { type AccountingDocumentSort } from 'src/domain/accounting-documents/document-query';
 import {
   mapAccountingDocumentRecord,
   type AccountingDocumentRow,
@@ -42,7 +39,6 @@ import {
   enabledAccountingDocumentTypes,
   type AccountingDocumentTypeId,
 } from 'src/domain/accounting-documents/document-types';
-import { DESIGN_FIXTURES } from 'src/domain/accounting-documents/design-fixtures';
 import {
   CUSTOMER_LINK_STATUSES,
   canEditDocument,
@@ -251,7 +247,9 @@ export const AccountingDocuments = () => {
   const [busyRowId, setBusyRowId] = useState<string | null>(null);
   const [issuedLinks, setIssuedLinks] = useState<Record<string, string>>({});
 
+  const requestEpoch = useRef(0);
   const load = useCallback(async () => {
+    const epoch = ++requestEpoch.current;
     if (
       recordId === null ||
       (objectName !== 'person' && objectName !== 'company')
@@ -262,17 +260,19 @@ export const AccountingDocuments = () => {
 
     setState({ kind: 'LOADING' });
 
-    const response = await listAccountingDocuments(
-      objectName === 'person'
-        ? { personId: recordId }
-        : { companyId: recordId },
-    );
+    const response = await listAccountingDocuments({
+      ...(objectName === 'person' ? { personId: recordId } : { companyId: recordId }),
+      search, status: statusFilter, type: typeFilter, sort, page, pageSize: PAGE_SIZE,
+    });
 
-    setState({ kind: 'READY', response });
-  }, [recordId, objectName]);
+    if (epoch === requestEpoch.current) {
+      setState({ kind: 'READY', response });
+    }
+  }, [recordId, objectName, search, statusFilter, typeFilter, sort, page]);
 
   useEffect(() => {
     void load();
+    return () => { requestEpoch.current += 1; };
   }, [load]);
 
   useEffect(() => {
@@ -282,10 +282,6 @@ export const AccountingDocuments = () => {
   const rawRows = useMemo<AccountingDocumentRow[]>(() => {
     if (state.kind !== 'READY') {
       return [];
-    }
-
-    if (state.response.status === 'contract-pending') {
-      return DESIGN_FIXTURES;
     }
 
     if (state.response.status === 'success') {
@@ -299,26 +295,18 @@ export const AccountingDocuments = () => {
     return [];
   }, [state]);
 
-  const result = useMemo(
-    () =>
-      filterAndPageDocuments(rawRows, {
-        search,
-        status: statusFilter,
-        typeId: typeFilter,
-        sort,
-        page,
-        pageSize: PAGE_SIZE,
-      }),
-    [rawRows, search, statusFilter, typeFilter, sort, page],
-  );
+  // The API owns the filtered count and the page boundary. Never page its page again.
+  const result = state.kind === 'READY' && state.response.status === 'success'
+    ? { rows: rawRows, total: state.response.total, page: state.response.page, pageCount: state.response.pageCount }
+    : { rows: [], total: 0, page: 1, pageCount: 1 };
 
   const isLoading = state.kind === 'LOADING';
   const isError =
     state.kind === 'MISSING_CONTEXT' ||
     state.kind === 'ERROR' ||
     (state.kind === 'READY' && state.response.status === 'error');
-  const isContractPending =
-    state.kind === 'READY' && state.response.status === 'contract-pending';
+  // This live register never renders design fixtures on a failed route.
+  const isContractPending = false;
 
   const registerState: LedgerRegisterState = isLoading
     ? 'loading'
@@ -831,7 +819,8 @@ export const AccountingDocuments = () => {
     </div>
   );
 
-  const noDocuments = rawRows.length === 0;
+  const noDocuments = rawRows.length === 0 && search.trim() === '' &&
+    statusFilter === 'ALL' && typeFilter === 'ALL';
   const emptyBlock = (
     <div className="ad-empty">
       <div className="ad-empty-ic">
@@ -871,7 +860,7 @@ export const AccountingDocuments = () => {
             type="button"
             className="ad-btn ad-btn-ghost"
             disabled={result.page <= 1}
-            onClick={() => setPage((current) => Math.max(1, current - 1))}
+            onClick={() => setPage(Math.max(1, result.page - 1))}
           >
             {t(MESSAGES.previous)}
           </button>
@@ -886,7 +875,7 @@ export const AccountingDocuments = () => {
             className="ad-btn ad-btn-ghost"
             disabled={result.page >= result.pageCount}
             onClick={() =>
-              setPage((current) => Math.min(result.pageCount, current + 1))
+              setPage(Math.min(result.pageCount, result.page + 1))
             }
           >
             {t(MESSAGES.next)}
