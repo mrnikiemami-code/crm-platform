@@ -27,20 +27,6 @@ const asRecord = (value: unknown): Record<string, unknown> | null =>
     ? (value as Record<string, unknown>)
     : null;
 
-const extractDocumentRows = (
-  payload: Record<string, unknown>,
-): unknown[] => {
-  for (const key of ['documents', 'items', 'rows', 'data']) {
-    const value = payload[key];
-
-    if (Array.isArray(value)) {
-      return value;
-    }
-  }
-
-  return [];
-};
-
 export type ListAccountingDocumentsRequest = {
   personId?: string;
   companyId?: string;
@@ -49,53 +35,44 @@ export type ListAccountingDocumentsRequest = {
   status?: string;
   sort?: string;
   page?: number;
+  pageSize?: number;
 };
 
-export type ListAccountingDocumentsResponse = {
-  status: 'contract-pending' | 'success' | 'error';
-  data?: unknown[];
-};
+export type ListAccountingDocumentsResponse =
+  | { status: 'success'; data: unknown[]; total: number; page: number; pageCount: number; pageSize: number }
+  | { status: 'error' };
+
+const isPositiveInteger = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
 
 export const listAccountingDocuments = async (
   request: ListAccountingDocumentsRequest,
 ): Promise<ListAccountingDocumentsResponse> => {
   const { callQuotationRoute } = readHostCommunicationApi();
-
-  if (callQuotationRoute === null) {
-    return { status: 'contract-pending' };
-  }
+  if (callQuotationRoute === null) return { status: 'error' };
 
   try {
-    const response = asRecord(
-      await callQuotationRoute({
-        action: 'accounting-documents-list',
-        payload: request as Record<string, unknown>,
-      }),
-    );
-
-    if (response === null) {
-      return { status: 'contract-pending' };
-    }
-
-    const httpStatus =
-      typeof response.status === 'number' ? response.status : undefined;
+    const response = asRecord(await callQuotationRoute({
+      action: 'accounting-documents-list',
+      payload: request as Record<string, unknown>,
+    }));
+    if (response === null) return { status: 'error' };
     const body = asRecord(response.data) ?? response;
+    if (body.success !== true || !Array.isArray(body.documents) ||
+      typeof body.total !== 'number' || !Number.isSafeInteger(body.total) || body.total < 0 ||
+      !isPositiveInteger(body.page) || !isPositiveInteger(body.pageCount) ||
+      !isPositiveInteger(body.pageSize) || body.pageSize > 100 ||
+      body.pageCount !== Math.max(1, Math.ceil(body.total / body.pageSize)) ||
+      body.page > body.pageCount || body.documents.length > body.pageSize ||
+      body.documents.length > body.total) return { status: 'error' };
 
-    if (
-      httpStatus === 404 ||
-      httpStatus === 400 ||
-      body.code === 'UNKNOWN_ACTION'
-    ) {
-      return { status: 'contract-pending' };
-    }
-
-    if (body.success === false) {
-      return { status: 'error' };
-    }
-
-    return { status: 'success', data: extractDocumentRows(body) };
+    return {
+      status: 'success', data: body.documents, total: body.total,
+      page: body.page, pageCount: body.pageCount, pageSize: body.pageSize,
+    };
   } catch {
-    return { status: 'contract-pending' };
+    // A missing or refused live route must never be replaced with demo records.
+    return { status: 'error' };
   }
 };
 
