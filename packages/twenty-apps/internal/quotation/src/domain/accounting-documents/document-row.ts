@@ -63,12 +63,12 @@ const readVersion = (record: Record<string, unknown>): number | null => {
   return null;
 };
 
-// The list route is not connected yet, so the row shape is read defensively.
-// A row without an id or a known lifecycle status is dropped instead of being
-// given a fabricated identity that a later action would send to the server.
+// The list route is read defensively. A row without an id or a known lifecycle
+// status is dropped instead of being given a fabricated identity that a later
+// action would send to the server. A missing number stays empty: the renderer
+// owns the draft label, so no synthetic "#1" can be mistaken for a real one.
 export const mapAccountingDocumentRecord = (
   value: unknown,
-  index: number,
 ): AccountingDocumentRow | null => {
   const record = asRecord(value);
 
@@ -137,7 +137,7 @@ export const mapAccountingDocumentRecord = (
 
   return {
     id,
-    number: number === '' ? `#${index + 1}` : number,
+    number,
     typeId,
     status: statusText,
     customerLabel,

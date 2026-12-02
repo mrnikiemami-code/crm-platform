@@ -6,7 +6,6 @@ import {
   openSidePanelPage,
   SidePanelPages,
   useLocale,
-  useObjectNameSingular,
   useRecordId,
   useTranslate,
 } from 'twenty-sdk/front-component';
@@ -42,22 +41,21 @@ import {
   enabledAccountingDocumentTypes,
   type AccountingDocumentTypeId,
 } from 'src/domain/accounting-documents/document-types';
+import { MONEY_UNIT_LABELS } from 'src/domain/money/currency';
 import {
   CUSTOMER_LINK_STATUSES,
-  canEditDocument,
-  canTransition,
   quotationStatusMessage,
-  transitionTargetsFrom,
 } from 'src/domain/quotation/lifecycle-actions';
+import { DRAFT_QUOTATION_NUMBER_LABEL } from 'src/domain/quotation/list-display';
 import {
+  isQuotationStatus,
   QUOTATION_STATUSES,
   type QuotationStatus,
 } from 'src/domain/quotation/status';
 import { toPersianUiMessage } from 'src/domain/quotation/ui-message';
+import { useObjectNameSingular } from 'src/utils/use-object-name-singular';
 
 const MESSAGES = {
-  title: msg('اسناد حسابداری'),
-  subtitle: msg('پیش‌فاکتورهای مرتبط با این مشتری'),
   newQuotation: msg('پیش‌فاکتور جدید'),
   refresh: msg('بازخوانی'),
   search: msg('جستجو در شماره یا مشتری'),
@@ -72,7 +70,9 @@ const MESSAGES = {
   currency: msg('ارز'),
   issuer: msg('صادرکننده'),
   resultCount: msg('{total} سند'),
-  demoNotice: msg('نمای آزمایشی — داده‌های این فهرست نمونه‌اند.'),
+  actions: msg('عملیات'),
+  pageSize: msg('تعداد در صفحه'),
+  authorityLoading: msg('در حال بررسی دسترسی…'),
   loading: msg('در حال بارگذاری اسناد…'),
   retry: msg('تلاش مجدد'),
   errorBody: msg('فهرست اسناد حسابداری خوانده نشد.'),
@@ -104,7 +104,7 @@ const MESSAGES = {
   copyLinkBlocked: msg('ابتدا لینک مشتری را صادر کنید.'),
   changeStatusBlocked: msg('وضعیت فعلی اجازه تغییر ندارد.'),
   cancelBlocked: msg('لغو از این وضعیت مجاز نیست.'),
-  fixtureBlocked: msg('عملیات روی این سند ممکن نیست.'),
+
   actionFailed: msg('عملیات انجام نشد.'),
   networkFailed: msg('ارتباط با سرور برقرار نشد.'),
   sendSuccess: msg('ارسال ثبت شد.'),
@@ -122,12 +122,10 @@ const MESSAGES = {
 
 const CSS = `
 .ad-root { position: relative; display: flex; flex-direction: column; gap: 14px; }
-.ad-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.ad-heading { min-width: 0; }
-.ad-title { margin: 0; font-size: 17px; font-weight: 600; color: var(--t-color-gray12); }
-.ad-subtitle { margin: 3px 0 0; font-size: 12.5px; color: var(--t-color-gray11); }
-.ad-actions { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.ad-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 6px; border: 1px solid transparent; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; transition: background 0.15s ease, transform 0.1s ease; }
+/* The tab already titles this surface, so the action row is the whole header. */
+.ad-header { display: flex; align-items: center; justify-content: flex-end; }
+.ad-actions { display: inline-flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
+.ad-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 6px; border: 1px solid transparent; font: inherit; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: background 0.15s ease, transform 0.1s ease; }
 .ad-btn:active { transform: scale(0.98); }
 .ad-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .ad-btn:focus-visible { outline: 2px solid var(--t-color-blue9); outline-offset: 2px; }
@@ -136,19 +134,31 @@ const CSS = `
 .ad-btn-ghost { background: var(--t-color-gray1); border-color: var(--t-color-gray6); color: var(--t-color-gray12); }
 .ad-btn-ghost:hover:not(:disabled) { background: var(--t-color-gray4); }
 .ad-banner { display: flex; align-items: flex-start; gap: 8px; padding: 11px 14px; background: var(--t-color-orange3); border: 1px solid var(--t-color-orange5); border-radius: 8px; font-size: 12.5px; line-height: 1.7; color: var(--t-color-orange11); }
-.ad-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.ad-search { flex: 1 1 220px; min-width: 180px; height: 34px; padding: 0 10px; border: 1px solid var(--t-color-gray5); border-radius: 6px; background: var(--t-color-gray1); color: var(--t-color-gray12); font: inherit; font-size: 13px; }
-.ad-select { height: 34px; padding: 0 8px; border: 1px solid var(--t-color-gray5); border-radius: 6px; background: var(--t-color-gray1); color: var(--t-color-gray12); font: inherit; font-size: 13px; }
+/* One row at every width: the search shrinks, the two selects stay legible. */
+.ad-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
+.ad-search { flex: 1 1 auto; min-width: 64px; height: 34px; padding: 0 10px; border: 1px solid var(--t-color-gray5); border-radius: 6px; background: var(--t-color-gray1); color: var(--t-color-gray12); font: inherit; font-size: 13px; }
+.ad-select { flex: 0 0 auto; max-width: 132px; height: 34px; padding: 0 8px; border: 1px solid var(--t-color-gray5); border-radius: 6px; background: var(--t-color-gray1); color: var(--t-color-gray12); font: inherit; font-size: 13px; }
 .ad-search:focus-visible, .ad-select:focus-visible { outline: 2px solid var(--t-color-blue9); outline-offset: 2px; }
+/* A mouse press must not leave a ring behind; a Tab press still must, so the
+   component tracks which one put focus there instead of disabling outlines. */
+.ad-modal[data-modality="pointer"] .ad-btn:focus,
+.ad-modal[data-modality="pointer"] .ad-search:focus,
+.ad-modal[data-modality="pointer"] .ad-select:focus,
+.ad-modal[data-modality="pointer"] .ad-sort:focus,
+.ad-modal[data-modality="pointer"] .ad-number-btn:focus { outline: none; }
 /* overflow: clip keeps the rounded frame without creating a scroll container, so the head row can stick to the page scroll. */
 .ad-register { border: 1px solid var(--t-color-gray5); border-radius: 8px; background: var(--t-color-gray1); overflow: clip; }
-.ad-head, .ad-row { display: grid; grid-template-columns: minmax(104px, 1fr) minmax(96px, 0.8fr) minmax(100px, 0.9fr) minmax(100px, 0.9fr) minmax(130px, 1.1fr) 72px minmax(108px, 0.9fr) minmax(108px, 0.9fr) 44px; gap: 10px; align-items: center; }
+.ad-head, .ad-row { display: grid; grid-template-columns: minmax(104px, 1fr) minmax(96px, 0.8fr) minmax(100px, 0.9fr) minmax(100px, 0.9fr) minmax(130px, 1.1fr) 72px minmax(108px, 0.9fr) minmax(108px, 0.9fr) 64px; gap: 10px; align-items: center; }
 .ad-head { position: sticky; top: 0; z-index: 2; padding: 9px 14px; border-bottom: 1px solid var(--t-color-gray4); background: var(--t-color-gray2); font-size: 11.5px; font-weight: 600; color: var(--t-color-gray11); }
 .ad-row { padding: 12px 14px; border-bottom: 1px solid var(--t-color-gray4); transition: background 0.15s ease; }
 .ad-row:last-child { border-bottom: 0; }
 .ad-row:hover { background: var(--t-color-gray2); }
 .ad-cell { min-width: 0; font-size: 13px; color: var(--t-color-gray12); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ad-number { font-weight: 600; direction: ltr; unicode-bidi: isolate; }
+.ad-number { font-weight: 600; }
+.ad-number-btn { display: inline-block; max-width: 100%; margin: 0; padding: 0; border: 0; background: transparent; font: inherit; font-weight: 600; color: var(--t-color-blue9); text-align: start; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: ltr; unicode-bidi: isolate; }
+.ad-number-btn:hover { text-decoration: underline; }
+.ad-number-btn:focus-visible { outline: 2px solid var(--t-color-blue9); outline-offset: 2px; border-radius: 3px; }
+.ad-number-empty { color: var(--t-color-gray9); font-weight: 500; }
 .ad-amount { font-variant-numeric: tabular-nums; text-align: start; }
 .ad-status { display: inline-flex; align-items: center; border-radius: 999px; padding: 2px 9px; font-size: 11.5px; font-weight: 600; background: var(--t-color-gray3); color: var(--t-color-gray11); }
 .ad-status-sent { background: var(--t-color-blue9); color: var(--t-color-gray1); }
@@ -157,12 +167,15 @@ const CSS = `
 .ad-status-customer_rejected, .ad-status-expired, .ad-status-cancelled { background: var(--t-color-red3); color: var(--t-color-red11); }
 .ad-sort { display: inline-flex; align-items: center; gap: 4px; border: 0; background: transparent; padding: 0; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
 .ad-sort:focus-visible { outline: 2px solid var(--t-color-blue9); outline-offset: 2px; border-radius: 3px; }
-.ad-actions-cell { display: inline-flex; justify-content: flex-end; }
+.ad-actions-head { text-align: center; }
+.ad-actions-cell { display: inline-flex; justify-content: center; }
 .ad-menu-dismiss { position: absolute; inset: 0; z-index: 30; background: transparent; border: 0; padding: 0; margin: 0; cursor: default; }
 .ad-root .fs-menu-root.is-open { position: relative; z-index: 40; }
-.ad-footer { display: flex; flex-direction: column; gap: 8px; }
+.ad-footer { display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .ad-count { font-size: 12px; color: var(--t-color-gray11); font-variant-numeric: tabular-nums; }
-.ad-pagination { display: flex; align-items: center; justify-content: flex-end; gap: 10px; font-size: 12.5px; color: var(--t-color-gray11); }
+.ad-pagination { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; font-size: 12.5px; color: var(--t-color-gray11); }
+.ad-page-size { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--t-color-gray11); }
+.ad-page-size .ad-select { max-width: 84px; }
 .ad-empty { border: 1px solid var(--t-color-gray5); border-radius: 8px; background: var(--t-color-gray1); padding: 48px 24px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .ad-empty-ic { width: 46px; height: 46px; border-radius: 12px; background: var(--t-color-gray4); display: flex; align-items: center; justify-content: center; color: var(--t-color-gray11); margin-bottom: 4px; }
 .ad-empty-ic svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -183,7 +196,7 @@ const CSS = `
   .ad-head { display: none; }
   .ad-row { grid-template-columns: 1fr auto; gap: 6px 10px; align-items: start; padding: 12px; }
   .ad-cell { white-space: normal; overflow: visible; }
-  .ad-actions-cell { grid-column: 2; grid-row: 1; justify-self: end; }
+  .ad-actions-cell { grid-column: 2; grid-row: 1; justify-self: center; }
   .ad-skel-row { grid-template-columns: 1fr 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -192,12 +205,54 @@ const CSS = `
 `;
 
 const PAGE_SIZE = 8;
+const ROW_PAGE_SIZES = [8, 20, 50] as const;
 
 type LoadState =
   | { kind: 'LOADING' }
   | { kind: 'MISSING_CONTEXT' }
   | { kind: 'ERROR' }
   | { kind: 'READY'; queryKey: string; response: ListAccountingDocumentsResponse };
+
+// What the server says this caller may do with one quotation. Fetched per row
+// on first menu open, because the list route returns rows without permissions
+// and offering an action from status alone would promise something the server
+// then refuses.
+type RowAuthority = {
+  heldPermissions: readonly string[];
+  contentEditable: boolean;
+  enabledTargets: ReadonlySet<string>;
+};
+
+const readStringArray = (value: unknown): string[] =>
+  Array.isArray(value)
+    ? value.filter((entry): entry is string => typeof entry === 'string')
+    : [];
+
+const parseRowAuthority = (data: Record<string, unknown>): RowAuthority | null => {
+  if (typeof data.contentEditable !== 'boolean') {
+    return null;
+  }
+
+  const enabledTargets = new Set<string>();
+
+  for (const action of Array.isArray(data.actions) ? data.actions : []) {
+    if (action === null || typeof action !== 'object') {
+      continue;
+    }
+
+    const record = action as Record<string, unknown>;
+
+    if (record.enabled === true && typeof record.toStatus === 'string') {
+      enabledTargets.add(record.toStatus);
+    }
+  }
+
+  return {
+    heldPermissions: readStringArray(data.heldPermissions),
+    contentEditable: data.contentEditable,
+    enabledTargets,
+  };
+};
 
 const RefreshIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -246,12 +301,15 @@ export const AccountingDocuments = () => {
   >('ALL');
   const [sort, setSort] = useState<AccountingDocumentSort>('DATE_DESC');
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState<number>(PAGE_SIZE);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [busyRowId, setBusyRowId] = useState<string | null>(null);
   const [issuedLinks, setIssuedLinks] = useState<Record<string, string>>({});
+  const [authority, setAuthority] = useState<Record<string, RowAuthority>>({});
+  const [modality, setModality] = useState<'pointer' | 'keyboard'>('keyboard');
 
   const requestEpoch = useRef(0);
-  const queryKey = JSON.stringify([objectName, recordId, search, statusFilter, typeFilter, sort, page]);
+  const queryKey = JSON.stringify([objectName, recordId, search, statusFilter, typeFilter, sort, page, pageSize]);
   const activeQuery = useRef(queryKey);
   // A previous customer's response must not render even for one frame.
   const state: LoadState = loadedState.kind === 'READY' && loadedState.queryKey !== queryKey
@@ -273,13 +331,13 @@ export const AccountingDocuments = () => {
 
     const response = await listAccountingDocuments({
       ...(objectName === 'person' ? { personId: recordId } : { companyId: recordId }),
-      search, status: statusFilter, type: typeFilter, sort, page, pageSize: PAGE_SIZE,
+      search, status: statusFilter, type: typeFilter, sort, page, pageSize,
     });
 
     if (epoch === requestEpoch.current && activeQuery.current === queryKey) {
       setState({ kind: 'READY', queryKey, response });
     }
-  }, [recordId, objectName, search, statusFilter, typeFilter, sort, page, queryKey]);
+  }, [recordId, objectName, search, statusFilter, typeFilter, sort, page, pageSize, queryKey]);
 
   useEffect(() => {
     activeQuery.current = queryKey;
@@ -291,12 +349,14 @@ export const AccountingDocuments = () => {
   useEffect(() => {
     setOpenMenuId(null);
     setIssuedLinks({});
+    setAuthority({});
     setPage(1);
   }, [recordId, objectName]);
 
+  // A page size is part of the query, so changing it invalidates the page number.
   useEffect(() => {
     setPage(1);
-  }, [search, statusFilter, typeFilter, sort]);
+  }, [search, statusFilter, typeFilter, sort, pageSize]);
 
   const rawRows = useMemo<AccountingDocumentRow[]>(() => {
     if (state.kind !== 'READY') {
@@ -304,8 +364,8 @@ export const AccountingDocuments = () => {
     }
 
     if (state.response.status === 'success') {
-      return (state.response.data ?? []).flatMap((value, index) => {
-        const row = mapAccountingDocumentRecord(value, index);
+      return (state.response.data ?? []).flatMap((value) => {
+        const row = mapAccountingDocumentRecord(value);
 
         return row === null ? [] : [row];
       });
@@ -324,9 +384,6 @@ export const AccountingDocuments = () => {
     state.kind === 'MISSING_CONTEXT' ||
     state.kind === 'ERROR' ||
     (state.kind === 'READY' && state.response.status === 'error');
-  // This live register never renders design fixtures on a failed route.
-  const isContractPending = false;
-
   const registerState: LedgerRegisterState = isLoading
     ? 'loading'
     : isError
@@ -347,6 +404,64 @@ export const AccountingDocuments = () => {
     const type = findAccountingDocumentType(typeId);
 
     return type === undefined ? typeId : t(msg(type.labelMessage));
+  };
+
+  // The stored unit is the code; people read a name. IRR is the only unit this
+  // app stores, so it is the only one with authored copy.
+  const currencyLabel = (currencyCode: string): string => {
+    const code = currencyCode.trim().toUpperCase();
+
+    if (!isPersianLocale(locale) || code === '') {
+      return code === '' ? 'IRR' : code;
+    }
+
+    return code === 'IRR' ? MONEY_UNIT_LABELS.IRR : code;
+  };
+
+  const numberLabel = (row: AccountingDocumentRow): string =>
+    row.number.trim() === ''
+      ? t(msg(DRAFT_QUOTATION_NUMBER_LABEL))
+      : row.number;
+
+  const loadAuthority = async (row: AccountingDocumentRow) => {
+    if (authority[row.id] !== undefined) {
+      return;
+    }
+
+    try {
+      const outcome = await callAccountingDocumentAction('get-lifecycle', {
+        quotationId: row.id,
+      });
+      const parsed = outcome.ok ? parseRowAuthority(outcome.data) : null;
+
+      if (parsed !== null) {
+        setAuthority((current) => ({ ...current, [row.id]: parsed }));
+      }
+    } catch {
+      // A refused probe leaves this row's actions off rather than guessing them
+      // from status, which is exactly the promise this fetch exists to avoid.
+    }
+  };
+
+  const forgetAuthority = (recordId: string) => {
+    setAuthority((current) => {
+      const next = { ...current };
+
+      delete next[recordId];
+
+      return next;
+    });
+  };
+
+  const openRowMenu = (row: AccountingDocumentRow, next: boolean) => {
+    if (!next) {
+      setOpenMenuId((current) => (current === row.id ? null : current));
+
+      return;
+    }
+
+    setOpenMenuId(row.id);
+    void loadAuthority(row);
   };
 
   const notifyError = async (message: string | undefined) => {
@@ -456,6 +571,8 @@ export const AccountingDocuments = () => {
       });
 
       if (action !== 'generate-pdf') {
+        // The status moved, so the permission set for this row is stale.
+        forgetAuthority(row.id);
         await load();
       }
     } catch {
@@ -581,35 +698,46 @@ export const AccountingDocuments = () => {
   };
 
   const buildMenuItems = (row: AccountingDocumentRow): RowMenuItem[] => {
-    const fixtureReason = row.isFixture
-      ? t(MESSAGES.fixtureBlocked)
-      : undefined;
+    const snapshot = authority[row.id];
+
+    // Until the server says what this caller may do, offering nothing is the
+    // only honest menu: a status-derived list can promise a refused action.
+    if (snapshot === undefined) {
+      return [
+        {
+          id: 'authority-pending',
+          label: t(MESSAGES.authorityLoading),
+          disabled: true,
+          onSelect: () => undefined,
+        },
+      ];
+    }
+
+    const holds = (permission: string): boolean =>
+      snapshot.heldPermissions.includes(permission);
     const blocked = (
       allowed: boolean,
       reason: string,
     ): { disabled: boolean; disabledReason?: string } =>
-      allowed
-        ? { disabled: false }
-        : { disabled: true, disabledReason: row.isFixture ? fixtureReason : reason };
+      allowed ? { disabled: false } : { disabled: true, disabledReason: reason };
 
     const items: RowMenuItem[] = [
       {
         id: 'view',
         label: t(MESSAGES.view),
-        ...blocked(!row.isFixture, ''),
         onSelect: () => void openRecord(row),
       },
       {
         id: 'edit',
         label: t(MESSAGES.edit),
-        ...blocked(!row.isFixture && canEditDocument(row.status), t(MESSAGES.editBlocked)),
+        ...blocked(snapshot.contentEditable, t(MESSAGES.editBlocked)),
         onSelect: () => void openDraftForRecord(row),
       },
       {
         id: 'send',
         label: t(MESSAGES.send),
         ...blocked(
-          !row.isFixture && CUSTOMER_LINK_STATUSES.has(row.status),
+          CUSTOMER_LINK_STATUSES.has(row.status) && holds('quotation.send'),
           t(MESSAGES.sendBlocked),
         ),
         onSelect: () => void openQuotationSend(row),
@@ -617,7 +745,6 @@ export const AccountingDocuments = () => {
       {
         id: 'pdf',
         label: t(MESSAGES.downloadPdf),
-        ...blocked(!row.isFixture, ''),
         onSelect: () =>
           void runRouteAction(row, 'generate-pdf', {}, t(MESSAGES.pdfSuccess)),
       },
@@ -625,7 +752,7 @@ export const AccountingDocuments = () => {
         id: 'link',
         label: t(MESSAGES.customerLink),
         ...blocked(
-          !row.isFixture && CUSTOMER_LINK_STATUSES.has(row.status),
+          CUSTOMER_LINK_STATUSES.has(row.status) && holds('quotation.send'),
           t(MESSAGES.linkBlocked),
         ),
         onSelect: () => void issueLink(row),
@@ -634,15 +761,18 @@ export const AccountingDocuments = () => {
         id: 'copy-link',
         label: t(MESSAGES.copyLink),
         ...blocked(
-          !row.isFixture && issuedLinks[row.id] !== undefined,
+          issuedLinks[row.id] !== undefined,
           t(MESSAGES.copyLinkBlocked),
         ),
         onSelect: () => void copyIssuedLink(row),
       },
     ];
 
-    const targets = transitionTargetsFrom(row.status).filter(
-      (target) => target !== 'CANCELLED',
+    // The server lists one entry per transition it will accept from this caller,
+    // so an entry's presence is already its permission.
+    const targets = [...snapshot.enabledTargets].filter(
+      (target): target is QuotationStatus =>
+        target !== 'CANCELLED' && isQuotationStatus(target),
     );
 
     if (targets.length === 0) {
@@ -657,7 +787,6 @@ export const AccountingDocuments = () => {
         items.push({
           id: `change-status-${target}`,
           label: `${t(MESSAGES.changeStatus)}: ${statusLabel(target)}`,
-          ...blocked(!row.isFixture, ''),
           onSelect: () =>
             void runTransition(row, target, t(MESSAGES.transitionSuccess)),
         });
@@ -670,7 +799,7 @@ export const AccountingDocuments = () => {
         label: t(MESSAGES.cancel),
         danger: true,
         ...blocked(
-          !row.isFixture && canTransition(row.status, 'CANCELLED'),
+          snapshot.enabledTargets.has('CANCELLED'),
           t(MESSAGES.cancelBlocked),
         ),
         onSelect: () => void cancelDocument(row),
@@ -678,7 +807,6 @@ export const AccountingDocuments = () => {
       {
         id: 'history',
         label: t(MESSAGES.viewHistory),
-        ...blocked(!row.isFixture, ''),
         onSelect: () => void openRecord(row, 'timeline'),
       },
     );
@@ -738,15 +866,11 @@ export const AccountingDocuments = () => {
     { key: 'currency', header: t(MESSAGES.currency) },
     { key: 'status', header: t(MESSAGES.status) },
     { key: 'issuer', header: t(MESSAGES.issuer) },
-    { key: 'actions', header: '' },
+    { key: 'actions', header: t(MESSAGES.actions), className: 'ad-actions-head' },
   ];
 
   const header = (
     <div className="ad-header">
-      <div className="ad-heading">
-        <h2 className="ad-title">{t(MESSAGES.title)}</h2>
-        <p className="ad-subtitle">{t(MESSAGES.subtitle)}</p>
-      </div>
       <div className="ad-actions">
         <button
           type="button"
@@ -770,55 +894,46 @@ export const AccountingDocuments = () => {
   );
 
   const toolbar = (
-    <>
-      {isContractPending ? (
-        <div className="ad-banner" role="status">
-          {t(MESSAGES.demoNotice)}
-        </div>
-      ) : null}
-      <div className="ad-toolbar">
-        <input
-          type="search"
-          className="ad-search"
-          value={search}
-          placeholder={t(MESSAGES.search)}
-          aria-label={t(MESSAGES.search)}
-          onChange={(event) => setSearch(event.target.value)}
-        />
-        <select
-          className="ad-select"
-          value={statusFilter}
-          aria-label={t(MESSAGES.status)}
-          onChange={(event) =>
-            setStatusFilter(event.target.value as QuotationStatus | 'ALL')
-          }
-        >
-          <option value="ALL">{t(MESSAGES.allStatuses)}</option>
-          {QUOTATION_STATUSES.map((status) => (
-            <option key={status} value={status}>
-              {statusLabel(status)}
-            </option>
-          ))}
-        </select>
-        <select
-          className="ad-select"
-          value={typeFilter}
-          aria-label={t(MESSAGES.type)}
-          onChange={(event) =>
-            setTypeFilter(
-              event.target.value as AccountingDocumentTypeId | 'ALL',
-            )
-          }
-        >
-          <option value="ALL">{t(MESSAGES.allTypes)}</option>
-          {enabledAccountingDocumentTypes().map((type) => (
-            <option key={type.id} value={type.id}>
-              {t(msg(type.labelMessage))}
-            </option>
-          ))}
-        </select>
-      </div>
-    </>
+    <div className="ad-toolbar">
+      <input
+        type="search"
+        className="ad-search"
+        value={search}
+        placeholder={t(MESSAGES.search)}
+        aria-label={t(MESSAGES.search)}
+        onChange={(event) => setSearch(event.target.value)}
+      />
+      <select
+        className="ad-select"
+        value={statusFilter}
+        aria-label={t(MESSAGES.status)}
+        onChange={(event) =>
+          setStatusFilter(event.target.value as QuotationStatus | 'ALL')
+        }
+      >
+        <option value="ALL">{t(MESSAGES.allStatuses)}</option>
+        {QUOTATION_STATUSES.map((status) => (
+          <option key={status} value={status}>
+            {statusLabel(status)}
+          </option>
+        ))}
+      </select>
+      <select
+        className="ad-select"
+        value={typeFilter}
+        aria-label={t(MESSAGES.type)}
+        onChange={(event) =>
+          setTypeFilter(event.target.value as AccountingDocumentTypeId | 'ALL')
+        }
+      >
+        <option value="ALL">{t(MESSAGES.allTypes)}</option>
+        {enabledAccountingDocumentTypes().map((type) => (
+          <option key={type.id} value={type.id}>
+            {t(msg(type.labelMessage))}
+          </option>
+        ))}
+      </select>
+    </div>
   );
 
   const loadingBlock = (
@@ -892,6 +1007,21 @@ export const AccountingDocuments = () => {
           {t(MESSAGES.resultCount, { total: result.total })}
         </div>
         <div className="ad-pagination">
+          <label className="ad-page-size">
+            <span>{t(MESSAGES.pageSize)}</span>
+            <select
+              className="ad-select"
+              value={String(pageSize)}
+              aria-label={t(MESSAGES.pageSize)}
+              onChange={(event) => setPageSize(Number(event.target.value))}
+            >
+              {ROW_PAGE_SIZES.map((size) => (
+                <option key={size} value={String(size)}>
+                  {size}
+                </option>
+              ))}
+            </select>
+          </label>
           <button
             type="button"
             className="ad-btn ad-btn-ghost"
@@ -932,57 +1062,79 @@ export const AccountingDocuments = () => {
     );
 
   return (
-    <LedgerRegister
-      classPrefix="ad"
-      direction={direction}
-      css={CSS}
-      columns={columns}
-      state={registerState}
-      header={header}
-      toolbar={toolbar}
-      footer={footer}
-      dismiss={dismiss}
-      loading={loadingBlock}
-      error={errorBlock}
-      empty={emptyBlock}
-      headAriaHidden={false}
+    <div
+      className="ad-modal"
+      data-modality={modality}
+      onPointerDownCapture={() => setModality('pointer')}
+      onKeyDownCapture={(event) => {
+        // Only Tab is keyboard navigation here. Letting any key count would put
+        // the ring back on every keystroke typed into the search box.
+        if (event.key === 'Tab') {
+          setModality('keyboard');
+        }
+      }}
     >
-      {result.rows.map((row) => (
-        <div key={row.id} className="ad-row" data-record-id={row.id}>
-          <div className="ad-cell ad-number">{row.number}</div>
-          <div className="ad-cell">{typeLabel(row.typeId)}</div>
-          <div className="ad-cell">
-            {formatDocumentDate(row.issueDateIso, locale)}
+      <LedgerRegister
+        classPrefix="ad"
+        direction={direction}
+        css={CSS}
+        columns={columns}
+        state={registerState}
+        header={header}
+        toolbar={toolbar}
+        footer={footer}
+        dismiss={dismiss}
+        loading={loadingBlock}
+        error={errorBlock}
+        empty={emptyBlock}
+        headAriaHidden={false}
+      >
+        {result.rows.map((row) => (
+          <div key={row.id} className="ad-row" data-record-id={row.id}>
+            <div className="ad-cell ad-number">
+              {row.number.trim() === '' ? (
+                <span className="ad-number-empty">{numberLabel(row)}</span>
+              ) : (
+                <button
+                  type="button"
+                  className="ad-number-btn"
+                  title={numberLabel(row)}
+                  onClick={() => void openRecord(row)}
+                >
+                  {row.number}
+                </button>
+              )}
+            </div>
+            <div className="ad-cell">{typeLabel(row.typeId)}</div>
+            <div className="ad-cell">
+              {formatDocumentDate(row.issueDateIso, locale)}
+            </div>
+            <div className="ad-cell">
+              {formatDocumentDate(row.expiryDateIso, locale)}
+            </div>
+            <div className="ad-cell ad-amount">
+              {formatDocumentAmount(row.amountExact, row.currencyCode, locale)}
+            </div>
+            <div className="ad-cell">{currencyLabel(row.currencyCode)}</div>
+            <div className="ad-cell">
+              <span
+                className={`ad-status ad-status-${row.status.toLowerCase()}`}
+              >
+                {statusLabel(row.status)}
+              </span>
+            </div>
+            <div className="ad-cell">{row.issuerLabel || '—'}</div>
+            <div className="ad-cell ad-actions-cell">
+              <RowMenu
+                label={`${t(MESSAGES.rowActions)} ${numberLabel(row)}`}
+                items={buildMenuItems(row)}
+                open={openMenuId === row.id}
+                onOpenChange={(next) => openRowMenu(row, next)}
+              />
+            </div>
           </div>
-          <div className="ad-cell">
-            {formatDocumentDate(row.expiryDateIso, locale)}
-          </div>
-          <div className="ad-cell ad-amount">
-            {formatDocumentAmount(row.amountExact, row.currencyCode, locale)}
-          </div>
-          <div className="ad-cell">{row.currencyCode}</div>
-          <div className="ad-cell">
-            <span
-              className={`ad-status ad-status-${row.status.toLowerCase()}`}
-            >
-              {statusLabel(row.status)}
-            </span>
-          </div>
-          <div className="ad-cell">{row.issuerLabel || '—'}</div>
-          <div className="ad-cell ad-actions-cell">
-            <RowMenu
-              label={`${t(MESSAGES.rowActions)} ${row.number}`}
-              items={buildMenuItems(row)}
-              open={openMenuId === row.id}
-              onOpenChange={(next) =>
-                setOpenMenuId((current) =>
-                  next ? row.id : current === row.id ? null : current,
-                )
-              }
-            />
-          </div>
-        </div>
-      ))}
-    </LedgerRegister>
+        ))}
+      </LedgerRegister>
+    </div>
   );
 };

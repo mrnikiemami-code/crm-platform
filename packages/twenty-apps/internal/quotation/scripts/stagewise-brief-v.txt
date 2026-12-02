@@ -1,0 +1,21 @@
+Scope: visual refinement only, of the accounting-documents register at packages/twenty-apps/internal/quotation/src/components/accounting-documents.tsx. Do not change data loading, the API layer, permission checks, action handlers or other files unless layout strictly requires it.
+
+Reuse the existing LedgerRegister (src/components/shared/ledger-register.tsx) and RowMenu (src/components/financial-settings/row-menu.tsx). Do not fork either one and do not touch the tax table.
+
+V01. The tab already carries the title «اسناد حسابداری». Remove the competing heading/subtitle block. Keep one action row: ghost refresh button and primary create button, both exactly 34px high, vertically centered, 8px gap, and they must not wrap at 390px.
+
+V02. Put search, status select and type select on one compact aligned row with the same 34px height. A mouse click must not leave a focus ring behind, but keyboard Tab must still show a visible focus ring — track input modality inside the component; do not override global accessibility CSS.
+
+V03. Center the footer pagination. Add a rows-per-page select with 8 / 20 / 50 options bound to the existing pageSize request field, reset page to 1 when page size or any filter changes, and keep using the server total / page / pageCount. No client re-pagination.
+
+V04. Give the action column a real header label «عملیات» and a fixed width that never clips, symmetric in RTL and LTR. Keep the current RowMenu dismissal behaviour (outside click and Escape).
+
+V05. Show the localized currency name instead of the raw code (IRR renders «ریال» in Persian, «IRR» in English). Keep Jalali dates and the exact grouped amount. When a document has no number, show the existing draft label instead of a synthetic #index value.
+
+V06. Make the document number a real button that opens the existing quotation record in the native side panel via the existing openRecord. The create button must preselect the current person or company through the existing draft form. No forced redirect away from the customer page.
+
+V07. Verify at 1440x900 and at 390x844, in Persian RTL and English LTR: consistent header and row height rhythm, no horizontal overflow, every row action reachable, no raw technical text visible.
+
+V08. Render only real server quotations — no demo or fixture rows. Offered actions must reflect server authority, not status alone.
+
+Constraints: every user-facing string stays in msg() + t(); keep the existing inline CSS constant style; no any; no new dependency; do not modify accounting-documents-api.ts, logic-functions or manifest.json. Report the exact files you changed.
