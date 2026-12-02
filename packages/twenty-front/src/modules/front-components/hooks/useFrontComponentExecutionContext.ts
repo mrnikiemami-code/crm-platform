@@ -383,24 +383,24 @@ export const useFrontComponentExecutionContext = ({
           component.id === params.frontComponentId ||
           component.universalIdentifier === params.frontComponentId;
 
-        let resolvedFrontComponentId = frontComponents.find(
+        let resolvedFrontComponent = frontComponents.find(
           matchesRequestedComponent,
-        )?.id;
+        );
 
         // A just-synced application can be missing from the local metadata
         // snapshot. Resolve against the authenticated metadata API instead of
         // opening an empty panel with an unresolved universal identifier.
-        if (!isDefined(resolvedFrontComponentId)) {
+        if (!isDefined(resolvedFrontComponent)) {
           const { data } = await metadataClient.query({
             query: FindManyFrontComponentsDocument,
             fetchPolicy: 'network-only',
           });
-          resolvedFrontComponentId = data?.frontComponents.find(
+          resolvedFrontComponent = data?.frontComponents.find(
             matchesRequestedComponent,
-          )?.id;
+          );
         }
 
-        if (!isDefined(resolvedFrontComponentId)) {
+        if (!isDefined(resolvedFrontComponent)) {
           throw new CustomError(
             'Requested front component is unavailable in the current workspace',
             'FRONT_COMPONENT_NOT_FOUND',
@@ -419,7 +419,8 @@ export const useFrontComponentExecutionContext = ({
             : undefined;
 
         openFrontComponentInSidePanel({
-          frontComponentId: resolvedFrontComponentId,
+          frontComponentId: resolvedFrontComponent.id,
+          frontComponentUniversalIdentifier: resolvedFrontComponent.universalIdentifier,
           pageTitle: params.pageTitle,
           pageIcon: getIcon(params.pageIcon),
           resetNavigationStack: params.resetNavigationStack,

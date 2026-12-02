@@ -8,6 +8,7 @@ import { useSidePanelCloseAnimationCompleteCleanup } from '@/side-panel/hooks/us
 import { useSidePanelMenu } from '@/side-panel/hooks/useSidePanelMenu';
 import { isSidePanelClosingState } from '@/side-panel/states/isSidePanelClosingState';
 import { isSidePanelOpenedState } from '@/side-panel/states/isSidePanelOpenedState';
+import { sidePanelNavigationStackState } from '@/side-panel/states/sidePanelNavigationStackState';
 import {
   SIDE_PANEL_WIDTH_VAR,
   sidePanelWidthState,
@@ -36,6 +37,17 @@ const StyledSidePanelWrapper = styled.div<{
       ? 'none'
       : `width calc(${themeCssVariables.animation.duration.normal} * 1s)`};
   width: ${({ isOpen }) => (isOpen ? `var(${SIDE_PANEL_WIDTH_VAR})` : '0px')};
+
+  /* Keep the native panel close transition, but reserve no horizontal space
+     while the existing page is presented in the native portaled dialog. */
+  &[data-wide-dialog='true'] {
+    position: absolute;
+    inset-inline-end: 0;
+    inset-block-start: 0;
+    height: 100%;
+    visibility: hidden;
+    pointer-events: none;
+  }
 
   @keyframes sidePanelShrinkFromFullWidth {
     from {
@@ -75,6 +87,8 @@ const StyledModalContainer = styled.div`
 export const SidePanelForDesktop = () => {
   const store = useStore();
   const isSidePanelOpened = useAtomStateValue(isSidePanelOpenedState);
+  const navigationItem = useAtomStateValue(sidePanelNavigationStackState).at(-1);
+  const isWideDialog = navigationItem?.frontComponentPresentation === 'wide-dialog';
   const [sidePanelWidth, setSidePanelWidth] = useAtomState(sidePanelWidthState);
   const { closeSidePanelMenu } = useSidePanelMenu();
   const { sidePanelCloseAnimationCompleteCleanup } =
@@ -162,7 +176,7 @@ export const SidePanelForDesktop = () => {
       <SidePanelAskAiHandoffEffect
         onContinueChatFromFullWidth={handleContinueChatFromFullWidth}
       />
-      <ResizablePanelGap
+      {!isWideDialog && <ResizablePanelGap
         side="left"
         constraints={SIDE_PANEL_CONSTRAINTS}
         currentWidth={sidePanelWidth}
@@ -171,7 +185,7 @@ export const SidePanelForDesktop = () => {
         gapWidth={0}
         cssVariableName={SIDE_PANEL_WIDTH_VAR}
         onResizeStart={handleResizeStart}
-      />
+      />}
 
       <StyledSidePanelWrapper
         isOpen={isSidePanelOpened}
@@ -180,6 +194,7 @@ export const SidePanelForDesktop = () => {
         onAnimationEnd={handleAnimationEnd}
         data-shrink-from-full-width={isShrinkingFromFullWidth}
         data-side-panel=""
+        data-wide-dialog={isWideDialog ? 'true' : undefined}
         data-click-outside-id={SIDE_PANEL_CLICK_OUTSIDE_ID}
       >
         <StyledSidePanel isShrinkingFromFullWidth={isShrinkingFromFullWidth}>

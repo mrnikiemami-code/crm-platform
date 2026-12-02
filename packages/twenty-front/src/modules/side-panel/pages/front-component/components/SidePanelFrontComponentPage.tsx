@@ -1,4 +1,14 @@
-import { Suspense, lazy } from 'react';
+import { Suspense, lazy, useState } from 'react';
+import { useLingui } from '@lingui/react/macro';
+import { IconArrowsDiagonal, IconMaximize, IconX } from 'twenty-ui/icon';
+import { IconButton } from 'twenty-ui/components';
+import { Dialog } from 'twenty-ui/primitives/surfaces';
+import { useIsMobile } from 'twenty-ui/utilities';
+
+import { useSidePanelMenu } from '@/side-panel/hooks/useSidePanelMenu';
+import { sidePanelNavigationStackState } from '@/side-panel/states/sidePanelNavigationStackState';
+import { isSidePanelOpenedState } from '@/side-panel/states/isSidePanelOpenedState';
+import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
 
 import { FrontComponentSkeletonLoader } from '@/front-components/components/FrontComponentSkeletonLoader';
 import { viewableFrontComponentIdComponentState } from '@/side-panel/pages/front-component/states/viewableFrontComponentIdComponentState';
@@ -13,6 +23,13 @@ const FrontComponentRenderer = lazy(() =>
 );
 
 export const SidePanelFrontComponentPage = () => {
+  const { t } = useLingui();
+  const { closeSidePanelMenu } = useSidePanelMenu();
+  const isOpen = useAtomStateValue(isSidePanelOpenedState);
+  const navigationItem = useAtomStateValue(sidePanelNavigationStackState).at(-1);
+  const isMobile = useIsMobile();
+  const [maximized, setMaximized] = useState(false);
+  const fullscreen = isMobile || maximized;
   const viewableFrontComponentId = useAtomComponentStateValue(
     viewableFrontComponentIdComponentState,
   );
@@ -33,7 +50,7 @@ export const SidePanelFrontComponentPage = () => {
   const objectNameSingular =
     viewableFrontComponentRecordContext?.objectNameSingular;
 
-  return (
+  const content = (
     <Suspense fallback={<FrontComponentSkeletonLoader />}>
       <FrontComponentRenderer
         frontComponentId={viewableFrontComponentId}
@@ -42,5 +59,72 @@ export const SidePanelFrontComponentPage = () => {
         loadingFallback={<FrontComponentSkeletonLoader />}
       />
     </Suspense>
+  );
+
+  if (navigationItem?.frontComponentPresentation !== 'wide-dialog') {
+    return content;
+  }
+
+  const resizeLabel = maximized ? t`Restore size` : t`Full screen`;
+  const closeLabel = t`Close side panel`;
+
+  // Same renderer and record context in both sizes. Resize does not unmount
+  // the editor, clear the customer or discard unsubmitted lines.
+  return (
+    <Dialog.Root
+      open={isOpen}
+      modal
+      onOpenChange={(open, details) => {
+        if (open) return;
+        if (details.reason === 'outside-press') {
+          details.cancel();
+          return;
+        }
+        void closeSidePanelMenu();
+      }}
+    >
+      <Dialog.Popup
+        size={fullscreen ? 'fullscreen' : 'xl'}
+        style={{
+          inlineSize: fullscreen ? '100%' : '92vw',
+          blockSize: fullscreen ? '100dvh' : '90dvh',
+          maxBlockSize: fullscreen ? '100dvh' : '90dvh',
+          overflow: 'hidden',
+          visibility: 'visible',
+        }}
+        data-testid="wide-front-component-dialog"
+      >
+        <Dialog.Header style={{
+          flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+        }}>
+          <Dialog.Title>{navigationItem.pageTitle}</Dialog.Title>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            {!isMobile && (
+              <IconButton
+                size="sm"
+                variant="ghost"
+                tooltip={resizeLabel}
+                aria-label={resizeLabel}
+                onClick={() => setMaximized((value) => !value)}
+              >
+                {maximized ? <IconArrowsDiagonal /> : <IconMaximize />}
+              </IconButton>
+            )}
+            <IconButton
+              size="sm"
+              variant="outline"
+              tooltip={closeLabel}
+              aria-label={closeLabel}
+              onClick={() => void closeSidePanelMenu()}
+            >
+              <IconX />
+            </IconButton>
+          </div>
+        </Dialog.Header>
+        <Dialog.Body style={{ flex: 1, minHeight: 0, padding: 0, overflow: 'auto' }}>
+          <div style={{ height: '100%', minWidth: 0 }}>{content}</div>
+        </Dialog.Body>
+      </Dialog.Popup>
+    </Dialog.Root>
   );
 };

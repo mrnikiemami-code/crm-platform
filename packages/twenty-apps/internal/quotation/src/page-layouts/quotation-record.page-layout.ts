@@ -50,7 +50,7 @@ export default definePageLayout({
       universalIdentifier: QUOTATION_TIMELINE_PAGE_LAYOUT_TAB_UNIVERSAL_IDENTIFIER,
       title: 'خط زمانی',
       position: 20,
-      icon: 'IconTimeline',
+      icon: 'IconTimelineEvent',
       layoutMode: PageLayoutTabLayoutMode.VERTICAL_LIST,
       widgets: [
         {

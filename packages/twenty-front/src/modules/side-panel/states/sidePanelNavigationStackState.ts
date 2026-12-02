@@ -8,6 +8,8 @@ type SidePanelNavigationStackItemBase = {
   pageTitle: string;
   pageIcon: IconComponent;
   pageIconColor?: string;
+  // Host-owned, page-scoped presentation; never a global width preference.
+  frontComponentPresentation?: 'wide-dialog';
   pageId: string;
   // Unlike pageId, this stays stable across routed stack entries in one flow.
   routedFlowStateScopeId?: string;
