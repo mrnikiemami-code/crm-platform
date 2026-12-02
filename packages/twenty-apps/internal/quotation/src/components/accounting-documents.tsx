@@ -18,7 +18,10 @@ import {
   type LedgerRegisterState,
 } from 'src/components/shared/ledger-register';
 import { runDestructiveConfirm } from 'src/components/shared/run-destructive-confirm';
-import { QUOTATION_DRAFT_FRONT_COMPONENT_UNIVERSAL_IDENTIFIER } from 'src/constants/universal-identifiers';
+import {
+  QUOTATION_DRAFT_FRONT_COMPONENT_UNIVERSAL_IDENTIFIER,
+  QUOTATION_LIFECYCLE_FRONT_COMPONENT_UNIVERSAL_IDENTIFIER,
+} from 'src/constants/universal-identifiers';
 import {
   callAccountingDocumentAction,
   listAccountingDocuments,
@@ -194,7 +197,7 @@ type LoadState =
   | { kind: 'LOADING' }
   | { kind: 'MISSING_CONTEXT' }
   | { kind: 'ERROR' }
-  | { kind: 'READY'; response: ListAccountingDocumentsResponse };
+  | { kind: 'READY'; queryKey: string; response: ListAccountingDocumentsResponse };
 
 const RefreshIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -233,7 +236,7 @@ export const AccountingDocuments = () => {
   const { t } = useTranslate();
   const direction = isPersianLocale(locale) ? 'rtl' : 'ltr';
 
-  const [state, setState] = useState<LoadState>({ kind: 'LOADING' });
+  const [loadedState, setState] = useState<LoadState>({ kind: 'LOADING' });
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<QuotationStatus | 'ALL'>(
     'ALL',
@@ -248,7 +251,15 @@ export const AccountingDocuments = () => {
   const [issuedLinks, setIssuedLinks] = useState<Record<string, string>>({});
 
   const requestEpoch = useRef(0);
+  const queryKey = JSON.stringify([objectName, recordId, search, statusFilter, typeFilter, sort, page]);
+  const activeQuery = useRef(queryKey);
+  // A previous customer's response must not render even for one frame.
+  const state: LoadState = loadedState.kind === 'READY' && loadedState.queryKey !== queryKey
+    ? { kind: 'LOADING' }
+    : loadedState;
+
   const load = useCallback(async () => {
+    if (activeQuery.current !== queryKey) return;
     const epoch = ++requestEpoch.current;
     if (
       recordId === null ||
@@ -265,15 +276,23 @@ export const AccountingDocuments = () => {
       search, status: statusFilter, type: typeFilter, sort, page, pageSize: PAGE_SIZE,
     });
 
-    if (epoch === requestEpoch.current) {
-      setState({ kind: 'READY', response });
+    if (epoch === requestEpoch.current && activeQuery.current === queryKey) {
+      setState({ kind: 'READY', queryKey, response });
     }
-  }, [recordId, objectName, search, statusFilter, typeFilter, sort, page]);
+  }, [recordId, objectName, search, statusFilter, typeFilter, sort, page, queryKey]);
 
   useEffect(() => {
-    void load();
-    return () => { requestEpoch.current += 1; };
-  }, [load]);
+    activeQuery.current = queryKey;
+    // Debounce filter/search changes and invalidate obsolete responses.
+    const timer = setTimeout(() => { void load(); }, 200);
+    return () => { clearTimeout(timer); requestEpoch.current += 1; };
+  }, [load, queryKey]);
+
+  useEffect(() => {
+    setOpenMenuId(null);
+    setIssuedLinks({});
+    setPage(1);
+  }, [recordId, objectName]);
 
   useEffect(() => {
     setPage(1);
@@ -426,8 +445,8 @@ export const AccountingDocuments = () => {
         ...payload,
       });
 
-      if (!outcome.ok) {
-        await notifyError(outcome.message);
+      if (!outcome.ok || (action === 'generate-pdf' && outcome.data.downloadedOnHost !== true)) {
+        await notifyError(outcome.ok ? undefined : outcome.message);
         return;
       }
 
@@ -543,6 +562,24 @@ export const AccountingDocuments = () => {
     );
   };
 
+  // Reuse the real quotation lifecycle/channel picker. A SENT transition is
+  // only an internal record of sending, never a provider delivery.
+  const openQuotationSend = async (row: AccountingDocumentRow) => {
+    if (row.isFixture) return;
+    try {
+      await openSidePanelPage({
+        page: SidePanelPages.ViewFrontComponent,
+        frontComponentId: QUOTATION_LIFECYCLE_FRONT_COMPONENT_UNIVERSAL_IDENTIFIER,
+        recordId: row.id,
+        objectNameSingular: 'quotation',
+        pageTitle: t(MESSAGES.send),
+        pageIcon: 'IconFileInvoice',
+      });
+    } catch {
+      await notifyError(undefined);
+    }
+  };
+
   const buildMenuItems = (row: AccountingDocumentRow): RowMenuItem[] => {
     const fixtureReason = row.isFixture
       ? t(MESSAGES.fixtureBlocked)
@@ -572,11 +609,10 @@ export const AccountingDocuments = () => {
         id: 'send',
         label: t(MESSAGES.send),
         ...blocked(
-          !row.isFixture && canTransition(row.status, 'SENT'),
+          !row.isFixture && CUSTOMER_LINK_STATUSES.has(row.status),
           t(MESSAGES.sendBlocked),
         ),
-        onSelect: () =>
-          void runTransition(row, 'SENT', t(MESSAGES.sendSuccess)),
+        onSelect: () => void openQuotationSend(row),
       },
       {
         id: 'pdf',
@@ -606,7 +642,7 @@ export const AccountingDocuments = () => {
     ];
 
     const targets = transitionTargetsFrom(row.status).filter(
-      (target) => target !== 'SENT' && target !== 'CANCELLED',
+      (target) => target !== 'CANCELLED',
     );
 
     if (targets.length === 0) {
