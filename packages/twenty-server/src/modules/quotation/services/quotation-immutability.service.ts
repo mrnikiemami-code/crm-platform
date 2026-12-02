@@ -47,6 +47,8 @@ const QUOTATION_ISSUED_STATUSES = new Set([
 type QuotationNumberedStatusRow = QuotationStatusRow & {
   quotationNumber: string | null;
   quotationNumberLabel: string | null;
+  personId?: string | null;
+  companyId?: string | null;
 };
 
 type QuotationLineRow = {
@@ -67,13 +69,25 @@ export class QuotationImmutabilityService {
     authContext,
     quotationId,
     patch,
+    enforceActorRecordAuthority = false,
   }: {
     authContext: WorkspaceAuthContext;
     quotationId: string;
     patch: Record<string, unknown>;
+    // Direct UI actions have no upstream native GraphQL mutation gate.
+    enforceActorRecordAuthority?: boolean;
   }): Promise<void> {
     const heldPermissions =
       await this.quotationPermissionService.resolveHeldPermissions(authContext);
+    const roleId = enforceActorRecordAuthority
+      ? await this.quotationPermissionService.resolveRoleId(authContext)
+      : null;
+    if (enforceActorRecordAuthority && !roleId) {
+      throw new QuotationQueryValidationException(
+        'PERMISSION_MISSING: quotation action requires an actor role',
+        QuotationQueryValidationExceptionCode.FORBIDDEN,
+      );
+    }
 
     // Apply content + version (+ status) in one conditional UPDATE so a later
     // GraphQL write failure cannot leave a claimed status without content.
@@ -83,7 +97,7 @@ export class QuotationImmutabilityService {
           const repository =
             transactionScope.getRepository<QuotationNumberedStatusRow>(
               'quotation',
-              { shouldBypassPermissionChecks: true },
+              roleId ? { unionOf: [roleId] } : { shouldBypassPermissionChecks: true },
             );
           const row = await repository.findOne({
             where: { id: quotationId },
@@ -93,6 +107,7 @@ export class QuotationImmutabilityService {
               version: true,
               quotationNumber: true,
               quotationNumberLabel: true,
+              ...(roleId ? { personId: true, companyId: true } : {}),
             },
           });
 
@@ -101,6 +116,24 @@ export class QuotationImmutabilityService {
               'quotation not found',
               QuotationQueryValidationExceptionCode.FORBIDDEN,
             );
+          }
+
+          if (roleId) {
+            const personId = row.personId ?? null;
+            const companyId = row.companyId ?? null;
+            const party = (personId === null) !== (companyId === null)
+              ? await transactionScope
+                  .getRepository<{ id: string }>(
+                    personId ? 'person' : 'company', { unionOf: [roleId] },
+                  )
+                  .findOne({ where: { id: personId ?? companyId }, select: { id: true } })
+              : null;
+            if (!party) {
+              throw new QuotationQueryValidationException(
+                'PERMISSION_MISSING: quotation customer is not readable',
+                QuotationQueryValidationExceptionCode.FORBIDDEN,
+              );
+            }
           }
 
           const currentVersion = parseQuotationVersion(row.version);
@@ -175,19 +208,24 @@ export class QuotationImmutabilityService {
             setColumns.quotationNumberLabel = DRAFT_QUOTATION_NUMBER_LABEL;
           }
 
-          const result = await repository
-            .createQueryBuilder()
-            .where({
-              id: quotationId,
-              version: observedVersion,
-              status: row.status,
-            })
-            .update()
-            .set(setColumns)
-            .returning(['id', 'version', 'status'])
-            .execute();
+          const criteria = {
+            id: quotationId,
+            version: observedVersion,
+            status: row.status,
+          };
+          // Repository.update applies native UPDATE policy to the SQL itself
+          // and validates the resulting RLS predicates. The previous raw builder
+          // remains only for callers whose native GraphQL gate is upstream.
+          const affected = roleId
+            ? (await repository.update(criteria, setColumns)).affected
+            : (await repository.createQueryBuilder()
+                .where(criteria)
+                .update()
+                .set(setColumns)
+                .returning(['id', 'version', 'status'])
+                .execute()).generatedMaps.length;
 
-          if (result.generatedMaps.length === 0) {
+          if (affected !== 1) {
             throw new QuotationQueryValidationException(
               'QUOTATION_VERSION_CONFLICT: quotation was changed concurrently; reload the current version and retry',
               QuotationQueryValidationExceptionCode.FORBIDDEN,
