@@ -100,7 +100,7 @@ const buildScope = ({
         headerInsert ?? jest.fn(async () => ({ identifiers: [{ id: 'q-1' }] })),
       findOne:
         headerFindOne ??
-        jest.fn(async () => ({ id: 'q-1', status: 'DRAFT', version: 2 })),
+        jest.fn(async () => ({ id: 'q-1', status: 'DRAFT', version: 2, personId: null, companyId: 'company-1' })),
       update: headerUpdate ?? jest.fn(async () => ({ affected: 1 })),
       find: jest.fn(async () => []),
     },
@@ -166,6 +166,7 @@ const buildService = ({
   };
   const permissionService = {
     resolveHeldPermissions: jest.fn(async () => permissions),
+    resolveRoleId: jest.fn().mockResolvedValue('role-1'),
   };
 
   const service = new QuotationDraftPersistenceService(
@@ -601,6 +602,8 @@ describe('QuotationDraftPersistenceService', () => {
     const scope = buildScope({
       headerFindOne: jest.fn(async () => ({
         id: 'q-1',
+        personId: null,
+        companyId: 'company-1',
         status: 'SENT',
         version: 4,
       })),
@@ -619,6 +622,54 @@ describe('QuotationDraftPersistenceService', () => {
       kind: 'REJECTED',
       code: 'QUOTATION_IMMUTABLE',
     });
+    expect(scope.getRepository('quotation').update).not.toHaveBeenCalled();
+    expect(scope.getRepository('quotationLine').insert).not.toHaveBeenCalled();
+  });
+
+  it('requires the original actor role even when commercial edit permission is held', async () => {
+    const scope = buildScope();
+    const { service, permissionService, workspaceOrmManager } = buildService({ permissions: ['quotation.edit'], scope });
+    permissionService.resolveRoleId.mockResolvedValue(null);
+    expect(await service.saveDraft({ authContext, body: body() }))
+      .toMatchObject({ kind: 'REJECTED', code: 'PERMISSION_MISSING' });
+    expect(workspaceOrmManager.runInWorkspaceTransaction).not.toHaveBeenCalled();
+  });
+
+  it('uses native actor-scoped repositories for the party and header inside the transaction', async () => {
+    const scope = buildScope();
+    const { service } = buildService({ permissions: ['quotation.edit'], scope });
+    expect(await service.saveDraft({ authContext, body: body() })).toMatchObject({ kind: 'SAVED' });
+    expect(scope.getRepository).toHaveBeenCalledWith('company', { unionOf: ['role-1'] });
+    expect(scope.getRepository).toHaveBeenCalledWith('quotation', { unionOf: ['role-1'] });
+    expect(scope.getRepository).not.toHaveBeenCalledWith('quotation', { shouldBypassPermissionChecks: true });
+  });
+
+  it('does not update a quotation that is hidden from the actor', async () => {
+    const scope = buildScope({ headerFindOne: jest.fn().mockResolvedValue(null) });
+    const { service } = buildService({ permissions: ['quotation.edit'], scope });
+    expect(await service.saveDraft({ authContext, body: body({ quotationId: 'q-1', expectedVersion: 2 }) }))
+      .toMatchObject({ kind: 'REJECTED', code: 'QUOTATION_NOT_FOUND' });
+    expect(scope.getRepository('quotation').update).not.toHaveBeenCalled();
+    expect(scope.getRepository('quotationLine').insert).not.toHaveBeenCalled();
+  });
+
+  it('rejects reassignment when the original party is not readable', async () => {
+    const scope = buildScope({ companyFindOne: jest.fn().mockResolvedValue(null) });
+    const { service } = buildService({ permissions: ['quotation.edit'], scope });
+    expect(await service.saveDraft({ authContext, body: body({ quotationId: 'q-1', expectedVersion: 2 }) }))
+      .toMatchObject({ kind: 'REJECTED', code: 'PERMISSION_MISSING' });
+    expect(scope.getRepository('quotation').update).not.toHaveBeenCalled();
+  });
+
+  it('rejects reassignment to an inaccessible destination before modifying header or lines', async () => {
+    const companyFindOne = jest.fn().mockImplementation(async (options) =>
+      options.where.id === 'company-1' ? { id: 'company-1', name: 'شرکت آزمون' } : null);
+    const scope = buildScope({ companyFindOne });
+    const { service } = buildService({ permissions: ['quotation.edit'], scope });
+    expect(await service.saveDraft({ authContext, body: body({
+      quotationId: 'q-1', expectedVersion: 2,
+      header: { ...body().header, companyId: 'hidden-company' },
+    }) })).toMatchObject({ kind: 'REJECTED', code: 'CUSTOMER_NOT_FOUND' });
     expect(scope.getRepository('quotation').update).not.toHaveBeenCalled();
     expect(scope.getRepository('quotationLine').insert).not.toHaveBeenCalled();
   });
@@ -727,6 +778,8 @@ describe('QuotationDraftPersistenceService', () => {
     const scope = buildScope({
       headerFindOne: jest.fn(async () => ({
         id: 'q-1',
+        personId: null,
+        companyId: 'company-1',
         status: 'DRAFT',
         version: 2,
         taxPolicy: 'IR_VAT_9',
@@ -757,6 +810,8 @@ describe('QuotationDraftPersistenceService', () => {
     const scope = buildScope({
       headerFindOne: jest.fn(async () => ({
         id: 'q-1',
+        personId: null,
+        companyId: 'company-1',
         status: 'DRAFT',
         version: 2,
         taxPolicy: 'IR_VAT_9',
