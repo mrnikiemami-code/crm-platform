@@ -5,6 +5,7 @@ import { resolveOpenRecordIn } from '@/object-record/record-index/utils/resolveO
 import { useSetAtomState } from '@/ui/utilities/state/jotai/hooks/useSetAtomState';
 import { type FrontComponentToolCall } from 'twenty-sdk/front-component';
 import { useLingui } from '@lingui/react/macro';
+import { useApolloClient } from '@apollo/client/react';
 import { isNonEmptyString } from '@sniptt/guards';
 import { useRef } from 'react';
 import {
@@ -56,7 +57,7 @@ import { CustomError, getAppPath, isDefined } from 'twenty-shared/utils';
 import { useToast } from 'twenty-ui/primitives/feedback';
 import { useIcons } from 'twenty-ui/icon';
 import { useIsMobile } from 'twenty-ui/utilities';
-import { FileFolder } from '~/generated-metadata/graphql';
+import { FileFolder, FindManyFrontComponentsDocument } from '~/generated-metadata/graphql';
 import { useCopyToClipboard } from '~/hooks/useCopyToClipboard';
 import { useNavigateApp } from '~/hooks/useNavigateApp';
 
@@ -149,6 +150,7 @@ export const useFrontComponentExecutionContext = ({
   const navigateApp = useNavigateApp();
   const store = useStore();
   const apolloCoreClient = useApolloCoreClient();
+  const metadataClient = useApolloClient();
   const { requestAccessTokenRefresh } = useRequestApplicationTokenRefresh({
     frontComponentId,
   });
@@ -353,12 +355,36 @@ export const useFrontComponentExecutionContext = ({
         // identifier (that is what the manifest declares); the panel renders by
         // record id. Resolving here keeps `openSidePanelPage` usable from apps
         // without leaking workspace ids into application bundles.
-        const resolvedFrontComponentId =
-          frontComponents.find(
-            (frontComponent) =>
-              frontComponent.id === params.frontComponentId ||
-              frontComponent.universalIdentifier === params.frontComponentId,
-          )?.id ?? params.frontComponentId;
+        const matchesRequestedComponent = (component: {
+          id: string;
+          universalIdentifier?: string | null;
+        }) =>
+          component.id === params.frontComponentId ||
+          component.universalIdentifier === params.frontComponentId;
+
+        let resolvedFrontComponentId = frontComponents.find(
+          matchesRequestedComponent,
+        )?.id;
+
+        // A just-synced application can be missing from the local metadata
+        // snapshot. Resolve against the authenticated metadata API instead of
+        // opening an empty panel with an unresolved universal identifier.
+        if (!isDefined(resolvedFrontComponentId)) {
+          const { data } = await metadataClient.query({
+            query: FindManyFrontComponentsDocument,
+            fetchPolicy: 'network-only',
+          });
+          resolvedFrontComponentId = data?.frontComponents.find(
+            matchesRequestedComponent,
+          )?.id;
+        }
+
+        if (!isDefined(resolvedFrontComponentId)) {
+          throw new CustomError(
+            'Requested front component is unavailable in the current workspace',
+            'FRONT_COMPONENT_NOT_FOUND',
+          );
+        }
 
         const recordContext =
           isDefined(params.recordId) && isDefined(params.objectNameSingular)
