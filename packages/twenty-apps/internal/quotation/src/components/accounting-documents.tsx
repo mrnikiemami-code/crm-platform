@@ -148,7 +148,7 @@ const CSS = `
 .ad-modal[data-modality="pointer"] .ad-number-btn:focus { outline: none; }
 /* overflow: clip keeps the rounded frame without creating a scroll container, so the head row can stick to the page scroll. */
 .ad-register { border: 1px solid var(--t-color-gray5); border-radius: 8px; background: var(--t-color-gray1); overflow: clip; }
-.ad-head, .ad-row { display: grid; grid-template-columns: minmax(104px, 1fr) minmax(96px, 0.8fr) minmax(100px, 0.9fr) minmax(100px, 0.9fr) minmax(130px, 1.1fr) 72px minmax(108px, 0.9fr) minmax(108px, 0.9fr) 64px; gap: 10px; align-items: center; }
+.ad-head, .ad-row { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr) 64px minmax(0, 1fr) minmax(0, 1fr) 64px; gap: 10px; align-items: center; }
 .ad-head { position: sticky; top: 0; z-index: 2; padding: 9px 14px; border-bottom: 1px solid var(--t-color-gray4); background: var(--t-color-gray2); font-size: 11.5px; font-weight: 600; color: var(--t-color-gray11); }
 .ad-row { padding: 12px 14px; border-bottom: 1px solid var(--t-color-gray4); transition: background 0.15s ease; }
 .ad-row:last-child { border-bottom: 0; }
@@ -228,14 +228,21 @@ const readStringArray = (value: unknown): string[] =>
     ? value.filter((entry): entry is string => typeof entry === 'string')
     : [];
 
+// The route answers `{ success, lifecycle }`; accepting either the wrapper or the
+// payload keeps this reader correct without depending on the envelope shape.
 const parseRowAuthority = (data: Record<string, unknown>): RowAuthority | null => {
-  if (typeof data.contentEditable !== 'boolean') {
+  const snapshot =
+    data.lifecycle !== null && typeof data.lifecycle === 'object'
+      ? (data.lifecycle as Record<string, unknown>)
+      : data;
+
+  if (typeof snapshot.contentEditable !== 'boolean') {
     return null;
   }
 
   const enabledTargets = new Set<string>();
 
-  for (const action of Array.isArray(data.actions) ? data.actions : []) {
+  for (const action of Array.isArray(snapshot.actions) ? snapshot.actions : []) {
     if (action === null || typeof action !== 'object') {
       continue;
     }
@@ -248,8 +255,8 @@ const parseRowAuthority = (data: Record<string, unknown>): RowAuthority | null =
   }
 
   return {
-    heldPermissions: readStringArray(data.heldPermissions),
-    contentEditable: data.contentEditable,
+    heldPermissions: readStringArray(snapshot.heldPermissions),
+    contentEditable: snapshot.contentEditable,
     enabledTargets,
   };
 };
@@ -306,9 +313,7 @@ export const AccountingDocuments = () => {
   const [busyRowId, setBusyRowId] = useState<string | null>(null);
   const [issuedLinks, setIssuedLinks] = useState<Record<string, string>>({});
   const [authority, setAuthority] = useState<Record<string, RowAuthority>>({});
-  const [modality, setModality] = useState<'pointer' | 'keyboard'>('keyboard');
-
-  const requestEpoch = useRef(0);
+      const requestEpoch = useRef(0);
   const queryKey = JSON.stringify([objectName, recordId, search, statusFilter, typeFilter, sort, page, pageSize]);
   const activeQuery = useRef(queryKey);
   // A previous customer's response must not render even for one frame.
@@ -345,6 +350,14 @@ export const AccountingDocuments = () => {
     const timer = setTimeout(() => { void load(); }, 200);
     return () => { clearTimeout(timer); requestEpoch.current += 1; };
   }, [load, queryKey]);
+
+  // Mouse focus and keyboard focus are styled differently, so the register marks
+  // which one moved focus. This is state, not an imperative attribute write: the
+  // host bridge renders the component from state, and React re-applies any JSX
+  // attribute on every render, so only state survives a re-render. These are
+  // bubbling handlers on purpose; a capture handler on this wrapper never runs
+  // inside the front-component host.
+  const [modality, setModality] = useState<'pointer' | 'keyboard'>('keyboard');
 
   useEffect(() => {
     setOpenMenuId(null);
@@ -1065,8 +1078,10 @@ export const AccountingDocuments = () => {
     <div
       className="ad-modal"
       data-modality={modality}
-      onPointerDownCapture={() => setModality('pointer')}
-      onKeyDownCapture={(event) => {
+      onPointerDown={() => setModality('pointer')}
+      onMouseDown={() => setModality('pointer')}
+      onClick={() => setModality('pointer')}
+      onKeyDown={(event) => {
         // Only Tab is keyboard navigation here. Letting any key count would put
         // the ring back on every keystroke typed into the search box.
         if (event.key === 'Tab') {

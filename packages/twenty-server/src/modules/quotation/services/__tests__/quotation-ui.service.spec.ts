@@ -145,8 +145,22 @@ describe('QuotationUiService.listCustomerDocuments', () => {
 
   it('reads a person party through its own name columns', async () => {
     const { service, findOne, find, count } = buildService();
-    findOne.mockResolvedValue({ id: 'person-1', nameFirstName: 'Sara', nameLastName: 'Ahmadi' });
-    count.mockResolvedValue(0);
+    // The ORM formats the selected composite columns back into `name`.
+    findOne.mockResolvedValue({ id: 'person-1', name: { firstName: 'Sara', lastName: 'Ahmadi' } });
+    count.mockResolvedValue(1);
+    find.mockResolvedValue([
+      {
+        id: 'quotation-1',
+        status: 'DRAFT',
+        version: 1,
+        quotationNumber: null,
+        currencyCode: 'IRR',
+        totalExact: '10',
+        expiresAt: null,
+        sentAt: null,
+        createdAt: '2026-11-30T00:00:00.000Z',
+      },
+    ]);
 
     const page = await service.listCustomerDocuments({
       authContext,
@@ -162,7 +176,26 @@ describe('QuotationUiService.listCustomerDocuments', () => {
     expect(find).toHaveBeenCalledWith(
       expect.objectContaining({ where: { personId: 'person-1' } }),
     );
-    expect(page.total).toBe(0);
+    // A customer label sourced from an unread composite is what made a name search
+    // silently return nothing on every Person record.
+    expect(page.documents[0].customerLabel).toBe('Sara Ahmadi');
+  });
+
+  it('searches the authorised customer name instead of only the number', async () => {
+    const { service, find, count, findOne } = buildService();
+    findOne.mockResolvedValue({ id: 'person-1', name: { firstName: 'Sara', lastName: 'Ahmadi' } });
+    find.mockResolvedValue([]);
+    count.mockResolvedValue(0);
+
+    await service.listCustomerDocuments({
+      authContext, personId: 'person-1', companyId: null,
+      query: { search: 'sara' },
+    });
+
+    // The party name matched, so no number filter may be added.
+    expect(find).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { personId: 'person-1' } }),
+    );
   });
 
   it('reads a company party through its single name column', async () => {

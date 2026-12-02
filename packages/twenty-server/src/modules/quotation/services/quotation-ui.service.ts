@@ -368,13 +368,13 @@ export class QuotationUiService {
       // A person has no single `name` column: its name is the composite first and
       // last name fields, while a company stores `name`. Selecting both shapes on
       // every party made the person branch fail with "column name does not exist".
+      // The ORM formats the selected composite columns back into `name`, so the
+      // Person label is read from that object, not from the flat column names.
       const isPerson = person !== '';
       const party = await this.workspaceOrmManager
         .getRepository<{
           id: string;
-          name?: string | null;
-          nameFirstName?: string | null;
-          nameLastName?: string | null;
+          name?: string | { firstName?: string | null; lastName?: string | null } | null;
         }>(
           isPerson ? 'person' : 'company',
           permissionOptions,
@@ -400,7 +400,7 @@ export class QuotationUiService {
         );
       const customerLabel = typeof party.name === 'string'
         ? party.name
-        : [party.nameFirstName, party.nameLastName].filter(Boolean).join(' ');
+        : [party.name?.firstName, party.name?.lastName].filter(Boolean).join(' ');
       // Search on the authorised party name or the actual document number.
       // Parameter binding and strpos avoid wildcard interpretation of user input.
       const where = {
