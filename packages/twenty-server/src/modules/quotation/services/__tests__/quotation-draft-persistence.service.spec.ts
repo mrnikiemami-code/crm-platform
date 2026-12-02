@@ -476,6 +476,13 @@ describe('QuotationDraftPersistenceService', () => {
 
     expect(result).toMatchObject({ kind: 'SAVED' });
 
+    // A select of `name` on person becomes `person.name`, a column that does not
+    // exist, so the write failed before any row was touched.
+    expect(personFindOne).toHaveBeenCalledWith({
+      where: { id: 'person-1' },
+      select: { id: true, nameFirstName: true, nameLastName: true },
+    });
+
     const headerInsert = scope.getRepository('quotation').insert;
 
     expect(headerInsert.mock.calls[0][0]).toMatchObject({

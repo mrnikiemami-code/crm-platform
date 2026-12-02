@@ -1136,7 +1136,13 @@ export class QuotationDraftPersistenceService {
         .getRepository<PersonNameRow>('person', {
           unionOf: [roleId],
         })
-        .findOne({ where: { id: header.personId }, select: { id: true, name: true } });
+        // A person has no `name` column: selecting one makes every Person draft
+        // fail before the header is written. The composite sub-columns are what
+        // the ORM can read, and it re-assembles them into `name` on the row.
+        .findOne({
+          where: { id: header.personId },
+          select: { id: true, nameFirstName: true, nameLastName: true },
+        });
 
       if (!isDefined(person)) {
         return null;
