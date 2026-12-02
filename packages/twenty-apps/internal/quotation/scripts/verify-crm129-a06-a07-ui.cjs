@@ -80,17 +80,14 @@ const registerFrame = async (page) => {
   return null;
 };
 
-// The register lives in an iframe, so its own getBoundingClientRect values are
-// frame-relative. Clicking the page at those numbers lands somewhere else entirely,
-// which is how a menu click escaped to the record behind it.
+// Front components render in the host document; support actual embedded frames
+// without treating a missing or detached iframe as a valid coordinate origin.
 const frameOffset = async (frame) => {
-  try {
-    const handle = await frame.frameElement();
-    const box = await handle.boundingBox();
-    return box === null ? { x: 0, y: 0 } : { x: box.x, y: box.y };
-  } catch {
-    return { x: 0, y: 0 };
-  }
+  if (frame.parentFrame() === null) return { x: 0, y: 0 };
+  const handle = await frame.frameElement();
+  const box = await handle.boundingBox();
+  if (box === null) throw new Error('Embedded register frame is not visible');
+  return { x: box.x, y: box.y };
 };
 
 const clickInFrame = async (page, frame, point) => {
@@ -140,15 +137,19 @@ const pointOf = (frame, selector) =>
     };
   }, selector);
 
-const menuPoint = (frame, label) =>
-  frame.evaluate((text) => {
-    const items = [...document.querySelectorAll('.fs-menu [role="menuitem"]')];
-    const target = items.find((item) => (item.innerText || '').trim().startsWith(text));
-    if (!target) return null;
-    const rect = target.getBoundingClientRect();
-    if (rect.width === 0 || rect.height === 0) return null;
-    return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
-  }, label);
+const menuPoint = async (frame, label) => {
+  const target = frame.locator('.ad-root .fs-menu [role="menuitem"]').filter({ hasText: label }).first();
+  if (!await target.count() || !await target.isEnabled()) return null;
+  await target.scrollIntoViewIfNeeded();
+  return target.evaluate((item) => {
+    const rect = item.getBoundingClientRect();
+    const x = rect.x + rect.width / 2;
+    const y = rect.y + rect.height / 2;
+    const hit = document.elementFromPoint(x, y);
+    return rect.width > 0 && rect.height > 0 && (hit === item || item.contains(hit))
+      ? { x, y } : null;
+  });
+};
 
 const menuSnapshot = (frame) =>
   frame.evaluate(() => {
@@ -410,16 +411,8 @@ const openMenu = async (page, frame, rowIndex = 0) => {
             fail('A06/pdf-download', `downloaded file is not a PDF (${bytes.length} bytes)`);
           }
         } else {
-          // A blob download is not always emitted as a Browser download event; the
-          // success toast is the honest fallback signal.
-          const toast = await pdfFrame.evaluate(() =>
-            document.body.innerText.includes('PDF آماده شد'),
-          );
-          if (toast) {
-            pass('A06/pdf-download', 'server acknowledged the PDF (blob download, toast shown)');
-          } else {
-            fail('A06/pdf-download', 'no download and no PDF acknowledgement');
-          }
+          // A toast is not evidence of a downloaded document.
+          fail('A06/pdf-download', 'no browser download event; actual PDF bytes not verified');
         }
       } else {
         fail('A06/pdf-download', 'PDF action missing from the menu');
@@ -432,29 +425,40 @@ const openMenu = async (page, frame, rowIndex = 0) => {
   // A06/A07 — the create flow must preselect the record's party, and the send flow
   // must open the real lifecycle panel without dispatching a live provider.
   if (pdfFrame !== null) {
-    const newDraftPoint = await pointOf(pdfFrame, '.ad-actions .ad-btn-primary');
+    const newDraftPoint = await pointOf(pdfFrame, '.ad-root .ad-actions .ad-btn-primary');
     if (newDraftPoint === null) {
       fail('A06/new-draft', 'new quotation button missing');
     } else if (!newDraftPoint.insideViewport) {
       fail('A06/new-draft', 'new quotation button is clipped outside the viewport');
     } else {
       await clickInFrame(page, pdfFrame, newDraftPoint);
-      await page.waitForTimeout(5000);
-      const form = await page.evaluate(() => {
-        const dialog = document.querySelector('[role="dialog"]');
-        const text = (dialog?.innerText ?? document.body.innerText).slice(0, 40000);
-        return {
-          formOpen:
-            dialog !== null &&
-            /پیش‌فاکتور|پیش‌نویس|ردیف/.test(text),
-          customerNamed: /CRM129|A05Fixtures|Ahmadi|Sara|شرکت/.test(text),
-          sample: text.slice(0, 160).replace(/\n+/g, ' | '),
-        };
-      });
-      if (form.formOpen) {
-        pass('A06/new-draft', `draft form opened with the record party (${form.customerNamed})`);
+      const formLocator = page.locator('.qd-form:visible');
+      const formOpened = await formLocator.waitFor({ state: 'visible', timeout: 15000 })
+        .then(() => true).catch(() => false);
+      const person = personTarget.objectName === 'person';
+      const expectedType = person ? 'PERSON' : 'COMPANY';
+      const id = personTarget.id;
+      if (!/^[0-9a-f-]{36}$/i.test(id)) throw new Error('Invalid fixture ID');
+      const expectedName = runSql(person
+        ? `select trim(concat_ws(' ', "nameFirstName", "nameLastName")) from "${SCHEMA}".person where id = '${id}'::uuid;`
+        : `select name from "${SCHEMA}".company where id = '${id}'::uuid;`);
+      const customerNamed = formOpened && expectedName !== '' && await page.waitForFunction(
+        ({ name, type }) => {
+          const forms = [...document.querySelectorAll('.qd-form')].filter((node) => node.getBoundingClientRect().width > 0);
+          const form = forms.at(-1);
+          const selection = form?.querySelector('.qd-customer-picker span');
+          const typeSelect = [...(form?.querySelectorAll('select') ?? [])]
+            .find((node) => [...node.options].some((option) => option.value === 'PERSON') &&
+              [...node.options].some((option) => option.value === 'COMPANY'));
+          return selection?.textContent?.trim() === name && typeSelect?.value === type;
+        },
+        { name: expectedName, type: expectedType },
+        { timeout: 15000 },
+      ).then(() => true).catch(() => false);
+      if (formOpened && customerNamed) {
+        pass('A06/new-draft', 'actual draft form opened with the selected record party');
       } else {
-        fail('A06/new-draft', 'no draft form after pressing new quotation');
+        fail('A06/new-draft', `form=${formOpened}, exact customer selection=${customerNamed}`);
       }
       await page.keyboard.press('Escape');
       await page.waitForTimeout(1500);
