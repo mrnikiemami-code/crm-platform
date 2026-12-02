@@ -5,6 +5,9 @@ import { type ReactNode } from 'react';
 import { SidePanelForDesktop } from '@/side-panel/components/SidePanelForDesktop';
 import { isSidePanelClosingState } from '@/side-panel/states/isSidePanelClosingState';
 import { isSidePanelOpenedState } from '@/side-panel/states/isSidePanelOpenedState';
+import { sidePanelNavigationStackState } from '@/side-panel/states/sidePanelNavigationStackState';
+import { SidePanelPages } from 'twenty-shared/types';
+import { IconFileInvoice } from 'twenty-ui/icon';
 import {
   jotaiStore,
   resetJotaiStore,
@@ -191,6 +194,39 @@ describe('SidePanelForDesktop', () => {
     fireEvent.transitionEnd(wrapperElement);
 
     expect(sidePanelCloseAnimationCompleteCleanupMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('uses the modal shell only for the current wide front-component page', () => {
+    jotaiStore.set(isSidePanelOpenedState.atom, true);
+    const widePage = {
+      page: SidePanelPages.ViewFrontComponent as const,
+      pageId: 'draft-page',
+      pageTitle: 'Draft',
+      pageIcon: IconFileInvoice,
+      frontComponentPresentation: 'wide-dialog' as const,
+    };
+    jotaiStore.set(sidePanelNavigationStackState.atom, [widePage]);
+
+    const { container, queryByTestId } = render(<SidePanelForDesktop />, {
+      wrapper: Wrapper,
+    });
+    const wrapper = container.querySelector('[data-side-panel]');
+    expect(wrapper).toHaveAttribute('data-wide-dialog', 'true');
+    expect(queryByTestId('side-panel-content')).toBeInTheDocument();
+
+    act(() => {
+      jotaiStore.set(sidePanelNavigationStackState.atom, [
+        widePage,
+        {
+          page: SidePanelPages.ViewFrontComponent,
+          pageId: 'regular-page',
+          pageTitle: 'Regular',
+          pageIcon: IconFileInvoice,
+        },
+      ]);
+    });
+    expect(wrapper).not.toHaveAttribute('data-wide-dialog');
+    expect(queryByTestId('side-panel-content')).toBeInTheDocument();
   });
 
   it('should not shrink from full width on a normal open', () => {

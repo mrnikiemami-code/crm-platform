@@ -6,6 +6,7 @@ import { Dialog } from 'twenty-ui/primitives/surfaces';
 import { useIsMobile } from 'twenty-ui/utilities';
 
 import { useSidePanelMenu } from '@/side-panel/hooks/useSidePanelMenu';
+import { DialogContainerContext } from '@/ui/layout/dialog/contexts/DialogContainerContext';
 import { sidePanelNavigationStackState } from '@/side-panel/states/sidePanelNavigationStackState';
 import { isSidePanelOpenedState } from '@/side-panel/states/isSidePanelOpenedState';
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
@@ -91,12 +92,17 @@ export const SidePanelFrontComponentPage = () => {
           maxBlockSize: fullscreen ? '100dvh' : '90dvh',
           overflow: 'hidden',
           visibility: 'visible',
+          pointerEvents: 'auto',
         }}
         data-testid="wide-front-component-dialog"
       >
-        <Dialog.Header style={{
-          flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-        }}>
+        <Dialog.Header
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+          }}
+        >
           <Dialog.Title>{navigationItem.pageTitle}</Dialog.Title>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             {!isMobile && (
@@ -121,8 +127,13 @@ export const SidePanelFrontComponentPage = () => {
             </IconButton>
           </div>
         </Dialog.Header>
-        <Dialog.Body style={{ flex: 1, minHeight: 0, padding: 0, overflow: 'auto' }}>
-          <div style={{ height: '100%', minWidth: 0 }}>{content}</div>
+        <Dialog.Body
+          style={{ flex: 1, minHeight: 0, padding: 0, overflow: 'auto' }}
+        >
+          {/* Nested host dialogs must not portal into the hidden side panel. */}
+          <DialogContainerContext.Provider value={{ container: null }}>
+            <div style={{ height: '100%', minWidth: 0 }}>{content}</div>
+          </DialogContainerContext.Provider>
         </Dialog.Body>
       </Dialog.Popup>
     </Dialog.Root>

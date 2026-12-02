@@ -66,7 +66,9 @@ export const useOpenFrontComponentInSidePanel = () => {
       pageTitle,
       pageIcon,
       pageId: pageComponentInstanceId,
-      ...(useWideDialog ? { frontComponentPresentation: 'wide-dialog' as const } : {}),
+      ...(useWideDialog
+        ? { frontComponentPresentation: 'wide-dialog' as const }
+        : {}),
       resetNavigationStack,
     });
   };

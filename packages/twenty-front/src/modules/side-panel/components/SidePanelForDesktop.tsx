@@ -88,7 +88,8 @@ export const SidePanelForDesktop = () => {
   const store = useStore();
   const isSidePanelOpened = useAtomStateValue(isSidePanelOpenedState);
   const navigationItem = useAtomStateValue(sidePanelNavigationStackState).at(-1);
-  const isWideDialog = navigationItem?.frontComponentPresentation === 'wide-dialog';
+  const isWideDialog =
+    navigationItem?.frontComponentPresentation === 'wide-dialog';
   const [sidePanelWidth, setSidePanelWidth] = useAtomState(sidePanelWidthState);
   const { closeSidePanelMenu } = useSidePanelMenu();
   const { sidePanelCloseAnimationCompleteCleanup } =
@@ -176,16 +177,18 @@ export const SidePanelForDesktop = () => {
       <SidePanelAskAiHandoffEffect
         onContinueChatFromFullWidth={handleContinueChatFromFullWidth}
       />
-      {!isWideDialog && <ResizablePanelGap
-        side="left"
-        constraints={SIDE_PANEL_CONSTRAINTS}
-        currentWidth={sidePanelWidth}
-        onWidthChange={handleWidthChange}
-        onCollapse={handleCollapse}
-        gapWidth={0}
-        cssVariableName={SIDE_PANEL_WIDTH_VAR}
-        onResizeStart={handleResizeStart}
-      />}
+      {!isWideDialog && (
+        <ResizablePanelGap
+          side="left"
+          constraints={SIDE_PANEL_CONSTRAINTS}
+          currentWidth={sidePanelWidth}
+          onWidthChange={handleWidthChange}
+          onCollapse={handleCollapse}
+          gapWidth={0}
+          cssVariableName={SIDE_PANEL_WIDTH_VAR}
+          onResizeStart={handleResizeStart}
+        />
+      )}
 
       <StyledSidePanelWrapper
         isOpen={isSidePanelOpened}

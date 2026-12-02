@@ -383,9 +383,10 @@ export const useFrontComponentExecutionContext = ({
           component.id === params.frontComponentId ||
           component.universalIdentifier === params.frontComponentId;
 
-        let resolvedFrontComponent = frontComponents.find(
-          matchesRequestedComponent,
-        );
+        let resolvedFrontComponent: {
+          id: string;
+          universalIdentifier?: string | null;
+        } | undefined = frontComponents.find(matchesRequestedComponent);
 
         // A just-synced application can be missing from the local metadata
         // snapshot. Resolve against the authenticated metadata API instead of
