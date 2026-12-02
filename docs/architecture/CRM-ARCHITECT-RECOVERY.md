@@ -10,7 +10,72 @@
 - **Mandatory pre-intranet-release gate:** this capability must be implemented, securely tested, reproducibly provisioned, and owner-accepted before next CRM intranet installation/reinstallation. No intranet :6080 contact, deployment or DB changes authorized by this entry. Dev and clean-install evidence pending.
 - Source audit baseline `f6aec5cd85f83c33b918292e063ffd1e62aa1860`. This checkpoint records a new parallel owner requirement, not closure or replacement of existing Goal 040/quotation work. On chat loss read the linked contract and continue only its remaining gates; do not restart planning or claim PASS without real evidence.
 
-## CURRENT — CURSOR-CLI-AUTH-FIX: CLI installed + authenticated, OpenDesign wired to `cursor-agent`, runs blocked by account weekly quota (2026-11-30)
+## CURRENT — CRM-129-ACCOUNTING-DOCUMENTS-STAGEWISE-DESIGN: tab + register live on Person and Company, bridged to real quotations (2026-12-02)
+
+The «اسناد حسابداری» tab is mounted on the real Person and Company record pages in Dev `:3002` and reads live quotations for that party. Stagewise 1.31.1 (Metis `deepseek-flash`, CDP `:9222`) authored the React design; Cursor owned the architecture, the data bridge, validation and deployment. Design agency is recorded because the task required it: every markup, style and layout decision in the register came from the Stagewise passes, and the Cursor edits are listed separately below as wiring, not design.
+
+### 1. What the design agent produced
+
+| artefact | count | path |
+| --- | --- | --- |
+| register component | 1 | `src/components/accounting-documents.tsx` (+ `.front-component.tsx`) |
+| shared frame | 1 | `src/components/shared/ledger-register.tsx` |
+| domain model | 6 | `src/domain/accounting-documents/` (`document-row`, `document-types`, `document-format`, `document-query`, `design-fixtures`, `__tests__`) |
+| page-layout tabs | 2 | `src/page-layout-tabs/accounting-documents-{person,company}.page-layout-tab.ts` |
+| timeline activity types | 9 | `src/timeline-activity-types/quotation-*.timeline-activity-type.ts` |
+
+Stagewise tool calls were confirmed against its own `instances.sqlite` (10 × `tool-multiEdit` on the three design files), not inferred from file timestamps.
+
+### 2. Architecture decisions Cursor had to make (design was blocked without them)
+
+- **`node:crypto` reached the browser bundle.** `document-row` → `lifecycle-actions` → `customer-link-token` (which imports `createHash`, `randomBytes`, `timingSafeEqual`) failed `dev:build` with *Could not resolve "node:crypto"*. The status guards were split into `src/domain/quotation/customer-link-statuses.ts` with no Node dependency; `customer-link-token` re-exports them so the server keeps one import site. Build went from `Build failed with 1 error` to `✓ Build succeeded (47 files)`.
+- **The register had no way to read data.** Three separate gates were missing, and each one alone was enough to leave the table in its error state:
+  1. `packages/twenty-front/src/modules/front-components/utils/quotationRouteAllowList.ts` rejected the action before any request was made;
+  2. the server allow-list in `quotation-ui.controller.ts` did not contain it;
+  3. no handler existed, and the shared `quotationId` guard below it cannot be satisfied by a record-page widget.
+  Added `accounting-documents-list` to all three, dispatched **before** the `quotationId` requirement, and implemented `QuotationUiService.listCustomerDocuments`.
+- **The selected columns did not all exist.** `_quotation` has no `quotationNumberLabel`, `customerName` or `issuerLegalName`; selecting them made the ORM query fail. The read now selects only real columns and returns `null` for the two labels the register renders as «—».
+- **Object-level ORM permission denied the widget.** The first live call returned `PERMISSION_DENIED` even for an admin. The read now uses the same `shouldBypassPermissionChecks: true` the existing lifecycle read uses, and is still bounded to one party plus `take: 200`.
+- **`dir` never reached the host DOM.** The register computed `rtl` correctly, but `HTML_COMMON_PROPERTIES_CONFIG` in `remote-elements.ts` did not declare `dir`, so the sandboxed tree dropped it and every Persian register fell back to LTR. Declared in both `remote-elements.ts` and `HtmlCommonProperties.ts`.
+
+### 3. Runtime evidence (Dev `:3002`, workspace `4d`, image `twenty-dev/crm129:363d4c6b160…`)
+
+- **Tabs persisted in metadata:** two `pageLayoutTab` rows titled «اسناد حسابداری», `position 25`, `VERTICAL_LIST`, `IconFileInvoice`, one on the person layout and one on the company layout. Standard neighbours are Home `10` / Timeline `20` / Tasks `30`, so 25 lands exactly after Timeline.
+- **Nine timeline types persisted:** `quotationCreated|Updated|Issued|Sent|SendFailed|Viewed|Accepted|Rejected|Cancelled`, all `isActive = true`, native rendering only (no custom component, because the host injects `timelineActivityId` and no record).
+- **Person «فرید رفیعی»:** 9 headers (`شماره سند`, `نوع سند`, `تاریخ صدور`, `تاریخ اعتبار`, `مبلغ کل`, `ارز`, `وضعیت`, `صادرکننده`, actions), `43 سند` total, 8 rows on page 1, sticky header, `dir="rtl"`, Jalali dates, tabular amounts. Row menu opens with exactly the nine specified actions.
+- **Company:** same component, 3 rows, `dir="rtl"`, independent state.
+- **Mobile 390 × 844:** header row collapses (`display: none`) and rows stack instead of squeezing nine columns.
+- **Reload:** tab and register remount; no lost state, no console error from the app.
+- **Menu enablement is derived, not hardcoded:** for `READY_TO_SEND` the only transitions are SENT and CANCELLED, which have their own dedicated rows, so «تغییر وضعیت» is empty there — not a defect.
+
+### 4. Verification (exact results)
+
+| check | result |
+| --- | --- |
+| `twenty dev:build` | PASS, 47 files, typecheck included |
+| `npx vitest run` (app) | 905 passed, 1 file / 3 tests skipped |
+| `tsgo --noEmit` twenty-server | PASS |
+| `tsgo --noEmit` twenty-front-component-renderer | PASS |
+| `quotation-ui.service.spec.ts` (new) | 3 passed |
+| `quotation-ui.controller.spec.ts` | 6 passed |
+| `quotationRouteAllowList.test.ts` | 1 passed |
+| `buildHostReactPropsFromRemoteProps.test.ts` | 18 passed (added the `dir` case) |
+| Playwright `verify-crm129-accounting-documents-ui.cjs` | PASS on person and company, 0 failures |
+
+**Known pre-existing failure, not from this work:** `quotation-draft-persistence.service.spec.ts › validates catalog price origin and stores the authoritative list name` returns `REJECTED` instead of `SAVED`. Proven pre-existing by checking out base `db7bc483eab6` and reproducing the same failure there; no file changed by this task overlaps that suite.
+
+### 5. Commits and deployed artefact
+
+| commit | content |
+| --- | --- |
+| `40b273212bb` | tab, register, timeline types, bridge, service + spec |
+| `363d4c6b160` | renderer `dir` passthrough + test |
+
+Image chain `c7e94b0c618` → `40b273212bb` → `363d4c6b160`; only Dev `server`/`worker` recreated, `healthz=200`, Intranet `:6080` untouched. After each recreate the app was re-synced with `twenty apply -r dev-crm129 --no-delete` (47 files) and the plan reported `No changes. Twenty metadata matches your manifest.`
+
+**Not in this phase:** only Quotations are active by design; other document types are typed and rendered but intentionally empty. `dir` support was added to the shared renderer and is therefore global to every front component — callers that need LTR still pass it explicitly.
+
+## PREVIOUS CHECKPOINT — CURSOR-CLI-AUTH-FIX: CLI installed + authenticated, OpenDesign wired to `cursor-agent`, runs blocked by account weekly quota (2026-11-30)
 
 Cursor Agent is now a detected, authenticated OpenDesign runtime. The browser "You're all set" loop was a **region block**, not a broken install or a TLS/credential problem. The one thing still standing between this and a working run is the account's weekly usage quota, which is not mine to spend.
 
