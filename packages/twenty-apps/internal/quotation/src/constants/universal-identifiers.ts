@@ -576,3 +576,9 @@ export const QUOTATION_TIMELINE_REJECTED =
   '934b7f8d-975f-5b94-a0b1-80987d352cec';
 export const QUOTATION_TIMELINE_CANCELLED =
   '0401867e-7fa9-55a0-97f4-5c2a4e6e4047';
+
+// Native history in the custom quotation record layout; not a separate history engine.
+export const QUOTATION_TIMELINE_PAGE_LAYOUT_TAB_UNIVERSAL_IDENTIFIER =
+  'd518793a-52cf-4bb5-a231-5a810c74ce2b';
+export const QUOTATION_TIMELINE_PAGE_LAYOUT_WIDGET_UNIVERSAL_IDENTIFIER =
+  'd4310af4-52de-4988-9558-7d69b50261fe';

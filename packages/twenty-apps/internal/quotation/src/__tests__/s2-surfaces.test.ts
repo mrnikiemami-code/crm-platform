@@ -58,7 +58,7 @@ describe('S2 Persian UX surfaces', () => {
 
     expect(pageLayout.default.errors).toEqual([]);
     expect(pageLayout.default.config.type).toBe('RECORD_PAGE');
-    expect(pageLayout.default.config.tabs?.length).toBe(3);
+    expect(pageLayout.default.config.tabs?.length).toBe(4);
     expect(pageLayout.default.config.tabs?.[0]?.title).toBe('پیش‌فاکتور');
     expect(pageLayout.default.config.tabs?.[0]?.widgets?.[0]).toMatchObject({
       type: 'FRONT_COMPONENT',
@@ -68,9 +68,14 @@ describe('S2 Persian UX surfaces', () => {
           QUOTATION_DRAFT_FRONT_COMPONENT_UNIVERSAL_IDENTIFIER,
       },
     });
-    expect(pageLayout.default.config.tabs?.[1]?.title).toBe('اقدامات');
-    expect(pageLayout.default.config.tabs?.[2]?.title).toBe('حسابداری');
-    expect(pageLayout.default.config.tabs?.[2]?.widgets?.[0]).toMatchObject({
+    expect(pageLayout.default.config.tabs?.[1]).toMatchObject({
+      title: 'خط زمانی',
+      position: 20,
+      widgets: [{ type: 'TIMELINE', configuration: { configurationType: 'TIMELINE' } }],
+    });
+    expect(pageLayout.default.config.tabs?.[2]?.title).toBe('اقدامات');
+    expect(pageLayout.default.config.tabs?.[3]?.title).toBe('حسابداری');
+    expect(pageLayout.default.config.tabs?.[3]?.widgets?.[0]).toMatchObject({
       type: 'FRONT_COMPONENT',
       configuration: {
         configurationType: 'FRONT_COMPONENT',

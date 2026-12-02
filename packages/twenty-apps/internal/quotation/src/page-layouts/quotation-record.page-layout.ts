@@ -12,6 +12,8 @@ import {
   QUOTATION_DRAFT_FRONT_COMPONENT_UNIVERSAL_IDENTIFIER,
   QUOTATION_OBJECT_UNIVERSAL_IDENTIFIER,
   QUOTATION_RECORD_PAGE_LAYOUT_UNIVERSAL_IDENTIFIER,
+  QUOTATION_TIMELINE_PAGE_LAYOUT_TAB_UNIVERSAL_IDENTIFIER,
+  QUOTATION_TIMELINE_PAGE_LAYOUT_WIDGET_UNIVERSAL_IDENTIFIER,
 } from 'src/constants/universal-identifiers';
 
 // A quotation is a document with lines and exact-money calculations, not a bag
@@ -40,6 +42,24 @@ export default definePageLayout({
             configurationType: 'FRONT_COMPONENT',
             frontComponentUniversalIdentifier:
               QUOTATION_DRAFT_FRONT_COMPONENT_UNIVERSAL_IDENTIFIER,
+          },
+        },
+      ],
+    },
+    {
+      universalIdentifier: QUOTATION_TIMELINE_PAGE_LAYOUT_TAB_UNIVERSAL_IDENTIFIER,
+      title: 'خط زمانی',
+      position: 20,
+      icon: 'IconTimeline',
+      layoutMode: PageLayoutTabLayoutMode.VERTICAL_LIST,
+      widgets: [
+        {
+          universalIdentifier:
+            QUOTATION_TIMELINE_PAGE_LAYOUT_WIDGET_UNIVERSAL_IDENTIFIER,
+          title: 'خط زمانی',
+          type: 'TIMELINE',
+          configuration: {
+            configurationType: 'TIMELINE',
           },
         },
       ],
