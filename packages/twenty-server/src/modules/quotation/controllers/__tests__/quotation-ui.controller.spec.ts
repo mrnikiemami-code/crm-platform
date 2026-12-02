@@ -30,6 +30,9 @@ const buildController = ({
   bootstrap,
   setDefaultPolicy,
   saveDraft,
+  assertDocumentActionAccess = jest.fn().mockResolvedValue(undefined),
+  generateQuotationPdf = jest.fn(),
+  listCustomerDocuments = jest.fn(),
 }: {
   authority: string | null;
   savePolicy?: jest.Mock;
@@ -37,6 +40,9 @@ const buildController = ({
   bootstrap?: jest.Mock;
   setDefaultPolicy?: jest.Mock;
   saveDraft?: jest.Mock;
+  assertDocumentActionAccess?: jest.Mock;
+  generateQuotationPdf?: jest.Mock;
+  listCustomerDocuments?: jest.Mock;
 }) => {
   const taxPolicyAuthorityService = {
     resolveAuthority: jest.fn(async () => authority),
@@ -90,8 +96,9 @@ const buildController = ({
   };
 
   const controller = new QuotationUiController(
-    { toPersianFailure: jest.fn(() => ({ success: false, code: 'PERSISTENCE_FAILED' })) } as never,
-    {} as never,
+    { toPersianFailure: jest.fn(() => ({ success: false, code: 'PERSISTENCE_FAILED' })),
+      assertDocumentActionAccess, listCustomerDocuments } as never,
+    { generateQuotationPdf } as never,
     {} as never,
     {} as never,
     { saveDraft: saveDraft ?? jest.fn() } as never,
@@ -237,5 +244,44 @@ describe('QuotationUiController tax settings boundary', () => {
 
     expect(response).toMatchObject({ success: false, code: 'INVALID_INPUT' });
     expect(taxPolicyAuthorityService.resolveAuthority).not.toHaveBeenCalled();
+  });
+});
+
+describe('QuotationUiController document register authority', () => {
+  beforeEach(() => mockedGetAuthContext.mockReturnValue(userAuthContext));
+
+  it('does not call PDF generation when the original caller cannot read the record', async () => {
+    const assertDocumentActionAccess = jest.fn().mockRejectedValue(new Error('denied'));
+    const generateQuotationPdf = jest.fn();
+    const { controller } = buildController({ authority: null, assertDocumentActionAccess, generateQuotationPdf });
+    expect(await controller.actions({ action: 'generate-pdf', quotationId: 'hidden' }))
+      .toMatchObject({ success: false });
+    expect(assertDocumentActionAccess).toHaveBeenCalledWith(userAuthContext, 'hidden', false);
+    expect(generateQuotationPdf).not.toHaveBeenCalled();
+  });
+
+  it('does not save an existing draft when the record update policy denies it', async () => {
+    const assertDocumentActionAccess = jest.fn().mockRejectedValue(new Error('denied'));
+    const saveDraft = jest.fn();
+    const { controller } = buildController({ authority: null, assertDocumentActionAccess, saveDraft });
+    expect(await controller.actions({ action: 'save-draft', quotationId: 'hidden' }))
+      .toMatchObject({ success: false });
+    expect(assertDocumentActionAccess).toHaveBeenCalledWith(userAuthContext, 'hidden', true);
+    expect(saveDraft).not.toHaveBeenCalled();
+  });
+
+  it('forwards query and original authentication and returns the server page', async () => {
+    const listCustomerDocuments = jest.fn().mockResolvedValue({
+      documents: [], total: 0, page: 1, pageCount: 1, pageSize: 20,
+    });
+    const { controller } = buildController({ authority: null, listCustomerDocuments });
+    expect(await controller.actions({
+      action: 'accounting-documents-list', personId: 'person-1',
+      search: 'QT', status: 'SENT', type: 'QUOTATION', sort: 'DATE_ASC', page: 2, pageSize: 20,
+    })).toMatchObject({ success: true, total: 0, page: 1, pageSize: 20 });
+    expect(listCustomerDocuments).toHaveBeenCalledWith({
+      authContext: userAuthContext, personId: 'person-1', companyId: null,
+      query: { search: 'QT', status: 'SENT', type: 'QUOTATION', sort: 'DATE_ASC', page: 2, pageSize: 20 },
+    });
   });
 });
