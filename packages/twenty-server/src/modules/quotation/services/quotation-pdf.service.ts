@@ -4,6 +4,7 @@ import { isDefined } from 'twenty-shared/utils';
 
 import { type WorkspaceAuthContext } from 'src/engine/core-modules/auth/types/workspace-auth-context.type';
 import { WorkspaceOrmManager } from 'src/engine/twenty-orm/workspace-orm.manager';
+import { QuotationPermissionService } from 'src/modules/quotation/services/quotation-permission.service';
 import {
   QuotationQueryValidationException,
   QuotationQueryValidationExceptionCode,
@@ -96,7 +97,10 @@ const LINE_DESCRIPTION_FALLBACK = '—';
 
 @Injectable()
 export class QuotationPdfService {
-  constructor(private readonly workspaceOrmManager: WorkspaceOrmManager) {}
+  constructor(
+    private readonly workspaceOrmManager: WorkspaceOrmManager,
+    private readonly quotationPermissionService: QuotationPermissionService,
+  ) {}
 
   async generateQuotationPdf({
     authContext,
@@ -131,11 +135,17 @@ export class QuotationPdfService {
     lines: QuotationLinePdfRow[];
     customerName: string;
   }> {
+    const roleId = await this.quotationPermissionService.resolveRoleId(authContext);
+    const forbidden = () => new QuotationQueryValidationException(
+      'PERMISSION_MISSING: full quotation document read access is required',
+      QuotationQueryValidationExceptionCode.FORBIDDEN,
+    );
+    if (!roleId) throw forbidden();
+    const permissions = { unionOf: [roleId] };
+
     return this.workspaceOrmManager.executeInWorkspaceContext(async () => {
       const quotationRepository =
-        this.workspaceOrmManager.getRepository<QuotationPdfRow>('quotation', {
-          shouldBypassPermissionChecks: true,
-        });
+        this.workspaceOrmManager.getRepository<QuotationPdfRow>('quotation', permissions);
       const quotation = await quotationRepository.findOne({
         where: { id: quotationId },
         select: {
@@ -172,11 +182,26 @@ export class QuotationPdfService {
         );
       }
 
-      const revisions = await this.workspaceOrmManager.getRepository<{
-        id: string; version: number | null; snapshotJson: unknown; snapshotHash: string;
-      }>('quotationRevision', { shouldBypassPermissionChecks: true }).find({
-        where: { quotationId, status: 'ISSUED' }, take: 2,
-      });
+      // Check the attached customer in the same original actor context before
+      // disclosing any historical or current document content.
+      const customerName = await this.resolveCustomerName(quotation, roleId);
+      const revisionWhere = { quotationId, status: 'ISSUED' };
+      // A privileged count is used only as a completeness guard; no hidden
+      // revision or count is returned to the caller. Do not fall back to an
+      // editable draft PDF when a sealed revision exists but is not readable.
+      const expectedRevisionCount = await this.workspaceOrmManager
+        .getRepository('quotationRevision', { shouldBypassPermissionChecks: true })
+        .count({ where: revisionWhere });
+      if (expectedRevisionCount > 1) throw forbidden();
+      const revisions = expectedRevisionCount === 0 ? [] :
+        await this.workspaceOrmManager.getRepository<{
+          id: string; version: number | null; snapshotJson: unknown; snapshotHash: string;
+        }>('quotationRevision', permissions).find({
+          where: revisionWhere,
+          select: { id: true, version: true, snapshotJson: true, snapshotHash: true },
+          take: 2,
+        });
+      if (revisions.length !== expectedRevisionCount) throw forbidden();
       if (revisions.length > 0 || !['DRAFT', 'PENDING_INTERNAL_APPROVAL', 'CANCELLED'].includes(quotation.status)) {
         const row = revisions.length === 1 ? revisions[0] : undefined;
         const sealed = row && readSealedQuotation(row.snapshotJson, row.snapshotHash, quotationId, row.version);
@@ -239,8 +264,12 @@ export class QuotationPdfService {
       const lineRepository =
         this.workspaceOrmManager.getRepository<QuotationLinePdfRow>(
           'quotationLine',
-          { shouldBypassPermissionChecks: true },
+          permissions,
         );
+      const expectedLineCount = await this.workspaceOrmManager
+        .getRepository('quotationLine', { shouldBypassPermissionChecks: true })
+        .count({ where: { quotationId } });
+      if (expectedLineCount > 200) throw forbidden();
       const lines = await lineRepository.find({
         where: { quotationId },
         select: {
@@ -256,9 +285,9 @@ export class QuotationPdfService {
           sortOrder: true,
         },
         order: { sortOrder: 'ASC' },
+        take: 200,
       });
-
-      const customerName = await this.resolveCustomerName(quotation);
+      if (lines.length !== expectedLineCount) throw forbidden();
 
       return { quotation, lines, customerName };
     }, authContext);
@@ -266,29 +295,26 @@ export class QuotationPdfService {
 
   private async resolveCustomerName(
     quotation: QuotationPdfRow,
+    roleId: string,
   ): Promise<string> {
+    const permissions = { unionOf: [roleId] };
     if (isNonEmptyString(quotation.companyId)) {
       const company = await this.workspaceOrmManager
-        .getRepository<CompanyNameRow>('company', {
-          shouldBypassPermissionChecks: true,
-        })
+        .getRepository<CompanyNameRow>('company', permissions)
         .findOne({
           where: { id: quotation.companyId },
           select: { id: true, name: true },
         });
 
-      if (isNonEmptyString(company?.name)) {
-        return company.name;
-      }
+      if (isDefined(company)) return company.name || '—';
     }
 
     if (isNonEmptyString(quotation.personId)) {
       const person = await this.workspaceOrmManager
-        .getRepository<PersonNameRow>('person', {
-          shouldBypassPermissionChecks: true,
-        })
+        .getRepository<PersonNameRow>('person', permissions)
         .findOne({
           where: { id: quotation.personId },
+          select: { id: true, name: true },
         });
 
       // The ORM returns `name` as a composite object; the flat columns are not hydrated.
@@ -300,12 +326,13 @@ export class QuotationPdfService {
         : '';
       const personName = `${firstName} ${lastName}`.trim();
 
-      if (isNonEmptyString(personName)) {
-        return personName;
-      }
+      if (isDefined(person)) return personName || '—';
     }
 
-    return '—';
+    throw new QuotationQueryValidationException(
+      'PERMISSION_MISSING: quotation customer is not readable',
+      QuotationQueryValidationExceptionCode.FORBIDDEN,
+    );
   }
 
   private buildPdfInput({
