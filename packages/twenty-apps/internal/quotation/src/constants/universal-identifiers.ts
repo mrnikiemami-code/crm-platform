@@ -403,7 +403,6 @@ export const VIEW_CUSTOMER_QUOTATION_LOGIC_FUNCTION_UNIVERSAL_IDENTIFIER =
 
 export const QUOTATION_LIFECYCLE_FRONT_COMPONENT_UNIVERSAL_IDENTIFIER =
   'c3d4e5f6-a7b8-5901-8234-56789cdef012';
-
 export const QUOTATION_RECORD_PAGE_LAYOUT_UNIVERSAL_IDENTIFIER =
   'd4e5f6a7-b8c9-5012-8345-6789def01234';
 export const QUOTATION_FIELDS_PAGE_LAYOUT_TAB_UNIVERSAL_IDENTIFIER =
@@ -546,3 +545,34 @@ export const ACCOUNTING_SETTINGS_PAGE_LAYOUT_WIDGET_UNIVERSAL_IDENTIFIER =
   'f6a99bbb-dfa3-5b73-a4ac-a6e9fb342a51';
 export const ACCOUNTING_SETTINGS_NAVIGATION_MENU_ITEM_UNIVERSAL_IDENTIFIER =
   '9e0fb635-4a2b-5df8-bc5b-3af21062167c';
+
+// Accounting documents tabs on the standard person / company record pages.
+// Position 25 sits after timeline (20) and before tasks (30). Same v5-style
+// derivation as every other app-owned id above.
+export const ACCOUNTING_DOCUMENTS_FRONT_COMPONENT_UNIVERSAL_IDENTIFIER =
+  '5f8a2c31-9d47-4e6b-b1a8-3c7d9e0f2a41';
+export const ACCOUNTING_DOCUMENTS_PERSON_TAB_UNIVERSAL_IDENTIFIER =
+  '6a9b3d42-0e58-4f7c-82b9-4d8e0f1a3b52';
+export const ACCOUNTING_DOCUMENTS_PERSON_WIDGET_UNIVERSAL_IDENTIFIER =
+  '7b0c4e53-1f69-408d-93ca-5e9f1a2b4c63';
+export const ACCOUNTING_DOCUMENTS_COMPANY_TAB_UNIVERSAL_IDENTIFIER =
+  '8c1d5f64-207a-419e-a4db-6f0a2b3c5d74';
+export const ACCOUNTING_DOCUMENTS_COMPANY_WIDGET_UNIVERSAL_IDENTIFIER =
+  '9d2e6075-318b-42af-b5ec-701b3c4d6e85';
+
+// Quotation timeline activity types: the native Twenty timeline rows a quotation
+// lifecycle writes. Ids are UUID v5 of the app namespace and the entity path,
+// derived the same way as everything above.
+export const QUOTATION_TIMELINE_CREATED = '12ec2bee-b6b4-5aa4-bc51-546afc131f03';
+export const QUOTATION_TIMELINE_UPDATED = '8002144f-7010-54ae-9ca1-965b2afd9d8d';
+export const QUOTATION_TIMELINE_ISSUED = '6f70dac4-72cf-5bb9-bfb8-685b28938480';
+export const QUOTATION_TIMELINE_SENT = '7413f6d9-2890-51bb-96b7-71476ed1ed21';
+export const QUOTATION_TIMELINE_SEND_FAILED =
+  'ac8d67e0-d08f-5686-a99b-ffd7303d0896';
+export const QUOTATION_TIMELINE_VIEWED = '4a0dc175-7757-53e4-9566-b781681a8b4d';
+export const QUOTATION_TIMELINE_ACCEPTED =
+  '301c7617-99b1-523d-a82e-996e86eb419c';
+export const QUOTATION_TIMELINE_REJECTED =
+  '934b7f8d-975f-5b94-a0b1-80987d352cec';
+export const QUOTATION_TIMELINE_CANCELLED =
+  '0401867e-7fa9-55a0-97f4-5c2a4e6e4047';

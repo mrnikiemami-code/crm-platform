@@ -45,6 +45,8 @@ type QuotationUiActionBody = {
   channel?: unknown;
   chatId?: unknown;
   recordId?: unknown;
+  personId?: unknown;
+  companyId?: unknown;
   name?: unknown;
   ratePercentText?: unknown;
   dutyRatePercentText?: unknown;
@@ -95,6 +97,7 @@ const ALLOWED_ACTIONS = new Set([
   'quotation-unit-save',
   'quotation-unit-deactivate',
   'accounting-settings-authority',
+  'accounting-documents-list',
   'accounting-connection-list',
   'accounting-connection-save',
   'accounting-connection-bind-dataset',
@@ -196,6 +199,12 @@ export class QuotationUiController {
     // on a refusal, and every write route re-checks on its own.
     if (action === 'accounting-settings-authority') {
       return this.handleAccountingSettingsAuthority(authContext);
+    }
+
+    // The record-page register lists the documents of the record it sits on, so it
+    // has no quotationId and must be answered before the shared requirement below.
+    if (action === 'accounting-documents-list') {
+      return this.handleAccountingDocumentsList({ body, authContext });
     }
 
     if (ACCOUNTING_OPERATION_ACTIONS.includes(action)) {
@@ -816,6 +825,28 @@ export class QuotationUiController {
         canManage: authority !== null,
         authority,
       };
+    } catch (error) {
+      return this.quotationUiService.toPersianFailure(error);
+    }
+  }
+
+  // The record-page register lists the documents of the record it sits on, so it
+  // has no quotationId and must be answered before the shared requirement below.
+  private async handleAccountingDocumentsList({
+    body,
+    authContext,
+  }: {
+    body: QuotationUiActionBody;
+    authContext: WorkspaceAuthContext;
+  }): Promise<unknown> {
+    try {
+      const documents = await this.quotationUiService.listCustomerDocuments({
+        authContext,
+        personId: typeof body.personId === 'string' ? body.personId : null,
+        companyId: typeof body.companyId === 'string' ? body.companyId : null,
+      });
+
+      return { success: true, documents };
     } catch (error) {
       return this.quotationUiService.toPersianFailure(error);
     }

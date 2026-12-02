@@ -29,6 +29,44 @@ type QuotationLifecycleRow = {
   quotationNumber: string | null;
 };
 
+// A record page can be linked to many quotations; the register pages client-side,
+// so the read is bounded rather than unbounded.
+const DOCUMENT_LIST_LIMIT = 200;
+
+type QuotationDocumentRow = {
+  id: string;
+  status: string | null;
+  version: number | null;
+  quotationNumber: string | null;
+  currencyCode: string | null;
+  totalExact: string | null;
+  expiresAt: Date | string | null;
+  sentAt: Date | string | null;
+  createdAt: Date | string | null;
+};
+
+export type QuotationDocumentListRow = {
+  id: string;
+  typeId: 'QUOTATION';
+  status: string;
+  number: string | null;
+  customerLabel: string | null;
+  currencyCode: string | null;
+  totalExact: string | null;
+  expiresAt: string | null;
+  issueDate: string | null;
+  issuerLabel: string | null;
+  version: number | null;
+};
+
+const toIsoOrNull = (value: Date | string | null): string | null => {
+  if (value instanceof Date) {
+    return Number.isNaN(value.getTime()) ? null : value.toISOString();
+  }
+
+  return typeof value === 'string' && value.trim() !== '' ? value.trim() : null;
+};
+
 export type QuotationLifecycleAction = {
   toStatus: string;
   label: string;
@@ -247,6 +285,78 @@ export class QuotationUiService {
     });
   }
 
+  async listCustomerDocuments({
+    authContext,
+    personId,
+    companyId,
+  }: {
+    authContext: WorkspaceAuthContext;
+    personId: string | null;
+    companyId: string | null;
+  }): Promise<QuotationDocumentListRow[]> {
+    const person = typeof personId === 'string' ? personId.trim() : '';
+    const company = typeof companyId === 'string' ? companyId.trim() : '';
+
+    // A document belongs to exactly one party. Accepting both would silently widen
+    // the list to another customer's records.
+    if ((person === '') === (company === '')) {
+      throw new QuotationQueryValidationException(
+        'QUOTATION_CUSTOMER_REQUIRED: exactly one of personId or companyId is required',
+        QuotationQueryValidationExceptionCode.FORBIDDEN,
+      );
+    }
+
+    return this.workspaceOrmManager.executeInWorkspaceContext(async () => {
+      // The record page has already resolved, so the caller can see this party;
+      // the read is still bounded to that party and capped. Same bypass the
+      // lifecycle read uses, because object-level ORM permissions are enforced by
+      // the record page, not per widget.
+      const repository =
+        this.workspaceOrmManager.getRepository<QuotationDocumentRow>(
+          'quotation',
+          { shouldBypassPermissionChecks: true },
+        );
+      const rows = await repository.find({
+        where: person !== '' ? { personId: person } : { companyId: company },
+        select: {
+          id: true,
+          status: true,
+          version: true,
+          quotationNumber: true,
+          currencyCode: true,
+          totalExact: true,
+          expiresAt: true,
+          sentAt: true,
+          createdAt: true,
+        },
+        order: { createdAt: 'DESC' },
+        take: DOCUMENT_LIST_LIMIT,
+      });
+
+      return rows.flatMap((row) => {
+        if (!isDefined(row) || typeof row.id !== 'string') {
+          return [];
+        }
+
+        return [
+          {
+            id: row.id,
+            typeId: 'QUOTATION',
+            status: typeof row.status === 'string' ? row.status : 'DRAFT',
+            number: row.quotationNumber ?? null,
+            customerLabel: null,
+            currencyCode: row.currencyCode ?? null,
+            totalExact: row.totalExact ?? null,
+            expiresAt: toIsoOrNull(row.expiresAt),
+            issueDate: toIsoOrNull(row.sentAt) ?? toIsoOrNull(row.createdAt),
+            issuerLabel: null,
+            version: parseQuotationVersion(row.version),
+          },
+        ];
+      });
+    }, authContext);
+  }
+
   private async readRow(
     authContext: WorkspaceAuthContext,
     quotationId: string,
@@ -279,3 +389,4 @@ export class QuotationUiService {
     }, authContext);
   }
 }
+

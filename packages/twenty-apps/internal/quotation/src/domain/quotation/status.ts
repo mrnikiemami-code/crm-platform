@@ -20,6 +20,9 @@ export const QUOTATION_STATUSES = [
 
 export type QuotationStatus = (typeof QUOTATION_STATUSES)[number];
 
+export const isQuotationStatus = (value: string): value is QuotationStatus =>
+  (QUOTATION_STATUSES as readonly string[]).includes(value);
+
 // Statuses a record can never leave. EXPIRED and CANCELLED are dead ends by
 // definition; CONVERTED is terminal because the accounting document owns the truth
 // from then on, and "un-converting" would need a credit note, not a status change.

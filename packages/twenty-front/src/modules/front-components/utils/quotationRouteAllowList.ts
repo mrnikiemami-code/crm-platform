@@ -9,6 +9,7 @@ export const ALLOWED_QUOTATION_ACTIONS = [
   'create-customer-link',
   'revoke-customer-link',
   'share-quotation',
+  'accounting-documents-list',
 ] as const;
 
 export type AllowedQuotationAction = (typeof ALLOWED_QUOTATION_ACTIONS)[number];

@@ -89,17 +89,10 @@ export const evaluateCustomerLinkAccess = ({
   return { kind: 'ACTIVE' };
 };
 
-export const statusesAllowedForCustomerLink = [
-  'READY_TO_SEND',
-  'SENT',
-  'CUSTOMER_ACCEPTED',
-  'CUSTOMER_REJECTED',
-] as const;
-
-export type CustomerLinkableStatus =
-  (typeof statusesAllowedForCustomerLink)[number];
-
-export const canIssueCustomerLinkForStatus = (
-  status: string,
-): status is CustomerLinkableStatus =>
-  (statusesAllowedForCustomerLink as readonly string[]).includes(status);
+// Re-exported so existing server callers keep one import site. The definitions
+// live in customer-link-statuses, which has no node:crypto dependency.
+export {
+  canIssueCustomerLinkForStatus,
+  statusesAllowedForCustomerLink,
+  type CustomerLinkableStatus,
+} from 'src/domain/quotation/customer-link-statuses';

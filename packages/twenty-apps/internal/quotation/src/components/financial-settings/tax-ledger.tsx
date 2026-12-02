@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import { RowMenu } from 'src/components/financial-settings/row-menu';
+import { LedgerRegister } from 'src/components/shared/ledger-register';
 
 export type TaxPolicyView = {
   id: string;
@@ -221,151 +222,163 @@ export const TaxLedger = ({
     );
   };
 
-  return (
-    <div
-      className="tl-root"
-      dir="rtl"
-    >
-      <style>{CSS}</style>
-      {openMenuId !== null ? (
-        <button
-          type="button"
-          className="tl-menu-dismiss"
-          data-ledger-menu-dismiss="true"
-          aria-label="بستن منو"
-          onClick={() => setOpenMenuId(null)}
-        />
-      ) : null}
+  const columns = [
+    { key: 'policy', header: 'سیاست' },
+    { key: 'rates', header: 'نرخ‌ها' },
+    { key: 'accounting', header: 'حسابداری' },
+    { key: 'actions', header: '' },
+  ];
 
-      {loading && (
-        <>
-          <div className="tl-skel-note">
-            <RefreshIcon />
-            در حال بارگذاری سیاست‌ها…
+  const dismiss =
+    openMenuId !== null ? (
+      <button
+        type="button"
+        className="tl-menu-dismiss"
+        data-ledger-menu-dismiss="true"
+        aria-label="بستن منو"
+        onClick={() => setOpenMenuId(null)}
+      />
+    ) : null;
+
+  const loadingBlock = (
+    <>
+      <div className="tl-skel-note">
+        <RefreshIcon />
+        در حال بارگذاری سیاست‌ها…
+      </div>
+      <div className="tl-register" aria-busy="true">
+        <span className="tl-sr">در حال بارگذاری</span>
+        {[0, 1, 2, 3].map((index) => (
+          <div key={index} className="tl-skel-row">
+            <div className="tl-skel-col">
+              <div className="tl-skel" style={{ height: 16, width: '72%' }} />
+              <div className="tl-skel" style={{ height: 12, width: '45%' }} />
+            </div>
+            <div className="tl-skel" style={{ height: 30, width: '92%' }} />
+            <div className="tl-skel-col">
+              <div className="tl-skel" style={{ height: 14, width: '60%' }} />
+              <div className="tl-skel" style={{ height: 12, width: '40%' }} />
+            </div>
+            <div className="tl-skel" style={{ height: 26, width: 26, borderRadius: 6 }} />
           </div>
-          <div className="tl-register" aria-busy="true">
-            <span className="tl-sr">در حال بارگذاری</span>
-            {[0, 1, 2, 3].map((index) => (
-              <div key={index} className="tl-skel-row">
-                <div className="tl-skel-col">
-                  <div className="tl-skel" style={{ height: 16, width: '72%' }} />
-                  <div className="tl-skel" style={{ height: 12, width: '45%' }} />
-                </div>
-                <div className="tl-skel" style={{ height: 30, width: '92%' }} />
-                <div className="tl-skel-col">
-                  <div className="tl-skel" style={{ height: 14, width: '60%' }} />
-                  <div className="tl-skel" style={{ height: 12, width: '40%' }} />
-                </div>
-                <div className="tl-skel" style={{ height: 26, width: 26, borderRadius: 6 }} />
-              </div>
-            ))}
-          </div>
-        </>
-      )}
+        ))}
+      </div>
+    </>
+  );
 
-      {!loading && error && (
-        <div className="tl-err" role="alert">
-          <AlertIcon />
-          <div className="tl-err-body">{error}</div>
-          {onRetry && (
-            <button type="button" className="tl-btn tl-btn-ghost" onClick={onRetry}>
-              تلاش مجدد
-            </button>
-          )}
-        </div>
-      )}
-
-      {!loading && !error && rows.length === 0 && (
-        <div className="tl-empty">
-          <div className="tl-empty-ic">
-            <InboxIcon />
-          </div>
-          <h3>{emptyTitle}</h3>
-          <p>{emptyBody}</p>
-          {onCreate && (
-            <button type="button" className="tl-btn tl-btn-primary" onClick={onCreate}>
-              <PlusIcon />
-              سیاست جدید
-            </button>
-          )}
-        </div>
-      )}
-
-      {!loading && !error && rows.length > 0 && (
-        <div className="tl-register">
-          <div className="tl-head" aria-hidden="true">
-            <span>سیاست</span>
-            <span>نرخ‌ها</span>
-            <span>حسابداری</span>
-            <span />
-          </div>
-          {rows.map((row) => {
-            const exempt = isExemptRow(row);
-            return (
-              <div
-                key={row.id}
-                className={[
-                  'tl-row',
-                  row.isDefault ? 'is-def' : '',
-                  row.isActive ? '' : 'is-off',
-                ]
-                  .filter(Boolean)
-                  .join(' ')}
-                data-record-id={row.id}
-              >
-                <div className="tl-ident">
-                  <p className="tl-name">{row.name}</p>
-                  <div className="tl-badges">
-                    {row.isDefault && <span className="tl-badge tl-badge-def">پیش‌فرض</span>}
-                    {exempt && <span className="tl-badge tl-badge-exempt">معاف</span>}
-                    <span className={row.isActive ? 'tl-badge tl-badge-on' : 'tl-badge tl-badge-off'}>
-                      {row.isActive ? 'فعال' : 'غیرفعال'}
-                    </span>
-                  </div>
-                </div>
-
-                {exempt ? (
-                  <div className="tl-exempt">
-                    <span className="tl-exempt-big">معاف</span>
-                    <span className="tl-exempt-sub">مالیات و عوارض صفر است</span>
-                  </div>
-                ) : (
-                  <div className="tl-trio">
-                    <div className="tl-st">
-                      <span className="tl-st-cap">مالیات</span>
-                      <span className="tl-st-num">{percentText(row.ratePercent)}٪</span>
-                    </div>
-                    <div className="tl-st">
-                      <span className="tl-st-cap">عوارض</span>
-                      <span className="tl-st-num">{percentText(row.dutyRatePercent)}٪</span>
-                    </div>
-                    <div className="tl-st total">
-                      <span className="tl-st-cap">مجموع</span>
-                      <span className="tl-st-num">
-                        {percentText(sumPercent(row.ratePercent, row.dutyRatePercent))}٪
-                      </span>
-                    </div>
-                  </div>
-                )}
-
-                <div className="tl-acct">
-                  <span className="tl-acct-chip">
-                    {row.quotationCount > 0 && <LockIcon />}
-                    {row.accountingCode}
-                  </span>
-                  <span className="tl-used">
-                    {row.quotationCount > 0
-                      ? `در ${faDigits(row.quotationCount)} سند استفاده شده`
-                      : 'بدون سند'}
-                  </span>
-                </div>
-
-                <div className="tl-actions">{menuFor(row)}</div>
-              </div>
-            );
-          })}
-        </div>
+  const errorBlock = (
+    <div className="tl-err" role="alert">
+      <AlertIcon />
+      <div className="tl-err-body">{error}</div>
+      {onRetry && (
+        <button type="button" className="tl-btn tl-btn-ghost" onClick={onRetry}>
+          تلاش مجدد
+        </button>
       )}
     </div>
+  );
+
+  const emptyBlock = (
+    <div className="tl-empty">
+      <div className="tl-empty-ic">
+        <InboxIcon />
+      </div>
+      <h3>{emptyTitle}</h3>
+      <p>{emptyBody}</p>
+      {onCreate && (
+        <button type="button" className="tl-btn tl-btn-primary" onClick={onCreate}>
+          <PlusIcon />
+          سیاست جدید
+        </button>
+      )}
+    </div>
+  );
+
+  return (
+    <LedgerRegister
+      classPrefix="tl"
+      direction="rtl"
+      css={CSS}
+      columns={columns}
+      state={
+        loading
+          ? 'loading'
+          : error
+            ? 'error'
+            : rows.length === 0
+              ? 'empty'
+              : 'ready'
+      }
+      dismiss={dismiss}
+      loading={loadingBlock}
+      error={errorBlock}
+      empty={emptyBlock}
+    >
+      {rows.map((row) => {
+        const exempt = isExemptRow(row);
+        return (
+          <div
+            key={row.id}
+            className={[
+              'tl-row',
+              row.isDefault ? 'is-def' : '',
+              row.isActive ? '' : 'is-off',
+            ]
+              .filter(Boolean)
+              .join(' ')}
+            data-record-id={row.id}
+          >
+            <div className="tl-ident">
+              <p className="tl-name">{row.name}</p>
+              <div className="tl-badges">
+                {row.isDefault && <span className="tl-badge tl-badge-def">پیش‌فرض</span>}
+                {exempt && <span className="tl-badge tl-badge-exempt">معاف</span>}
+                <span className={row.isActive ? 'tl-badge tl-badge-on' : 'tl-badge tl-badge-off'}>
+                  {row.isActive ? 'فعال' : 'غیرفعال'}
+                </span>
+              </div>
+            </div>
+
+            {exempt ? (
+              <div className="tl-exempt">
+                <span className="tl-exempt-big">معاف</span>
+                <span className="tl-exempt-sub">مالیات و عوارض صفر است</span>
+              </div>
+            ) : (
+              <div className="tl-trio">
+                <div className="tl-st">
+                  <span className="tl-st-cap">مالیات</span>
+                  <span className="tl-st-num">{percentText(row.ratePercent)}٪</span>
+                </div>
+                <div className="tl-st">
+                  <span className="tl-st-cap">عوارض</span>
+                  <span className="tl-st-num">{percentText(row.dutyRatePercent)}٪</span>
+                </div>
+                <div className="tl-st total">
+                  <span className="tl-st-cap">مجموع</span>
+                  <span className="tl-st-num">
+                    {percentText(sumPercent(row.ratePercent, row.dutyRatePercent))}٪
+                  </span>
+                </div>
+              </div>
+            )}
+
+            <div className="tl-acct">
+              <span className="tl-acct-chip">
+                {row.quotationCount > 0 && <LockIcon />}
+                {row.accountingCode}
+              </span>
+              <span className="tl-used">
+                {row.quotationCount > 0
+                  ? `در ${faDigits(row.quotationCount)} سند استفاده شده`
+                  : 'بدون سند'}
+              </span>
+            </div>
+
+            <div className="tl-actions">{menuFor(row)}</div>
+          </div>
+        );
+      })}
+    </LedgerRegister>
   );
 };

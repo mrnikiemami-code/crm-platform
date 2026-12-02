@@ -3,7 +3,7 @@ import {
   resolveCurrencyLabel,
 } from 'src/domain/money/display-format';
 import { accepted, refused, type Result } from 'src/domain/shared/result';
-import { canIssueCustomerLinkForStatus } from 'src/domain/quotation/customer-link-token';
+import { canIssueCustomerLinkForStatus } from 'src/domain/quotation/customer-link-statuses';
 import { buildQuotationCustomerLabel } from 'src/domain/quotation/customer-label';
 
 export type CustomerViewLine = {

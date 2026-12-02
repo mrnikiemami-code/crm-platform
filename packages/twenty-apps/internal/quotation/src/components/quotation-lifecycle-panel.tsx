@@ -15,6 +15,7 @@ import {
 import {
   QUOTATION_DRAFT_FRONT_COMPONENT_UNIVERSAL_IDENTIFIER,
 } from 'src/constants/universal-identifiers';
+import { CUSTOMER_LINK_STATUSES } from 'src/domain/quotation/lifecycle-actions';
 import { permissionLabel, toPersianUiMessage } from 'src/domain/quotation/ui-message';
 
 type QuotationRouteBridge = (request: {
@@ -49,13 +50,6 @@ type PanelState =
   | { kind: 'LOADING' }
   | { kind: 'ERROR'; message: string }
   | { kind: 'READY'; lifecycle: LifecycleSnapshot };
-
-const CUSTOMER_LINK_STATUSES = new Set([
-  'READY_TO_SEND',
-  'SENT',
-  'CUSTOMER_ACCEPTED',
-  'CUSTOMER_REJECTED',
-]);
 
 const SHARE_CHANNELS = [
   { value: 'BALE', label: 'بله' },
