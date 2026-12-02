@@ -306,15 +306,37 @@ export class QuotationUiService {
       );
     }
 
+    // A caller-supplied party ID is not proof of record access. Resolve the
+    // original actor's role, exactly as the accounting record-read dispatcher does.
+    const roleId = await this.quotationPermissionService.resolveRoleId(authContext);
+
+    if (!roleId) {
+      throw new QuotationQueryValidationException(
+        'FORBIDDEN: document list requires a workspace actor role',
+        QuotationQueryValidationExceptionCode.FORBIDDEN,
+      );
+    }
+
     return this.workspaceOrmManager.executeInWorkspaceContext(async () => {
-      // The record page has already resolved, so the caller can see this party;
-      // the read is still bounded to that party and capped. Same bypass the
-      // lifecycle read uses, because object-level ORM permissions are enforced by
-      // the record page, not per widget.
+      const permissionOptions = { unionOf: [roleId] };
+      const party = await this.workspaceOrmManager
+        .getRepository<{ id: string }>(
+          person !== '' ? 'person' : 'company',
+          permissionOptions,
+        )
+        .findOne({ where: { id: person || company }, select: { id: true } });
+
+      if (!party) {
+        throw new QuotationQueryValidationException(
+          'FORBIDDEN: customer is not readable',
+          QuotationQueryValidationExceptionCode.FORBIDDEN,
+        );
+      }
+
       const repository =
         this.workspaceOrmManager.getRepository<QuotationDocumentRow>(
           'quotation',
-          { shouldBypassPermissionChecks: true },
+          permissionOptions,
         );
       const rows = await repository.find({
         where: person !== '' ? { personId: person } : { companyId: company },
