@@ -451,6 +451,55 @@ export class QuotationUiService {
     }, authContext);
   }
 
+  // Public UI actions must not turn an arbitrary record ID into privileged
+  // lifecycle, PDF, sharing or draft access. The existing commercial services
+  // still own lifecycle/field validation and transactional mutation semantics.
+  async assertDocumentActionAccess(
+    authContext: WorkspaceAuthContext,
+    quotationId: string,
+    requireUpdate: boolean,
+  ): Promise<void> {
+    const roleId = await this.quotationPermissionService.resolveRoleId(authContext);
+    const forbidden = () => new QuotationQueryValidationException(
+      'PERMISSION_MISSING: quotation record access is required',
+      QuotationQueryValidationExceptionCode.FORBIDDEN,
+    );
+    if (!roleId) throw forbidden();
+
+    await this.workspaceOrmManager.executeInWorkspaceContext(async () => {
+      const permissions = { unionOf: [roleId] };
+      const repository = this.workspaceOrmManager.getRepository<{
+        id: string; personId: string | null; companyId: string | null;
+      }>('quotation', permissions);
+      const row = await repository.findOne({
+        where: { id: quotationId },
+        select: { id: true, personId: true, companyId: true },
+      });
+      if (!row) throw forbidden();
+
+      // Native policy controls both the financial record and any attached party.
+      for (const [objectName, id] of [
+        ['person', row.personId], ['company', row.companyId],
+      ] as const) {
+        if (id && !await this.workspaceOrmManager
+          .getRepository<{ id: string }>(objectName, permissions)
+          .findOne({ where: { id }, select: { id: true } })) {
+          throw forbidden();
+        }
+      }
+
+      if (requireUpdate) {
+        // Use the native UPDATE row policy as well as the read policy already
+        // checked above; a shared read-only record is not a mutation grant.
+        const query = repository.createQueryBuilder()
+          .setFindOptions({ select: { id: true } })
+          .where({ id: quotationId });
+        repository.applyWriteRowLevelPermissions(query, 'update');
+        if (!await query.getOne()) throw forbidden();
+      }
+    }, authContext);
+  }
+
   private async readRow(
     authContext: WorkspaceAuthContext,
     quotationId: string,
