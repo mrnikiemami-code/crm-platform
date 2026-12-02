@@ -5,20 +5,24 @@ const authContext = { workspace: { id: 'workspace-1' } } as never;
 
 const buildService = () => {
   const find = jest.fn().mockResolvedValue([]);
+  const findOne = jest.fn().mockResolvedValue({ id: 'person-1' });
+  const resolveRoleId = jest.fn().mockResolvedValue('role-1');
   const workspaceOrmManager = {
     executeInWorkspaceContext: jest.fn(
       (callback: () => Promise<unknown>) => callback(),
     ),
-    getRepository: jest.fn(() => ({ find })),
+    getRepository: jest.fn((name: string) =>
+      name === 'quotation' ? { find } : { findOne },
+    ),
   };
 
   const service = new QuotationUiService(
     workspaceOrmManager as never,
-    {} as never,
+    { resolveRoleId } as never,
     {} as never,
   );
 
-  return { service, find, workspaceOrmManager };
+  return { service, find, findOne, resolveRoleId, workspaceOrmManager };
 };
 
 describe('QuotationUiService.listCustomerDocuments', () => {
@@ -48,6 +52,49 @@ describe('QuotationUiService.listCustomerDocuments', () => {
     ).rejects.toBeInstanceOf(QuotationQueryValidationException);
 
     expect(find).not.toHaveBeenCalled();
+  });
+
+  it('denies callers with no resolved role before accessing any repository', async () => {
+    const { service, resolveRoleId, workspaceOrmManager } = buildService();
+    resolveRoleId.mockResolvedValue(null);
+
+    await expect(service.listCustomerDocuments({
+      authContext, personId: 'person-1', companyId: null,
+    })).rejects.toBeInstanceOf(QuotationQueryValidationException);
+
+    expect(workspaceOrmManager.getRepository).not.toHaveBeenCalled();
+  });
+
+  it('denies a forged or inaccessible customer ID without querying documents', async () => {
+    const { service, findOne, find, workspaceOrmManager } = buildService();
+    findOne.mockResolvedValue(null);
+
+    await expect(service.listCustomerDocuments({
+      authContext, personId: null, companyId: 'hidden-company',
+    })).rejects.toBeInstanceOf(QuotationQueryValidationException);
+
+    expect(workspaceOrmManager.getRepository).toHaveBeenCalledWith(
+      'company', { unionOf: ['role-1'] },
+    );
+    expect(findOne).toHaveBeenCalledWith({
+      where: { id: 'hidden-company' }, select: { id: true },
+    });
+    expect(find).not.toHaveBeenCalled();
+  });
+
+  it('uses the same caller role for both party and quotation reads', async () => {
+    const { service, workspaceOrmManager, resolveRoleId } = buildService();
+    await service.listCustomerDocuments({
+      authContext, personId: 'person-1', companyId: null,
+    });
+    expect(resolveRoleId).toHaveBeenCalledWith(authContext);
+    expect(workspaceOrmManager.executeInWorkspaceContext).toHaveBeenCalledWith(
+      expect.any(Function), authContext,
+    );
+    expect(workspaceOrmManager.getRepository.mock.calls).toEqual([
+      ['person', { unionOf: ['role-1'] }],
+      ['quotation', { unionOf: ['role-1'] }],
+    ]);
   });
 
   it('scopes the read to the person and shapes rows for the register', async () => {
