@@ -1,5 +1,11 @@
 # CRM Platform Recovery — Persian / RTL / Jalali Track
 
+## 2026-12-02 — Required four-department task capability before next intranet install (decision only)
+
+Owner chose a short interim solution: four native task entities for Sales, Finance, Commercial and Content, native table/board and three statuses, existing WorkspaceMember/assignee and Record Access permissions. General manager sees all, department manager only their department, ordinary member only their assigned tasks. No general org hierarchy yet. **One delivery task** `CRM-DEPARTMENT-TASKS-NATIVE-METADATA`; implementation and DT01–DT10 runtime proof remain pending. See [canonical contract](docs/architecture/CRM-DEPARTMENT-TASKS-NATIVE-METADATA.md) and [architect recovery](docs/architecture/CRM-ARCHITECT-RECOVERY.md).
+
+**Release gate:** do not approve next intranet installation/reinstallation until the capability is securely verified, repeatably provisioned, and owner accepted. No live/intranet changes authorized. Existing CRM and quotation work remains separate.
+
 ## 2026-11-21 — issued quotations now seal their own revision (Dev :3002)
 
 Branch `feat/crm-129-quotation`, commit `5959c119c0`. The pro-forma export pipeline had a hole: an

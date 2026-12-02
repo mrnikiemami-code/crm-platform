@@ -1,5 +1,15 @@
 # CRM — Canonical Architect Recovery (read first)
 
+## OWNER DECISION — Four department task entities / intranet release gate (2026-12-02)
+
+**Task:** `CRM-DEPARTMENT-TASKS-NATIVE-METADATA` — OWNER_DIRECTION_RECORDED / IMPLEMENTATION_NOT_STARTED / INTRANET_RELEASE_GATE_OPEN. **Authoritative decision, implementation contract, DT01–DT10 and release checklist:** [CRM-DEPARTMENT-TASKS-NATIVE-METADATA.md](CRM-DEPARTMENT-TASKS-NATIVE-METADATA.md).
+
+- Owner explicitly prefers a fast interim solution over a long organizational-hierarchy development: four native custom task entities (sales, finance, commerce, content), one common metadata pattern, existing users/assigneeId, native table and Kanban with TODO/IN_PROGRESS/DONE. Do not duplicate business logic, UI or build a new task/permission engine.
+- General manager sees all four; each department manager sees and assigns only within their department; members see only their own assigned tasks; deny cross-department access and invalid assignments in Backend, not just UI. Reuse existing Record Access role/predicate mechanism without changing its existing customer behavior. RLS entitlement and actual Dev isolation still require proof.
+- **One bounded implementation/acceptance task**, not a multi-phase org hierarchy program. Preserve standard Task and existing roles, branch, Dev :3002 and other work. No Stagewise required for native table/board. General organizational model and later migration explicitly deferred.
+- **Mandatory pre-intranet-release gate:** this capability must be implemented, securely tested, reproducibly provisioned, and owner-accepted before next CRM intranet installation/reinstallation. No intranet :6080 contact, deployment or DB changes authorized by this entry. Dev and clean-install evidence pending.
+- Source audit baseline `f6aec5cd85f83c33b918292e063ffd1e62aa1860`. This checkpoint records a new parallel owner requirement, not closure or replacement of existing Goal 040/quotation work. On chat loss read the linked contract and continue only its remaining gates; do not restart planning or claim PASS without real evidence.
+
 ## CURRENT — Goal 040 financial-settings polish / generated codes hidden + selected tab painted + connection fields aligned (2026-11-30)
 
 - **Owner request (three items):** stop printing the generated code under every unit and tax row, make the selected settings tab unmistakable on entry, and line the «نام اتصال» field up with «نرم‌افزار حسابداری» in the connection form.
