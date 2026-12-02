@@ -221,3 +221,34 @@ describe('QuotationUiService.assertDocumentActionAccess', () => {
     expect(applyWriteRowLevelPermissions).toHaveBeenCalledWith(query, 'update');
   });
 });
+
+describe('QuotationUiService.transition record authority', () => {
+  it('uses actor-scoped lifecycle reads and explicitly gates the transactional mutation', async () => {
+    const findOne = jest.fn()
+      .mockResolvedValueOnce({ id: 'quotation-1', status: 'READY_TO_SEND', version: 2 })
+      .mockResolvedValueOnce({ id: 'quotation-1', status: 'SENT', version: 3 });
+    const getRepository = jest.fn(() => ({ findOne }));
+    const manager = {
+      getRepository,
+      executeInWorkspaceContext: jest.fn((callback: () => Promise<unknown>) => callback()),
+    };
+    const assertQuotationUpdateAllowed = jest.fn().mockResolvedValue(undefined);
+    const service = new QuotationUiService(
+      manager as never,
+      { resolveRoleId: jest.fn().mockResolvedValue('role-1') } as never,
+      { assertQuotationUpdateAllowed } as never,
+    );
+    expect(await service.transition({
+      authContext, quotationId: 'quotation-1', toStatus: 'SENT', version: 2,
+    })).toMatchObject({ status: 'SENT', version: 3 });
+    expect(getRepository.mock.calls).toEqual([
+      ['quotation', { unionOf: ['role-1'] }],
+      ['quotation', { unionOf: ['role-1'] }],
+    ]);
+    expect(assertQuotationUpdateAllowed).toHaveBeenCalledWith({
+      authContext, quotationId: 'quotation-1',
+      patch: expect.objectContaining({ status: 'SENT', version: 2 }),
+      enforceActorRecordAuthority: true,
+    });
+  });
+});
