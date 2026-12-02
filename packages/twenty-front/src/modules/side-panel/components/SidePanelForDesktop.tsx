@@ -22,7 +22,7 @@ import { useSetAtomState } from '@/ui/utilities/state/jotai/hooks/useSetAtomStat
 import { styled } from '@linaria/react';
 import { useReducedMotion } from 'framer-motion';
 import { useStore } from 'jotai';
-import { type AnimationEvent, useCallback, useState } from 'react';
+import { type AnimationEvent, type TransitionEvent, useCallback, useState } from 'react';
 import { themeCssVariables } from 'twenty-ui/theme-constants';
 
 const StyledSidePanelWrapper = styled.div<{
@@ -123,7 +123,10 @@ export const SidePanelForDesktop = () => {
     setShouldRenderContent(true);
   }
 
-  const handleTransitionEnd = () => {
+  const handleTransitionEnd = (event?: TransitionEvent<HTMLDivElement>) => {
+    if (event && event.target !== event.currentTarget) {
+      return;
+    }
     if (isSidePanelOpened) {
       return;
     }

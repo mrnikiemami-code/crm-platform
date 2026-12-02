@@ -7,7 +7,7 @@ import { isSidePanelClosingState } from '@/side-panel/states/isSidePanelClosingS
 import { isSidePanelOpenedState } from '@/side-panel/states/isSidePanelOpenedState';
 import { sidePanelNavigationStackState } from '@/side-panel/states/sidePanelNavigationStackState';
 import { SidePanelPages } from 'twenty-shared/types';
-import { IconFileInvoice } from 'twenty-ui/icon';
+import { IconWindow } from 'twenty-ui/icon';
 import {
   jotaiStore,
   resetJotaiStore,
@@ -202,7 +202,7 @@ describe('SidePanelForDesktop', () => {
       page: SidePanelPages.ViewFrontComponent as const,
       pageId: 'draft-page',
       pageTitle: 'Draft',
-      pageIcon: IconFileInvoice,
+      pageIcon: IconWindow,
       frontComponentPresentation: 'wide-dialog' as const,
     };
     jotaiStore.set(sidePanelNavigationStackState.atom, [widePage]);
@@ -221,7 +221,7 @@ describe('SidePanelForDesktop', () => {
           page: SidePanelPages.ViewFrontComponent,
           pageId: 'regular-page',
           pageTitle: 'Regular',
-          pageIcon: IconFileInvoice,
+          pageIcon: IconWindow,
         },
       ]);
     });

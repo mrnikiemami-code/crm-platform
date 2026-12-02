@@ -30,7 +30,7 @@ export const SidePanelFrontComponentPage = () => {
   const navigationItem = useAtomStateValue(sidePanelNavigationStackState).at(-1);
   const isMobile = useIsMobile();
   const [maximized, setMaximized] = useState(false);
-  const fullscreen = isMobile || maximized;
+  const fullscreen = maximized;
   const viewableFrontComponentId = useAtomComponentStateValue(
     viewableFrontComponentIdComponentState,
   );
@@ -62,7 +62,9 @@ export const SidePanelFrontComponentPage = () => {
     </Suspense>
   );
 
-  if (navigationItem?.frontComponentPresentation !== 'wide-dialog') {
+  // The native mobile panel already occupies the viewport. Do not nest a
+  // second modal or create a second focus trap on mobile.
+  if (isMobile || navigationItem?.frontComponentPresentation !== 'wide-dialog') {
     return content;
   }
 
@@ -105,17 +107,15 @@ export const SidePanelFrontComponentPage = () => {
         >
           <Dialog.Title>{navigationItem.pageTitle}</Dialog.Title>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            {!isMobile && (
-              <IconButton
-                size="sm"
-                variant="ghost"
-                tooltip={resizeLabel}
-                aria-label={resizeLabel}
-                onClick={() => setMaximized((value) => !value)}
-              >
-                {maximized ? <IconArrowsDiagonal /> : <IconMaximize />}
-              </IconButton>
-            )}
+            <IconButton
+              size="sm"
+              variant="ghost"
+              tooltip={resizeLabel}
+              aria-label={resizeLabel}
+              onClick={() => setMaximized((value) => !value)}
+            >
+              {maximized ? <IconArrowsDiagonal /> : <IconMaximize />}
+            </IconButton>
             <IconButton
               size="sm"
               variant="outline"

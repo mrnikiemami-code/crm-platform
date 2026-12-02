@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 import { createStore, Provider } from 'jotai';
 import { type ReactNode } from 'react';
 import { SidePanelPages } from 'twenty-shared/types';
-import { IconFileInvoice } from 'twenty-ui/icon';
+import { IconWindow } from 'twenty-ui/icon';
 
 import { metadataStoreState } from '@/metadata-store/states/metadataStoreState';
 import {
@@ -40,7 +40,7 @@ describe('useOpenFrontComponentInSidePanel', () => {
     act(() => result.current.openFrontComponentInSidePanel({
       frontComponentId: component.id,
       pageTitle: 'Document',
-      pageIcon: IconFileInvoice,
+      pageIcon: IconWindow,
       recordContext,
     }));
 
@@ -64,7 +64,7 @@ describe('useOpenFrontComponentInSidePanel', () => {
       frontComponentId: 'resolved-workspace-id',
       frontComponentUniversalIdentifier: QUOTATION_DRAFT_WIDE_DIALOG_UNIVERSAL_IDENTIFIER,
       pageTitle: 'Draft',
-      pageIcon: IconFileInvoice,
+      pageIcon: IconWindow,
     }));
     expect(navigateSidePanelMenu).toHaveBeenCalledWith(expect.objectContaining({
       frontComponentPresentation: 'wide-dialog',
