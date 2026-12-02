@@ -244,6 +244,7 @@ export class QuotationUiService {
       authContext,
       quotationId,
       patch,
+      enforceActorRecordAuthority: true,
     });
 
     const refreshed = await this.readRow(authContext, quotationId);
@@ -504,11 +505,18 @@ export class QuotationUiService {
     authContext: WorkspaceAuthContext,
     quotationId: string,
   ): Promise<QuotationLifecycleRow> {
+    const roleId = await this.quotationPermissionService.resolveRoleId(authContext);
+    if (!roleId) {
+      throw new QuotationQueryValidationException(
+        'PERMISSION_MISSING: quotation record access is required',
+        QuotationQueryValidationExceptionCode.FORBIDDEN,
+      );
+    }
     return this.workspaceOrmManager.executeInWorkspaceContext(async () => {
       const repository =
         this.workspaceOrmManager.getRepository<QuotationLifecycleRow>(
           'quotation',
-          { shouldBypassPermissionChecks: true },
+          { unionOf: [roleId] },
         );
       const row = await repository.findOne({
         where: { id: quotationId },
