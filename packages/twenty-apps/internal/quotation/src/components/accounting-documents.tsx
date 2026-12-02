@@ -146,8 +146,11 @@ const CSS = `
 .ad-modal[data-modality="pointer"] .ad-select:focus,
 .ad-modal[data-modality="pointer"] .ad-sort:focus,
 .ad-modal[data-modality="pointer"] .ad-number-btn:focus { outline: none; }
-/* overflow: clip keeps the rounded frame without creating a scroll container, so the head row can stick to the page scroll. */
+/* Keep the regular table clipped, but allow its existing RowMenu to escape
+   the register while open. The sticky header still uses the page scroll. */
 .ad-register { border: 1px solid var(--t-color-gray5); border-radius: 8px; background: var(--t-color-gray1); overflow: clip; }
+.ad-register:has(.fs-menu-root.is-open) { overflow: visible; }
+.ad-head { border-start-start-radius: 7px; border-start-end-radius: 7px; }
 .ad-head, .ad-row { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr) 64px minmax(0, 1fr) minmax(0, 1fr) 64px; gap: 10px; align-items: center; }
 .ad-head { position: sticky; top: 0; z-index: 2; padding: 9px 14px; border-bottom: 1px solid var(--t-color-gray4); background: var(--t-color-gray2); font-size: 11.5px; font-weight: 600; color: var(--t-color-gray11); }
 .ad-row { padding: 12px 14px; border-bottom: 1px solid var(--t-color-gray4); transition: background 0.15s ease; }
@@ -168,9 +171,13 @@ const CSS = `
 .ad-sort { display: inline-flex; align-items: center; gap: 4px; border: 0; background: transparent; padding: 0; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
 .ad-sort:focus-visible { outline: 2px solid var(--t-color-blue9); outline-offset: 2px; border-radius: 3px; }
 .ad-actions-head { text-align: center; }
-.ad-actions-cell { display: inline-flex; justify-content: center; }
+.ad-actions-cell { display: inline-flex; justify-content: center; overflow: visible; }
 .ad-menu-dismiss { position: absolute; inset: 0; z-index: 30; background: transparent; border: 0; padding: 0; margin: 0; cursor: default; }
+/* Lift the entire grid item, not just the nested menu: a child cannot escape
+   a lower stacking context or an ancestor's overflow clip. */
+.ad-actions-cell:has(.fs-menu-root.is-open) { position: relative; z-index: 40; }
 .ad-root .fs-menu-root.is-open { position: relative; z-index: 40; }
+.ad-root .fs-menu { max-width: calc(100vw - 24px); max-height: min(65vh, 440px); overflow-y: auto; overscroll-behavior: contain; }
 .ad-footer { display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .ad-count { font-size: 12px; color: var(--t-color-gray11); font-variant-numeric: tabular-nums; }
 .ad-pagination { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; font-size: 12.5px; color: var(--t-color-gray11); }
@@ -1069,6 +1076,7 @@ export const AccountingDocuments = () => {
         type="button"
         className="ad-menu-dismiss"
         data-ledger-menu-dismiss="true"
+        tabIndex={-1}
         aria-label={t(MESSAGES.closeMenu)}
         onClick={() => setOpenMenuId(null)}
       />
