@@ -198,6 +198,18 @@ const runSql = (sql) => {
     fail('A05/search-number', `total ${searched.total}, hit ${searchHit ? 'yes' : 'no'}`);
   }
 
+  // The party name is the other thing an operator searches for. The list is already
+  // scoped to this customer, so a matching name must return the whole page rather
+  // than falling through to a number filter.
+  const byCustomer = await callList({
+    personId, page: 1, pageSize: 8, sort: 'DATE_DESC', search: 'A05Fixtures',
+  });
+  if (byCustomer.total === seeded && byCustomer.documents?.length === 8) {
+    pass('A05/search-customer', `party-name search returns all ${byCustomer.total} owned rows`);
+  } else {
+    fail('A05/search-customer', `total ${byCustomer.total}, rows ${byCustomer.documents?.length ?? 0}, expected ${seeded}`);
+  }
+
   const ascending = await callList({ personId, page: 1, pageSize: 8, sort: 'AMOUNT_ASC', search: 'QT-A05-000' });
   const ascendingTotals = (ascending.documents ?? []).map((document) => Number(document.totalExact));
   const isAscending = ascendingTotals.every((value, index) => index === 0 || ascendingTotals[index - 1] <= value);

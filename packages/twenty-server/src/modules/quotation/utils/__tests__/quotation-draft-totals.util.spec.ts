@@ -165,7 +165,52 @@ describe('quotation-draft-totals.util', () => {
       return;
     }
 
-    expect(decision.code).toBe('TOTALS_INCONSISTENT');
+    // The line's own discount is now checked before the header sums, so a tampered
+    // discount is named precisely instead of surfacing as a totals mismatch.
+    expect(decision.code).toBe('LINE_DISCOUNT_MISMATCH');
+  });
+
+  it('rejects a unit price that does not produce the declared gross', () => {
+    // Every total stays self-consistent; only price x quantity contradicts them.
+    const decision = evaluateQuotationDraftTotals({
+      header: header(),
+      lines: [line({ unitPriceExact: '1.000000' }), secondLine],
+    });
+
+    expect(decision.ok).toBe(false);
+    if (decision.ok) {
+      return;
+    }
+
+    expect(decision.code).toBe('LINE_GROSS_MISMATCH');
+  });
+
+  it('accepts a decimal quantity whose gross rounds half away from zero', () => {
+    // 1.5 x 1.000001 = 1.5000015, which rounds up to 1.500002 at six decimals; the
+    // payable then floors to a whole rial and carries the difference in rounding.
+    const decision = evaluateQuotationDraftTotals({
+      header: header({
+        grossExact: '1.500002',
+        lineDiscountExact: '0.000000',
+        documentDiscountExact: '0.000000',
+        netExact: '1.500002',
+        taxExact: '0.000000',
+        roundingExact: '-0.500002',
+        totalExact: '1.000000',
+        taxRateBasisPoints: null,
+      }),
+      lines: [
+        line({
+          quantityExact: '1.500000',
+          unitPriceExact: '1.000001',
+          grossExact: '1.500002',
+          taxExact: '0.000000',
+          totalExact: '1.500002',
+        }),
+      ],
+    });
+
+    expect(decision).toEqual({ ok: true });
   });
 
   it('rejects a payable that is not a whole rial', () => {

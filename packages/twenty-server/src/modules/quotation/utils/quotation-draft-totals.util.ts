@@ -36,6 +36,22 @@ export const parseExactAmountToMicros = (value: string): bigint | null => {
 const sum = (values: bigint[]): bigint =>
   values.reduce((total, value) => total + value, BigInt(0));
 
+// A line's gross is derived from its own quantity and unit price. Without this a
+// client can keep every total consistent while declaring an arbitrary unit price,
+// and the sealed document then prints a unit price that contradicts its own line
+// total. The app rounds half away from zero once, at this step only.
+const divideRoundHalfUp = (numerator: bigint, denominator: bigint): bigint => {
+  const negative = numerator < BigInt(0) !== denominator < BigInt(0);
+  const absoluteNumerator = numerator < BigInt(0) ? -numerator : numerator;
+  const absoluteDenominator = denominator < BigInt(0) ? -denominator : denominator;
+  const quotient = absoluteNumerator / absoluteDenominator;
+  const remainder = absoluteNumerator % absoluteDenominator;
+  const rounded =
+    remainder * BigInt(2) >= absoluteDenominator ? quotient + BigInt(1) : quotient;
+
+  return negative ? -rounded : rounded;
+};
+
 // Basis points are integers (100% = 10000 bp). Halves round away from zero, the
 // same rule the app's Money Domain uses; a different rule here would reject a
 // document the app computed correctly.
@@ -172,6 +188,73 @@ export const evaluateQuotationDraftTotals = ({
         ]),
       ) as Record<(typeof LINE_EXACT_KEYS)[number], bigint>,
   );
+
+  // Each line's own arithmetic: gross from quantity x unit price, then the declared
+  // discount kind applied to that gross. Every later check only proves the sums
+  // agree, so a line whose price and gross disagree would otherwise pass.
+  for (const [index, line] of lineMicros.entries()) {
+    const lineRow = lines[index];
+    const expectedGross = divideRoundHalfUp(
+      line.quantityExact * line.unitPriceExact,
+      FRACTION_SCALE,
+    );
+
+    if (line.grossExact !== expectedGross) {
+      return {
+        ok: false,
+        code: 'LINE_GROSS_MISMATCH',
+        message: `lines[${index}].grossExact is not quantity times unit price`,
+      };
+    }
+
+    const discountInput = line.discountInputExact;
+
+    if (lineRow.discountKind === 'NONE') {
+      if (line.discountExact !== BigInt(0)) {
+        return {
+          ok: false,
+          code: 'LINE_DISCOUNT_MISMATCH',
+          message: `lines[${index}] declares no discount but carries one`,
+        };
+      }
+    } else if (lineRow.discountKind === 'AMOUNT') {
+      if (discountInput < BigInt(0) || discountInput > line.grossExact) {
+        return {
+          ok: false,
+          code: 'LINE_DISCOUNT_MISMATCH',
+          message: `lines[${index}] discount amount is negative or exceeds its gross`,
+        };
+      }
+
+      if (line.discountExact !== discountInput) {
+        return {
+          ok: false,
+          code: 'LINE_DISCOUNT_MISMATCH',
+          message: `lines[${index}].discountExact is not the declared amount`,
+        };
+      }
+    } else {
+      // inputExact carries the rate as a percentage with six decimals, so 9% is
+      // 9.000000 and divides back to 900 basis points.
+      const basisPoints = discountInput / BigInt(10000);
+
+      if (basisPoints < BigInt(0) || basisPoints > BASIS_POINTS_DENOMINATOR) {
+        return {
+          ok: false,
+          code: 'LINE_DISCOUNT_MISMATCH',
+          message: `lines[${index}] discount rate is outside 0%..100%`,
+        };
+      }
+
+      if (line.discountExact !== applyBasisPoints(line.grossExact, basisPoints)) {
+        return {
+          ok: false,
+          code: 'LINE_DISCOUNT_MISMATCH',
+          message: `lines[${index}].discountExact is not the declared rate applied to its gross`,
+        };
+      }
+    }
+  }
 
   // When the app declares the rate it used, the server re-derives every line's
   // tax instead of trusting the amounts it is asked to store. A client cannot
