@@ -1,5 +1,17 @@
 # CRM — Canonical Architect Recovery (read first)
 
+## CURRENT — CRM-129 owner UAT row menu / native panel connection repair (2026-12-02)
+
+Reviewed pushed tip `7d8cafd09dfaba22ececd14b6db90b3ba59fa0d0` against architect baseline `8da6613b9ff3f40a5175b06917a895bf17126818`. In the inspected list/draft/PDF/totals diffs Person composite projection is corrected, line arithmetic strengthened, original actor and transaction gates retained. Shared LedgerRegister and RowMenu remain. Scoped source review only, not full runtime certification. SDK pins changed from approved 2.35.0 to 2.42.0 with new local lock/config; reconcile against the actual working artifact and approved baseline, no speculative dependency churn.
+
+Architect source repairs:
+- `073d17b6f27cce6868d3ce983441c3d6ce05b19c`: remove clipping at action cell and open register, lift open grid item above dismiss scrim, bound menu scroll. Shared tax/RowMenu untouched; functional CSS repair only, not redesign.
+- `a749d405aef3fcf7debbe99af1606310854ed383`: resolve installed front component's workspace ID via native metadata snapshot/authenticated query; reject unavailable component instead of opening panel with unresolved universal ID. Existing draft/lifecycle forms, record context and native side panel reused. Identified source failure path repaired; actual blank-panel cause remains unproven at runtime.
+- `84a15ab4411bc09720a40eee25c60a2cbc0cb9a4`: semantic timeline request resolves actual native TIMELINE tab ID via existing record-layout selector; no parallel timeline.
+- `59ede40beaebfd47609789e7461a82339b5e9eeb`: harness checks host/frame origin, actual item hit testing, actual PDF download bytes (no toast-only PASS), and mounted .qd-form with exact customer selection. Concurrent Cursor commit `b8172dc0d6e7a958d41d3112ef32bf9e0deebabb` contains diagnostic scripts only and was preserved.
+
+**SOURCE_COMMITTED / RUNTIME_NOT_RUN.** No local build or deployment by architect. Pull tip; use fast loop for targeted host/app typecheck and real four action checks: history person/company, PDF, create draft with preselected party. Direct shared RowMenu/tax/standalone form regression only, reconcile D01–D10 existing evidence, one coherent Dev install, health/checksum and push. If draft still blank inspect actual component lookup, bundle and worker mount; do not invent a new form. Do not claim no redirect on mobile without proof. Preserve valid unaffected gates; no repeated broad audit, new branch/worktree, port, DB, intranet, live provider or Task 2. STOP_FOR_USER_DESIGN only with real proof.
+
 ## OWNER DECISION — Four department task entities / intranet release gate (2026-12-02)
 
 **Task:** `CRM-DEPARTMENT-TASKS-NATIVE-METADATA` — OWNER_DIRECTION_RECORDED / IMPLEMENTATION_NOT_STARTED / INTRANET_RELEASE_GATE_OPEN. **Authoritative decision, implementation contract, DT01–DT10 and release checklist:** [CRM-DEPARTMENT-TASKS-NATIVE-METADATA.md](CRM-DEPARTMENT-TASKS-NATIVE-METADATA.md).
