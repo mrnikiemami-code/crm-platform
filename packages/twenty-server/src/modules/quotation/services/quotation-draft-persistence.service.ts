@@ -840,7 +840,7 @@ export class QuotationDraftPersistenceService {
         chosen.id !== line.selectedPriceId || stamp(chosen.validFrom) !== stamp(line.selectedPriceValidFrom)) return refuse();
       // Exact string normalization is only padding/leading zero removal.
       const normalize = (value: string) => {
-        const m = /^(\\d+)(?:\\.(\\d{1,6}))?$/.exec(value.trim());
+        const m = /^(\d+)(?:\.(\d{1,6}))?$/.exec(value.trim());
         return m
           ? BigInt(m[1]) * BigInt(1000000) + BigInt((m[2] ?? '').padEnd(6, '0'))
           : null;
