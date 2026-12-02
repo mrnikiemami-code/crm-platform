@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { Raw } from 'typeorm';
 import { isDefined } from 'twenty-shared/utils';
 
 import { type WorkspaceAuthContext } from 'src/engine/core-modules/auth/types/workspace-auth-context.type';
@@ -29,9 +30,50 @@ type QuotationLifecycleRow = {
   quotationNumber: string | null;
 };
 
-// A record page can be linked to many quotations; the register pages client-side,
-// so the read is bounded rather than unbounded.
-const DOCUMENT_LIST_LIMIT = 200;
+const DOCUMENT_PAGE_SIZE = 8;
+const DOCUMENT_MAX_PAGE_SIZE = 100;
+const DOCUMENT_STATUSES = new Set([
+  'ALL', 'DRAFT', 'PENDING_INTERNAL_APPROVAL', 'READY_TO_SEND', 'SENT',
+  'CUSTOMER_ACCEPTED', 'CUSTOMER_REJECTED', 'EXPIRED', 'CANCELLED', 'CONVERTED',
+]);
+const DOCUMENT_SORTS = new Set(['DATE_DESC', 'DATE_ASC', 'AMOUNT_DESC', 'AMOUNT_ASC']);
+
+export type QuotationDocumentPage = {
+  documents: QuotationDocumentListRow[];
+  total: number;
+  page: number;
+  pageCount: number;
+  pageSize: number;
+};
+
+type DocumentListQuery = {
+  search?: unknown;
+  status?: unknown;
+  type?: unknown;
+  sort?: unknown;
+  page?: unknown;
+  pageSize?: unknown;
+};
+
+const invalidDocumentQuery = () => new QuotationQueryValidationException(
+  'INVALID_INPUT: invalid accounting document query',
+  QuotationQueryValidationExceptionCode.FORBIDDEN,
+);
+
+const parseDocumentQuery = (query: DocumentListQuery) => {
+  const { search = '', status = 'ALL', type = 'ALL', sort = 'DATE_DESC',
+    page = 1, pageSize = DOCUMENT_PAGE_SIZE } = query;
+  if (typeof search !== 'string' || search.length > 200 ||
+    typeof status !== 'string' || !DOCUMENT_STATUSES.has(status) ||
+    (type !== 'ALL' && type !== 'QUOTATION') ||
+    typeof sort !== 'string' || !DOCUMENT_SORTS.has(sort) ||
+    typeof page !== 'number' || !Number.isSafeInteger(page) || page < 1 ||
+    typeof pageSize !== 'number' || !Number.isSafeInteger(pageSize) ||
+    pageSize < 1 || pageSize > DOCUMENT_MAX_PAGE_SIZE) {
+    throw invalidDocumentQuery();
+  }
+  return { search: search.trim().toLowerCase(), status, sort, page, pageSize };
+};
 
 type QuotationDocumentRow = {
   id: string;
@@ -289,11 +331,14 @@ export class QuotationUiService {
     authContext,
     personId,
     companyId,
+    query = {},
   }: {
     authContext: WorkspaceAuthContext;
     personId: string | null;
     companyId: string | null;
-  }): Promise<QuotationDocumentListRow[]> {
+    query?: DocumentListQuery;
+  }): Promise<QuotationDocumentPage> {
+    const request = parseDocumentQuery(query);
     const person = typeof personId === 'string' ? personId.trim() : '';
     const company = typeof companyId === 'string' ? companyId.trim() : '';
 
@@ -320,11 +365,11 @@ export class QuotationUiService {
     return this.workspaceOrmManager.executeInWorkspaceContext(async () => {
       const permissionOptions = { unionOf: [roleId] };
       const party = await this.workspaceOrmManager
-        .getRepository<{ id: string }>(
+        .getRepository<{ id: string; name: string | { firstName?: string; lastName?: string } | null }>(
           person !== '' ? 'person' : 'company',
           permissionOptions,
         )
-        .findOne({ where: { id: person || company }, select: { id: true } });
+        .findOne({ where: { id: person || company }, select: { id: true, name: true } });
 
       if (!party) {
         throw new QuotationQueryValidationException(
@@ -338,9 +383,22 @@ export class QuotationUiService {
           'quotation',
           permissionOptions,
         );
-      const rows = await repository.find({
-        where: person !== '' ? { personId: person } : { companyId: company },
-        select: {
+      const customerLabel = typeof party.name === 'string'
+        ? party.name
+        : [party.name?.firstName, party.name?.lastName].filter(Boolean).join(' ');
+      // Search on the authorised party name or the actual document number.
+      // Parameter binding and strpos avoid wildcard interpretation of user input.
+      const where = {
+        ...(person !== '' ? { personId: person } : { companyId: company }),
+        ...(request.status === 'ALL' ? {} : { status: request.status }),
+        ...(request.search === '' || customerLabel.toLowerCase().includes(request.search)
+          ? {}
+          : { quotationNumber: Raw(
+              (column) => `strpos(lower(coalesce(${column}, '')), :documentSearch) > 0`,
+              { documentSearch: request.search },
+            ) }),
+      };
+      const select = {
           id: true,
           status: true,
           version: true,
@@ -350,12 +408,25 @@ export class QuotationUiService {
           expiresAt: true,
           sentAt: true,
           createdAt: true,
-        },
-        order: { createdAt: 'DESC' },
-        take: DOCUMENT_LIST_LIMIT,
+      };
+      // The amount is stored as exact text, so a lexical sort is incorrect.
+      // The expression is static; malformed historic values sort last, never cast.
+      const orderExpression = request.sort.startsWith('AMOUNT')
+        ? `CASE WHEN "quotation"."totalExact" ~ '^[0-9]+([.][0-9]{1,6})?$' THEN CAST("quotation"."totalExact" AS numeric) ELSE NULL END`
+        : 'COALESCE("quotation"."sentAt", "quotation"."createdAt")';
+      const direction = request.sort.endsWith('_ASC') ? 'ASC' : 'DESC';
+      const total = await repository.count({ where, select });
+      const pageCount = Math.max(1, Math.ceil(total / request.pageSize));
+      const page = Math.min(request.page, pageCount);
+      const rows = await repository.find({
+        where,
+        select,
+        order: { [orderExpression]: { order: direction, nulls: 'NULLS LAST' }, id: 'ASC' },
+        skip: (page - 1) * request.pageSize,
+        take: request.pageSize,
       });
 
-      return rows.flatMap((row) => {
+      const documents: QuotationDocumentListRow[] = rows.flatMap((row) => {
         if (!isDefined(row) || typeof row.id !== 'string') {
           return [];
         }
@@ -366,7 +437,7 @@ export class QuotationUiService {
             typeId: 'QUOTATION',
             status: typeof row.status === 'string' ? row.status : 'DRAFT',
             number: row.quotationNumber ?? null,
-            customerLabel: null,
+            customerLabel: customerLabel || null,
             currencyCode: row.currencyCode ?? null,
             totalExact: row.totalExact ?? null,
             expiresAt: toIsoOrNull(row.expiresAt),
@@ -376,6 +447,7 @@ export class QuotationUiService {
           },
         ];
       });
+      return { documents, total, page, pageCount, pageSize: request.pageSize };
     }, authContext);
   }
 
