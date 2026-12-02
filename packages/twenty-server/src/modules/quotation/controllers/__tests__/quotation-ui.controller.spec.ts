@@ -248,7 +248,7 @@ describe('QuotationUiController tax settings boundary', () => {
 });
 
 describe('QuotationUiController document register authority', () => {
-  beforeEach(() => mockedGetAuthContext.mockReturnValue(userAuthContext));
+  beforeEach(() => { mockedGetAuthContext.mockReturnValue(userAuthContext); });
 
   it('does not call PDF generation when the original caller cannot read the record', async () => {
     const assertDocumentActionAccess = jest.fn().mockRejectedValue(new Error('denied'));
