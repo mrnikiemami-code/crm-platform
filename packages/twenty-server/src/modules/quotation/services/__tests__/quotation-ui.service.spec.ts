@@ -143,6 +143,44 @@ describe('QuotationUiService.listCustomerDocuments', () => {
     ] });
   });
 
+  it('reads a person party through its own name columns', async () => {
+    const { service, findOne, find, count } = buildService();
+    findOne.mockResolvedValue({ id: 'person-1', nameFirstName: 'Sara', nameLastName: 'Ahmadi' });
+    count.mockResolvedValue(0);
+
+    const page = await service.listCustomerDocuments({
+      authContext,
+      personId: 'person-1',
+      companyId: null,
+    });
+
+    // A person has no `name` column; selecting one made every person list fail.
+    expect(findOne).toHaveBeenCalledWith({
+      where: { id: 'person-1' },
+      select: { id: true, nameFirstName: true, nameLastName: true },
+    });
+    expect(find).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { personId: 'person-1' } }),
+    );
+    expect(page.total).toBe(0);
+  });
+
+  it('reads a company party through its single name column', async () => {
+    const { service, findOne } = buildService();
+    findOne.mockResolvedValue({ id: 'company-1', name: 'Acme' });
+
+    await service.listCustomerDocuments({
+      authContext,
+      personId: null,
+      companyId: 'company-1',
+    });
+
+    expect(findOne).toHaveBeenCalledWith({
+      where: { id: 'company-1' },
+      select: { id: true, name: true },
+    });
+  });
+
   it('counts all authorised matches and fetches only the requested page', async () => {
     const { service, find, count } = buildService();
     count.mockResolvedValue(243);

@@ -365,12 +365,26 @@ export class QuotationUiService {
 
     return this.workspaceOrmManager.executeInWorkspaceContext(async () => {
       const permissionOptions = { unionOf: [roleId] };
+      // A person has no single `name` column: its name is the composite first and
+      // last name fields, while a company stores `name`. Selecting both shapes on
+      // every party made the person branch fail with "column name does not exist".
+      const isPerson = person !== '';
       const party = await this.workspaceOrmManager
-        .getRepository<{ id: string; name: string | { firstName?: string; lastName?: string } | null }>(
-          person !== '' ? 'person' : 'company',
+        .getRepository<{
+          id: string;
+          name?: string | null;
+          nameFirstName?: string | null;
+          nameLastName?: string | null;
+        }>(
+          isPerson ? 'person' : 'company',
           permissionOptions,
         )
-        .findOne({ where: { id: person || company }, select: { id: true, name: true } });
+        .findOne({
+          where: { id: isPerson ? person : company },
+          select: isPerson
+            ? { id: true, nameFirstName: true, nameLastName: true }
+            : { id: true, name: true },
+        });
 
       if (!party) {
         throw new QuotationQueryValidationException(
@@ -386,7 +400,7 @@ export class QuotationUiService {
         );
       const customerLabel = typeof party.name === 'string'
         ? party.name
-        : [party.name?.firstName, party.name?.lastName].filter(Boolean).join(' ');
+        : [party.nameFirstName, party.nameLastName].filter(Boolean).join(' ');
       // Search on the authorised party name or the actual document number.
       // Parameter binding and strpos avoid wildcard interpretation of user input.
       const where = {
