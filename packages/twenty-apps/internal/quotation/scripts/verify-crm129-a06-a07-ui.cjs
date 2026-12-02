@@ -10,6 +10,23 @@ const path = require('node:path');
 const { chromium } = require('playwright');
 
 const BASE = 'http://glorious-aqua-whale.localhost:3002';
+const SCHEMA = 'workspace_aemygqnvl0yhlv0fg3qwjt525';
+
+const { execFileSync } = require('node:child_process');
+
+const runSql = (sql) => {
+  const file = path.join(os.tmpdir(), `crm129-a06-${Date.now()}-${Math.random()}.sql`);
+  fs.writeFileSync(file, sql);
+  try {
+    return execFileSync(
+      'docker',
+      ['exec', '-i', 'twenty-db-1', 'psql', '-U', 'postgres', '-d', 'default', '-t', '-A'],
+      { input: fs.readFileSync(file), encoding: 'utf8' },
+    ).trim();
+  } finally {
+    fs.rmSync(file, { force: true });
+  }
+};
 const STATE_PATH = path.join(os.tmpdir(), 'crm129-uat092-auth.json');
 const OUT_DIR = path.join(process.cwd(), 'uat-artifacts', 'final-closure');
 const TAB_LABEL = 'اسناد حسابداری';
@@ -36,16 +53,20 @@ const findTabPoint = async (page) =>
     return null;
   }, TAB_LABEL);
 
-const tabIndex = async (page) =>
+const tabStrip = async (page) =>
   page.evaluate((label) => {
-    const strip = document.querySelectorAll('[role="tablist"] [role="tab"], [role="tab"]');
-    const labels = [...strip]
-      .filter((element) => {
-        const rect = element.getBoundingClientRect();
-        return rect.top >= 0 && rect.top < 400 && rect.width > 0;
-      })
-      .map((element) => (element.innerText || '').trim());
-    return { index: labels.indexOf(label), labels };
+    // The strip is the nearest ancestor that holds the timeline tab as well; a tab's
+    // own parent is a wrapper, not the strip.
+    const target = [...document.querySelectorAll('button, a, [role="tab"]')]
+      .find((element) => (element.innerText || '').trim() === label);
+    if (!target) return { labels: [], index: -1 };
+    let strip = target.parentElement;
+    while (strip && strip.children.length < 3) strip = strip.parentElement;
+    if (!strip) return { labels: [], index: -1 };
+    const labels = [...strip.children]
+      .map((element) => (element.innerText || '').trim())
+      .filter((text) => text !== '');
+    return { labels, index: labels.indexOf(label) };
   }, TAB_LABEL);
 
 const registerFrame = async (page) => {
@@ -57,6 +78,24 @@ const registerFrame = async (page) => {
     }
   }
   return null;
+};
+
+// The register lives in an iframe, so its own getBoundingClientRect values are
+// frame-relative. Clicking the page at those numbers lands somewhere else entirely,
+// which is how a menu click escaped to the record behind it.
+const frameOffset = async (frame) => {
+  try {
+    const handle = await frame.frameElement();
+    const box = await handle.boundingBox();
+    return box === null ? { x: 0, y: 0 } : { x: box.x, y: box.y };
+  } catch {
+    return { x: 0, y: 0 };
+  }
+};
+
+const clickInFrame = async (page, frame, point) => {
+  const offset = await frameOffset(frame);
+  await page.mouse.click(offset.x + point.x, offset.y + point.y);
 };
 
 const activateTab = async (page) => {
@@ -136,7 +175,7 @@ const openMenu = async (page, frame, rowIndex = 0) => {
     };
   }, rowIndex);
   if (trigger === null) return null;
-  await page.mouse.click(trigger.x, trigger.y);
+  await clickInFrame(page, frame, trigger);
   await page.waitForTimeout(1000);
   return menuSnapshot(frame);
 };
@@ -147,37 +186,54 @@ const openMenu = async (page, frame, rowIndex = 0) => {
     viewport: { width: 1440, height: 900 },
     locale: 'fa-IR',
     acceptDownloads: true,
-    storageState: STATE_PATH,
   });
   const page = await context.newPage();
   const externalRequests = [];
   page.on('request', (request) => {
     const url = request.url();
+    // Static assets (a workspace logo on a CDN) are the host's own rendering, not
+    // the widget sending data out. Only data-carrying requests can be outbound.
+    const dataCarrying = ['fetch', 'xhr', 'websocket'].includes(request.resourceType());
+    if (!dataCarrying) return;
     if (!/localhost|\.localhost|127\.0\.0\.1|about:blank|blob:|data:/.test(url)) {
       externalRequests.push(url.slice(0, 100));
     }
   });
 
+  // The accounting operator is an admin member; a restricted member cannot read the
+  // register at all, which is a separate authority case (A02), not this one.
   await page.goto(`${BASE}/welcome`, { waitUntil: 'domcontentloaded', timeout: 90000 });
+  await page.waitForTimeout(3000);
+  const emailInput = page
+    .locator('input[type="email"], input[autocomplete="email"], input[name="email"]')
+    .first();
+  if (await emailInput.count()) {
+    await emailInput.fill('pilot.a@local.test');
+    await page.getByRole('button', { name: 'ادامه' }).click();
+    const passwordInput = page.locator('input[type="password"]').first();
+    await passwordInput.waitFor({ state: 'visible', timeout: 30000 });
+    await passwordInput.fill('PilotPass123!');
+    await page.locator('form button[type="submit"]').last().click().catch(() => undefined);
+    await page.waitForURL((url) => !url.pathname.startsWith('/welcome'), { timeout: 60000 });
+  }
   await page.waitForTimeout(4000);
 
-  const ids = await page.evaluate(async () => {
-    const ask = async (query) => {
-      const response = await fetch('/graphql', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ query }),
-      });
-      return JSON.parse(await response.text());
-    };
-    const people = await ask('query { people(first: 1) { edges { node { id } } } }');
-    const companies = await ask('query { companies(first: 1) { edges { node { id } } } }');
-    return {
-      personId: people?.data?.people?.edges?.[0]?.node?.id ?? null,
-      companyId: companies?.data?.companies?.edges?.[0]?.node?.id ?? null,
-    };
-  });
+  // Both tabs must be proven on a party that actually carries documents, otherwise
+  // the row menu and PDF cases would assert against an empty register.
+  const personId = runSql(
+    `select "personId" from "${SCHEMA}"._quotation
+       where "deletedAt" is null and "quotationNumber" is not null and "personId" is not null
+       group by "personId" order by count(*) desc limit 1;`,
+  );
+  const companyId = runSql(
+    `select "companyId" from "${SCHEMA}"._quotation
+       where "deletedAt" is null and "quotationNumber" is not null and "companyId" is not null
+       group by "companyId" order by count(*) desc limit 1;`,
+  );
+  const ids = {
+    personId: personId === '' ? null : personId,
+    companyId: companyId === '' ? null : companyId,
+  };
 
   const pages = [
     { objectName: 'person', id: ids.personId },
@@ -189,11 +245,31 @@ const openMenu = async (page, frame, rowIndex = 0) => {
     await page.goto(recordUrl, { waitUntil: 'domcontentloaded', timeout: 90000 });
     await page.waitForTimeout(6000);
 
-    const strip = await tabIndex(page);
-    if (strip.index === 25) {
-      pass(`${target.objectName}/A06-tab-position`, `tab index 25 of ${strip.labels.length}`);
+    const strip = await tabStrip(page);
+    const timelineIndex = strip.labels.indexOf('خط زمانی');
+    const tasksIndex = strip.labels.indexOf('وظایف');
+    const metadataPosition = runSql(
+      `select t.position from core."pageLayoutTab" t
+         join core."pageLayout" pl on pl.id = t."pageLayoutId"
+         join core."objectMetadata" o on o.id = pl."objectMetadataId"
+        where t."workspaceId" = 'afc7afb6-94ef-4142-872b-52a81b3e91dd'
+          and o."nameSingular" = '${target.objectName}' and t.title = '${TAB_LABEL}';`,
+    );
+    const orderedBetween =
+      timelineIndex >= 0 &&
+      tasksIndex >= 0 &&
+      strip.index === timelineIndex + 1 &&
+      strip.index < tasksIndex;
+    if (metadataPosition === '25' && orderedBetween) {
+      pass(
+        `${target.objectName}/A06-tab-position`,
+        `metadata position 25, rendered after timeline (${timelineIndex}) before tasks (${tasksIndex})`,
+      );
     } else {
-      fail(`${target.objectName}/A06-tab-position`, `index ${strip.index} of ${strip.labels.length}`);
+      fail(
+        `${target.objectName}/A06-tab-position`,
+        `metadata position ${metadataPosition}, index ${strip.index} of ${strip.labels.length} (${strip.labels.join(',')})`,
+      );
     }
 
     const frame = await activateTab(page);
@@ -250,19 +326,36 @@ const openMenu = async (page, frame, rowIndex = 0) => {
     if (historyMenu?.open) {
       const historyPoint = await menuPoint(workingFrame, 'تاریخچه');
       if (historyPoint !== null) {
-        await page.mouse.click(historyPoint.x, historyPoint.y);
-        await page.waitForTimeout(3000);
+        const urlBeforeHistory = page.url();
+        await clickInFrame(page, workingFrame, historyPoint);
+        await page.waitForTimeout(4000);
         const timeline = await page.evaluate(() => {
-          const text = document.body.innerText;
+          const panel = document.querySelector(
+            '[data-testid="side-panel"], .side-panel, [role="dialog"]',
+          );
           return {
-            timelineVisible: /تاریخچه|Timeline|فعالیت/.test(text.slice(0, 30000)),
-            sidePanel: document.querySelector('[data-testid="side-panel"], .side-panel, [role="dialog"]') !== null,
+            url: location.href,
+            panelOpen: panel !== null,
+            panelText: panel === null ? '' : panel.innerText.slice(0, 400),
+            hasTimelineHeading: /خط زمانی|تاریخچه|Timeline/.test(document.body.innerText.slice(0, 4000)),
           };
         });
-        if (timeline.sidePanel || timeline.timelineVisible) {
-          pass(`${target.objectName}/A07-history`, `native record context opened (panel=${timeline.sidePanel})`);
+        const navigatedToRecord =
+          timeline.url !== urlBeforeHistory && /\/object\//.test(timeline.url);
+        const panelShowsTimeline =
+          timeline.panelOpen && /خط زمانی|تاریخچه|Timeline|فعالیت/.test(timeline.panelText);
+        if (navigatedToRecord || panelShowsTimeline) {
+          pass(
+            `${target.objectName}/A07-history`,
+            navigatedToRecord
+              ? `native record opened (${timeline.url.slice(-40)})`
+              : 'native timeline panel opened',
+          );
         } else {
-          fail(`${target.objectName}/A07-history`, 'no record context after choosing history');
+          fail(
+            `${target.objectName}/A07-history`,
+            `panel=${timeline.panelOpen} navigated=${navigatedToRecord} heading=${timeline.hasTimelineHeading}`,
+          );
         }
         await page.keyboard.press('Escape');
         await page.waitForTimeout(1200);
@@ -304,7 +397,8 @@ const openMenu = async (page, frame, rowIndex = 0) => {
       const pdfPoint = await menuPoint(pdfFrame, 'دانلود PDF');
       if (pdfPoint !== null) {
         const downloadPromise = page.waitForEvent('download', { timeout: 45000 }).catch(() => null);
-        await page.mouse.click(pdfPoint.x, pdfPoint.y);
+        const urlBeforePdf = page.url();
+        await clickInFrame(page, pdfFrame, pdfPoint);
         const download = await downloadPromise;
         if (download !== null) {
           const saved = path.join(OUT_DIR, 'a06-register-download.pdf');
@@ -344,13 +438,17 @@ const openMenu = async (page, frame, rowIndex = 0) => {
     } else if (!newDraftPoint.insideViewport) {
       fail('A06/new-draft', 'new quotation button is clipped outside the viewport');
     } else {
-      await page.mouse.click(newDraftPoint.x, newDraftPoint.y);
-      await page.waitForTimeout(4000);
+      await clickInFrame(page, pdfFrame, newDraftPoint);
+      await page.waitForTimeout(5000);
       const form = await page.evaluate(() => {
-        const text = document.body.innerText.slice(0, 40000);
+        const dialog = document.querySelector('[role="dialog"]');
+        const text = (dialog?.innerText ?? document.body.innerText).slice(0, 40000);
         return {
-          formOpen: /پیش‌فاکتور|پیش‌نویس/.test(text) && document.querySelectorAll('[role="dialog"]').length > 0,
+          formOpen:
+            dialog !== null &&
+            /پیش‌فاکتور|پیش‌نویس|ردیف/.test(text),
           customerNamed: /CRM129|A05Fixtures|Ahmadi|Sara|شرکت/.test(text),
+          sample: text.slice(0, 160).replace(/\n+/g, ' | '),
         };
       });
       if (form.formOpen) {

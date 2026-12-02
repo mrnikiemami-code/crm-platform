@@ -15,6 +15,12 @@ const config = JSON.parse(
 const remote = config.remotes['dev-crm129'];
 const BASE = String(remote.apiUrl).replace(/\/$/, '');
 const TOKEN = remote.apiKey;
+// Role and object-permission writes are authorised for a member with settings
+// authority, not for an API key, so the fixture roles are created by the admin
+// member and the widget routes are still exercised by the API key actor.
+let SETTINGS_TOKEN = '';
+const SETTINGS_EMAIL = 'pilot.a@local.test';
+const SETTINGS_PASSWORD = 'PilotPass123!';
 const API_KEY_ID = 'baa02353-7f60-4e73-8cc2-bb28c36beda5';
 const ADMIN_ROLE_ID = '8cc21785-99f9-4542-a29a-1b47743f4923';
 const WORKSPACE_ID = 'afc7afb6-94ef-4142-872b-52a81b3e91dd';
@@ -107,7 +113,7 @@ const post = async (body) => {
 const meta = async (query, variables) => {
   const response = await fetch(`${BASE}/metadata`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${TOKEN}` },
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${SETTINGS_TOKEN}` },
     body: JSON.stringify(variables ? { query, variables } : { query }),
   });
   return response.json();
@@ -172,6 +178,8 @@ const refusal = (result) =>
   typeof result.body?.pageCount !== 'number';
 
 (async () => {
+  const { mint } = require('./crm129-mint-user-token.cjs');
+  SETTINGS_TOKEN = await mint(SETTINGS_EMAIL, SETTINGS_PASSWORD);
   const quotationObjectId = await objectId('quotation');
   const personObjectId = await objectId('person');
   const companyObjectId = await objectId('company');
