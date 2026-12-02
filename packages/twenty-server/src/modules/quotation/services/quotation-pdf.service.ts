@@ -312,9 +312,11 @@ export class QuotationPdfService {
     if (isNonEmptyString(quotation.personId)) {
       const person = await this.workspaceOrmManager
         .getRepository<PersonNameRow>('person', permissions)
+        // A person has no `name` column; selecting one throws before the PDF is
+        // built. The composite sub-columns are what the ORM can read.
         .findOne({
           where: { id: quotation.personId },
-          select: { id: true, name: true },
+          select: { id: true, nameFirstName: true, nameLastName: true },
         });
 
       // The ORM returns `name` as a composite object; the flat columns are not hydrated.
