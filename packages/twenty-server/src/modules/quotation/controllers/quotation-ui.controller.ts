@@ -225,6 +225,12 @@ export class QuotationUiController {
     // quotationId requirement below.
     if (action === 'save-draft') {
       try {
+        const existingId = readText(body.quotationId);
+        if (existingId) {
+          await this.quotationUiService.assertDocumentActionAccess(
+            authContext, existingId, true,
+          );
+        }
         const outcome =
           await this.quotationDraftPersistenceService.saveDraft({
             authContext,
@@ -263,6 +269,10 @@ export class QuotationUiController {
     }
 
     try {
+      await this.quotationUiService.assertDocumentActionAccess(
+        authContext, quotationId,
+        action !== 'get-lifecycle' && action !== 'generate-pdf',
+      );
       if (action === 'get-lifecycle') {
         const lifecycle = await this.quotationUiService.getLifecycle({
           authContext,
