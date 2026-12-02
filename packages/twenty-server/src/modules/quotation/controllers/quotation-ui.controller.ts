@@ -47,6 +47,12 @@ type QuotationUiActionBody = {
   recordId?: unknown;
   personId?: unknown;
   companyId?: unknown;
+  search?: unknown;
+  status?: unknown;
+  type?: unknown;
+  sort?: unknown;
+  page?: unknown;
+  pageSize?: unknown;
   name?: unknown;
   ratePercentText?: unknown;
   dutyRatePercentText?: unknown;
@@ -840,13 +846,17 @@ export class QuotationUiController {
     authContext: WorkspaceAuthContext;
   }): Promise<unknown> {
     try {
-      const documents = await this.quotationUiService.listCustomerDocuments({
+      const result = await this.quotationUiService.listCustomerDocuments({
         authContext,
         personId: typeof body.personId === 'string' ? body.personId : null,
         companyId: typeof body.companyId === 'string' ? body.companyId : null,
+        query: {
+          search: body.search, status: body.status, type: body.type,
+          sort: body.sort, page: body.page, pageSize: body.pageSize,
+        },
       });
 
-      return { success: true, documents };
+      return { success: true, ...result };
     } catch (error) {
       return this.quotationUiService.toPersianFailure(error);
     }
