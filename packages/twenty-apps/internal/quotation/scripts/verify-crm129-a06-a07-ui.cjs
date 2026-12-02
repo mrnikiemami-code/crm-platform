@@ -137,9 +137,16 @@ const pointOf = (frame, selector) =>
     };
   }, selector);
 
+// The host marks the widget wrapper above the register aria-disabled, which
+// Playwright reports as "disabled" for every descendant; only the item's own
+// state can decide whether the operator may press it.
 const menuPoint = async (frame, label) => {
   const target = frame.locator('.ad-root .fs-menu [role="menuitem"]').filter({ hasText: label }).first();
-  if (!await target.count() || !await target.isEnabled()) return null;
+  if (!await target.count()) return null;
+  const blocked = await target.evaluate(
+    (item) => item.disabled === true || item.getAttribute('aria-disabled') === 'true',
+  );
+  if (blocked) return null;
   await target.scrollIntoViewIfNeeded();
   return target.evaluate((item) => {
     const rect = item.getBoundingClientRect();
@@ -330,15 +337,22 @@ const openMenu = async (page, frame, rowIndex = 0) => {
         const urlBeforeHistory = page.url();
         await clickInFrame(page, workingFrame, historyPoint);
         await page.waitForTimeout(4000);
+        // The panel container `aside` exists before any click, so only the record
+        // panel's own markers can tell an opened panel from an empty shell.
         const timeline = await page.evaluate(() => {
           const panel = document.querySelector(
             '[data-testid="side-panel"], .side-panel, [role="dialog"]',
           );
+          const toast = [...document.querySelectorAll('*')]
+            .filter((element) => element.children.length === 0 &&
+              /ارتباط با سرور|عملیات انجام نشد/.test(element.textContent ?? ''))
+            .map((element) => (element.textContent ?? '').trim().slice(0, 160));
           return {
             url: location.href,
             panelOpen: panel !== null,
             panelText: panel === null ? '' : panel.innerText.slice(0, 400),
             hasTimelineHeading: /خط زمانی|تاریخچه|Timeline/.test(document.body.innerText.slice(0, 4000)),
+            toast,
           };
         });
         const navigatedToRecord =
@@ -355,7 +369,7 @@ const openMenu = async (page, frame, rowIndex = 0) => {
         } else {
           fail(
             `${target.objectName}/A07-history`,
-            `panel=${timeline.panelOpen} navigated=${navigatedToRecord} heading=${timeline.hasTimelineHeading}`,
+            `panel=${timeline.panelOpen} navigated=${navigatedToRecord} heading=${timeline.hasTimelineHeading} toast=${JSON.stringify(timeline.toast)}`,
           );
         }
         await page.keyboard.press('Escape');
