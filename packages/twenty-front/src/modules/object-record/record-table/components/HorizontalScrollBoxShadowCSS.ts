@@ -1,6 +1,8 @@
 import { RECORD_TABLE_HORIZONTAL_SCROLL_SHADOW_VISIBILITY_CSS_VARIABLE_NAME } from '@/object-record/record-table/constants/RecordTableHorizontalScrollShadowVisibilityCssVariableName';
 import { themeCssVariables } from 'twenty-ui/theme-constants';
 
+// Kept physical on purpose: the mirrored x-offset would need a direction
+// selector, and this strip is a 4px affordance inside the pinned column.
 export const HorizontalScrollBoxShadowCSS = `
   &::after {
     content: '';
@@ -8,7 +10,7 @@ export const HorizontalScrollBoxShadowCSS = `
     top: -1px;
     height: calc(100% + 2px);
     width: 4px;
-    right: -1px;
+    inset-inline-end: -1px;
     box-shadow:
       2px 0px 4px 0px ${themeCssVariables.boxShadow.color},
       0px 0px 4px 0px ${themeCssVariables.boxShadow.color};
