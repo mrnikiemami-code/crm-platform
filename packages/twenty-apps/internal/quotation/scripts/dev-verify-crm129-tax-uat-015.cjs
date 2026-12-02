@@ -175,6 +175,22 @@ const revisionDigest = async (db) =>
     throw new Error('no person exists in this workspace to attach a test quotation to');
   }
 
+  // Every line must carry a workspace unit reference: the draft save resolves the
+  // unit from the catalog and refuses a client-supplied label, so the fixture has
+  // to point at a real active unit or the premise of the race case cannot hold.
+  const unitRecordId = (
+    await db.query(
+      `select id from "${WORKSPACE_SCHEMA}"."_quotationUnit"
+       where "deletedAt" is null and "isActive" is true
+         and coalesce(code, '') <> '' and coalesce(name, '') <> ''
+       order by code limit 1`,
+    )
+  ).rows[0]?.id;
+
+  if (unitRecordId === undefined) {
+    throw new Error('no active workspace unit exists to price a test quotation line');
+  }
+
   // A draft that prices 100,000 at the race policy's own declared rate: 1% tax, no duty.
   const raceDraftBody = (name, taxPolicy, taxRateBasisPoints, dutyRateBasisPoints) => ({
     action: 'save-draft',
@@ -207,6 +223,7 @@ const revisionDigest = async (db) =>
         kind: 'SERVICE',
         description: null,
         unit: 'ساعت',
+        unitRecordId,
         quantityExact: '1.000000',
         unitPriceExact: '100000.000000',
         grossExact: '100000.000000',
@@ -434,7 +451,6 @@ const revisionDigest = async (db) =>
   // policy is gone, not because the body is malformed.
   const earlyDraft = await api(token, raceDraftBody('آزمون ۰۱۵ رقابت — پیش', raceRow.code, '100', '0'));
   const earlyDraftSaved = earlyDraft.success === true && typeof earlyDraft.quotationId === 'string';
-
   if (earlyDraftSaved) {
     await removeQuotation(earlyDraft.quotationId);
   }
@@ -479,7 +495,7 @@ const revisionDigest = async (db) =>
       cleanupRace.success === true &&
       lateSave.success === false &&
       lateSave.code === 'TAX_POLICY_UNKNOWN',
-    `earlyDraft=${earlyDraftSaved} queued=${deleteQueued} code=${raceResult.code} kept=${raceStillThere !== undefined} afterRemoval=${cleanupRace.success} late=${lateSave.code ?? lateSave.success}`,
+    `earlyDraft=${earlyDraftSaved} queued=${deleteQueued} code=${raceResult.code} kept=${raceStillThere !== undefined} afterRemoval=${cleanupRace.success} late=${lateSave.code ?? lateSave.success} earlyError=${JSON.stringify(earlyDraft).slice(0, 260)}`,
   );
 
   const cleanupFive = await api(token, { action: 'tax-policy-delete', recordId: createdRow.recordId });
