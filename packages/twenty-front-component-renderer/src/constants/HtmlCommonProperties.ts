@@ -11,4 +11,5 @@ export const HTML_COMMON_PROPERTIES: Record<string, PropertySchema> = {
   'aria-hidden': { type: 'boolean', optional: true },
   'data-testid': { type: 'string', optional: true },
   draggable: { type: 'string', optional: true },
+  dir: { type: 'string', optional: true },
 };

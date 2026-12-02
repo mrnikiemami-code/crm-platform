@@ -204,6 +204,14 @@ describe('buildHostReactPropsFromRemoteProps', () => {
     ).toBe(true);
   });
 
+  // The guest tree is Persian; the host DOM must carry the base direction or every
+  // register renders LTR inside an RTL page.
+  it('should forward the dir attribute', () => {
+    expect(
+      buildHostReactPropsFromRemoteProps({ dir: 'rtl' }, 'div').dir,
+    ).toBe('rtl');
+  });
+
   it('should still drop a non-function on* handler smuggled as a data-adjacent prop', () => {
     const result = buildHostReactPropsFromRemoteProps(
       { onClick: 'alert(1)', 'data-state': 'open' },

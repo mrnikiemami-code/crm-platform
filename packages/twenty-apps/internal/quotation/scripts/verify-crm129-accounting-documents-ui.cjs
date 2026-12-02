@@ -173,7 +173,7 @@ const tabRowOrder = async (page) =>
         let opened = null;
         try {
           opened = await frame.evaluate(() => {
-            const trigger = document.querySelector('.ad-row .tax-btn');
+            const trigger = document.querySelector('.ad-row .fs-menu-trigger');
             if (trigger === null) return null;
             trigger.click();
             return true;
@@ -184,7 +184,7 @@ const tabRowOrder = async (page) =>
         if (opened === true) {
           await page.waitForTimeout(900);
           menuItems = await frame.evaluate(() =>
-            [...document.querySelectorAll('[role="menu"] [role="menuitem"]')].map((node) => ({
+            [...document.querySelectorAll('.fs-menu [role="menuitem"]')].map((node) => ({
               label: (node.innerText || '').trim(),
               disabled: node.disabled === true,
             })),
@@ -192,7 +192,11 @@ const tabRowOrder = async (page) =>
           await page.screenshot({
             path: path.join(OUT_DIR, `accounting-documents-${objectName}-menu.png`),
           });
-          await page.keyboard.press('Escape');
+          // The dismiss layer closes the menu; Escape is handled by the host, not
+          // this component, so the click target is the dismiss.
+          await frame.evaluate(() => {
+            document.querySelector('.ad-root [data-row-menu-dismiss]')?.click();
+          });
           await page.waitForTimeout(400);
           break;
         }
