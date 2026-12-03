@@ -18,8 +18,25 @@ export const buildIdentifierGqlFields = (
   const imageIdentifierField =
     getImageIdentifierFieldMetadataItem(objectMetadata);
 
+  // Price labels need the currency of their own list, not the workspace default.
+  // This is a bounded to-one projection in the existing query, never a per-chip fetch.
+  const priceListRelation = objectMetadata.fields.find(
+    (field) => field.name === 'priceList' &&
+      field.isActive &&
+      field.relation?.targetObjectMetadata.nameSingular === 'priceList',
+  );
+  const hasCurrencyCode = objectMetadata.fields.some(
+    (field) => field.name === 'currencyCode' && field.isActive,
+  );
+
   return {
     id: true,
+    ...(objectMetadata.nameSingular === 'price' && priceListRelation && {
+      priceList: { id: true, currencyCode: true },
+    }),
+    ...(objectMetadata.nameSingular === 'priceList' && hasCurrencyCode && {
+      currencyCode: true,
+    }),
     ...(isDefined(labelIdentifierField) && {
       [labelIdentifierField.name]: true,
     }),
