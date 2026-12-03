@@ -21,10 +21,11 @@ import {
 } from './src/config/apiProxyPrefixes';
 import { resolveLocalDevArtifacts } from './src/config/resolveLocalDevArtifacts';
 
-export default defineConfig(({ mode, command }) => {
-  const devArtifacts = command === 'serve'
-    ? resolveLocalDevArtifacts(__dirname)
-    : undefined;
+export default defineConfig(({ mode, command, isPreview }) => {
+  const devArtifacts =
+    command === 'serve' && !isPreview
+      ? resolveLocalDevArtifacts(__dirname)
+      : undefined;
   const env = loadEnv(mode, __dirname, '');
 
   const {
@@ -66,7 +67,8 @@ export default defineConfig(({ mode, command }) => {
 
   return {
     root: __dirname,
-    cacheDir: devArtifacts?.cacheDir ?? '../../node_modules/.vite/packages/twenty-front',
+    cacheDir:
+      devArtifacts?.cacheDir ?? '../../node_modules/.vite/packages/twenty-front',
 
     server: {
       port: port,
@@ -282,7 +284,12 @@ export default defineConfig(({ mode, command }) => {
       tsconfigPaths: true,
       alias: [
         ...(devArtifacts
-          ? [{ find: /^twenty-front-component-renderer$/, replacement: devArtifacts.rendererEntry }]
+          ? [
+              {
+                find: /^twenty-front-component-renderer$/,
+                replacement: devArtifacts.rendererEntry,
+              },
+            ]
           : []),
         // wyw-in-js 1.x resolves modules in its CSS evaluator via vite's
         // resolve.alias (not resolve.tsconfigPaths), so the `@/` and `~/`
