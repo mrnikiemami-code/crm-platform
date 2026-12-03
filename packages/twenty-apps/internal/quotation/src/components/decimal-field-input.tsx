@@ -52,7 +52,7 @@ export const DecimalFieldInput = ({
       inputMode="decimal"
       autoComplete="off"
       onKeyDown={onKeyDown}
-      onChange={(event) => onValueChange(event.target.value)}
+      onChange={(event) => onValueChange(toPersianDigits(event.target.value).replace(/\./g, DECIMAL_SEPARATOR))}
       onBlur={(event) => {
         const raw = event.target.value;
         const normalized = completeDecimalFieldText(raw, kind);

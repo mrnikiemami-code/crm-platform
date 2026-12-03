@@ -135,7 +135,7 @@ const CSS = `
 .ad-btn-ghost:hover:not(:disabled) { background: var(--t-color-gray4); }
 .ad-banner { display: flex; align-items: flex-start; gap: 8px; padding: 11px 14px; background: var(--t-color-orange3); border: 1px solid var(--t-color-orange5); border-radius: 8px; font-size: 12.5px; line-height: 1.7; color: var(--t-color-orange11); }
 /* One row at every width: the search shrinks, the two selects stay legible. */
-.ad-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
+.ad-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; padding: 10px 12px; box-sizing: border-box; min-width: 0; }
 .ad-search { flex: 1 1 auto; min-width: 64px; height: 34px; padding: 0 10px; border: 1px solid var(--t-color-gray5); border-radius: 6px; background: var(--t-color-gray1); color: var(--t-color-gray12); font: inherit; font-size: 13px; }
 .ad-select { flex: 0 0 auto; max-width: 132px; height: 34px; padding: 0 8px; border: 1px solid var(--t-color-gray5); border-radius: 6px; background: var(--t-color-gray1); color: var(--t-color-gray12); font: inherit; font-size: 13px; }
 .ad-search:focus-visible, .ad-select:focus-visible { outline: 2px solid var(--t-color-blue9); outline-offset: 2px; }
@@ -177,7 +177,7 @@ const CSS = `
 .ad-actions-cell:has(.fs-menu-root.is-open) { position: relative; z-index: 40; }
 .ad-root .fs-menu-root.is-open { position: relative; z-index: 40; }
 .ad-root .fs-menu { max-width: calc(100vw - 24px); max-height: min(65vh, 440px); overflow-y: auto; overscroll-behavior: contain; }
-.ad-footer { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.ad-footer { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px 12px 12px; box-sizing: border-box; }
 .ad-count { font-size: 12px; color: var(--t-color-gray11); font-variant-numeric: tabular-nums; }
 .ad-pagination { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; font-size: 12.5px; color: var(--t-color-gray11); }
 .ad-page-size { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--t-color-gray11); }
@@ -198,6 +198,11 @@ const CSS = `
 .ad-skel { background: var(--t-color-gray4); border-radius: 6px; height: 14px; animation: ad-pulse 1.2s ease-in-out infinite alternate; }
 @keyframes ad-pulse { from { opacity: 1; } to { opacity: 0.45; } }
 .ad-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (max-width: 560px) {
+  .ad-toolbar { flex-wrap: wrap; }
+  .ad-search { flex: 1 1 100%; }
+  .ad-toolbar .ad-select { flex: 1 1 0; max-width: none; min-width: 0; }
+}
 @media (max-width: 900px) {
   .ad-head { display: none; }
   .ad-row { grid-template-columns: 1fr auto; gap: 6px 10px; align-items: start; padding: 12px; }

@@ -1,5 +1,6 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, type CSSProperties, type ReactNode, type ElementType } from 'react';
 import { themeCssVariables } from 'twenty-ui/theme-constants';
+import { NativeQuotationDateField } from '@/front-components/components/NativeQuotationDateField';
 import { SettingsPaginationControls } from '@/settings/components/SettingsPaginationControls';
 import { Table } from '@/ui/layout/table/components/Table';
 import { TableBody } from '@/ui/layout/table/components/TableBody';
@@ -246,5 +247,5 @@ export const nativeSettingsTableResolvers = {
   tr: optIn('twenty-native-settings-row', NativeRow),
   th: optIn('twenty-native-settings-header', NativeHeader),
   td: optIn('twenty-native-settings-cell', NativeCell),
-  div: (props: Readonly<Record<string, unknown>>) => props.className === 'twenty-native-row-menu-boundary' ? NativeRowMenuBoundary : props.className === 'twenty-native-action-boundary' ? NativeActionBoundary : optIn('twenty-native-settings-pager', NativePager)(props),
+  div: (props: Readonly<Record<string, unknown>>) => props.className === 'twenty-native-quotation-date' ? NativeQuotationDateField : props.className === 'twenty-native-row-menu-boundary' ? NativeRowMenuBoundary : props.className === 'twenty-native-action-boundary' ? NativeActionBoundary : optIn('twenty-native-settings-pager', NativePager)(props),
 };

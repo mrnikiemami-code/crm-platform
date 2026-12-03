@@ -1,3 +1,4 @@
+import { QuotationDateField } from 'src/components/quotation-date-field';
 import {
   type CSSProperties,
   useEffect,
@@ -1604,11 +1605,11 @@ export const QuotationDraftForm = () => {
             </label>
             <label style={styles.label}>
               سررسید پرداخت
-              <input
-                style={styles.input}
-                type="date"
+              <QuotationDateField
+                label="سررسید پرداخت"
                 value={paymentDueDate}
-                onChange={(event) => setPaymentDueDate(event.target.value)}
+                disabled={isFormLocked}
+                onValueChange={setPaymentDueDate}
               />
             </label>
             <label style={styles.label}>
@@ -1691,11 +1692,11 @@ export const QuotationDraftForm = () => {
           <div className="qd-grid qd-grid-4">
             <label style={styles.label}>
               اعتبار پیش‌فاکتور تا
-              <input
-                style={styles.input}
-                type="date"
+              <QuotationDateField
+                label="اعتبار پیش‌فاکتور تا"
                 value={expiresAt}
-                onChange={(event) => setExpiresAt(event.target.value)}
+                disabled={isFormLocked}
+                onValueChange={setExpiresAt}
               />
             </label>
             <label style={styles.label}>

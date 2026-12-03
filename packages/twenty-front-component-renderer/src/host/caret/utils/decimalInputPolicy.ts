@@ -26,3 +26,21 @@ export const prepareMoneyInputForEditing = (element: HTMLInputElement): void => 
     element.setSelectionRange(ungroup(original.slice(0, start)).length, ungroup(original.slice(0, end)).length);
   }
 };
+
+// Convert glyphs only, synchronously in the owning DOM. The length is unchanged,
+// so the caret and selection are preserved. Grouping remains blur-only.
+export const localizeDecimalInputInPlace = (element: HTMLInputElement): void => {
+  const localized = element.value.replace(/[0-9٠-٩]/g, (digit) =>
+    '۰۱۲۳۴۵۶۷۸۹'[digit.charCodeAt(0) >= 0x660
+      ? digit.charCodeAt(0) - 0x660
+      : digit.charCodeAt(0) - 0x30],
+  ).replace(/\./g, '٫');
+  if (localized === element.value) return;
+  const start = element.selectionStart;
+  const end = element.selectionEnd;
+  const direction = element.selectionDirection;
+  element.value = localized;
+  if (start !== null && end !== null) {
+    element.setSelectionRange(start, end, direction ?? undefined);
+  }
+};
