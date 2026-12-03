@@ -17,6 +17,7 @@ export const useTextFieldDisplay = () => {
     ) ?? '';
 
   return {
+    recordId,
     fieldDefinition,
     fieldValue,
     displayedMaxRows,
