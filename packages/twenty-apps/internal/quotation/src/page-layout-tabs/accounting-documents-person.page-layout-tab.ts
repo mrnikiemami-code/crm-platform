@@ -10,13 +10,13 @@ import {
   ACCOUNTING_DOCUMENTS_PERSON_WIDGET_UNIVERSAL_IDENTIFIER,
 } from 'src/constants/universal-identifiers';
 
-// Accounting documents sit right after the native timeline, before tasks.
+// Accounting documents sit last on the record page, after the native calendar tab.
 export default definePageLayoutTab({
   universalIdentifier: ACCOUNTING_DOCUMENTS_PERSON_TAB_UNIVERSAL_IDENTIFIER,
   pageLayoutUniversalIdentifier:
     STANDARD_PAGE_LAYOUT_UNIVERSAL_IDENTIFIERS.personRecordPage.universalIdentifier,
   title: 'اسناد حسابداری',
-  position: 25,
+  position: 80,
   icon: 'IconFileInvoice',
   layoutMode: PageLayoutTabLayoutMode.VERTICAL_LIST,
   widgets: [

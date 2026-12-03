@@ -10,7 +10,10 @@ import {
   useTranslate,
 } from 'twenty-sdk/front-component';
 
-import { RowMenu, type RowMenuItem } from 'src/components/financial-settings/row-menu';
+import {
+  RowMenu,
+  type RowMenuItem,
+} from 'src/components/financial-settings/row-menu';
 import {
   LedgerRegister,
   type LedgerRegisterColumn,
@@ -78,9 +81,7 @@ const MESSAGES = {
   errorBody: msg('فهرست اسناد حسابداری خوانده نشد.'),
   missingContext: msg('رکورد مشتری برای نمایش اسناد مشخص نیست.'),
   emptyTitle: msg('هنوز سند حسابداری ثبت نشده است.'),
-  emptyBody: msg(
-    'با ایجاد پیش‌فاکتور جدید، اولین سند این مشتری ساخته می‌شود.',
-  ),
+  emptyBody: msg('با ایجاد پیش‌فاکتور جدید، اولین سند این مشتری ساخته می‌شود.'),
   noMatchTitle: msg('سندی با این فیلترها پیدا نشد.'),
   noMatchBody: msg('عبارت جستجو یا فیلترها را تغییر دهید.'),
   clearFilters: msg('پاک کردن فیلترها'),
@@ -88,7 +89,6 @@ const MESSAGES = {
   next: msg('بعدی'),
   pageOf: msg('صفحه {page} از {pageCount}'),
   rowActions: msg('عملیات سند'),
-  closeMenu: msg('بستن منو'),
   view: msg('مشاهده'),
   edit: msg('ویرایش'),
   send: msg('ارسال'),
@@ -172,7 +172,6 @@ const CSS = `
 .ad-sort:focus-visible { outline: 2px solid var(--t-color-blue9); outline-offset: 2px; border-radius: 3px; }
 .ad-actions-head { text-align: center; }
 .ad-actions-cell { display: inline-flex; justify-content: center; overflow: visible; }
-.ad-menu-dismiss { position: absolute; inset: 0; z-index: 30; background: transparent; border: 0; padding: 0; margin: 0; cursor: default; }
 /* Lift the entire grid item, not just the nested menu: a child cannot escape
    a lower stacking context or an ancestor's overflow clip. */
 .ad-actions-cell:has(.fs-menu-root.is-open) { position: relative; z-index: 40; }
@@ -218,7 +217,11 @@ type LoadState =
   | { kind: 'LOADING' }
   | { kind: 'MISSING_CONTEXT' }
   | { kind: 'ERROR' }
-  | { kind: 'READY'; queryKey: string; response: ListAccountingDocumentsResponse };
+  | {
+      kind: 'READY';
+      queryKey: string;
+      response: ListAccountingDocumentsResponse;
+    };
 
 // What the server says this caller may do with one quotation. Fetched per row
 // on first menu open, because the list route returns rows without permissions
@@ -237,7 +240,9 @@ const readStringArray = (value: unknown): string[] =>
 
 // The route answers `{ success, lifecycle }`; accepting either the wrapper or the
 // payload keeps this reader correct without depending on the envelope shape.
-const parseRowAuthority = (data: Record<string, unknown>): RowAuthority | null => {
+const parseRowAuthority = (
+  data: Record<string, unknown>,
+): RowAuthority | null => {
   const snapshot =
     data.lifecycle !== null && typeof data.lifecycle === 'object'
       ? (data.lifecycle as Record<string, unknown>)
@@ -249,7 +254,9 @@ const parseRowAuthority = (data: Record<string, unknown>): RowAuthority | null =
 
   const enabledTargets = new Set<string>();
 
-  for (const action of Array.isArray(snapshot.actions) ? snapshot.actions : []) {
+  for (const action of Array.isArray(snapshot.actions)
+    ? snapshot.actions
+    : []) {
     if (action === null || typeof action !== 'object') {
       continue;
     }
@@ -320,13 +327,23 @@ export const AccountingDocuments = () => {
   const [busyRowId, setBusyRowId] = useState<string | null>(null);
   const [issuedLinks, setIssuedLinks] = useState<Record<string, string>>({});
   const [authority, setAuthority] = useState<Record<string, RowAuthority>>({});
-      const requestEpoch = useRef(0);
-  const queryKey = JSON.stringify([objectName, recordId, search, statusFilter, typeFilter, sort, page, pageSize]);
+  const requestEpoch = useRef(0);
+  const queryKey = JSON.stringify([
+    objectName,
+    recordId,
+    search,
+    statusFilter,
+    typeFilter,
+    sort,
+    page,
+    pageSize,
+  ]);
   const activeQuery = useRef(queryKey);
   // A previous customer's response must not render even for one frame.
-  const state: LoadState = loadedState.kind === 'READY' && loadedState.queryKey !== queryKey
-    ? { kind: 'LOADING' }
-    : loadedState;
+  const state: LoadState =
+    loadedState.kind === 'READY' && loadedState.queryKey !== queryKey
+      ? { kind: 'LOADING' }
+      : loadedState;
 
   const load = useCallback(async () => {
     if (activeQuery.current !== queryKey) return;
@@ -342,20 +359,42 @@ export const AccountingDocuments = () => {
     setState({ kind: 'LOADING' });
 
     const response = await listAccountingDocuments({
-      ...(objectName === 'person' ? { personId: recordId } : { companyId: recordId }),
-      search, status: statusFilter, type: typeFilter, sort, page, pageSize,
+      ...(objectName === 'person'
+        ? { personId: recordId }
+        : { companyId: recordId }),
+      search,
+      status: statusFilter,
+      type: typeFilter,
+      sort,
+      page,
+      pageSize,
     });
 
     if (epoch === requestEpoch.current && activeQuery.current === queryKey) {
       setState({ kind: 'READY', queryKey, response });
     }
-  }, [recordId, objectName, search, statusFilter, typeFilter, sort, page, pageSize, queryKey]);
+  }, [
+    recordId,
+    objectName,
+    search,
+    statusFilter,
+    typeFilter,
+    sort,
+    page,
+    pageSize,
+    queryKey,
+  ]);
 
   useEffect(() => {
     activeQuery.current = queryKey;
     // Debounce filter/search changes and invalidate obsolete responses.
-    const timer = setTimeout(() => { void load(); }, 200);
-    return () => { clearTimeout(timer); requestEpoch.current += 1; };
+    const timer = setTimeout(() => {
+      void load();
+    }, 200);
+    return () => {
+      clearTimeout(timer);
+      requestEpoch.current += 1;
+    };
   }, [load, queryKey]);
 
   // Mouse focus and keyboard focus are styled differently, so the register marks
@@ -395,9 +434,15 @@ export const AccountingDocuments = () => {
   }, [state]);
 
   // The API owns the filtered count and the page boundary. Never page its page again.
-  const result = state.kind === 'READY' && state.response.status === 'success'
-    ? { rows: rawRows, total: state.response.total, page: state.response.page, pageCount: state.response.pageCount }
-    : { rows: [], total: 0, page: 1, pageCount: 1 };
+  const result =
+    state.kind === 'READY' && state.response.status === 'success'
+      ? {
+          rows: rawRows,
+          total: state.response.total,
+          page: state.response.page,
+          pageCount: state.response.pageCount,
+        }
+      : { rows: [], total: 0, page: 1, pageCount: 1 };
 
   const isLoading = state.kind === 'LOADING';
   const isError =
@@ -475,7 +520,11 @@ export const AccountingDocuments = () => {
 
   const openRowMenu = (row: AccountingDocumentRow, next: boolean) => {
     if (!next) {
-      setOpenMenuId((current) => (current === row.id ? null : current));
+      // The close is queued for the next task: the row menu already defers its own
+      // outside dismissal, and a menu that has moved to another row is left alone.
+      setTimeout(() => {
+        setOpenMenuId((current) => (current === row.id ? null : current));
+      }, 0);
 
       return;
     }
@@ -580,7 +629,10 @@ export const AccountingDocuments = () => {
         ...payload,
       });
 
-      if (!outcome.ok || (action === 'generate-pdf' && outcome.data.downloadedOnHost !== true)) {
+      if (
+        !outcome.ok ||
+        (action === 'generate-pdf' && outcome.data.downloadedOnHost !== true)
+      ) {
         await notifyError(outcome.ok ? undefined : outcome.message);
         return;
       }
@@ -706,7 +758,8 @@ export const AccountingDocuments = () => {
     try {
       await openSidePanelPage({
         page: SidePanelPages.ViewFrontComponent,
-        frontComponentId: QUOTATION_LIFECYCLE_FRONT_COMPONENT_UNIVERSAL_IDENTIFIER,
+        frontComponentId:
+          QUOTATION_LIFECYCLE_FRONT_COMPONENT_UNIVERSAL_IDENTIFIER,
         recordId: row.id,
         objectNameSingular: 'quotation',
         pageTitle: t(MESSAGES.send),
@@ -739,7 +792,9 @@ export const AccountingDocuments = () => {
       allowed: boolean,
       reason: string,
     ): { disabled: boolean; disabledReason?: string } =>
-      allowed ? { disabled: false } : { disabled: true, disabledReason: reason };
+      allowed
+        ? { disabled: false }
+        : { disabled: true, disabledReason: reason };
 
     const items: RowMenuItem[] = [
       {
@@ -886,7 +941,11 @@ export const AccountingDocuments = () => {
     { key: 'currency', header: t(MESSAGES.currency) },
     { key: 'status', header: t(MESSAGES.status) },
     { key: 'issuer', header: t(MESSAGES.issuer) },
-    { key: 'actions', header: t(MESSAGES.actions), className: 'ad-actions-head' },
+    {
+      key: 'actions',
+      header: t(MESSAGES.actions),
+      className: 'ad-actions-head',
+    },
   ];
 
   const header = (
@@ -990,8 +1049,11 @@ export const AccountingDocuments = () => {
     </div>
   );
 
-  const noDocuments = rawRows.length === 0 && search.trim() === '' &&
-    statusFilter === 'ALL' && typeFilter === 'ALL';
+  const noDocuments =
+    rawRows.length === 0 &&
+    search.trim() === '' &&
+    statusFilter === 'ALL' &&
+    typeFilter === 'ALL';
   const emptyBlock = (
     <div className="ad-empty">
       <div className="ad-empty-ic">
@@ -1060,27 +1122,13 @@ export const AccountingDocuments = () => {
             type="button"
             className="ad-btn ad-btn-ghost"
             disabled={result.page >= result.pageCount}
-            onClick={() =>
-              setPage(Math.min(result.pageCount, result.page + 1))
-            }
+            onClick={() => setPage(Math.min(result.pageCount, result.page + 1))}
           >
             {t(MESSAGES.next)}
           </button>
         </div>
       </div>
     ) : null;
-
-  const dismiss =
-    openMenuId === null ? null : (
-      <button
-        type="button"
-        className="ad-menu-dismiss"
-        data-ledger-menu-dismiss="true"
-        tabIndex={-1}
-        aria-label={t(MESSAGES.closeMenu)}
-        onClick={() => setOpenMenuId(null)}
-      />
-    );
 
   return (
     <div
@@ -1106,7 +1154,6 @@ export const AccountingDocuments = () => {
         header={header}
         toolbar={toolbar}
         footer={footer}
-        dismiss={dismiss}
         loading={loadingBlock}
         error={errorBlock}
         empty={emptyBlock}

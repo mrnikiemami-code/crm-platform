@@ -22,6 +22,7 @@ const CSS = `
 .fs-menu-root.is-open { z-index: 40; }
 .fs-menu-dismiss-hit { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); border: 0; }
 .fs-menu-trigger { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: 0; background: transparent; border-radius: 6px; color: var(--t-color-gray11); cursor: pointer; transition: background 0.15s ease, color 0.15s ease; }
+.fs-menu-trigger:focus, .fs-menu-trigger:focus-visible, .fs-menu-trigger:active { outline: none; box-shadow: none; }
 .fs-menu-trigger:hover { background: var(--t-color-gray2); color: var(--t-color-gray12); }
 .fs-menu { position: absolute; top: calc(100% + 6px); inset-inline-end: 0; z-index: 41; min-width: 210px; background: var(--t-color-gray1); border: 1px solid var(--t-color-gray5); border-radius: 8px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1), 0 1px 3px rgba(0, 0, 0, 0.05); padding: 5px; animation: fs-menu-in 0.15s ease-out; }
 .fs-menu.flip { top: auto; bottom: calc(100% + 6px); }
@@ -44,7 +45,15 @@ const CSS = `
 `;
 
 const DotsIcon = () => (
-  <svg className="fs-menu-icon" viewBox="0 0 24 24" aria-hidden="true">
+  <svg
+    className="fs-menu-icon"
+    viewBox="0 0 24 24"
+    aria-hidden="true"
+    focusable="false"
+    // The press must land on the button: a focused child paints the browser's
+    // default black ring around the dots, which reads as a selected row.
+    style={{ pointerEvents: 'none', outline: 'none' }}
+  >
     <circle cx="12" cy="5" r="1.7" fill="currentColor" stroke="none" />
     <circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none" />
     <circle cx="12" cy="19" r="1.7" fill="currentColor" stroke="none" />
@@ -53,8 +62,8 @@ const DotsIcon = () => (
 
 // Anchor-relative absolute menu: position:fixed + viewport coordinates land at the
 // wrong place under host transforms, so the menu shares its trigger's containing block.
-// The opt-in host boundary receives real outside pointer events. The local
-// document listener is retained for standalone HTML fallback only.
+// Outside presses are not readable here (the host hands React opaque event targets),
+// so the marked boundary leaves dismissal to the host, which clicks the bridge button.
 export const RowMenu = ({ label, items, open, onOpenChange }: RowMenuProps) => {
   const rootRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
@@ -104,71 +113,90 @@ export const RowMenu = ({ label, items, open, onOpenChange }: RowMenuProps) => {
       menuItems[nextIndex]?.focus();
     };
 
-    const onOutsidePointerDown = (event: PointerEvent) => {
-      if (event.target instanceof Node && !rootRef.current?.contains(event.target)) {
-        // Unmounting while the browser is still dispatching the press leaves the
-        // worker's commit unfinished and the component inert, so close on the next task.
-        setTimeout(() => onOpenChangeRef.current(false), 0);
-      }
-    };
-    document.addEventListener('pointerdown', onOutsidePointerDown, true);
+    // Outside presses are dismissed by the host's row-menu boundary, which clicks
+    // the `data-row-menu-dismiss` button below after the press finishes. A
+    // pointerdown listener here would close the menu from inside that dispatch and
+    // leave the whole component inert, so only keyboard handling lives here.
     document.addEventListener('keydown', onKeyDown, true);
     return () => {
-      document.removeEventListener('pointerdown', onOutsidePointerDown, true);
       document.removeEventListener('keydown', onKeyDown, true);
     };
   }, [open]);
 
   return (
-    <div className="twenty-native-row-menu-boundary" data-state={open ? 'open' : 'closed'} title={open ? 'open' : 'closed'}>
-    <button type="button" className="fs-menu-dismiss-hit" data-row-menu-dismiss="true" aria-label="بستن منوی ردیف" tabIndex={-1} onClick={() => onOpenChangeRef.current(false)} />
     <div
-      ref={rootRef}
-      className={open ? 'fs-menu-root is-open' : 'fs-menu-root'}
+      className="twenty-native-row-menu-boundary"
+      data-state={open ? 'open' : 'closed'}
+      title={open ? 'open' : 'closed'}
     >
-      <style>{CSS}</style>
+      {/* The host dismisses outside presses by clicking this bridge button on the
+        next task; its onClick is the only close path the guest can trust. */}
       <button
-        ref={triggerRef}
         type="button"
-        className="fs-menu-trigger"
-        style={{ outline: 'none' }}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-controls={open ? menuId : undefined}
-        aria-label={label}
-        onClick={() => onOpenChange(!open)}
+        className="fs-menu-dismiss-hit"
+        data-row-menu-dismiss="true"
+        aria-label="بستن منوی ردیف"
+        aria-hidden="true"
+        tabIndex={-1}
+        onClick={() => onOpenChangeRef.current(false)}
+      />
+      <div
+        ref={rootRef}
+        className={open ? 'fs-menu-root is-open' : 'fs-menu-root'}
       >
-        <DotsIcon />
-      </button>
-      {open && (
-        <div
-          ref={menuRef}
-          id={menuId}
-          role="menu"
+        <style>{CSS}</style>
+        <button
+          ref={triggerRef}
+          type="button"
+          className="fs-menu-trigger"
+          style={{
+            outline: 'none',
+            borderWidth: 0,
+            borderStyle: 'none',
+            boxShadow: 'none',
+            WebkitTapHighlightColor: 'transparent',
+          }}
+          aria-haspopup="menu"
+          aria-expanded={open}
+          aria-controls={open ? menuId : undefined}
           aria-label={label}
-          className={flip ? 'fs-menu flip' : 'fs-menu'}
+          onClick={() => onOpenChange(!open)}
         >
-          {items.map((item, index) => (
-            <div key={item.id}>
-              {index > 0 && item.danger && <div className="fs-menu-sep" />}
-              <button
-                type="button"
-                role="menuitem"
-                className={item.danger ? 'fs-menu-item danger' : 'fs-menu-item'}
-                disabled={item.disabled}
-                title={item.title ?? item.disabledReason}
-                onClick={() => {
-                  onOpenChange(false);
-                  item.onSelect();
-                }}
-              >
-                {item.label}
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
+          <DotsIcon />
+        </button>
+        {/* Rendered only while open: the host applies `hidden` unreliably, and an
+          always-mounted menu would paint an empty box under every row. */}
+        {open ? (
+          <div
+            ref={menuRef}
+            id={menuId}
+            role="menu"
+            aria-label={label}
+            className={flip ? 'fs-menu flip' : 'fs-menu'}
+          >
+            {items.map((item, index) => (
+              <div key={item.id}>
+                {index > 0 && item.danger && <div className="fs-menu-sep" />}
+                <button
+                  type="button"
+                  role="menuitem"
+                  className={
+                    item.danger ? 'fs-menu-item danger' : 'fs-menu-item'
+                  }
+                  disabled={item.disabled}
+                  title={item.title ?? item.disabledReason}
+                  onClick={() => {
+                    onOpenChange(false);
+                    item.onSelect();
+                  }}
+                >
+                  {item.label}
+                </button>
+              </div>
+            ))}
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 };

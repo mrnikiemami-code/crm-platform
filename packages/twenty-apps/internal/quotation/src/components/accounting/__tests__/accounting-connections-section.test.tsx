@@ -1,6 +1,21 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 
 import { AccountingConnectionsSection } from 'src/components/accounting/accounting-connections-section';
 import { setShowConnectionFinancialUiForTests } from 'src/components/accounting/accounting-connection-form';
@@ -261,9 +276,7 @@ const formFrom = (record: ConnectionRecord): FormState => ({
 });
 
 const openRowMenu = async (connectionId: string) => {
-  const row = within(
-    screen.getByRole('table', { name: 'اتصال‌های حسابداری' }),
-  )
+  const row = within(screen.getByRole('table', { name: 'اتصال‌های حسابداری' }))
     .getAllByRole('row')
     .find((entry) => entry.getAttribute('data-connection-id') === connectionId);
 
@@ -305,8 +318,12 @@ const renderSection = ({
   onReactivateConnection?: ReturnType<
     typeof vi.fn<(connection: ConnectionRecord) => void>
   >;
-  onEditConnection?: ReturnType<typeof vi.fn<(connection: ConnectionRecord) => void>>;
-  onTestConnection?: ReturnType<typeof vi.fn<(connection: ConnectionRecord) => void>>;
+  onEditConnection?: ReturnType<
+    typeof vi.fn<(connection: ConnectionRecord) => void>
+  >;
+  onTestConnection?: ReturnType<
+    typeof vi.fn<(connection: ConnectionRecord) => void>
+  >;
   onSave?: ReturnType<typeof vi.fn<() => void>>;
   onChange?: ReturnType<typeof vi.fn<(form: FormState) => void>>;
 } = {}) => {
@@ -362,9 +379,9 @@ const renderSection = ({
 };
 
 const tableRows = (): HTMLElement[] =>
-  within(screen.getByRole('table', { name: 'اتصال‌های حسابداری' })).getAllByRole(
-    'row',
-  );
+  within(
+    screen.getByRole('table', { name: 'اتصال‌های حسابداری' }),
+  ).getAllByRole('row');
 
 describe('choosing between several connections', () => {
   it('shows every connection as its own row', () => {
@@ -419,10 +436,22 @@ describe('choosing between several connections', () => {
     expect(screen.getByRole('menuitem', { name: 'غیرفعال کردن' })).toBeTruthy();
   });
 
-  it('closes an open menu on outside press and preserves the next menu', async () => {
+  // The host's row-menu boundary owns outside presses: it clicks the
+  // `data-row-menu-dismiss` bridge button inside the open boundary, which is the
+  // only close path the guest can rely on. Escape is bridged the same way.
+  it('closes an open menu through the host bridge and preserves the next menu', async () => {
     renderSection();
     await openRowMenu('conn-2');
-    fireEvent.pointerDown(document.body);
+
+    const dismissButton = document
+      .querySelector('[role="menu"]')
+      ?.closest('.twenty-native-row-menu-boundary')
+      ?.querySelector<HTMLButtonElement>(
+        'button[data-row-menu-dismiss="true"]',
+      );
+    expect(dismissButton).not.toBeNull();
+    fireEvent.click(dismissButton!);
+
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
     await openRowMenu('conn-2');
     await openRowMenu('conn-3');
@@ -465,7 +494,9 @@ describe('choosing between several connections', () => {
     expect(screen.getByText('پیش‌فرض')).toBeTruthy();
 
     await openRowMenu('conn-1');
-    expect(screen.queryByRole('menuitem', { name: 'تنظیم به‌عنوان پیش‌فرض' })).toBeNull();
+    expect(
+      screen.queryByRole('menuitem', { name: 'تنظیم به‌عنوان پیش‌فرض' }),
+    ).toBeNull();
     expect(screen.queryByText('این اتصال هم‌اکنون پیش‌فرض است.')).toBeNull();
   });
 
@@ -511,7 +542,9 @@ describe('choosing between several connections', () => {
     await openRowMenu('conn-2');
     expect(
       (
-        screen.getByRole('menuitem', { name: 'آزمایش اتصال' }) as HTMLButtonElement
+        screen.getByRole('menuitem', {
+          name: 'آزمایش اتصال',
+        }) as HTMLButtonElement
       ).disabled,
     ).toBe(true);
   });
@@ -537,7 +570,10 @@ describe('honest health states in the list', () => {
   it('labels a configured but never-probed destination as unchecked', () => {
     renderSection({
       connections: [
-        connection({ healthState: 'UNKNOWN', verificationState: 'LIVE_UNVERIFIED' }),
+        connection({
+          healthState: 'UNKNOWN',
+          verificationState: 'LIVE_UNVERIFIED',
+        }),
       ],
     });
 
@@ -547,7 +583,10 @@ describe('honest health states in the list', () => {
   it('labels a failed probe as unreachable', () => {
     renderSection({
       connections: [
-        connection({ healthState: 'FAILED', verificationState: 'LIVE_UNVERIFIED' }),
+        connection({
+          healthState: 'FAILED',
+          verificationState: 'LIVE_UNVERIFIED',
+        }),
       ],
     });
 
@@ -612,9 +651,7 @@ describe('the form is one structure for every adapter', () => {
   it('keeps the advanced section collapsed by default', () => {
     renderSection({ view: 'form' });
 
-    const advanced = screen
-      .getByText(/۴\. تنظیمات پیشرفته/)
-      .closest('details');
+    const advanced = screen.getByText(/۴\. تنظیمات پیشرفته/).closest('details');
 
     expect(advanced).not.toBeNull();
     expect((advanced as HTMLDetailsElement).open).toBe(false);
@@ -623,9 +660,15 @@ describe('the form is one structure for every adapter', () => {
   it('keeps the technical row codes and destination ids inside advanced settings', () => {
     renderSection({ view: 'form' });
 
-    expect(screen.getByLabelText('کد ردیف مالیات').closest('details')).not.toBeNull();
-    expect(screen.getByLabelText('شناسهٔ کاربر مقصد').closest('details')).not.toBeNull();
-    expect(screen.getByLabelText('شناسهٔ انبار پیش‌فرض').closest('details')).not.toBeNull();
+    expect(
+      screen.getByLabelText('کد ردیف مالیات').closest('details'),
+    ).not.toBeNull();
+    expect(
+      screen.getByLabelText('شناسهٔ کاربر مقصد').closest('details'),
+    ).not.toBeNull();
+    expect(
+      screen.getByLabelText('شناسهٔ انبار پیش‌فرض').closest('details'),
+    ).not.toBeNull();
   });
 
   it('does not wipe the draft when the destination is switched', () => {
@@ -657,7 +700,9 @@ describe('the currency form follows the declared contract', () => {
     renderSection({ view: 'form' });
 
     expect(screen.getByLabelText('ارز مقصد')).toBeTruthy();
-    expect(screen.queryByRole('table', { name: 'نگاشت ارز CRM به ارز مقصد' })).toBeNull();
+    expect(
+      screen.queryByRole('table', { name: 'نگاشت ارز CRM به ارز مقصد' }),
+    ).toBeNull();
   });
 
   it('asks a code destination for a mapping table instead of a base currency', () => {
@@ -748,7 +793,9 @@ describe('the tax form shows one row and one destination code per policy', () =>
     expect(
       screen.getByRole('table', { name: 'سیاست‌های مالیات و عوارض این اتصال' }),
     ).toBeTruthy();
-    expect(screen.queryByLabelText('کد مالیات برای مالیات بر ارزش افزوده ۹٪')).toBeNull();
+    expect(
+      screen.queryByLabelText('کد مالیات برای مالیات بر ارزش افزوده ۹٪'),
+    ).toBeNull();
   });
 
   it('offers exactly one code field per policy and no duty code field', () => {
@@ -757,7 +804,9 @@ describe('the tax form shows one row and one destination code per policy', () =>
     expect(
       screen.getAllByLabelText('کد مالیات برای مالیات بر ارزش افزوده ۹٪'),
     ).toHaveLength(1);
-    expect(screen.queryByLabelText('کد عوارض برای مالیات بر ارزش افزوده ۹٪')).toBeNull();
+    expect(
+      screen.queryByLabelText('کد عوارض برای مالیات بر ارزش افزوده ۹٪'),
+    ).toBeNull();
   });
 
   it('shows the total rate and both internal components on the same row', () => {
@@ -774,7 +823,9 @@ describe('the tax form shows one row and one destination code per policy', () =>
       form: formFrom(threeConnections()[1]),
     });
 
-    const control = screen.getByLabelText('کد مالیات برای مالیات بر ارزش افزوده ۹٪');
+    const control = screen.getByLabelText(
+      'کد مالیات برای مالیات بر ارزش افزوده ۹٪',
+    );
 
     expect(control.tagName).toBe('SELECT');
     fireEvent.change(control, { target: { value: '64' } });
@@ -801,8 +852,11 @@ describe('the tax form shows one row and one destination code per policy', () =>
       ),
     ).toBeTruthy();
     expect(
-      (screen.getByLabelText('کد مالیات برای مالیات بر ارزش افزوده ۹٪') as HTMLSelectElement)
-        .value,
+      (
+        screen.getByLabelText(
+          'کد مالیات برای مالیات بر ارزش افزوده ۹٪',
+        ) as HTMLSelectElement
+      ).value,
     ).toBe('64');
     expect(
       (screen.getByLabelText('کد مالیات برای GONE_POLICY') as HTMLSelectElement)
@@ -838,7 +892,10 @@ describe('the tax form shows one row and one destination code per policy', () =>
   it('warns when the code stands for a different total rate and says sending stops', () => {
     renderSection({
       view: 'form',
-      form: { ...formFrom(threeConnections()[1]), taxPolicyMappingsText: 'IR_VAT_9=70' },
+      form: {
+        ...formFrom(threeConnections()[1]),
+        taxPolicyMappingsText: 'IR_VAT_9=70',
+      },
     });
 
     expect(
@@ -851,7 +908,10 @@ describe('the tax form shows one row and one destination code per policy', () =>
   it('warns when totals match but the tax/duty split does not', () => {
     renderSection({
       view: 'form',
-      form: { ...formFrom(threeConnections()[1]), taxPolicyMappingsText: 'IR_VAT_9=64' },
+      form: {
+        ...formFrom(threeConnections()[1]),
+        taxPolicyMappingsText: 'IR_VAT_9=64',
+      },
       taxPolicies: [
         {
           ...policies[0],
@@ -873,7 +933,10 @@ describe('the tax form shows one row and one destination code per policy', () =>
   it('does not warn when the code matches both total and split', () => {
     renderSection({
       view: 'form',
-      form: { ...formFrom(threeConnections()[1]), taxPolicyMappingsText: 'IR_VAT_9=64' },
+      form: {
+        ...formFrom(threeConnections()[1]),
+        taxPolicyMappingsText: 'IR_VAT_9=64',
+      },
     });
 
     expect(screen.queryByRole('alert')).toBeNull();
@@ -889,7 +952,9 @@ describe('the tax form shows one row and one destination code per policy', () =>
       screen.getByText('مالیات و عوارض در این مقصد پشتیبانی نمی‌شود'),
     ).toBeTruthy();
     expect(
-      screen.queryByRole('table', { name: 'سیاست‌های مالیات و عوارض این اتصال' }),
+      screen.queryByRole('table', {
+        name: 'سیاست‌های مالیات و عوارض این اتصال',
+      }),
     ).toBeNull();
   });
 
@@ -903,11 +968,11 @@ describe('the tax form shows one row and one destination code per policy', () =>
     });
 
     expect(screen.getByText('آداپتور در دسترس نیست')).toBeTruthy();
+    expect(screen.getByText(/به‌عنوان آزمایشی فرض نمی‌شود/)).toBeTruthy();
     expect(
-      screen.getByText(/به‌عنوان آزمایشی فرض نمی‌شود/),
-    ).toBeTruthy();
-    expect(
-      screen.queryByText('این اتصال به سرور بیرونی وصل نمی‌شود؛ آدرس و ورود لازم نیست.'),
+      screen.queryByText(
+        'این اتصال به سرور بیرونی وصل نمی‌شود؛ آدرس و ورود لازم نیست.',
+      ),
     ).toBeNull();
     expect(
       (screen.getByRole('button', { name: 'ذخیره' }) as HTMLButtonElement)
@@ -961,7 +1026,9 @@ describe('the tax form shows one row and one destination code per policy', () =>
       />,
     );
 
-    expect(screen.getByLabelText('کد مالیات برای مالیات بر ارزش افزوده ۹٪')).toBeTruthy();
+    expect(
+      screen.getByLabelText('کد مالیات برای مالیات بر ارزش افزوده ۹٪'),
+    ).toBeTruthy();
 
     const noTax = { ...coded, mockProfile: 'NO_TAX' };
     const data = panelData(threeConnections());
@@ -1044,7 +1111,11 @@ describe('deep links from the documents readiness list', () => {
   });
 
   it('lands on the currency section of the selected connection', () => {
-    renderSection({ view: 'form', form: formFrom(threeConnections()[1]), focus: 'money' });
+    renderSection({
+      view: 'form',
+      form: formFrom(threeConnections()[1]),
+      focus: 'money',
+    });
 
     expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
 
@@ -1055,7 +1126,11 @@ describe('deep links from the documents readiness list', () => {
   });
 
   it('lands on the tax section of the selected connection', () => {
-    renderSection({ view: 'form', form: formFrom(threeConnections()[1]), focus: 'tax' });
+    renderSection({
+      view: 'form',
+      form: formFrom(threeConnections()[1]),
+      focus: 'tax',
+    });
 
     const taxSection = document.querySelector('[data-form-section="tax"]');
 
@@ -1073,9 +1148,15 @@ describe('deep links from the documents readiness list', () => {
     Element.prototype.scrollIntoView = undefined;
 
     try {
-      renderSection({ view: 'form', form: formFrom(threeConnections()[1]), focus: 'tax' });
+      renderSection({
+        view: 'form',
+        form: formFrom(threeConnections()[1]),
+        focus: 'tax',
+      });
 
-      expect(document.querySelector('[data-form-section="tax"]')).not.toBeNull();
+      expect(
+        document.querySelector('[data-form-section="tax"]'),
+      ).not.toBeNull();
     } finally {
       Element.prototype.scrollIntoView = original;
     }
@@ -1089,7 +1170,9 @@ describe('saving from the form', () => {
       form: formFrom(threeConnections()[0]),
     });
 
-    const nameInput = screen.getByLabelText('نام اتصال سیستمی') as HTMLInputElement;
+    const nameInput = screen.getByLabelText(
+      'نام اتصال سیستمی',
+    ) as HTMLInputElement;
     expect(nameInput.readOnly).toBe(true);
     expect(nameInput.disabled).toBe(true);
     expect(nameInput.value).toBe('آسان کارخانه');
@@ -1109,7 +1192,11 @@ describe('the result of a probe is reported without borrowing a live claim', () 
     renderSection({
       view: 'form',
       form: formFrom(threeConnections()[2]),
-      testResult: { healthState: 'OK', message: 'شبیه‌سازی پاسخ داد', detail: '' },
+      testResult: {
+        healthState: 'OK',
+        message: 'شبیه‌سازی پاسخ داد',
+        detail: '',
+      },
     });
 
     expect(screen.getByText('آزمایش شبیه‌سازی‌شده موفق بود')).toBeTruthy();
@@ -1158,9 +1245,7 @@ describe('probing only ever targets a saved record', () => {
     });
 
     expect((button as HTMLButtonElement).disabled).toBe(true);
-    expect(
-      screen.getByText(/این اتصال هنوز ذخیره نشده است/),
-    ).toBeTruthy();
+    expect(screen.getByText(/این اتصال هنوز ذخیره نشده است/)).toBeTruthy();
   });
 
   it('says unsaved edits are not what the probe checked', () => {

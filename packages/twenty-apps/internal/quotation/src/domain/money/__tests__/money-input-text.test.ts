@@ -14,7 +14,9 @@ import {
 import { MICROS_PER_UNIT } from 'src/domain/money/micros';
 
 const unwrap = <TValue>(
-  result: { ok: true; value: TValue } | { ok: false; refusal: { code: string } },
+  result:
+    | { ok: true; value: TValue }
+    | { ok: false; refusal: { code: string } },
 ): TValue => {
   if (!result.ok) {
     throw new Error(result.refusal.code);
@@ -79,19 +81,59 @@ describe('money input parse contract', () => {
     expect(next.displayText).toBe('۱٬۲۰۰٬۰۰۰');
     expect(next.caretIndex).toBe(next.displayText.length);
   });
+
+  // A typed price lands in a controlled field one keystroke at a time. Anything the
+  // figure cannot contain must be dropped on that keystroke, not survive to the parse.
+  it('drops letters instead of storing an unparseable figure', () => {
+    const next = applyMoneyInputChange({
+      nextRawText: '۱٬۰۰۰٬۰۰۰d۰',
+      caretIndex: 11,
+    });
+
+    expect(next.displayText).toBe('۱۰٬۰۰۰٬۰۰۰');
+    expect(next.asciiCompact).toBe('10000000');
+  });
+
+  it('re-groups a separator typed between digits', () => {
+    expect(
+      applyMoneyInputChange({ nextRawText: '1,00', caretIndex: 4 }).displayText,
+    ).toBe('۱۰۰');
+    expect(
+      applyMoneyInputChange({ nextRawText: '1,0000', caretIndex: 6 })
+        .displayText,
+    ).toBe('۱۰٬۰۰۰');
+  });
+
+  it('keeps one decimal separator and its six fraction digits', () => {
+    expect(
+      applyMoneyInputChange({ nextRawText: '12.3.4', caretIndex: 6 })
+        .asciiCompact,
+    ).toBe('12.34');
+    expect(
+      applyMoneyInputChange({
+        nextRawText: '1.1234567',
+        caretIndex: 9,
+      }).asciiCompact,
+    ).toBe('1.123456');
+  });
+
+  it('reads a leading separator as a fraction of zero', () => {
+    const next = applyMoneyInputChange({ nextRawText: '.5', caretIndex: 2 });
+
+    expect(next.asciiCompact).toBe('0.5');
+    expect(next.displayText).toBe('۰٫۵');
+  });
+
+  it('reports an empty figure when every character was rejected', () => {
+    expect(
+      applyMoneyInputChange({ nextRawText: 'abc', caretIndex: 3 }),
+    ).toEqual({ displayText: '', caretIndex: 0, asciiCompact: null });
+  });
 });
 
 describe('money input property-based round trip', () => {
   it('holds for large, zero, fractional, and mixed-script figures', () => {
-    const seeds = [
-      0n,
-      1n,
-      999n,
-      1_000n,
-      12_345_678n,
-      10n ** 12n,
-      10n ** 14n,
-    ];
+    const seeds = [0n, 1n, 999n, 1_000n, 12_345_678n, 10n ** 12n, 10n ** 14n];
     const fractions = [0, 1, 27, 500_000, 999_999];
     const scripts = ['ascii', 'persian', 'arabic'] as const;
 

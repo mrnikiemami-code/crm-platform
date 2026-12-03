@@ -415,18 +415,49 @@ const customerTypeLabel = (type: 'PERSON' | 'COMPANY'): string =>
   type === 'PERSON' ? 'حقیقی' : 'حقوقی';
 
 const RESPONSIVE_FORM_CSS = `
-.qd-form { box-sizing: border-box; }
+/* Grids follow the width the form actually gets, not the viewport: the draft is
+   rendered in a narrow side panel even on a wide desktop screen, and viewport
+   media queries squeezed four columns into that panel. */
+.qd-form { box-sizing: border-box; container-type: inline-size; }
 .qd-form *, .qd-form *::before, .qd-form *::after { box-sizing: border-box; }
 .qd-form .qd-row { display: flex; gap: 8px; min-width: 0; flex-wrap: wrap; }
 .qd-form .qd-field { flex: 1 1 140px; min-width: 0; }
-.qd-form .qd-line-totals { margin-top: 4px; }
+/* One grid for every section, so columns line up across the whole form. */
+.qd-form .qd-grid { display: grid; gap: 8px 10px; min-width: 0; align-items: start; grid-template-columns: minmax(0, 1fr); }
+.qd-form .qd-span-2 { grid-column: auto; }
+.qd-form .qd-line-totals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 10px; }
+.qd-form .qd-line-totals > div { display: flex; flex-direction: column; gap: 2px; }
+.qd-form .qd-totals-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; }
+.qd-form .qd-add-line { align-self: stretch; }
+.qd-form .qd-add-line:hover { background: #1d4ed8; }
 .qd-form .qd-actions button { min-height: 40px; }
-@media (max-width: 430px) {
+.qd-form .qd-line-card { padding: 10px; }
+
+/* Two columns as soon as two labelled fields can share the row. */
+@container (min-width: 330px) {
+  .qd-form .qd-grid-2, .qd-form .qd-grid-3, .qd-form .qd-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .qd-form .qd-span-2 { grid-column: span 2; }
+  .qd-form .qd-totals-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* Three columns: title / customer type / customer picker and the commercial row. */
+@container (min-width: 500px) {
+  .qd-form .qd-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .qd-form .qd-line-totals { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .qd-form .qd-totals-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+/* Four columns: issuer identity, document currency, and the line-item fields. */
+@container (min-width: 680px) {
+  .qd-form .qd-grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .qd-form .qd-totals-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+/* Narrow phone layout: the container query cannot help a single field, so the
+   remaining flex rows and the action bar stack instead. */
+@container (max-width: 329px) {
   .qd-form .qd-row { flex-direction: column; }
   .qd-form .qd-field { flex: 1 1 auto; width: 100%; }
   .qd-form .qd-actions { flex-direction: column-reverse; align-items: stretch; }
   .qd-form .qd-actions button { width: 100%; }
-  .qd-form .qd-line-card { padding: 10px; }
 }
 `;
 
@@ -459,7 +490,10 @@ export const QuotationDraftForm = () => {
   const [issuerEconomicCode, setIssuerEconomicCode] = useState('');
   const [issuerAddress, setIssuerAddress] = useState('');
   const [issuerPhone, setIssuerPhone] = useState('');
-  const [mappedPriceList, setMappedPriceList] = useState<{ id: string; name: string } | null>(null);
+  const [mappedPriceList, setMappedPriceList] = useState<{
+    id: string;
+    name: string;
+  } | null>(null);
   const [priceListOptions, setPriceListOptions] = useState<
     Array<{ id: string; name: string; isDefault: boolean }>
   >([]);
@@ -534,7 +568,6 @@ export const QuotationDraftForm = () => {
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [addHovered, setAddHovered] = useState(false);
   // A NEW draft starts from the workspace default, but an operator's own choice in the
   // select always wins: the catalog can arrive after they already picked a policy.
   const taxPolicyChosenByOperator = useRef(false);
@@ -723,10 +756,10 @@ export const QuotationDraftForm = () => {
         if (cancelled) return;
         setPriceListOptions(rows);
         // Never pick the first arbitrary list. Existing draft provenance stays unchanged.
-        const defaults = rows.filter(row => row.isDefault);
+        const defaults = rows.filter((row) => row.isDefault);
         if (!isRecordEdit && defaults.length === 1) {
-          setSelectedPriceListId(current => current ?? defaults[0].id);
-          setSelectedPriceListName(current => current ?? defaults[0].name);
+          setSelectedPriceListId((current) => current ?? defaults[0].id);
+          setSelectedPriceListName((current) => current ?? defaults[0].name);
         }
       } catch {
         if (!cancelled) setPriceListOptions([]);
@@ -820,9 +853,7 @@ export const QuotationDraftForm = () => {
             draft.dutyRateBasisPoints,
           ),
         );
-        const storedStep = parseStepRialsText(
-          draft.roundingStepRials ?? '',
-        );
+        const storedStep = parseStepRialsText(draft.roundingStepRials ?? '');
         if (
           draft.roundingRuleCode !== null &&
           draft.roundingRuleCode.trim() !== '' &&
@@ -865,7 +896,7 @@ export const QuotationDraftForm = () => {
             sku: null,
             description: line.description,
             unit: line.unit,
-          unitRecordId: line.unitRecordId ?? null,
+            unitRecordId: line.unitRecordId ?? null,
             quantityText: line.quantityText,
             unitPriceText: line.unitPriceText,
             discountKind: line.discountKind,
@@ -983,14 +1014,15 @@ export const QuotationDraftForm = () => {
 
   const taxPolicyOptions = useMemo(() => {
     const active = taxPolicies.filter((policy) => policy.isActive);
-    const selected = taxPolicies.find(
-      (policy) => policy.id === taxPolicyCode,
-    );
+    const selected = taxPolicies.find((policy) => policy.id === taxPolicyCode);
 
     if (selected !== undefined && !selected.isActive) {
       // Reopening a draft whose policy was later deactivated must still show the
       // rate it was saved with; the save route refuses to re-apply it.
-      return [selected, ...active.filter((policy) => policy.id !== selected.id)];
+      return [
+        selected,
+        ...active.filter((policy) => policy.id !== selected.id),
+      ];
     }
 
     return active.length > 0 ? active : [legacyTaxPolicyEntry()];
@@ -999,9 +1031,7 @@ export const QuotationDraftForm = () => {
   const selectedTaxPolicy = useMemo(() => {
     const fromCatalog =
       taxPolicies.find((policy) => policy.id === taxPolicyCode) ??
-      (taxPolicyCode === DEFAULT_TAX_POLICY_ID
-        ? legacyTaxPolicyEntry()
-        : null);
+      (taxPolicyCode === DEFAULT_TAX_POLICY_ID ? legacyTaxPolicyEntry() : null);
 
     if (fromCatalog === null) {
       return null;
@@ -1178,19 +1208,34 @@ export const QuotationDraftForm = () => {
   // Only an explicit operator-approved connection/group mapping is recommended.
   // Never silently reprice an existing draft or an already entered line.
   useEffect(() => {
-    const customerId = customerType === 'PERSON' ? customerIds.personId : customerIds.companyId;
+    const customerId =
+      customerType === 'PERSON' ? customerIds.personId : customerIds.companyId;
     let cancelled = false;
     setMappedPriceList(null);
     if (!customerId) return;
     void callAppRoute(ACCOUNTING_CONNECTION_ROUTE, {
-      action: 'customer-price-list', partyType: customerType, internalPartyId: customerId,
-    }).then(response => {
-      if (cancelled || !response.ok || response.data.success !== true) return;
-      const id = typeof response.data.priceListId === 'string' ? response.data.priceListId : '';
-      const name = typeof response.data.priceListName === 'string' ? response.data.priceListName : '';
-      if (id && name) setMappedPriceList({ id, name });
-    }).catch(() => { /* leave explicit selection available */ });
-    return () => { cancelled = true; };
+      action: 'customer-price-list',
+      partyType: customerType,
+      internalPartyId: customerId,
+    })
+      .then((response) => {
+        if (cancelled || !response.ok || response.data.success !== true) return;
+        const id =
+          typeof response.data.priceListId === 'string'
+            ? response.data.priceListId
+            : '';
+        const name =
+          typeof response.data.priceListName === 'string'
+            ? response.data.priceListName
+            : '';
+        if (id && name) setMappedPriceList({ id, name });
+      })
+      .catch(() => {
+        /* leave explicit selection available */
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [customerType, customerIds.personId, customerIds.companyId]);
 
   const selectedCustomer: CustomerSelection | null =
@@ -1259,7 +1304,9 @@ export const QuotationDraftForm = () => {
     }
 
     if (lines.some((line) => !line.unitRecordId)) {
-      setError('واحد اندازه‌گیری همه ردیف‌ها باید در کاتالوگ تعیین و کالا مجدداً انتخاب شود.');
+      setError(
+        'واحد اندازه‌گیری همه ردیف‌ها باید در کاتالوگ تعیین و کالا مجدداً انتخاب شود.',
+      );
       return;
     }
 
@@ -1325,9 +1372,7 @@ export const QuotationDraftForm = () => {
       });
 
       if (!response.ok || response.data.success === false) {
-        setError(
-          toPersianUiMessage(response.data.message, PROBLEM_FALLBACK),
-        );
+        setError(toPersianUiMessage(response.data.message, PROBLEM_FALLBACK));
         return;
       }
 
@@ -1376,15 +1421,28 @@ export const QuotationDraftForm = () => {
           : 'مشتری از رکوردی گرفته شده که فرم از آن باز شده است.';
 
   const isFormLocked = loadingDraft || draftLocked;
-  const canSave =
-    preview.canSave && !saving && !isFormLocked;
+  const canSave = preview.canSave && !saving && !isFormLocked;
   const formSectionStyle: CSSProperties = isFormLocked
     ? { ...styles.section, opacity: 0.6, pointerEvents: 'none' }
     : styles.section;
-  const addButtonStyle: CSSProperties = {
-    ...styles.addLineButton,
-    background: addHovered ? '#1d4ed8' : '#2563eb',
-  };
+
+  // Insert directly after the pressed row: the operator keeps their place, and the
+  // new empty line appears where the catalogue selection is about to happen.
+  const addLineAfter = (clientLineId: string) =>
+    setLines((current) => {
+      const index = current.findIndex(
+        (entry) => entry.clientLineId === clientLineId,
+      );
+      const next = [...current];
+
+      next.splice(
+        index < 0 ? current.length : index + 1,
+        0,
+        newLine(taxPolicyCode),
+      );
+
+      return next;
+    });
 
   return (
     <div style={styles.root} className="qd-form" dir="rtl">
@@ -1410,70 +1468,59 @@ export const QuotationDraftForm = () => {
         ) : null}
         {draftLocked ? (
           <p style={styles.warning}>
-            این پیش‌فاکتور دیگر پیش‌نویس نیست و ویرایش مستقیم آن مجاز نیست؛
-            برای تغییر وضعیت از تب «اقدامات» استفاده کنید.
+            این پیش‌فاکتور دیگر پیش‌نویس نیست و ویرایش مستقیم آن مجاز نیست؛ برای
+            تغییر وضعیت از تب «اقدامات» استفاده کنید.
           </p>
         ) : null}
 
         <section style={formSectionStyle} className="qd-section">
           <h3 style={styles.sectionTitle}>مشخصات</h3>
-          <label style={styles.label}>
-            عنوان
-            <input
-              style={styles.input}
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-            />
-          </label>
-          <label style={styles.label} className="qd-field">
-            نوع مشتری
-            <select
-              style={styles.input}
-              value={customerType}
-              onChange={(event) =>
-                onCustomerTypeChange(
-                  event.target.value as 'PERSON' | 'COMPANY',
-                )
-              }
-            >
-              <option value="PERSON">حقیقی</option>
-              <option value="COMPANY">حقوقی</option>
-            </select>
-          </label>
-          <label style={styles.label}>
-            مشتری {customerTypeLabel(customerType)}
-            <CustomerPicker
-              customerType={customerType}
-              selected={selectedCustomer}
-              onSelect={onSelectCustomer}
-              disabled={isFormLocked}
-              fieldLabel={customerTypeLabel(customerType)}
-            />
-          </label>
-          <p style={styles.meta}>{customerHint}</p>
-          <label style={styles.label}>
-            شرایط پرداخت
-            <input
-              style={styles.input}
-              value={paymentTerms}
-              onChange={(event) => setPaymentTerms(event.target.value)}
-            />
-          </label>
-        </section>
-
-        <section style={formSectionStyle} className="qd-section">
-          <h3 style={styles.sectionTitle}>اطلاعات تجاری</h3>
-          <div style={styles.row} className="qd-row">
-            <label style={styles.label} className="qd-field">
-              اعتبار پیش‌فاکتور تا
+          <div className="qd-grid qd-grid-3">
+            <label style={styles.label}>
+              عنوان
               <input
                 style={styles.input}
-                type="date"
-                value={expiresAt}
-                onChange={(event) => setExpiresAt(event.target.value)}
+                value={name}
+                onChange={(event) => setName(event.target.value)}
               />
             </label>
-            <label style={styles.label} className="qd-field">
+            <label style={styles.label}>
+              نوع مشتری
+              <select
+                style={styles.input}
+                value={customerType}
+                onChange={(event) =>
+                  onCustomerTypeChange(
+                    event.target.value as 'PERSON' | 'COMPANY',
+                  )
+                }
+              >
+                <option value="PERSON">حقیقی</option>
+                <option value="COMPANY">حقوقی</option>
+              </select>
+            </label>
+            <label style={styles.label}>
+              مشتری {customerTypeLabel(customerType)}
+              <CustomerPicker
+                customerType={customerType}
+                selected={selectedCustomer}
+                onSelect={onSelectCustomer}
+                disabled={isFormLocked}
+                fieldLabel={customerTypeLabel(customerType)}
+              />
+            </label>
+          </div>
+          <p style={styles.meta}>{customerHint}</p>
+          <div className="qd-grid qd-grid-3">
+            <label style={styles.label}>
+              شرایط پرداخت
+              <input
+                style={styles.input}
+                value={paymentTerms}
+                onChange={(event) => setPaymentTerms(event.target.value)}
+              />
+            </label>
+            <label style={styles.label}>
               سررسید پرداخت
               <input
                 style={styles.input}
@@ -1482,71 +1529,122 @@ export const QuotationDraftForm = () => {
                 onChange={(event) => setPaymentDueDate(event.target.value)}
               />
             </label>
-          </div>
-          <label style={styles.label}>
-            فهرست قیمت
-            <select
-              style={styles.input}
-              value={selectedPriceListId ?? ''}
-              onChange={(event) => {
-                const nextId = event.target.value.trim();
-                const match = priceListOptions.find((row) => row.id === nextId);
+            <label style={styles.label}>
+              فهرست قیمت
+              <select
+                style={styles.input}
+                value={selectedPriceListId ?? ''}
+                onChange={(event) => {
+                  const nextId = event.target.value.trim();
+                  const match = priceListOptions.find(
+                    (row) => row.id === nextId,
+                  );
 
-                setSelectedPriceListId(nextId === '' ? null : nextId);
-                setSelectedPriceListName(match?.name ?? null);
-                if (nextId !== (selectedPriceListId ?? '')) {
-                  // Prices from a different list cannot be represented as selected-list facts.
-                  setLines(current => current.map(line => line.selectedPriceId ? {
-                    ...line, unitPriceText: '', selectedPriceListId: null, selectedPriceId: null,
-                    selectedPriceValidFrom: null, priceWarning: 'کالا را از فهرست قیمت جدید دوباره انتخاب کنید.',
-                  } : line));
-                }
-              }}
-            >
-              <option value="">فهرست قیمت را انتخاب کنید</option>
-              {priceListOptions.map((row) => (
+                  setSelectedPriceListId(nextId === '' ? null : nextId);
+                  setSelectedPriceListName(match?.name ?? null);
+                  if (nextId !== (selectedPriceListId ?? '')) {
+                    // Prices from a different list cannot be represented as selected-list facts.
+                    setLines((current) =>
+                      current.map((line) =>
+                        line.selectedPriceId
+                          ? {
+                              ...line,
+                              unitPriceText: '',
+                              selectedPriceListId: null,
+                              selectedPriceId: null,
+                              selectedPriceValidFrom: null,
+                              priceWarning:
+                                'کالا را از فهرست قیمت جدید دوباره انتخاب کنید.',
+                            }
+                          : line,
+                      ),
+                    );
+                  }
+                }}
+              >
+                <option value="">فهرست قیمت را انتخاب کنید</option>
+                {priceListOptions.map((row) => (
                   <option key={row.id} value={row.id}>
                     {row.name}
                     {row.isDefault ? ' — پیش‌فرض' : ''}
-                    {mappedPriceList?.id === row.id ? ' — گروه قیمتی مشتری' : ''}
+                    {mappedPriceList?.id === row.id
+                      ? ' — گروه قیمتی مشتری'
+                      : ''}
                   </option>
                 ))}
-            </select>
-            {mappedPriceList && mappedPriceList.id !== selectedPriceListId && (
-              <button type="button" style={styles.input} onClick={() => {
-                if (!priceListOptions.some(row => row.id === mappedPriceList.id)) return;
+              </select>
+            </label>
+          </div>
+          {mappedPriceList && mappedPriceList.id !== selectedPriceListId ? (
+            <button
+              type="button"
+              style={styles.secondaryButton}
+              onClick={() => {
+                if (
+                  !priceListOptions.some((row) => row.id === mappedPriceList.id)
+                )
+                  return;
                 setSelectedPriceListId(mappedPriceList.id);
                 setSelectedPriceListName(mappedPriceList.name);
-                setLines(current => current.map(line => line.selectedPriceId ? { ...line, unitPriceText: '', selectedPriceListId: null, selectedPriceId: null, selectedPriceValidFrom: null, priceWarning: 'کالا را از فهرست قیمت جدید دوباره انتخاب کنید.' } : line));
-              }}>انتخاب فهرست گروه مشتری: {mappedPriceList.name}</button>
-            )}
-          </label>
-          <label style={styles.label}>
-            شرایط تحویل
-            <input
-              style={styles.input}
-              value={deliveryTerms}
-              onChange={(event) => setDeliveryTerms(event.target.value)}
-            />
-          </label>
-          <label style={styles.label}>
-            یادداشت سند
-            <textarea
-              style={{ ...styles.input, minHeight: 72, resize: 'vertical' }}
-              value={documentNotes}
-              onChange={(event) => setDocumentNotes(event.target.value)}
-            />
-          </label>
-          <label style={styles.label}>
-            بازدیدکننده / فروشنده
-            <input
-              style={styles.input}
-              value={visitorName}
-              onChange={(event) => setVisitorName(event.target.value)}
-            />
-          </label>
-          <div style={styles.row} className="qd-row">
-            <label style={styles.label} className="qd-field">
+                setLines((current) =>
+                  current.map((line) =>
+                    line.selectedPriceId
+                      ? {
+                          ...line,
+                          unitPriceText: '',
+                          selectedPriceListId: null,
+                          selectedPriceId: null,
+                          selectedPriceValidFrom: null,
+                          priceWarning:
+                            'کالا را از فهرست قیمت جدید دوباره انتخاب کنید.',
+                        }
+                      : line,
+                  ),
+                );
+              }}
+            >
+              انتخاب فهرست گروه مشتری: {mappedPriceList.name}
+            </button>
+          ) : null}
+        </section>
+
+        <section style={formSectionStyle} className="qd-section">
+          <h3 style={styles.sectionTitle}>اطلاعات تجاری و ارز سند</h3>
+          <div className="qd-grid qd-grid-4">
+            <label style={styles.label}>
+              اعتبار پیش‌فاکتور تا
+              <input
+                style={styles.input}
+                type="date"
+                value={expiresAt}
+                onChange={(event) => setExpiresAt(event.target.value)}
+              />
+            </label>
+            <label style={styles.label}>
+              شرایط تحویل
+              <input
+                style={styles.input}
+                value={deliveryTerms}
+                onChange={(event) => setDeliveryTerms(event.target.value)}
+              />
+            </label>
+            <label style={styles.label} className="qd-span-2">
+              یادداشت سند
+              <textarea
+                style={{ ...styles.input, minHeight: 36, resize: 'vertical' }}
+                value={documentNotes}
+                onChange={(event) => setDocumentNotes(event.target.value)}
+              />
+            </label>
+            <label style={styles.label}>
+              بازدیدکننده / فروشنده
+              <input
+                style={styles.input}
+                value={visitorName}
+                onChange={(event) => setVisitorName(event.target.value)}
+              />
+            </label>
+            <label style={styles.label}>
               نام صادرکننده
               <input
                 style={styles.input}
@@ -1554,7 +1652,7 @@ export const QuotationDraftForm = () => {
                 onChange={(event) => setIssuerLegalName(event.target.value)}
               />
             </label>
-            <label style={styles.label} className="qd-field">
+            <label style={styles.label}>
               شناسه ملی صادرکننده
               <input
                 style={styles.input}
@@ -1562,9 +1660,7 @@ export const QuotationDraftForm = () => {
                 onChange={(event) => setIssuerNationalId(event.target.value)}
               />
             </label>
-          </div>
-          <div style={styles.row} className="qd-row">
-            <label style={styles.label} className="qd-field">
+            <label style={styles.label}>
               کد اقتصادی صادرکننده
               <input
                 style={styles.input}
@@ -1572,7 +1668,7 @@ export const QuotationDraftForm = () => {
                 onChange={(event) => setIssuerEconomicCode(event.target.value)}
               />
             </label>
-            <label style={styles.label} className="qd-field">
+            <label style={styles.label}>
               تلفن صادرکننده
               <input
                 style={styles.input}
@@ -1580,21 +1676,15 @@ export const QuotationDraftForm = () => {
                 onChange={(event) => setIssuerPhone(event.target.value)}
               />
             </label>
-          </div>
-          <label style={styles.label}>
-            نشانی صادرکننده
-            <input
-              style={styles.input}
-              value={issuerAddress}
-              onChange={(event) => setIssuerAddress(event.target.value)}
-            />
-          </label>
-        </section>
-
-        <section style={formSectionStyle} className="qd-section">
-          <h3 style={styles.sectionTitle}>ارز سند و نمایش مبلغ</h3>
-          <div style={styles.row} className="qd-row">
-            <label style={styles.label} className="qd-field">
+            <label style={styles.label}>
+              نشانی صادرکننده
+              <input
+                style={styles.input}
+                value={issuerAddress}
+                onChange={(event) => setIssuerAddress(event.target.value)}
+              />
+            </label>
+            <label style={styles.label}>
               ارز سند
               <select
                 style={styles.input}
@@ -1640,7 +1730,7 @@ export const QuotationDraftForm = () => {
                 ))}
               </select>
             </label>
-            <label style={styles.label} className="qd-field">
+            <label style={styles.label}>
               نمایش مبلغ به
               <select
                 style={styles.input}
@@ -1655,26 +1745,13 @@ export const QuotationDraftForm = () => {
             </label>
           </div>
           <p style={styles.meta}>
-            ارز سند فعلاً فقط ریال ایران است. «نمایش مبلغ به» فقط مقیاس ورود و نمایش
-            است و ارز سند را عوض نمی‌کند.
+            ارز سند فعلاً فقط ریال ایران است. «نمایش مبلغ به» فقط مقیاس ورود و
+            نمایش است و ارز سند را عوض نمی‌کند.
           </p>
         </section>
 
         <section style={formSectionStyle}>
-          <div style={styles.sectionHeader}>
-            <h3 style={styles.sectionTitle}>ردیف‌های کالا و خدمت</h3>
-            <button
-              type="button"
-              style={addButtonStyle}
-              onMouseEnter={() => setAddHovered(true)}
-              onMouseLeave={() => setAddHovered(false)}
-              onClick={() =>
-                setLines((current) => [...current, newLine(taxPolicyCode)])
-              }
-            >
-              افزودن ردیف
-            </button>
-          </div>
+          <h3 style={styles.sectionTitle}>ردیف‌های کالا و خدمت</h3>
 
           {lines.map((line, index) => {
             const linePreview = preview.linePreviews[index];
@@ -1711,7 +1788,8 @@ export const QuotationDraftForm = () => {
 
                 {line.catalogItemId ? (
                   <p style={styles.meta}>
-                    {line.kind === 'SERVICE' ? 'خدمت' : 'کالا'} · {line.unitRecordId ? line.unit : 'واحد نیازمند تعیین مرجع'}
+                    {line.kind === 'SERVICE' ? 'خدمت' : 'کالا'} ·{' '}
+                    {line.unitRecordId ? line.unit : 'واحد نیازمند تعیین مرجع'}
                   </p>
                 ) : null}
 
@@ -1719,8 +1797,8 @@ export const QuotationDraftForm = () => {
                   <p style={styles.warning}>{line.priceWarning}</p>
                 ) : null}
 
-                <div style={styles.row} className="qd-row">
-                  <label style={styles.fieldLabel} className="qd-field">
+                <div className="qd-grid qd-grid-4">
+                  <label style={styles.fieldLabel}>
                     تعداد
                     <PersianPlainNumberInput
                       style={styles.fieldInput}
@@ -1730,7 +1808,7 @@ export const QuotationDraftForm = () => {
                       }
                     />
                   </label>
-                  <label style={styles.fieldLabel} className="qd-field">
+                  <label style={styles.fieldLabel}>
                     قیمت واحد
                     <MoneyAmountInput
                       style={styles.fieldInput}
@@ -1747,10 +1825,7 @@ export const QuotationDraftForm = () => {
                       }
                     />
                   </label>
-                </div>
-
-                <div style={styles.row} className="qd-row">
-                  <label style={styles.fieldLabel} className="qd-field">
+                  <label style={styles.fieldLabel}>
                     تخفیف ردیف
                     <select
                       style={styles.fieldInput}
@@ -1767,7 +1842,7 @@ export const QuotationDraftForm = () => {
                     </select>
                   </label>
                   {line.discountKind === 'RATE' ? (
-                    <label style={styles.fieldLabel} className="qd-field">
+                    <label style={styles.fieldLabel}>
                       درصد تخفیف
                       <PersianPlainNumberInput
                         style={styles.fieldInput}
@@ -1781,7 +1856,7 @@ export const QuotationDraftForm = () => {
                     </label>
                   ) : null}
                   {line.discountKind === 'AMOUNT' ? (
-                    <label style={styles.fieldLabel} className="qd-field">
+                    <label style={styles.fieldLabel}>
                       مبلغ تخفیف
                       <MoneyAmountInput
                         style={styles.fieldInput}
@@ -1794,36 +1869,35 @@ export const QuotationDraftForm = () => {
                       />
                     </label>
                   ) : null}
+                  <label style={styles.fieldLabel}>
+                    سیاست مالیات و عوارض
+                    <select
+                      style={styles.fieldInput}
+                      value={line.taxPolicyCode}
+                      disabled={isFormLocked}
+                      onChange={(event) =>
+                        updateLine(line.clientLineId, {
+                          taxPolicyCode: event.target.value,
+                        })
+                      }
+                    >
+                      {taxPolicyOptions.map((policy) => (
+                        <option key={policy.id} value={policy.id}>
+                          {policy.label}
+                          {policy.isExempt ? ' — معاف' : ''}
+                          {policy.isActive ? '' : ' — غیرفعال'}
+                        </option>
+                      ))}
+                      {taxPolicyOptions.every(
+                        (policy) => policy.id !== line.taxPolicyCode,
+                      ) ? (
+                        <option value={line.taxPolicyCode} dir="ltr">
+                          {line.taxPolicyCode}
+                        </option>
+                      ) : null}
+                    </select>
+                  </label>
                 </div>
-
-                <label style={styles.fieldLabel}>
-                  سیاست مالیات و عوارض
-                  <select
-                    style={styles.fieldInput}
-                    value={line.taxPolicyCode}
-                    disabled={isFormLocked}
-                    onChange={(event) =>
-                      updateLine(line.clientLineId, {
-                        taxPolicyCode: event.target.value,
-                      })
-                    }
-                  >
-                    {taxPolicyOptions.map((policy) => (
-                      <option key={policy.id} value={policy.id}>
-                        {policy.label}
-                        {policy.isExempt ? ' — معاف' : ''}
-                        {policy.isActive ? '' : ' — غیرفعال'}
-                      </option>
-                    ))}
-                    {taxPolicyOptions.every(
-                      (policy) => policy.id !== line.taxPolicyCode,
-                    ) ? (
-                      <option value={line.taxPolicyCode} dir="ltr">
-                        {line.taxPolicyCode}
-                      </option>
-                    ) : null}
-                  </select>
-                </label>
 
                 {plannedLine ? (
                   <div style={styles.lineTotals} className="qd-line-totals">
@@ -1885,6 +1959,16 @@ export const QuotationDraftForm = () => {
                     حذف ردیف
                   </button>
                 ) : null}
+
+                {/* Repeated under every row so adding the next one never needs a scroll up. */}
+                <button
+                  type="button"
+                  className="qd-add-line"
+                  style={styles.addLineButton}
+                  onClick={() => addLineAfter(line.clientLineId)}
+                >
+                  + افزودن ردیف
+                </button>
               </div>
             );
           })}
@@ -1895,8 +1979,8 @@ export const QuotationDraftForm = () => {
           <p style={styles.meta}>
             مستقل از تخفیف داخل هر ردیف است و پس از جمع ردیف‌ها اعمال می‌شود.
           </p>
-          <div style={styles.row} className="qd-row">
-            <label style={styles.label} className="qd-field">
+          <div className="qd-grid qd-grid-3">
+            <label style={styles.label}>
               نوع تخفیف کل
               <select
                 style={styles.input}
@@ -1941,33 +2025,39 @@ export const QuotationDraftForm = () => {
           <h3 style={styles.sectionTitle}>خلاصه مالی</h3>
           {summaryPlan ? (
             <>
-              <div style={styles.totalsRow}>
-                <span>جمع مبلغ ردیف‌ها</span>
-                <strong>{summaryPlan.displayGross}</strong>
-              </div>
-              <div style={styles.totalsRow}>
-                <span>تخفیف ردیف‌ها</span>
-                <strong>{summaryPlan.displayLineDiscount}</strong>
-              </div>
-              <div style={styles.totalsRow}>
-                <span>تخفیف کل سند</span>
-                <strong>{summaryPlan.displayDocumentDiscount}</strong>
-              </div>
-              <div style={styles.totalsRow}>
-                <span>جمع خالص پس از تخفیف‌ها</span>
-                <strong>{summaryPlan.displayNet}</strong>
-              </div>
-              <div style={styles.totalsRow}>
-                <span>مالیات</span>
-                <strong>{summaryPlan.displayTaxOnly}</strong>
-              </div>
-              <div style={styles.totalsRow}>
-                <span>عوارض</span>
-                <strong>{summaryPlan.displayDuty}</strong>
-              </div>
-              <div style={styles.totalsRow}>
-                <label style={{ display: 'grid', gap: 4, flex: 1 }}>
-                  <span>مبنای رُند کردن</span>
+              <div className="qd-totals-grid">
+                <div style={styles.statBlock}>
+                  <span style={styles.statLabel}>جمع مبلغ ردیف‌ها</span>
+                  <strong>{summaryPlan.displayGross}</strong>
+                </div>
+                <div style={styles.statBlock}>
+                  <span style={styles.statLabel}>تخفیف ردیف‌ها</span>
+                  <strong>{summaryPlan.displayLineDiscount}</strong>
+                </div>
+                <div style={styles.statBlock}>
+                  <span style={styles.statLabel}>تخفیف کل سند</span>
+                  <strong>{summaryPlan.displayDocumentDiscount}</strong>
+                </div>
+                <div style={styles.statBlock}>
+                  <span style={styles.statLabel}>جمع خالص پس از تخفیف‌ها</span>
+                  <strong>{summaryPlan.displayNet}</strong>
+                </div>
+                <div style={styles.statBlock}>
+                  <span style={styles.statLabel}>مالیات</span>
+                  <strong>{summaryPlan.displayTaxOnly}</strong>
+                </div>
+                <div style={styles.statBlock}>
+                  <span style={styles.statLabel}>عوارض</span>
+                  <strong>{summaryPlan.displayDuty}</strong>
+                </div>
+                <div style={styles.statBlock}>
+                  <span style={styles.statLabel}>
+                    کسر بابت رُند ({summaryPlan.displayRoundingStepLabel})
+                  </span>
+                  <strong>{summaryPlan.displayRounding}</strong>
+                </div>
+                <div style={styles.statBlock}>
+                  <span style={styles.statLabel}>مبنای رُند کردن</span>
                   <select
                     value={roundingRuleCode ?? ''}
                     onChange={(event) => {
@@ -2001,13 +2091,7 @@ export const QuotationDraftForm = () => {
                         </option>
                       ))}
                   </select>
-                </label>
-              </div>
-              <div style={styles.totalsRow}>
-                <span>
-                  کسر بابت رُند ({summaryPlan.displayRoundingStepLabel})
-                </span>
-                <strong>{summaryPlan.displayRounding}</strong>
+                </div>
               </div>
               <div style={styles.payable}>
                 <span>مبلغ نهایی قابل پرداخت</span>
@@ -2015,8 +2099,8 @@ export const QuotationDraftForm = () => {
               </div>
               {!preview.canSave ? (
                 <p style={styles.meta}>
-                  جمع بالا مربوط به ردیف‌های معتبر است. تا تکمیل همهٔ ردیف‌ها ذخیره
-                  ممکن نیست.
+                  جمع بالا مربوط به ردیف‌های معتبر است. تا تکمیل همهٔ ردیف‌ها
+                  ذخیره ممکن نیست.
                 </p>
               ) : null}
             </>
@@ -2076,27 +2160,21 @@ const styles: Record<string, CSSProperties> = {
     minHeight: 0,
     overflowY: 'auto',
     overflowX: 'hidden',
-    padding: 16,
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 14,
-  },
-  header: { display: 'flex', flexDirection: 'column', gap: 6 },
-  title: { margin: 0, fontSize: 18, fontWeight: 700 },
-  hint: { margin: 0, color: '#666', fontSize: 12, lineHeight: 1.7 },
-  section: {
+    padding: 12,
     display: 'flex',
     flexDirection: 'column',
     gap: 10,
-    paddingTop: 4,
+  },
+  header: { display: 'flex', flexDirection: 'column', gap: 4 },
+  title: { margin: 0, fontSize: 18, fontWeight: 700 },
+  hint: { margin: 0, color: '#666', fontSize: 12, lineHeight: 1.6 },
+  section: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 8,
+    paddingTop: 2,
   },
   sectionTitle: { margin: 0, fontSize: 14, fontWeight: 650 },
-  sectionHeader: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: 8,
-  },
   label: {
     display: 'flex',
     flexDirection: 'column',
@@ -2108,7 +2186,7 @@ const styles: Record<string, CSSProperties> = {
   fieldLabel: {
     display: 'flex',
     flexDirection: 'column',
-    gap: 5,
+    gap: 4,
     fontSize: 13,
     fontWeight: 600,
     color: '#222',
@@ -2118,7 +2196,7 @@ const styles: Record<string, CSSProperties> = {
   input: {
     width: '100%',
     boxSizing: 'border-box',
-    padding: '8px 10px',
+    padding: '7px 9px',
     borderRadius: 8,
     border: '1px solid #d0d0d0',
     fontSize: 14,
@@ -2127,7 +2205,7 @@ const styles: Record<string, CSSProperties> = {
   fieldInput: {
     width: '100%',
     boxSizing: 'border-box',
-    padding: '10px 12px',
+    padding: '8px 10px',
     borderRadius: 8,
     border: '1px solid #c5cdd8',
     fontSize: 15,
@@ -2140,8 +2218,8 @@ const styles: Record<string, CSSProperties> = {
   documentDiscountSection: {
     display: 'flex',
     flexDirection: 'column',
-    gap: 10,
-    padding: 12,
+    gap: 8,
+    padding: 10,
     borderRadius: 10,
     border: '1px solid #cbd5e1',
     background: '#f8fafc',
@@ -2149,28 +2227,24 @@ const styles: Record<string, CSSProperties> = {
   lineCard: {
     border: '1px solid #e2e8f0',
     borderRadius: 10,
-    padding: 12,
+    padding: 10,
     display: 'flex',
     flexDirection: 'column',
-    gap: 10,
+    gap: 8,
     minWidth: 0,
   },
   lineTotals: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 6,
-    padding: '8px 10px',
+    padding: '6px 9px',
     borderRadius: 8,
     background: 'rgba(255,255,255,0.72)',
     border: '1px solid #e2e8f0',
   },
   lineTotalRow: {
     display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'baseline',
-    gap: 12,
-    fontSize: 12,
-    color: '#334155',
+    flexDirection: 'column',
+    gap: 1,
+    fontSize: 11,
+    color: '#64748b',
   },
   lineHeader: {
     display: 'flex',
@@ -2201,15 +2275,24 @@ const styles: Record<string, CSSProperties> = {
     display: 'flex',
     flexDirection: 'column',
     gap: 6,
-    padding: '12px 16px 4px',
+    padding: '10px 14px 4px',
     background: '#fafbfc',
   },
-  totalsRow: {
+  statBlock: {
     display: 'flex',
-    justifyContent: 'space-between',
-    gap: 12,
-    color: '#444',
-    fontSize: 13,
+    flexDirection: 'column',
+    gap: 2,
+    minWidth: 0,
+    fontSize: 12.5,
+    color: '#1f2937',
+  },
+  statLabel: {
+    fontSize: 10.5,
+    color: '#64748b',
+    lineHeight: 1.4,
+    whiteSpace: 'nowrap',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
   },
   payable: {
     display: 'flex',

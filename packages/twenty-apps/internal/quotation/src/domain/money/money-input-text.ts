@@ -9,6 +9,8 @@ const ARABIC_DIGITS = '٠١٢٣٤٥٦٧٨٩';
 const THOUSANDS_SEPARATOR = '\u066c';
 const DECIMAL_SEPARATOR = '\u066b';
 
+export { DECIMAL_SEPARATOR, THOUSANDS_SEPARATOR };
+
 export const toAsciiDigits = (input: string): string =>
   input.replace(/[۰-۹٠-٩]/g, (digit) => {
     const persianIndex = PERSIAN_DIGITS.indexOf(digit);
@@ -130,8 +132,7 @@ export const normalizeMoneyFigureText = (
   const trailingDecimal =
     decimalIndex >= 0 && decimalIndex === ascii.length - 1;
 
-  const integerRaw =
-    decimalIndex >= 0 ? ascii.slice(0, decimalIndex) : ascii;
+  const integerRaw = decimalIndex >= 0 ? ascii.slice(0, decimalIndex) : ascii;
   const fractionRaw =
     decimalIndex >= 0 && !trailingDecimal ? ascii.slice(decimalIndex + 1) : '';
 
@@ -167,7 +168,9 @@ export const normalizeMoneyFigureText = (
   return accepted({ asciiCompact, trailingDecimal: false });
 };
 
-export const formatAsciiCompactForPeopleInput = (asciiCompact: string): string => {
+export const formatAsciiCompactForPeopleInput = (
+  asciiCompact: string,
+): string => {
   const trailingDecimal = asciiCompact.endsWith('.');
   const body = trailingDecimal ? asciiCompact.slice(0, -1) : asciiCompact;
   const [integerPart = '0', fractionPart = ''] = body.split('.');
@@ -186,6 +189,50 @@ export const formatAsciiCompactForPeopleInput = (asciiCompact: string): string =
   return `${persianInteger}${DECIMAL_SEPARATOR}${toPersianDigits(fractionPart)}`;
 };
 
+const MAX_FRACTION_DIGITS = 6;
+
+// The field is a figure, not free text: letters, a second decimal separator and any
+// extra fraction digit are dropped as they are typed. Keeping them would leave the
+// line unparseable, and one unparseable line refuses the whole invoice total.
+export const sanitizeMoneyTyping = (
+  input: string,
+): {
+  integerDigits: string;
+  fractionDigits: string;
+  hasDecimalSeparator: boolean;
+} => {
+  const ascii = toAsciiDigits(input);
+  let integerDigits = '';
+  let fractionDigits = '';
+  let hasDecimalSeparator = false;
+
+  for (const character of ascii) {
+    if (character === '.' || character === DECIMAL_SEPARATOR) {
+      hasDecimalSeparator = true;
+      continue;
+    }
+
+    if (character < '0' || character > '9') {
+      // Grouping separators, spaces and letters carry no value here.
+      continue;
+    }
+
+    if (hasDecimalSeparator) {
+      if (fractionDigits.length < MAX_FRACTION_DIGITS) {
+        fractionDigits += character;
+      }
+    } else {
+      integerDigits += character;
+    }
+  }
+
+  return {
+    integerDigits: integerDigits.replace(/^0+(?=\d)/, ''),
+    fractionDigits,
+    hasDecimalSeparator,
+  };
+};
+
 export type MoneyInputChangeResult = {
   displayText: string;
   caretIndex: number;
@@ -200,32 +247,28 @@ export const applyMoneyInputChange = ({
   nextRawText: string;
   caretIndex: number;
 }): MoneyInputChangeResult => {
-  const normalized = normalizeMoneyFigureText(nextRawText);
-
-  if (!normalized.ok) {
-    // Keep what the person typed (digit-script preserved) so they can repair it;
-    // domain parse will refuse until the figure is valid.
-    return {
-      displayText: nextRawText,
-      caretIndex: Math.min(caretIndex, nextRawText.length),
-      asciiCompact: null,
-    };
-  }
-
   const digitsBefore = digitCountBeforeIndex(
     nextRawText,
-    Math.min(caretIndex, nextRawText.length),
+    Math.max(0, Math.min(caretIndex, nextRawText.length)),
   );
-  const displayText = formatAsciiCompactForPeopleInput(
-    normalized.value.asciiCompact,
-  );
-  const nextCaret = restoreCaretAfterDigitCount(displayText, digitsBefore);
+  const { integerDigits, fractionDigits, hasDecimalSeparator } =
+    sanitizeMoneyTyping(nextRawText);
+
+  if (integerDigits === '' && fractionDigits === '' && !hasDecimalSeparator) {
+    return { displayText: '', caretIndex: 0, asciiCompact: null };
+  }
+
+  // A separator typed before any digit still means a fraction of zero.
+  const canonicalInteger = integerDigits === '' ? '0' : integerDigits;
+  const asciiCompact = hasDecimalSeparator
+    ? `${canonicalInteger}.${fractionDigits}`
+    : canonicalInteger;
+  const displayText = formatAsciiCompactForPeopleInput(asciiCompact);
 
   return {
     displayText,
-    caretIndex: nextCaret,
-    asciiCompact: normalized.value.trailingDecimal
-      ? null
-      : normalized.value.asciiCompact,
+    caretIndex: restoreCaretAfterDigitCount(displayText, digitsBefore),
+    asciiCompact:
+      hasDecimalSeparator && fractionDigits === '' ? null : asciiCompact,
   };
 };

@@ -192,10 +192,12 @@ const tabRowOrder = async (page) =>
           await page.screenshot({
             path: path.join(OUT_DIR, `accounting-documents-${objectName}-menu.png`),
           });
-          // The dismiss layer closes the menu; Escape is handled by the host, not
-          // this component, so the click target is the dismiss.
+          // The first row is the one this script opened, so its boundary owns the
+          // open menu; the host dismisses outside presses through this same button.
           await frame.evaluate(() => {
-            document.querySelector('.ad-root [data-row-menu-dismiss]')?.click();
+            document
+              .querySelector('.ad-row [data-row-menu-dismiss="true"]')
+              ?.click();
           });
           await page.waitForTimeout(400);
           break;
