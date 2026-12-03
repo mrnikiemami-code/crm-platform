@@ -19,8 +19,12 @@ import {
   API_PROXY_PATHS,
   buildApiProxyMatcher,
 } from './src/config/apiProxyPrefixes';
+import { resolveLocalDevArtifacts } from './src/config/resolveLocalDevArtifacts';
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ mode, command }) => {
+  const devArtifacts = command === 'serve'
+    ? resolveLocalDevArtifacts(__dirname)
+    : undefined;
   const env = loadEnv(mode, __dirname, '');
 
   const {
@@ -62,10 +66,11 @@ export default defineConfig(({ mode }) => {
 
   return {
     root: __dirname,
-    cacheDir: '../../node_modules/.vite/packages/twenty-front',
+    cacheDir: devArtifacts?.cacheDir ?? '../../node_modules/.vite/packages/twenty-front',
 
     server: {
       port: port,
+      ...(devArtifacts ? { strictPort: true } : {}),
       proxy: apiProxy,
       ...(VITE_HOST ? { host: VITE_HOST } : {}),
       ...(SSL_KEY_PATH && SSL_CERT_PATH
@@ -81,7 +86,8 @@ export default defineConfig(({ mode }) => {
           }),
       fs: {
         allow: [
-          searchForWorkspaceRoot(process.cwd()),
+          searchForWorkspaceRoot(__dirname),
+          ...(devArtifacts?.fontDirectories ?? []),
           '**/@blocknote/core/src/fonts/**',
         ],
       },
@@ -147,6 +153,7 @@ export default defineConfig(({ mode }) => {
 
     optimizeDeps: {
       exclude: [
+        ...(devArtifacts ? ['twenty-front-component-renderer'] : []),
         '../../node_modules/.vite',
         '../../node_modules/.cache',
         '../../node_modules/twenty-ui',
@@ -274,6 +281,9 @@ export default defineConfig(({ mode }) => {
     resolve: {
       tsconfigPaths: true,
       alias: [
+        ...(devArtifacts
+          ? [{ find: /^twenty-front-component-renderer$/, replacement: devArtifacts.rendererEntry }]
+          : []),
         // wyw-in-js 1.x resolves modules in its CSS evaluator via vite's
         // resolve.alias (not resolve.tsconfigPaths), so the `@/` and `~/`
         // tsconfig path aliases must be mirrored here.

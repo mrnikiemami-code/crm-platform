@@ -154,8 +154,6 @@ const HTML_COMMON_PROPERTIES_CONFIG = {
   'aria-hidden': { type: Boolean },
   'data-testid': { type: String },
   draggable: { type: String },
-  // The app renders Persian surfaces; without this the sandboxed tree loses its
-  // base direction and every register falls back to LTR.
   dir: { type: String },
 };
 export const HtmlDivElement = createRemoteElement<

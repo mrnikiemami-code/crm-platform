@@ -11,5 +11,7 @@ export const HTML_COMMON_PROPERTIES: Record<string, PropertySchema> = {
   'aria-hidden': { type: 'boolean', optional: true },
   'data-testid': { type: 'string', optional: true },
   draggable: { type: 'string', optional: true },
+  // Keep the guest's base direction in the generated remote element schema.
+  // RTL and LTR are both required; generated files must not be patched by hand.
   dir: { type: 'string', optional: true },
 };
