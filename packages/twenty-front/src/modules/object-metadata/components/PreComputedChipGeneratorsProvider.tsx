@@ -1,4 +1,6 @@
 import React, { useMemo } from 'react';
+import { SOURCE_LOCALE } from 'twenty-shared/translations';
+import { currentWorkspaceMemberState } from '@/auth/states/currentWorkspaceMemberState';
 
 import { allowRequestsToTwentyIconsState } from '@/client-config/states/allowRequestsToTwentyIcons';
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
@@ -10,6 +12,7 @@ export const PreComputedChipGeneratorsProvider = ({
   children,
 }: React.PropsWithChildren) => {
   const objectMetadataItems = useAtomStateValue(objectMetadataItemsSelector);
+  const locale = useAtomStateValue(currentWorkspaceMemberState)?.locale ?? SOURCE_LOCALE;
   const allowRequestsToTwentyIcons = useAtomStateValue(
     allowRequestsToTwentyIconsState,
   );
@@ -18,8 +21,9 @@ export const PreComputedChipGeneratorsProvider = ({
       return getRecordChipGenerators(
         objectMetadataItems,
         allowRequestsToTwentyIcons,
+        locale,
       );
-    }, [allowRequestsToTwentyIcons, objectMetadataItems]);
+    }, [allowRequestsToTwentyIcons, objectMetadataItems, locale]);
 
   return (
     <>
