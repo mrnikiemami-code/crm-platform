@@ -103,7 +103,8 @@ export default defineObject({
       universalIdentifier: CATALOG_ITEM_FIELDS.unit,
       type: FieldType.TEXT,
       name: 'unit',
-      label: 'واحد',
+      label: 'واحد (قدیمی)',
+      isUIEditable: false,
       description:
         'متن نمایشی واحد (سازگاری با ردیف‌های قدیمی). همراه با ارجاع unitRecord نگه‌داری می‌شود.',
       icon: 'IconRuler',
@@ -114,7 +115,7 @@ export default defineObject({
       universalIdentifier: CATALOG_ITEM_FIELDS.unitRecord,
       type: FieldType.RELATION,
       name: 'unitRecord',
-      label: 'واحد مرجع',
+      label: 'واحد اندازه‌گیری',
       description: 'ارجاع به فهرست رسمی واحدهای فضای کاری.',
       icon: 'IconRulerMeasure',
       isNullable: true,
