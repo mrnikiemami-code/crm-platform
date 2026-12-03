@@ -1,5 +1,11 @@
 # CRM — Canonical Architect Recovery (read first)
 
+## CURRENT — Owner UAT localized dates, live digits and register spacing (2026-12-03)
+
+Architect reviewed Cursor tip `624d6779e1ea0ae423dafaeba4c0689e9cd39386`. Owner observed Gregorian expiry/payment due inputs, English digits while typing (Persian only on blur), and crowded register search/filter/pager.
+
+Commit `53a4e3f461c83293ec1ef77f3e3d10fba79d199c`: both quotation date fields reuse native Twenty DatePicker through a narrow allowlisted presentation-only host bridge; Persian locale displays Jalali with Persian digits, Gregorian ISO YYYY-MM-DD remains the existing state/save contract. Calendar navigation only changes the local anchor, explicit day selection/clear commits. No new conversion algorithm or server migration. Native decimal host localizes ASCII/Arabic digits and decimal glyph synchronously while retaining caret offsets, sign and malformed text; exact validation and blur-only grouping unchanged. Accounting documents toolbar/footer get 10–12px padding and narrow viewport wrap, with existing shared LedgerRegister and pagination untouched. Updated focused tests for live glyphs, malformed inputs, real Jalali calendar and padding. **SOURCE_COMMITTED / RUNTIME_NOT_RUN.** Validate actual FA locale, both fields select/clear/edit/save/reopen with ISO roundtrip and no date drift, exact live input/selection, toolbar/pager spacing in desktop/mobile. Existing fast loop only, local Renderer rebuild if changed, :3001 Host and :3002 API, one app sync; Docker build/image/recreate=0. No A01–A10 broad repetition.
+
 ## CURRENT — CRM-129 FINAL UAT executed on the current-checkout Host (2026-12-03)
 
 Executor pulled architect tip `58e8fe4f784` (fast-forward over `505ae985992`, no force/reset) and ran one fast dev cycle. Docker build 0, new image 0, container recreation 0, new port 0. Dev `:3002` API untouched (`healthz=200`); the UI under test was the current-checkout Vite Host `:3001` (`glorious-aqua-whale.localhost:3001`).

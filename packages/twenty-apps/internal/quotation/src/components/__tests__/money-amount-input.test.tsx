@@ -8,6 +8,8 @@ import { PersianPlainNumberInput } from 'src/components/persian-plain-number-inp
 
 afterEach(cleanup);
 
+const localized = (text: string) => text.replace(/[0-9]/g, (digit) => '۰۱۲۳۴۵۶۷۸۹'[Number(digit)]).replace(/\./g, '٫');
+
 const Field = ({ initial = '', plain = false }: { initial?: string; plain?: boolean }) => {
   const [value, setValue] = useState(initial);
   const Input = plain ? PersianPlainNumberInput : MoneyAmountInput;
@@ -15,12 +17,12 @@ const Field = ({ initial = '', plain = false }: { initial?: string; plain?: bool
 };
 
 describe('exact decimal input', () => {
-  it('preserves rapid raw digits and formats only on blur', () => {
+  it('localizes rapid digits during editing and groups only on blur', () => {
     render(<Field />);
     const input = screen.getByLabelText('figure') as HTMLInputElement;
     for (const value of ['1', '12', '123', '1234567', '12345678']) {
       fireEvent.change(input, { target: { value } });
-      expect(input.value).toBe(value);
+      expect(input.value).toBe(localized(value));
     }
     fireEvent.blur(input);
     expect(input.value).toBe('۱۲٬۳۴۵٬۶۷۸');
@@ -33,10 +35,10 @@ describe('exact decimal input', () => {
       render(<Field />);
       const input = screen.getByLabelText('figure') as HTMLInputElement;
       fireEvent.change(input, { target: { value } });
-      expect(input.value).toBe(value);
+      expect(input.value).toBe(localized(value));
       expect(input.getAttribute('aria-invalid')).toBe('true');
       fireEvent.blur(input);
-      expect(input.value).toBe(value);
+      expect(input.value).toBe(localized(value));
     },
   );
 
@@ -60,7 +62,7 @@ describe('exact decimal input', () => {
     expect(input.value).toBe('۱٫۵');
     fireEvent.change(input, { target: { value: '1,2' } });
     fireEvent.blur(input);
-    expect(input.value).toBe('1,2');
+    expect(input.value).toBe('۱,۲');
     expect(input.getAttribute('aria-invalid')).toBe('true');
   });
 });

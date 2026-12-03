@@ -88,6 +88,17 @@ const record = (check, status, detail) => {
   }
   record('tab/register-ready', (await page.evaluate(() => document.querySelectorAll('.ad-row').length)) > 0 ? 'PASS' : 'FAIL', {});
 
+  const insets = await page.locator('.ad-root').first().evaluate((root) => {
+    const measure = (selector) => {
+      const node = root.querySelector(selector);
+      if (!node) return null;
+      const style = getComputedStyle(node);
+      return [style.paddingTop, style.paddingRight, style.paddingBottom, style.paddingLeft].map(parseFloat);
+    };
+    return { toolbar: measure('.ad-toolbar'), footer: measure('.ad-footer') };
+  });
+  record('register/toolbar-footer-insets', Object.values(insets).every((values) => values && values.every((n) => n >= 10)) ? 'PASS' : 'FAIL', insets);
+
   // --- 2. dots trigger must not paint a black ring when pressed
   const triggerPoint = async (index) =>
     page.evaluate((rowIndex) => {
@@ -271,6 +282,17 @@ const record = (check, status, detail) => {
     gridMatches(desktop) ? 'PASS' : 'FAIL', desktop);
   await page.screenshot({ path: path.join(OUT_DIR, 'draft-desktop.png') });
 
+  for (const label of ['سررسید پرداخت', 'اعتبار پیش‌فاکتور تا']) {
+    const field = page.locator(FORM).first().locator('.qd-native-date').filter({ has: page.getByRole('button', { name: label, exact: true }) });
+    const trigger = field.getByRole('button', { name: label, exact: true });
+    await clickReal(trigger);
+    const today = field.locator('[role="gridcell"][aria-current="date"]');
+    await today.waitFor({ state: 'visible', timeout: 15000 });
+    await clickReal(today);
+    const selected = await trigger.innerText();
+    record('form/jalali-' + label, /[۰-۹]{4}\/[۰-۹]{2}\/[۰-۹]{2}/.test(selected) ? 'PASS' : 'FAIL', { selected });
+  }
+
   // --- 5. native typing and exact accounting values, not digit-substring checks.
   const card = page.locator(`${FORM} .qd-line-card`).first();
   await clickReal(card.getByRole('combobox').first());
@@ -286,6 +308,9 @@ const record = (check, status, detail) => {
     await page.keyboard.press('Control+A');
     await page.keyboard.press('Backspace');
     await page.keyboard.type(text);
+    const live = await field.inputValue();
+    const expected = text.replace(/d/g, '').replace(/[0-9]/g, (digit) => '۰۱۲۳۴۵۶۷۸۹'[Number(digit)]).replace(/\./g, '٫');
+    record('form/live-persian-' + text, live === expected ? 'PASS' : 'FAIL', { live, expected });
     await page.keyboard.press('Tab');
   };
   const ascii = (text) => text.replace(/[۰-۹]/g, (digit) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)))
@@ -354,7 +379,7 @@ const record = (check, status, detail) => {
     const saveDisabled = await page.locator(`${FORM} .qd-actions button`).last()
       .evaluate((button) => button.disabled);
     record('form/refuse-' + malformed,
-      actual === malformed && invalid === 'true' && border !== validBorder && saveDisabled ? 'PASS' : 'FAIL',
+      actual === malformed.replace(/[0-9]/g, (digit) => '۰۱۲۳۴۵۶۷۸۹'[Number(digit)]).replace(/\./g, '٫') && invalid === 'true' && border !== validBorder && saveDisabled ? 'PASS' : 'FAIL',
       { actual, invalid, border, validBorder, saveDisabled });
   }
   await typeFigure(price, '12345678');

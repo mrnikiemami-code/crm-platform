@@ -5,6 +5,7 @@ import {
   DECIMAL_SEPARATOR,
   formatAsciiCompactForPeopleInput,
   toPersianDigits,
+  toAsciiDigits,
   type DecimalFieldKind,
 } from 'src/domain/money/money-input-text';
 
@@ -52,7 +53,7 @@ export const DecimalFieldInput = ({
       inputMode="decimal"
       autoComplete="off"
       onKeyDown={onKeyDown}
-      onChange={(event) => onValueChange(toPersianDigits(event.target.value).replace(/\./g, DECIMAL_SEPARATOR))}
+      onChange={(event) => onValueChange(toPersianDigits(toAsciiDigits(event.target.value)).replace(/\./g, DECIMAL_SEPARATOR))}
       onBlur={(event) => {
         const raw = event.target.value;
         const normalized = completeDecimalFieldText(raw, kind);
