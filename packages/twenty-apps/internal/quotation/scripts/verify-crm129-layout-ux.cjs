@@ -216,6 +216,25 @@ const record = (check, status, detail) => {
       measure.grid4.every((count) => count === four) &&
       measure.overflowPx <= 1 && !measure.outsideViewport;
   };
+  const groups = await page.locator(FORM).first().evaluate((form) => {
+    const identity = form.querySelector('.qd-identity');
+    const controls = form.querySelector('.qd-controls');
+    const lines = form.querySelector('.qd-lines');
+    const summary = form.querySelector('.qd-financial-summary');
+    const precedes = (a, b) => a && b && !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    const labels = (node) => [...(node?.querySelectorAll('label') ?? [])].map((label) => label.textContent.trim());
+    const identityLabels = labels(identity);
+    const controlLabels = labels(controls);
+    return {
+      ordered: !!(precedes(identity, controls) && precedes(controls, lines) && precedes(lines, summary)),
+      identityComplete: ['عنوان', 'نوع مشتری', 'مشتری', 'بازدیدکننده / فروشنده', 'نام صادرکننده', 'شناسه ملی صادرکننده', 'کد اقتصادی صادرکننده', 'تلفن صادرکننده', 'نشانی صادرکننده'].every((text) => identityLabels.some((label) => label.startsWith(text))),
+      controlsComplete: ['شرایط پرداخت', 'سررسید پرداخت', 'فهرست قیمت', 'اعتبار پیش‌فاکتور تا', 'ارز سند', 'نمایش مبلغ به', 'مبنای رُند کردن', 'شرایط تحویل', 'نوع تخفیف کل'].every((text) => controlLabels.some((label) => label.startsWith(text))),
+      summaryHasNoEditableControls: !!summary && !summary.querySelector('input, select, textarea'),
+      roundingAvailableBeforeProduct: !!controls && [...controls.querySelectorAll('label')].some((label) => label.textContent.trim().startsWith('مبنای رُند کردن') && label.querySelector('select:not([disabled])')),
+    };
+  });
+  record('form/identity-controls-lines-summary', Object.values(groups).every(Boolean) ? 'PASS' : 'FAIL', groups);
+
   const desktop = await columns();
   record('form/desktop-three-and-four-columns', desktop.viewport === 1440 &&
     desktop.modalWidth >= 1200 && desktop.contentWidth >= 680 &&

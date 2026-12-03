@@ -1,5 +1,17 @@
 # CRM — Canonical Architect Recovery (read first)
 
+## CURRENT — Owner UAT semantic form grouping (2026-12-03)
+
+Owner rejected appearance of the previous compact form: identity and financial settings were scattered, including rounding inside the results-only footer. Follow-up owner decision: group existing fields by business purpose, not merely by column count.
+
+Commit `7a2f074974e2e48198588f9b88985d50137b90ed` moves existing React fields, using existing container grids and state handlers, in this order:
+1. Identity: title, customer type and picker, seller/visitor, issuer legal name/IDs/phone/address, note.
+2. Commercial/financial controls, before any item: payment terms, due date, price list and existing customer-list suggestion, validity, document currency, display unit, rounding rule, delivery terms, whole-document discount.
+3. Item/service lines, existing add-after-each-line and line-level tax/discount.
+4. Read-only financial summary (includes calculated rounding deduction and payable) and existing actions. Rounding selection is now available before any valid line and only once. No new service, field, metadata, pricing formula or save contract; all 21 moved field handler occurrence counts preserved. Existing Stagewise design requirement remains; this is the owner's explicitly directed structural reorder, not an independent Stagewise visual acceptance.
+
+Updated real UX harness asserts semantic order, actual identity/control groups, rounding available before product and read-only summary, alongside previous exact-input and viewport checks. **SOURCE_COMMITTED / RUNTIME_NOT_RUN.** Use existing fast loop :3001 -> :3002 and one app sync. No Docker build/image/recreation, no full A01–A10 repeat. Owner visual acceptance still required.
+
 ## CURRENT — CRM-129 owner UAT compact quotation and exact numeric input (2026-12-03)
 
 Owner requested accounting documents last (after Calendar), compact 3/4-column container-responsive editor, repeated add-row, non-free-text quantity and reliable exact money editing; corrected prior owner position 25 to **position 80** for Person and Company. Retain native shared LedgerRegister/RowMenu and previous wide editor. Cursor commits `0dd81e2fccb` and `505ae985992` verified on origin. Cursor reported 920 unit tests, 3 skipped, 12/12 UX; old UX harness tested synthetic CSS widths, accepted any amount containing 8, and used :3002 old Host. Do not use those as proof of new acceptance.
