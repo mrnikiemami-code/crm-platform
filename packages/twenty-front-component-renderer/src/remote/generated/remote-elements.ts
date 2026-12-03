@@ -536,6 +536,9 @@ export type HtmlInputProperties = HtmlCommonProperties & {
   accept?: string;
   multiple?: boolean;
   capture?: string;
+  inputMode?: string;
+  'data-decimal-input'?: string;
+  'aria-invalid'?: boolean;
 };
 
 export const HtmlInputElement = createRemoteElement<
@@ -564,6 +567,9 @@ export const HtmlInputElement = createRemoteElement<
     accept: { type: String },
     multiple: { type: Boolean },
     capture: { type: String },
+    inputMode: { type: String },
+    'data-decimal-input': { type: String },
+    'aria-invalid': { type: Boolean },
   },
   events: {
     ...HTML_COMMON_EVENTS_CONFIG,

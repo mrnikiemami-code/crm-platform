@@ -12,6 +12,7 @@ import { extractReactUnsupportedEventHandlers } from '@/host/events/utils/extrac
 import { getRemoteElementIdFromProps } from '@/host/elements/utils/getRemoteElementIdFromProps';
 import { preventDefaultThenForwardToRemote } from '@/host/events/utils/preventDefaultThenForwardToRemote';
 import { sanitizeIframeSandbox } from '@/host/elements/utils/sanitizeIframeSandbox';
+import { isDecimalInputKind, rejectDecimalTypo } from '@/host/caret/utils/decimalInputPolicy';
 
 type HtmlHostElementProps = {
   setEditableFocused: SetEditableFocused | null;
@@ -32,6 +33,19 @@ export const useHtmlHostElementProps = (
     extractReactUnsupportedEventHandlers(
       buildHostReactPropsFromRemoteProps(props, htmlTag),
     );
+
+  // Native beforeinput is the synchronous cancellation boundary, unlike the guest event.
+  if (htmlTag === 'input' && isDecimalInputKind(reactBindableProps['data-decimal-input'])) {
+    const forward = reactUnsupportedEventHandlers.beforeinput;
+    reactUnsupportedEventHandlers.beforeinput = (event) => {
+      const input = event as InputEvent;
+      if (input.inputType === 'insertText' && !input.isComposing && rejectDecimalTypo(input.data)) {
+        event.preventDefault();
+        return;
+      }
+      forward?.(event);
+    };
+  }
 
   const reactUnsupportedEventListenerRef = useReactUnsupportedEventListenerRef(
     reactUnsupportedEventHandlers,

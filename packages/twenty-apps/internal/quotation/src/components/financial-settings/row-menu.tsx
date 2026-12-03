@@ -22,7 +22,8 @@ const CSS = `
 .fs-menu-root.is-open { z-index: 40; }
 .fs-menu-dismiss-hit { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); border: 0; }
 .fs-menu-trigger { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: 0; background: transparent; border-radius: 6px; color: var(--t-color-gray11); cursor: pointer; transition: background 0.15s ease, color 0.15s ease; }
-.fs-menu-trigger:focus, .fs-menu-trigger:focus-visible, .fs-menu-trigger:active { outline: none; box-shadow: none; }
+.fs-menu-trigger:focus:not(:focus-visible), .fs-menu-trigger:active:not(:focus-visible) { outline: none; box-shadow: none; }
+.fs-menu-trigger:focus-visible { outline: 2px solid var(--t-color-blue9); outline-offset: 2px; }
 .fs-menu-trigger:hover { background: var(--t-color-gray2); color: var(--t-color-gray12); }
 .fs-menu { position: absolute; top: calc(100% + 6px); inset-inline-end: 0; z-index: 41; min-width: 210px; background: var(--t-color-gray1); border: 1px solid var(--t-color-gray5); border-radius: 8px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1), 0 1px 3px rgba(0, 0, 0, 0.05); padding: 5px; animation: fs-menu-in 0.15s ease-out; }
 .fs-menu.flip { top: auto; bottom: calc(100% + 6px); }
@@ -150,7 +151,6 @@ export const RowMenu = ({ label, items, open, onOpenChange }: RowMenuProps) => {
           type="button"
           className="fs-menu-trigger"
           style={{
-            outline: 'none',
             borderWidth: 0,
             borderStyle: 'none',
             boxShadow: 'none',

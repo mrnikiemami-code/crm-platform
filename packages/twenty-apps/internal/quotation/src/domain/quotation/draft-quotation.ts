@@ -21,6 +21,7 @@ import {
 } from 'src/domain/money/line';
 import { formatExactDecimalForPeople } from 'src/domain/money/display-format';
 import { formatMicrosExact } from 'src/domain/money/micros';
+import { completeDecimalFieldText } from 'src/domain/money/money-input-text';
 import {
   formatQuantityExact,
   parseQuantity,
@@ -205,7 +206,11 @@ const buildDiscount = (
     case 'NONE':
       return accepted({ kind: 'NONE' });
     case 'RATE': {
-      const rate = parsePercentToBasisPoints(discount.percentText);
+      const figure = completeDecimalFieldText(discount.percentText, 'rate');
+      if (!figure.ok) {
+        return refused('DISCOUNT_RATE_INVALID', 'درصد تخفیف معتبر نیست');
+      }
+      const rate = parsePercentToBasisPoints(figure.value);
 
       if (!rate.ok) {
         return refused('DISCOUNT_RATE_INVALID', 'درصد تخفیف معتبر نیست');
@@ -214,7 +219,11 @@ const buildDiscount = (
       return accepted({ kind: 'RATE', basisPoints: rate.value });
     }
     case 'AMOUNT': {
-      const amount = parseMoneyInput(discount.text, moneyUnit);
+      const figure = completeDecimalFieldText(discount.text, 'money');
+      if (!figure.ok) {
+        return refused('DISCOUNT_AMOUNT_INVALID', 'مبلغ تخفیف معتبر نیست');
+      }
+      const amount = parseMoneyInput(figure.value, moneyUnit);
 
       if (!amount.ok) {
         return refused('DISCOUNT_AMOUNT_INVALID', 'مبلغ تخفیف معتبر نیست');
@@ -233,7 +242,11 @@ const buildDiscountInputMeta = (
     case 'NONE':
       return accepted({ kind: 'NONE', inputExact: '0.000000' });
     case 'RATE': {
-      const rate = parsePercentToBasisPoints(discount.percentText);
+      const figure = completeDecimalFieldText(discount.percentText, 'rate');
+      if (!figure.ok) {
+        return refused('DISCOUNT_RATE_INVALID', 'درصد تخفیف معتبر نیست');
+      }
+      const rate = parsePercentToBasisPoints(figure.value);
 
       if (!rate.ok) {
         return refused('DISCOUNT_RATE_INVALID', 'درصد تخفیف کل معتبر نیست');
@@ -246,7 +259,11 @@ const buildDiscountInputMeta = (
       });
     }
     case 'AMOUNT': {
-      const amount = parseMoneyInput(discount.text, moneyUnit);
+      const figure = completeDecimalFieldText(discount.text, 'money');
+      if (!figure.ok) {
+        return refused('DISCOUNT_AMOUNT_INVALID', 'مبلغ تخفیف معتبر نیست');
+      }
+      const amount = parseMoneyInput(figure.value, moneyUnit);
 
       if (!amount.ok) {
         return refused('DISCOUNT_AMOUNT_INVALID', 'مبلغ تخفیف کل معتبر نیست');
@@ -294,13 +311,21 @@ const computeOnePreTaxLine = (
     return refused('LINE_UNIT_MISSING', 'واحد اندازه‌گیری الزامی است');
   }
 
-  const quantity = parseQuantity(line.quantityText);
+  const quantityFigure = completeDecimalFieldText(line.quantityText, 'quantity');
+  if (!quantityFigure.ok) {
+    return refused('QUANTITY_INVALID', `مقدار «${line.name}» معتبر نیست`);
+  }
+  const quantity = parseQuantity(quantityFigure.value);
 
   if (!quantity.ok) {
     return refused('QUANTITY_INVALID', `مقدار «${line.name}» معتبر نیست`);
   }
 
-  const unitPrice = parseMoneyInput(line.unitPriceText, line.moneyUnit);
+  const priceFigure = completeDecimalFieldText(line.unitPriceText, 'money');
+  if (!priceFigure.ok) {
+    return refused('UNIT_PRICE_INVALID', `قیمت «${line.name}» معتبر نیست`);
+  }
+  const unitPrice = parseMoneyInput(priceFigure.value, line.moneyUnit);
 
   if (!unitPrice.ok) {
     return refused('UNIT_PRICE_INVALID', `قیمت «${line.name}» معتبر نیست`);

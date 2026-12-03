@@ -84,6 +84,9 @@ export const ALLOWED_HTML_ELEMENTS: AllowedHtmlElement[] = [
       accept: { type: 'string', optional: true },
       multiple: { type: 'boolean', optional: true },
       capture: { type: 'string', optional: true },
+      inputMode: { type: 'string', optional: true },
+      'data-decimal-input': { type: 'string', optional: true },
+      'aria-invalid': { type: 'boolean', optional: true },
     },
     events: [
       'beforeinput',

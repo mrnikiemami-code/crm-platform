@@ -3,6 +3,7 @@ import React from 'react';
 
 import { type SetEditableFocused } from '@/host/caret/types/SetEditableFocused';
 import { type ElementRefCallback } from '@/host/elements/types/ElementRefCallback';
+import { isDecimalInputKind, rejectDecimalTypo } from '@/host/caret/utils/decimalInputPolicy';
 
 type CaretPreservingElement = HTMLInputElement | HTMLTextAreaElement;
 
@@ -38,6 +39,7 @@ export const createCaretPreservingElement = ({
     defaultValue,
     onFocus: forwardedOnFocus,
     onBlur: forwardedOnBlur,
+    onKeyDown: forwardedOnKeyDown,
     ...rest
   } = reactBindableProps;
   const initialValue =
@@ -57,12 +59,23 @@ export const createCaretPreservingElement = ({
     }
   };
 
+  const decimalInput = htmlTag === 'input' && isDecimalInputKind(rest['data-decimal-input']);
+  const handleKeyDown = (event: React.KeyboardEvent<CaretPreservingElement>) => {
+    if (decimalInput && !event.ctrlKey && !event.metaKey && !event.altKey &&
+        !event.nativeEvent.isComposing && rejectDecimalTypo(event.key)) {
+      event.preventDefault();
+      return;
+    }
+    if (isFunction(forwardedOnKeyDown)) forwardedOnKeyDown(event);
+  };
+
   return React.createElement(htmlTag, {
     ...rest,
     ...hostEnforcedProps,
     defaultValue: initialValue,
     onFocus: handleFocus,
     onBlur: handleBlur,
+    onKeyDown: handleKeyDown,
     ref: caretPreservingElementRef,
   });
 };

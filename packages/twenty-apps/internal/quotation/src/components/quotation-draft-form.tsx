@@ -35,6 +35,7 @@ import { executeRecordGraphql } from 'src/data/record-api';
 import { type CatalogItemKind } from 'src/domain/catalog/catalog-item';
 import {
   formatMoneyForDisplay,
+  parseMoneyInput,
   type MoneyUnit,
 } from 'src/domain/money/currency';
 import {
@@ -1814,14 +1815,26 @@ export const QuotationDraftForm = () => {
                       style={styles.fieldInput}
                       value={line.unitPriceText}
                       onValueChange={(unitPriceText) =>
-                        updateLine(line.clientLineId, {
-                          unitPriceText,
-                          // Explicit edit converts catalog-sourced amount to manual price.
-                          selectedPriceListId: null,
-                          selectedPriceId: null,
-                          selectedPriceValidFrom: null,
-                          priceWarning: null,
-                        })
+                        setLines((current) =>
+                          current.map((entry) => {
+                            if (entry.clientLineId !== line.clientLineId) return entry;
+                            const previous = parseMoneyInput(entry.unitPriceText, moneyUnit);
+                            const next = parseMoneyInput(unitPriceText, moneyUnit);
+                            const sameAmount =
+                              previous.ok && next.ok &&
+                              previous.value.irrMicros === next.value.irrMicros;
+                            return {
+                              ...entry,
+                              unitPriceText,
+                              ...(sameAmount ? {} : {
+                                selectedPriceListId: null,
+                                selectedPriceId: null,
+                                selectedPriceValidFrom: null,
+                                priceWarning: null,
+                              }),
+                            };
+                          }),
+                        )
                       }
                     />
                   </label>
@@ -1846,6 +1859,7 @@ export const QuotationDraftForm = () => {
                       درصد تخفیف
                       <PersianPlainNumberInput
                         style={styles.fieldInput}
+                        kind="rate"
                         value={line.discountPercentText}
                         onValueChange={(discountPercentText) =>
                           updateLine(line.clientLineId, {
@@ -1999,6 +2013,7 @@ export const QuotationDraftForm = () => {
                 درصد تخفیف کل
                 <PersianPlainNumberInput
                   style={styles.input}
+                  kind="rate"
                   value={documentDiscountPercentText}
                   onValueChange={setDocumentDiscountPercentText}
                 />
