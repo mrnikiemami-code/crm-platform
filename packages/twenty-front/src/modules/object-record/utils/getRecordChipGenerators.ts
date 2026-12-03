@@ -3,6 +3,7 @@ import {
   type IdentifierChipGeneratorPerObject,
 } from '@/object-metadata/contexts/PreComputedChipGeneratorsContext';
 import { type EnrichedObjectMetadataItem } from '@/object-metadata/types/EnrichedObjectMetadataItem';
+import { formatExactPriceForDisplay } from '@/localization/utils/formatExactPriceForDisplay';
 import { getAvatarShape } from '@/object-metadata/utils/getAvatarShape';
 import { getAvatarUrl } from '@/object-metadata/utils/getAvatarUrl';
 import { getImageIdentifierFieldMetadataItem } from '@/object-metadata/utils/getImageIdentifierFieldMetadataItem';
@@ -18,6 +19,7 @@ import { FieldMetadataType } from '~/generated-metadata/graphql';
 export const getRecordChipGenerators = (
   objectMetadataItems: EnrichedObjectMetadataItem[],
   allowRequestsToTwentyIcons?: boolean,
+  locale = 'en-US',
 ) => {
   const chipGeneratorPerObjectPerField: ChipGeneratorPerObjectNameSingularPerFieldName =
     {};
@@ -82,10 +84,19 @@ export const getRecordChipGenerators = (
             (record: ObjectRecord) =>
               ({
                 recordId: record.id,
-                name: getLabelIdentifierFieldValue(
-                  record,
-                  labelIdentifierFieldMetadataItemToUse,
-                ),
+                name:
+                  objectNameSingularToFind === 'price' &&
+                  labelIdentifierFieldMetadataItemToUse?.name === 'unitPriceExact' &&
+                  typeof record.unitPriceExact === 'string'
+                    ? formatExactPriceForDisplay(
+                        record.unitPriceExact,
+                        record.priceList?.currencyCode,
+                        locale,
+                      )
+                    : getLabelIdentifierFieldValue(
+                        record,
+                        labelIdentifierFieldMetadataItemToUse,
+                      ),
                 avatarUrl: getAvatarUrl(
                   objectMetadataItemToUse.nameSingular,
                   record,
