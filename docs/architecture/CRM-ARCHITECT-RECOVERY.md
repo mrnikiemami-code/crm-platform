@@ -1,5 +1,11 @@
 # CRM — Canonical Architect Recovery (read first)
 
+## CURRENT — Architect-authored compact quotation editor design (2026-12-03)
+
+Owner explicitly instructed architect to perform the React visual design personally for this form (supersedes Stagewise-only authoring for this specific follow-up, not the general original Stagewise workflow). Commit `3bac26a28d1be8f57a669e54a3e088a24ec7ae87` implements the actual existing form, not a standalone mockup: centered max 1320px content, shared Twenty theme tokens, bordered semantic identity and controls sections, aligned 36px desktop controls and 44px phone controls, consistent line cards, compact add/delete actions, contextual existing catalog dropdown placed in-flow so the scroll container does not clip it, no duplicate new-document heading. Responsive container thresholds 440/680/960 yield 1/2/3/4-column behavior. The full calculated financial breakdown follows lines in the scrollable form; only the payable/partial total and Save/Close actions remain fixed at the bottom to retain editing space. No new form, service, route, schema, pricing or tax algorithm. All 25 existing field/action handler occurrence counts matched the baseline. The report must not claim Stagewise execution for this architect-authored visual change.
+
+Focused UX harness aligned with real container thresholds and requires centered width, compact row actions, visible footer and breakdown outside footer. Partial valid-line total is explicitly labeled temporary. **SOURCE_COMMITTED / RUNTIME_NOT_RUN**; owner design acceptance still pending. Apply using existing :3001 HMR / :3002 API fast loop, local Renderer only if stale from previously committed native numeric fix, SDK apply once. No Docker build/new image/container recreation, no new port/branch/DB or broad A01–A10 retest.
+
 ## CURRENT — Owner UAT semantic form grouping (2026-12-03)
 
 Owner rejected appearance of the previous compact form: identity and financial settings were scattered, including rounding inside the results-only footer. Follow-up owner decision: group existing fields by business purpose, not merely by column count.

@@ -452,7 +452,8 @@ const RESPONSIVE_FORM_CSS = `
 .qd-form .qd-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 .qd-form .qd-actions button { min-height: 36px; }
 .qd-form .qd-payable { flex: 1 1 220px; min-width: 0; }
-.qd-form .qd-payable strong { overflow-wrap: anywhere; }
+.qd-form .qd-payable strong { overflow-wrap: anywhere; font-size: 19px; font-weight: 750; font-variant-numeric: tabular-nums; }
+.qd-form .qd-financial-summary strong, .qd-form .qd-line-totals strong { font-variant-numeric: tabular-nums; }
 @container (min-width: 440px) {
   .qd-form .qd-grid-2, .qd-form .qd-grid-3, .qd-form .qd-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .qd-form .qd-span-2 { grid-column: span 2; }
@@ -1472,20 +1473,11 @@ export const QuotationDraftForm = () => {
       <div style={styles.scrollBody}>
         <div className="qd-content">
         {isRecordEdit ? (
-        <header style={styles.header}>
-          <h2 style={styles.title}>
-            {editingQuotationId !== null
-              ? 'ویرایش پیش‌نویس'
-              : isRecordEdit
-                ? 'پیش‌فاکتور'
-                : 'پیش‌فاکتور جدید'}
-          </h2>
-          <p style={styles.hint}>
-            {isRecordEdit
-              ? 'اطلاعات همین پیش‌فاکتور بارگذاری شده است. مبلغ نهایی با قاعدهٔ رُند انتخاب‌شده به پایین گرد می‌شود.'
-              : 'کالا و خدمت را از کاتالوگ انتخاب کنید. مبلغ نهایی با قاعدهٔ رُند انتخاب‌شده به پایین گرد می‌شود.'}
-          </p>
-        </header>
+          <header style={styles.header}>
+            <h2 style={styles.title}>
+              {editingQuotationId !== null ? 'ویرایش پیش‌نویس' : 'پیش‌فاکتور'}
+            </h2>
+          </header>
         ) : null}
 
         {loadingDraft ? (
@@ -2152,7 +2144,7 @@ export const QuotationDraftForm = () => {
       <div style={styles.stickyFooter}>
         <div className="qd-footer-content">
           <div style={styles.payable} className="qd-payable">
-            <span>مبلغ نهایی قابل پرداخت</span>
+            <span>{summaryPlan && !preview.canSave ? 'جمع موقت ردیف‌های معتبر' : 'مبلغ نهایی قابل پرداخت'}</span>
             <strong>{summaryPlan?.displayTotal ?? '—'}</strong>
           </div>
         <div style={styles.actions} className="qd-actions">
@@ -2200,7 +2192,6 @@ const styles: Record<string, CSSProperties> = {
   },
   header: { display: 'flex', flexDirection: 'column', gap: 4 },
   title: { margin: 0, fontSize: 17, fontWeight: 700 },
-  hint: { margin: 0, color: 'var(--qd-muted)', fontSize: 12, lineHeight: 1.5 },
   section: { display: 'flex', flexDirection: 'column', gap: 9, minWidth: 0 },
   sectionTitle: { margin: 0, fontSize: 14, fontWeight: 700 },
   label: {

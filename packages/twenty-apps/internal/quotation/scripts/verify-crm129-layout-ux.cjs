@@ -206,15 +206,28 @@ const record = (check, status, detail) => {
       grid4: [...form.querySelectorAll('.qd-grid-4')].filter((node) => node.children.length >= 4).map(countColumns),
       overflowPx: Math.max(0, form.scrollWidth - form.clientWidth),
       outsideViewport: rect.left < -1 || rect.right > window.innerWidth + 1,
+      centeredContentWidth: form.querySelector('.qd-content')?.getBoundingClientRect().width ?? null,
+      footerHeight: form.querySelector('.qd-footer-content')?.getBoundingClientRect().height ?? null,
+      footerVisible: (() => {
+        const footer = form.querySelector('.qd-footer-content')?.getBoundingClientRect();
+        return !!footer && footer.top >= rect.top && footer.bottom <= Math.min(rect.bottom, window.innerHeight) + 1;
+      })(),
+      rowActionsCompact: [...form.querySelectorAll('.qd-add-line')].every((button) =>
+        button.getBoundingClientRect().width < Math.max(180, button.parentElement.getBoundingClientRect().width * 0.85)),
+      summaryOutsideFixedFooter: !!form.querySelector('.qd-content .qd-financial-summary') &&
+        !form.querySelector('.qd-footer-content .qd-financial-summary'),
     };
   });
   const gridMatches = (measure) => {
-    const three = measure.contentWidth >= 500 ? 3 : measure.contentWidth >= 330 ? 2 : 1;
-    const four = measure.contentWidth >= 680 ? 4 : measure.contentWidth >= 330 ? 2 : 1;
+    const three = measure.contentWidth >= 680 ? 3 : measure.contentWidth >= 440 ? 2 : 1;
+    const four = measure.contentWidth >= 960 ? 4 : measure.contentWidth >= 440 ? 2 : 1;
     return measure.grid3.length >= 2 && measure.grid4.length >= 2 &&
       measure.grid3.every((count) => count === three) &&
       measure.grid4.every((count) => count === four) &&
-      measure.overflowPx <= 1 && !measure.outsideViewport;
+      measure.overflowPx <= 1 && !measure.outsideViewport &&
+      measure.centeredContentWidth > 0 && measure.centeredContentWidth <= 1321 &&
+      measure.footerHeight > 0 && measure.footerVisible && measure.rowActionsCompact &&
+      measure.summaryOutsideFixedFooter;
   };
   const groups = await page.locator(FORM).first().evaluate((form) => {
     const identity = form.querySelector('.qd-identity');
@@ -237,7 +250,7 @@ const record = (check, status, detail) => {
 
   const desktop = await columns();
   record('form/desktop-three-and-four-columns', desktop.viewport === 1440 &&
-    desktop.modalWidth >= 1200 && desktop.contentWidth >= 680 &&
+    desktop.modalWidth >= 1200 && desktop.contentWidth >= 960 &&
     gridMatches(desktop) ? 'PASS' : 'FAIL', desktop);
   await page.screenshot({ path: path.join(OUT_DIR, 'draft-desktop.png') });
 
@@ -296,14 +309,14 @@ const record = (check, status, detail) => {
 
   // --- 6. repeated add-row button under every card
   const beforeAdd = await page.evaluate((selector) => ({
-    cards: document.querySelectorAll(`${selector} .qd-line-card`).length,
-    buttons: document.querySelectorAll(`${selector} .qd-add-line`).length,
+    cards: document.querySelectorAll('.qd-form .qd-line-card').length,
+    buttons: document.querySelectorAll('.qd-form .qd-add-line').length,
   }), FORM);
   await page.locator(`.qd-add-line`).first().click();
   await page.waitForTimeout(1200);
   const afterAdd = await page.evaluate((selector) => ({
-    cards: document.querySelectorAll(`${selector} .qd-line-card`).length,
-    buttons: document.querySelectorAll(`${selector} .qd-add-line`).length,
+    cards: document.querySelectorAll('.qd-form .qd-line-card').length,
+    buttons: document.querySelectorAll('.qd-form .qd-add-line').length,
   }), FORM);
   record(
     'form/add-row-under-every-card',
