@@ -274,7 +274,11 @@ const record = (check, status, detail) => {
   // --- 5. native typing and exact accounting values, not digit-substring checks.
   const card = page.locator(`${FORM} .qd-line-card`).first();
   await clickReal(card.getByRole('combobox').first());
-  await clickReal(page.getByRole('option').first());
+  // Native <option> nodes inside the form's selects also carry role="option" and have
+  // no layout box, so the choice has to come from the picker's own listbox.
+  await clickReal(
+    page.locator(`${FORM} .qd-line-card [role="listbox"] [role="option"]`).first(),
+  );
   const price = card.locator('input[data-decimal-input="money"]').first();
   const quantity = card.locator('input[data-decimal-input="quantity"]').first();
   const typeFigure = async (field, text) => {
@@ -307,8 +311,37 @@ const record = (check, status, detail) => {
   const appended = await price.inputValue();
   record('form/edit-grouped-price', ascii(appended) === '123456789' ? 'PASS' : 'FAIL', { appended });
 
+  // --- 5b. maximize/restore resizes the same dialog and must not remount the editor.
+  const dialogEditor = () => page.locator(FORM).first().evaluate((form) => ({
+    price: form.querySelector('.qd-line-card input[data-decimal-input="money"]')?.value ?? null,
+    customer: form.querySelector('.qd-customer-trigger')?.getAttribute('title') ?? null,
+    lines: form.querySelectorAll('.qd-line-card').length,
+  }));
+  const maximizeButton = page.locator('[data-testid="wide-front-component-dialog"] button[aria-label="Full screen"]').first();
+  const beforeMaximize = await dialogEditor();
+  let maximizeDetail = { beforeMaximize, maximized: null, restored: null };
+  if ((await maximizeButton.count()) === 0) {
+    record('form/maximize-keeps-input', 'FAIL', { reason: 'maximize control missing', beforeMaximize });
+  } else {
+    await maximizeButton.click();
+    await page.waitForTimeout(900);
+    maximizeDetail.maximized = await dialogEditor();
+    await page.locator('[data-testid="wide-front-component-dialog"] button[aria-label="Restore size"]').first().click();
+    await page.waitForTimeout(900);
+    maximizeDetail.restored = await dialogEditor();
+    record('form/maximize-keeps-input',
+      maximizeDetail.maximized.price === beforeMaximize.price &&
+      maximizeDetail.restored.price === beforeMaximize.price &&
+      maximizeDetail.maximized.customer === beforeMaximize.customer &&
+      maximizeDetail.restored.customer === beforeMaximize.customer &&
+      maximizeDetail.maximized.lines === beforeMaximize.lines &&
+      maximizeDetail.restored.lines === beforeMaximize.lines ? 'PASS' : 'FAIL',
+      maximizeDetail);
+  }
+
   // Multi-character insertion models paste/IME without bypassing the native input.
-  // The amount must stay invalid and the save button must stay disabled.
+  // The amount must stay invalid, visibly marked, and the save button disabled.
+  const validBorder = await price.evaluate((node) => getComputedStyle(node).borderTopColor);
   for (const malformed of ['-1000', '1e3', '12.3.4', '1.1234567']) {
     await clickReal(price);
     await page.keyboard.press('Control+A');
@@ -317,10 +350,12 @@ const record = (check, status, detail) => {
     await page.waitForTimeout(350);
     const actual = await price.inputValue();
     const invalid = await price.getAttribute('aria-invalid');
+    const border = await price.evaluate((node) => getComputedStyle(node).borderTopColor);
     const saveDisabled = await page.locator(`${FORM} .qd-actions button`).last()
       .evaluate((button) => button.disabled);
-    record('form/refuse-' + malformed, actual === malformed && invalid === 'true' && saveDisabled ? 'PASS' : 'FAIL',
-      { actual, invalid, saveDisabled });
+    record('form/refuse-' + malformed,
+      actual === malformed && invalid === 'true' && border !== validBorder && saveDisabled ? 'PASS' : 'FAIL',
+      { actual, invalid, border, validBorder, saveDisabled });
   }
   await typeFigure(price, '12345678');
 
@@ -349,6 +384,106 @@ const record = (check, status, detail) => {
     record('form/' + name + '-real-viewport', measured.viewport === width && gridMatches(measured) ? 'PASS' : 'FAIL', measured);
     await page.screenshot({ path: path.join(OUT_DIR, 'draft-' + name + '.png') });
   }
+
+  // --- 7. the same identity row for a company customer, reached by keyboard only.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const companyId = await page.evaluate(async () => {
+    const response = await fetch('/graphql', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ query: 'query { companies(first: 200) { edges { node { id name } } } }' }),
+    });
+    const edges = (await response.json())?.data?.companies?.edges ?? [];
+    const sorted = [...edges].sort((left, right) => String(right.node.name ?? '').length - String(left.node.name ?? '').length);
+    return sorted[0]?.node?.id ?? null;
+  });
+  await page.goto(`${BASE}/object/company/${companyId}`, { waitUntil: 'domcontentloaded', timeout: 90000 });
+  const companyTab = await page.evaluate(async () => {
+    for (let attempt = 0; attempt < 40; attempt += 1) {
+      const target = [...document.querySelectorAll('a, button, [role="tab"]')].find((element) => (element.innerText || '').trim() === 'اسناد حسابداری');
+      if (target) {
+        const rect = target.getBoundingClientRect();
+        return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+      }
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+    return null;
+  });
+  if (companyTab === null) throw new Error('company accounting tab missing');
+  await page.mouse.click(companyTab.x, companyTab.y);
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    if (await page.evaluate(() => document.querySelectorAll('.ad-row').length > 0).catch(() => false)) break;
+    await page.waitForTimeout(500);
+  }
+  await page.waitForTimeout(1200);
+  await clickReal(page.locator('.ad-root .ad-actions .ad-btn-primary').first());
+  await page.locator(FORM).first().waitFor({ state: 'visible', timeout: 45000 });
+  await page.waitForTimeout(2500);
+
+  const identityRow = async () => page.locator(FORM).first().evaluate((form) => {
+    const grid = form.querySelector('.qd-identity .qd-grid-3');
+    const title = grid?.querySelector('input');
+    const type = grid?.querySelector('select');
+    const picker = grid?.querySelector('.qd-customer-trigger');
+    if (!title || !type || !picker) return { found: false };
+    const rects = [title, type, picker].map((element) => element.getBoundingClientRect());
+    const label = picker.querySelector('span');
+    return {
+      found: true,
+      heights: rects.map((rect) => Math.round(rect.height * 100) / 100),
+      tops: rects.map((rect) => Math.round(rect.top * 100) / 100),
+      label: label?.textContent ?? null,
+      nestedButtons: picker.querySelectorAll('button').length,
+      selectedCompany: picker.getAttribute('title'),
+    };
+  });
+
+  const companyEmpty = await identityRow();
+  record('company/picker-aligned', companyEmpty.found &&
+    Math.max(...companyEmpty.heights) - Math.min(...companyEmpty.heights) <= 1 &&
+    Math.max(...companyEmpty.tops) - Math.min(...companyEmpty.tops) <= 1 &&
+    companyEmpty.nestedButtons === 0 ? 'PASS' : 'FAIL', companyEmpty);
+
+  // Reach the picker with Tab from the type select, never with a scripted focus call.
+  // The panel's autoFocus does not cross the host boundary, so the search field is the
+  // next stop after the trigger: Tab, open, Tab into search, type, Tab into the list.
+  const beforeKeyboard = companyEmpty.selectedCompany;
+  await page.locator(`${FORM} .qd-identity select`).first().focus();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(1200);
+  await page.keyboard.press('Tab');
+  await page.waitForTimeout(250);
+  const searchFocused = await page.evaluate(() => ({
+    placeholder: document.activeElement?.getAttribute('placeholder') ?? null,
+    inPicker: !!document.activeElement?.closest?.('.qd-customer-picker'),
+  }));
+  await page.keyboard.type('شرکت', { delay: 40 });
+  await page.waitForTimeout(900);
+  await page.keyboard.press('Tab');
+  await page.waitForTimeout(250);
+  const focusedOption = await page.evaluate(() => {
+    const active = document.activeElement;
+    return { role: active?.getAttribute('role') ?? null, text: (active?.innerText ?? '').slice(0, 40) };
+  });
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(1200);
+  const companyChosen = await identityRow();
+  record('company/picker-keyboard-selects',
+    searchFocused.inPicker && focusedOption.role === 'option' &&
+    companyChosen.selectedCompany !== null && companyChosen.selectedCompany !== beforeKeyboard
+      ? 'PASS' : 'FAIL',
+    { searchFocused, focusedOption, beforeKeyboard, companyChosen });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(1600);
+  const companyNarrow = await identityRow();
+  record('company/picker-narrow-height', companyNarrow.found &&
+    Math.max(...companyNarrow.heights) - Math.min(...companyNarrow.heights) <= 1 &&
+    companyNarrow.heights[0] >= 40 &&
+    !String(companyNarrow.label).startsWith('در حال خواندن') ? 'PASS' : 'FAIL', companyNarrow);
+  await page.screenshot({ path: path.join(OUT_DIR, 'company-identity.png') });
 
   fs.writeFileSync(path.join(OUT_DIR, 'report.json'), JSON.stringify({ results }, null, 2));
   const failed = results.filter((item) => item.status === 'FAIL');

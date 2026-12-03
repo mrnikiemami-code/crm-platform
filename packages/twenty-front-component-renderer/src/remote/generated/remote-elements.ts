@@ -1190,21 +1190,13 @@ export const HtmlBdiElement = createRemoteElement<
     ...HTML_COMMON_EVENTS_CONFIG,
   },
 });
-
-export type HtmlBdoProperties = HtmlCommonProperties & {
-  dir?: string;
-};
-
 export const HtmlBdoElement = createRemoteElement<
-  HtmlBdoProperties,
+  HtmlCommonProperties,
   Record<string, never>,
   Record<string, never>,
   HtmlCommonEvents
 >({
-  properties: {
-    ...HTML_COMMON_PROPERTIES_CONFIG,
-    dir: { type: String },
-  },
+  properties: HTML_COMMON_PROPERTIES_CONFIG,
   events: {
     ...HTML_COMMON_EVENTS_CONFIG,
   },

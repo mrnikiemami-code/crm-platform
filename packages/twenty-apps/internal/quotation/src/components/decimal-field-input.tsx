@@ -42,7 +42,9 @@ export const DecimalFieldInput = ({
         direction: 'ltr',
         textAlign: 'right',
         ...style,
-        ...(invalid ? { borderColor: 'var(--t-color-red9, #dc2626)' } : {}),
+        // Always present: React drops a colour that appears and disappears next
+        // to the `border` shorthand the form passes in.
+        borderColor: invalid ? 'var(--t-color-red9, #dc2626)' : 'var(--qd-border, #d0d0d0)',
       }}
       value={value}
       aria-label={ariaLabel}
