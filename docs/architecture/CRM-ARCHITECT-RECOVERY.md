@@ -1,5 +1,25 @@
 # CRM — Canonical Architect Recovery (read first)
 
+## CURRENT — Executor fast-loop proof of the three owner items (2026-12-03)
+
+Executor pulled architect tip `14de3194c7d` (fast-forward over the previous executor tip; no force, no reset). Docker build 0, new image 0, container recreation 0, new port 0, no DB reset, no schema change. Only the existing Vite Host `:3001` (proxying the untouched `:3002` API) was used, plus one local `nx build twenty-front-component-renderer` and one SDK `apply --no-delete` with **no metadata change** (`Twenty metadata matches your manifest`, 48 files uploaded).
+
+Focused tests first: quotation `vitest` on the touched suites 14/14, renderer Jest `decimalInputPolicy` 3/3, both green before any browser work.
+
+**`scripts/verify-crm129-layout-ux.cjs`: 29/29 PASS on the real `:3001` host.** Values, not substrings: price `1234567d8` → `۱۲٬۳۴۵٬۶۷۸`, quantity `1.5` → `۱۲۳۴۵۶۷۸`-class exactness with net `۱۸٬۵۱۸٬۵۱۷ تومان`; live typing `۱٫۵` and `۱۲۳۴۵۶۷۸` identical to the expected localized string; `-1000`, `1e3`, `12.3.4`, `1.1234567` each stay literally visible with `aria-invalid=true` and save disabled; both Jalali pickers select a real day and print `۱۴۰۵/۰۹/۱۲`; toolbar insets `[10,12,10,12]`, footer `[10,12,12,12]`; 1440/768/390 have zero overflow with 3/4, 3/2 and 1/1 columns; row menu keeps no ring, dismisses on same-row press and reopens.
+
+Two harness defects were fixed in that script, not in product code: the record page renders its tabs only after the app bundle is fetched (a fixed 4.5s settle was too short on a freshly synced app), and a click target inside the front-component scroll container must be scrolled with `scrollIntoView` before its bounding box is trusted — without that the click landed outside the 900px viewport and every save looked like a silent no-op.
+
+**`scripts/verify-crm129-dates-roundtrip.cjs`: 4/4 PASS** (one run, no repeats):
+- `pickers/two-independent-days` — due picks `۱۲` → `۱۴۰۵/۰۹/۱۲`, expiry picks `۱۵` → `۱۴۰۵/۰۹/۱۵`; neither field disturbs the other.
+- `save/wire-dates-in-form-payload` — the form's own `/s/quotation/save-draft` body carries `paymentDueDate:"2026-12-03"`, `expiresAt:"2026-12-06"`, i.e. the Jalali selection is converted to the ISO contract, not a localized string.
+- `wire/iso-stored` — those two ISO days round-trip in storage (`2026-12-03` / `2026-12-06`).
+- `restore/both-jalali-days` — reopening the record renders `۱۴۰۵/۰۹/۱۲` and `۱۴۰۵/۰۹/۱۵` in the two pickers again.
+
+**One environment finding, not a date defect and not fixed here.** The Dev stack answers the form's write with `200 {"success":false,"code":"PERMISSION_MISSING"}`. It is not the member's role: the same principal's `get-lifecycle` reports the full permission set (`quotation.edit`, `approve`, `send`, …), and the API key reaches the validator (`DOCUMENT_HAS_NO_LINES`) before the permission gate. The grant itself is evaluated inside the running worker/server images, which are 26h old and predate the `application` branch of `QuotationPermissionService.resolveHeldPermissions`; making the form's save succeed needs an image refresh, which this cycle explicitly forbids (Docker build 0 / new image 0 / recreate 0). The date contract on both sides of that gate is proven above, so nothing about the three owner items depends on it.
+
+Artifacts: `packages/twenty-apps/internal/quotation/uat-artifacts/crm129-ux` (register/draft desktop/tablet/mobile, `report.json`) and `…/crm129-dates` (`restore-both-pickers.png`, `save-picked.png`, `roundtrip-results.json`). **RUNTIME_VERIFIED on :3001 / STOP_FOR_USER_DESIGN.**
+
 ## CURRENT — Owner UAT localized dates, live digits and register spacing (2026-12-03)
 
 Architect reviewed Cursor tip `624d6779e1ea0ae423dafaeba4c0689e9cd39386`. Owner observed Gregorian expiry/payment due inputs, English digits while typing (Persian only on blur), and crowded register search/filter/pager.

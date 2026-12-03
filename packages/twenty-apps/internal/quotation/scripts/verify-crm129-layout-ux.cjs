@@ -48,6 +48,20 @@ const record = (check, status, detail) => {
   await page.goto(`${BASE}/object/person/${personId}`, { waitUntil: 'domcontentloaded', timeout: 90000 });
   await page.waitForTimeout(4500);
 
+  // The record page renders its tabs only after the app bundle is fetched; a cold
+  // or freshly synced app takes longer than a fixed settle.
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    const ready = await page
+      .evaluate(() =>
+        [...document.querySelectorAll('a, button, [role="tab"]')].some(
+          (element) => (element.innerText || '').trim() === 'اسناد حسابداری',
+        ),
+      )
+      .catch(() => false);
+    if (ready) break;
+    await page.waitForTimeout(500);
+  }
+
   // --- 1. tab order
   const tabs = await page.evaluate(() => {
     const seen = new Set();
