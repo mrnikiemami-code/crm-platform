@@ -16,6 +16,19 @@ export const isFieldCellSupported = (
   objectMetadataItems: EnrichedObjectMetadataItem[],
   options: IsFieldCellSupportedOptions = {},
 ) => {
+  // CatalogItem.unit is compatibility storage, not a second operator unit.
+  // Match the owning object's field identity, not every field named unit.
+  if (
+    fieldMetadataItem.name === 'unit' &&
+    objectMetadataItems.some(
+      (object) =>
+        object.nameSingular === 'catalogItem' &&
+        object.fields.some((field) => field.id === fieldMetadataItem.id),
+    )
+  ) {
+    return false;
+  }
+
   if (fieldMetadataItem.type === FieldMetadataType.POSITION) {
     return false;
   }
