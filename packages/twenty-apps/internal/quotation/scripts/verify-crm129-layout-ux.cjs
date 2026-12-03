@@ -6,9 +6,13 @@ const os = require('node:os');
 const path = require('node:path');
 const { chromium } = require('playwright');
 
-const BASE = 'http://glorious-aqua-whale.localhost:3002';
+const BASE = process.env.CRM129_DEV_URL || 'http://glorious-aqua-whale.localhost:3001';
+const devUrl = new URL(BASE);
+if (devUrl.port !== '3001' || !(devUrl.hostname === 'localhost' || devUrl.hostname.endsWith('.localhost') || devUrl.hostname === '127.0.0.1')) {
+  throw new Error('Use the current-checkout Vite Host on :3001, not the old :3002 image');
+}
 const TAB_LABEL = 'اسناد حسابداری';
-const STATE_PATH = path.join(os.tmpdir(), 'crm129-uat092-auth.json');
+const STATE_PATH = process.env.CRM129_AUTH_STATE || path.join(os.tmpdir(), 'crm129-uat092-auth.json');
 const OUT_DIR = path.join(process.cwd(), 'uat-artifacts', 'crm129-ux');
 
 const log = (...parts) => console.log(...parts);
@@ -130,6 +134,19 @@ const record = (check, status, detail) => {
   }));
   record('menu/row-press-dismisses', afterRowPress.menu === 0 ? 'PASS' : 'FAIL', afterRowPress);
 
+  const trigger = page.locator('.ad-row .fs-menu-trigger').first();
+  await trigger.focus();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Shift+Tab');
+  const keyboardFocus = await trigger.evaluate((node) => ({
+    active: document.activeElement === node,
+    visible: node.matches(':focus-visible'),
+    width: parseFloat(getComputedStyle(node).outlineWidth),
+    style: getComputedStyle(node).outlineStyle,
+  }));
+  record('menu/keyboard-focus-preserved', keyboardFocus.active && keyboardFocus.visible &&
+    keyboardFocus.width >= 2 && keyboardFocus.style !== 'none' ? 'PASS' : 'FAIL', keyboardFocus);
+
   const searchPoint = await page.evaluate(() => {
     const input = document.querySelector('.ad-search');
     const rect = input.getBoundingClientRect();
@@ -140,10 +157,10 @@ const record = (check, status, detail) => {
   await page.waitForTimeout(900);
   const searchValue = await page.evaluate(() => document.querySelector('.ad-search')?.value ?? null);
   record('register/still-responsive', searchValue === '1' ? 'PASS' : 'FAIL', { searchValue });
-  await page.evaluate(() => {
-    const input = document.querySelector('.ad-search');
-    if (input !== null) input.value = '';
-  });
+  await page.mouse.click(searchPoint.x, searchPoint.y);
+  await page.keyboard.press('Control+A');
+  await page.keyboard.press('Backspace');
+  await page.waitForTimeout(900);
 
   const second = await triggerPoint(1);
   await page.mouse.click(second.x, second.y);
@@ -156,142 +173,107 @@ const record = (check, status, detail) => {
   await page.mouse.click(rowCell.x, rowCell.y);
   await page.waitForTimeout(700);
 
-  // --- 4. the draft form layout
-  // The draft is hosted in a side panel, so its widths come from the container, not
-  // the viewport: measure the natural panel width, then the real desktop width.
-  const newPoint = await page.evaluate(() => {
-    const button = document.querySelector('.ad-root .ad-actions .ad-btn-primary');
-    const rect = button.getBoundingClientRect();
-    return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
-  });
-  await page.mouse.click(newPoint.x, newPoint.y);
-  await page.locator('.qd-form').first().waitFor({ state: 'visible', timeout: 45000 });
-  await page.waitForTimeout(2000);
-
-  const FORM = '.qd-form';
-  const columns = async () =>
-    page.evaluate((selector) => {
-      const form = document.querySelector(selector);
-      if (!form) return null;
-      // A grid shows as many columns as it has children: the discount grid only
-      // renders its second field once a discount kind is chosen.
-      const countColumns = (node) =>
-        Math.min(
-          node.classList.contains('qd-grid-4') ? 4 : node.classList.contains('qd-grid-3') ? 3 : 2,
-          new Set([...node.children].map((child) => Math.round(child.getBoundingClientRect().x))).size,
-        );
-      const labelRows = new Map();
-      for (const label of form.querySelectorAll('.qd-section label, .qd-line-card label')) {
-        const rect = label.getBoundingClientRect();
-        if (rect.width === 0) continue;
-        const key = Math.round(rect.top / 6);
-        labelRows.set(key, (labelRows.get(key) ?? 0) + 1);
-      }
-      return {
-        formHeight: Math.round(form.scrollHeight),
-        width: Math.round(form.getBoundingClientRect().width),
-        grid3: [...form.querySelectorAll('.qd-grid-3')]
-          .filter((node) => node.children.length >= 3)
-          .map(countColumns),
-        grid4: [...form.querySelectorAll('.qd-grid-4')]
-          .filter((node) => node.children.length >= 4)
-          .map(countColumns),
-        rows: [...labelRows.values()],
-        addButtons: form.querySelectorAll('.qd-add-line').length,
-        lineCards: form.querySelectorAll('.qd-line-card').length,
-        overflowPx: [...form.querySelectorAll('*')].reduce((worst, node) => {
-          const rect = node.getBoundingClientRect();
-          return Math.max(worst, Math.round(rect.right - form.getBoundingClientRect().right));
-        }, 0),
-      };
-    }, FORM);
-
-  const panel = await columns();
-  log('PANEL', JSON.stringify(panel));
-  record('form/panel-two-columns', panel !== null && panel.grid4.every((count) => count === 2) ? 'PASS' : 'FAIL', panel?.grid4 ?? null);
-
-  // Widen the container the way a full-width host would, and check the desktop grid.
-  const widen = async (width) => {
-    await page.evaluate(([selector, nextWidth]) => {
-      const form = document.querySelector(selector);
-      form.style.width = `${nextWidth}px`;
-      form.style.maxWidth = `${nextWidth}px`;
-    }, [FORM, width]);
-    await page.waitForTimeout(500);
-    return columns();
+  // --- 4. measure the actual host shell, never resize guest DOM artificially.
+  const clickReal = async (locator) => {
+    await locator.waitFor({ state: 'visible', timeout: 15000 });
+    await locator.scrollIntoViewIfNeeded();
+    const box = await locator.boundingBox();
+    if (!box) throw new Error('missing click target');
+    const x = box.x + box.width / 2, y = box.y + box.height / 2;
+    const reachable = await locator.evaluate((node, point) => {
+      const hit = document.elementFromPoint(point.x, point.y);
+      return !node.disabled && !!hit && (node === hit || node.contains(hit));
+    }, { x, y });
+    if (!reachable) throw new Error('click target is not reachable');
+    await page.mouse.click(x, y);
   };
-
-  const desktop = await widen(980);
-  log('DESKTOP', JSON.stringify(desktop));
-  record(
-    'form/desktop-three-and-four-columns',
-    desktop !== null && desktop.grid3.every((count) => count === 3) && desktop.grid4.every((count) => count === 4) ? 'PASS' : 'FAIL',
-    { grid3: desktop?.grid3 ?? null, grid4: desktop?.grid4 ?? null },
-  );
+  await clickReal(page.locator('.ad-root .ad-actions .ad-btn-primary').first());
+  const FORM = '.qd-form:visible';
+  await page.locator(FORM).first().waitFor({ state: 'visible', timeout: 45000 });
+  const columns = async () => page.locator(FORM).first().evaluate((form) => {
+    const rect = form.getBoundingClientRect();
+    const style = getComputedStyle(form);
+    const contentWidth = form.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    const countColumns = (node) => getComputedStyle(node).gridTemplateColumns.trim().split(/\s+/).length;
+    const dialog = form.closest('[data-testid="wide-front-component-dialog"]');
+    const dialogRect = dialog?.getBoundingClientRect();
+    return {
+      viewport: window.innerWidth,
+      width: Math.round(rect.width),
+      contentWidth,
+      modalWidth: dialogRect?.width ?? null,
+      grid3: [...form.querySelectorAll('.qd-grid-3')].filter((node) => node.children.length >= 3).map(countColumns),
+      grid4: [...form.querySelectorAll('.qd-grid-4')].filter((node) => node.children.length >= 4).map(countColumns),
+      overflowPx: Math.max(0, form.scrollWidth - form.clientWidth),
+      outsideViewport: rect.left < -1 || rect.right > window.innerWidth + 1,
+    };
+  });
+  const gridMatches = (measure) => {
+    const three = measure.contentWidth >= 500 ? 3 : measure.contentWidth >= 330 ? 2 : 1;
+    const four = measure.contentWidth >= 680 ? 4 : measure.contentWidth >= 330 ? 2 : 1;
+    return measure.grid3.length >= 2 && measure.grid4.length >= 2 &&
+      measure.grid3.every((count) => count === three) &&
+      measure.grid4.every((count) => count === four) &&
+      measure.overflowPx <= 1 && !measure.outsideViewport;
+  };
+  const desktop = await columns();
+  record('form/desktop-three-and-four-columns', desktop.viewport === 1440 &&
+    desktop.modalWidth >= 1200 && desktop.contentWidth >= 680 &&
+    gridMatches(desktop) ? 'PASS' : 'FAIL', desktop);
   await page.screenshot({ path: path.join(OUT_DIR, 'draft-desktop.png') });
 
-  const tablet = await widen(520);
-  log('TABLET', JSON.stringify(tablet));
-  record('form/tablet-two-and-three-columns', tablet !== null && tablet.grid4.every((count) => count === 2) ? 'PASS' : 'FAIL', tablet?.grid4 ?? null);
-  await page.screenshot({ path: path.join(OUT_DIR, 'draft-tablet.png') });
-
-  const mobile = await widen(320);
-  log('MOBILE', JSON.stringify(mobile));
-  record(
-    'form/mobile-single-column-no-overflow',
-    mobile !== null && mobile.grid3.every((count) => count === 1) && mobile.grid4.every((count) => count === 1) && mobile.overflowPx <= 0 ? 'PASS' : 'FAIL',
-    { grid3: mobile?.grid3 ?? null, overflowPx: mobile?.overflowPx ?? null },
-  );
-  await page.screenshot({ path: path.join(OUT_DIR, 'draft-mobile.png') });
-
-  await widen(520);
-
-  // --- 5. a typed price never keeps junk
-  // The catalog picker is optional here: the price field is what this check is about.
-  const hasOption = await page.evaluate(() => {
-    const picker = document.querySelector('.qd-line-card [role="combobox"], .qd-line-card button');
-    if (picker === null) return false;
-    picker.click();
-    return true;
-  });
-  await page.waitForTimeout(1200);
-  await page.evaluate(() => {
-    const option = document.querySelector('[role="option"]');
-    option?.click();
-  });
-  await page.waitForTimeout(1500);
-
-  const pricePoint = await page.evaluate(() => {
-    const node = document.querySelectorAll('.qd-line-card input')[1];
-    if (!node) return null;
-    node.scrollIntoView({ block: 'center' });
-    const rect = node.getBoundingClientRect();
-    return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
-  });
-  if (pricePoint === null) throw new Error('price input not found');
-  await page.mouse.click(pricePoint.x, pricePoint.y);
-  await page.keyboard.press('Control+A');
-  await page.keyboard.press('Delete');
-  await page.keyboard.type('1234567');
-  await page.waitForTimeout(400);
-  await page.keyboard.type('d');
-  await page.keyboard.type('8');
+  // --- 5. native typing and exact accounting values, not digit-substring checks.
+  const card = page.locator(`${FORM} .qd-line-card`).first();
+  await clickReal(card.getByRole('combobox').first());
+  await clickReal(page.getByRole('option').first());
+  const price = card.locator('input[data-decimal-input="money"]').first();
+  const quantity = card.locator('input[data-decimal-input="quantity"]').first();
+  const typeFigure = async (field, text) => {
+    await clickReal(field);
+    await page.keyboard.press('Control+A');
+    await page.keyboard.press('Backspace');
+    await page.keyboard.type(text);
+    await page.keyboard.press('Tab');
+  };
+  const ascii = (text) => text.replace(/[۰-۹]/g, (digit) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)))
+    .replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)))
+    .replace(/[٬,]/g, '').replace(/٫/g, '.');
+  await typeFigure(quantity, '1.5');
+  await typeFigure(price, '1234567d8');
   await page.waitForTimeout(700);
-  const priceValue = await page.evaluate(() => document.querySelectorAll('.qd-line-card input')[1]?.value ?? null);
-  const lineTotal = await page.evaluate((selector) => {
-    const form = document.querySelector(selector);
-    return {
-      totals: (form?.querySelector('.qd-line-totals')?.innerText ?? '').replace(/\s+/g, ' ').slice(0, 120),
-      pageText: (form?.innerText ?? '').slice(-160).replace(/\s+/g, ' '),
-      hasError: /معتبر نیست|NaN/.test(form?.innerText ?? ''),
-    };
-  }, FORM);
-  log('PRICE', JSON.stringify({ priceValue, lineTotal, hasOption }));
-  record(
-    'form/price-sanitised',
-    /^[۰-۹0-9٬٫,.\s]+$/.test(priceValue) && priceValue.includes('۸') && !lineTotal.hasError ? 'PASS' : 'FAIL',
-    { priceValue, hasError: lineTotal.hasError },
-  );
+  const priceValue = await price.inputValue();
+  const quantityValue = await quantity.inputValue();
+  const net = await card.locator('.qd-line-totals > div').first().locator('strong').innerText({ timeout: 15000 });
+  record('form/price-and-net-exact',
+    ascii(priceValue) === '12345678' && ascii(quantityValue) === '1.5' &&
+    /^18518517(?:\.0+)?(?:\s|$)/.test(ascii(net)) ? 'PASS' : 'FAIL',
+    { priceValue, quantityValue, net });
+
+  // A valid grouped value can be edited again without joining malformed groups.
+  await clickReal(price);
+  await page.keyboard.press('End');
+  await page.keyboard.type('9');
+  await page.keyboard.press('Tab');
+  await page.waitForTimeout(300);
+  const appended = await price.inputValue();
+  record('form/edit-grouped-price', ascii(appended) === '123456789' ? 'PASS' : 'FAIL', { appended });
+
+  // Multi-character insertion models paste/IME without bypassing the native input.
+  // The amount must stay invalid and the save button must stay disabled.
+  for (const malformed of ['-1000', '1e3', '12.3.4', '1.1234567']) {
+    await clickReal(price);
+    await page.keyboard.press('Control+A');
+    await page.keyboard.insertText(malformed);
+    await page.keyboard.press('Tab');
+    await page.waitForTimeout(350);
+    const actual = await price.inputValue();
+    const invalid = await price.getAttribute('aria-invalid');
+    const saveDisabled = await page.locator(`${FORM} .qd-actions button`).last()
+      .evaluate((button) => button.disabled);
+    record('form/refuse-' + malformed, actual === malformed && invalid === 'true' && saveDisabled ? 'PASS' : 'FAIL',
+      { actual, invalid, saveDisabled });
+  }
+  await typeFigure(price, '12345678');
 
   // --- 6. repeated add-row button under every card
   const beforeAdd = await page.evaluate((selector) => ({
@@ -310,8 +292,14 @@ const record = (check, status, detail) => {
     { beforeAdd, afterAdd },
   );
 
-  // Widths, not viewports, drive the layout now; the container sweep above is the
-  // tablet/mobile proof.
+  for (const [name, width, height] of [['tablet', 768, 1024], ['mobile', 390, 844]]) {
+    await page.setViewportSize({ width, height });
+    await page.locator(FORM).first().waitFor({ state: 'visible', timeout: 15000 });
+    await page.waitForTimeout(350);
+    const measured = await columns();
+    record('form/' + name + '-real-viewport', measured.viewport === width && gridMatches(measured) ? 'PASS' : 'FAIL', measured);
+    await page.screenshot({ path: path.join(OUT_DIR, 'draft-' + name + '.png') });
+  }
 
   fs.writeFileSync(path.join(OUT_DIR, 'report.json'), JSON.stringify({ results }, null, 2));
   const failed = results.filter((item) => item.status === 'FAIL');

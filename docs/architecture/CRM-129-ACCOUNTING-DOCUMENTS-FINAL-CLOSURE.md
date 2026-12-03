@@ -41,7 +41,7 @@ A04. Direct ID calls get-lifecycle/PDF/link/revoke/share/transition/save-draft: 
 
 A05. >200 exact owned quotation fixtures across pages, deterministic date ties and exact numeric sort (2/10/100), search number/customer, status/type filter, pagination/count/page-size boundaries, SQL parameter binding, bounded response and explain/index evidence. No stale results or link tokens when switching customer/filter. Simulate server refusal/unavailable and show real error, not mock data.
 
-A06. Person and Company real Playwright: both tabs at position 25, persist after reload/app update; no redirect; new draft auto-selects party; save and edit real records; click number/open, actual PDF download, actual send panel with mock delivery and honest status semantics. Send is NOT merely SENT transition; manual share is not delivered. No live outbound.
+A06. Person and Company real Playwright: both tabs at position 80, last after Calendar (owner UAT change 2026-12-03; supersedes position 25), persist after reload/app update; no redirect; new draft auto-selects party; save and edit real records; click number/open, actual PDF download, actual send panel with mock delivery and honest status semantics. Send is NOT merely SENT transition; manual share is not delivered. No live outbound.
 
 A07. Nine row actions open/use correctly under relevant roles and status; actual menu dismissal, keyboard, mobile, toast, reload and appropriate read-only state; history opens original native record/timeline. Assert no unauthorized UI actions.
 
