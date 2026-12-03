@@ -1474,8 +1474,8 @@ export const QuotationDraftForm = () => {
           </p>
         ) : null}
 
-        <section style={formSectionStyle} className="qd-section">
-          <h3 style={styles.sectionTitle}>مشخصات</h3>
+        <section style={formSectionStyle} className="qd-section qd-identity">
+          <h3 style={styles.sectionTitle}>هویت و مشخصات پیش‌فاکتور</h3>
           <div className="qd-grid qd-grid-3">
             <label style={styles.label}>
               عنوان
@@ -1512,6 +1512,68 @@ export const QuotationDraftForm = () => {
             </label>
           </div>
           <p style={styles.meta}>{customerHint}</p>
+          <div className="qd-grid qd-grid-4">
+            <label style={styles.label}>
+              بازدیدکننده / فروشنده
+              <input
+                style={styles.input}
+                value={visitorName}
+                onChange={(event) => setVisitorName(event.target.value)}
+              />
+            </label>
+            <label style={styles.label}>
+              نام صادرکننده
+              <input
+                style={styles.input}
+                value={issuerLegalName}
+                onChange={(event) => setIssuerLegalName(event.target.value)}
+              />
+            </label>
+            <label style={styles.label}>
+              شناسه ملی صادرکننده
+              <input
+                style={styles.input}
+                value={issuerNationalId}
+                onChange={(event) => setIssuerNationalId(event.target.value)}
+              />
+            </label>
+            <label style={styles.label}>
+              کد اقتصادی صادرکننده
+              <input
+                style={styles.input}
+                value={issuerEconomicCode}
+                onChange={(event) => setIssuerEconomicCode(event.target.value)}
+              />
+            </label>
+            <label style={styles.label}>
+              تلفن صادرکننده
+              <input
+                style={styles.input}
+                value={issuerPhone}
+                onChange={(event) => setIssuerPhone(event.target.value)}
+              />
+            </label>
+            <label style={styles.label} className="qd-span-2">
+              نشانی صادرکننده
+              <input
+                style={styles.input}
+                value={issuerAddress}
+                onChange={(event) => setIssuerAddress(event.target.value)}
+              />
+            </label>
+            <label style={styles.label}>
+              یادداشت سند
+              <textarea
+                style={{ ...styles.input, minHeight: 36, resize: 'vertical' }}
+                value={documentNotes}
+                onChange={(event) => setDocumentNotes(event.target.value)}
+              />
+            </label>
+          </div>
+        </section>
+
+        <section style={formSectionStyle} className="qd-section qd-controls">
+          <h3 style={styles.sectionTitle}>کنترل‌های مالی و تجاری</h3>
           <div className="qd-grid qd-grid-3">
             <label style={styles.label}>
               شرایط پرداخت
@@ -1607,10 +1669,6 @@ export const QuotationDraftForm = () => {
               انتخاب فهرست گروه مشتری: {mappedPriceList.name}
             </button>
           ) : null}
-        </section>
-
-        <section style={formSectionStyle} className="qd-section">
-          <h3 style={styles.sectionTitle}>اطلاعات تجاری و ارز سند</h3>
           <div className="qd-grid qd-grid-4">
             <label style={styles.label}>
               اعتبار پیش‌فاکتور تا
@@ -1619,70 +1677,6 @@ export const QuotationDraftForm = () => {
                 type="date"
                 value={expiresAt}
                 onChange={(event) => setExpiresAt(event.target.value)}
-              />
-            </label>
-            <label style={styles.label}>
-              شرایط تحویل
-              <input
-                style={styles.input}
-                value={deliveryTerms}
-                onChange={(event) => setDeliveryTerms(event.target.value)}
-              />
-            </label>
-            <label style={styles.label} className="qd-span-2">
-              یادداشت سند
-              <textarea
-                style={{ ...styles.input, minHeight: 36, resize: 'vertical' }}
-                value={documentNotes}
-                onChange={(event) => setDocumentNotes(event.target.value)}
-              />
-            </label>
-            <label style={styles.label}>
-              بازدیدکننده / فروشنده
-              <input
-                style={styles.input}
-                value={visitorName}
-                onChange={(event) => setVisitorName(event.target.value)}
-              />
-            </label>
-            <label style={styles.label}>
-              نام صادرکننده
-              <input
-                style={styles.input}
-                value={issuerLegalName}
-                onChange={(event) => setIssuerLegalName(event.target.value)}
-              />
-            </label>
-            <label style={styles.label}>
-              شناسه ملی صادرکننده
-              <input
-                style={styles.input}
-                value={issuerNationalId}
-                onChange={(event) => setIssuerNationalId(event.target.value)}
-              />
-            </label>
-            <label style={styles.label}>
-              کد اقتصادی صادرکننده
-              <input
-                style={styles.input}
-                value={issuerEconomicCode}
-                onChange={(event) => setIssuerEconomicCode(event.target.value)}
-              />
-            </label>
-            <label style={styles.label}>
-              تلفن صادرکننده
-              <input
-                style={styles.input}
-                value={issuerPhone}
-                onChange={(event) => setIssuerPhone(event.target.value)}
-              />
-            </label>
-            <label style={styles.label}>
-              نشانی صادرکننده
-              <input
-                style={styles.input}
-                value={issuerAddress}
-                onChange={(event) => setIssuerAddress(event.target.value)}
               />
             </label>
             <label style={styles.label}>
@@ -1744,14 +1738,95 @@ export const QuotationDraftForm = () => {
                 <option value="IRR">ریال</option>
               </select>
             </label>
+            <label style={styles.label}>
+              مبنای رُند کردن
+              <select
+                value={roundingRuleCode ?? ''}
+                onChange={(event) => {
+                  roundingRuleChosenByOperator.current = true;
+                  setRoundingRuleCode(event.target.value || null);
+                }}
+                style={styles.input}
+                disabled={isFormLocked}
+              >
+                {storedRoundingRule !== null &&
+                !roundingRules.some(
+                  (rule) => rule.id === storedRoundingRule.code,
+                ) ? (
+                  <option value={storedRoundingRule.code}>
+                    {storedRoundingRule.name} (
+                    {formatExactDecimalForPeople(
+                      storedRoundingRule.stepRials.toString(),
+                    )}{' '}
+                    ریال)
+                  </option>
+                ) : null}
+                {roundingRules
+                  .filter((rule) => rule.isActive)
+                  .map((rule) => (
+                    <option key={rule.id} value={rule.id}>
+                      {rule.label} (
+                      {formatExactDecimalForPeople(
+                        rule.stepRials.toString(),
+                      )}{' '}
+                      ریال)
+                    </option>
+                  ))}
+              </select>
+            </label>
+          </div>
+          <div className="qd-grid qd-grid-3">
+            <label style={styles.label}>
+              شرایط تحویل
+              <input
+                style={styles.input}
+                value={deliveryTerms}
+                onChange={(event) => setDeliveryTerms(event.target.value)}
+              />
+            </label>
+            <label style={styles.label}>
+              نوع تخفیف کل
+              <select
+                style={styles.input}
+                value={documentDiscountKind}
+                onChange={(event) =>
+                  setDocumentDiscountKind(event.target.value as DiscountKind)
+                }
+              >
+                <option value="NONE">بدون تخفیف</option>
+                <option value="RATE">درصدی</option>
+                <option value="AMOUNT">مبلغی</option>
+              </select>
+            </label>
+            {documentDiscountKind === 'RATE' ? (
+              <label style={styles.label} className="qd-field">
+                درصد تخفیف کل
+                <PersianPlainNumberInput
+                  style={styles.input}
+                  kind="rate"
+                  value={documentDiscountPercentText}
+                  onValueChange={setDocumentDiscountPercentText}
+                />
+              </label>
+            ) : null}
+            {documentDiscountKind === 'AMOUNT' ? (
+              <label style={styles.label} className="qd-field">
+                مبلغ تخفیف کل
+                <MoneyAmountInput
+                  style={styles.input}
+                  value={documentDiscountAmountText}
+                  onValueChange={setDocumentDiscountAmountText}
+                />
+              </label>
+            ) : null}
           </div>
           <p style={styles.meta}>
-            ارز سند فعلاً فقط ریال ایران است. «نمایش مبلغ به» فقط مقیاس ورود و
-            نمایش است و ارز سند را عوض نمی‌کند.
+            ارز سند فعلاً ریال ایران است؛ واحد نمایش فقط مقیاس ورود مبلغ است.
+            تخفیف کل پس از تخفیف ردیف‌ها و پیش از محاسبه مبلغ نهایی اعمال می‌شود.
           </p>
         </section>
 
-        <section style={formSectionStyle}>
+        <section style={formSectionStyle} className="qd-section qd-lines">
           <h3 style={styles.sectionTitle}>ردیف‌های کالا و خدمت</h3>
 
           {lines.map((line, index) => {
@@ -1988,55 +2063,11 @@ export const QuotationDraftForm = () => {
           })}
         </section>
 
-        <section style={styles.documentDiscountSection} className="qd-section">
-          <h3 style={styles.sectionTitle}>تخفیف کل سند</h3>
-          <p style={styles.meta}>
-            مستقل از تخفیف داخل هر ردیف است و پس از جمع ردیف‌ها اعمال می‌شود.
-          </p>
-          <div className="qd-grid qd-grid-3">
-            <label style={styles.label}>
-              نوع تخفیف کل
-              <select
-                style={styles.input}
-                value={documentDiscountKind}
-                onChange={(event) =>
-                  setDocumentDiscountKind(event.target.value as DiscountKind)
-                }
-              >
-                <option value="NONE">بدون تخفیف</option>
-                <option value="RATE">درصدی</option>
-                <option value="AMOUNT">مبلغی</option>
-              </select>
-            </label>
-            {documentDiscountKind === 'RATE' ? (
-              <label style={styles.label} className="qd-field">
-                درصد تخفیف کل
-                <PersianPlainNumberInput
-                  style={styles.input}
-                  kind="rate"
-                  value={documentDiscountPercentText}
-                  onValueChange={setDocumentDiscountPercentText}
-                />
-              </label>
-            ) : null}
-            {documentDiscountKind === 'AMOUNT' ? (
-              <label style={styles.label} className="qd-field">
-                مبلغ تخفیف کل
-                <MoneyAmountInput
-                  style={styles.input}
-                  value={documentDiscountAmountText}
-                  onValueChange={setDocumentDiscountAmountText}
-                />
-              </label>
-            ) : null}
-          </div>
-        </section>
-
         {error ? <p style={styles.error}>{error}</p> : null}
       </div>
 
       <div style={styles.stickyFooter}>
-        <section style={styles.totalsBox}>
+        <section style={styles.totalsBox} className="qd-financial-summary">
           <h3 style={styles.sectionTitle}>خلاصه مالی</h3>
           {summaryPlan ? (
             <>
@@ -2070,42 +2101,6 @@ export const QuotationDraftForm = () => {
                     کسر بابت رُند ({summaryPlan.displayRoundingStepLabel})
                   </span>
                   <strong>{summaryPlan.displayRounding}</strong>
-                </div>
-                <div style={styles.statBlock}>
-                  <span style={styles.statLabel}>مبنای رُند کردن</span>
-                  <select
-                    value={roundingRuleCode ?? ''}
-                    onChange={(event) => {
-                      roundingRuleChosenByOperator.current = true;
-                      setRoundingRuleCode(event.target.value || null);
-                    }}
-                    style={styles.input}
-                    disabled={isFormLocked}
-                  >
-                    {storedRoundingRule !== null &&
-                    !roundingRules.some(
-                      (rule) => rule.id === storedRoundingRule.code,
-                    ) ? (
-                      <option value={storedRoundingRule.code}>
-                        {storedRoundingRule.name} (
-                        {formatExactDecimalForPeople(
-                          storedRoundingRule.stepRials.toString(),
-                        )}{' '}
-                        ریال)
-                      </option>
-                    ) : null}
-                    {roundingRules
-                      .filter((rule) => rule.isActive)
-                      .map((rule) => (
-                        <option key={rule.id} value={rule.id}>
-                          {rule.label} (
-                          {formatExactDecimalForPeople(
-                            rule.stepRials.toString(),
-                          )}{' '}
-                          ریال)
-                        </option>
-                      ))}
-                  </select>
                 </div>
               </div>
               <div style={styles.payable}>
