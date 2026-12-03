@@ -1,9 +1,10 @@
 import {
   type CSSProperties,
   type ChangeEvent,
-  type FormEvent,
   type KeyboardEvent,
-  useReducer,
+  useEffect,
+  useRef,
+  useState,
 } from 'react';
 
 import {
@@ -13,12 +14,14 @@ import {
 } from 'src/domain/money/money-input-text';
 
 // Quantity and percent: digits with an optional decimal, no money grouping.
-// Like the money field it never rewrites its text while typing — the host restores
-// the caret best-effort, so a length-changing rewrite put the next keystroke between
-// digits. Character mapping is one-for-one here; the trailing separator is dropped
-// when the field is left because "۱٫" cannot be parsed as a quantity.
+// Same host constraint as the money field — a rejected character cannot be stopped
+// before it lands, and correcting it on every keystroke dropped the digit typed right
+// after it. The junk is held for one settle window while the parent gets the clean
+// number; the trailing separator is dropped when the field is left because "۱٫"
+// cannot be parsed as a quantity.
 const MAX_FRACTION_DIGITS = 6;
 const NUMBER_CHARACTER = /^[0-9۰-۹٠-٩.٫]$/;
+const SETTLE_MS = 250;
 
 const isTypeableNumber = (raw: string): boolean => {
   const ascii = toAsciiDigits(raw);
@@ -37,6 +40,44 @@ const isTypeableNumber = (raw: string): boolean => {
   );
 };
 
+// Every character that can belong to a number, in display form. Anything else (letters,
+// a second separator, a seventh fraction digit) is dropped.
+const toNumberDisplay = (raw: string): string => {
+  let integerPart = '';
+  let fractionPart = '';
+  let seenSeparator = false;
+
+  for (const character of toAsciiDigits(raw)) {
+    if (character === '.' || character === '\u066b') {
+      seenSeparator = true;
+
+      continue;
+    }
+
+    if (character < '0' || character > '9') {
+      continue;
+    }
+
+    if (seenSeparator) {
+      if (fractionPart.length < MAX_FRACTION_DIGITS) {
+        fractionPart += character;
+      }
+
+      continue;
+    }
+
+    integerPart += character;
+  }
+
+  const digits = toPersianDigits(integerPart);
+
+  if (!seenSeparator) {
+    return digits;
+  }
+
+  return `${digits === '' ? '۰' : digits}${DECIMAL_SEPARATOR}${toPersianDigits(fractionPart)}`;
+};
+
 type PersianPlainNumberInputProps = {
   value: string;
   onValueChange: (next: string) => void;
@@ -50,8 +91,22 @@ export const PersianPlainNumberInput = ({
   style,
   'aria-label': ariaLabel,
 }: PersianPlainNumberInputProps) => {
-  const [, forceRender] = useReducer((current: number) => current + 1, 0);
+  // Set only while a rejected character is on screen; null means the field shows the
+  // parent's number and the DOM needs no write at all.
+  const [heldText, setHeldText] = useState<string | null>(null);
+  const settleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  const cancelSettle = () => {
+    if (settleTimer.current !== null) {
+      clearTimeout(settleTimer.current);
+      settleTimer.current = null;
+    }
+  };
+
+  useEffect(() => cancelSettle, []);
+
+  // Best effort only: a host that honours the bridged keydown never inserts the
+  // character, and the settle window below is what cleans up on the hosts that do.
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     const { key } = event;
 
@@ -64,42 +119,34 @@ export const PersianPlainNumberInput = ({
     }
   };
 
-  const onBeforeInput = (event: FormEvent<HTMLInputElement>) => {
-    // The host bridge can forward beforeinput without its native event.
-    const typed = (event.nativeEvent as InputEvent | undefined)?.data;
-
-    if (typed === null || typed === undefined) {
-      return;
-    }
-
-    if (!NUMBER_CHARACTER.test(typed)) {
-      event.preventDefault();
-    }
-  };
-
   const onChange = (event: ChangeEvent<HTMLInputElement>) => {
     const raw = event.target.value;
+    const cleaned = toNumberDisplay(raw);
+
+    if (cleaned !== value) {
+      onValueChange(cleaned);
+    }
+
+    cancelSettle();
 
     if (isTypeableNumber(raw)) {
-      const displayText = toPersianDigits(raw).replace(
-        /\./g,
-        DECIMAL_SEPARATOR,
-      );
-
-      if (displayText !== value) {
-        onValueChange(displayText);
-      }
+      setHeldText(null);
 
       return;
     }
 
-    // Only a paste can land here now. Touching the DOM value directly races the
-    // host patch and swallowed the next keystroke, so let React restore it.
-    forceRender();
+    setHeldText(raw);
+    settleTimer.current = setTimeout(() => {
+      settleTimer.current = null;
+      setHeldText(null);
+    }, SETTLE_MS);
   };
 
   const onBlur = () => {
-    if (!value.endsWith(DECIMAL_SEPARATOR) && !value.endsWith('.')) {
+    cancelSettle();
+    setHeldText(null);
+
+    if (!value.endsWith(DECIMAL_SEPARATOR)) {
       return;
     }
 
@@ -111,12 +158,11 @@ export const PersianPlainNumberInput = ({
       type="text"
       dir="ltr"
       style={{ direction: 'ltr', textAlign: 'right', ...style }}
-      value={value}
+      value={heldText ?? value}
       aria-label={ariaLabel}
       inputMode="decimal"
       autoComplete="off"
       onKeyDown={onKeyDown}
-      onBeforeInput={onBeforeInput}
       onChange={onChange}
       onBlur={onBlur}
     />

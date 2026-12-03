@@ -1,5 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { MoneyAmountInput } from 'src/components/money-amount-input';
@@ -31,7 +37,7 @@ describe('money amount input typing', () => {
     expect(onValueChange).toHaveBeenCalledWith('۱۲۰۰۰۰۰');
   });
 
-  it('refuses letters and a second decimal separator without changing the figure', () => {
+  it('drops a rejected character without losing the digits typed around it', () => {
     const onValueChange = vi.fn();
 
     render(
@@ -42,17 +48,62 @@ describe('money amount input typing', () => {
       />,
     );
 
+    // The host inserts the letter no matter what we refuse, so the contract is the
+    // reported figure: junk leaves, every digit stays — including the one typed right
+    // after the letter, which a per-keystroke correction used to swallow.
     fireEvent.change(screen.getByLabelText('قیمت واحد'), {
-      target: { value: '12a3' },
+      target: { value: '۱۲a' },
     });
     fireEvent.change(screen.getByLabelText('قیمت واحد'), {
-      target: { value: '1.2.3' },
+      target: { value: '۱۲a۳' },
+    });
+    fireEvent.change(screen.getByLabelText('قیمت واحد'), {
+      target: { value: '۱۲۳٫۴٫۵' },
     });
 
-    // A refused keystroke re-renders the field from state, so the figure it reports
-    // is always the one before the rejected character.
-    for (const [reported] of onValueChange.mock.calls) {
-      expect(reported).toBe('۱۲');
+    const reported = onValueChange.mock.calls.map(([next]) => next);
+
+    // '۱۲a' cleans back to the figure the field already held, so nothing is reported;
+    // a second separator is dropped while its digits stay.
+    expect(reported).toEqual(['۱۲۳', '۱۲۳٫۴۵']);
+    for (const next of reported) {
+      expect(next).not.toMatch(/[a-zA-Z]/);
+    }
+
+    expect(reported.at(-1)).toContain('۵');
+  });
+
+  it('shows the rejected character for one settle window, then the clean figure', () => {
+    vi.useFakeTimers();
+
+    try {
+      const onValueChange = vi.fn();
+
+      render(
+        <MoneyAmountInput
+          value="۱۲"
+          onValueChange={onValueChange}
+          aria-label="قیمت واحد"
+        />,
+      );
+
+      const input = screen.getByLabelText('قیمت واحد') as HTMLInputElement;
+
+      fireEvent.change(input, { target: { value: '۱۲۳a' } });
+
+      // Holding the raw text is what keeps the host from rewriting the field in the
+      // middle of a burst; the figure the parent sees is already clean.
+      expect(input.value).toBe('۱۲۳a');
+      expect(onValueChange).toHaveBeenCalledWith('۱۲۳');
+
+      act(() => {
+        vi.advanceTimersByTime(250);
+      });
+
+      // Back to the figure the parent holds, with no rejected character left on screen.
+      expect(input.value).toBe('۱۲');
+    } finally {
+      vi.useRealTimers();
     }
   });
 
@@ -149,3 +200,4 @@ describe('quantity input typing', () => {
     expect(onValueChange).toHaveBeenCalledWith('۱');
   });
 });
+

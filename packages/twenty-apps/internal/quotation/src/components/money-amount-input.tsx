@@ -3,6 +3,9 @@ import {
   type ChangeEvent,
   type FormEvent,
   type KeyboardEvent,
+  useEffect,
+  useRef,
+  useState,
 } from 'react';
 
 import {
@@ -14,22 +17,40 @@ import {
   toPersianDigits,
 } from 'src/domain/money/money-input-text';
 
-// A money field that never rewrites its own text while the user types.
-// The front-component host restores the caret best-effort (it applies the value
-// asynchronously), so regrouping mid-typing dropped the caret inside the figure:
-// the next keystroke landed between digits and the whole invoice stopped adding up.
-// Typing therefore maps characters one-for-one — same length, same caret — and
-// thousand grouping is applied when the field is left.
+// A money field that never rewrites its own text mid-keystroke.
+// The figure is rendered by the front-component host in another realm: a bridged
+// `keydown`/`beforeinput` cannot stop a character from landing, and the only way back
+// to a clean figure is a new value prop, which the host writes asynchronously. Doing
+// that correction on every keystroke raced the next one and silently dropped a digit
+// (type "d" then "8" and the 8 vanished). So a rejected character is held here for one
+// short settle window while the parent still receives the clean figure — its totals
+// keep computing — and the correction lands once the burst is over.
 const MAX_FRACTION_DIGITS = 6;
 const FIGURE_CHARACTER = /^[0-9۰-۹٠-٩.,٫٬]$/;
+const SETTLE_MS = 250;
 
 const toDisplayEquivalent = (raw: string): string =>
   toPersianDigits(raw)
     .replace(/,/g, THOUSANDS_SEPARATOR)
     .replace(/\./g, DECIMAL_SEPARATOR);
 
-// Only the characters a figure can contain, and only one decimal separator with
-// at most six fraction digits. Anything else is refused rather than rewritten.
+const toUngroupedDisplay = (raw: string): string => {
+  const { integerDigits, fractionDigits, hasDecimalSeparator } =
+    sanitizeMoneyTyping(raw);
+
+  if (integerDigits === '' && fractionDigits === '' && !hasDecimalSeparator) {
+    return '';
+  }
+
+  const compact = hasDecimalSeparator
+    ? `${integerDigits === '' ? '0' : integerDigits}.${fractionDigits}`
+    : integerDigits;
+
+  return toDisplayEquivalent(compact);
+};
+
+// Only the characters a figure can contain, and only one decimal separator with at
+// most six fraction digits. Everything else is junk the host inserted for us.
 const isTypeableFigure = (raw: string): boolean => {
   const ascii = toAsciiDigits(raw).replace(/[,\u066c]/g, '');
   const separatorMatches = ascii.match(/[.\u066b]/g) ?? [];
@@ -60,8 +81,22 @@ export const MoneyAmountInput = ({
   style,
   'aria-label': ariaLabel,
 }: MoneyAmountInputProps) => {
-  // A rejected character must never enter the field: keeping it out here means the
-  // render never has to correct the text behind a caret the host placed for us.
+  // Set only while a rejected character is on screen; null means the field shows the
+  // parent's figure and the DOM needs no write at all.
+  const [heldText, setHeldText] = useState<string | null>(null);
+  const settleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const cancelSettle = () => {
+    if (settleTimer.current !== null) {
+      clearTimeout(settleTimer.current);
+      settleTimer.current = null;
+    }
+  };
+
+  useEffect(() => cancelSettle, []);
+
+  // Best effort only: a host that honours the bridged keydown never inserts the
+  // character, and the settle window below is what cleans up on the hosts that do.
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     const { key } = event;
 
@@ -74,47 +109,35 @@ export const MoneyAmountInput = ({
     }
   };
 
-  const onBeforeInput = (event: FormEvent<HTMLInputElement>) => {
-    // The host bridge can forward beforeinput without its native event.
-    const typed = (event.nativeEvent as InputEvent | undefined)?.data;
-
-    if (typed === null || typed === undefined) {
-      return;
-    }
-
-    if (!FIGURE_CHARACTER.test(typed)) {
-      event.preventDefault();
-    }
-  };
-
   const onChange = (event: ChangeEvent<HTMLInputElement>) => {
     const raw = event.target.value;
+    const cleaned = toUngroupedDisplay(raw);
+
+    if (cleaned !== value) {
+      onValueChange(cleaned);
+    }
+
+    cancelSettle();
 
     if (isTypeableFigure(raw)) {
-      const displayText = toDisplayEquivalent(raw);
-
-      if (displayText !== value) {
-        onValueChange(displayText);
-      }
+      setHeldText(null);
 
       return;
     }
 
-    // Only a paste can land here now; put the figure back and park the caret at its
-    // end so the next keystroke appends instead of landing inside the figure.
-    event.target.value = value;
-
-    try {
-      event.target.setSelectionRange(value.length, value.length);
-    } catch {
-      // Host refused the selection; the restored figure still stands.
-    }
+    setHeldText(raw);
+    settleTimer.current = setTimeout(() => {
+      settleTimer.current = null;
+      setHeldText(null);
+    }, SETTLE_MS);
   };
 
-  // Grouping and digit finishing happen on leave, when the caret no longer matters.
-  // A trailing separator is dropped here: it cannot be parsed, and one unparseable
-  // line refuses every total the draft computes.
+  // Grouping happens on leave, when the caret no longer matters. A trailing separator
+  // is dropped too: it cannot be parsed, and one unparseable line refuses the totals.
   const onBlur = () => {
+    cancelSettle();
+    setHeldText(null);
+
     const { integerDigits, fractionDigits } = sanitizeMoneyTyping(value);
 
     if (integerDigits === '' && fractionDigits === '') {
@@ -139,12 +162,11 @@ export const MoneyAmountInput = ({
       // Digits and separators read left-to-right even inside this RTL form.
       dir="ltr"
       style={{ direction: 'ltr', textAlign: 'right', ...style }}
-      value={value}
+      value={heldText ?? value}
       aria-label={ariaLabel}
       inputMode="decimal"
       autoComplete="off"
       onKeyDown={onKeyDown}
-      onBeforeInput={onBeforeInput}
       onChange={onChange}
       onBlur={onBlur}
     />
