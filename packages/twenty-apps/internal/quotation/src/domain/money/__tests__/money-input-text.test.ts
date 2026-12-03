@@ -82,40 +82,14 @@ describe('money input parse contract', () => {
     expect(next.caretIndex).toBe(next.displayText.length);
   });
 
-  // A typed price lands in a controlled field one keystroke at a time. Anything the
-  // figure cannot contain must be dropped on that keystroke, not survive to the parse.
-  it('drops letters instead of storing an unparseable figure', () => {
-    const next = applyMoneyInputChange({
-      nextRawText: '۱٬۰۰۰٬۰۰۰d۰',
-      caretIndex: 11,
-    });
-
-    expect(next.displayText).toBe('۱۰٬۰۰۰٬۰۰۰');
-    expect(next.asciiCompact).toBe('10000000');
-  });
-
-  it('re-groups a separator typed between digits', () => {
-    expect(
-      applyMoneyInputChange({ nextRawText: '1,00', caretIndex: 4 }).displayText,
-    ).toBe('۱۰۰');
-    expect(
-      applyMoneyInputChange({ nextRawText: '1,0000', caretIndex: 6 })
-        .displayText,
-    ).toBe('۱۰٬۰۰۰');
-  });
-
-  it('keeps one decimal separator and its six fraction digits', () => {
-    expect(
-      applyMoneyInputChange({ nextRawText: '12.3.4', caretIndex: 6 })
-        .asciiCompact,
-    ).toBe('12.34');
-    expect(
-      applyMoneyInputChange({
-        nextRawText: '1.1234567',
-        caretIndex: 9,
-      }).asciiCompact,
-    ).toBe('1.123456');
-  });
+  it.each(['-1000', '1e3', '12.3.4', '1.1234567', '1,00', '1,0000', '۱۲a۳', '1 00'])(
+    'refuses rather than repairs malformed figure %s',
+    (raw) => {
+      const next = applyMoneyInputChange({ nextRawText: raw, caretIndex: raw.length });
+      expect(next.displayText).toBe(raw);
+      expect(next.asciiCompact).toBeNull();
+    },
+  );
 
   it('reads a leading separator as a fraction of zero', () => {
     const next = applyMoneyInputChange({ nextRawText: '.5', caretIndex: 2 });
@@ -124,10 +98,10 @@ describe('money input parse contract', () => {
     expect(next.displayText).toBe('۰٫۵');
   });
 
-  it('reports an empty figure when every character was rejected', () => {
+  it('retains rejected text instead of silently clearing the figure', () => {
     expect(
       applyMoneyInputChange({ nextRawText: 'abc', caretIndex: 3 }),
-    ).toEqual({ displayText: '', caretIndex: 0, asciiCompact: null });
+    ).toEqual({ displayText: 'abc', caretIndex: 3, asciiCompact: null });
   });
 });
 

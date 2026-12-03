@@ -116,6 +116,40 @@ describe('createHtmlHostWrapper prop hardening', () => {
   });
 });
 
+describe('native decimal input guard', () => {
+  it('cancels ordinary letters only for opted-in inputs, before the guest sees them', () => {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    try {
+      act(() => root.render(createElement(createHtmlHostWrapper('input'), {
+        type: 'text', 'data-decimal-input': 'money',
+      })));
+      const input = container.querySelector('input')!;
+      const key = new KeyboardEvent('keydown', { key: 'd', bubbles: true, cancelable: true });
+      act(() => { input.dispatchEvent(key); });
+      expect(key.defaultPrevented).toBe(true);
+      const before = new InputEvent('beforeinput', {
+        data: 'د', inputType: 'insertText', bubbles: true, cancelable: true,
+      });
+      act(() => { input.dispatchEvent(before); });
+      expect(before.defaultPrevented).toBe(true);
+      for (const value of ['8', 'e', '-']) {
+        const event = new KeyboardEvent('keydown', { key: value, bubbles: true, cancelable: true });
+        act(() => { input.dispatchEvent(event); });
+        expect(event.defaultPrevented).toBe(false);
+      }
+      act(() => root.render(createElement(createHtmlHostWrapper('input'), { type: 'text' })));
+      const ordinary = new KeyboardEvent('keydown', { key: 'd', bubbles: true, cancelable: true });
+      act(() => { container.querySelector('input')!.dispatchEvent(ordinary); });
+      expect(ordinary.defaultPrevented).toBe(false);
+    } finally {
+      act(() => root.unmount());
+      container.remove();
+    }
+  });
+});
+
 describe('createHtmlHostWrapper client events', () => {
   let container: HTMLDivElement;
   let root: Root;
