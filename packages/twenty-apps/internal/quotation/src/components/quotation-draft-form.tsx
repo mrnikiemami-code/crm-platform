@@ -414,6 +414,7 @@ const RESPONSIVE_FORM_CSS = `
 .qd-form {
   box-sizing: border-box;
   container-type: inline-size;
+  --qd-control-height: 36px;
   --qd-surface: var(--t-color-gray1, #fff);
   --qd-canvas: var(--t-color-gray2, #f8fafc);
   --qd-border: var(--t-color-gray5, #dfe4ea);
@@ -432,10 +433,8 @@ const RESPONSIVE_FORM_CSS = `
 .qd-form .qd-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 2px; }
 .qd-form .qd-section-heading > h3 { margin: 0; }
 .qd-form .qd-section-note { color: var(--qd-muted); font-size: 11px; line-height: 1.5; margin: 0; }
-.qd-form .qd-customer-picker > div:first-child { min-height: 36px; padding: 3px 6px 3px 9px !important; gap: 6px !important; border-radius: 6px !important; border-color: var(--qd-border) !important; background: var(--qd-surface) !important; }
-.qd-form .qd-customer-picker > div:first-child > span { font-size: 13px !important; color: var(--qd-text) !important; }
-.qd-form .qd-customer-picker > div:first-child > button { min-height: 28px !important; padding: 3px 8px !important; color: var(--qd-accent-text) !important; background: var(--qd-canvas) !important; }
-.qd-form .qd-line-card [role="combobox"] { min-height: 36px; padding: 6px 9px !important; border-radius: 6px !important; font-size: 13px !important; border-color: var(--qd-border) !important; background: var(--qd-surface) !important; }
+.qd-form .qd-customer-trigger:hover:not(:disabled) { border-color: var(--qd-accent) !important; }
+.qd-form .qd-line-card [role="combobox"] { min-height: var(--qd-control-height); padding: 6px 9px !important; border-radius: 6px !important; font-size: 13px !important; border-color: var(--qd-border) !important; background: var(--qd-surface) !important; }
 .qd-form .qd-line-card [role="combobox"] > span:first-child { color: var(--qd-text) !important; }
 .qd-form .qd-line-card [role="combobox"] + div { position: static !important; margin-block-start: 4px; }
 .qd-form input:focus, .qd-form textarea:focus, .qd-form select:focus { outline: 2px solid var(--qd-accent); outline-offset: -1px; }
@@ -473,9 +472,9 @@ const RESPONSIVE_FORM_CSS = `
   .qd-form .qd-row { flex-direction: column; }
   .qd-form .qd-field { width: 100%; }
   .qd-form .qd-section-heading { align-items: flex-start; flex-wrap: wrap; }
+  .qd-form .qd-content { --qd-control-height: 44px; }
   .qd-form .qd-grid input, .qd-form .qd-grid select, .qd-form .qd-grid textarea,
-  .qd-form .qd-customer-picker > div:first-child, .qd-form .qd-line-card [role="combobox"] { min-height: 44px; }
-  .qd-form .qd-customer-picker > div:first-child > button { min-height: 36px !important; }
+  .qd-form .qd-line-card [role="combobox"] { min-height: var(--qd-control-height); }
   .qd-form .qd-line-actions button, .qd-form .qd-actions button { min-height: 44px; }
   .qd-form .qd-footer-content { gap: 8px; }
   .qd-form .qd-payable { flex-basis: 100%; }
@@ -2203,12 +2202,12 @@ const styles: Record<string, CSSProperties> = {
     fontWeight: 600, color: 'var(--qd-text)', flex: 1, minWidth: 0,
   },
   input: {
-    width: '100%', minWidth: 0, minHeight: 36, boxSizing: 'border-box',
+    width: '100%', minWidth: 0, minHeight: 'var(--qd-control-height)', boxSizing: 'border-box',
     padding: '6px 9px', borderRadius: 6, border: '1px solid var(--qd-border)',
     fontFamily: 'inherit', fontSize: 13, color: 'var(--qd-text)', background: 'var(--qd-surface)',
   },
   fieldInput: {
-    width: '100%', minWidth: 0, minHeight: 36, boxSizing: 'border-box',
+    width: '100%', minWidth: 0, minHeight: 'var(--qd-control-height)', boxSizing: 'border-box',
     padding: '6px 9px', borderRadius: 6, border: '1px solid var(--qd-border)',
     fontFamily: 'inherit', fontSize: 13, color: 'var(--qd-text)', background: 'var(--qd-surface)',
   },

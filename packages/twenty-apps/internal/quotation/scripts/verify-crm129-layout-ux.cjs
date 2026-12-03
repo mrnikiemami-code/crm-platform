@@ -248,6 +248,23 @@ const record = (check, status, detail) => {
   });
   record('form/identity-controls-lines-summary', Object.values(groups).every(Boolean) ? 'PASS' : 'FAIL', groups);
 
+  const pickerAlignment = await page.locator(FORM).first().evaluate((form) => {
+    const grid = form.querySelector('.qd-identity .qd-grid-3');
+    const title = grid?.querySelector('input');
+    const type = grid?.querySelector('select');
+    const picker = grid?.querySelector('.qd-customer-trigger');
+    if (!title || !type || !picker) return { aligned: false };
+    const rects = [title, type, picker].map((element) => element.getBoundingClientRect());
+    const heights = rects.map((rect) => rect.height);
+    const tops = rects.map((rect) => rect.top);
+    return {
+      aligned: Math.max(...heights) - Math.min(...heights) <= 1 &&
+        Math.max(...tops) - Math.min(...tops) <= 1 &&
+        picker.querySelectorAll('button').length === 0,
+      heights, tops,
+    };
+  });
+  record('form/customer-picker-aligned', pickerAlignment.aligned ? 'PASS' : 'FAIL', pickerAlignment);
   const desktop = await columns();
   record('form/desktop-three-and-four-columns', desktop.viewport === 1440 &&
     desktop.modalWidth >= 1200 && desktop.contentWidth >= 960 &&

@@ -211,25 +211,28 @@ export const CustomerPicker = ({
 
   return (
     <div style={styles.root} className="qd-customer-picker">
-      <div style={styles.selectionRow}>
+      <button
+        type="button"
+        className="qd-customer-trigger"
+        style={{
+          ...styles.selectionRow,
+          opacity: disabled ? 0.55 : 1,
+          cursor: disabled ? 'not-allowed' : 'pointer',
+        }}
+        disabled={disabled}
+        onClick={() => setOpen((current) => !current)}
+        aria-expanded={open}
+        aria-controls={listboxId}
+        aria-label={selected === null ? `انتخاب مشتری ${noun}` : `تغییر مشتری ${noun}: ${selected.label}`}
+        title={selected?.label}
+      >
         <span style={styles.selectionLabel}>
-          {selected === null ? `هنوز ${noun} انتخاب نشده است` : selected.label}
+          {selected === null ? `انتخاب مشتری ${noun}…` : selected.label}
         </span>
-        <button
-          type="button"
-          style={{
-            ...styles.changeButton,
-            opacity: disabled ? 0.55 : 1,
-            cursor: disabled ? 'not-allowed' : 'pointer',
-          }}
-          disabled={disabled}
-          onClick={() => setOpen((current) => !current)}
-          aria-expanded={open}
-          aria-controls={listboxId}
-        >
-          {selected === null ? `انتخاب ${noun}` : 'تغییر'}
-        </button>
-      </div>
+        <span style={styles.changeIndicator} aria-hidden="true">
+          {selected === null ? '' : 'تغییر '}{open ? '▴' : '▾'}
+        </span>
+      </button>
 
       {open ? (
         <div style={styles.panel}>
@@ -314,29 +317,33 @@ const styles: Record<string, CSSProperties> = {
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 8,
-    padding: '8px 10px',
-    borderRadius: 8,
-    border: '1px solid #d0d0d0',
-    background: '#fff',
+    width: '100%',
+    boxSizing: 'border-box',
+    height: 'var(--qd-control-height, 36px)',
+    padding: '0 9px',
+    borderRadius: 6,
+    border: '1px solid var(--qd-border, #d0d0d0)',
+    background: 'var(--qd-surface, #fff)',
     minWidth: 0,
+    fontFamily: 'inherit',
+    fontSize: 13,
+    textAlign: 'start',
   },
   selectionLabel: {
-    fontSize: 14,
-    color: '#1a1a1a',
+    fontSize: 'inherit',
+    color: 'var(--qd-text, #1a1a1a)',
+    flex: 1,
     overflow: 'hidden',
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
     minWidth: 0,
   },
-  changeButton: {
+  changeIndicator: {
     flexShrink: 0,
-    border: '1px solid #c5cdd8',
-    background: '#f7f9fc',
-    borderRadius: 6,
-    padding: '8px 12px',
+    color: 'var(--qd-muted, #566273)',
     fontSize: 12,
-    fontWeight: 600,
-    minHeight: 36,
+    fontWeight: 500,
+    whiteSpace: 'nowrap',
   },
   panel: {
     border: '1px solid #d8d8d8',
