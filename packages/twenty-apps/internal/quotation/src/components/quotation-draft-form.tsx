@@ -396,11 +396,6 @@ const toDraftLineInput = (
   selectedPriceValidFrom: line.selectedPriceValidFrom,
 });
 
-const lineCardStyle = (index: number): CSSProperties => ({
-  ...styles.lineCard,
-  background: index % 2 === 0 ? '#f7f8fa' : '#eef3fb',
-});
-
 const formatPlanAmount = (micros: bigint, unit: MoneyUnit): string => {
   const display = formatMoneyForDisplay({
     irrMicros: micros,
@@ -416,49 +411,75 @@ const customerTypeLabel = (type: 'PERSON' | 'COMPANY'): string =>
   type === 'PERSON' ? 'حقیقی' : 'حقوقی';
 
 const RESPONSIVE_FORM_CSS = `
-/* Grids follow the width the form actually gets, not the viewport: the draft is
-   rendered in a narrow side panel even on a wide desktop screen, and viewport
-   media queries squeezed four columns into that panel. */
-.qd-form { box-sizing: border-box; container-type: inline-size; }
+.qd-form {
+  box-sizing: border-box;
+  container-type: inline-size;
+  --qd-surface: var(--t-color-gray1, #fff);
+  --qd-canvas: var(--t-color-gray2, #f8fafc);
+  --qd-border: var(--t-color-gray5, #dfe4ea);
+  --qd-text: var(--t-color-gray12, #202832);
+  --qd-muted: var(--t-color-gray11, #566273);
+  --qd-accent: var(--t-color-blue9, #2563eb);
+  --qd-accent-text: var(--t-color-blue11, #1d4ed8);
+}
 .qd-form *, .qd-form *::before, .qd-form *::after { box-sizing: border-box; }
+.qd-form .qd-content { width: 100%; max-width: 1320px; margin-inline: auto; display: flex; flex-direction: column; gap: 12px; }
+.qd-form .qd-grid { display: grid; gap: 8px 12px; min-width: 0; align-items: start; grid-template-columns: minmax(0, 1fr); }
+.qd-form .qd-grid > *, .qd-form .qd-field { min-width: 0; }
 .qd-form .qd-row { display: flex; gap: 8px; min-width: 0; flex-wrap: wrap; }
-.qd-form .qd-field { flex: 1 1 140px; min-width: 0; }
-/* One grid for every section, so columns line up across the whole form. */
-.qd-form .qd-grid { display: grid; gap: 8px 10px; min-width: 0; align-items: start; grid-template-columns: minmax(0, 1fr); }
 .qd-form .qd-span-2 { grid-column: auto; }
-.qd-form .qd-line-totals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 10px; }
-.qd-form .qd-line-totals > div { display: flex; flex-direction: column; gap: 2px; }
-.qd-form .qd-totals-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; }
-.qd-form .qd-add-line { align-self: stretch; }
-.qd-form .qd-add-line:hover { background: #1d4ed8; }
-.qd-form .qd-actions button { min-height: 40px; }
-.qd-form .qd-line-card { padding: 10px; }
-
-/* Two columns as soon as two labelled fields can share the row. */
-@container (min-width: 330px) {
+.qd-form .qd-section { border: 1px solid var(--qd-border); border-radius: 10px; background: var(--qd-surface); padding: 12px; }
+.qd-form .qd-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 2px; }
+.qd-form .qd-section-heading > h3 { margin: 0; }
+.qd-form .qd-section-note { color: var(--qd-muted); font-size: 11px; line-height: 1.5; margin: 0; }
+.qd-form .qd-customer-picker > div:first-child { min-height: 36px; padding: 3px 6px 3px 9px !important; gap: 6px !important; border-radius: 6px !important; border-color: var(--qd-border) !important; background: var(--qd-surface) !important; }
+.qd-form .qd-customer-picker > div:first-child > span { font-size: 13px !important; color: var(--qd-text) !important; }
+.qd-form .qd-customer-picker > div:first-child > button { min-height: 28px !important; padding: 3px 8px !important; color: var(--qd-accent-text) !important; background: var(--qd-canvas) !important; }
+.qd-form .qd-line-card [role="combobox"] { min-height: 36px; padding: 6px 9px !important; border-radius: 6px !important; font-size: 13px !important; border-color: var(--qd-border) !important; background: var(--qd-surface) !important; }
+.qd-form .qd-line-card [role="combobox"] > span:first-child { color: var(--qd-text) !important; }
+.qd-form .qd-line-card [role="combobox"] + div { position: static !important; margin-block-start: 4px; }
+.qd-form input:focus, .qd-form textarea:focus, .qd-form select:focus { outline: 2px solid var(--qd-accent); outline-offset: -1px; }
+.qd-form button:focus-visible { outline: 2px solid var(--qd-accent); outline-offset: 2px; }
+.qd-form .qd-line-totals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
+.qd-form .qd-line-totals > div { min-width: 0; overflow-wrap: anywhere; }
+.qd-form .qd-line-totals > div:last-child { color: var(--qd-text) !important; }
+.qd-form .qd-line-totals > div:last-child strong { font-weight: 750; }
+.qd-form .qd-line-actions { display: flex; gap: 8px; align-items: center; justify-content: flex-start; flex-wrap: wrap; }
+.qd-form .qd-add-line { width: auto; flex: 0 0 auto; }
+.qd-form .qd-add-line:hover:not(:disabled) { background: var(--t-color-blue3, #eff6ff) !important; }
+.qd-form .qd-totals-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 16px; }
+.qd-form .qd-footer-content { max-width: 1320px; margin-inline: auto; width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.qd-form .qd-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.qd-form .qd-actions button { min-height: 36px; }
+.qd-form .qd-payable { flex: 1 1 220px; min-width: 0; }
+.qd-form .qd-payable strong { overflow-wrap: anywhere; }
+@container (min-width: 440px) {
   .qd-form .qd-grid-2, .qd-form .qd-grid-3, .qd-form .qd-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .qd-form .qd-span-2 { grid-column: span 2; }
-  .qd-form .qd-totals-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-/* Three columns: title / customer type / customer picker and the commercial row. */
-@container (min-width: 500px) {
+@container (min-width: 680px) {
   .qd-form .qd-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .qd-form .qd-line-totals { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .qd-form .qd-totals-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
-/* Four columns: issuer identity, document currency, and the line-item fields. */
-@container (min-width: 680px) {
+@container (min-width: 960px) {
   .qd-form .qd-grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .qd-form .qd-totals-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
-
-/* Narrow phone layout: the container query cannot help a single field, so the
-   remaining flex rows and the action bar stack instead. */
-@container (max-width: 329px) {
+@container (max-width: 439px) {
+  .qd-form .qd-content { gap: 10px; }
+  .qd-form .qd-section { padding: 10px; }
   .qd-form .qd-row { flex-direction: column; }
-  .qd-form .qd-field { flex: 1 1 auto; width: 100%; }
-  .qd-form .qd-actions { flex-direction: column-reverse; align-items: stretch; }
-  .qd-form .qd-actions button { width: 100%; }
+  .qd-form .qd-field { width: 100%; }
+  .qd-form .qd-section-heading { align-items: flex-start; flex-wrap: wrap; }
+  .qd-form .qd-grid input, .qd-form .qd-grid select, .qd-form .qd-grid textarea,
+  .qd-form .qd-customer-picker > div:first-child, .qd-form .qd-line-card [role="combobox"] { min-height: 44px; }
+  .qd-form .qd-customer-picker > div:first-child > button { min-height: 36px !important; }
+  .qd-form .qd-line-actions button, .qd-form .qd-actions button { min-height: 44px; }
+  .qd-form .qd-footer-content { gap: 8px; }
+  .qd-form .qd-payable { flex-basis: 100%; }
+  .qd-form .qd-actions { width: 100%; }
+  .qd-form .qd-actions button { flex: 1; }
 }
 `;
 
@@ -1449,6 +1470,8 @@ export const QuotationDraftForm = () => {
     <div style={styles.root} className="qd-form" dir="rtl">
       <style>{RESPONSIVE_FORM_CSS}</style>
       <div style={styles.scrollBody}>
+        <div className="qd-content">
+        {isRecordEdit ? (
         <header style={styles.header}>
           <h2 style={styles.title}>
             {editingQuotationId !== null
@@ -1463,6 +1486,7 @@ export const QuotationDraftForm = () => {
               : 'کالا و خدمت را از کاتالوگ انتخاب کنید. مبلغ نهایی با قاعدهٔ رُند انتخاب‌شده به پایین گرد می‌شود.'}
           </p>
         </header>
+        ) : null}
 
         {loadingDraft ? (
           <p style={styles.meta}>در حال بارگذاری پیش‌فاکتور…</p>
@@ -1475,7 +1499,10 @@ export const QuotationDraftForm = () => {
         ) : null}
 
         <section style={formSectionStyle} className="qd-section qd-identity">
-          <h3 style={styles.sectionTitle}>هویت و مشخصات پیش‌فاکتور</h3>
+          <div className="qd-section-heading">
+            <h3 style={styles.sectionTitle}>هویت و مشخصات پیش‌فاکتور</h3>
+            <span className="qd-section-note">{customerHint}</span>
+          </div>
           <div className="qd-grid qd-grid-3">
             <label style={styles.label}>
               عنوان
@@ -1511,7 +1538,6 @@ export const QuotationDraftForm = () => {
               />
             </label>
           </div>
-          <p style={styles.meta}>{customerHint}</p>
           <div className="qd-grid qd-grid-4">
             <label style={styles.label}>
               بازدیدکننده / فروشنده
@@ -1573,7 +1599,9 @@ export const QuotationDraftForm = () => {
         </section>
 
         <section style={formSectionStyle} className="qd-section qd-controls">
-          <h3 style={styles.sectionTitle}>کنترل‌های مالی و تجاری</h3>
+          <div className="qd-section-heading">
+            <h3 style={styles.sectionTitle}>کنترل‌های مالی و تجاری</h3>
+          </div>
           <div className="qd-grid qd-grid-3">
             <label style={styles.label}>
               شرایط پرداخت
@@ -1820,14 +1848,16 @@ export const QuotationDraftForm = () => {
               </label>
             ) : null}
           </div>
-          <p style={styles.meta}>
-            ارز سند فعلاً ریال ایران است؛ واحد نمایش فقط مقیاس ورود مبلغ است.
-            تخفیف کل پس از تخفیف ردیف‌ها و پیش از محاسبه مبلغ نهایی اعمال می‌شود.
+          <p className="qd-section-note">
+            واحد نمایش، ارز سند را تغییر نمی‌دهد. تخفیف کل پس از تخفیف ردیف‌ها اعمال می‌شود.
           </p>
         </section>
 
         <section style={formSectionStyle} className="qd-section qd-lines">
-          <h3 style={styles.sectionTitle}>ردیف‌های کالا و خدمت</h3>
+          <div className="qd-section-heading">
+            <h3 style={styles.sectionTitle}>ردیف‌های کالا و خدمت</h3>
+            <span className="qd-section-note">{formatExactDecimalForPeople(String(lines.length))} ردیف</span>
+          </div>
 
           {lines.map((line, index) => {
             const linePreview = preview.linePreviews[index];
@@ -1838,7 +1868,7 @@ export const QuotationDraftForm = () => {
             return (
               <div
                 key={line.clientLineId}
-                style={lineCardStyle(index)}
+                style={styles.lineCard}
                 className="qd-line-card"
               >
                 <div style={styles.lineHeader}>
@@ -2033,6 +2063,7 @@ export const QuotationDraftForm = () => {
                   <p style={styles.lineError}>{linePreview.detail}</p>
                 ) : null}
 
+                <div className="qd-line-actions">
                 {lines.length > 1 ? (
                   <button
                     type="button"
@@ -2058,16 +2089,14 @@ export const QuotationDraftForm = () => {
                 >
                   + افزودن ردیف
                 </button>
+                </div>
               </div>
             );
           })}
         </section>
 
         {error ? <p style={styles.error}>{error}</p> : null}
-      </div>
-
-      <div style={styles.stickyFooter}>
-        <section style={styles.totalsBox} className="qd-financial-summary">
+        <section style={styles.totalsBox} className="qd-section qd-financial-summary">
           <h3 style={styles.sectionTitle}>خلاصه مالی</h3>
           {summaryPlan ? (
             <>
@@ -2103,10 +2132,6 @@ export const QuotationDraftForm = () => {
                   <strong>{summaryPlan.displayRounding}</strong>
                 </div>
               </div>
-              <div style={styles.payable}>
-                <span>مبلغ نهایی قابل پرداخت</span>
-                <strong>{summaryPlan.displayTotal}</strong>
-              </div>
               {!preview.canSave ? (
                 <p style={styles.meta}>
                   جمع بالا مربوط به ردیف‌های معتبر است. تا تکمیل همهٔ ردیف‌ها
@@ -2121,7 +2146,15 @@ export const QuotationDraftForm = () => {
             </p>
           )}
         </section>
+        </div>
+      </div>
 
+      <div style={styles.stickyFooter}>
+        <div className="qd-footer-content">
+          <div style={styles.payable} className="qd-payable">
+            <span>مبلغ نهایی قابل پرداخت</span>
+            <strong>{summaryPlan?.displayTotal ?? '—'}</strong>
+          </div>
         <div style={styles.actions} className="qd-actions">
           {isRecordEdit ? null : (
             <button
@@ -2149,6 +2182,7 @@ export const QuotationDraftForm = () => {
                 : 'ذخیره پیش‌نویس'}
           </button>
         </div>
+        </div>
       </div>
     </div>
   );
@@ -2156,207 +2190,85 @@ export const QuotationDraftForm = () => {
 
 const styles: Record<string, CSSProperties> = {
   root: {
-    display: 'flex',
-    flexDirection: 'column',
-    height: '100%',
-    minHeight: 0,
-    minWidth: 0,
-    fontFamily: 'inherit',
-    background: '#fff',
-    color: '#1a1a1a',
+    display: 'flex', flexDirection: 'column', height: '100%',
+    minHeight: 0, minWidth: 0, fontFamily: 'inherit',
+    background: 'var(--qd-canvas)', color: 'var(--qd-text)',
   },
   scrollBody: {
-    flex: 1,
-    minHeight: 0,
-    overflowY: 'auto',
-    overflowX: 'hidden',
+    flex: 1, minHeight: 0, overflowY: 'auto', overflowX: 'hidden',
     padding: 12,
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 10,
   },
   header: { display: 'flex', flexDirection: 'column', gap: 4 },
-  title: { margin: 0, fontSize: 18, fontWeight: 700 },
-  hint: { margin: 0, color: '#666', fontSize: 12, lineHeight: 1.6 },
-  section: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 8,
-    paddingTop: 2,
-  },
-  sectionTitle: { margin: 0, fontSize: 14, fontWeight: 650 },
+  title: { margin: 0, fontSize: 17, fontWeight: 700 },
+  hint: { margin: 0, color: 'var(--qd-muted)', fontSize: 12, lineHeight: 1.5 },
+  section: { display: 'flex', flexDirection: 'column', gap: 9, minWidth: 0 },
+  sectionTitle: { margin: 0, fontSize: 14, fontWeight: 700 },
   label: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 4,
-    fontSize: 12,
-    flex: 1,
-    minWidth: 0,
+    display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12,
+    fontWeight: 500, color: 'var(--qd-muted)', flex: 1, minWidth: 0,
   },
   fieldLabel: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 4,
-    fontSize: 13,
-    fontWeight: 600,
-    color: '#222',
-    flex: 1,
-    minWidth: 0,
+    display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12,
+    fontWeight: 600, color: 'var(--qd-text)', flex: 1, minWidth: 0,
   },
   input: {
-    width: '100%',
-    boxSizing: 'border-box',
-    padding: '7px 9px',
-    borderRadius: 8,
-    border: '1px solid #d0d0d0',
-    fontSize: 14,
-    background: '#fff',
+    width: '100%', minWidth: 0, minHeight: 36, boxSizing: 'border-box',
+    padding: '6px 9px', borderRadius: 6, border: '1px solid var(--qd-border)',
+    fontFamily: 'inherit', fontSize: 13, color: 'var(--qd-text)', background: 'var(--qd-surface)',
   },
   fieldInput: {
-    width: '100%',
-    boxSizing: 'border-box',
-    padding: '8px 10px',
-    borderRadius: 8,
-    border: '1px solid #c5cdd8',
-    fontSize: 15,
-    fontWeight: 500,
-    background: '#fff',
-    color: '#111',
+    width: '100%', minWidth: 0, minHeight: 36, boxSizing: 'border-box',
+    padding: '6px 9px', borderRadius: 6, border: '1px solid var(--qd-border)',
+    fontFamily: 'inherit', fontSize: 13, color: 'var(--qd-text)', background: 'var(--qd-surface)',
   },
   row: { display: 'flex', gap: 8, minWidth: 0, flexWrap: 'wrap' },
-  meta: { margin: 0, fontSize: 11, color: '#777', lineHeight: 1.5 },
-  documentDiscountSection: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 8,
-    padding: 10,
-    borderRadius: 10,
-    border: '1px solid #cbd5e1',
-    background: '#f8fafc',
-  },
+  meta: { margin: 0, fontSize: 11, color: 'var(--qd-muted)', lineHeight: 1.5 },
   lineCard: {
-    border: '1px solid #e2e8f0',
-    borderRadius: 10,
-    padding: 10,
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 8,
-    minWidth: 0,
+    border: '1px solid var(--qd-border)', borderRadius: 8, padding: 10,
+    display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0,
+    background: 'var(--qd-canvas)',
   },
   lineTotals: {
-    padding: '6px 9px',
-    borderRadius: 8,
-    background: 'rgba(255,255,255,0.72)',
-    border: '1px solid #e2e8f0',
+    padding: '8px 10px', borderRadius: 6, background: 'var(--qd-surface)',
+    border: '1px solid var(--qd-border)',
   },
-  lineTotalRow: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 1,
-    fontSize: 11,
-    color: '#64748b',
-  },
-  lineHeader: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: 8,
-    fontSize: 13,
-  },
+  lineTotalRow: { display: 'flex', flexDirection: 'column', gap: 2, fontSize: 12, color: 'var(--qd-muted)' },
+  lineHeader: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, fontSize: 13 },
   lineTitle: { fontSize: 13, fontWeight: 700 },
   badge: {
-    fontSize: 11,
-    color: '#475569',
-    background: '#e2e8f0',
-    borderRadius: 6,
-    padding: '2px 8px',
-    direction: 'ltr',
-    unicodeBidi: 'isolate',
+    fontSize: 11, color: 'var(--qd-muted)', background: 'var(--qd-surface)',
+    border: '1px solid var(--qd-border)', borderRadius: 4, padding: '2px 6px',
+    direction: 'ltr', unicodeBidi: 'isolate', overflowWrap: 'anywhere',
   },
-  warning: { margin: 0, color: '#9a6700', fontSize: 12, lineHeight: 1.5 },
-  lineError: { margin: 0, color: '#b42318', fontSize: 12 },
+  warning: { margin: 0, color: 'var(--t-color-orange11, #9a6700)', fontSize: 12, lineHeight: 1.5 },
+  lineError: { margin: 0, color: 'var(--t-color-red11, #b42318)', fontSize: 12 },
   stickyFooter: {
-    flexShrink: 0,
-    borderTop: '1px solid #e5e7eb',
-    background: '#fff',
-    boxShadow: '0 -6px 16px rgba(15, 23, 42, 0.04)',
+    flexShrink: 0, borderTop: '1px solid var(--qd-border)', padding: '10px 14px',
+    background: 'var(--qd-surface)', boxShadow: '0 -3px 10px rgba(15, 23, 42, 0.05)',
   },
-  totalsBox: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 6,
-    padding: '10px 14px 4px',
-    background: '#fafbfc',
-  },
-  statBlock: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 2,
-    minWidth: 0,
-    fontSize: 12.5,
-    color: '#1f2937',
-  },
-  statLabel: {
-    fontSize: 10.5,
-    color: '#64748b',
-    lineHeight: 1.4,
-    whiteSpace: 'nowrap',
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-  },
-  payable: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    gap: 12,
-    marginTop: 2,
-    paddingTop: 8,
-    borderTop: '1px solid #e0e0e0',
-    fontSize: 15,
-    fontWeight: 700,
-  },
-  error: { color: '#b42318', margin: 0, fontSize: 13 },
-  actions: {
-    display: 'flex',
-    justifyContent: 'flex-end',
-    gap: 8,
-    padding: '10px 16px 12px',
-    background: '#fff',
-  },
+  totalsBox: { display: 'flex', flexDirection: 'column', gap: 10 },
+  statBlock: { display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0, fontSize: 13, color: 'var(--qd-text)', overflowWrap: 'anywhere' },
+  statLabel: { fontSize: 11, color: 'var(--qd-muted)', lineHeight: 1.4 },
+  payable: { display: 'flex', flexDirection: 'column', gap: 2, fontSize: 12, fontWeight: 600, color: 'var(--qd-text)' },
+  error: { color: 'var(--t-color-red11, #b42318)', margin: 0, fontSize: 13 },
+  actions: {},
   primaryButton: {
-    background: '#1a1a1a',
-    color: '#fff',
-    border: 0,
-    borderRadius: 8,
-    padding: '10px 14px',
-    cursor: 'pointer',
-    fontSize: 13,
+    background: 'var(--qd-accent)', color: '#fff', border: 0, borderRadius: 6,
+    padding: '8px 16px', cursor: 'pointer', fontFamily: 'inherit', fontSize: 13, fontWeight: 600,
   },
   secondaryButton: {
-    background: '#f5f5f5',
-    color: '#1a1a1a',
-    border: '1px solid #ddd',
-    borderRadius: 8,
-    padding: '8px 12px',
-    cursor: 'pointer',
-    fontSize: 13,
+    background: 'var(--qd-surface)', color: 'var(--qd-text)', border: '1px solid var(--qd-border)',
+    borderRadius: 6, padding: '7px 12px', cursor: 'pointer', fontFamily: 'inherit', fontSize: 13,
+    alignSelf: 'flex-start',
   },
   addLineButton: {
-    background: '#2563eb',
-    color: '#fff',
-    border: 0,
-    borderRadius: 8,
-    padding: '8px 14px',
-    cursor: 'pointer',
-    fontSize: 13,
-    fontWeight: 650,
+    background: 'var(--qd-surface)', color: 'var(--qd-accent-text)',
+    border: '1px solid var(--t-color-blue7, #93c5fd)', borderRadius: 6,
+    padding: '6px 12px', minHeight: 34, cursor: 'pointer', fontFamily: 'inherit', fontSize: 12, fontWeight: 600,
   },
   linkButton: {
-    alignSelf: 'flex-start',
-    background: 'transparent',
-    border: 0,
-    color: '#b42318',
-    cursor: 'pointer',
-    padding: 0,
-    fontSize: 12,
+    background: 'transparent', border: '1px solid var(--qd-border)', borderRadius: 6,
+    color: 'var(--t-color-red11, #b42318)', cursor: 'pointer', padding: '6px 12px',
+    minHeight: 34, fontFamily: 'inherit', fontSize: 12,
   },
 };
