@@ -39,9 +39,16 @@ export default defineView({
     {
       universalIdentifier: '1010a0a0-0004-4000-8000-000000000004',
       fieldMetadataUniversalIdentifier: CATALOG_ITEM_FIELDS.unit,
+      position: 6,
+      isVisible: false,
+      size: 90,
+    },
+    {
+      universalIdentifier: 'b3f3bd14-c908-4613-a8df-03d2582a7259',
+      fieldMetadataUniversalIdentifier: CATALOG_ITEM_FIELDS.unitRecord,
       position: 3,
       isVisible: true,
-      size: 90,
+      size: 150,
     },
     {
       universalIdentifier: '1010a0a0-0005-4000-8000-000000000005',
@@ -49,6 +56,13 @@ export default defineView({
       position: 4,
       isVisible: true,
       size: 80,
+    },
+    {
+      universalIdentifier: '2f8760aa-1df8-45de-a895-88d8572f2346',
+      fieldMetadataUniversalIdentifier: CATALOG_ITEM_FIELDS.accountingCode,
+      position: 5,
+      isVisible: true,
+      size: 140,
     },
   ],
 });
