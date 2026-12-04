@@ -24,11 +24,42 @@ export const useRecordFormFieldMetadataItems = ({
     return { recordFormFieldMetadataItems: [] };
   }
 
-  return {
-    recordFormFieldMetadataItems: computeRecordFormFieldMetadataItems({
-      recordFormPageLayout,
-      fieldMetadataItems: objectMetadataItem.fields,
-      restrictedFields: objectPermissions.restrictedFields,
-    }),
-  };
+  const recordFormFieldMetadataItems = computeRecordFormFieldMetadataItems({
+    recordFormPageLayout,
+    fieldMetadataItems: objectMetadataItem.fields,
+    restrictedFields: objectPermissions.restrictedFields,
+  });
+
+  // Older generated catalog form layouts may omit the existing classification.
+  // Keep the native field editor and the original actor's field permissions.
+  const catalogKindField =
+    objectMetadataItem.nameSingular === 'catalogItem'
+      ? objectMetadataItem.updatableFields.find(
+          (field) =>
+            field.name === 'kind' &&
+            field.isActive &&
+            !field.isSystem &&
+            field.isUIEditable !== false &&
+            objectMetadataItem.readableFields.some(
+              (readableField) => readableField.id === field.id,
+            ) &&
+            objectPermissions.restrictedFields[field.id]?.canRead !== false &&
+            objectPermissions.restrictedFields[field.id]?.canUpdate !== false,
+        )
+      : undefined;
+
+  if (
+    isDefined(catalogKindField) &&
+    !recordFormFieldMetadataItems.some(
+      (field) => field.id === catalogKindField.id,
+    )
+  ) {
+    const nameIndex = recordFormFieldMetadataItems.findIndex(
+      (field) => field.name === 'name',
+    );
+
+    recordFormFieldMetadataItems.splice(nameIndex + 1, 0, catalogKindField);
+  }
+
+  return { recordFormFieldMetadataItems };
 };
