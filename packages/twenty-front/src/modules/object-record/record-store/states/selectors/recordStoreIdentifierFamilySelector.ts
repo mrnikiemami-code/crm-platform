@@ -1,8 +1,10 @@
+import { currentWorkspaceMemberState } from '@/auth/states/currentWorkspaceMemberState';
 import { objectMetadataItemsSelector } from '@/object-metadata/states/objectMetadataItemsSelector';
 import { getObjectRecordIdentifier } from '@/object-metadata/utils/getObjectRecordIdentifier';
 import { type ObjectRecordIdentifier } from '@/object-record/types/ObjectRecordIdentifier';
 import { recordStoreFamilyState } from '@/object-record/record-store/states/recordStoreFamilyState';
 import { createAtomFamilySelector } from '@/ui/utilities/state/jotai/utils/createAtomFamilySelector';
+import { SOURCE_LOCALE } from 'twenty-shared/translations';
 import { uncapitalize } from 'twenty-shared/utils';
 
 type RecordStoreIdentifierFamilyKey = {
@@ -27,6 +29,8 @@ export const recordStoreIdentifierFamilySelector = createAtomFamilySelector<
       );
 
       const objectMetadataItems = get(objectMetadataItemsSelector);
+      const locale =
+        get(currentWorkspaceMemberState)?.locale ?? SOURCE_LOCALE;
 
       const objectMetadataItem = objectMetadataItems.find(
         (item) => item.nameSingular === objectNameSingular,
@@ -40,6 +44,7 @@ export const recordStoreIdentifierFamilySelector = createAtomFamilySelector<
         objectMetadataItem: objectMetadataItem,
         record: recordFromStore,
         allowRequestsToTwentyIcons,
+        locale,
       });
     },
 });

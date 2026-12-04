@@ -93,6 +93,15 @@ export const FieldWidget = ({ widget }: FieldWidgetProps) => {
     );
   }
 
+  // Leftover page-layout FIELD widgets for CatalogItem.unit must not reintroduce
+  // a second unit next to unitRecord after isFieldCellSupported hides it elsewhere.
+  if (
+    fieldMetadataItem.name === 'unit' &&
+    objectMetadataItem.nameSingular === 'catalogItem'
+  ) {
+    return null;
+  }
+
   const fieldDefinition = formatFieldMetadataItemAsColumnDefinition({
     field: fieldMetadataItem,
     position: 0,

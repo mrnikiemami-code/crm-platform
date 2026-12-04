@@ -1,8 +1,10 @@
+import { currentWorkspaceMemberState } from '@/auth/states/currentWorkspaceMemberState';
 import { objectMetadataItemsSelector } from '@/object-metadata/states/objectMetadataItemsSelector';
 import { getObjectRecordIdentifier } from '@/object-metadata/utils/getObjectRecordIdentifier';
 import { recordStoreFamilyState } from '@/object-record/record-store/states/recordStoreFamilyState';
 import { type ObjectRecordIdentifier } from '@/object-record/types/ObjectRecordIdentifier';
 import { createAtomFamilySelector } from '@/ui/utilities/state/jotai/utils/createAtomFamilySelector';
+import { SOURCE_LOCALE } from 'twenty-shared/translations';
 import { isDefined, uncapitalize } from 'twenty-shared/utils';
 
 export const recordStoreIdentifiersFamilySelector = createAtomFamilySelector<
@@ -17,6 +19,8 @@ export const recordStoreIdentifiersFamilySelector = createAtomFamilySelector<
     ({ recordIds, allowRequestsToTwentyIcons }) =>
     ({ get }) => {
       const objectMetadataItems = get(objectMetadataItemsSelector);
+      const locale =
+        get(currentWorkspaceMemberState)?.locale ?? SOURCE_LOCALE;
 
       return recordIds
         .map((recordId) => {
@@ -37,6 +41,7 @@ export const recordStoreIdentifiersFamilySelector = createAtomFamilySelector<
             objectMetadataItem: objectMetadataItem,
             record: recordFromStore,
             allowRequestsToTwentyIcons,
+            locale,
           });
         })
         .filter(isDefined);

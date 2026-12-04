@@ -17,9 +17,22 @@ export const useFieldsWidgetFields = (
   return useMemo(
     () =>
       isDefined(objectMetadataItem)
-        ? objectMetadataItem.fields.filter(
-            (field) => !hiddenFieldMetadataIdsOrNames.includes(field.name),
-          )
+        ? objectMetadataItem.fields.filter((field) => {
+            if (hiddenFieldMetadataIdsOrNames.includes(field.name)) {
+              return false;
+            }
+
+            // Match isFieldCellSupported: CatalogItem.unit is compatibility
+            // storage, not a second operator unit on Fields widgets.
+            if (
+              field.name === 'unit' &&
+              objectMetadataItem.nameSingular === 'catalogItem'
+            ) {
+              return false;
+            }
+
+            return true;
+          })
         : [],
     [objectMetadataItem, hiddenFieldMetadataIdsOrNames],
   );

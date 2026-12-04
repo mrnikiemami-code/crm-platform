@@ -1,13 +1,17 @@
+import { currentWorkspaceMemberState } from '@/auth/states/currentWorkspaceMemberState';
+import { formatExactPriceForDisplay } from '@/localization/utils/formatExactPriceForDisplay';
 import { FieldContext } from '@/object-record/record-field/ui/contexts/FieldContext';
 import { recordStoreFamilyState } from '@/object-record/record-store/states/recordStoreFamilyState';
 import { useRecordTitleCell } from '@/object-record/record-title-cell/hooks/useRecordTitleCell';
 import { type RecordTitleCellContainerType } from '@/object-record/record-title-cell/types/RecordTitleCellContainerType';
 import { getRecordFieldInputInstanceId } from '@/object-record/utils/getRecordFieldInputId';
 import { useAtomFamilyStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomFamilyStateValue';
+import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
 import { styled } from '@linaria/react';
 import { t } from '@lingui/core/macro';
 import { isNonEmptyString } from '@sniptt/guards';
 import { useContext } from 'react';
+import { SOURCE_LOCALE } from 'twenty-shared/translations';
 import { OverflowingTextWithTooltip } from 'twenty-ui/primitives/surfaces';
 import { themeCssVariables } from 'twenty-ui/theme-constants';
 
@@ -41,9 +45,22 @@ export const RecordTitleCellSingleTextDisplayMode = ({
   const { recordId, fieldDefinition } = useContext(FieldContext);
 
   const recordStore = useAtomFamilyStateValue(recordStoreFamilyState, recordId);
+  const locale =
+    useAtomStateValue(currentWorkspaceMemberState)?.locale ?? SOURCE_LOCALE;
 
   const fieldValue = recordStore?.[fieldDefinition.metadata.fieldName];
   const isEmpty = !isNonEmptyString(fieldValue) || fieldValue.trim() === '';
+  // Price title is the label-identifier path; chips already format elsewhere.
+  const displayText =
+    !isEmpty &&
+    fieldDefinition.metadata.objectMetadataNameSingular === 'price' &&
+    fieldDefinition.metadata.fieldName === 'unitPriceExact'
+      ? formatExactPriceForDisplay(
+          fieldValue,
+          recordStore?.priceList?.currencyCode,
+          locale,
+        )
+      : fieldValue;
 
   const { openRecordTitleCell } = useRecordTitleCell();
 
@@ -64,7 +81,7 @@ export const RecordTitleCellSingleTextDisplayMode = ({
       {isEmpty ? (
         <StyledEmptyText>{t`Untitled`}</StyledEmptyText>
       ) : (
-        <OverflowingTextWithTooltip text={fieldValue} />
+        <OverflowingTextWithTooltip text={displayText} />
       )}
     </StyledDiv>
   );

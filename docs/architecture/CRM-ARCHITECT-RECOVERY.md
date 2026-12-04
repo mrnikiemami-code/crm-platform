@@ -1,5 +1,13 @@
 # CRM — Canonical Architect Recovery (read first)
 
+## CURRENT — Catalog unit and currency-aware price display (2026-12-04)
+
+Executor pulled architect tip `3c4815c51fb` (not e52254). Fast loop only: existing Vite `:3001`, one prior SDK `apply --no-delete` for unit label/editability, focused formatter Jest 11/11. No Docker/build/image/recreate, no prior catalog 7/7 rerun.
+
+Host seams closed beyond the tip so operator UI matches the architect intent: Fields widget + leftover FIELD widgets hide only `catalogItem.unit` (same identity rule as `isFieldCellSupported`); Price title cell, show-page name, timeline `getObjectRecordIdentifier`, and identifier selectors format `unitPriceExact` display-only with member locale + `priceList.currencyCode` (chips/TextFieldDisplay already covered by tip). Exact wire values unchanged.
+
+**`scripts/verify-crm129-unit-price-display.cjs`: 7/7 PASS on `:3001`.** CatalogItem shows only `واحد اندازه‌گیری` (legacy `واحد (قدیمی)` absent); IRR price page `۱٬۰۰۰٬۹۹۰` with no raw six-digit fraction; USD `۲۵۰٫۵۰`; API `unitPriceExact` remains `1000990.000000` / `250.500000`; catalog chips formatted. Artifacts: `uat-artifacts/crm129-unit-price-display/`. **RUNTIME_VERIFIED on :3001 / STOP_FOR_USER_DESIGN.**
+
 ## CURRENT — Catalog unit and currency-aware price display (2026-12-03)
 
 Owner UAT: native CatalogItem detail exposed legacy text unit next to the authoritative unitRecord, and related Price chips exposed raw six-fraction-digit unitPriceExact. Owner requests one unit field, IRR/toman without displayed fractional digits, foreign currencies with currency-dependent precision. Preserve exact storage and all historical snapshots. Source commits 83e075f5664 through a9b4e9be434: rename unitRecord to واحد اندازه‌گیری, mark legacy text UI read-only, suppress that specific legacy field in native field-cell support (no other object's unit suppressed); keep existing grid hidden legacy field and unchanged data/relations. One display-only exact string/BigInt formatter uses priceList.currencyCode and member locale for native Price identifier chips and text display; IRR/IRT/TMN zero display decimals, USD/EUR two, KWD three via ISO currency formatting rules, no amount conversion; missing currency preserves significant fractional digits instead of assuming IRR. Existing identifier projection includes bounded to-one priceList currency, not extra per-chip requests. Exact price field type, values, mutation/editing, pricing calculations, sorting, quotation seals, currency rollout and schema unchanged. Added 11 focused formatter cases; source reviewed, tests not run. No general foreign-currency transaction activation or new currency settings field; existing document formatter remains unchanged.
