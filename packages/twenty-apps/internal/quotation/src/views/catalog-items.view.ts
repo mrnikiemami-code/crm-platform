@@ -27,7 +27,7 @@ export default defineView({
       fieldMetadataUniversalIdentifier: CATALOG_ITEM_FIELDS.kind,
       position: 1,
       isVisible: true,
-      size: 100,
+      size: 150,
     },
     {
       universalIdentifier: '1010a0a0-0003-4000-8000-000000000003',
