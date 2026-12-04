@@ -53,7 +53,8 @@ export default defineObject({
       universalIdentifier: CATALOG_ITEM_FIELDS.kind,
       type: FieldType.SELECT,
       name: 'kind',
-      label: 'نوع',
+      label: 'نوع کالا / خدمت',
+      isUIEditable: true,
       description:
         'کالا یا خدمت. برای اتصال حسابداری مشخص می‌کند آیا ردیف موجودی‌دار است.',
       icon: 'IconCategory',
