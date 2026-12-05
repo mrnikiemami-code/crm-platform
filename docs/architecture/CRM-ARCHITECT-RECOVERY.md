@@ -1,5 +1,13 @@
 # CRM — Canonical Architect Recovery (read first)
 
+## CURRENT — Catalog/accounting navigation and FA metadata (2026-12-05)
+
+Executor on `feat/crm129-g040-fast-dev`. Fast loop only: existing Vite `:3001` → API `:3002`, one SDK `apply --no-delete` (nav folders/views + FA object labels; plan later matched aside from logicFunction checksum churn). No Docker/build/image/recreate, no new port/DB/branch, prior unit/kind suites not repeated.
+
+Shipped: Three Navigation Menu folders (کالا و خدمات / حسابداری / پیش‌فاکتورها) with nested VIEW/PAGE_LAYOUT items; six TABLE views (price lists, prices, accounting connections/item links/party links/sync operations); Persian singular/plural/field/relation/SELECT labels for eight quotation-module objects (price list, price, accounting connection/item link/party link/sync operation, quotation revision, quotation sequence). Technical names, UUIDs, enum values, FKs, permissions, finance math, and sync-op UI creatable/editable=false unchanged. Sequences/revisions stay out of ops nav.
+
+**`scripts/verify-crm129-catalog-accounting-nav-fa.cjs`: 11/11 PASS on `:3001`.** Meta nav 3+6+1 children; UI expand proves all three folders and entries; object routes show FA plurals; catalog kind column present. Artifacts: `uat-artifacts/crm129-catalog-accounting-nav-fa/`. **RUNTIME_VERIFIED on :3001 / STOP_FOR_USER_DESIGN.**
+
 ## CURRENT — Catalog product/service classification visibility (2026-12-04)
 
 Executor pulled architect tip `092d50d3c7f`. Fast loop only: existing Vite `:3001` HMR, one SDK `apply --no-delete` on `dev-crm129` (kind label + viewField size; plan then matched manifest). No Docker/build/image/recreate; prior unit/price suites not repeated. Detail layout already exposed kind (`restored:false`); no extra widget restore required.

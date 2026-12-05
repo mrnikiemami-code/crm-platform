@@ -585,3 +585,85 @@ export const QUOTATION_TIMELINE_PAGE_LAYOUT_TAB_UNIVERSAL_IDENTIFIER =
   'd518793a-52cf-4bb5-a231-5a810c74ce2b';
 export const QUOTATION_TIMELINE_PAGE_LAYOUT_WIDGET_UNIVERSAL_IDENTIFIER =
   'd4310af4-52de-4988-9558-7d69b50261fe';
+// Appended by CRM-CATALOG-ACCOUNTING-NAV-FA — stable UUID v5 of app namespace + path.
+export const CATALOG_FOLDER_NAVIGATION_MENU_ITEM_UNIVERSAL_IDENTIFIER =
+  'a5efbed8-9e88-540f-add3-e7c4d4b4bb0e';
+export const ACCOUNTING_FOLDER_NAVIGATION_MENU_ITEM_UNIVERSAL_IDENTIFIER =
+  'e3b1a9dd-76d4-55db-8dc0-57e016d5578f';
+export const QUOTATIONS_FOLDER_NAVIGATION_MENU_ITEM_UNIVERSAL_IDENTIFIER =
+  'b6e1780e-a8ac-552c-b07c-c806162cdac4';
+
+export const PRICE_LISTS_VIEW_UNIVERSAL_IDENTIFIER =
+  '0f6a028c-85de-59d7-a880-506fa8ea2966';
+export const PRICES_VIEW_UNIVERSAL_IDENTIFIER =
+  'f15f3c5c-2199-52c3-b1ad-09d9a7c70c38';
+export const ACCOUNTING_CONNECTIONS_VIEW_UNIVERSAL_IDENTIFIER =
+  'bdb14dc5-6c56-5bd0-a65c-a4c40c3ea17a';
+export const ACCOUNTING_ITEM_LINKS_VIEW_UNIVERSAL_IDENTIFIER =
+  '98685f90-ff85-5d23-9621-d6f83768dfce';
+export const ACCOUNTING_PARTY_LINKS_VIEW_UNIVERSAL_IDENTIFIER =
+  '38cca5cf-3139-533e-a42c-fe07baabfb76';
+export const ACCOUNTING_SYNC_OPERATIONS_VIEW_UNIVERSAL_IDENTIFIER =
+  '6ab81218-a4bb-5d61-a8e9-c075ec768f75';
+
+export const PRICE_LISTS_NAVIGATION_MENU_ITEM_UNIVERSAL_IDENTIFIER =
+  'bd1a1e31-c8bf-5023-8854-e2bdcac0f24a';
+export const PRICES_NAVIGATION_MENU_ITEM_UNIVERSAL_IDENTIFIER =
+  'fa94a2a7-b7eb-56f6-b0b4-79046db26f51';
+export const ACCOUNTING_CONNECTIONS_NAVIGATION_MENU_ITEM_UNIVERSAL_IDENTIFIER =
+  '5f683a7c-af18-5a25-979a-1525553c2b77';
+export const ACCOUNTING_ITEM_LINKS_NAVIGATION_MENU_ITEM_UNIVERSAL_IDENTIFIER =
+  '99f7b933-bea8-5469-9746-47c937e9eb8c';
+export const ACCOUNTING_PARTY_LINKS_NAVIGATION_MENU_ITEM_UNIVERSAL_IDENTIFIER =
+  'e4a1f8d1-14ca-532d-bcbf-18e3d64fbc74';
+export const ACCOUNTING_SYNC_OPERATIONS_NAVIGATION_MENU_ITEM_UNIVERSAL_IDENTIFIER =
+  '8180d2f4-1795-50bd-b46a-90dc1652beca';
+
+export const PRICE_LISTS_VIEW_FIELDS = {
+  name: '2c57e7b5-f149-5de6-823d-ed9a1e4fac55',
+  currencyCode: '5e3d7c8f-513c-5dc8-8434-c28dfa636d3e',
+  isDefault: '4f5253c0-4531-5c5b-81ee-c34b4610761a',
+} as const;
+
+export const PRICES_VIEW_FIELDS = {
+  unitPriceExact: 'e97e0475-f80f-50e3-9943-748e7a72bb20',
+  item: '93d078db-d001-5b6f-872b-ae9dd18a8a40',
+  priceList: 'f97a400e-2f7a-545f-b5c1-c30eebb314bd',
+  validFrom: 'b4d252fd-d335-5377-b413-1a3af4a45c48',
+  validTo: 'ebfcf4bf-b24e-5403-928c-3055b935a751',
+} as const;
+
+export const ACCOUNTING_CONNECTIONS_VIEW_FIELDS = {
+  name: '2a0f9ac5-4b30-59ae-99a9-1b99cd7da367',
+  adapterId: 'f1da3c71-c0c5-5701-be06-614affccd81b',
+  isActive: '93a42eb6-e467-5dc1-a8b1-47f95f21b0d5',
+  isDefault: '18934342-7fce-58a2-8c7c-d89b50e6d18c',
+  lastHealthCheckAt: '050b9fa4-4ef6-57d9-a889-42b6b86fcbb1',
+  healthState: '9c8d837a-183e-51b4-a6ef-3c66d6817755',
+} as const;
+
+export const ACCOUNTING_ITEM_LINKS_VIEW_FIELDS = {
+  name: 'e29082b2-1be2-5e0a-95e1-441e60f2c405',
+  item: '6788fefc-4dd6-5b5d-b80b-71c008ce8283',
+  connection: '739b367c-d919-515d-ad21-989de6fe7636',
+  externalItemId: '7e8a3c27-b30f-5c46-ad00-86e85ef86cc4',
+  syncStatus: 'a099b32b-d135-5706-91da-00d424802ca5',
+  lastSyncedAt: 'b9cfd9c2-2080-5213-985c-aa52cb6e5b37',
+} as const;
+
+export const ACCOUNTING_PARTY_LINKS_VIEW_FIELDS = {
+  name: 'b1c48627-b4c3-5467-9921-c50e2ee3d086',
+  connection: '9b969b9c-9e9b-57df-b9cb-9ab00721f8cc',
+  externalPartyId: '8ade46c8-07fb-5fa4-84f6-4cb85d8bfb4b',
+  syncStatus: 'e963c0d2-36e8-5fba-9f7c-da3d0af138bf',
+  lastSyncedAt: 'b1062bad-a602-5875-a4e5-e36112b56be5',
+} as const;
+
+export const ACCOUNTING_SYNC_OPERATIONS_VIEW_FIELDS = {
+  name: '51331924-6dc4-5b98-acbf-000ce29c1d05',
+  kind: '9b3b2bd5-a2cb-54d4-b0dd-1bb3fe6eb1fe',
+  state: '48e3b4a0-dc7f-5e9e-be3b-de2b1f354f5c',
+  connection: 'dc8e3e06-8189-57f0-b6c6-9ac916eb5fdd',
+  attempts: '65229de6-32c9-5e0a-84f9-2d8e3ee736ac',
+  errorCode: 'ea193975-f30a-5e17-9e3b-031a55a17848',
+} as const;

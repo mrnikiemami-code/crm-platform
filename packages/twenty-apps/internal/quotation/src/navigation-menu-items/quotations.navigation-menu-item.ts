@@ -4,6 +4,7 @@ import {
 } from 'twenty-sdk/define';
 
 import {
+  QUOTATIONS_FOLDER_NAVIGATION_MENU_ITEM_UNIVERSAL_IDENTIFIER,
   QUOTATIONS_NAVIGATION_MENU_ITEM_UNIVERSAL_IDENTIFIER,
   QUOTATIONS_VIEW_UNIVERSAL_IDENTIFIER,
 } from 'src/constants/universal-identifiers';
@@ -14,6 +15,8 @@ export default defineNavigationMenuItem({
   universalIdentifier: QUOTATIONS_NAVIGATION_MENU_ITEM_UNIVERSAL_IDENTIFIER,
   type: NavigationMenuItemType.VIEW,
   viewUniversalIdentifier: QUOTATIONS_VIEW_UNIVERSAL_IDENTIFIER,
+  folderUniversalIdentifier:
+    QUOTATIONS_FOLDER_NAVIGATION_MENU_ITEM_UNIVERSAL_IDENTIFIER,
   icon: 'IconFileInvoice',
-  position: 35,
+  position: 0,
 });
