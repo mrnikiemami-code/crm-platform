@@ -2,7 +2,7 @@
 
 ## CURRENT — T02 architect review BLOCKED_REPROOF (2026-12-06)
 
-See `goal-040/verification-t02/ARCHITECT-REVIEW.md`. Prior 14/14 evidence rejected as an acceptance gate. Source corrections and stricter runtime harness are committed; no new runtime proof or SDK apply. Existing Server/Worker image does not match the candidate. No T03 until architect acceptance.
+See `goal-040/verification-t02/ARCHITECT-REVIEW.md`. Prior 14/14 evidence rejected as an acceptance gate. Source corrections, generic merge guards and stricter runtime harness are committed; no new runtime proof or SDK apply. Existing Server/Worker image does not match the candidate. No T03 until architect acceptance.
 
 ## PRIOR — T02 final issuance executor TECH_VERIFIED (2026-12-06)
 

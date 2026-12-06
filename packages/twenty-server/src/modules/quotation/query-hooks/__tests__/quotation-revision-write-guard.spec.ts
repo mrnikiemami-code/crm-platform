@@ -3,6 +3,8 @@ import {
   QuotationQueryValidationException,
   QuotationQueryValidationExceptionCode,
 } from 'src/modules/quotation/exceptions/quotation-query-validation.exception';
+import { QuotationRevisionMergeManyPreQueryHook } from 'src/modules/quotation/query-hooks/quotation-revision-merge-many.pre-query.hook';
+import { QuotationMergeManyPreQueryHook } from 'src/modules/quotation/query-hooks/quotation-merge-many.pre-query.hook';
 import { QuotationRevisionCreateManyPreQueryHook } from 'src/modules/quotation/query-hooks/quotation-revision-create-many.pre-query.hook';
 import { QuotationRevisionCreateOnePreQueryHook } from 'src/modules/quotation/query-hooks/quotation-revision-create-one.pre-query.hook';
 import { QuotationRevisionDeleteManyPreQueryHook } from 'src/modules/quotation/query-hooks/quotation-revision-delete-many.pre-query.hook';
@@ -32,6 +34,8 @@ const REVISION_HOOKS: RevisionHookConstructor[] = [
   QuotationRevisionDestroyManyPreQueryHook,
   QuotationRevisionRestoreOnePreQueryHook,
   QuotationRevisionRestoreManyPreQueryHook,
+  QuotationRevisionMergeManyPreQueryHook,
+  QuotationMergeManyPreQueryHook,
 ];
 
 describe('QuotationRevisionWriteGuardService', () => {

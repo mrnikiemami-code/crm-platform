@@ -25,6 +25,8 @@ import { QuotationLineDestroyOnePreQueryHook } from 'src/modules/quotation/query
 import { QuotationLineUpdateManyPreQueryHook } from 'src/modules/quotation/query-hooks/quotation-line-update-many.pre-query.hook';
 import { QuotationLineUpdateOnePreQueryHook } from 'src/modules/quotation/query-hooks/quotation-line-update-one.pre-query.hook';
 import { QuotationRestoreOnePreQueryHook } from 'src/modules/quotation/query-hooks/quotation-restore-one.pre-query.hook';
+import { QuotationRevisionMergeManyPreQueryHook } from 'src/modules/quotation/query-hooks/quotation-revision-merge-many.pre-query.hook';
+import { QuotationMergeManyPreQueryHook } from 'src/modules/quotation/query-hooks/quotation-merge-many.pre-query.hook';
 import { QuotationRevisionCreateManyPreQueryHook } from 'src/modules/quotation/query-hooks/quotation-revision-create-many.pre-query.hook';
 import { QuotationRevisionCreateOnePreQueryHook } from 'src/modules/quotation/query-hooks/quotation-revision-create-one.pre-query.hook';
 import { QuotationRevisionDeleteManyPreQueryHook } from 'src/modules/quotation/query-hooks/quotation-revision-delete-many.pre-query.hook';
@@ -161,6 +163,8 @@ import { AccountingCompanyRestoreManyPreQueryHook } from 'src/modules/quotation/
     QuotationLineDeleteOnePreQueryHook,
     QuotationLineDeleteManyPreQueryHook,
     QuotationLineDestroyOnePreQueryHook,
+    QuotationMergeManyPreQueryHook,
+    QuotationRevisionMergeManyPreQueryHook,
     QuotationRevisionCreateOnePreQueryHook,
     QuotationRevisionCreateManyPreQueryHook,
     QuotationRevisionUpdateOnePreQueryHook,

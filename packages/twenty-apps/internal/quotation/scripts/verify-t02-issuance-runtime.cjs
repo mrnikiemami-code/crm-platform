@@ -159,12 +159,17 @@ const revisionCount = () =>
     ),
   );
 
-const buildAtomicPayload = (personId) => {
+const historicalRevisionFacts = () => JSON.parse(runSql(
+  `select coalesce(json_agg(json_build_object('id', id, 'row', to_jsonb(r)) order by id), '[]'::json)::text
+     from "${SCHEMA}"."_quotationRevision" r;`,
+)).map(({ id, row }) => ({ id, hash: row.snapshotHash, rowDigest: sha256(canonicalize(row)) }));
+
+const buildAtomicPayload = (personId, priceId) => {
   const pricedRow = runSql(
     `select p."itemId" || '|' || p."unitPriceExact" || '|' || i.name || '|' || i.kind || '|' || coalesce(i."unitRecordId"::text, '')
        from "${SCHEMA}"."_price" p
        join "${SCHEMA}"."_catalogItem" i on i.id = p."itemId"
-      where p."deletedAt" is null and p."unitPriceExact" is not null
+      where p.id = '${priceId}' and p."deletedAt" is null and p."unitPriceExact" is not null
         and i."isActive" is true and i."unitRecordId" is not null
         and (p."validFrom" is null or p."validFrom" <= now())
         and (p."validTo" is null or p."validTo" >= now())
@@ -228,12 +233,10 @@ const buildAtomicPayload = (personId) => {
 
   const personId = fixtureId('CRM129_T01_TEST_PERSON_ID', 'person');
   const companyId = fixtureId('CRM129_T01_TEST_COMPANY_ID', 'company');
-  if (!personId || !companyId) throw new Error('fixtures missing in DB');
+  const priceId = fixtureId('CRM129_T02_TEST_PRICE_ID', '"_price"');
+  if (!personId || !companyId || !priceId) throw new Error('confirmed synthetic fixtures missing in DB');
 
-  const historicalBefore = runSql(
-    `select count(*) || '|' || coalesce(string_agg("snapshotHash", ',' ORDER BY "createdAt"), '')
-       from "${SCHEMA}"."_quotationRevision" where "deletedAt" is null;`,
-  );
+  const historicalBefore = historicalRevisionFacts();
 
   const browser = await chromium.launch({ headless: true, channel: 'msedge' });
   const context = await browser.newContext({
@@ -248,7 +251,7 @@ const buildAtomicPayload = (personId) => {
   });
   await page.waitForTimeout(2500);
 
-  const { payload, unitRecordId, itemId } = buildAtomicPayload(personId);
+  const { payload, unitRecordId, itemId } = buildAtomicPayload(personId, priceId);
   payload.header = {
     ...payload.header,
     name: `T02-ISSUE-${Date.now()}`,
@@ -287,7 +290,9 @@ const buildAtomicPayload = (personId) => {
 
   // --- T02-01 actual lifecycle controls, not merely fetch inside a browser ---
   await page.goto(`${BASE}/object/quotation/${quotationId}`, { waitUntil: 'domcontentloaded', timeout: 90000 });
+  await page.getByText('اقدامات', { exact: true }).click({ timeout: 30000 });
   const clickTransition = async (label, target) => {
+    await page.getByRole('button', { name: label, exact: true }).waitFor({ state: 'visible', timeout: 30000 });
     const responsePromise = page.waitForResponse((response) => {
       const request = response.request();
       if (!response.url().includes('/rest/quotation/actions') || request.method() !== 'POST') return false;
@@ -430,115 +435,81 @@ const buildAtomicPayload = (personId) => {
     match: hashOk,
   });
 
-  // --- T02-05 mutate customer; seal unchanged ---
+  // --- T02-05 mutate only the explicitly confirmed synthetic customer ---
   const personBefore = runSql(
-    `select coalesce("nameFirstName",'') from "${SCHEMA}".person where id = '${personId}';`,
+    `select to_jsonb("nameFirstName")::text from "${SCHEMA}".person where id = '${personId}';`,
   );
-  runSql(
-    `update "${SCHEMA}".person set "nameFirstName" = 'T02Mutated'
-      where id = '${personId}';`,
-  );
-  const personAfter = runSql(
-    `select coalesce("nameFirstName",'') from "${SCHEMA}".person where id = '${personId}';`,
-  );
-  const revAfterPerson = dbRevisionJson(quotationId);
-  const [snap2, hash2] = revAfterPerson.split('\n---\n');
-  record(
-    'T02-05',
-    personAfter === 'T02Mutated' &&
-      hash2 === snapHash &&
-      snap2 === snapText
-      ? 'PASS'
-      : 'FAIL',
-    {
-      personMutated: personAfter === 'T02Mutated',
-      hashUnchanged: hash2 === snapHash,
-      snapshotUnchanged: snap2 === snapText,
-    },
-  );
-  runSql(
-    `update "${SCHEMA}".person set "nameFirstName" = '${personBefore.replace(/'/g, "''")}'
-      where id = '${personId}';`,
-  );
+  if (!personBefore) throw new Error('synthetic person name missing');
+  try {
+    runSql(`update "${SCHEMA}".person set "nameFirstName" = 'T02Mutated' where id = '${personId}';`);
+    const personAfter = runSql(`select "nameFirstName" from "${SCHEMA}".person where id = '${personId}';`);
+    const [snap2, hash2] = dbRevisionJson(quotationId).split('\n---\n');
+    record('T02-05', personAfter === 'T02Mutated' && hash2 === snapHash && snap2 === snapText ? 'PASS' : 'FAIL',
+      { personMutated: personAfter === 'T02Mutated', hashUnchanged: hash2 === snapHash, snapshotUnchanged: snap2 === snapText });
+  } finally {
+    const original = JSON.parse(personBefore);
+    const sqlName = original === null ? 'null' : "'" + String(original).replace(/'/g, "''") + "'";
+    runSql(`update "${SCHEMA}".person set "nameFirstName" = ${sqlName} where id = '${personId}';`);
+  }
 
-  // --- T02-06 mutate catalog price; seal unchanged ---
-  const priceBefore = runSql(
-    `select "unitPriceExact" from "${SCHEMA}"."_price" where "itemId" = '${itemId}' and "deletedAt" is null order by "updatedAt" desc limit 1;`,
-  );
-  runSql(
-    `update "${SCHEMA}"."_price" set "unitPriceExact" = '9999999.000000'
-      where id = (
-        select id from "${SCHEMA}"."_price"
-         where "itemId" = '${itemId}' and "deletedAt" is null
-         order by "updatedAt" desc limit 1
-      );`,
-  );
-  const priceAfter = runSql(
-    `select "unitPriceExact" from "${SCHEMA}"."_price" where "itemId" = '${itemId}' and "deletedAt" is null order by "updatedAt" desc limit 1;`,
-  );
-  const revAfterPrice = dbRevisionJson(quotationId);
-  const [, hash3] = revAfterPrice.split('\n---\n');
-  record(
-    'T02-06',
-    priceAfter === '9999999.000000' && hash3 === snapHash ? 'PASS' : 'FAIL',
-    { priceMutated: priceAfter === '9999999.000000', hashUnchanged: hash3 === snapHash },
-  );
-  runSql(
-    `update "${SCHEMA}"."_price" set "unitPriceExact" = '${priceBefore}'
-      where id = (
-        select id from "${SCHEMA}"."_price"
-         where "itemId" = '${itemId}' and "deletedAt" is null
-         order by "updatedAt" desc limit 1
-      );`,
-  );
+  // --- T02-06 mutate exactly the explicitly confirmed synthetic price row ---
+  const priceBefore = runSql(`select "unitPriceExact" from "${SCHEMA}"."_price" where id = '${priceId}';`);
+  if (!/^\d+\.\d{6}$/.test(priceBefore)) throw new Error('synthetic price is not an exact decimal');
+  const changedPrice = priceBefore === '9999999.000000' ? '8888888.000000' : '9999999.000000';
+  try {
+    runSql(`update "${SCHEMA}"."_price" set "unitPriceExact" = '${changedPrice}' where id = '${priceId}';`);
+    const priceAfter = runSql(`select "unitPriceExact" from "${SCHEMA}"."_price" where id = '${priceId}';`);
+    const [snap3, hash3] = dbRevisionJson(quotationId).split('\n---\n');
+    record('T02-06', priceAfter === changedPrice && hash3 === snapHash && snap3 === snapText ? 'PASS' : 'FAIL',
+      { priceMutated: priceAfter === changedPrice, hashUnchanged: hash3 === snapHash, snapshotUnchanged: snap3 === snapText });
+  } finally {
+    runSql(`update "${SCHEMA}"."_price" set "unitPriceExact" = '${priceBefore}' where id = '${priceId}';`);
+  }
 
-  // --- T02-07 incomplete document (no unit) cannot issue ---
-  const incompletePayload = {
-    ...payload,
-    header: { ...payload.header, name: `T02-INCOMPLETE-${Date.now()}` },
-    lines: payload.lines.map((line) => ({
-      ...line,
-      unitRecordId: null,
-      unit: 'کیلو',
-    })),
+  // Fault injection is confined to newly-created synthetic pending drafts.
+  // Refusal must happen at issuance (not merely at draft-save), and must roll back
+  // the attempted status, number and version write together with the seal.
+  const pendingFixture = async (label) => {
+    const draft = parseJson((await postAction(page, {
+      action: 'save-draft', ...payload,
+      header: { ...payload.header, name: `T02-${label}-${Date.now()}` },
+    })).body);
+    if (draft?.success !== true || !/^[0-9a-f-]{36}$/i.test(draft.quotationId || '')) throw new Error(label + ' draft fixture failed');
+    const pending = parseJson((await postAction(page, {
+      action: 'transition', quotationId: draft.quotationId, toStatus: 'PENDING_INTERNAL_APPROVAL', version: draft.version,
+    })).body);
+    if (pending?.success !== true) throw new Error(label + ' pending fixture failed');
+    return { id: draft.quotationId, version: pending.version };
   };
-  // Save with null unit should fail at draft; if somehow saved, transition must fail.
-  const incompleteSave = await postAction(page, {
-    action: 'save-draft',
-    ...incompletePayload,
-  });
-  const incompleteBody = parseJson(incompleteSave.body);
-  record(
-    'T02-07',
-    incompleteBody?.success === false &&
-      (incompleteBody?.code === 'UNIT_MAPPING_REQUIRED' ||
-        String(incompleteBody?.code || '').includes('UNIT'))
-      ? 'PASS'
-      : 'FAIL',
-    redact({ code: incompleteBody?.code ?? null }),
-  );
-
-  // --- T02-08 tampered totals on draft before issue ---
-  const tamperedPayload = {
-    ...payload,
-    header: {
-      ...payload.header,
-      name: `T02-TAMPER-${Date.now()}`,
-      totalExact: '999999999.000000',
-    },
+  const assertIssueRefused = async (fixture, code) => {
+    const before = dbQuotation(fixture.id);
+    const revisionBefore = dbRevisions(fixture.id);
+    const result = parseJson((await postAction(page, {
+      action: 'transition', quotationId: fixture.id, toStatus: 'READY_TO_SEND', version: fixture.version,
+    })).body);
+    const rowUnchanged = dbQuotation(fixture.id) === before;
+    const revisionsUnchanged = dbRevisions(fixture.id) === revisionBefore;
+    return { pass: result?.success === false && result?.code === code && rowUnchanged && revisionsUnchanged,
+      code: result?.code ?? null, rowUnchanged, revisionsUnchanged };
   };
-  const tamperSave = await postAction(page, {
-    action: 'save-draft',
-    ...tamperedPayload,
-  });
-  const tamperBody = parseJson(tamperSave.body);
-  record(
-    'T02-08',
-    tamperBody?.success === false && tamperBody?.code === 'TOTALS_INCONSISTENT'
-      ? 'PASS'
-      : 'FAIL',
-    redact({ code: tamperBody?.code ?? null }),
-  );
+  const unitFixture = await pendingFixture('MISSING-UNIT');
+  runSql(`update "${SCHEMA}"."_quotationLine" set "unitRecordId" = null where "quotationId" = '${unitFixture.id}' and "deletedAt" is null;`);
+  const unitDenied = await assertIssueRefused(unitFixture, 'UNIT_MAPPING_REQUIRED');
+  if (unitDenied.pass) runSql(`update "${SCHEMA}"."_quotationLine" set "unitRecordId" = '${unitRecordId}' where "quotationId" = '${unitFixture.id}' and "deletedAt" is null;`);
+  const issuerFixture = await pendingFixture('MISSING-ISSUER');
+  runSql(`update "${SCHEMA}"._quotation set "issuerLegalName" = '' where id = '${issuerFixture.id}';`);
+  const issuerDenied = await assertIssueRefused(issuerFixture, 'ISSUER_REQUIRED');
+  if (issuerDenied.pass) runSql(`update "${SCHEMA}"._quotation set "issuerLegalName" = 'T02 synthetic issuer' where id = '${issuerFixture.id}';`);
+  record('T02-07', unitDenied.pass && issuerDenied.pass ? 'PASS' : 'FAIL', { unitDenied, issuerDenied });
+
+  const totalsFixture = await pendingFixture('TAMPER');
+  const originalTotal = dbQuotation(totalsFixture.id).split('|')[4];
+  if (!/^\d+\.\d{6}$/.test(originalTotal)) throw new Error('invalid synthetic fixture total');
+  const tamperedTotal = originalTotal === '999999999.000000' ? '999999998.000000' : '999999999.000000';
+  runSql(`update "${SCHEMA}"._quotation set "totalExact" = '${tamperedTotal}' where id = '${totalsFixture.id}';`);
+  const tamperDenied = await assertIssueRefused(totalsFixture, 'TOTALS_INCONSISTENT');
+  if (tamperDenied.pass) runSql(`update "${SCHEMA}"._quotation set "totalExact" = '${originalTotal}' where id = '${totalsFixture.id}';`);
+  record('T02-08', tamperDenied.pass ? 'PASS' : 'FAIL', tamperDenied);
 
   // --- T02-09 generic GraphQL create incomplete revision ---
   const gqlCreate = await gqlApiKey(`mutation {
@@ -643,57 +614,66 @@ const buildAtomicPayload = (personId) => {
     { transitionCode: limitedTransitionBody?.code ?? null, rowUnchanged, revisionsUnchanged,
       headersBefore, headersAfter, revisionsBefore, revisionsAfter });
 
-  // --- T02-12 historical hashes preserved ---
-  const historicalAfter = runSql(
-    `select count(*) || '|' || coalesce(string_agg("snapshotHash", ',' ORDER BY "createdAt"), '')
-       from "${SCHEMA}"."_quotationRevision" where "deletedAt" is null;`,
-  );
-  const [countBefore, hashesBefore] = historicalBefore.split('|');
-  const [countAfter, hashesAfter] = historicalAfter.split('|');
-  const beforeHashes = String(hashesBefore || '')
-    .split(',')
-    .filter(Boolean);
-  const afterHashSet = new Set(
-    String(hashesAfter || '')
-      .split(',')
-      .filter(Boolean),
-  );
-  const preserved =
-    Number(countAfter) >= Number(countBefore) &&
-    beforeHashes.every((hash) => afterHashSet.has(hash));
+  // --- T02-12 preserve every historical row (including soft-deleted records) ---
+  const historicalAfter = historicalRevisionFacts();
+  const afterById = new Map(historicalAfter.map((entry) => [entry.id, entry]));
+  const preservedCount = historicalBefore.filter((entry) => {
+    const current = afterById.get(entry.id);
+    return current?.hash === entry.hash && current?.rowDigest === entry.rowDigest;
+  }).length;
+  const preserved = historicalAfter.length >= historicalBefore.length && preservedCount === historicalBefore.length;
   record('T02-12', preserved ? 'PASS' : 'FAIL', {
-    countBefore: Number(countBefore),
-    countAfter: Number(countAfter),
-    preservedHashCount: beforeHashes.filter((hash) => afterHashSet.has(hash))
-      .length,
+    countBefore: historicalBefore.length, countAfter: historicalAfter.length, preservedCount,
+    beforeDigest: sha256(canonicalize(historicalBefore)),
+    afterHistoricalDigest: sha256(canonicalize(historicalBefore.map((entry) => afterById.get(entry.id) ?? null))),
   });
 
-  // --- T02-13 micros/decimal persisted ---
-  const exactToMicros = (text) => {
-    const trimmed = String(text ?? '').trim();
-    const [whole, fraction = ''] = trimmed.split('.');
-    return (
-      BigInt(whole || '0') * 1000000n + BigInt((fraction + '000000').slice(0, 6))
-    ).toString();
+  // --- T02-13 compare every persisted exact amount, not just format ---
+  const exactToMicros = (value) => {
+    if (typeof value !== 'string' || !/^-?\d+\.\d{6}$/.test(value)) return null;
+    const negative = value.startsWith('-');
+    const [whole, fraction] = (negative ? value.slice(1) : value).split('.');
+    const magnitude = BigInt(whole) * 1000000n + BigInt(fraction);
+    return (negative ? -magnitude : magnitude).toString();
   };
+  const persistedLines = JSON.parse(runSql(
+    `select coalesce(json_agg(json_build_object(
+        'id', id, 'unitRecordId', "unitRecordId", 'unitCode', "unitCode",
+        'quantityExact', "quantityExact", 'unitPriceExact', "unitPriceExact",
+        'grossExact', "grossExact", 'discountExact', "discountExact",
+        'documentDiscountExact', "documentDiscountExact", 'taxExact', "taxExact", 'totalExact', "totalExact"
+      ) order by id), '[]'::json)::text
+      from "${SCHEMA}"."_quotationLine" where "quotationId" = '${quotationId}' and "deletedAt" is null;`,
+  ));
+  const persistedHeader = JSON.parse(runSql(
+    `select json_build_object('grossExact', "grossExact", 'lineDiscountExact', "lineDiscountExact",
+      'documentDiscountExact', "documentDiscountExact", 'netExact', "netExact", 'taxExact', "taxExact",
+      'dutyExact', "dutyExact", 'roundingExact', "roundingExact", 'totalExact', "totalExact")::text
+      from "${SCHEMA}"._quotation where id = '${quotationId}';`,
+  ));
+  const lineAmountMap = { quantityExact: 'quantityScaled', unitPriceExact: 'unitPriceMicros',
+    grossExact: 'grossMicros', discountExact: 'discountMicros', documentDiscountExact: 'documentDiscountMicros',
+    taxExact: 'taxMicros', totalExact: 'totalMicros' };
+  const headerAmountMap = { grossExact: 'grossMicros', lineDiscountExact: 'lineDiscountMicros',
+    documentDiscountExact: 'documentDiscountMicros', netExact: 'netMicros', taxExact: 'taxMicros',
+    dutyExact: 'dutyMicros', roundingExact: 'roundingMicros', totalExact: 'totalMicros' };
+  const sealedLineById = new Map((snapshot?.lines ?? []).map((line) => [line.lineId, line]));
+  const lineComparisons = persistedLines.map((line) => {
+    const sealed = sealedLineById.get(line.id);
+    return Boolean(sealed && sealed.unitRecordId === line.unitRecordId && sealed.unitCode === line.unitCode &&
+      Object.entries(lineAmountMap).every(([exactKey, microsKey]) =>
+        exactToMicros(line[exactKey]) !== null && exactToMicros(line[exactKey]) === sealed[microsKey]));
+  });
+  const headerComparisons = Object.entries(headerAmountMap).every(([exactKey, microsKey]) =>
+    exactToMicros(persistedHeader[exactKey]) !== null && exactToMicros(persistedHeader[exactKey]) === snapshot?.totals?.[microsKey]);
   const line0 = snapshot?.lines?.[0];
-  const moneyOk =
-    typeof totalExact === 'string' &&
-    /^\d+\.\d{6}$/.test(totalExact) &&
-    exactToMicros(totalExact) === String(snapshot?.totals?.totalMicros ?? '') &&
-    line0 &&
-    /^\d+$/.test(line0.quantityScaled) &&
-    /^\d+$/.test(line0.unitPriceMicros) &&
-    line0.unitRecordId === unitRecordId &&
-    qRow[4] === totalExact;
+  const moneyOk = exactToMicros(totalExact) !== null && exactToMicros(totalExact) === snapshot?.totals?.totalMicros &&
+    persistedLines.length > 0 && persistedLines.length === snapshot?.lines?.length &&
+    lineComparisons.every(Boolean) && headerComparisons && qRow[4] === totalExact;
   record('T02-13', moneyOk ? 'PASS' : 'FAIL', {
-    totalExact,
-    totalMicros: snapshot?.totals?.totalMicros ?? null,
-    exactToMicros: exactToMicros(totalExact),
-    quantityScaled: line0?.quantityScaled ?? null,
-    unitPriceMicros: line0?.unitPriceMicros ?? null,
-    unitRecordId: line0?.unitRecordId ?? null,
-    headerTotalExact: qRow[4] || null,
+    totalExact, totalMicros: snapshot?.totals?.totalMicros ?? null,
+    persistedLines: persistedLines.length, matchedLines: lineComparisons.filter(Boolean).length,
+    headerComparisons, headerTotalExact: qRow[4] || null,
   });
   evidence.db.push({
     quotationId,
@@ -720,16 +700,14 @@ const buildAtomicPayload = (personId) => {
     waitUntil: 'domcontentloaded',
     timeout: 90000,
   });
-  await page.waitForTimeout(5000);
+  await page.getByText('اقدامات', { exact: true }).click({ timeout: 30000 });
+  await page.getByText('تاریخچه نسخه‌های قطعی', { exact: true }).waitFor({ state: 'visible', timeout: 30000 });
   const expectedRevisionName = `${qRow[3]} v${snapshot?.revisionNumber}`;
-  const ui = await page.evaluate(({ number, revisionName, hash }) => {
-    const text = document.body?.innerText || '';
-    return {
-      hasNumber: text.includes(number),
-      hasStatus: text.includes('ارسال ثبت‌شده'),
-      hasHistory: text.includes('تاریخچه نسخه‌های قطعی') && text.includes(revisionName) && text.includes(hash),
-    };
-  }, { number: qRow[3], revisionName: expectedRevisionName, hash: snapHash });
+  const ui = {
+    hasNumber: await page.getByText(expectedRevisionName, { exact: true }).isVisible(),
+    hasStatus: await page.getByText(/وضعیت: ارسال ثبت‌شده/).isVisible(),
+    hasHistory: await page.getByText(snapHash, { exact: true }).isVisible(),
+  };
   await page.screenshot({
     path: path.join(OUT_DIR, 't02-issuance-ui.png'),
     fullPage: false,
@@ -740,6 +718,9 @@ const buildAtomicPayload = (personId) => {
     ui,
   );
 
+  const imageTag = (container) => execFileSync('docker', ['inspect', container, '--format', '{{.Config.Image}}'], { encoding: 'utf8' }).trim();
+  const serverImage = imageTag('twenty-server-1');
+  const workerImage = imageTag('twenty-worker-1');
   const serverImageId = execFileSync(
     'docker',
     ['inspect', 'twenty-server-1', '--format', '{{.Image}}'],
@@ -750,11 +731,12 @@ const buildAtomicPayload = (personId) => {
     ['inspect', 'twenty-worker-1', '--format', '{{.Image}}'],
     { encoding: 'utf8' },
   ).trim();
+  const head = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: REPO_ROOT, encoding: 'utf8' }).trim();
+  const expectedImage = process.env.CRM129_T02_EXPECTED_IMAGE;
+  const runtimeOk = Boolean(expectedImage) && expectedImage === serverImage && serverImage === workerImage &&
+    serverImageId === workerImageId && serverImageId.startsWith('sha256:');
   evidence.runtime = {
-    head: execFileSync('git', ['rev-parse', 'HEAD'], {
-      cwd: REPO_ROOT,
-      encoding: 'utf8',
-    }).trim(),
+    head, expectedImage: expectedImage ?? null, serverImage, workerImage, runtimeOk,
     serverImageId,
     workerImageId,
     note:
@@ -775,7 +757,7 @@ const buildAtomicPayload = (personId) => {
   console.log(
     `SUMMARY pass=${results.filter((e) => e.status === 'PASS').length} fail=${failures.length}`,
   );
-  process.exit(failures.length === 0 && results.length === 14 && new Set(results.map((e) => e.id)).size === 14 ? 0 : 1);
+  process.exit(runtimeOk && failures.length === 0 && results.length === 14 && new Set(results.map((e) => e.id)).size === 14 ? 0 : 1);
 })().catch((error) => {
   console.error('T02_FAIL', error.stack || error.message);
   process.exit(1);

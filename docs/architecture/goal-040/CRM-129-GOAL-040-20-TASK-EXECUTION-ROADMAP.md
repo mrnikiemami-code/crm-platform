@@ -268,4 +268,4 @@ A01–A20 مطابق ledger 038 باقی می‌مانند؛ T17/T18 disposition
 
 **T02 TECH_VERIFIED — STOP_FOR_ARCHITECT_REVIEW (2026-12-06).** Baseline `84ce626a634`. Session issuance 14/14 PASS under `verification-t02/`. SDK rejects NOT NULL `snapshotJson`/`issuedAt` without non-null default — fail-closed Nest+GraphQL invariants proven; architect confirm required. No migration/Docker rebuild/T03. Owner acceptance 0/20.
 
-**Architect T02 review — BLOCKED_REPROOF.** Historical runtime evidence preserved but not accepted. New issuer guard and native-role revision history source, stricter harness. Coherent Dev runtime verification required before T03; SDK placeholders retained only provisionally. No T03.
+**Architect T02 review — BLOCKED_REPROOF.** Historical runtime evidence preserved but not accepted. New issuer guard, generic merge guards and native-role revision history source, stricter issuance/rollback/history/money harness. Coherent Dev runtime verification required before T03; SDK placeholders retained only provisionally. No T03.
