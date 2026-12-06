@@ -1,4 +1,5 @@
 import { QuotationPdfService } from 'src/modules/quotation/services/quotation-pdf.service';
+import { hashQuotationRevision, type QuotationRevisionSnapshot } from 'src/modules/quotation/utils/quotation-revision-snapshot.util';
 import { renderQuotationPdf } from 'src/modules/quotation/pdf/render-quotation-pdf';
 
 jest.mock('src/modules/quotation/pdf/render-quotation-pdf', () => ({
@@ -70,6 +71,32 @@ describe('QuotationPdfService original actor authority', () => {
     expect(getRepository).toHaveBeenCalledWith('quotationRevision', { unionOf: ['role-1'] });
     expect(lines).not.toHaveBeenCalled();
     expect(renderQuotationPdf).not.toHaveBeenCalled();
+  });
+
+  it('renders a valid legacy seal without consulting mutable customer or catalog records', async () => {
+    const { generate, quote, party, revisionCount, revisions, getRepository } = setup();
+    quote.mockResolvedValue({ id: 'quotation-1', status: 'READY_TO_SEND', companyId: 'company-1', personId: null });
+    party.mockRejectedValue(new Error('live customer unavailable'));
+    const snapshot: QuotationRevisionSnapshot = {
+      quotationId: 'quotation-1', version: 2, quotationNumber: 'QT-1',
+      currencyCode: 'IRR', customerRef: 'company-1', taxPolicy: 'ZERO',
+      taxRateBasisPoints: '0', paymentTerms: null, issuedAt: '2026-12-06T00:00:00.000Z',
+      lines: [{ lineId: 'line-1', description: 'sealed item', unit: 'عدد',
+        quantityScaled: '1000000', unitPriceMicros: '1000000', discountMicros: '0',
+        taxMicros: '0', totalMicros: '1000000' }],
+      totals: { grossMicros: '1000000', discountMicros: '0', netMicros: '1000000',
+        taxMicros: '0', totalMicros: '1000000' },
+    };
+    revisionCount.mockResolvedValue(1);
+    revisions.mockResolvedValue([{ id: 'revision-1', version: 1,
+      snapshotJson: snapshot, snapshotHash: hashQuotationRevision(snapshot) }]);
+    jest.mocked(renderQuotationPdf).mockResolvedValueOnce(Buffer.from('%PDF-'));
+    await expect(generate()).resolves.toMatchObject({ fileName: 'quotation-QT-1.pdf' });
+    expect(party).not.toHaveBeenCalled();
+    expect(getRepository).not.toHaveBeenCalledWith('company', expect.anything());
+    expect(renderQuotationPdf).toHaveBeenCalledWith(expect.objectContaining({
+      customerName: '—', identityNote: expect.stringContaining('نسخه قدیمی'),
+    }));
   });
 
   it('does not render a partial document when some lines are not visible', async () => {
