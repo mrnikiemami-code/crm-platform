@@ -19,8 +19,8 @@ export default defineField({
   objectUniversalIdentifier: STANDARD_OBJECT.opportunity.universalIdentifier,
   type: FieldType.RELATION,
   name: 'quotations',
-  label: 'Quotations',
-  description: 'Pro-forma quotations attached to this opportunity.',
+  label: 'پیش‌فاکتورها',
+  description: 'پیش‌فاکتورهای متصل به این فرصت فروش.',
   icon: 'IconFileInvoice',
   isNullable: true,
   relationTargetObjectMetadataUniversalIdentifier:

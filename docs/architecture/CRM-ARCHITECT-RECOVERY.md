@@ -1,5 +1,13 @@
 # CRM — Canonical Architect Recovery (read first)
 
+## CURRENT — Persianize Opportunities/People/Companies quotations relation (2026-12-06)
+
+Executor on `feat/crm129-g040-fast-dev`. Fast loop only: existing Vite `:3001` → API `:3002`, one SDK `apply --no-delete` (three standard-object reverse relation field labels). No Docker/build/image/recreate, no new port/DB/branch, prior suites not repeated.
+
+Shipped: `person` / `company` / `opportunity` one-to-many reverse fields (`name: quotations`, stable UUIDs) label/description → «پیش‌فاکتورها» / Persian descriptions. Technical name, UUID, FK, relation type, permissions unchanged. Quotation many-to-one sides already FA (شخص / شرکت / فرصت).
+
+**RUNTIME_VERIFIED on `:3001`:** People + Companies grids show column «پیش‌فاکتورها» (no `Quotations`); Settings → Data model → فرصت‌ها lists «پیش‌فاکتورها»; workspace DB rows confirm FA labels for all three UUIDs. **STOP_FOR_USER_DESIGN.**
+
 ## CURRENT — Catalog/accounting navigation and FA metadata (2026-12-05)
 
 Executor on `feat/crm129-g040-fast-dev`. Fast loop only: existing Vite `:3001` → API `:3002`, one SDK `apply --no-delete` (nav folders/views + FA object labels; plan later matched aside from logicFunction checksum churn). No Docker/build/image/recreate, no new port/DB/branch, prior unit/kind suites not repeated.
