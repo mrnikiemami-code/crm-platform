@@ -228,7 +228,7 @@ A01–A20 مطابق ledger 038 باقی می‌مانند؛ T17/T18 disposition
 |---|---|---|---|---|
 | T01 | ذخیره واقعی | TECH_VERIFIED | 81e9a2213ca | verification-t01/ final gate 14/14; exact UI reopen; leaked cred ACTIVE (rotation deferred) |
 | T02 | نسخه قطعی | ARCHITECT_ACCEPTED (internal scope) | d919b2d4469 | final-closure/ 14/14; qualified acceptance; generic REST/import/bulk proof at T17/T18; R01 pending |
-| T03 | مالی/PDF | TECH_VERIFIED | 75feb7c73a1 | verification-t03/ 18/18; 53273 IRR + Vazirmatn PDF; R01 pending architect then owner |
+| T03 | مالی/PDF | SOURCE_COMMITTED / BLOCKED_RUNTIME_REPROOF | 340e9c2a942 | original 18/18 not accepted; corrected PDF authority and strict closure harness; final-closure pending |
 | T04 | قیمت پایه | NOT_STARTED | — | — |
 | T05 | فهرست قیمت | NOT_STARTED | — | — |
 | T06 | انتخاب قیمت | NOT_STARTED | — | — |
@@ -249,7 +249,7 @@ A01–A20 مطابق ledger 038 باقی می‌مانند؛ T17/T18 disposition
 
 | Review | پس از | وضعیت | SHA / تاریخ / تصمیم مالک |
 |---|---|---|---|
-| R01 | T03 | PENDING — after architect acceptance | T03 TECH_VERIFIED 18/18; owner review next |
+| R01 | T03 | BLOCKED — pending architect acceptance | T03 final closure runtime and visual evidence pending |
 | R02 | T06 | PENDING | — |
 | R03 | T09 | PENDING | — |
 | R04 | T12 | PENDING | — |
@@ -276,3 +276,5 @@ A01–A20 مطابق ledger 038 باقی می‌مانند؛ T17/T18 disposition
 **Architect technical acceptance — T02 CLOSED for internal scope (2026-12-06).** Reviewed `ef9a05794671b2af6966bb06539d6cbb985e7a84` against runtime `d919b2d4469`. See [acceptance](verification-t02/final-closure/ARCHITECT-ACCEPTANCE.md). No repeated T02 runs. T03 is next when owner requests; R01 pending. T17/T18 must explicitly close outstanding generic write-surface runtime proofs, not assume them PASS. Credential rotation OPEN, T11 issuer configuration pending, live integration OFF.
 
 **T03 TECH_VERIFIED — STOP_FOR_ARCHITECT_REVIEW (2026-12-06).** Baseline `aeb527173d1`; product tip `75feb7c73a1`; image `twenty-dev/crm129:75feb7c73a1…` id `sha256:cbee0ca09fb0…`. Gate 18/18 under `verification-t03/`. After architect acceptance: R01 owner review. Do not start T04 until explicit owner approval. Credential rotation OPEN; no live Asan.
+
+**T03 architect correction (2026-12-06):** source/test corrections committed; previous evidence preserved and not accepted. Run corrected harness once on matching Fast Dev image and collect independently rendered Persian PDF pages, text/font reports, historical raster parity, actual UI issuance/download and isolated negative evidence. No T04; credential rotation remains OPEN.
