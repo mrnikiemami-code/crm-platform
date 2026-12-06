@@ -149,13 +149,11 @@ describe('message templates are a native, workspace-owned object (W15-A)', () =>
     // sort and the record create/edit/delete flow. A PAGE_LAYOUT item would mean
     // the app is drawing that surface itself again, which is exactly what this
     // contract forbids.
-    expect(navigationItemConfig.type).toBe('VIEW');
-    expect(navigationItemConfig.viewUniversalIdentifier).toBe(
-      MESSAGE_TEMPLATES_VIEW_UNIVERSAL_IDENTIFIER,
+    expect(navigationItemConfig.type).toBe('OBJECT');
+    expect(navigationItemConfig.targetObjectUniversalIdentifier).toBe(
+      MESSAGE_TEMPLATE_OBJECT_UNIVERSAL_IDENTIFIER,
     );
     expect(navigationItemConfig.pageLayoutUniversalIdentifier).toBeUndefined();
-
-    // The label is the VIEW's own name, so the sidebar copy stays the view's.
     expect(viewConfig.name).toBe('الگوهای پیامک');
   });
 });

@@ -7,6 +7,7 @@ import {
   MESSAGE_TEMPLATE_VARIABLE_GUIDE_FRONT_COMPONENT_UNIVERSAL_IDENTIFIER,
   MESSAGE_TEMPLATES_NAVIGATION_MENU_ITEM_UNIVERSAL_IDENTIFIER,
   MESSAGE_TEMPLATES_VIEW_UNIVERSAL_IDENTIFIER,
+  RETIRED_MESSAGE_TEMPLATES_NATIVE_VIEW_NAVIGATION_MENU_ITEM_UNIVERSAL_IDENTIFIER,
   RETIRED_MESSAGE_TEMPLATES_NAVIGATION_MENU_ITEM_UNIVERSAL_IDENTIFIER,
   RETIRED_MESSAGE_TEMPLATES_VIEW_NAVIGATION_MENU_ITEM_UNIVERSAL_IDENTIFIER,
   SMS_TEMPLATE_STUDIO_NAVIGATION_MENU_ITEM_UNIVERSAL_IDENTIFIER,
@@ -25,6 +26,7 @@ const nativeNavConfig = nativeNavItem.config as unknown as {
   universalIdentifier: string;
   name?: string;
   type: string;
+  targetObjectUniversalIdentifier?: string;
   viewUniversalIdentifier?: string;
   pageLayoutUniversalIdentifier?: string;
   position: number;
@@ -48,22 +50,16 @@ const recordPageConfig = pageLayout.config as unknown as {
 
 describe('template management sidebar entry (native flow)', () => {
   it('opens the platform list for the object instead of a bespoke page', () => {
-    // The requirement is that template management behaves like the native
-    // Companies page: the platform owns the table, the column header menu,
-    // search, filter, sort and the record create/edit/delete flow. A VIEW item
-    // does exactly that; a PAGE_LAYOUT item would mean the app draws the surface
-    // itself, which is the failure this revision removes.
+    // OBJECT opens the native object list (same table/CRUD as Companies) with a
+    // single clean sidebar label — VIEW would append « · plural» on Docker Hosts.
     expect(nativeNavItem.success).toBe(true);
     expect(nativeNavConfig.universalIdentifier).toBe(
       MESSAGE_TEMPLATES_NAVIGATION_MENU_ITEM_UNIVERSAL_IDENTIFIER,
     );
-    expect(nativeNavConfig.type).toBe('VIEW');
-    expect(nativeNavConfig.viewUniversalIdentifier).toBe(
-      MESSAGE_TEMPLATES_VIEW_UNIVERSAL_IDENTIFIER,
+    expect(nativeNavConfig.type).toBe('OBJECT');
+    expect(nativeNavConfig.targetObjectUniversalIdentifier).toBe(
+      MESSAGE_TEMPLATE_OBJECT_UNIVERSAL_IDENTIFIER,
     );
-    // No page layout, and no `name` that could shadow the view's own label: the
-    // sidebar renders `view.name`, which the app catalog translates to
-    // «الگوهای پیامک».
     expect(nativeNavConfig.pageLayoutUniversalIdentifier).toBeUndefined();
     expect(nativeNavConfig.name).toBeUndefined();
   });
@@ -75,6 +71,7 @@ describe('template management sidebar entry (native flow)', () => {
     for (const retired of [
       RETIRED_MESSAGE_TEMPLATES_NAVIGATION_MENU_ITEM_UNIVERSAL_IDENTIFIER,
       RETIRED_MESSAGE_TEMPLATES_VIEW_NAVIGATION_MENU_ITEM_UNIVERSAL_IDENTIFIER,
+      RETIRED_MESSAGE_TEMPLATES_NATIVE_VIEW_NAVIGATION_MENU_ITEM_UNIVERSAL_IDENTIFIER,
       SMS_TEMPLATE_STUDIO_NAVIGATION_MENU_ITEM_UNIVERSAL_IDENTIFIER,
     ]) {
       expect(retired).not.toBe(

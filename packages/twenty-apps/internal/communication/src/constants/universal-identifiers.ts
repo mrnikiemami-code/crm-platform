@@ -169,7 +169,10 @@ export const EDIT_TEMPLATE_COMMAND_MENU_ITEM_UNIVERSAL_IDENTIFIER =
 export const EDIT_TEMPLATE_EDITOR_FRONT_COMPONENT_UNIVERSAL_IDENTIFIER =
   'ad2e4f60-8b3c-4d9e-af21-4a6b8c0d2e31';
 
+// Fresh UUID — sync cannot change TYPE (VIEW → OBJECT) on an existing row.
 export const MESSAGE_TEMPLATES_NAVIGATION_MENU_ITEM_UNIVERSAL_IDENTIFIER =
+  '79ac4844-fb10-4a1a-bede-4fdb2733ec0d';
+export const RETIRED_MESSAGE_TEMPLATES_NATIVE_VIEW_NAVIGATION_MENU_ITEM_UNIVERSAL_IDENTIFIER =
   'b7e2a4d0-9c31-4f58-8d26-4a1b7e5c9f03';
 
 // View-field identifiers for the two columns that changed when the native list
