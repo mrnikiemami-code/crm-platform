@@ -1,6 +1,12 @@
 # CRM — Canonical Architect Recovery (read first)
 
-## CURRENT — T01 final runtime gate TECH_VERIFIED (2026-12-06)
+## CURRENT — T01 architect technical acceptance (2026-12-06)
+
+Independent review of final one-shot evidence at `d0e9ec336867d7ac2f694e61ba3ca6f765af9732` confirms 14/14 PASS against the frozen T01 criteria. Exact UI reopening, DB parity, permission denial, tamper denial, runtime image identity and source hash checks passed. **T01 TECH_VERIFIED / architect technically accepted; no further rerun or scope expansion.** T02 next, NOT_STARTED; owner review R01 after T03, owner acceptance 0/20.
+
+Separate security gate OPEN: reported leaked Dev credential ACTIVE. Urgent owner-authorized rotation/revocation and session invalidation remain necessary; no secret logging, force-push or history rewrite. No live integration authorization. No source/runtime change in this architect acceptance checkpoint.
+
+## PRIOR — T01 final runtime gate TECH_VERIFIED (2026-12-06)
 
 Executor fast-forwarded to `81e9a2213ca` (includes architect harness `49b452420fa`). **No source changes.** One-shot `verify-t01-draft-save-runtime.cjs` with out-of-band `CRM129_AUTH_STATE` / `CRM129_LIMITED_AUTH_STATE` and explicit synthetic fixture env IDs. **14/14 PASS** (exact UI reopen T01-05/11, financial T01-07, limited-actor T01-08, tamper `TOTALS_INCONSISTENT`, image id/digest + `committedSourceMatches`). Evidence refreshed under `verification-t01/`. Leaked historical shared credential probe: **ACTIVE** (no secret logged; rotation not performed — needs explicit authorization). Preview `:3001`. No Docker/migration/T02/Asan.
 
