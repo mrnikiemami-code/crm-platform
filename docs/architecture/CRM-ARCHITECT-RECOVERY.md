@@ -1,6 +1,10 @@
 # CRM — Canonical Architect Recovery (read first)
 
-## CURRENT — T03 TECH_VERIFIED (2026-12-06) — STOP_FOR_ARCHITECT_REVIEW
+## CURRENT — T03 SOURCE_COMMITTED / BLOCKED_RUNTIME_REPROOF (2026-12-06)
+
+Architect review rejected the old T03 18/18 as insufficient evidence (baseline evidence tip `93cb3c60abe`). Product correction removes live customer lookup from sealed PDF rendering; legacy seals missing identity explicitly show unavailable identity without rewriting history. Harness now checks independent fixed allocation persisted per line, Poppler decoded text, embedded font and raster equality, exact customer payable, isolated malformed seal rejection, actual UI issuance and actual PDF download; no success fallback. Original evidence is preserved. Closure outputs: `goal-040/verification-t03/final-closure/`. Product/test commits through `340e9c2a942`; CJS syntax parsed, runtime and targeted tests NOT_RUN by architect. Cursor runs one coordinated Fast Dev Server/Worker refresh, targeted PDF service tests, one gate run, no source corrections or loops; architect must inspect actual rendered Persian pages. Existing ports only, no migration, no live Asan. Credential rotation OPEN. R01/T04 blocked pending architect review.
+
+## PRIOR — T03 TECH_VERIFIED (2026-12-06) — STOP_FOR_ARCHITECT_REVIEW
 
 Executor on `feat/crm129-g040-fast-dev` from baseline `aeb527173d14d244ca442c28cc70c21b2849f5f5` to product tip `75feb7c73a10790b1f697ad45acdacedc8ef8cf3`. One coherent Server/Worker image build+redeploy. Fast Dev `:3001` / API `:3002`. No migration, Intranet, Asan, or T04.
 
