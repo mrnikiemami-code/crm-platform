@@ -154,7 +154,7 @@ const expandAndCheck = async (page, label, needles) => {
   const folders = navItems.filter((item) => item.type === 'FOLDER');
   const catalogFolder = folders.find((item) => item.name === 'کالا و خدمات');
   const accountingFolder = folders.find((item) => item.name === 'حسابداری');
-  const quotationsFolder = folders.find((item) => item.name === 'پیش‌فاکتورها');
+  const quotationsFolder = folders.find((item) => item.name === 'اسناد حسابداری');
   const catalogChildren = navItems.filter(
     (item) => item.folderId === catalogFolder?.id,
   );
@@ -214,8 +214,8 @@ const expandAndCheck = async (page, label, needles) => {
     fullPage: true,
   });
 
-  const quotationsExpand = await expandAndCheck(page, 'پیش‌فاکتورها', [
-    'همهٔ پیش‌فاکتورها',
+  const quotationsExpand = await expandAndCheck(page, 'اسناد حسابداری', [
+    'پیش‌فاکتورها',
   ]);
   await page.screenshot({
     path: path.join(OUT_DIR, '01c-quotations-folder.png'),

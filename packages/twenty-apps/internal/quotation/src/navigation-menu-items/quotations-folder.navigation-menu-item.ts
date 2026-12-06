@@ -8,7 +8,7 @@ import { QUOTATIONS_FOLDER_NAVIGATION_MENU_ITEM_UNIVERSAL_IDENTIFIER } from 'src
 export default defineNavigationMenuItem({
   universalIdentifier: QUOTATIONS_FOLDER_NAVIGATION_MENU_ITEM_UNIVERSAL_IDENTIFIER,
   type: NavigationMenuItemType.FOLDER,
-  name: 'پیش‌فاکتورها',
+  name: 'اسناد حسابداری',
   icon: 'IconFileInvoice',
   position: 35,
 });

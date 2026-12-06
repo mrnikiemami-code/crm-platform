@@ -14,7 +14,7 @@ import {
 // fields so sorting, filters and the optimistic-lock token are untouched.
 export default defineView({
   universalIdentifier: QUOTATIONS_VIEW_UNIVERSAL_IDENTIFIER,
-  name: 'همهٔ پیش‌فاکتورها',
+  name: 'پیش‌فاکتورها',
   objectUniversalIdentifier: QUOTATION_OBJECT_UNIVERSAL_IDENTIFIER,
   type: ViewType.TABLE,
   icon: 'IconFileInvoice',
