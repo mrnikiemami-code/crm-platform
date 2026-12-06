@@ -393,7 +393,7 @@ const buildAtomicPayload = (personId, priceId) => {
     snapshot.totals &&
     typeof snapshot.totals.totalMicros === 'string' &&
     typeof snapshot.totals.taxMicros === 'string' &&
-    typeof snapshot.totals.dutyMicros === 'string' &&
+    (snapshot.totals.dutyMicros === undefined || typeof snapshot.totals.dutyMicros === 'string') &&
     typeof snapshot.totals.discountMicros === 'string' &&
     snapshot.issuerSnapshot?.legalName === payload.header.issuerLegalName &&
     snapshot.issuerSnapshot?.nationalId === payload.header.issuerNationalId &&
@@ -664,8 +664,14 @@ const buildAtomicPayload = (personId, priceId) => {
       Object.entries(lineAmountMap).every(([exactKey, microsKey]) =>
         exactToMicros(line[exactKey]) !== null && exactToMicros(line[exactKey]) === sealed[microsKey]));
   });
-  const headerComparisons = Object.entries(headerAmountMap).every(([exactKey, microsKey]) =>
-    exactToMicros(persistedHeader[exactKey]) !== null && exactToMicros(persistedHeader[exactKey]) === snapshot?.totals?.[microsKey]);
+  const headerComparisons = Object.entries(headerAmountMap).every(([exactKey, microsKey]) => {
+    const persisted = exactToMicros(persistedHeader[exactKey]);
+    const sealed = snapshot?.totals?.[microsKey];
+    // The canonical format omits zero duty/rounding to preserve legacy hashes.
+    // Only these two known optional fields can be interpreted as canonical zero.
+    const canonical = sealed === undefined && ['dutyMicros', 'roundingMicros'].includes(microsKey) ? '0' : sealed;
+    return persisted !== null && persisted === canonical;
+  });
   const line0 = snapshot?.lines?.[0];
   const moneyOk = exactToMicros(totalExact) !== null && exactToMicros(totalExact) === snapshot?.totals?.totalMicros &&
     persistedLines.length > 0 && persistedLines.length === snapshot?.lines?.length &&
