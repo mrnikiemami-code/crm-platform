@@ -182,13 +182,8 @@ export class QuotationPdfService {
         );
       }
 
-      // Live customer ACL still gates draft/editable PDFs. Issued sealed PDFs
-      // prefer the immutable customerSnapshot so historical identity survives
-      // later person/company mutation or deletion.
-      const liveCustomerName = await this.tryResolveCustomerName(
-        quotation,
-        roleId,
-      );
+      // Issued documents require quotation and revision ACL, not a live master
+      // lookup. A historical customer may have been deleted or changed.
       const revisionWhere = { quotationId, status: 'ISSUED' };
       // A privileged count is used only as a completeness guard; no hidden
       // revision or count is returned to the caller. Do not fall back to an
@@ -262,10 +257,12 @@ export class QuotationPdfService {
             identityNote: customer ? undefined : 'نسخه قدیمی: مشخصات مشتری در نسخه قطعی ثبت نشده است.',
           },
           lines,
-          customerName: customer?.name ?? liveCustomerName ?? '—',
+          customerName: customer?.name ?? '—',
         };
       }
 
+      // Only an editable document uses the current customer and its ACL.
+      const liveCustomerName = await this.tryResolveCustomerName(quotation, roleId);
       if (liveCustomerName === null) {
         throw new QuotationQueryValidationException(
           'PERMISSION_MISSING: quotation customer is not readable',
