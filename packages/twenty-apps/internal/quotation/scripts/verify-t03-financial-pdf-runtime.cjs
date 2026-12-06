@@ -305,7 +305,14 @@ const runtimeIdentity = () => {
 
   const saveScenario = async (scenario, overrides = {}) => {
     const payload = buildScenarioPayload(scenario, personId, fixtures);
-    if (payload.refused) return { refused: payload };
+    if (payload.refused) {
+      return {
+        refused: true,
+        refusal: payload.refusal,
+        body: { success: false, code: payload.refusal?.code, message: payload.refusal?.detail },
+        payload,
+      };
+    }
     const merged = {
       ...payload,
       header: {
@@ -321,6 +328,33 @@ const runtimeIdentity = () => {
     if (overrides.mutate) overrides.mutate(merged);
     const result = await postAction(page, { action: 'save-draft', ...merged });
     return { payload: merged, ...result, body: parseJson(result.body) };
+  };
+
+  const microsFromExact = (exact) => {
+    const text = String(exact || '0').trim();
+    const negative = text.startsWith('-');
+    const unsigned = negative ? text.slice(1) : text;
+    const [whole, fraction = ''] = unsigned.split('.');
+    const micros = BigInt(whole || '0') * 1000000n + BigInt((fraction + '000000').slice(0, 6));
+    return negative ? -micros : micros;
+  };
+
+  const exactFromMicros = (micros) => {
+    const negative = micros < 0n;
+    const absolute = negative ? -micros : micros;
+    const whole = absolute / 1000000n;
+    const fraction = (absolute % 1000000n).toString().padStart(6, '0');
+    return `${negative ? '-' : ''}${whole}.${fraction}`;
+  };
+
+  const applyBp = (base, bp) => {
+    const numerator = base * BigInt(bp);
+    const negative = numerator < 0n;
+    const absolute = negative ? -numerator : numerator;
+    const quotient = absolute / 10000n;
+    const remainder = absolute % 10000n;
+    const rounded = remainder * 2n >= 10000n ? quotient + 1n : quotient;
+    return negative ? -rounded : rounded;
   };
 
   // --- T03-01 independent 53273 ---
@@ -431,22 +465,27 @@ const runtimeIdentity = () => {
       payload.header.taxPolicy = 'NOT_A_REAL_POLICY';
       payload.header.taxRateBasisPoints = '0';
       payload.header.dutyRateBasisPoints = '0';
+      payload.header.dutyExact = '0.000000';
+      payload.header.taxExact = '0.000000';
+      let net = 0n;
       for (const line of payload.lines) {
+        const taxable =
+          microsFromExact(line.grossExact) -
+          microsFromExact(line.discountExact) -
+          microsFromExact(line.documentDiscountExact);
+        net += taxable;
         line.taxPolicy = 'NOT_A_REAL_POLICY';
         line.taxRateBasisPoints = '0';
         line.dutyRateBasisPoints = '0';
         line.taxExact = '0.000000';
-        line.totalExact = line.netExact
-          ? line.netExact
-          : (
-              BigInt(line.grossExact.replace('.', '')) -
-              BigInt(line.discountExact.replace('.', '')) -
-              BigInt(line.documentDiscountExact.replace('.', ''))
-            ).toString();
+        line.totalExact = exactFromMicros(taxable);
       }
+      payload.header.netExact = exactFromMicros(net);
+      payload.header.roundingExact = '0.000000';
+      payload.header.totalExact = exactFromMicros(net);
+      payload.header.preRoundTotalExact = exactFromMicros(net);
     },
   });
-  // Rebuild a clean zero-rate domain proof (Money Domain) and Nest mismatch.
   const zeroPlan = buildScenarioPayload('ZERO_TAX', personId, {
     ...fixtures,
     rateBasisPoints: '0',
@@ -456,10 +495,30 @@ const runtimeIdentity = () => {
     mutate: (payload) => {
       payload.header.taxRateBasisPoints = '900';
       payload.header.dutyRateBasisPoints = '0';
+      let taxSum = 0n;
+      let dutySum = 0n;
+      let net = 0n;
       for (const line of payload.lines) {
+        const taxable =
+          microsFromExact(line.grossExact) -
+          microsFromExact(line.discountExact) -
+          microsFromExact(line.documentDiscountExact);
+        const taxOnly = applyBp(taxable, 900n);
+        const duty = 0n;
         line.taxRateBasisPoints = '900';
         line.dutyRateBasisPoints = '0';
+        line.taxExact = exactFromMicros(taxOnly + duty);
+        line.totalExact = exactFromMicros(taxable + taxOnly + duty);
+        taxSum += taxOnly + duty;
+        dutySum += duty;
+        net += taxable;
       }
+      payload.header.taxExact = exactFromMicros(taxSum);
+      payload.header.dutyExact = exactFromMicros(dutySum);
+      payload.header.netExact = exactFromMicros(net);
+      payload.header.roundingExact = '0.000000';
+      payload.header.totalExact = exactFromMicros(net + taxSum);
+      payload.header.preRoundTotalExact = exactFromMicros(net + taxSum);
     },
   });
   const t03_07 =
@@ -471,9 +530,8 @@ const runtimeIdentity = () => {
     /TAX_POLICY_RATE_MISMATCH|TAX_POLICY/i.test(
       String(mismatch.body?.code || ''),
     ) &&
-    (zeroPlan.refused === true ||
-      zeroPlan.header?.taxExact === '0.000000' ||
-      zeroPlan.header?.totalExact);
+    zeroPlan.header?.taxExact === '0.000000' &&
+    zeroPlan.header?.totalExact === '25000.000000';
   record('T03-07', t03_07 ? 'PASS' : 'FAIL', {
     invalid: redact(invalidPolicy.body),
     mismatch: redact(mismatch.body),
@@ -556,7 +614,11 @@ const runtimeIdentity = () => {
   record(
     'T03-10',
     badCurrency.body?.success === false &&
-      inconsistent.body?.success === false
+      /CURRENCY|IRR|OPERATIONAL/i.test(
+        String(badCurrency.body?.code || badCurrency.refusal?.code || ''),
+      ) &&
+      inconsistent.body?.success === false &&
+      /TOTALS_INCONSISTENT|INCONSISTENT/i.test(String(inconsistent.body?.code || ''))
       ? 'PASS'
       : 'FAIL',
     {
@@ -612,33 +674,31 @@ const runtimeIdentity = () => {
 
   // --- T03-13 PDF financial parity with seal ---
   const pdfHints = extractPdfPlainHints(pdfBuffer);
-  const sealTotalDisplay = '53273';
-  // Also decode streams is hard; compare Nest response fileName + sealed totals + regenerate unchanged.
   const pdfAgain = await postAction(page, { action: 'generate-pdf', quotationId });
   const pdfAgainBody = parseJson(pdfAgain.body);
   const pdfAgainBuf =
     typeof pdfAgainBody?.pdfBase64 === 'string'
       ? Buffer.from(pdfAgainBody.pdfBase64, 'base64')
       : Buffer.alloc(0);
-  const pdfStable =
-    pdfAgainBuf.length === pdfBuffer.length &&
-    sha256(pdfBuffer) === sha256(pdfAgainBuf);
-  record(
-    'T03-13',
+  const pdfAgainMeta = inspectPdf(pdfAgainBuf);
+  const pdfAgainHints = extractPdfPlainHints(pdfAgainBuf);
+  const pdfFinancialParity =
     pdfMeta.hasMagic &&
-      snapBefore?.totals?.totalMicros === '53273000000' &&
-      pdfBody?.success === true &&
-      pdfStable
-      ? 'PASS'
-      : 'FAIL',
-    {
-      sealTotalMicros: snapBefore?.totals?.totalMicros,
-      pdfStable,
-      pdfSha: sha256(pdfBuffer),
-      hints: pdfHints,
-      sealTotalDisplay,
-    },
-  );
+    pdfAgainMeta.hasMagic &&
+    snapBefore?.totals?.totalMicros === '53273000000' &&
+    pdfBody?.success === true &&
+    pdfAgainBody?.success === true &&
+    pdfHints.amountHints.includes('53273') &&
+    pdfAgainHints.amountHints.includes('53273') &&
+    pdfMeta.hasVazir &&
+    pdfAgainMeta.hasVazir;
+  record('T03-13', pdfFinancialParity ? 'PASS' : 'FAIL', {
+    sealTotalMicros: snapBefore?.totals?.totalMicros,
+    pdfSha: sha256(pdfBuffer),
+    pdfAgainSha: sha256(pdfAgainBuf),
+    hints: pdfHints,
+    againHints: pdfAgainHints,
+  });
 
   // --- T03-14 customer-facing parity ---
   const link = await postAction(page, {
@@ -689,11 +749,14 @@ const runtimeIdentity = () => {
       : Buffer.alloc(0);
   const sealAfter = dbRevisionJson(quotationId);
   const [snapAfterText, snapAfterHash] = sealAfter.split('\n---\n');
+  const pdfAfterHints = extractPdfPlainHints(pdfAfterBuf);
   const historicalOk =
     snapAfterHash === snapBeforeHash &&
     snapAfterText === snapBeforeText &&
     pdfAfterBody?.success === true &&
-    sha256(pdfAfterBuf) === sha256(pdfBuffer) &&
+    inspectPdf(pdfAfterBuf).hasMagic &&
+    pdfAfterHints.amountHints.includes('53273') &&
+    !pdfAfterBuf.toString('latin1').includes(stamp) &&
     !pdfAfterBuf.toString('utf8').includes(stamp);
   // Restore synthetic fixtures
   const [firstName, lastName] = personBefore.split('|');

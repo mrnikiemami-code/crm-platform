@@ -1,6 +1,16 @@
 # CRM — Canonical Architect Recovery (read first)
 
-## CURRENT — T02 architect technical acceptance (2026-12-06)
+## CURRENT — T03 TECH_VERIFIED (2026-12-06) — STOP_FOR_ARCHITECT_REVIEW
+
+Executor on `feat/crm129-g040-fast-dev` from baseline `aeb527173d14d244ca442c28cc70c21b2849f5f5` to product tip `75feb7c73a10790b1f697ad45acdacedc8ef8cf3`. One coherent Server/Worker image build+redeploy. Fast Dev `:3001` / API `:3002`. No migration, Intranet, Asan, or T04.
+
+**Gate:** `verify-t03-financial-pdf-runtime.cjs` **18/18 PASS** with `CRM129_T03_EXPECTED_IMAGE=twenty-dev/crm129:75feb7c73a1…` and synthetic fixtures. Evidence: `goal-040/verification-t03/`. Image id `sha256:cbee0ca09fb008c0b2d28389570961e0892533f2a47c211afa3d0e2bed1950c4`. Preview: `http://glorious-aqua-whale.localhost:3001`.
+
+**Scope delivered:** Nest Hamilton document-discount share verification; sealed PDF prefers customerSnapshot when live customer unreadable; independent 53273 IRR vector; real PDF with embedded Vazirmatn; customer-view payable parity; historical seal unchanged after live master mutation; tamper/unauthorized refusals; UI history+PDF.
+
+**STATUS: TECH_VERIFIED. STOP_FOR_ARCHITECT_REVIEW.** After architect acceptance: **R01 — STOP_FOR_OWNER_REVIEW**. Do not start T04 until explicit owner approval. Credential rotation remains OPEN. No live Asan.
+
+## PRIOR — T02 architect technical acceptance (2026-12-06)
 
 T02 CLOSED for the internal issuance scope; reviewed evidence tip `ef9a05794671b2af6966bb06539d6cbb985e7a84`, runtime source `d919b2d4469dda132ffcf92025f476399ef70b03`. See [architect acceptance and residuals](goal-040/verification-t02/final-closure/ARCHITECT-ACCEPTANCE.md). Reported 14/14 confirmed against committed harness and HTTP/DB/hash/image/SDK logs. No repeated T02 test/build loop; next T03 (financial/PDF) only when owner requests execution. R01 owner acceptance remains pending. Direct REST/import/bulk and complete generic write-surface runtime proof explicitly carried into existing T17/T18 guards; no security or production certification. SDK-compatible placeholders accepted for internal scope with existing authority guards, not DB-level immutability. T11 owns workspace issuer configuration. Credential rotation remains OPEN; no live Asan. Preview :3001 reportedly occupied by Hermes after gate; restore existing CRM Vite only when authorized and port available, no new port or unrelated process termination. No source/build/runtime changes during this review.
 

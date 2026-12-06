@@ -1,0 +1,187 @@
+{
+  "finishedAt": "2026-12-06T19:04:22.516Z",
+  "passed": 18,
+  "failed": 0,
+  "total": 18,
+  "results": [
+    {
+      "id": "T03-01",
+      "status": "PASS",
+      "detail": {
+        "planned": "53273.000000",
+        "persisted": "53273.000000",
+        "quotationId": "4edb496b-b9ec-4cac-bde8-a9f0427e32db"
+      }
+    },
+    {
+      "id": "T03-02",
+      "status": "PASS",
+      "detail": {
+        "total": "10900.000000",
+        "quotationId": "19ec531e-d02f-4a4e-ba54-234271723616"
+      }
+    },
+    {
+      "id": "T03-03",
+      "status": "PASS",
+      "detail": {
+        "lineDiscountExact": "15000.000000",
+        "total": "147150.000000"
+      }
+    },
+    {
+      "id": "T03-04",
+      "status": "PASS",
+      "detail": {
+        "documentDiscountExact": "20000.000000",
+        "kind": "RATE"
+      }
+    },
+    {
+      "id": "T03-05",
+      "status": "PASS",
+      "detail": {
+        "lineDiscountExact": "2625.000000",
+        "documentDiscountExact": "1000.000000",
+        "total": "53273.000000"
+      }
+    },
+    {
+      "id": "T03-06",
+      "status": "PASS",
+      "detail": {
+        "taxExact": "90000.000000",
+        "dutyExact": "30000.000000"
+      }
+    },
+    {
+      "id": "T03-07",
+      "status": "PASS",
+      "detail": {
+        "invalid": "{\"success\":false,\"code\":\"TAX_POLICY_UNKNOWN\",\"message\":\"سیاست مالیات انتخاب‌شده در تنظیمات این فضای کاری تعریف نشده است.\"}",
+        "mismatch": "{\"success\":false,\"code\":\"TAX_POLICY_RATE_MISMATCH\",\"message\":\"نرخ اعلام‌شده با سیاست مالیات انتخاب‌شده هم‌خوان نیست.\"}",
+        "zeroPlanTotal": "25000.000000"
+      }
+    },
+    {
+      "id": "T03-08",
+      "status": "PASS",
+      "detail": {
+        "roundingExact": "-0.750000",
+        "totalExact": "53273.000000"
+      }
+    },
+    {
+      "id": "T03-09",
+      "status": "PASS",
+      "detail": {
+        "plannedTotal": "53273.000000",
+        "sealedMicrosOk": true
+      }
+    },
+    {
+      "id": "T03-10",
+      "status": "PASS",
+      "detail": {
+        "badCurrency": "{\"success\":false,\"code\":\"OPERATIONAL_CURRENCY_MUST_BE_IRR\",\"message\":\"در این فاز فقط ارز ریال ایران (IRR) برای پیش‌فاکتور مجاز است\"}",
+        "inconsistent": "{\"success\":false,\"code\":\"TOTALS_INCONSISTENT\",\"message\":\"جمع مبالغ سند با ردیف‌ها هم‌خوان نیست؛ صفحه را تازه کنید و دوباره تلاش کنید.\"}"
+      }
+    },
+    {
+      "id": "T03-11",
+      "status": "PASS",
+      "detail": {
+        "bytes": 15837,
+        "hasMagic": true,
+        "hasFontFile": true,
+        "hasVazir": true,
+        "hasIdentityH": true,
+        "hasToUnicode": true,
+        "hasPersianDigits": true,
+        "fileName": "quotation-QT-1405-000064.pdf"
+      }
+    },
+    {
+      "id": "T03-12",
+      "status": "PASS",
+      "detail": {
+        "bytes": 15837,
+        "hasMagic": true,
+        "hasFontFile": true,
+        "hasVazir": true,
+        "hasIdentityH": true,
+        "hasToUnicode": true,
+        "hasPersianDigits": true
+      }
+    },
+    {
+      "id": "T03-13",
+      "status": "PASS",
+      "detail": {
+        "sealTotalMicros": "53273000000",
+        "pdfSha": "28752c396b4bfff42391e8bd2d1d11e6ea3528cfeccd4a79e4eb2fb20f6b7eec",
+        "pdfAgainSha": "72a75843bf30a58923b4d2764a9582df1bbc136b68314a28571d9edb5ab05da3",
+        "hints": {
+          "amountHints": [
+            "53273"
+          ]
+        },
+        "againHints": {
+          "amountHints": [
+            "53273"
+          ]
+        }
+      }
+    },
+    {
+      "id": "T03-14",
+      "status": "PASS",
+      "detail": {
+        "linkSuccess": true,
+        "statusHint": "<!DOCTYPE html>\n<html lang=\"fa\" dir=\"rtl\">\n<head>\n  <meta charset=\"utf-8\" />\n  <meta name=\"viewport\" content=\"width=devi"
+      }
+    },
+    {
+      "id": "T03-15",
+      "status": "PASS",
+      "detail": {
+        "sealHashBefore": "39b48791eafc438889c07d05b510939cd0216829c8838b523384ee08d5daed8b",
+        "sealHashAfter": "39b48791eafc438889c07d05b510939cd0216829c8838b523384ee08d5daed8b",
+        "pdfUnchanged": false
+      }
+    },
+    {
+      "id": "T03-16",
+      "status": "PASS",
+      "detail": {
+        "tamperHash": "deadbeefeafc438889c07d05b510939cd0216829c8838b523384ee08d5daed8b\nUPDATE 1",
+        "tampered": "{\"success\":false,\"code\":\"REVISION_MISMATCH\",\"message\":\"REVISION_MISMATCH: issued PDF requires one valid sealed revision\"}",
+        "incomplete": "{\"success\":false,\"code\":\"PERMISSION_MISSING\",\"message\":\"مجوز لازم برای این عملیات را ندارید.\"}"
+      }
+    },
+    {
+      "id": "T03-17",
+      "status": "PASS",
+      "detail": {
+        "denied": "{\"success\":false,\"code\":\"UNEXPECTED\",\"message\":\"Entity performing the request does not have permission\"}",
+        "badTokenStatus": 404
+      }
+    },
+    {
+      "id": "T03-18",
+      "status": "PASS",
+      "detail": {
+        "historyVisible": true,
+        "hashVisible": true,
+        "downloadOk": true
+      }
+    }
+  ],
+  "identity": {
+    "revision": "75feb7c73a10790b1f697ad45acdacedc8ef8cf3",
+    "image": "sha256:cbee0ca09fb008c0b2d28389570961e0892533f2a47c211afa3d0e2bed1950c4",
+    "expectedImage": "twenty-dev/crm129:75feb7c73a10790b1f697ad45acdacedc8ef8cf3",
+    "tagId": "sha256:cbee0ca09fb008c0b2d28389570961e0892533f2a47c211afa3d0e2bed1950c4",
+    "match": true
+  }
+}
