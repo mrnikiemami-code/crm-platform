@@ -1,5 +1,12 @@
 # CRM — Canonical Architect Recovery (read first)
 
+## CURRENT — Owner-approved Goal 040 finite 20-task execution roadmap (2026-12-06)
+
+**Read first:** [CRM-129-GOAL-040-20-TASK-EXECUTION-ROADMAP.md](goal-040/CRM-129-GOAL-040-20-TASK-EXECUTION-ROADMAP.md), roadmap commit `66c099ecaaa63b88760b971ec1dfd145ea93e407`, audited baseline `48c74dbefbd3ed9005261b16dfcfc5b89d8d9328`. Owner explicitly approved registration of the 20-task plan, seven owner review checkpoints R01–R07 (T03/T06/T09/T12/T15/T18/T20). Existing Goal 040 only; no new goal or parallel branch. This roadmap controls execution order and current ledger; prior financial/security/wire/owner contracts and valid scoped evidence remain binding. Each task has dependencies, technical acceptance, real manual user scenario and evidence/commit/push requirements. Stop at each review until explicit owner acceptance and architect approval. T19 read-only G1 and T20 isolated test-company G2 require separate explicit authorization; G1 acceptance required before G2, production enablement excluded. No repeated broad test/build loops, no new branch/port/DB or intranet access; necessary coordinated Dev backend refresh permitted only with applicable authorization (T01), final coherent build T18.
+
+**State: PLANNED — 0/20 accepted, 0/7 reviews, next T01 only after owner starts execution; G1/G2 NOT_AUTHORIZED.** First priority is real draft save permission/runtime blocker; T02 resolves snapshotJson/issuedAt integrity; T03 proves financial and historical PDF path. Then price base/list (T04–06), catalog (T07–09), parties (T10–12), export/reconciliation (T13–15), security/capacity/internal certification (T16–18), separately gated live connection (T19–20). No source, build, test, deploy, DB or live vendor changes in this documentation checkpoint. Previous STOP_FOR_USER_DESIGN entries are scoped historical proof, not authorization to skip the current roadmap.
+
+
 ## CURRENT — Persianize Opportunities/People/Companies quotations relation (2026-12-06)
 
 Executor on `feat/crm129-g040-fast-dev`. Fast loop only: existing Vite `:3001` → API `:3002`, one SDK `apply --no-delete` (three standard-object reverse relation field labels). No Docker/build/image/recreate, no new port/DB/branch, prior suites not repeated.
