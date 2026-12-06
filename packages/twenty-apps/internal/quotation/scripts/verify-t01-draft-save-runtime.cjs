@@ -35,7 +35,7 @@ const evidence = {
   startedAt: new Date().toISOString(),
   base: BASE,
   fixtureNote:
-    'Person/company UUIDs are Dev workspace_aemygqnvl0yhlv0fg3qwjt525 test rows; evidence stores ids only.',
+    'Person/company UUIDs are operator-confirmed synthetic Dev fixtures supplied through explicit environment variables; evidence stores ids only.',
   saves: [],
   http: [],
   db: [],
@@ -325,29 +325,41 @@ const readFormSnapshot = async (page, form) => {
     .getByRole('button', { name: EXPIRY, exact: true })
     .innerText()
     .catch(() => '');
-  const customerPresent = await form
-    .locator('.qd-customer-picker')
-    .evaluate((node) => (node.innerText || '').trim().length > 0)
-    .catch(() => false);
-  const unitText = await form
-    .locator('.qd-line-card')
-    .first()
-    .innerText()
-    .catch(() => '');
-  const moneyValue = await form
-    .locator('.qd-line-card input[data-decimal-input="money"]')
-    .first()
-    .inputValue()
-    .catch(() => '');
+  const customer = await form.locator('.qd-customer-trigger').getAttribute('title').catch(() => null);
+  const card = form.locator('.qd-line-card').first();
+  const catalog = await card.getByRole('combobox').first().locator('span').first().innerText().catch(() => '');
+  const unit = await card.locator('p').first().innerText().catch(() => '');
+  const quantity = await card.locator('label').filter({ hasText: /^تعداد/ }).locator('input').inputValue().catch(() => '');
+  const price = await card.locator('input[data-decimal-input="money"]').first().inputValue().catch(() => '');
+  const total = await form.locator('.qd-payable strong').innerText().catch(() => '');
   return {
     urlId: page.url().match(/\/object\/quotation\/([0-9a-f-]{36})/i)?.[1] ?? null,
-    customerPresent,
+    customer: customer?.trim() || '',
     dueText: due.trim(),
     expiryText: expiry.trim(),
-    lineCardHasCatalogHint: /نصب|ویندوز|عدد|SERVICE|PRODUCT/i.test(unitText),
-    moneyInputLen: moneyValue.trim().length,
+    catalog: catalog.trim(),
+    unit: unit.trim(),
+    quantity: quantity.trim(),
+    price: price.trim(),
+    total: total.trim(),
+    lineCount: await form.locator('.qd-line-card').count(),
   };
 };
+
+// Compare every visible field to its exact value captured before the successful save.
+// Labels remain in memory; the published evidence includes only booleans.
+const compareFormSnapshot = (actual, expected, quotationId) => {
+  const checks = Object.fromEntries(
+    ['customer', 'dueText', 'expiryText', 'catalog', 'unit', 'quantity', 'price', 'total']
+      .map((key) => [key, Boolean(expected[key]) && expected[key] !== '—' && actual[key] === expected[key]]),
+  );
+  return {
+    ...checks,
+    documentId: actual.urlId === quotationId,
+    lineCount: actual.lineCount === 1 && expected.lineCount === 1,
+  };
+};
+const allChecksPass = (checks) => Object.values(checks).every((value) => value === true);
 
 const postSaveDraft = (page, payload) =>
   page.evaluate(async (body) => {
@@ -374,12 +386,16 @@ const postSaveDraft = (page, payload) =>
     );
   }
 
-  const personId = runSql(
-    `select id from "${SCHEMA}".person where "deletedAt" is null order by "createdAt" limit 1;`,
-  );
-  const companyId = runSql(
-    `select id from "${SCHEMA}".company where "deletedAt" is null order by "createdAt" limit 1;`,
-  );
+  // Explicit, operator-confirmed synthetic fixtures only; never select arbitrary customer rows.
+  const fixtureId = (key, table) => {
+    const id = process.env[key] || '';
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+      throw new Error(`${key} must identify a confirmed synthetic Dev fixture`);
+    }
+    return runSql(`select id from "${SCHEMA}".${table} where id = '${id}' and "deletedAt" is null;`);
+  };
+  const personId = fixtureId('CRM129_T01_TEST_PERSON_ID', 'person');
+  const companyId = fixtureId('CRM129_T01_TEST_COMPANY_ID', 'company');
   if (!personId || !companyId) {
     throw new Error('missing Dev person/company fixtures');
   }
@@ -405,6 +421,7 @@ const postSaveDraft = (page, payload) =>
   await openAccountingTab(page);
   const personForm = await openNewDraft(page);
   const personDates = await fillLineAndDates(page, personForm);
+  const expectedForm = await readFormSnapshot(page, personForm);
   await saveDraftFromForm(page, personForm);
 
   const personOk =
@@ -560,30 +577,22 @@ const postSaveDraft = (page, payload) =>
     const snap5 = await readFormSnapshot(page, editForm);
     const db5 = parseQuotationRow(dbQuotation(personQuotationId));
     const lines5 = parseLinesRow(dbLines(personQuotationId));
+    const ui5 = compareFormSnapshot(snap5, expectedForm, personQuotationId);
     record(
       'T01-05',
-      snap5.urlId === personQuotationId &&
-        snap5.customerPresent &&
-        snap5.dueText.length > 0 &&
-        snap5.expiryText.length > 0 &&
-        snap5.lineCardHasCatalogHint &&
-        snap5.moneyInputLen > 0 &&
+      allChecksPass(ui5) &&
         db5.personId === personId &&
+        db5.paymentDueDate === String(expectedFinancial.paymentDueDate).slice(0, 10) &&
+        db5.expiresAt === String(expectedFinancial.expiresAt).slice(0, 10) &&
         db5.totalExact === expectedFinancial.totalExact &&
-        lines5.unitRecordId === expectedFinancial.unitRecordId
-        ? 'PASS'
-        : 'FAIL',
-      {
-        urlId: snap5.urlId,
-        customerPresent: snap5.customerPresent,
-        dueText: snap5.dueText,
-        expiryText: snap5.expiryText,
-        lineCardHasCatalogHint: snap5.lineCardHasCatalogHint,
-        moneyInputLen: snap5.moneyInputLen,
-        dbPersonId: db5.personId,
-        dbTotalExact: db5.totalExact,
-        dbUnitRecordId: lines5.unitRecordId,
-      },
+        lines5.count === 1 &&
+        lines5.unitRecordId === expectedFinancial.unitRecordId &&
+        lines5.quantityExact === expectedFinancial.quantityExact &&
+        lines5.unitPriceExact === expectedFinancial.unitPriceExact
+        ? 'PASS' : 'FAIL',
+      { uiExactMatches: ui5, dbPersonId: db5.personId, dbTotalExact: db5.totalExact,
+        dbUnitRecordId: lines5.unitRecordId, dbQuantityExact: lines5.quantityExact,
+        dbUnitPriceExact: lines5.unitPriceExact },
     );
 
     const before = parseQuotationRow(dbQuotation(personQuotationId));
@@ -615,6 +624,8 @@ const postSaveDraft = (page, payload) =>
     // Prefer post-create financial contract; edit notes must not change money fields.
     const lines7 = parseLinesRow(dbLines(personQuotationId));
     const moneyOk =
+      lines7.count === 1 &&
+      lines7.unitRecordId === expectedFinancial.unitRecordId &&
       lines7.quantityExact === expectedFinancial.quantityExact &&
       lines7.unitPriceExact === expectedFinancial.unitPriceExact &&
       lines7.taxExact === expectedFinancial.lineTaxExact &&
@@ -663,31 +674,22 @@ const postSaveDraft = (page, payload) =>
     const snap11 = await readFormSnapshot(page, editForm);
     const db11 = parseQuotationRow(dbQuotation(personQuotationId));
     const lines11 = parseLinesRow(dbLines(personQuotationId));
+    const ui11 = compareFormSnapshot(snap11, expectedForm, personQuotationId);
     record(
       'T01-11',
-      snap11.urlId === personQuotationId &&
-        snap11.customerPresent &&
-        snap11.dueText.length > 0 &&
-        snap11.expiryText.length > 0 &&
-        snap11.lineCardHasCatalogHint &&
+      allChecksPass(ui11) &&
         db11.personId === personId &&
+        db11.paymentDueDate === String(expectedFinancial.paymentDueDate).slice(0, 10) &&
+        db11.expiresAt === String(expectedFinancial.expiresAt).slice(0, 10) &&
         db11.totalExact === expectedFinancial.totalExact &&
+        lines11.count === 1 &&
         lines11.unitRecordId === expectedFinancial.unitRecordId &&
         lines11.quantityExact === expectedFinancial.quantityExact &&
         lines11.unitPriceExact === expectedFinancial.unitPriceExact
-        ? 'PASS'
-        : 'FAIL',
-      {
-        urlId: snap11.urlId,
-        customerPresent: snap11.customerPresent,
-        dueText: snap11.dueText,
-        expiryText: snap11.expiryText,
-        dbPersonId: db11.personId,
-        dbTotalExact: db11.totalExact,
-        dbUnitRecordId: lines11.unitRecordId,
-        dbQuantityExact: lines11.quantityExact,
-        dbUnitPriceExact: lines11.unitPriceExact,
-      },
+        ? 'PASS' : 'FAIL',
+      { uiExactMatches: ui11, dbPersonId: db11.personId, dbTotalExact: db11.totalExact,
+        dbUnitRecordId: lines11.unitRecordId, dbQuantityExact: lines11.quantityExact,
+        dbUnitPriceExact: lines11.unitPriceExact },
     );
   } else {
     record('T01-05', 'FAIL', 'skipped');
@@ -883,7 +885,7 @@ const postSaveDraft = (page, payload) =>
     [
       'image',
       'inspect',
-      serverImage,
+      serverImageId,
       '--format',
       '{{index .RepoDigests 0}}',
     ],
@@ -901,11 +903,16 @@ const postSaveDraft = (page, payload) =>
       'packages/twenty-apps/internal/quotation/src/components/quotation-draft-form.tsx',
     ),
   };
+  const workerDigest = execFileSync('docker', ['image', 'inspect', workerImageId, '--format', '{{index .RepoDigests 0}}'], { encoding: 'utf8' }).trim();
+  const checksumMatchesHead = (relativePath, checksum) => crypto.createHash('sha256').update(execFileSync('git', ['show', `HEAD:${relativePath}`], { cwd: REPO_ROOT })).digest('hex') === checksum;
+  const committedSourceMatches = checksumMatchesHead('packages/twenty-front/src/modules/front-components/utils/quotationRouteAllowList.ts', checksums.quotationRouteAllowList) && checksumMatchesHead('packages/twenty-apps/internal/quotation/src/components/quotation-draft-form.tsx', checksums.quotationDraftForm);
   const runtimeOk =
     serverImage === workerImage &&
     serverImageId === workerImageId &&
     serverImageId.startsWith('sha256:') &&
     imageDigest.includes('sha256:') &&
+    workerDigest === imageDigest &&
+    committedSourceMatches &&
     successfulAtomic?.action === 'save-draft' &&
     Boolean(checksums.quotationRouteAllowList) &&
     Boolean(checksums.quotationDraftForm);
@@ -915,6 +922,8 @@ const postSaveDraft = (page, payload) =>
     serverImageId,
     workerImageId,
     imageDigest,
+    workerDigest,
+    committedSourceMatches,
     head,
     host: BASE,
     apiBase,
@@ -924,9 +933,9 @@ const postSaveDraft = (page, payload) =>
   record('T01-10', runtimeOk ? 'PASS' : 'FAIL', runtimeDetail);
   evidence.runtime = runtimeDetail;
 
-  await page.screenshot({
+  // Do not publish a full page containing customer or issuer identities.
+  await page.locator(FORM).first().locator('.qd-line-card').first().screenshot({
     path: path.join(OUT_DIR, 't01-final-ui.png'),
-    fullPage: false,
   });
   await browser.close();
 
