@@ -228,7 +228,7 @@ A01–A20 مطابق ledger 038 باقی می‌مانند؛ T17/T18 disposition
 |---|---|---|---|---|
 | T01 | ذخیره واقعی | TECH_VERIFIED | 81e9a2213ca | verification-t01/ final gate 14/14; exact UI reopen; leaked cred ACTIVE (rotation deferred) |
 | T02 | نسخه قطعی | ARCHITECT_ACCEPTED (internal scope) | d919b2d4469 | final-closure/ 14/14; qualified acceptance; generic REST/import/bulk proof at T17/T18; R01 pending |
-| T03 | مالی/PDF | BLOCKED_RUNTIME (final-closure 14/18) | e811f30444c | final-closure/ Poppler pages; FAIL T03-13/14/15/18; architect review |
+| T03 | مالی/PDF | ARCHITECT_ACCEPTED (internal scope) | e811f30444c | 14/18 runtime + 4 independently reverified; preserved original report; see final-closure/ARCHITECT-ACCEPTANCE.md |
 | T04 | قیمت پایه | NOT_STARTED | — | — |
 | T05 | فهرست قیمت | NOT_STARTED | — | — |
 | T06 | انتخاب قیمت | NOT_STARTED | — | — |
@@ -249,7 +249,7 @@ A01–A20 مطابق ledger 038 باقی می‌مانند؛ T17/T18 disposition
 
 | Review | پس از | وضعیت | SHA / تاریخ / تصمیم مالک |
 |---|---|---|---|
-| R01 | T03 | BLOCKED — pending architect acceptance | T03 final closure runtime and visual evidence pending |
+| R01 | T03 | PENDING — STOP_FOR_OWNER_REVIEW | T03 architect accepted; explicit owner decision required |
 | R02 | T06 | PENDING | — |
 | R03 | T09 | PENDING | — |
 | R04 | T12 | PENDING | — |
@@ -278,3 +278,5 @@ A01–A20 مطابق ledger 038 باقی می‌مانند؛ T17/T18 disposition
 **T03 TECH_VERIFIED — STOP_FOR_ARCHITECT_REVIEW (2026-12-06).** Baseline `aeb527173d1`; product tip `75feb7c73a1`; image `twenty-dev/crm129:75feb7c73a1…` id `sha256:cbee0ca09fb0…`. Gate 18/18 under `verification-t03/`. After architect acceptance: R01 owner review. Do not start T04 until explicit owner approval. Credential rotation OPEN; no live Asan.
 
 **T03 architect correction (2026-12-06):** source/test corrections committed; previous evidence preserved and not accepted. Run corrected harness once on matching Fast Dev image and collect independently rendered Persian PDF pages, text/font reports, historical raster parity, actual UI issuance/download and isolated negative evidence. No T04; credential rotation remains OPEN.
+
+**T03 architect acceptance (2026-12-06):** reviewed preserved runtime evidence `362b816fde8` against product `e811f30444c`. 14 runtime passes plus four independently reverified criteria, not a rerun. Matcher-only correction `4379858022e`; see [acceptance](verification-t03/final-closure/ARCHITECT-ACCEPTANCE.md). R01 owner review mandatory; no T04. Credential rotation OPEN.
