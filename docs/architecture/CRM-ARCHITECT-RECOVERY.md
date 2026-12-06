@@ -2,7 +2,7 @@
 
 ## CURRENT — T01 draft-save runtime closure TECH_VERIFIED (2026-12-06)
 
-Executor on `feat/crm129-g040-fast-dev` from baseline `c650f995489`. Fast loop only: Vite `:3001`, API `:3002`, one SDK `apply --no-delete` (draft-form front component). No Docker/build/image/recreate; Intranet `:6080` untouched; no T02.
+Executor on `feat/crm129-g040-fast-dev` from baseline `c650f995489`; fix tip `672eaf31219`, branch tip `30499e0f330`. Fast loop only: Vite `:3001`, API `:3002`, one SDK `apply --no-delete` (draft-form front component). No Docker/build/image/recreate; Intranet `:6080` untouched; no T02.
 
 **Root cause:** UI saved via application-token logic function `/s/quotation/save-draft`. Nest requires `roleId` for RLS; `resolveRoleId(application)` is null → `PERMISSION_MISSING`. Running Server/Worker image `twenty-dev/crm129:0d9a2a64a15…` already contained the application edit branch; the actor path was wrong.
 
