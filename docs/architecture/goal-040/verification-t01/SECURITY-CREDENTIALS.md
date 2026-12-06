@@ -1,25 +1,22 @@
-# T01 — Credential handling
+# T01 — Credential handling (final gate)
 
-## What changed
+## Runtime auth (outside Git)
 
-- `verify-t01-draft-save-runtime.cjs` no longer embeds any password.
-- Authorized operator session: `CRM129_AUTH_STATE` (Playwright storage, outside Git).
-- Limited actor session: `CRM129_LIMITED_AUTH_STATE` (Playwright storage, outside Git).
-- Evidence stores person/company **UUIDs only** and marks them as Dev workspace test fixtures (`workspace_aemygqnvl0yhlv0fg3qwjt525`). No customer display names in `t01-results.json`.
+- Authorized operator: `CRM129_AUTH_STATE` (Playwright storage).
+- Limited actor: `CRM129_LIMITED_AUTH_STATE` (Playwright storage).
+- Synthetic fixtures: `CRM129_T01_TEST_PERSON_ID` / `CRM129_T01_TEST_COMPANY_ID`.
+- Evidence stores UUIDs only; no customer display names; no passwords.
 
-## Published password in Git history
+## Leaked credential liveness (no secret disclosed)
 
-Commit `672eaf31219` briefly contained a hardcoded limited-user password in the
-verify script. Removing it from HEAD does **not** remove it from history.
-Force-push / history rewrite is forbidden for this task.
+| Account | Probe | Status |
+|---|---|---|
+| `pilot.b@local.test` (historically published in `672eaf31219`) | `crm129-mint-user-token` login-token exchange | **ACTIVE** |
 
-## Rotation status
+Password value is not recorded here. Playwright login and mint both succeeded in the final-gate environment.
 
-Shared Dev fixtures `pilot.*@local.test` are referenced by many historical
-harnesses with the same local password. A workspace-wide password rotation
-without coordinated harness updates would break the Fast Dev loop.
+## Rotation
 
-**Disposition:** rotation of shared `pilot.*@local.test` passwords is
-**DEFERRED_TO_ARCHITECT** (needs explicit authorization + harness sweep).
-T01 mitigates by deleting the secret from HEAD and requiring out-of-band
-storage-state files for limited-actor tests.
+Shared `pilot.*@local.test` passwords remain referenced by many historical harnesses.
+**No rotation performed** in this gate (requires explicit architect/owner authorization + harness sweep).
+History rewrite / force-push remains forbidden. Secret remains in Git history even after HEAD scrub.

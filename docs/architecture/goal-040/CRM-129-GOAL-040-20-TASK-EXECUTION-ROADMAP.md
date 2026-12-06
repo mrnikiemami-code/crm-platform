@@ -226,7 +226,7 @@ A01–A20 مطابق ledger 038 باقی می‌مانند؛ T17/T18 disposition
 
 | ID | موضوع | وضعیت | Source tip | Evidence / acceptance |
 |---|---|---|---|---|
-| T01 | ذخیره واقعی | SOURCE_COMMITTED | 49b452420fa | prior runtime evidence retained; stricter exact UI / explicit fixtures / runtime provenance rerun pending; credential rotation open |
+| T01 | ذخیره واقعی | TECH_VERIFIED | 81e9a2213ca | verification-t01/ final gate 14/14; exact UI reopen; leaked cred ACTIVE (rotation deferred) |
 | T02 | نسخه قطعی | NOT_STARTED | — | — |
 | T03 | مالی/PDF | NOT_STARTED | — | — |
 | T04 | قیمت پایه | NOT_STARTED | — | — |
@@ -264,4 +264,4 @@ A01–A20 مطابق ledger 038 باقی می‌مانند؛ T17/T18 disposition
 - URL Dev و دستور کوتاه آزمون دستی کاربر، fixture مشخص، expected output، rollback/cleanup امن.
 - نتیجه معمار و مالک (مجزا)، commit/push و next allowed task؛ در مرز بسته STOP_FOR_OWNER_REVIEW و عدم ادامه خودکار.
 
-**Next allowed task: T02 only after architect review of T01 (`STOP_FOR_ARCHITECT_REVIEW`).** The original draft save fix and prior runtime evidence remain intact. The independent architect audit found UI presence-only checks, arbitrary customer fixture selection and insufficient runtime provenance. Harness strengthened at `49b452420fa`; focused rerun is NOT_RUN and published credential rotation remains open. No owner acceptance; T02 remains NOT_STARTED.
+**Next allowed task: T02 only after architect review of T01 final runtime gate (`STOP_FOR_ARCHITECT_REVIEW`).** Final one-shot gate @ `81e9a2213ca` (harness `49b452420fa`): 14/14 PASS including exact UI reopen, financial parity, limited-actor reject, tamper reject, image id/digest + source checksum match. Leaked shared credential remains **ACTIVE**; rotation deferred pending explicit authorization. No owner acceptance; T02 remains NOT_STARTED.

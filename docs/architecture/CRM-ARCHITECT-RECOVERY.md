@@ -1,12 +1,18 @@
 # CRM — Canonical Architect Recovery (read first)
 
-## CURRENT — T01 independent architect audit: SOURCE_COMMITTED (2026-12-06)
+## CURRENT — T01 final runtime gate TECH_VERIFIED (2026-12-06)
+
+Executor fast-forwarded to `81e9a2213ca` (includes architect harness `49b452420fa`). **No source changes.** One-shot `verify-t01-draft-save-runtime.cjs` with out-of-band `CRM129_AUTH_STATE` / `CRM129_LIMITED_AUTH_STATE` and explicit synthetic fixture env IDs. **14/14 PASS** (exact UI reopen T01-05/11, financial T01-07, limited-actor T01-08, tamper `TOTALS_INCONSISTENT`, image id/digest + `committedSourceMatches`). Evidence refreshed under `verification-t01/`. Leaked historical shared credential probe: **ACTIVE** (no secret logged; rotation not performed — needs explicit authorization). Preview `:3001`. No Docker/migration/T02/Asan.
+
+**STATUS: TECH_VERIFIED. STOP_FOR_ARCHITECT_REVIEW.** Owner acceptance not recorded. T02 NOT_STARTED.
+
+## PRIOR — T01 independent architect audit: SOURCE_COMMITTED (2026-12-06)
 
 Reviewed actual branch tip `4a4b2938f5f`, audit commit `a13259f06b4`, machine evidence and harness. Exact persisted money comparisons, limited-actor error, and tamper rejection are evidenced by the prior run. However T01-05/11 still used text presence and DB values instead of exact visible UI values; the harness chose arbitrary first customer rows and image digest was looked up by tag.
 
 Architect directly committed `49b452420fa`: compare visible customer, dates, catalog, unit, quantity, price and payable to the pre-save snapshot; require explicit synthetic fixture IDs `CRM129_T01_TEST_PERSON_ID` and `CRM129_T01_TEST_COMPANY_ID`; retain boolean-only label comparison evidence; screenshot restricted to line card; compare both image digests by immutable IDs and local file hashes against HEAD. JavaScript syntax parsed before commit. Prior test artifacts are historical, not proof of this revision. No runtime execution; bridge health unavailable. The reported shared credential remains in Git history; coordinated authorized rotation/revocation and session handling are open. No force push or secret disclosure.
 
-**STATUS: SOURCE_COMMITTED / focused runtime verification NOT_RUN. STOP_FOR_ARCHITECT_REVIEW.** T02 NOT_STARTED; owner acceptance 0/20. No production source, infrastructure or database changes.
+**STATUS: SOURCE_COMMITTED / focused runtime verification NOT_RUN** — superseded by final runtime gate above.
 
 ## PRIOR — T01 architect-audit evidence closure TECH_VERIFIED (2026-12-06)
 

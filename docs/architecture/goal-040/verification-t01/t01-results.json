@@ -1,22 +1,22 @@
 {
-  "startedAt": "2026-12-06T15:38:38.940Z",
+  "startedAt": "2026-12-06T15:49:27.703Z",
   "base": "http://glorious-aqua-whale.localhost:3001",
-  "fixtureNote": "Person/company UUIDs are Dev workspace_aemygqnvl0yhlv0fg3qwjt525 test rows; evidence stores ids only.",
+  "fixtureNote": "Person/company UUIDs are operator-confirmed synthetic Dev fixtures supplied through explicit environment variables; evidence stores ids only.",
   "saves": [
     {
       "id": "T01-01",
-      "quotationId": "abb7a442-5f72-496f-8114-d691fc2bdfc8",
-      "response": "{\"status\":201,\"body\":{\"success\":true,\"quotationId\":\"abb7a442-5f72-496f-8114-d691fc2bdfc8\",\"version\":1,\"status\":\"DRAFT\",\"message\":\"پیش‌نویس پیش‌فاکتور ذخیره شد\"}}"
+      "quotationId": "039d0d5d-4f73-4183-aa85-11598cbd34af",
+      "response": "{\"status\":201,\"body\":{\"success\":true,\"quotationId\":\"039d0d5d-4f73-4183-aa85-11598cbd34af\",\"version\":1,\"status\":\"DRAFT\",\"message\":\"پیش‌نویس پیش‌فاکتور ذخیره شد\"}}"
     },
     {
       "id": "T01-02",
-      "quotationId": "1406071b-6f65-4b34-8ddf-dba1e6678b55",
-      "response": "{\"status\":201,\"body\":{\"success\":true,\"quotationId\":\"1406071b-6f65-4b34-8ddf-dba1e6678b55\",\"version\":1,\"status\":\"DRAFT\",\"message\":\"پیش‌نویس پیش‌فاکتور ذخیره شد\"}}"
+      "quotationId": "99e80300-95ba-4258-bbfc-63ef71287283",
+      "response": "{\"status\":201,\"body\":{\"success\":true,\"quotationId\":\"99e80300-95ba-4258-bbfc-63ef71287283\",\"version\":1,\"status\":\"DRAFT\",\"message\":\"پیش‌نویس پیش‌فاکتور ذخیره شد\"}}"
     },
     {
       "id": "T01-06",
-      "quotationId": "abb7a442-5f72-496f-8114-d691fc2bdfc8",
-      "response": "{\"status\":201,\"body\":{\"success\":true,\"quotationId\":\"abb7a442-5f72-496f-8114-d691fc2bdfc8\",\"version\":2,\"status\":\"DRAFT\",\"message\":\"پیش‌نویس پیش‌فاکتور ذخیره شد\"}}"
+      "quotationId": "039d0d5d-4f73-4183-aa85-11598cbd34af",
+      "response": "{\"status\":201,\"body\":{\"success\":true,\"quotationId\":\"039d0d5d-4f73-4183-aa85-11598cbd34af\",\"version\":2,\"status\":\"DRAFT\",\"message\":\"پیش‌نویس پیش‌فاکتور ذخیره شد\"}}"
     }
   ],
   "http": [
@@ -24,31 +24,31 @@
       "id": "T01-08",
       "code": "PERMISSION_MISSING",
       "success": false,
-      "headersBefore": 272,
-      "headersAfter": 272,
-      "linesBefore": 83,
-      "linesAfter": 83
+      "headersBefore": 274,
+      "headersAfter": 274,
+      "linesBefore": 85,
+      "linesAfter": 85
     },
     {
       "id": "T01-09",
       "code": "UNIT_MAPPING_REQUIRED",
-      "headersBeforeUnit": 272,
-      "headersAfterUnit": 272
+      "headersBeforeUnit": 274,
+      "headersAfterUnit": 274
     },
     {
       "id": "T01-TAMPER-TOTALS",
       "code": "TOTALS_INCONSISTENT",
-      "headersBeforeTamper": 272,
-      "headersAfterTamper": 272,
-      "linesBeforeTamper": 83,
-      "linesAfterTamper": 83
+      "headersBeforeTamper": 274,
+      "headersAfterTamper": 274,
+      "linesBeforeTamper": 85,
+      "linesAfterTamper": 85
     }
   ],
   "db": [
     {
       "id": "T01-01",
       "quotation": {
-        "id": "abb7a442-5f72-496f-8114-d691fc2bdfc8",
+        "id": "039d0d5d-4f73-4183-aa85-11598cbd34af",
         "personId": "2da25004-f99c-4202-a6c3-6d94c170bebb",
         "companyId": "",
         "customerType": "PERSON",
@@ -73,7 +73,7 @@
     {
       "id": "T01-02",
       "quotation": {
-        "id": "1406071b-6f65-4b34-8ddf-dba1e6678b55",
+        "id": "99e80300-95ba-4258-bbfc-63ef71287283",
         "companyId": "ef8afc3e-a4e7-46e6-89a0-4dd1b9f00db8",
         "customerType": "COMPANY",
         "totalExact": "2725000.000000"
@@ -115,7 +115,9 @@
     "serverImageId": "sha256:0658f8c1ca6a1873aa999e2a97d1f415adfb3fd60c54a76a56deb119ff8ba32b",
     "workerImageId": "sha256:0658f8c1ca6a1873aa999e2a97d1f415adfb3fd60c54a76a56deb119ff8ba32b",
     "imageDigest": "twenty-dev/crm129@sha256:0658f8c1ca6a1873aa999e2a97d1f415adfb3fd60c54a76a56deb119ff8ba32b",
-    "head": "a89664faab5b252780ef7ed4824c01e703b1e656",
+    "workerDigest": "twenty-dev/crm129@sha256:0658f8c1ca6a1873aa999e2a97d1f415adfb3fd60c54a76a56deb119ff8ba32b",
+    "committedSourceMatches": true,
+    "head": "81e9a2213caeadab6ed841a91c1e9faffdff50b1",
     "host": "http://glorious-aqua-whale.localhost:3001",
     "apiBase": "http://localhost:3002",
     "savePath": "POST /rest/quotation/actions action=save-draft (session)",
@@ -124,18 +126,18 @@
       "quotationDraftForm": "a33943f298a7e291517dcb131eb60fb79dbfdd83f86d155029a87e62ee096f4b"
     }
   },
-  "finishedAt": "2026-12-06T15:40:24.163Z",
+  "finishedAt": "2026-12-06T15:50:54.761Z",
   "results": [
     {
       "id": "T01-01",
       "status": "PASS",
-      "detail": "{\"http\":{\"status\":201,\"body\":{\"success\":true,\"quotationId\":\"abb7a442-5f72-496f-8114-d691fc2bdfc8\",\"version\":1,\"status\":\"DRAFT\",\"message\":\"پیش‌نویس پیش‌فاکتور ذخیره شد\"}},\"requestAction\":\"save-draft\",\"dates\":{\"dueText\":\"۱۴۰۵/۰۹/۱۲\",\"expiryText\":\"۱۴۰۵/۰۹/۱۵\"},\"personId\":\"2da25004-f99c-4202-a6c3-6d94c170bebb\"}"
+      "detail": "{\"http\":{\"status\":201,\"body\":{\"success\":true,\"quotationId\":\"039d0d5d-4f73-4183-aa85-11598cbd34af\",\"version\":1,\"status\":\"DRAFT\",\"message\":\"پیش‌نویس پیش‌فاکتور ذخیره شد\"}},\"requestAction\":\"save-draft\",\"dates\":{\"dueText\":\"۱۴۰۵/۰۹/۱۲\",\"expiryText\":\"۱۴۰۵/۰۹/۱۵\"},\"personId\":\"2da25004-f99c-4202-a6c3-6d94c170bebb\"}"
     },
     {
       "id": "T01-12-person",
       "status": "PASS",
       "detail": {
-        "quotationId": "abb7a442-5f72-496f-8114-d691fc2bdfc8",
+        "quotationId": "039d0d5d-4f73-4183-aa85-11598cbd34af",
         "personId": "2da25004-f99c-4202-a6c3-6d94c170bebb",
         "customerType": "PERSON"
       }
@@ -163,13 +165,13 @@
     {
       "id": "T01-02",
       "status": "PASS",
-      "detail": "{\"status\":201,\"body\":{\"success\":true,\"quotationId\":\"1406071b-6f65-4b34-8ddf-dba1e6678b55\",\"version\":1,\"status\":\"DRAFT\",\"message\":\"پیش‌نویس پیش‌فاکتور ذخیره شد\"}}"
+      "detail": "{\"status\":201,\"body\":{\"success\":true,\"quotationId\":\"99e80300-95ba-4258-bbfc-63ef71287283\",\"version\":1,\"status\":\"DRAFT\",\"message\":\"پیش‌نویس پیش‌فاکتور ذخیره شد\"}}"
     },
     {
       "id": "T01-12-company",
       "status": "PASS",
       "detail": {
-        "quotationId": "1406071b-6f65-4b34-8ddf-dba1e6678b55",
+        "quotationId": "99e80300-95ba-4258-bbfc-63ef71287283",
         "companyId": "ef8afc3e-a4e7-46e6-89a0-4dd1b9f00db8",
         "customerType": "COMPANY"
       }
@@ -178,21 +180,29 @@
       "id": "T01-05",
       "status": "PASS",
       "detail": {
-        "urlId": "abb7a442-5f72-496f-8114-d691fc2bdfc8",
-        "customerPresent": true,
-        "dueText": "۱۴۰۵/۰۹/۱۲",
-        "expiryText": "۱۴۰۵/۰۹/۱۵",
-        "lineCardHasCatalogHint": true,
-        "moneyInputLen": 7,
+        "uiExactMatches": {
+          "customer": true,
+          "dueText": true,
+          "expiryText": true,
+          "catalog": true,
+          "unit": true,
+          "quantity": true,
+          "price": true,
+          "total": true,
+          "documentId": true,
+          "lineCount": true
+        },
         "dbPersonId": "2da25004-f99c-4202-a6c3-6d94c170bebb",
         "dbTotalExact": "2725000.000000",
-        "dbUnitRecordId": "bc3ed603-47f8-4765-aeeb-b71619a29ee1"
+        "dbUnitRecordId": "bc3ed603-47f8-4765-aeeb-b71619a29ee1",
+        "dbQuantityExact": "1.000000",
+        "dbUnitPriceExact": "2500000.000000"
       }
     },
     {
       "id": "T01-06",
       "status": "PASS",
-      "detail": "{\"response\":{\"status\":201,\"body\":{\"success\":true,\"quotationId\":\"abb7a442-5f72-496f-8114-d691fc2bdfc8\",\"version\":2,\"status\":\"DRAFT\",\"message\":\"پیش‌نویس پیش‌فاکتور ذخیره شد\"}},\"beforeVersion\":1,\"afterVersion\":2}"
+      "detail": "{\"response\":{\"status\":201,\"body\":{\"success\":true,\"quotationId\":\"039d0d5d-4f73-4183-aa85-11598cbd34af\",\"version\":2,\"status\":\"DRAFT\",\"message\":\"پیش‌نویس پیش‌فاکتور ذخیره شد\"}},\"beforeVersion\":1,\"afterVersion\":2}"
     },
     {
       "id": "T01-07",
@@ -230,10 +240,18 @@
       "id": "T01-11",
       "status": "PASS",
       "detail": {
-        "urlId": "abb7a442-5f72-496f-8114-d691fc2bdfc8",
-        "customerPresent": true,
-        "dueText": "۱۴۰۵/۰۹/۱۲",
-        "expiryText": "۱۴۰۵/۰۹/۱۵",
+        "uiExactMatches": {
+          "customer": true,
+          "dueText": true,
+          "expiryText": true,
+          "catalog": true,
+          "unit": true,
+          "quantity": true,
+          "price": true,
+          "total": true,
+          "documentId": true,
+          "lineCount": true
+        },
         "dbPersonId": "2da25004-f99c-4202-a6c3-6d94c170bebb",
         "dbTotalExact": "2725000.000000",
         "dbUnitRecordId": "bc3ed603-47f8-4765-aeeb-b71619a29ee1",
@@ -244,17 +262,17 @@
     {
       "id": "T01-08",
       "status": "PASS",
-      "detail": "{\"code\":\"PERMISSION_MISSING\",\"success\":false,\"status\":201,\"headersBefore\":272,\"headersAfter\":272,\"linesBefore\":83,\"linesAfter\":83,\"mode\":\"limited-auth-state+valid-payload\"}"
+      "detail": "{\"code\":\"PERMISSION_MISSING\",\"success\":false,\"status\":201,\"headersBefore\":274,\"headersAfter\":274,\"linesBefore\":85,\"linesAfter\":85,\"mode\":\"limited-auth-state+valid-payload\"}"
     },
     {
       "id": "T01-09",
       "status": "PASS",
-      "detail": "{\"code\":\"UNIT_MAPPING_REQUIRED\",\"headersBeforeUnit\":272,\"headersAfterUnit\":272}"
+      "detail": "{\"code\":\"UNIT_MAPPING_REQUIRED\",\"headersBeforeUnit\":274,\"headersAfterUnit\":274}"
     },
     {
       "id": "T01-TAMPER-TOTALS",
       "status": "PASS",
-      "detail": "{\"code\":\"TOTALS_INCONSISTENT\",\"success\":false,\"headersBeforeTamper\":272,\"headersAfterTamper\":272,\"linesBeforeTamper\":83,\"linesAfterTamper\":83}"
+      "detail": "{\"code\":\"TOTALS_INCONSISTENT\",\"success\":false,\"headersBeforeTamper\":274,\"headersAfterTamper\":274,\"linesBeforeTamper\":85,\"linesAfterTamper\":85}"
     },
     {
       "id": "T01-10",
@@ -265,7 +283,9 @@
         "serverImageId": "sha256:0658f8c1ca6a1873aa999e2a97d1f415adfb3fd60c54a76a56deb119ff8ba32b",
         "workerImageId": "sha256:0658f8c1ca6a1873aa999e2a97d1f415adfb3fd60c54a76a56deb119ff8ba32b",
         "imageDigest": "twenty-dev/crm129@sha256:0658f8c1ca6a1873aa999e2a97d1f415adfb3fd60c54a76a56deb119ff8ba32b",
-        "head": "a89664faab5b252780ef7ed4824c01e703b1e656",
+        "workerDigest": "twenty-dev/crm129@sha256:0658f8c1ca6a1873aa999e2a97d1f415adfb3fd60c54a76a56deb119ff8ba32b",
+        "committedSourceMatches": true,
+        "head": "81e9a2213caeadab6ed841a91c1e9faffdff50b1",
         "host": "http://glorious-aqua-whale.localhost:3001",
         "apiBase": "http://localhost:3002",
         "savePath": "POST /rest/quotation/actions action=save-draft (session)",
