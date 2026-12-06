@@ -12,7 +12,6 @@ import { useIdentifyActiveNavigationMenuItems } from '@/navigation-menu-item/dis
 import { useIsNavigationMenuItemEditHighlighted } from '@/navigation-menu-item/display/hooks/useIsNavigationMenuItemEditHighlighted';
 import { getNavigationMenuItemObjectNameSingular } from '@/navigation-menu-item/display/object/utils/getNavigationMenuItemObjectNameSingular';
 import { getObjectMetadataForNavigationMenuItem } from '@/navigation-menu-item/display/object/utils/getObjectMetadataForNavigationMenuItem';
-import { getObjectNavigationMenuItemSecondaryLabel } from '@/navigation-menu-item/display/object/utils/getObjectNavigationMenuItemSecondaryLabel';
 import { getNavigationMenuItemComputedLink } from '@/navigation-menu-item/display/utils/getNavigationMenuItemComputedLink';
 import { isCoreWorkflowsObjectNavigationMenuItem } from '@/navigation-menu-item/display/utils/isCoreWorkflowsObjectNavigationMenuItem';
 import { getNavigationMenuItemLabel } from '@/navigation-menu-item/display/utils/getNavigationMenuItemLabel';
@@ -128,25 +127,10 @@ export const NavigationMenuItemFolderSubItem = ({
     isWorkflowCoreIndexPageEnabled,
   });
 
-  // VIEW items append the object plural as a secondary label. When the view
-  // title already is that plural (folder entries like همایش‌ها-style labels),
-  // showing both yields a redundant «نام · نام» chip — omit it.
-  const viewSecondaryLabel =
-    navigationMenuItem.type === NavigationMenuItemType.VIEW
-      ? getObjectNavigationMenuItemSecondaryLabel({
-          isView: true,
-          objectMetadataItems,
-          navigationMenuItemObjectNameSingular: objectNameSingular ?? '',
-        })
-      : undefined;
-  const dedupedViewSecondaryLabel =
-    isDefined(viewSecondaryLabel) && viewSecondaryLabel !== label
-      ? viewSecondaryLabel
-      : undefined;
-
-  const secondaryLabel = isCoreWorkflowsIndexItem
-    ? t`System`
-    : dedupedViewSecondaryLabel;
+  // Folder OBJECT entries (همایش‌ها) have no secondary chip. VIEW entries used
+  // to append « · {labelPlural}», which reads as clutter next to an already
+  // clear view title — keep folder children to a single label.
+  const secondaryLabel = isCoreWorkflowsIndexItem ? t`System` : undefined;
 
   return (
     <NavigationMenuItemEditable item={navigationMenuItem}>

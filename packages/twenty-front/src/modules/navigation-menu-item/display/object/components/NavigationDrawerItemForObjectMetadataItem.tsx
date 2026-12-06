@@ -175,8 +175,11 @@ export const NavigationDrawerItemForObjectMetadataItem = ({
     isWorkflowCoreIndexPageEnabled,
   });
 
+  // VIEW sidebar entries already use the view title as the primary label.
+  // Appending « · {labelPlural}» duplicates the object name (and fights the
+  // clean OBJECT-folder look of entries like همایش‌ها).
   const objectSecondaryLabel = isViewWithResolvedView
-    ? objectMetadataItem.labelPlural
+    ? undefined
     : isRecord
       ? objectMetadataItem.labelSingular
       : undefined;

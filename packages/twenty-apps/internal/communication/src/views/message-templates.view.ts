@@ -24,10 +24,9 @@ import {
 // data surface.
 export default defineView({
   universalIdentifier: MESSAGE_TEMPLATES_VIEW_UNIVERSAL_IDENTIFIER,
-  // The sidebar entry renders `<view name> · <object plural>`, so the view is
-  // named «همهٔ الگوها» and the sidebar reads «همهٔ الگوها · الگوهای پیامک» instead
-  // of repeating the object name twice.
-  name: 'All templates',
+  // Single clean sidebar label (host no longer appends « · object plural» for
+  // folder VIEW children). Match the object plural operators already see.
+  name: 'الگوهای پیامک',
   objectUniversalIdentifier: MESSAGE_TEMPLATE_OBJECT_UNIVERSAL_IDENTIFIER,
   type: ViewType.TABLE,
   icon: 'IconTemplate',
