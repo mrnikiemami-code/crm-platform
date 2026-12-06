@@ -4,6 +4,7 @@
 |---|---|
 | Branch | `feat/crm129-g040-fast-dev` |
 | Baseline HEAD (task start) | `84ce626a634435581feacc1c3babc25986e5a2d8` |
+| Tip HEAD (this delivery) | `6f571dac6905b3984644b435761797849ee4c1a6` |
 | Server/Worker image tag | `twenty-dev/crm129:0d9a2a64a15362ac4976d5a2dbdb44bbcc322f33` |
 | Server image id | `sha256:0658f8c1ca6a1873aa999e2a97d1f415adfb3fd60c54a76a56deb119ff8ba32b` |
 | Worker image id | `sha256:0658f8c1ca6a1873aa999e2a97d1f415adfb3fd60c54a76a56deb119ff8ba32b` |

@@ -2,7 +2,7 @@
 
 ## CURRENT — T02 final issuance TECH_VERIFIED (2026-12-06)
 
-Executor on `feat/crm129-g040-fast-dev` from baseline `84ce626a634435581feacc1c3babc25986e5a2d8`. Fast Dev Vite `:3001` → API `:3002`; restored after unrelated `_SF_PREVIEW_3001` briefly occupied `:3001`. No Docker rebuild, no migration, no Intranet, no Asan, no T03.
+Executor on `feat/crm129-g040-fast-dev` from baseline `84ce626a634435581feacc1c3babc25986e5a2d8` to tip `6f571dac6905b3984644b435761797849ee4c1a6`. Fast Dev Vite `:3001` → API `:3002`; restored after unrelated `_SF_PREVIEW_3001` briefly occupied `:3001`. No Docker rebuild, no migration, no Intranet, no Asan, no T03.
 
 **Root cause:** `b2d7f71b0f` left `snapshotJson` default `{}` and `issuedAt` nullable. SDK apply rejects NOT NULL + `defaultValue: null` for RAW_JSON/DATE_TIME. Live DB already has 0 empty snapshots / 0 null `issuedAt`.
 

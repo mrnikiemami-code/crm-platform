@@ -227,7 +227,7 @@ A01–A20 مطابق ledger 038 باقی می‌مانند؛ T17/T18 disposition
 | ID | موضوع | وضعیت | Source tip | Evidence / acceptance |
 |---|---|---|---|---|
 | T01 | ذخیره واقعی | TECH_VERIFIED | 81e9a2213ca | verification-t01/ final gate 14/14; exact UI reopen; leaked cred ACTIVE (rotation deferred) |
-| T02 | نسخه قطعی | TECH_VERIFIED | (tip after T02 commit) | verification-t02/ 14/14; SDK NOT NULL fail-closed + architect confirm |
+| T02 | نسخه قطعی | TECH_VERIFIED | 6f571dac690 | verification-t02/ 14/14; SDK NOT NULL fail-closed + architect confirm |
 | T03 | مالی/PDF | NOT_STARTED | — | — |
 | T04 | قیمت پایه | NOT_STARTED | — | — |
 | T05 | فهرست قیمت | NOT_STARTED | — | — |
