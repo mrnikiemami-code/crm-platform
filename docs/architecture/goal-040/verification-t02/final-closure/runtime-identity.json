@@ -1,0 +1,10 @@
+{
+  "head": "d919b2d4469dda132ffcf92025f476399ef70b03",
+  "expectedImage": "twenty-dev/crm129:d919b2d4469dda132ffcf92025f476399ef70b03",
+  "serverImage": "twenty-dev/crm129:d919b2d4469dda132ffcf92025f476399ef70b03",
+  "workerImage": "twenty-dev/crm129:d919b2d4469dda132ffcf92025f476399ef70b03",
+  "runtimeOk": true,
+  "serverImageId": "sha256:1ada40d0f01f006d86ba37bc017d6a2be03ca75fb4d70d31cc5737665b421e37",
+  "workerImageId": "sha256:1ada40d0f01f006d86ba37bc017d6a2be03ca75fb4d70d31cc5737665b421e37",
+  "note": "Compare the actual Server/Worker source identity against the candidate before acceptance."
+}

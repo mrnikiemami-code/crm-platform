@@ -1,0 +1,241 @@
+{
+  "startedAt": "2026-12-06T17:31:28.436Z",
+  "base": "http://glorious-aqua-whale.localhost:3001",
+  "fixtureNote": "Synthetic Dev fixtures via CRM129_T01_TEST_PERSON_ID / CRM129_T01_TEST_COMPANY_ID; ids only.",
+  "http": [
+    {
+      "id": "T02-01",
+      "toPending": {
+        "success": true,
+        "quotationId": "1f38efbd-ab25-4382-a7a0-cedbe6e4569a",
+        "status": "PENDING_INTERNAL_APPROVAL",
+        "version": 2,
+        "message": "ارسال برای تأیید انجام شد."
+      },
+      "toReady": {
+        "success": true,
+        "quotationId": "1f38efbd-ab25-4382-a7a0-cedbe6e4569a",
+        "status": "READY_TO_SEND",
+        "version": 3,
+        "message": "تأیید و آماده ارسال انجام شد."
+      },
+      "quotationNumber": "QT-1405-000062"
+    },
+    {
+      "id": "T02-09",
+      "createBlocked": true,
+      "mergeRevisionBlocked": true,
+      "mergeQuotationBlocked": true
+    }
+  ],
+  "db": [
+    {
+      "quotationId": "1f38efbd-ab25-4382-a7a0-cedbe6e4569a",
+      "quotation": [
+        "1f38efbd-ab25-4382-a7a0-cedbe6e4569a",
+        "READY_TO_SEND",
+        "3",
+        "QT-1405-000062",
+        "545.000000",
+        "2da25004-f99c-4202-a6c3-6d94c170bebb"
+      ],
+      "revision": {
+        "snapshotHash": "4575dd56f354eb471426abb076c681c68140230a6d2086cdf724260dad63c434",
+        "issuedAt": "2026-12-06 17:31:52.72+00",
+        "totalExact": "545.000000",
+        "line0": {
+          "quantityScaled": "2000000",
+          "unitPriceMicros": "250000000",
+          "taxMicros": "45000000",
+          "totalMicros": "545000000",
+          "unitRecordId": "0dbc85f2-50ee-438b-864b-8c48895fa8a6",
+          "unitCode": "UNIT_10"
+        }
+      }
+    }
+  ],
+  "hashes": [
+    {
+      "quotationId": "1f38efbd-ab25-4382-a7a0-cedbe6e4569a",
+      "snapshotHash": "4575dd56f354eb471426abb076c681c68140230a6d2086cdf724260dad63c434",
+      "recomputed": "4575dd56f354eb471426abb076c681c68140230a6d2086cdf724260dad63c434",
+      "match": true
+    }
+  ],
+  "runtime": {
+    "head": "d919b2d4469dda132ffcf92025f476399ef70b03",
+    "expectedImage": "twenty-dev/crm129:d919b2d4469dda132ffcf92025f476399ef70b03",
+    "serverImage": "twenty-dev/crm129:d919b2d4469dda132ffcf92025f476399ef70b03",
+    "workerImage": "twenty-dev/crm129:d919b2d4469dda132ffcf92025f476399ef70b03",
+    "runtimeOk": true,
+    "serverImageId": "sha256:1ada40d0f01f006d86ba37bc017d6a2be03ca75fb4d70d31cc5737665b421e37",
+    "workerImageId": "sha256:1ada40d0f01f006d86ba37bc017d6a2be03ca75fb4d70d31cc5737665b421e37",
+    "note": "Compare the actual Server/Worker source identity against the candidate before acceptance."
+  },
+  "finishedAt": "2026-12-06T17:32:17.845Z",
+  "results": [
+    {
+      "id": "T02-01",
+      "status": "PASS",
+      "detail": "{\"toPending\":{\"success\":true,\"quotationId\":\"1f38efbd-ab25-4382-a7a0-cedbe6e4569a\",\"status\":\"PENDING_INTERNAL_APPROVAL\",\"version\":2,\"message\":\"ارسال برای تأیید انجام شد.\"},\"toReady\":{\"success\":true,\"quotationId\":\"1f38efbd-ab25-4382-a7a0-cedbe6e4569a\",\"status\":\"READY_TO_SEND\",\"version\":3,\"message\":\"تأیید و آماده ارسال انجام شد.\"},\"quotationId\":\"1f38efbd-ab25-4382-a7a0-cedbe6e4569a\",\"quotationNumber\":\"QT-1405-000062\"}"
+    },
+    {
+      "id": "T02-02",
+      "status": "PASS",
+      "detail": {
+        "quotationNumber": "QT-1405-000062",
+        "status": "READY_TO_SEND",
+        "version": "3",
+        "issuedAt": "2026-12-06 17:31:52.72+00"
+      }
+    },
+    {
+      "id": "T02-03",
+      "status": "PASS",
+      "detail": {
+        "hasSnapshot": true,
+        "schemaVersion": 2,
+        "lineCount": 1,
+        "customerId": "2da25004-f99c-4202-a6c3-6d94c170bebb",
+        "customerName": "علی مهران نژاد",
+        "hasIssuer": true,
+        "totals": {
+          "totalMicros": "545000000",
+          "taxMicros": "45000000",
+          "dutyMicros": "15000000"
+        },
+        "quotationNumber": "QT-1405-000062"
+      }
+    },
+    {
+      "id": "T02-04",
+      "status": "PASS",
+      "detail": {
+        "stored": "4575dd56f354eb47",
+        "recomputed": "4575dd56f354eb47"
+      }
+    },
+    {
+      "id": "T02-05",
+      "status": "PASS",
+      "detail": {
+        "personMutated": true,
+        "hashUnchanged": true,
+        "snapshotUnchanged": true
+      }
+    },
+    {
+      "id": "T02-06",
+      "status": "PASS",
+      "detail": {
+        "priceMutated": true,
+        "hashUnchanged": true,
+        "snapshotUnchanged": true
+      }
+    },
+    {
+      "id": "T02-07",
+      "status": "PASS",
+      "detail": {
+        "unitDenied": {
+          "pass": true,
+          "code": "UNIT_MAPPING_REQUIRED",
+          "rowUnchanged": true,
+          "revisionsUnchanged": true
+        },
+        "issuerDenied": {
+          "pass": true,
+          "code": "ISSUER_REQUIRED",
+          "rowUnchanged": true,
+          "revisionsUnchanged": true
+        }
+      }
+    },
+    {
+      "id": "T02-08",
+      "status": "PASS",
+      "detail": {
+        "pass": true,
+        "code": "TOTALS_INCONSISTENT",
+        "rowUnchanged": true,
+        "revisionsUnchanged": true
+      }
+    },
+    {
+      "id": "T02-09",
+      "status": "PASS",
+      "detail": {
+        "create": [
+          "REVISION_IMMUTABLE: a sealed revision cannot be created; issue the quotation again to seal a new revision"
+        ],
+        "mergeRevision": [
+          "Merge is only available for objects with duplicate criteria. Object 'quotationRevision' does not have duplicate criteria"
+        ],
+        "mergeQuotation": [
+          "Merge is only available for objects with duplicate criteria. Object 'quotation' does not have duplicate criteria defined"
+        ]
+      }
+    },
+    {
+      "id": "T02-10",
+      "status": "PASS",
+      "detail": {
+        "revCountBeforeDup": 1,
+        "revCountAfterDup": 1,
+        "hashUnchanged": true,
+        "repeatCode": "TRANSITION_NOT_ALLOWED",
+        "repeatRejected": true,
+        "lifecycleStatus": "READY_TO_SEND",
+        "lifecycleVersion": 3,
+        "dupSuccess": true,
+        "statusAfter": "SENT"
+      }
+    },
+    {
+      "id": "T02-11",
+      "status": "PASS",
+      "detail": {
+        "transitionCode": "UNEXPECTED",
+        "transitionMessage": "Entity performing the request does not have permission",
+        "rowUnchanged": true,
+        "revisionsUnchanged": true,
+        "headersBefore": 299,
+        "headersAfter": 299,
+        "revisionsBefore": 30,
+        "revisionsAfter": 30
+      }
+    },
+    {
+      "id": "T02-12",
+      "status": "PASS",
+      "detail": {
+        "countBefore": 29,
+        "countAfter": 30,
+        "preservedCount": 29,
+        "beforeDigest": "d09ee995d8b4e25157efc640920ef7e2fb4e6ddb129ff757bb1eae34486c28f5",
+        "afterHistoricalDigest": "d09ee995d8b4e25157efc640920ef7e2fb4e6ddb129ff757bb1eae34486c28f5"
+      }
+    },
+    {
+      "id": "T02-13",
+      "status": "PASS",
+      "detail": {
+        "totalExact": "545.000000",
+        "totalMicros": "545000000",
+        "persistedLines": 1,
+        "matchedLines": 1,
+        "headerComparisons": true,
+        "headerTotalExact": "545.000000"
+      }
+    },
+    {
+      "id": "T02-14",
+      "status": "PASS",
+      "detail": {
+        "hasNumber": true,
+        "hasStatus": true,
+        "hasHistory": true
+      }
+    }
+  ]
+}

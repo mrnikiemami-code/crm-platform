@@ -227,7 +227,7 @@ A01–A20 مطابق ledger 038 باقی می‌مانند؛ T17/T18 disposition
 | ID | موضوع | وضعیت | Source tip | Evidence / acceptance |
 |---|---|---|---|---|
 | T01 | ذخیره واقعی | TECH_VERIFIED | 81e9a2213ca | verification-t01/ final gate 14/14; exact UI reopen; leaked cred ACTIVE (rotation deferred) |
-| T02 | نسخه قطعی | BLOCKED_REPROOF | 638c2e4ded | Architect review rejected prior 14/14; source corrections and stricter gate; see verification-t02/ARCHITECT-REVIEW.md |
+| T02 | نسخه قطعی | TECH_VERIFIED | d919b2d4469 | final-closure/ 14/14; image twenty-dev/crm129:d919b2d4469…; see ARCHITECT-REVIEW.md history |
 | T03 | مالی/PDF | NOT_STARTED | — | — |
 | T04 | قیمت پایه | NOT_STARTED | — | — |
 | T05 | فهرست قیمت | NOT_STARTED | — | — |
@@ -269,3 +269,5 @@ A01–A20 مطابق ledger 038 باقی می‌مانند؛ T17/T18 disposition
 **T02 TECH_VERIFIED — STOP_FOR_ARCHITECT_REVIEW (2026-12-06).** Baseline `84ce626a634`. Session issuance 14/14 PASS under `verification-t02/`. SDK rejects NOT NULL `snapshotJson`/`issuedAt` without non-null default — fail-closed Nest+GraphQL invariants proven; architect confirm required. No migration/Docker rebuild/T03. Owner acceptance 0/20.
 
 **Architect T02 review — BLOCKED_REPROOF.** Historical runtime evidence preserved but not accepted. New issuer guard, generic merge guards and native-role revision history source, stricter issuance/rollback/history/money harness. Coherent Dev runtime verification required before T03; SDK placeholders retained only provisionally. No T03.
+
+**T02 FINAL CLOSURE TECH_VERIFIED (2026-12-06).** Tip `d919b2d4469`; image match + SDK lifecycle apply; `verification-t02/final-closure/` 14/14 PASS. STOP_FOR_ARCHITECT_REVIEW. Do not start T03. Owner acceptance 0/20.

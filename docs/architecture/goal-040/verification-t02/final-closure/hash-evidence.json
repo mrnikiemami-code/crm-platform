@@ -1,0 +1,19 @@
+{
+  "finishedAt": "2026-12-06T17:32:17.845Z",
+  "hashes": [
+    {
+      "quotationId": "1f38efbd-ab25-4382-a7a0-cedbe6e4569a",
+      "snapshotHash": "4575dd56f354eb471426abb076c681c68140230a6d2086cdf724260dad63c434",
+      "recomputed": "4575dd56f354eb471426abb076c681c68140230a6d2086cdf724260dad63c434",
+      "match": true
+    }
+  ],
+  "t02_04": {
+    "id": "T02-04",
+    "status": "PASS",
+    "detail": {
+      "stored": "4575dd56f354eb47",
+      "recomputed": "4575dd56f354eb47"
+    }
+  }
+}

@@ -1,0 +1,100 @@
+{
+  "finishedAt": "2026-12-06T17:32:17.845Z",
+  "db": [
+    {
+      "quotationId": "1f38efbd-ab25-4382-a7a0-cedbe6e4569a",
+      "quotation": [
+        "1f38efbd-ab25-4382-a7a0-cedbe6e4569a",
+        "READY_TO_SEND",
+        "3",
+        "QT-1405-000062",
+        "545.000000",
+        "2da25004-f99c-4202-a6c3-6d94c170bebb"
+      ],
+      "revision": {
+        "snapshotHash": "4575dd56f354eb471426abb076c681c68140230a6d2086cdf724260dad63c434",
+        "issuedAt": "2026-12-06 17:31:52.72+00",
+        "totalExact": "545.000000",
+        "line0": {
+          "quantityScaled": "2000000",
+          "unitPriceMicros": "250000000",
+          "taxMicros": "45000000",
+          "totalMicros": "545000000",
+          "unitRecordId": "0dbc85f2-50ee-438b-864b-8c48895fa8a6",
+          "unitCode": "UNIT_10"
+        }
+      }
+    }
+  ],
+  "results": [
+    {
+      "id": "T02-02",
+      "status": "PASS",
+      "detail": {
+        "quotationNumber": "QT-1405-000062",
+        "status": "READY_TO_SEND",
+        "version": "3",
+        "issuedAt": "2026-12-06 17:31:52.72+00"
+      }
+    },
+    {
+      "id": "T02-03",
+      "status": "PASS",
+      "detail": {
+        "hasSnapshot": true,
+        "schemaVersion": 2,
+        "lineCount": 1,
+        "customerId": "2da25004-f99c-4202-a6c3-6d94c170bebb",
+        "customerName": "علی مهران نژاد",
+        "hasIssuer": true,
+        "totals": {
+          "totalMicros": "545000000",
+          "taxMicros": "45000000",
+          "dutyMicros": "15000000"
+        },
+        "quotationNumber": "QT-1405-000062"
+      }
+    },
+    {
+      "id": "T02-05",
+      "status": "PASS",
+      "detail": {
+        "personMutated": true,
+        "hashUnchanged": true,
+        "snapshotUnchanged": true
+      }
+    },
+    {
+      "id": "T02-06",
+      "status": "PASS",
+      "detail": {
+        "priceMutated": true,
+        "hashUnchanged": true,
+        "snapshotUnchanged": true
+      }
+    },
+    {
+      "id": "T02-12",
+      "status": "PASS",
+      "detail": {
+        "countBefore": 29,
+        "countAfter": 30,
+        "preservedCount": 29,
+        "beforeDigest": "d09ee995d8b4e25157efc640920ef7e2fb4e6ddb129ff757bb1eae34486c28f5",
+        "afterHistoricalDigest": "d09ee995d8b4e25157efc640920ef7e2fb4e6ddb129ff757bb1eae34486c28f5"
+      }
+    },
+    {
+      "id": "T02-13",
+      "status": "PASS",
+      "detail": {
+        "totalExact": "545.000000",
+        "totalMicros": "545000000",
+        "persistedLines": 1,
+        "matchedLines": 1,
+        "headerComparisons": true,
+        "headerTotalExact": "545.000000"
+      }
+    }
+  ]
+}

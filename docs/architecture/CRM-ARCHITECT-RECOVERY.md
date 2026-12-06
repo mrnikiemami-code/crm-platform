@@ -1,6 +1,16 @@
 # CRM — Canonical Architect Recovery (read first)
 
-## CURRENT — T02 architect review BLOCKED_REPROOF (2026-12-06)
+## CURRENT — T02 FINAL CLOSURE TECH_VERIFIED (2026-12-06)
+
+Executor on `feat/crm129-g040-fast-dev` from baseline `bd5f02890039002c42ef95024215358bf2aafeaf` to tip `d919b2d4469dda132ffcf92025f476399ef70b03`. One coherent Server/Worker image build+redeploy + SDK lifecycle-panel apply. Fast Dev `:3001` / API `:3002`. No migration, Intranet, Asan, or T03.
+
+**Gate:** `verify-t02-issuance-runtime.cjs` **14/14 PASS** with `CRM129_T02_EXPECTED_IMAGE=twenty-dev/crm129:d919b2d4469…` and synthetic fixtures. Evidence: `goal-040/verification-t02/final-closure/` (prior verification-t02/ preserved). Image id `sha256:1ada40d0f01f006d86ba37bc017d6a2be03ca75fb4d70d31cc5737665b421e37`. Preview: `http://glorious-aqua-whale.localhost:3001`.
+
+**Notable fix in tip:** same-status transition refused (`TRANSITION_NOT_ALLOWED`) so T02-10 duplicate issuance is observable. Issuer/history/merge guards from architect commits exercised on the matching image.
+
+**STATUS: TECH_VERIFIED. STOP_FOR_ARCHITECT_REVIEW.** Do not start T03. Owner acceptance not recorded. Security credential gate remains OPEN.
+
+## PRIOR — T02 architect review BLOCKED_REPROOF (2026-12-06)
 
 See `goal-040/verification-t02/ARCHITECT-REVIEW.md`. Prior 14/14 evidence rejected as an acceptance gate. Source corrections, generic merge guards and stricter runtime harness are committed; no new runtime proof or SDK apply. Existing Server/Worker image does not match the candidate. No T03 until architect acceptance.
 

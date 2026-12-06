@@ -1,0 +1,108 @@
+{
+  "finishedAt": "2026-12-06T17:32:17.845Z",
+  "http": [
+    {
+      "id": "T02-01",
+      "toPending": {
+        "success": true,
+        "quotationId": "1f38efbd-ab25-4382-a7a0-cedbe6e4569a",
+        "status": "PENDING_INTERNAL_APPROVAL",
+        "version": 2,
+        "message": "ارسال برای تأیید انجام شد."
+      },
+      "toReady": {
+        "success": true,
+        "quotationId": "1f38efbd-ab25-4382-a7a0-cedbe6e4569a",
+        "status": "READY_TO_SEND",
+        "version": 3,
+        "message": "تأیید و آماده ارسال انجام شد."
+      },
+      "quotationNumber": "QT-1405-000062"
+    },
+    {
+      "id": "T02-09",
+      "createBlocked": true,
+      "mergeRevisionBlocked": true,
+      "mergeQuotationBlocked": true
+    }
+  ],
+  "results": [
+    {
+      "id": "T02-01",
+      "status": "PASS",
+      "detail": "{\"toPending\":{\"success\":true,\"quotationId\":\"1f38efbd-ab25-4382-a7a0-cedbe6e4569a\",\"status\":\"PENDING_INTERNAL_APPROVAL\",\"version\":2,\"message\":\"ارسال برای تأیید انجام شد.\"},\"toReady\":{\"success\":true,\"quotationId\":\"1f38efbd-ab25-4382-a7a0-cedbe6e4569a\",\"status\":\"READY_TO_SEND\",\"version\":3,\"message\":\"تأیید و آماده ارسال انجام شد.\"},\"quotationId\":\"1f38efbd-ab25-4382-a7a0-cedbe6e4569a\",\"quotationNumber\":\"QT-1405-000062\"}"
+    },
+    {
+      "id": "T02-07",
+      "status": "PASS",
+      "detail": {
+        "unitDenied": {
+          "pass": true,
+          "code": "UNIT_MAPPING_REQUIRED",
+          "rowUnchanged": true,
+          "revisionsUnchanged": true
+        },
+        "issuerDenied": {
+          "pass": true,
+          "code": "ISSUER_REQUIRED",
+          "rowUnchanged": true,
+          "revisionsUnchanged": true
+        }
+      }
+    },
+    {
+      "id": "T02-08",
+      "status": "PASS",
+      "detail": {
+        "pass": true,
+        "code": "TOTALS_INCONSISTENT",
+        "rowUnchanged": true,
+        "revisionsUnchanged": true
+      }
+    },
+    {
+      "id": "T02-09",
+      "status": "PASS",
+      "detail": {
+        "create": [
+          "REVISION_IMMUTABLE: a sealed revision cannot be created; issue the quotation again to seal a new revision"
+        ],
+        "mergeRevision": [
+          "Merge is only available for objects with duplicate criteria. Object 'quotationRevision' does not have duplicate criteria"
+        ],
+        "mergeQuotation": [
+          "Merge is only available for objects with duplicate criteria. Object 'quotation' does not have duplicate criteria defined"
+        ]
+      }
+    },
+    {
+      "id": "T02-10",
+      "status": "PASS",
+      "detail": {
+        "revCountBeforeDup": 1,
+        "revCountAfterDup": 1,
+        "hashUnchanged": true,
+        "repeatCode": "TRANSITION_NOT_ALLOWED",
+        "repeatRejected": true,
+        "lifecycleStatus": "READY_TO_SEND",
+        "lifecycleVersion": 3,
+        "dupSuccess": true,
+        "statusAfter": "SENT"
+      }
+    },
+    {
+      "id": "T02-11",
+      "status": "PASS",
+      "detail": {
+        "transitionCode": "UNEXPECTED",
+        "transitionMessage": "Entity performing the request does not have permission",
+        "rowUnchanged": true,
+        "revisionsUnchanged": true,
+        "headersBefore": 299,
+        "headersAfter": 299,
+        "revisionsBefore": 30,
+        "revisionsAfter": 30
+      }
+    }
+  ]
+}
