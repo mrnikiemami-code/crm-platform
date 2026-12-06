@@ -250,7 +250,21 @@ const containsText = (text, expected) => {
   const reverse = value.replace(/[\u0600-\u06ff]+/g, (word) => [...word].reverse().join(''));
   return text.includes(value) || text.includes(reverse);
 };
-const amountTokens = (text) => normalizeText(text).match(/-?\d+(?:\.\d+)?/g) || [];
+// Poppler emits a trailing minus for negative amounts in RTL text. Preserve
+// the sign, but only accept that form at a token boundary.
+const amountTokens = (text) => (normalizeText(text).match(/-?\d+(?:\.\d+)?(?:-(?=\s|$))?/g) || [])
+  .map((token) => token.endsWith('-') && !token.startsWith('-') ? '-' + token.slice(0, -1) : token);
+const containsQuantityUnit = (rendered, line) => {
+  const unit = normalizeText(line.unit);
+  if (!unit) return false;
+  if (containsText(rendered.text, unit)) return true;
+  // In raw mode the quantity can appear after the first RTL word, while
+  // remaining unit words wrap. Require the complete adjacent sequence.
+  const [first, ...rest] = unit.split(' ');
+  const quantity = microsDisplay(line.quantityScaled);
+  const sequence = [first, quantity, ...rest].join(' ');
+  return (' ' + rendered.raw + ' ').includes(' ' + sequence + ' ');
+};
 const microsDisplay = (value) => {
   const n = BigInt(value);
   const magnitude = n < 0n ? -n : n;
@@ -275,6 +289,7 @@ const inspectRenderedPdf = (buffer, stem) => {
   return {
     text: normalizeText(layout + '\n' + raw),
     layout: normalizeText(layout),
+    raw: normalizeText(raw),
     fontEmbedded: fonts.split(/\r?\n/).some((row) =>
       /Vazirmatn/i.test(row) && /\byes\s+yes\s+yes\s+\d+\s+\d+\s*$/.test(row)),
     persianText: /[\u0600-\u06ff]/.test(layout + raw),
@@ -299,8 +314,9 @@ const pdfFacts = (rendered, seal) => {
     seal.issuerSnapshot?.legalName, seal.issuerSnapshot?.nationalId,
     seal.issuerSnapshot?.economicCode, seal.issuerSnapshot?.address,
     seal.issuerSnapshot?.phone, date,
-    ...seal.lines.flatMap((line) => [line.name, line.unit])];
+    ...seal.lines.map((line) => line.name)];
   const missingIdentity = identity.filter((value) => !containsText(rendered.text, value));
+  for (const line of seal.lines) if (!containsQuantityUnit(rendered, line)) missingIdentity.push(line.unit);
   const tokens = amountTokens(rendered.text);
   const missingAmounts = expectedAmounts.filter((value) => !tokens.includes(value));
   return { missingIdentity, missingAmounts, ok: !missingIdentity.length && !missingAmounts.length };
