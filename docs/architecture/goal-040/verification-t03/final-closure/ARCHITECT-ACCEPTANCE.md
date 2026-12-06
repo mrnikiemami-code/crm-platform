@@ -1,0 +1,15 @@
+# T03 independent architect acceptance — 2026-12-06
+
+Decision: **ARCHITECT_ACCEPTED (internal scope) — R01 STOP_FOR_OWNER_REVIEW**.
+
+Runtime product SHA `e811f30444c5d8b7d1635bd8468fa85a36595a5e`; evidence tip `362b816fde833bcbe6bfbe07cc6b9a88f22d2bfe`. The original one-shot result is **14/18 PASS, 4 FAIL** and is preserved unchanged. This document records independent review of the four failed assertions against already captured evidence; it is not a new runtime execution or a claim that the harness returned 18/18.
+
+## Independent reproof
+- T03-13: inspected actual Poppler-rendered reference page, both decoded text modes and the exact seal totals. The unit cell wraps across three lines: raw order is first unit word, quantity 3, remaining unit words. The rounding cell carries a trailing minus in RTL (0.75-). Corrected matcher in `4379858022e2f10daa0b2ffc6ec04387ccf3b037` passes both exact facts for all four captured PDF text files. Negative controls reject changed unit, changed quantity, positive-as-negative and negative-as-positive. CJS syntax check passes. No financial or rendering product code changes. Visual inspection confirms readable connected Persian, right-to-left columns, Jalali date and item/customer/issuer details. Exact vector: gross 52500, line discount 2625, document discount 1000, net 48875, tax-only 2932.50, duty 1466.25, pre-round 53273.75, rounding -0.75, payable 53273 IRR.
+- T03-14: recorded HTML has the exact payable in the dedicated payable element, correct customer/issuer and item row; runtime facts confirm these. Failure propagated from T03-13 only. Customer HTML combines tax/duty by design; PDF shows independent components.
+- T03-15: identical snapshot hash before/after; runtime confirms identical normalized layout and raster. Git blobs for reference, repeat, post-mutation and UI-download PNG are all `b6b1321d792f5240e4745d78162b6aeabde592af`. Raster SHA-256 `1fdcc20ef6ebb1da234d2312f38b14c978c2932cf94bf73b85a46e5cd301ceab`. Raw PDF bytes differ, not rendered content. No historical seal rewrite authorized.
+- T03-18: real UI transition to READY_TO_SEND, visible history/hash, actual UI download PDF blob `03afc15dbef58b47ac3a369d6f9b9599987ec512`, matching reference text and identical raster; both UI screenshots inspected. The failed boolean follows the same exact-fact matcher, not an absent download.
+- T03-12: Poppler font report explicitly says Vazirmatn-Regular CID TrueType Identity-H emb/sub/uni yes/yes/yes; visual check completed. Earlier browser copy/paste ZWNJ limitation is not certified resolved.
+
+## Closure
+14 runtime passes + 4 independently reverified criteria = 18/18 architect-reviewed for internal T03 scope. Original runtime report remains 14/18; corrected full runtime harness not rerun. No new build, runtime refresh, database or migration. No T01/T02 rerun. T11 issuer configuration, T17/T18 broader write guards and credential rotation remain open; no production/security certification or live Asan. Owner acceptance is not yet recorded. T04 prohibited until explicit R01 approval.
