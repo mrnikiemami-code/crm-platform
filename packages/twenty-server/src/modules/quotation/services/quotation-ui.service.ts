@@ -116,6 +116,15 @@ export type QuotationLifecycleAction = {
   enabled: boolean;
 };
 
+type QuotationRevisionHistoryRow = {
+  id: string;
+  name: string;
+  version: number;
+  status: string;
+  issuedAt: Date | string | null;
+  snapshotHash: string;
+};
+
 export type QuotationLifecycleSnapshot = {
   quotationId: string;
   status: string;
@@ -129,6 +138,7 @@ export type QuotationLifecycleSnapshot = {
   actions: QuotationLifecycleAction[];
   // SENT means "send recorded" — no outbound channel is claimed here.
   sentMeansRecordOnly: true;
+  revisionHistory: Array<Omit<QuotationRevisionHistoryRow, 'issuedAt'> & { issuedAt: string | null }>;
 };
 
 const ACTION_LABELS: Record<string, string> = {
@@ -182,6 +192,9 @@ export class QuotationUiService {
 
     const contentEditable = canEditQuotationContent(row.status);
     const actions = this.buildActions(row.status, heldPermissions);
+    const revisionHistory = contentEditable || row.status === 'PENDING_INTERNAL_APPROVAL'
+      ? []
+      : await this.readRevisionHistory(authContext, row.id);
 
     return {
       quotationId: row.id,
@@ -195,6 +208,7 @@ export class QuotationUiService {
       heldPermissions: [...heldPermissions],
       actions,
       sentMeansRecordOnly: true,
+      revisionHistory,
     };
   }
 
@@ -512,6 +526,31 @@ export class QuotationUiService {
         repository.applyWriteRowLevelPermissions(query, 'update');
         if (!await query.getOne()) throw forbidden();
       }
+    }, authContext);
+  }
+
+  private async readRevisionHistory(
+    authContext: WorkspaceAuthContext,
+    quotationId: string,
+  ): Promise<QuotationLifecycleSnapshot['revisionHistory']> {
+    // The lifecycle boundary already checks quotation and customer access.
+    // Revision rows additionally use the original actor's native READ policy.
+    const roleId = await this.quotationPermissionService.resolveRoleId(authContext);
+    if (!roleId) {
+      throw new QuotationQueryValidationException(
+        'PERMISSION_MISSING: quotation revision access requires an actor role',
+        QuotationQueryValidationExceptionCode.FORBIDDEN,
+      );
+    }
+    return this.workspaceOrmManager.executeInWorkspaceContext(async () => {
+      const rows = await this.workspaceOrmManager
+        .getRepository<QuotationRevisionHistoryRow>('quotationRevision', { unionOf: [roleId] })
+        .find({
+          where: { quotationId },
+          select: { id: true, name: true, version: true, status: true, issuedAt: true, snapshotHash: true },
+          order: { version: 'DESC', id: 'ASC' },
+        });
+      return rows.map((row) => ({ ...row, issuedAt: toIsoOrNull(row.issuedAt) }));
     }, authContext);
   }
 

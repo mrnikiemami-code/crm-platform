@@ -252,6 +252,11 @@ const buildAtomicPayload = (personId) => {
   payload.header = {
     ...payload.header,
     name: `T02-ISSUE-${Date.now()}`,
+    issuerLegalName: 'T02 synthetic issuer',
+    issuerNationalId: '00000000000',
+    issuerEconomicCode: '000000000000',
+    issuerAddress: 'T02 synthetic address',
+    issuerPhone: '00000000000',
   };
 
   // --- Create draft (session save-draft) ---
@@ -280,9 +285,27 @@ const buildAtomicPayload = (personId) => {
     return { status: result.status, body };
   };
 
-  // --- T02-01 issue via Nest transition (same path UI uses) ---
-  const toPending = await transition('PENDING_INTERNAL_APPROVAL');
-  const toReady = await transition('READY_TO_SEND');
+  // --- T02-01 actual lifecycle controls, not merely fetch inside a browser ---
+  await page.goto(`${BASE}/object/quotation/${quotationId}`, { waitUntil: 'domcontentloaded', timeout: 90000 });
+  const clickTransition = async (label, target) => {
+    const responsePromise = page.waitForResponse((response) => {
+      const request = response.request();
+      if (!response.url().includes('/rest/quotation/actions') || request.method() !== 'POST') return false;
+      try {
+        const body = request.postDataJSON();
+        return body.action === 'transition' && body.quotationId === quotationId && body.toStatus === target;
+      } catch { return false; }
+    }, { timeout: 30000 });
+    const [response] = await Promise.all([
+      responsePromise,
+      page.getByRole('button', { name: label, exact: true }).click({ timeout: 30000 }),
+    ]);
+    const body = parseJson(await response.text());
+    if (body?.success === true && typeof body.version === 'number') version = body.version;
+    return { status: response.status(), body };
+  };
+  const toPending = await clickTransition('ارسال برای تأیید', 'PENDING_INTERNAL_APPROVAL');
+  const toReady = await clickTransition('تأیید و آماده ارسال', 'READY_TO_SEND');
   const qRowEarly = dbQuotation(quotationId).split('|');
   const issuedOk =
     toPending.body?.success === true &&
@@ -323,9 +346,11 @@ const buildAtomicPayload = (personId) => {
     'T02-02',
     Boolean(qRow[3]) &&
       qRow[1] === 'READY_TO_SEND' &&
-      Number(qRow[2]) >= 1 &&
-      typeof issuedAt === 'string' &&
-      issuedAt.length > 10
+      Number(qRow[2]) === toReady.body?.version &&
+      snapshot?.version === Number(qRow[2]) &&
+      snapshot?.revisionNumber === 1 &&
+      Number.isFinite(Date.parse(issuedAt)) &&
+      Date.parse(issuedAt) === Date.parse(snapshot?.issuedAt)
       ? 'PASS'
       : 'FAIL',
     {
@@ -365,10 +390,11 @@ const buildAtomicPayload = (personId) => {
     typeof snapshot.totals.taxMicros === 'string' &&
     typeof snapshot.totals.dutyMicros === 'string' &&
     typeof snapshot.totals.discountMicros === 'string' &&
-    // issuerSnapshot is omitted when issuerLegalName is empty (canonical seal rule).
-    (snapshot.issuerSnapshot === undefined ||
-      (typeof snapshot.issuerSnapshot?.legalName === 'string' &&
-        snapshot.issuerSnapshot.legalName.trim().length > 0)) &&
+    snapshot.issuerSnapshot?.legalName === payload.header.issuerLegalName &&
+    snapshot.issuerSnapshot?.nationalId === payload.header.issuerNationalId &&
+    snapshot.issuerSnapshot?.economicCode === payload.header.issuerEconomicCode &&
+    snapshot.issuerSnapshot?.address === payload.header.issuerAddress &&
+    snapshot.issuerSnapshot?.phone === payload.header.issuerPhone &&
     typeof snapshot.issuedAt === 'string';
   record('T02-03', snapComplete ? 'PASS' : 'FAIL', {
     hasSnapshot: snapshot !== null,
@@ -529,7 +555,7 @@ const buildAtomicPayload = (personId) => {
   }`);
   const gqlBlocked =
     Array.isArray(gqlCreate.errors) &&
-    gqlCreate.errors.length > 0 &&
+    gqlCreate.errors.some((error) => String(error.message).includes('REVISION_IMMUTABLE')) &&
     !gqlCreate.data?.createQuotationRevision;
   record('T02-09', gqlBlocked ? 'PASS' : 'FAIL', {
     errors: (gqlCreate.errors || []).map((e) => String(e.message).slice(0, 120)),
@@ -543,6 +569,7 @@ const buildAtomicPayload = (personId) => {
         where "quotationId" = '${quotationId}' and "deletedAt" is null;`,
     ),
   );
+  const repeat = await transition('READY_TO_SEND');
   const dup = await transition('SENT');
   const revCountAfterDup = Number(
     runSql(
@@ -553,21 +580,37 @@ const buildAtomicPayload = (personId) => {
   const hashAfterSend = dbRevisionJson(quotationId).split('\n---\n')[1];
   record(
     'T02-10',
-    revCountAfterDup === revCountBeforeDup && hashAfterSend === hashBeforeSend
+    repeat.body?.success === false &&
+      dup.body?.success === true && dup.body?.status === 'SENT' &&
+      revCountBeforeDup === 1 && revCountAfterDup === 1 && hashAfterSend === hashBeforeSend
       ? 'PASS'
       : 'FAIL',
     {
       revCountBeforeDup,
       revCountAfterDup,
       hashUnchanged: hashAfterSend === hashBeforeSend,
+      repeatCode: repeat.body?.code ?? null,
+      repeatRejected: repeat.body?.success === false,
       dupSuccess: dup.body?.success === true,
       statusAfter: dbQuotation(quotationId).split('|')[1],
     },
   );
 
-  // --- T02-11 limited actor cannot issue; no revision growth ---
+  // --- T02-11 real denial of an otherwise valid pending document ---
+  const authDraft = parseJson((await postAction(page, {
+    action: 'save-draft', ...payload,
+    header: { ...payload.header, name: `T02-LIMITED-${Date.now()}` },
+  })).body);
+  if (authDraft?.success !== true || !authDraft.quotationId) throw new Error('limited-actor fixture creation failed');
+  const authPending = parseJson((await postAction(page, {
+    action: 'transition', quotationId: authDraft.quotationId,
+    toStatus: 'PENDING_INTERNAL_APPROVAL', version: authDraft.version,
+  })).body);
+  if (authPending?.success !== true) throw new Error('limited-actor pending fixture failed');
   const headersBefore = headerCount();
   const revisionsBefore = revisionCount();
+  const deniedRowBefore = dbQuotation(authDraft.quotationId);
+  const deniedRevisionsBefore = dbRevisions(authDraft.quotationId);
   const limitedBrowser = await chromium.launch({
     headless: true,
     channel: 'msedge',
@@ -583,52 +626,22 @@ const buildAtomicPayload = (personId) => {
     timeout: 90000,
   });
   await limitedPage.waitForTimeout(2000);
-  // Replay a valid atomic payload under limited session (same pattern as T01-08).
-  const limitedDraft = await postAction(limitedPage, {
-    action: 'save-draft',
-    ...payload,
-    quotationId: null,
-    expectedVersion: null,
-    header: { ...payload.header, name: `T02-LIMITED-${Date.now()}` },
-  });
-  const limitedDraftBody = parseJson(limitedDraft.body);
-  let limitedTransitionBody = null;
-  if (limitedDraftBody?.success === true && limitedDraftBody.quotationId) {
-    const limitedTransition = await postAction(limitedPage, {
-      action: 'transition',
-      quotationId: limitedDraftBody.quotationId,
-      toStatus: 'READY_TO_SEND',
-      version: limitedDraftBody.version,
-    });
-    limitedTransitionBody = parseJson(limitedTransition.body);
-  }
+  const limitedTransitionBody = parseJson((await postAction(limitedPage, {
+    action: 'transition', quotationId: authDraft.quotationId,
+    toStatus: 'READY_TO_SEND', version: authPending.version,
+  })).body);
   await limitedBrowser.close();
   const headersAfter = headerCount();
   const revisionsAfter = revisionCount();
-  const limitedDenied =
-    limitedDraftBody?.success === false &&
-    limitedDraftBody?.code === 'PERMISSION_MISSING';
-  const limitedIssueDenied =
-    limitedDenied ||
-    (limitedTransitionBody?.success === false &&
-      revisionsAfter === revisionsBefore);
-  record(
-    'T02-11',
-    limitedIssueDenied &&
-      revisionsAfter === revisionsBefore &&
-      (limitedDenied ? headersAfter === headersBefore : true)
-      ? 'PASS'
-      : 'FAIL',
-    redact({
-      draftCode: limitedDraftBody?.code ?? null,
-      draftSuccess: limitedDraftBody?.success ?? null,
-      transitionCode: limitedTransitionBody?.code ?? null,
-      headersBefore,
-      headersAfter,
-      revisionsBefore,
-      revisionsAfter,
-    }),
-  );
+  const rowUnchanged = deniedRowBefore === dbQuotation(authDraft.quotationId);
+  const revisionsUnchanged = deniedRevisionsBefore === dbRevisions(authDraft.quotationId);
+  record('T02-11',
+    limitedTransitionBody?.success === false &&
+    limitedTransitionBody?.code === 'PERMISSION_MISSING' &&
+    headersAfter === headersBefore && revisionsAfter === revisionsBefore &&
+    rowUnchanged && revisionsUnchanged ? 'PASS' : 'FAIL',
+    { transitionCode: limitedTransitionBody?.code ?? null, rowUnchanged, revisionsUnchanged,
+      headersBefore, headersAfter, revisionsBefore, revisionsAfter });
 
   // --- T02-12 historical hashes preserved ---
   const historicalAfter = runSql(
@@ -708,23 +721,23 @@ const buildAtomicPayload = (personId) => {
     timeout: 90000,
   });
   await page.waitForTimeout(5000);
-  const ui = await page.evaluate(() => {
+  const expectedRevisionName = `${qRow[3]} v${snapshot?.revisionNumber}`;
+  const ui = await page.evaluate(({ number, revisionName, hash }) => {
     const text = document.body?.innerText || '';
     return {
-      hasNumber: /QT-|پیش‌فاکتور|شماره/.test(text),
-      hasStatus: /آماده|ارسال|صادر|READY|DRAFT|تأیید/.test(text),
-      hasHistoryHint: /نسخه|تاریخچه|صدور|revision|Revision|مهر/.test(text),
-      snippet: text.replace(/\s+/g, ' ').slice(0, 240),
+      hasNumber: text.includes(number),
+      hasStatus: text.includes('ارسال ثبت‌شده'),
+      hasHistory: text.includes('تاریخچه نسخه‌های قطعی') && text.includes(revisionName) && text.includes(hash),
     };
-  });
+  }, { number: qRow[3], revisionName: expectedRevisionName, hash: snapHash });
   await page.screenshot({
     path: path.join(OUT_DIR, 't02-issuance-ui.png'),
     fullPage: false,
   });
   record(
     'T02-14',
-    ui.hasNumber || ui.hasStatus ? 'PASS' : 'FAIL',
-    { hasNumber: ui.hasNumber, hasStatus: ui.hasStatus, hasHistoryHint: ui.hasHistoryHint },
+    ui.hasNumber && ui.hasStatus && ui.hasHistory ? 'PASS' : 'FAIL',
+    ui,
   );
 
   const serverImageId = execFileSync(
@@ -745,7 +758,7 @@ const buildAtomicPayload = (personId) => {
     serverImageId,
     workerImageId,
     note:
-      'Nest seal path exercised against running Dev image; source post-insert readback assert ships for next coherent build.',
+      'Compare the actual Server/Worker source identity against the candidate before acceptance.',
   };
 
   await browser.close();
@@ -762,7 +775,7 @@ const buildAtomicPayload = (personId) => {
   console.log(
     `SUMMARY pass=${results.filter((e) => e.status === 'PASS').length} fail=${failures.length}`,
   );
-  process.exit(failures.length === 0 ? 0 : 1);
+  process.exit(failures.length === 0 && results.length === 14 && new Set(results.map((e) => e.id)).size === 14 ? 0 : 1);
 })().catch((error) => {
   console.error('T02_FAIL', error.stack || error.message);
   process.exit(1);

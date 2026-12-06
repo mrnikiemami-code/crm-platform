@@ -44,6 +44,14 @@ type LifecycleSnapshot = {
   heldPermissions?: string[];
   actions: LifecycleAction[];
   sentMeansRecordOnly: true;
+  revisionHistory?: Array<{
+    id: string;
+    name: string;
+    version: number;
+    status: string;
+    issuedAt: string | null;
+    snapshotHash: string;
+  }>;
 };
 
 type PanelState =
@@ -618,6 +626,20 @@ export const QuotationLifecyclePanel = () => {
           : ''}
         {` — نسخه ${lifecycle.version}`}
       </p>
+
+      {Array.isArray(lifecycle.revisionHistory) && lifecycle.revisionHistory.length > 0 ? (
+        <div>
+          <h3>تاریخچه نسخه‌های قطعی</h3>
+          {lifecycle.revisionHistory.map((revision) => (
+            <div key={revision.id} style={styles.notice}>
+              <div>{revision.name}</div>
+              <div>نسخه {revision.version} — {revision.status === 'ISSUED' ? 'صادر شده' : revision.status === 'SUPERSEDED' ? 'جایگزین شده' : revision.status}</div>
+              <div>زمان صدور: {revision.issuedAt && Number.isFinite(Date.parse(revision.issuedAt)) ? new Intl.DateTimeFormat('fa-IR-u-ca-persian', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(revision.issuedAt)) : '—'}</div>
+              <div dir="ltr" style={{ overflowWrap: 'anywhere' }}>{revision.snapshotHash}</div>
+            </div>
+          ))}
+        </div>
+      ) : null}
 
       {lifecycle.contentLocked ? (
         <p style={styles.notice}>

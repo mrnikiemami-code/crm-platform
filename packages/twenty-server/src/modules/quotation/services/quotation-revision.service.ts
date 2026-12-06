@@ -230,6 +230,15 @@ export class QuotationRevisionService {
         0,
       ) + 1;
 
+    // Only new seals require the issuer identity. Previously sealed bytes and hashes
+    // are never regenerated, and historical readers retain their legacy contract.
+    if (!header.issuerLegalName?.trim()) {
+      throw new QuotationQueryValidationException(
+        'ISSUER_REQUIRED: configure the issuer legal name before issuing a quotation',
+        QuotationQueryValidationExceptionCode.FORBIDDEN,
+      );
+    }
+
     const customer = await buildCustomerSeal(transactionScope, header);
     const itemIds = [...new Set(lines.flatMap((line) => line.itemId ? [line.itemId] : []))];
     const items = itemIds.length === 0 ? [] :

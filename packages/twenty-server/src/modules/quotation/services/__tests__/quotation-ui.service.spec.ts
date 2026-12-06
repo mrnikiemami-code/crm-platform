@@ -323,3 +323,32 @@ describe('QuotationUiService.transition record authority', () => {
     });
   });
 });
+
+describe('QuotationUiService.getLifecycle revision history', () => {
+  it('uses the actor role and quotation filter, and returns the actual sealed version', async () => {
+    const find = jest.fn().mockResolvedValue([{
+      id: 'revision-1', name: 'QT-1 v1', version: 1, status: 'ISSUED',
+      issuedAt: new Date('2026-12-06T10:00:00Z'), snapshotHash: 'a'.repeat(64),
+    }]);
+    const getRepository = jest.fn((name: string) => name === 'quotationRevision'
+      ? { find }
+      : { findOne: jest.fn().mockResolvedValue({
+        id: 'quotation-1', name: 'test', status: 'READY_TO_SEND', version: 3, quotationNumber: 'QT-1',
+      }) });
+    const service = new QuotationUiService({
+      executeInWorkspaceContext: (callback: () => Promise<unknown>) => callback(),
+      getRepository,
+    } as never, {
+      resolveRoleId: jest.fn().mockResolvedValue('role-1'),
+      resolveHeldPermissions: jest.fn().mockResolvedValue([]),
+    } as never, {} as never);
+
+    const lifecycle = await service.getLifecycle({ authContext, quotationId: 'quotation-1' });
+
+    expect(getRepository).toHaveBeenCalledWith('quotationRevision', { unionOf: ['role-1'] });
+    expect(find).toHaveBeenCalledWith(expect.objectContaining({ where: { quotationId: 'quotation-1' } }));
+    expect(lifecycle.revisionHistory).toEqual([expect.objectContaining({
+      name: 'QT-1 v1', version: 1, issuedAt: '2026-12-06T10:00:00.000Z', snapshotHash: 'a'.repeat(64),
+    })]);
+  });
+});

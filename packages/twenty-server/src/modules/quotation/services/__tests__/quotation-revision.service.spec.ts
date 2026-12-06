@@ -29,6 +29,11 @@ const header = {
   totalExact: '1090.000000',
   personId: null,
   companyId: 'c-1',
+  issuerLegalName: 'Synthetic issuer',
+  issuerNationalId: 'TEST-NATIONAL',
+  issuerEconomicCode: 'TEST-ECONOMIC',
+  issuerAddress: 'Synthetic address',
+  issuerPhone: 'TEST-PHONE',
 };
 
 const lines = [
@@ -133,8 +138,18 @@ describe('QuotationRevisionService', () => {
     expect(inserted[0].snapshotJson).toMatchObject({
       schemaVersion: 2, revisionNumber: 1, version: 3,
       customerSnapshot: { id: 'c-1', kind: 'COMPANY', name: 'شرکت نمونه' },
+      issuerSnapshot: { legalName: 'Synthetic issuer', nationalId: 'TEST-NATIONAL', economicCode: 'TEST-ECONOMIC', address: 'Synthetic address', phone: 'TEST-PHONE' },
       lines: [{ grossMicros: '1000000000', documentDiscountMicros: '0' }],
     });
+  });
+
+  it('refuses a new seal without an issuer legal name', async () => {
+    const { scope, inserted } = buildScope({
+      headerRow: { ...header, issuerLegalName: '   ' },
+    });
+
+    await expect(seal({ scope })).rejects.toThrow(/ISSUER_REQUIRED/);
+    expect(inserted).toHaveLength(0);
   });
 
   it('never creates a second identity for the same approved content', async () => {

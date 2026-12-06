@@ -147,6 +147,7 @@ const createDraft = async ({ personId, stamp, index, lines }) => {
     personId,
     companyId: null,
     name: `CRM129-revision-seal-${stamp}-${index}`,
+    issuerLegalName: 'Synthetic revision seal issuer',
     paymentTerms: 'نقد',
     taxPolicy: 'IR_VAT_9',
     displayMoneyUnit: 'RIAL',

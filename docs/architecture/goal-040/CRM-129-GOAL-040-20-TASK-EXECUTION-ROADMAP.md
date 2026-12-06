@@ -227,7 +227,7 @@ A01–A20 مطابق ledger 038 باقی می‌مانند؛ T17/T18 disposition
 | ID | موضوع | وضعیت | Source tip | Evidence / acceptance |
 |---|---|---|---|---|
 | T01 | ذخیره واقعی | TECH_VERIFIED | 81e9a2213ca | verification-t01/ final gate 14/14; exact UI reopen; leaked cred ACTIVE (rotation deferred) |
-| T02 | نسخه قطعی | TECH_VERIFIED | 6f571dac690 | verification-t02/ 14/14; SDK NOT NULL fail-closed + architect confirm |
+| T02 | نسخه قطعی | BLOCKED_REPROOF | 638c2e4ded | Architect review rejected prior 14/14; source corrections and stricter gate; see verification-t02/ARCHITECT-REVIEW.md |
 | T03 | مالی/PDF | NOT_STARTED | — | — |
 | T04 | قیمت پایه | NOT_STARTED | — | — |
 | T05 | فهرست قیمت | NOT_STARTED | — | — |
@@ -267,3 +267,5 @@ A01–A20 مطابق ledger 038 باقی می‌مانند؛ T17/T18 disposition
 **Architect technical acceptance — T01 CLOSED (2026-12-06).** Independently reviewed final evidence at `d0e9ec3368` against the agreed gate: 14/14 PASS on `81e9a2213ca`. No further T01 harness changes or reruns unless a demonstrated regression changes the dependency. Owner review remains R01 after T03. Separate security gate remains OPEN: published Dev credential confirmed ACTIVE; request immediate authorized rotation/revocation and session invalidation, no secret logging or history rewrite. Do not claim security closure or allow live integration.
 
 **T02 TECH_VERIFIED — STOP_FOR_ARCHITECT_REVIEW (2026-12-06).** Baseline `84ce626a634`. Session issuance 14/14 PASS under `verification-t02/`. SDK rejects NOT NULL `snapshotJson`/`issuedAt` without non-null default — fail-closed Nest+GraphQL invariants proven; architect confirm required. No migration/Docker rebuild/T03. Owner acceptance 0/20.
+
+**Architect T02 review — BLOCKED_REPROOF.** Historical runtime evidence preserved but not accepted. New issuer guard and native-role revision history source, stricter harness. Coherent Dev runtime verification required before T03; SDK placeholders retained only provisionally. No T03.
