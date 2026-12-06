@@ -268,6 +268,8 @@ describe('quotation-draft-totals.util', () => {
         header: header({
           taxRateBasisPoints: '900',
           dutyRateBasisPoints: '0',
+          documentDiscountKind: 'AMOUNT',
+          documentDiscountInputExact: '190000.000000',
           grossExact: '2000000.000000',
           lineDiscountExact: '100000.000000',
           documentDiscountExact: '190000.000000',
@@ -302,6 +304,84 @@ describe('quotation-draft-totals.util', () => {
             taxExact: '81000.000000',
             totalExact: '981000.000000',
             taxPolicy: 'SPLIT_6_3',
+            taxRateBasisPoints: '600',
+            dutyRateBasisPoints: '300',
+          }),
+        ],
+      }),
+    ).toEqual({ ok: true });
+  });
+
+  it('rejects forged document-discount shares that still sum to the header', () => {
+    const decision = evaluateQuotationDraftTotals({
+      header: header({
+        documentDiscountKind: 'AMOUNT',
+        documentDiscountInputExact: '100.000000',
+        documentDiscountExact: '100.000000',
+        grossExact: '3000.000000',
+        lineDiscountExact: '200.000000',
+        netExact: '2700.000000',
+        taxExact: '0.000000',
+        roundingExact: '0.000000',
+        totalExact: '2700.000000',
+        taxRateBasisPoints: null,
+      }),
+      lines: [
+        line({
+          documentDiscountExact: '1.000000',
+          taxExact: '0.000000',
+          totalExact: '999.000000',
+        }),
+        line({
+          name: 'خدمت',
+          kind: 'SERVICE',
+          unit: 'ساعت',
+          unitPriceExact: '2000.000000',
+          grossExact: '2000.000000',
+          discountExact: '200.000000',
+          discountKind: 'RATE',
+          discountInputExact: '10.000000',
+          documentDiscountExact: '99.000000',
+          taxExact: '0.000000',
+          totalExact: '1701.000000',
+        }),
+      ],
+    });
+
+    expect(decision.ok).toBe(false);
+    if (!decision.ok) {
+      expect(decision.code).toBe('DOCUMENT_DISCOUNT_MISMATCH');
+    }
+  });
+
+  it('accepts the independent 53273 IRR reference vector', () => {
+    expect(
+      evaluateQuotationDraftTotals({
+        header: header({
+          taxRateBasisPoints: '600',
+          dutyRateBasisPoints: '300',
+          documentDiscountKind: 'AMOUNT',
+          documentDiscountInputExact: '1000.000000',
+          grossExact: '52500.000000',
+          lineDiscountExact: '2625.000000',
+          documentDiscountExact: '1000.000000',
+          netExact: '48875.000000',
+          taxExact: '4398.750000',
+          dutyExact: '1466.250000',
+          roundingExact: '-0.750000',
+          totalExact: '53273.000000',
+        }),
+        lines: [
+          line({
+            quantityExact: '3.000000',
+            unitPriceExact: '17500.000000',
+            grossExact: '52500.000000',
+            discountExact: '2625.000000',
+            discountKind: 'RATE',
+            discountInputExact: '5.000000',
+            documentDiscountExact: '1000.000000',
+            taxExact: '4398.750000',
+            totalExact: '53273.750000',
             taxRateBasisPoints: '600',
             dutyRateBasisPoints: '300',
           }),

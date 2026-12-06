@@ -55,11 +55,12 @@ describe('QuotationPdfService original actor authority', () => {
     expect(revisionCount).not.toHaveBeenCalled();
   });
 
-  it('refuses an inaccessible customer before reading historical content', async () => {
-    const { generate, party, revisionCount } = setup();
+  it('refuses an inaccessible customer for an editable draft PDF', async () => {
+    const { generate, party, revisionCount, lines } = setup();
     party.mockResolvedValue(null);
     await expect(generate()).rejects.toThrow(/PERMISSION_MISSING/);
-    expect(revisionCount).not.toHaveBeenCalled();
+    expect(revisionCount).toHaveBeenCalled();
+    expect(lines).not.toHaveBeenCalled();
   });
 
   it('never falls back to a live PDF when the sealed revision is hidden', async () => {

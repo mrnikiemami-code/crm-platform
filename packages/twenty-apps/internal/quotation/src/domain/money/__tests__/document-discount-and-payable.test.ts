@@ -509,6 +509,44 @@ describe('whole rial payable', () => {
   });
 });
 
+// Roadmap independent reference vector (Goal 039/040): qty 3 × 1750 TOMAN,
+// 5% line discount, 100 TOMAN document discount, 6% tax + 3% duty → 53,273 IRR.
+describe('independent reference vector 53273 IRR', () => {
+  it('locks the documented combined-discount payable', () => {
+    const preTax = unwrap(
+      computeLinePreTaxAmounts({
+        quantityScaled: 3_000_000n,
+        unitPriceMicros: 17_500n * MICROS_PER_UNIT,
+        discount: { kind: 'RATE', basisPoints: 500n },
+      }),
+    );
+
+    expect(preTax.grossMicros).toBe(52_500n * MICROS_PER_UNIT);
+    expect(preTax.discountMicros).toBe(2_625n * MICROS_PER_UNIT);
+
+    const finalized = unwrap(
+      finalizeLinesWithDocumentDiscount({
+        preTaxLines: [preTax],
+        documentDiscount: { kind: 'AMOUNT', micros: 1_000n * MICROS_PER_UNIT },
+        taxRateBasisPoints: 600n,
+        dutyRateBasisPoints: 300n,
+      }),
+    );
+
+    expect(finalized.totals.grossMicros).toBe(52_500n * MICROS_PER_UNIT);
+    expect(finalized.totals.lineDiscountMicros).toBe(2_625n * MICROS_PER_UNIT);
+    expect(finalized.totals.documentDiscountMicros).toBe(
+      1_000n * MICROS_PER_UNIT,
+    );
+    expect(finalized.totals.netMicros).toBe(48_875n * MICROS_PER_UNIT);
+    expect(finalized.totals.taxOnlyMicros).toBe(2_932_500_000n);
+    expect(finalized.totals.dutyMicros).toBe(1_466_250_000n);
+    expect(finalized.totals.taxMicros).toBe(4_398_750_000n);
+    expect(finalized.totals.roundingMicros).toBe(-750_000n);
+    expect(finalized.totals.totalMicros).toBe(53_273n * MICROS_PER_UNIT);
+  });
+});
+
 describe('tax policy registry', () => {
   it('resolves the existing IR_VAT_9 policy only', () => {
     expect(unwrap(resolveTaxPolicy('IR_VAT_9')).rateBasisPoints).toBe(900n);

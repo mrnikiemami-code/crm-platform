@@ -135,6 +135,77 @@ const floorMicrosToStep = (
   };
 };
 
+// Same capacity-safe largest-remainder allocation as the Money Domain. Nest only
+// verifies declared shares; it does not invent a second payable engine.
+const allocateDocumentDiscountShares = (
+  nets: bigint[],
+  documentDiscountMicros: bigint,
+): bigint[] | null => {
+  if (nets.length === 0 || documentDiscountMicros < BigInt(0)) {
+    return null;
+  }
+
+  if (documentDiscountMicros === BigInt(0)) {
+    return nets.map(() => BigInt(0));
+  }
+
+  const sumNets = sum(nets);
+
+  if (documentDiscountMicros > sumNets || sumNets === BigInt(0)) {
+    return null;
+  }
+
+  const shares = nets.map((net) => {
+    if (net === BigInt(0)) {
+      return BigInt(0);
+    }
+
+    const uncapped = (documentDiscountMicros * net) / sumNets;
+
+    return uncapped > net ? net : uncapped;
+  });
+
+  let remaining =
+    documentDiscountMicros - shares.reduce((total, share) => total + share, BigInt(0));
+
+  const rankOrder = nets
+    .map((net, index) => ({
+      index,
+      net,
+      fractional:
+        net === BigInt(0)
+          ? BigInt(-1)
+          : (documentDiscountMicros * net) % sumNets,
+    }))
+    .filter((entry) => entry.net > BigInt(0))
+    .sort((left, right) => {
+      if (left.fractional !== right.fractional) {
+        return left.fractional > right.fractional ? -1 : 1;
+      }
+
+      return left.index - right.index;
+    });
+
+  for (const entry of rankOrder) {
+    if (remaining === BigInt(0)) {
+      break;
+    }
+
+    if (shares[entry.index] >= entry.net) {
+      continue;
+    }
+
+    shares[entry.index] += BigInt(1);
+    remaining -= BigInt(1);
+  }
+
+  if (remaining !== BigInt(0)) {
+    return null;
+  }
+
+  return shares;
+};
+
 export const evaluateQuotationDraftTotals = ({
   header,
   lines,
@@ -251,6 +322,85 @@ export const evaluateQuotationDraftTotals = ({
           ok: false,
           code: 'LINE_DISCOUNT_MISMATCH',
           message: `lines[${index}].discountExact is not the declared rate applied to its gross`,
+        };
+      }
+    }
+  }
+
+  // Recompute the document-discount total and Hamilton shares from the declared
+  // kind/input so a client cannot forge per-line shares that only happen to sum.
+  {
+    const sumLineNets = sum(
+      lineMicros.map((line) => line.grossExact - line.discountExact),
+    );
+    let expectedDocumentDiscount = BigInt(0);
+
+    if (header.documentDiscountKind === 'NONE') {
+      if (headerMicros.documentDiscountInputExact !== BigInt(0)) {
+        return {
+          ok: false,
+          code: 'DOCUMENT_DISCOUNT_MISMATCH',
+          message: 'document declares no discount but carries an input amount',
+        };
+      }
+    } else if (header.documentDiscountKind === 'AMOUNT') {
+      expectedDocumentDiscount = headerMicros.documentDiscountInputExact;
+
+      if (
+        expectedDocumentDiscount < BigInt(0) ||
+        expectedDocumentDiscount > sumLineNets
+      ) {
+        return {
+          ok: false,
+          code: 'DOCUMENT_DISCOUNT_MISMATCH',
+          message: 'document discount amount is negative or exceeds line nets',
+        };
+      }
+    } else {
+      const basisPoints =
+        headerMicros.documentDiscountInputExact / BigInt(10000);
+
+      if (
+        basisPoints < BigInt(0) ||
+        basisPoints > BASIS_POINTS_DENOMINATOR
+      ) {
+        return {
+          ok: false,
+          code: 'DOCUMENT_DISCOUNT_MISMATCH',
+          message: 'document discount rate is outside 0%..100%',
+        };
+      }
+
+      expectedDocumentDiscount = applyBasisPoints(sumLineNets, basisPoints);
+    }
+
+    if (headerMicros.documentDiscountExact !== expectedDocumentDiscount) {
+      return {
+        ok: false,
+        code: 'DOCUMENT_DISCOUNT_MISMATCH',
+        message: 'header.documentDiscountExact is not the declared document discount',
+      };
+    }
+
+    const expectedShares = allocateDocumentDiscountShares(
+      lineMicros.map((line) => line.grossExact - line.discountExact),
+      expectedDocumentDiscount,
+    );
+
+    if (expectedShares === null) {
+      return {
+        ok: false,
+        code: 'DOCUMENT_DISCOUNT_MISMATCH',
+        message: 'document discount cannot be allocated across line nets',
+      };
+    }
+
+    for (const [index, line] of lineMicros.entries()) {
+      if (line.documentDiscountExact !== expectedShares[index]) {
+        return {
+          ok: false,
+          code: 'DOCUMENT_DISCOUNT_MISMATCH',
+          message: `lines[${index}].documentDiscountExact is not the Hamilton share of the document discount`,
         };
       }
     }

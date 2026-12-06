@@ -182,9 +182,13 @@ export class QuotationPdfService {
         );
       }
 
-      // Check the attached customer in the same original actor context before
-      // disclosing any historical or current document content.
-      const customerName = await this.resolveCustomerName(quotation, roleId);
+      // Live customer ACL still gates draft/editable PDFs. Issued sealed PDFs
+      // prefer the immutable customerSnapshot so historical identity survives
+      // later person/company mutation or deletion.
+      const liveCustomerName = await this.tryResolveCustomerName(
+        quotation,
+        roleId,
+      );
       const revisionWhere = { quotationId, status: 'ISSUED' };
       // A privileged count is used only as a completeness guard; no hidden
       // revision or count is returned to the caller. Do not fall back to an
@@ -257,8 +261,16 @@ export class QuotationPdfService {
             roundingStepRials: sealed.roundingStepRials ?? null, customerDetails,
             identityNote: customer ? undefined : 'نسخه قدیمی: مشخصات مشتری در نسخه قطعی ثبت نشده است.',
           },
-          lines, customerName: customer?.name ?? '—',
+          lines,
+          customerName: customer?.name ?? liveCustomerName ?? '—',
         };
+      }
+
+      if (liveCustomerName === null) {
+        throw new QuotationQueryValidationException(
+          'PERMISSION_MISSING: quotation customer is not readable',
+          QuotationQueryValidationExceptionCode.FORBIDDEN,
+        );
       }
 
       const lineRepository =
@@ -289,14 +301,14 @@ export class QuotationPdfService {
       });
       if (lines.length !== expectedLineCount) throw forbidden();
 
-      return { quotation, lines, customerName };
+      return { quotation, lines, customerName: liveCustomerName };
     }, authContext);
   }
 
-  private async resolveCustomerName(
+  private async tryResolveCustomerName(
     quotation: QuotationPdfRow,
     roleId: string,
-  ): Promise<string> {
+  ): Promise<string | null> {
     const permissions = { unionOf: [roleId] };
     if (isNonEmptyString(quotation.companyId)) {
       const company = await this.workspaceOrmManager
@@ -331,10 +343,7 @@ export class QuotationPdfService {
       if (isDefined(person)) return personName || '—';
     }
 
-    throw new QuotationQueryValidationException(
-      'PERMISSION_MISSING: quotation customer is not readable',
-      QuotationQueryValidationExceptionCode.FORBIDDEN,
-    );
+    return null;
   }
 
   private buildPdfInput({
