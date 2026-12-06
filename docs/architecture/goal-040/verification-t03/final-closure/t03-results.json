@@ -1,0 +1,221 @@
+{
+  "finishedAt": "2026-12-06T19:39:22.691Z",
+  "passed": 14,
+  "failed": 4,
+  "total": 18,
+  "results": [
+    {
+      "id": "T03-01",
+      "status": "PASS",
+      "detail": {
+        "planned": "53273.000000",
+        "persisted": "53273.000000",
+        "quotationId": "7e2f587a-a216-4eb4-9266-48e9af9e08b6"
+      }
+    },
+    {
+      "id": "T03-02",
+      "status": "PASS",
+      "detail": {
+        "total": "10900.000000",
+        "quotationId": "3368f029-edeb-4780-bad4-7e74b0c24340"
+      }
+    },
+    {
+      "id": "T03-03",
+      "status": "PASS",
+      "detail": {
+        "lineDiscountExact": "15000.000000",
+        "total": "147150.000000"
+      }
+    },
+    {
+      "id": "T03-04",
+      "status": "PASS",
+      "detail": {
+        "percentNet": "180000.000000",
+        "fixedNet": "39000.000000",
+        "fixedShares": [
+          "250.000000",
+          "750.000000"
+        ],
+        "storedShares": [
+          "250.000000",
+          "750.000000"
+        ]
+      }
+    },
+    {
+      "id": "T03-05",
+      "status": "PASS",
+      "detail": {
+        "lineDiscountExact": "2625.000000",
+        "documentDiscountExact": "1000.000000",
+        "total": "53273.000000"
+      }
+    },
+    {
+      "id": "T03-06",
+      "status": "PASS",
+      "detail": {
+        "taxExact": "90000.000000",
+        "dutyExact": "30000.000000"
+      }
+    },
+    {
+      "id": "T03-07",
+      "status": "PASS",
+      "detail": {
+        "invalid": "{\"success\":false,\"code\":\"TAX_POLICY_UNKNOWN\",\"message\":\"سیاست مالیات انتخاب‌شده در تنظیمات این فضای کاری تعریف نشده است.\"}",
+        "mismatch": "{\"success\":false,\"code\":\"TAX_POLICY_RATE_MISMATCH\",\"message\":\"نرخ اعلام‌شده با سیاست مالیات انتخاب‌شده هم‌خوان نیست.\"}",
+        "zeroPlanTotal": "25000.000000"
+      }
+    },
+    {
+      "id": "T03-08",
+      "status": "PASS",
+      "detail": {
+        "roundingExact": "-0.750000",
+        "totalExact": "53273.000000"
+      }
+    },
+    {
+      "id": "T03-09",
+      "status": "PASS",
+      "detail": {
+        "plannedTotal": "53273.000000",
+        "sealedMicrosOk": true
+      }
+    },
+    {
+      "id": "T03-10",
+      "status": "PASS",
+      "detail": {
+        "badCurrency": "{\"success\":false,\"code\":\"OPERATIONAL_CURRENCY_MUST_BE_IRR\",\"message\":\"در این فاز فقط ارز ریال ایران (IRR) برای پیش‌فاکتور مجاز است\"}",
+        "inconsistent": "{\"success\":false,\"code\":\"TOTALS_INCONSISTENT\",\"message\":\"جمع مبالغ سند با ردیف‌ها هم‌خوان نیست؛ صفحه را تازه کنید و دوباره تلاش کنید.\"}"
+      }
+    },
+    {
+      "id": "T03-11",
+      "status": "PASS",
+      "detail": {
+        "bytes": 15846,
+        "hasMagic": true,
+        "hasFontFile": true,
+        "hasVazir": true,
+        "hasIdentityH": true,
+        "hasToUnicode": true,
+        "hasPersianDigits": true,
+        "fileName": "quotation-QT-1405-000065.pdf"
+      }
+    },
+    {
+      "id": "T03-12",
+      "status": "PASS",
+      "detail": {
+        "fontEmbedded": true,
+        "persianText": true,
+        "persianDigits": true,
+        "pages": [
+          "t03-reference-53273-page-1.png"
+        ],
+        "visualReview": "required by architect on rendered pages"
+      }
+    },
+    {
+      "id": "T03-13",
+      "status": "FAIL",
+      "detail": {
+        "facts": {
+          "missingIdentity": [
+            "کیلوگرم UXMX1YTON6 ویرایش"
+          ],
+          "missingAmounts": [
+            "-0.75"
+          ],
+          "ok": false
+        },
+        "rasterHashes": [
+          "1fdcc20ef6ebb1da234d2312f38b14c978c2932cf94bf73b85a46e5cd301ceab"
+        ],
+        "repeatRasterHashes": [
+          "1fdcc20ef6ebb1da234d2312f38b14c978c2932cf94bf73b85a46e5cd301ceab"
+        ]
+      }
+    },
+    {
+      "id": "T03-14",
+      "status": "FAIL",
+      "detail": {
+        "linkSuccess": true,
+        "facts": {
+          "payable": "53273 ریال",
+          "lineCount": 1,
+          "customer": true,
+          "issuer": true,
+          "linesMatch": true
+        }
+      }
+    },
+    {
+      "id": "T03-15",
+      "status": "FAIL",
+      "detail": {
+        "sealHashBefore": "d28827134267c82a9ad964692bd1248d7d0a9798d5d0fc1226ececa26463680a",
+        "sealHashAfter": "d28827134267c82a9ad964692bd1248d7d0a9798d5d0fc1226ececa26463680a",
+        "rasterAndTextUnchanged": true,
+        "beforeRaster": [
+          "1fdcc20ef6ebb1da234d2312f38b14c978c2932cf94bf73b85a46e5cd301ceab"
+        ],
+        "afterRaster": [
+          "1fdcc20ef6ebb1da234d2312f38b14c978c2932cf94bf73b85a46e5cd301ceab"
+        ],
+        "afterFacts": {
+          "missingIdentity": [
+            "کیلوگرم UXMX1YTON6 ویرایش"
+          ],
+          "missingAmounts": [
+            "-0.75"
+          ],
+          "ok": false
+        },
+        "rawBytesUnchanged": false
+      }
+    },
+    {
+      "id": "T03-16",
+      "status": "PASS",
+      "detail": {
+        "tampered": "{\"success\":false,\"code\":\"REVISION_MISMATCH\",\"message\":\"REVISION_MISMATCH: issued PDF requires one valid sealed revision\"}",
+        "incomplete": "{\"success\":false,\"code\":\"REVISION_MISMATCH\",\"message\":\"REVISION_MISMATCH: issued PDF requires one valid sealed revision\"}",
+        "isolatedFixture": "a8294cbf-7d96-48a6-8d84-fc2a8f615fcf",
+        "restored": true
+      }
+    },
+    {
+      "id": "T03-17",
+      "status": "PASS",
+      "detail": {
+        "denied": "{\"success\":false,\"code\":\"UNEXPECTED\",\"message\":\"Entity performing the request does not have permission\"}",
+        "badTokenStatus": 404
+      }
+    },
+    {
+      "id": "T03-18",
+      "status": "FAIL",
+      "detail": {
+        "uiIssued": "READY_TO_SEND",
+        "historyVisible": true,
+        "hashVisible": true,
+        "downloadOk": false
+      }
+    }
+  ],
+  "identity": {
+    "revision": "e811f30444c5d8b7d1635bd8468fa85a36595a5e",
+    "image": "sha256:d6cce9af7efb3c00d9ec87f867f805a2aa1111b15642a890de90fb28fd8f0b55",
+    "expectedImage": "twenty-dev/crm129:e811f30444c5d8b7d1635bd8468fa85a36595a5e",
+    "tagId": "sha256:d6cce9af7efb3c00d9ec87f867f805a2aa1111b15642a890de90fb28fd8f0b55",
+    "match": true
+  }
+}

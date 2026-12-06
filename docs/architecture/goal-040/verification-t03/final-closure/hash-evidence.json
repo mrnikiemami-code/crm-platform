@@ -1,0 +1,20 @@
+[
+  {
+    "id": "T03-09",
+    "snapHash": "d28827134267c82a9ad964692bd1248d7d0a9798d5d0fc1226ececa26463680a",
+    "independentHash": "d28827134267c82a9ad964692bd1248d7d0a9798d5d0fc1226ececa26463680a",
+    "totals": {
+      "netMicros": "48875000000",
+      "taxMicros": "4398750000",
+      "dutyMicros": "1466250000",
+      "grossMicros": "52500000000",
+      "totalMicros": "53273000000",
+      "taxOnlyMicros": "2932500000",
+      "discountMicros": "3625000000",
+      "roundingMicros": "-750000",
+      "lineDiscountMicros": "2625000000",
+      "preRoundTotalMicros": "53273750000",
+      "documentDiscountMicros": "1000000000"
+    }
+  }
+]

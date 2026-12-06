@@ -1,0 +1,31 @@
+[
+  {
+    "id": "T03-11",
+    "bytes": 15846,
+    "hasMagic": true,
+    "hasFontFile": true,
+    "hasVazir": true,
+    "hasIdentityH": true,
+    "hasToUnicode": true,
+    "hasPersianDigits": true,
+    "fileName": "quotation-QT-1405-000065.pdf"
+  },
+  {
+    "id": "T03-13",
+    "facts": {
+      "missingIdentity": [
+        "کیلوگرم UXMX1YTON6 ویرایش"
+      ],
+      "missingAmounts": [
+        "-0.75"
+      ],
+      "ok": false
+    },
+    "rasterHashes": [
+      "1fdcc20ef6ebb1da234d2312f38b14c978c2932cf94bf73b85a46e5cd301ceab"
+    ],
+    "pages": [
+      "t03-reference-53273-page-1.png"
+    ]
+  }
+]

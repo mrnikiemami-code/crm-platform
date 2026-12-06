@@ -228,7 +228,7 @@ A01–A20 مطابق ledger 038 باقی می‌مانند؛ T17/T18 disposition
 |---|---|---|---|---|
 | T01 | ذخیره واقعی | TECH_VERIFIED | 81e9a2213ca | verification-t01/ final gate 14/14; exact UI reopen; leaked cred ACTIVE (rotation deferred) |
 | T02 | نسخه قطعی | ARCHITECT_ACCEPTED (internal scope) | d919b2d4469 | final-closure/ 14/14; qualified acceptance; generic REST/import/bulk proof at T17/T18; R01 pending |
-| T03 | مالی/PDF | SOURCE_COMMITTED / BLOCKED_RUNTIME_REPROOF | 340e9c2a942 | original 18/18 not accepted; corrected PDF authority and strict closure harness; final-closure pending |
+| T03 | مالی/PDF | BLOCKED_RUNTIME (final-closure 14/18) | e811f30444c | final-closure/ Poppler pages; FAIL T03-13/14/15/18; architect review |
 | T04 | قیمت پایه | NOT_STARTED | — | — |
 | T05 | فهرست قیمت | NOT_STARTED | — | — |
 | T06 | انتخاب قیمت | NOT_STARTED | — | — |

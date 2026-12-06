@@ -1,0 +1,7 @@
+{
+  "revision": "e811f30444c5d8b7d1635bd8468fa85a36595a5e",
+  "image": "sha256:d6cce9af7efb3c00d9ec87f867f805a2aa1111b15642a890de90fb28fd8f0b55",
+  "expectedImage": "twenty-dev/crm129:e811f30444c5d8b7d1635bd8468fa85a36595a5e",
+  "tagId": "sha256:d6cce9af7efb3c00d9ec87f867f805a2aa1111b15642a890de90fb28fd8f0b55",
+  "match": true
+}

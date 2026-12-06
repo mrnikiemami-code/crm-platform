@@ -1,0 +1,6 @@
+[
+  {
+    "id": "T03-14",
+    "link": "{\"success\":true,\"linkId\":\"62528e6c-2f3d-48fc-8910-db2e268f81fa\",\"quotationId\":\"7e2f587a-a216-4eb4-9266-48e9af9e08b6\",\"expiresAt\":\"2026-12-07T19:39:03.619Z\",\"rawToken\":\"jkaHl-qhODwLYM6nUilMeL7IahS5tRq2YFSRV4dYcug\",\"viewUrl\":\"http://localhost:3002/s/quotation/customer-view?token=[REDACTED]\",\"message\":\"لینک مشتری صادر شد. این لینک را فقط یک‌بار کپی کنید.\"}"
+  }
+]

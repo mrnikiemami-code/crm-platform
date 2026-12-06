@@ -1,6 +1,14 @@
 # CRM — Canonical Architect Recovery (read first)
 
-## CURRENT — T03 SOURCE_COMMITTED / BLOCKED_RUNTIME_REPROOF (2026-12-06)
+## CURRENT — T03 FINAL-CLOSURE BLOCKED (2026-12-06) — STOP_FOR_ARCHITECT_REVIEW
+
+Executor one-shot on `feat/crm129-g040-fast-dev` at expected HEAD `e811f30444c5d8b7d1635bd8468fa85a36595a5e`. Poppler 26.09.0 preflighted; PDF service Jest 6/6 + tsgo PASS; one Server/Worker image refresh to matching tip; harness once. Evidence: `goal-040/verification-t03/final-closure/` (prior verification-t03/ preserved). Image id `sha256:d6cce9af7efb3c00d9ec87f867f805a2aa1111b15642a890de90fb28fd8f0b55`. Preview `:3001` CRM Vite restored/available.
+
+**Gate:** `verify-t03-financial-pdf-runtime.cjs` **14/18 PASS, 4 FAIL** (T03-13/14/15/18). Poppler decoded Vazirmatn-embedded pages captured for architect visual review. No source modifications; no repair loop. Credential rotation OPEN. No T04. R01 blocked.
+
+**STATUS: BLOCKED_RUNTIME. STOP_FOR_ARCHITECT_REVIEW.**
+
+## PRIOR — T03 SOURCE_COMMITTED / BLOCKED_RUNTIME_REPROOF (2026-12-06)
 
 Architect review rejected the old T03 18/18 as insufficient evidence (baseline evidence tip `93cb3c60abe`). Product correction removes live customer lookup from sealed PDF rendering; legacy seals missing identity explicitly show unavailable identity without rewriting history. Harness now checks independent fixed allocation persisted per line, Poppler decoded text, embedded font and raster equality, exact customer payable, isolated malformed seal rejection, actual UI issuance and actual PDF download; no success fallback. Original evidence is preserved. Closure outputs: `goal-040/verification-t03/final-closure/`. Product/test commits through `340e9c2a942`; CJS syntax parsed, runtime and targeted tests NOT_RUN by architect. Cursor runs one coordinated Fast Dev Server/Worker refresh, targeted PDF service tests, one gate run, no source corrections or loops; architect must inspect actual rendered Persian pages. Existing ports only, no migration, no live Asan. Credential rotation OPEN. R01/T04 blocked pending architect review.
 
