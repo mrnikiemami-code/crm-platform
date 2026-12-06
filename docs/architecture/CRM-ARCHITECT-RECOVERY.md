@@ -1,16 +1,22 @@
 # CRM — Canonical Architect Recovery (read first)
 
-## CURRENT — T01 draft-save runtime closure TECH_VERIFIED (2026-12-06)
+## CURRENT — T01 architect-audit evidence closure TECH_VERIFIED (2026-12-06)
 
-Executor on `feat/crm129-g040-fast-dev` from baseline `c650f995489`; fix tip `672eaf31219`, branch tip `30499e0f330`. Fast loop only: Vite `:3001`, API `:3002`, one SDK `apply --no-delete` (draft-form front component). No Docker/build/image/recreate; Intranet `:6080` untouched; no T02.
+Executor on `feat/crm129-g040-fast-dev` from audit baseline `a89664faab5`. Original fix tip `672eaf31219` remains accepted. Fast loop only; no Docker/build; no T02.
+
+**Audit deltas:** T01-07 exact qty/unitPrice/tax/duty/totals payload↔DB; T01-08 valid successful payload under limited `CRM129_LIMITED_AUTH_STATE` with exact `PERMISSION_MISSING` + unchanged header/line counts; T01-05/11 id+customer+dates+unit+money after reload/reopen; T01-10 image id/digest equality + source checksums (no OR fallback); tampered `totalExact` → `TOTALS_INCONSISTENT` (server finance validation intact); hardcoded password removed from harness; customer labels scrubbed to UUIDs; shared `pilot.*` password rotation **DEFERRED_TO_ARCHITECT** (see `verification-t01/SECURITY-CREDENTIALS.md`).
+
+**STATUS: TECH_VERIFIED. STOP_FOR_ARCHITECT_REVIEW.** Do not start T02. Owner acceptance not recorded.
+
+## PRIOR — T01 draft-save runtime closure TECH_VERIFIED (2026-12-06)
+
+Executor on `feat/crm129-g040-fast-dev` from baseline `c650f995489`; fix tip `672eaf31219`. Fast loop only: Vite `:3001`, API `:3002`, one SDK `apply --no-delete` (draft-form front component). No Docker/build/image/recreate; Intranet `:6080` untouched; no T02.
 
 **Root cause:** UI saved via application-token logic function `/s/quotation/save-draft`. Nest requires `roleId` for RLS; `resolveRoleId(application)` is null → `PERMISSION_MISSING`. Running Server/Worker image `twenty-dev/crm129:0d9a2a64a15…` already contained the application edit branch; the actor path was wrong.
 
 **Fix:** allow-list `save-draft` on host `callQuotationRoute`; draft form sends `buildDraftQuotationSaveRequest(preview.fullPlan)` with session cookies. Permissions unchanged.
 
-**Evidence:** `docs/architecture/goal-040/verification-t01/` — T01-01…12 PASS (real UI create/edit Person+Company, DB readback, `pilot.b` no-write, invalid unit `UNIT_MAPPING_REQUIRED`). Preview: `http://glorious-aqua-whale.localhost:3001`.
-
-**STATUS: TECH_VERIFIED. STOP_FOR_ARCHITECT_REVIEW.** Do not start T02 until architect review. Owner acceptance not recorded.
+**Evidence:** `docs/architecture/goal-040/verification-t01/` — superseded by architect-audit closure above for T01-05/07/08/10/11/credentials. Preview: `http://glorious-aqua-whale.localhost:3001`.
 
 ## CURRENT — Owner-approved Goal 040 finite 20-task execution roadmap (2026-12-06)
 

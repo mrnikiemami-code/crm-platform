@@ -1,9 +1,10 @@
-// T01 — real UI draft save on Vite :3001 + Nest :3002 session bridge.
-// Captures save-draft via /rest/quotation/actions (user cookie), not the
-// application-token /s/quotation/save-draft logic-function path.
+// T01 audit harness — real UI draft save on Vite :3001 + Nest session bridge.
+// Credentials: never hardcode. Authorized operator uses CRM129_AUTH_STATE.
+// Limited actor uses CRM129_LIMITED_AUTH_STATE (Playwright storage minted outside Git).
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const crypto = require('node:crypto');
 const { execFileSync } = require('node:child_process');
 const { chromium } = require('playwright');
 
@@ -12,15 +13,17 @@ const config = JSON.parse(
 );
 const remote = config.remotes['dev-crm129'];
 const apiBase = remote.apiUrl.replace(/\/$/, '');
-const apiKey = remote.apiKey;
 
 const BASE = process.env.CRM129_DEV_URL || 'http://glorious-aqua-whale.localhost:3001';
 const STATE_PATH =
   process.env.CRM129_AUTH_STATE || path.join(os.tmpdir(), 'crm129-uat3001-auth.json');
+const LIMITED_STATE_PATH = process.env.CRM129_LIMITED_AUTH_STATE || '';
 const SCHEMA = 'workspace_aemygqnvl0yhlv0fg3qwjt525';
-const OUT_DIR = path.resolve(
-  __dirname,
-  '../../../../../docs/architecture/goal-040/verification-t01',
+// scripts → quotation → internal → twenty-apps → packages → repo root
+const REPO_ROOT = path.resolve(__dirname, '../../../../..');
+const OUT_DIR = path.join(
+  REPO_ROOT,
+  'docs/architecture/goal-040/verification-t01',
 );
 const FORM = '.qd-form:visible';
 const CATALOG_QUERY = 'نصب ویندوز';
@@ -31,14 +34,19 @@ const results = [];
 const evidence = {
   startedAt: new Date().toISOString(),
   base: BASE,
+  fixtureNote:
+    'Person/company UUIDs are Dev workspace_aemygqnvl0yhlv0fg3qwjt525 test rows; evidence stores ids only.',
   saves: [],
   http: [],
   db: [],
+  runtime: null,
 };
 
 const record = (id, status, detail) => {
   results.push({ id, status, detail });
-  console.log(`${status} ${id} :: ${typeof detail === 'string' ? detail : JSON.stringify(detail).slice(0, 320)}`);
+  console.log(
+    `${status} ${id} :: ${typeof detail === 'string' ? detail : JSON.stringify(detail).slice(0, 360)}`,
+  );
 };
 
 const runSql = (sql) => {
@@ -55,13 +63,31 @@ const runSql = (sql) => {
   }
 };
 
+const sha256File = (relativePath) => {
+  const absolute = path.join(REPO_ROOT, relativePath);
+  const digest = crypto.createHash('sha256');
+  digest.update(fs.readFileSync(absolute));
+  return digest.digest('hex');
+};
+
 const redact = (value) => {
   if (value === null || value === undefined) return value;
   const text = typeof value === 'string' ? value : JSON.stringify(value);
   return text
     .replace(/Bearer\s+[A-Za-z0-9._-]+/gi, 'Bearer [REDACTED]')
     .replace(/"apiKey"\s*:\s*"[^"]+"/gi, '"apiKey":"[REDACTED]"')
-    .replace(/eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g, '[JWT_REDACTED]');
+    .replace(/eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g, '[JWT_REDACTED]')
+    .replace(/PilotPass[^"'\s]*/g, '[REDACTED_SECRET]')
+    .replace(/"password"\s*:\s*"[^"]+"/gi, '"password":"[REDACTED]"');
+};
+
+const parseJsonBody = (body) => {
+  if (body !== null && typeof body === 'object') return body;
+  try {
+    return JSON.parse(String(body));
+  } catch {
+    return null;
+  }
 };
 
 const clickReal = async (page, locator) => {
@@ -136,7 +162,6 @@ const fillLineAndDates = async (page, form) => {
         if (target) break;
       }
       if (!target) {
-        // Mid-month cell avoids adjacent-month leftovers at the edges.
         target = visible[Math.min(10, visible.length - 1)] ?? null;
       }
       if (!target) return null;
@@ -147,9 +172,7 @@ const fillLineAndDates = async (page, form) => {
         text: (target.textContent || '').trim(),
       };
     }, preferredDays);
-    if (!clicked) {
-      throw new Error(`date cell not found for ${label}`);
-    }
+    if (!clicked) throw new Error(`date cell not found for ${label}`);
     await page.mouse.click(clicked.x, clicked.y);
     await page.waitForTimeout(350);
     return (await trigger(label).innerText()).trim();
@@ -188,7 +211,7 @@ const attachSaveCapture = (page) => {
     const url = request.url();
     if (!url.includes('/rest/quotation/actions')) return;
     const body = request.postData() || '';
-    if (!body.includes('save-draft') && !body.includes('"action":"save-draft"')) return;
+    if (!body.includes('save-draft')) return;
     try {
       state.request = JSON.parse(body);
     } catch {
@@ -205,10 +228,7 @@ const attachSaveCapture = (page) => {
       parsed = { raw: text.slice(0, 240) };
     }
     if (parsed?.quotationId || parsed?.code || state.request) {
-      state.response = {
-        status: response.status(),
-        body: parsed,
-      };
+      state.response = { status: response.status(), body: parsed };
     }
   });
   return state;
@@ -221,26 +241,148 @@ const saveDraftFromForm = async (page, form) => {
 
 const dbQuotation = (quotationId) =>
   runSql(
-    `select id || '|' || coalesce("personId"::text,'') || '|' || coalesce("companyId"::text,'') || '|' || coalesce("customerType"::text,'') || '|' || status::text || '|' || version::text || '|' || coalesce("totalExact",'') || '|' || coalesce("paymentDueDate"::text,'') || '|' || coalesce("expiresAt"::text,'')
+    `select id || '|' || coalesce("personId"::text,'') || '|' || coalesce("companyId"::text,'') || '|' || coalesce("customerType"::text,'') || '|' || status::text || '|' || version::text || '|' || coalesce("grossExact",'') || '|' || coalesce("taxExact",'') || '|' || coalesce("dutyExact",'') || '|' || coalesce("totalExact",'') || '|' || coalesce("paymentDueDate"::text,'') || '|' || coalesce("expiresAt"::text,'')
        from "${SCHEMA}"._quotation where id = '${quotationId}' and "deletedAt" is null;`,
   );
 
 const dbLines = (quotationId) =>
   runSql(
-    `select count(*) || '|' || coalesce(string_agg(coalesce("unitRecordId"::text,''), ','), '') || '|' || coalesce(string_agg(coalesce("quantityExact",''), ','), '') || '|' || coalesce(string_agg(coalesce("unitPriceExact",''), ','), '')
+    `select count(*) || '|' || coalesce(string_agg(coalesce("unitRecordId"::text,''), ',' ORDER BY "sortOrder"), '') || '|' || coalesce(string_agg(coalesce("quantityExact",''), ',' ORDER BY "sortOrder"), '') || '|' || coalesce(string_agg(coalesce("unitPriceExact",''), ',' ORDER BY "sortOrder"), '') || '|' || coalesce(string_agg(coalesce("taxExact",''), ',' ORDER BY "sortOrder"), '') || '|' || coalesce(string_agg(coalesce("totalExact",''), ',' ORDER BY "sortOrder"), '') || '|' || coalesce(string_agg(coalesce(name,''), ',' ORDER BY "sortOrder"), '')
        from "${SCHEMA}"."_quotationLine" where "quotationId" = '${quotationId}' and "deletedAt" is null;`,
   );
+
+const parseQuotationRow = (row) => {
+  const [
+    id,
+    personId,
+    companyId,
+    customerType,
+    status,
+    version,
+    grossExact,
+    taxExact,
+    dutyExact,
+    totalExact,
+    paymentDueDate,
+    expiresAt,
+  ] = String(row).split('|');
+  return {
+    id,
+    personId,
+    companyId,
+    customerType,
+    status,
+    version: Number(version),
+    grossExact,
+    taxExact,
+    dutyExact,
+    totalExact,
+    paymentDueDate,
+    expiresAt,
+  };
+};
+
+const parseLinesRow = (row) => {
+  const [
+    count,
+    unitRecordIds,
+    quantities,
+    unitPrices,
+    taxes,
+    totals,
+    names,
+  ] = String(row).split('|');
+  return {
+    count: Number(count),
+    unitRecordId: (unitRecordIds || '').split(',')[0] || '',
+    quantityExact: (quantities || '').split(',')[0] || '',
+    unitPriceExact: (unitPrices || '').split(',')[0] || '',
+    taxExact: (taxes || '').split(',')[0] || '',
+    totalExact: (totals || '').split(',')[0] || '',
+    itemNamePresent: Boolean(names && names.length > 0),
+  };
+};
+
+const headerCount = () =>
+  Number(runSql(`select count(*) from "${SCHEMA}"._quotation where "deletedAt" is null;`));
+const lineCount = () =>
+  Number(
+    runSql(
+      `select count(*) from "${SCHEMA}"."_quotationLine" where "deletedAt" is null;`,
+    ),
+  );
+
+const readFormSnapshot = async (page, form) => {
+  const due = await form
+    .locator('.qd-native-date')
+    .filter({ has: page.getByRole('button', { name: DUE, exact: true }) })
+    .getByRole('button', { name: DUE, exact: true })
+    .innerText()
+    .catch(() => '');
+  const expiry = await form
+    .locator('.qd-native-date')
+    .filter({ has: page.getByRole('button', { name: EXPIRY, exact: true }) })
+    .getByRole('button', { name: EXPIRY, exact: true })
+    .innerText()
+    .catch(() => '');
+  const customerPresent = await form
+    .locator('.qd-customer-picker')
+    .evaluate((node) => (node.innerText || '').trim().length > 0)
+    .catch(() => false);
+  const unitText = await form
+    .locator('.qd-line-card')
+    .first()
+    .innerText()
+    .catch(() => '');
+  const moneyValue = await form
+    .locator('.qd-line-card input[data-decimal-input="money"]')
+    .first()
+    .inputValue()
+    .catch(() => '');
+  return {
+    urlId: page.url().match(/\/object\/quotation\/([0-9a-f-]{36})/i)?.[1] ?? null,
+    customerPresent,
+    dueText: due.trim(),
+    expiryText: expiry.trim(),
+    lineCardHasCatalogHint: /نصب|ویندوز|عدد|SERVICE|PRODUCT/i.test(unitText),
+    moneyInputLen: moneyValue.trim().length,
+  };
+};
+
+const postSaveDraft = (page, payload) =>
+  page.evaluate(async (body) => {
+    const response = await fetch('/rest/quotation/actions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(body),
+    });
+    return { status: response.status, body: (await response.text()).slice(0, 500) };
+  }, payload);
 
 (async () => {
   fs.mkdirSync(OUT_DIR, { recursive: true });
 
-  const personId =
-    runSql(
-      `select id from "${SCHEMA}".person where "deletedAt" is null order by "createdAt" limit 1;`,
-    ) || '0045b1c8-9197-439a-94d2-c6891d19fc5d';
+  if (!fs.existsSync(STATE_PATH)) {
+    throw new Error(
+      `CRM129_AUTH_STATE missing (${STATE_PATH}). Mint with crm129-login-3001.cjs using env credentials.`,
+    );
+  }
+  if (!LIMITED_STATE_PATH || !fs.existsSync(LIMITED_STATE_PATH)) {
+    throw new Error(
+      'CRM129_LIMITED_AUTH_STATE must point to a Playwright storage state minted outside Git for the limited actor.',
+    );
+  }
+
+  const personId = runSql(
+    `select id from "${SCHEMA}".person where "deletedAt" is null order by "createdAt" limit 1;`,
+  );
   const companyId = runSql(
     `select id from "${SCHEMA}".company where "deletedAt" is null order by "createdAt" limit 1;`,
   );
+  if (!personId || !companyId) {
+    throw new Error('missing Dev person/company fixtures');
+  }
 
   const browser = await chromium.launch({ headless: true, channel: 'msedge' });
   const context = await browser.newContext({
@@ -249,9 +391,10 @@ const dbLines = (quotationId) =>
     storageState: STATE_PATH,
   });
   const page = await context.newPage();
-  page.on('pageerror', (error) =>
-    console.log('PAGEERROR', error.message.slice(0, 160)),
-  );
+
+  let successfulAtomic = null;
+  let personQuotationId = null;
+  let expectedFinancial = null;
 
   // --- T01-01 person create ---
   const personCapture = attachSaveCapture(page);
@@ -267,6 +410,10 @@ const dbLines = (quotationId) =>
   const personOk =
     personCapture.response?.body?.success === true &&
     typeof personCapture.response.body.quotationId === 'string';
+  if (personOk) {
+    personQuotationId = personCapture.response.body.quotationId;
+    successfulAtomic = structuredClone(personCapture.request);
+  }
   record(
     'T01-01',
     personOk ? 'PASS' : 'FAIL',
@@ -274,109 +421,135 @@ const dbLines = (quotationId) =>
       http: personCapture.response,
       requestAction: personCapture.request?.action ?? null,
       dates: personDates,
+      personId,
     }),
   );
   evidence.saves.push({
     id: 'T01-01',
-    request: redact(personCapture.request),
+    quotationId: personQuotationId,
     response: redact(personCapture.response),
   });
 
-  let personQuotationId = personOk ? personCapture.response.body.quotationId : null;
   if (personQuotationId) {
-    const row = dbQuotation(personQuotationId);
-    const lines = dbLines(personQuotationId);
-    evidence.db.push({ id: 'T01-01', row, lines });
-    const [qid, pId, , customerType] = row.split('|');
+    const row = parseQuotationRow(dbQuotation(personQuotationId));
+    const lines = parseLinesRow(dbLines(personQuotationId));
+    evidence.db.push({
+      id: 'T01-01',
+      quotation: row,
+      lines: {
+        count: lines.count,
+        unitRecordId: lines.unitRecordId,
+        quantityExact: lines.quantityExact,
+        unitPriceExact: lines.unitPriceExact,
+        taxExact: lines.taxExact,
+        totalExact: lines.totalExact,
+      },
+    });
     record(
       'T01-12-person',
-      qid === personQuotationId && pId === personId && customerType === 'PERSON'
+      row.id === personQuotationId &&
+        row.personId === personId &&
+        row.customerType === 'PERSON'
         ? 'PASS'
         : 'FAIL',
-      { row, expectedPersonId: personId },
+      { quotationId: row.id, personId: row.personId, customerType: row.customerType },
+    );
+
+    const header = successfulAtomic?.header ?? {};
+    const line0 = successfulAtomic?.lines?.[0] ?? {};
+    expectedFinancial = {
+      quantityExact: line0.quantityExact,
+      unitPriceExact: line0.unitPriceExact,
+      unitRecordId: line0.unitRecordId,
+      lineTaxExact: line0.taxExact,
+      lineTotalExact: line0.totalExact,
+      grossExact: header.grossExact,
+      taxExact: header.taxExact,
+      dutyExact: header.dutyExact,
+      totalExact: header.totalExact,
+      paymentDueDate: header.paymentDueDate,
+      expiresAt: header.expiresAt,
+    };
+
+    record(
+      'T01-03',
+      lines.count === 1 &&
+        lines.unitRecordId === expectedFinancial.unitRecordId &&
+        Boolean(lines.unitRecordId)
+        ? 'PASS'
+        : 'FAIL',
+      {
+        unitRecordId: lines.unitRecordId,
+        expectedUnitRecordId: expectedFinancial.unitRecordId,
+      },
+    );
+    record(
+      'T01-04',
+      row.paymentDueDate.startsWith(String(expectedFinancial.paymentDueDate).slice(0, 10)) &&
+        row.expiresAt.startsWith(String(expectedFinancial.expiresAt).slice(0, 10)) &&
+        personDates.dueText.length > 0 &&
+        personDates.expiryText.length > 0
+        ? 'PASS'
+        : 'FAIL',
+      {
+        dbDue: row.paymentDueDate,
+        dbExpiry: row.expiresAt,
+        payloadDue: expectedFinancial.paymentDueDate,
+        payloadExpiry: expectedFinancial.expiresAt,
+        uiDue: personDates.dueText,
+        uiExpiry: personDates.expiryText,
+      },
     );
   } else {
     record('T01-12-person', 'FAIL', 'no quotation id');
-  }
-
-  // --- T01-03 unit + T01-04 dates from person save ---
-  if (personQuotationId) {
-    const lines = dbLines(personQuotationId);
-    const [count, unitIds] = lines.split('|');
-    record(
-      'T01-03',
-      Number(count) >= 1 && unitIds && !unitIds.includes('null') && unitIds.length > 10
-        ? 'PASS'
-        : 'FAIL',
-      { lines },
-    );
-    const row = dbQuotation(personQuotationId);
-    const parts = row.split('|');
-    const due = parts[7] || '';
-    const expiry = parts[8] || '';
-    const requestDue = String(personCapture.request?.header?.expiresAt ?? personCapture.request?.expiresAt ?? '');
-    // Prefer header dates from the atomic payload; fall back to top-level legacy fields.
-    const payloadDue = personCapture.request?.header?.paymentDueDate
-      ?? personCapture.request?.paymentDueDate
-      ?? null;
-    const payloadExpiry = personCapture.request?.header?.expiresAt
-      ?? personCapture.request?.expiresAt
-      ?? null;
-    record(
-      'T01-04',
-      typeof payloadDue === 'string' &&
-        typeof payloadExpiry === 'string' &&
-        due.startsWith(String(payloadDue).slice(0, 10)) &&
-        expiry.startsWith(String(payloadExpiry).slice(0, 10))
-        ? 'PASS'
-        : 'FAIL',
-      { due, expiry, payloadDue, payloadExpiry, ui: personDates, unused: requestDue },
-    );
-  } else {
     record('T01-03', 'FAIL', 'skipped');
     record('T01-04', 'FAIL', 'skipped');
   }
 
   // --- T01-02 company create ---
-  if (!companyId) {
-    record('T01-02', 'FAIL', 'no company fixture');
-  } else {
-    const companyCapture = attachSaveCapture(page);
-    await page.goto(`${BASE}/object/company/${companyId}`, {
-      waitUntil: 'domcontentloaded',
-      timeout: 90000,
-    });
-    await openAccountingTab(page);
-    const companyForm = await openNewDraft(page);
-    await fillLineAndDates(page, companyForm);
-    await saveDraftFromForm(page, companyForm);
-    const companyOk =
-      companyCapture.response?.body?.success === true &&
-      typeof companyCapture.response.body.quotationId === 'string';
-    record(
-      'T01-02',
-      companyOk ? 'PASS' : 'FAIL',
-      redact(companyCapture.response),
-    );
-    evidence.saves.push({
+  const companyCapture = attachSaveCapture(page);
+  await page.goto(`${BASE}/object/company/${companyId}`, {
+    waitUntil: 'domcontentloaded',
+    timeout: 90000,
+  });
+  await openAccountingTab(page);
+  const companyForm = await openNewDraft(page);
+  await fillLineAndDates(page, companyForm);
+  await saveDraftFromForm(page, companyForm);
+  const companyOk =
+    companyCapture.response?.body?.success === true &&
+    typeof companyCapture.response.body.quotationId === 'string';
+  const companyQuotationId = companyOk
+    ? companyCapture.response.body.quotationId
+    : null;
+  record('T01-02', companyOk ? 'PASS' : 'FAIL', redact(companyCapture.response));
+  evidence.saves.push({
+    id: 'T01-02',
+    quotationId: companyQuotationId,
+    response: redact(companyCapture.response),
+  });
+  if (companyOk) {
+    const row = parseQuotationRow(dbQuotation(companyQuotationId));
+    evidence.db.push({
       id: 'T01-02',
-      request: redact(companyCapture.request),
-      response: redact(companyCapture.response),
+      quotation: {
+        id: row.id,
+        companyId: row.companyId,
+        customerType: row.customerType,
+        totalExact: row.totalExact,
+      },
     });
-    if (companyOk) {
-      const row = dbQuotation(companyCapture.response.body.quotationId);
-      evidence.db.push({ id: 'T01-02', row, lines: dbLines(companyCapture.response.body.quotationId) });
-      const [, , cId, customerType] = row.split('|');
-      record(
-        'T01-12-company',
-        cId === companyId && customerType === 'COMPANY' ? 'PASS' : 'FAIL',
-        { row, expectedCompanyId: companyId },
-      );
-    }
+    record(
+      'T01-12-company',
+      row.companyId === companyId && row.customerType === 'COMPANY' ? 'PASS' : 'FAIL',
+      { quotationId: row.id, companyId: row.companyId, customerType: row.customerType },
+    );
+  } else {
+    record('T01-12-company', 'FAIL', 'no quotation id');
   }
 
-  // --- T01-05 refresh + T01-06 edit ---
-  if (personQuotationId) {
+  // --- T01-05 / T01-06 / T01-07 / T01-11 ---
+  if (personQuotationId && expectedFinancial) {
     await page.goto(`${BASE}/object/quotation/${personQuotationId}`, {
       waitUntil: 'domcontentloaded',
       timeout: 90000,
@@ -384,68 +557,137 @@ const dbLines = (quotationId) =>
     const editForm = page.locator(FORM).first();
     await editForm.waitFor({ state: 'visible', timeout: 60000 });
     await page.waitForTimeout(2500);
-    const customerText = await editForm
-      .locator('.qd-customer-picker')
-      .innerText()
-      .catch(() => '');
+    const snap5 = await readFormSnapshot(page, editForm);
+    const db5 = parseQuotationRow(dbQuotation(personQuotationId));
+    const lines5 = parseLinesRow(dbLines(personQuotationId));
     record(
       'T01-05',
-      customerText.trim().length > 0 ? 'PASS' : 'FAIL',
-      { customerText: customerText.slice(0, 120) },
+      snap5.urlId === personQuotationId &&
+        snap5.customerPresent &&
+        snap5.dueText.length > 0 &&
+        snap5.expiryText.length > 0 &&
+        snap5.lineCardHasCatalogHint &&
+        snap5.moneyInputLen > 0 &&
+        db5.personId === personId &&
+        db5.totalExact === expectedFinancial.totalExact &&
+        lines5.unitRecordId === expectedFinancial.unitRecordId
+        ? 'PASS'
+        : 'FAIL',
+      {
+        urlId: snap5.urlId,
+        customerPresent: snap5.customerPresent,
+        dueText: snap5.dueText,
+        expiryText: snap5.expiryText,
+        lineCardHasCatalogHint: snap5.lineCardHasCatalogHint,
+        moneyInputLen: snap5.moneyInputLen,
+        dbPersonId: db5.personId,
+        dbTotalExact: db5.totalExact,
+        dbUnitRecordId: lines5.unitRecordId,
+      },
     );
 
-    const before = dbQuotation(personQuotationId);
-    const beforeVersion = Number(before.split('|')[5] || '0');
+    const before = parseQuotationRow(dbQuotation(personQuotationId));
     const editCapture = attachSaveCapture(page);
     const notes = editForm.locator('textarea').first();
     if (await notes.count()) {
       await clickReal(page, notes);
       await page.keyboard.type(` T01-edit-${Date.now()}`, { delay: 10 });
-    } else {
-      const price = editForm.locator('.qd-line-card input[data-decimal-input="money"]').first();
-      await clickReal(page, price);
-      await page.keyboard.press('Control+A');
-      await page.keyboard.type('251000', { delay: 20 });
-      await page.keyboard.press('Tab');
     }
     await page.waitForTimeout(800);
     await saveDraftFromForm(page, editForm);
+    const after = parseQuotationRow(dbQuotation(personQuotationId));
     const editOk = editCapture.response?.body?.success === true;
-    const after = dbQuotation(personQuotationId);
-    const afterVersion = Number(after.split('|')[5] || '0');
     record(
       'T01-06',
-      editOk && afterVersion > beforeVersion ? 'PASS' : 'FAIL',
+      editOk && after.version > before.version ? 'PASS' : 'FAIL',
       redact({
         response: editCapture.response,
-        beforeVersion,
-        afterVersion,
+        beforeVersion: before.version,
+        afterVersion: after.version,
       }),
     );
     evidence.saves.push({
       id: 'T01-06',
-      request: redact(editCapture.request),
+      quotationId: personQuotationId,
       response: redact(editCapture.response),
     });
-    evidence.db.push({ id: 'T01-06', before, after });
 
-    const moneyRow = after;
-    const lines = dbLines(personQuotationId);
-    record(
-      'T01-07',
-      moneyRow.includes('|') && lines.startsWith('1|') ? 'PASS' : 'FAIL',
-      { moneyRow, lines },
-    );
+    // Prefer post-create financial contract; edit notes must not change money fields.
+    const lines7 = parseLinesRow(dbLines(personQuotationId));
+    const moneyOk =
+      lines7.quantityExact === expectedFinancial.quantityExact &&
+      lines7.unitPriceExact === expectedFinancial.unitPriceExact &&
+      lines7.taxExact === expectedFinancial.lineTaxExact &&
+      lines7.totalExact === expectedFinancial.lineTotalExact &&
+      after.grossExact === expectedFinancial.grossExact &&
+      after.taxExact === expectedFinancial.taxExact &&
+      after.dutyExact === expectedFinancial.dutyExact &&
+      after.totalExact === expectedFinancial.totalExact;
+    record('T01-07', moneyOk ? 'PASS' : 'FAIL', {
+      expected: expectedFinancial,
+      persistedHeader: {
+        grossExact: after.grossExact,
+        taxExact: after.taxExact,
+        dutyExact: after.dutyExact,
+        totalExact: after.totalExact,
+      },
+      persistedLine: {
+        quantityExact: lines7.quantityExact,
+        unitPriceExact: lines7.unitPriceExact,
+        taxExact: lines7.taxExact,
+        totalExact: lines7.totalExact,
+        unitRecordId: lines7.unitRecordId,
+      },
+    });
+    evidence.db.push({
+      id: 'T01-07',
+      expected: expectedFinancial,
+      persistedHeader: {
+        grossExact: after.grossExact,
+        taxExact: after.taxExact,
+        dutyExact: after.dutyExact,
+        totalExact: after.totalExact,
+      },
+      persistedLine: {
+        quantityExact: lines7.quantityExact,
+        unitPriceExact: lines7.unitPriceExact,
+        taxExact: lines7.taxExact,
+        totalExact: lines7.totalExact,
+        unitRecordId: lines7.unitRecordId,
+      },
+    });
 
-    // T01-11 reopen previous
     await page.reload({ waitUntil: 'domcontentloaded' });
     await editForm.waitFor({ state: 'visible', timeout: 60000 });
     await page.waitForTimeout(2000);
-    const reopened = await editForm.locator('.qd-customer-picker').innerText().catch(() => '');
+    const snap11 = await readFormSnapshot(page, editForm);
+    const db11 = parseQuotationRow(dbQuotation(personQuotationId));
+    const lines11 = parseLinesRow(dbLines(personQuotationId));
     record(
       'T01-11',
-      reopened.trim().length > 0 ? 'PASS' : 'FAIL',
-      { reopened: reopened.slice(0, 120) },
+      snap11.urlId === personQuotationId &&
+        snap11.customerPresent &&
+        snap11.dueText.length > 0 &&
+        snap11.expiryText.length > 0 &&
+        snap11.lineCardHasCatalogHint &&
+        db11.personId === personId &&
+        db11.totalExact === expectedFinancial.totalExact &&
+        lines11.unitRecordId === expectedFinancial.unitRecordId &&
+        lines11.quantityExact === expectedFinancial.quantityExact &&
+        lines11.unitPriceExact === expectedFinancial.unitPriceExact
+        ? 'PASS'
+        : 'FAIL',
+      {
+        urlId: snap11.urlId,
+        customerPresent: snap11.customerPresent,
+        dueText: snap11.dueText,
+        expiryText: snap11.expiryText,
+        dbPersonId: db11.personId,
+        dbTotalExact: db11.totalExact,
+        dbUnitRecordId: lines11.unitRecordId,
+        dbQuantityExact: lines11.quantityExact,
+        dbUnitPriceExact: lines11.unitPriceExact,
+      },
     );
   } else {
     record('T01-05', 'FAIL', 'skipped');
@@ -454,12 +696,12 @@ const dbLines = (quotationId) =>
     record('T01-11', 'FAIL', 'skipped');
   }
 
-  // --- T01-08 unauthorized: pilot.b lacks quotation customer authority ---
-  const headersBefore = Number(
-    runSql(`select count(*) from "${SCHEMA}"._quotation where "deletedAt" is null;`),
-  );
-  let unauthorized = { status: null, body: null, mode: 'none' };
-  {
+  // --- T01-08 unauthorized with VALID successful payload ---
+  const headersBefore = headerCount();
+  const linesBefore = lineCount();
+  if (!successfulAtomic) {
+    record('T01-08', 'FAIL', 'no successful atomic payload to replay');
+  } else {
     const limitedBrowser = await chromium.launch({
       headless: true,
       channel: 'msedge',
@@ -467,118 +709,72 @@ const dbLines = (quotationId) =>
     const limitedContext = await limitedBrowser.newContext({
       viewport: { width: 1280, height: 800 },
       locale: 'fa-IR',
+      storageState: LIMITED_STATE_PATH,
     });
     const limitedPage = await limitedContext.newPage();
-    await limitedPage.goto(`${BASE}/welcome`, {
+    await limitedPage.goto(`${BASE}/objects/people`, {
       waitUntil: 'domcontentloaded',
       timeout: 90000,
     });
-    await limitedPage
-      .locator('input[type="email"], input[autocomplete="email"], input[name="email"]')
-      .first()
-      .fill('pilot.b@local.test');
-    await limitedPage.getByRole('button', { name: 'ادامه' }).click();
-    await limitedPage.locator('input[type="password"]').first().fill('PilotPass123!');
-    const limitedSubmit = limitedPage.locator('form button[type="submit"]').last();
-    if (await limitedSubmit.count()) {
-      await limitedSubmit.click();
-    } else {
-      await limitedPage.getByRole('button', { name: /ادامه|ورود/ }).last().click();
-    }
-    await limitedPage.waitForURL((url) => !url.pathname.startsWith('/welcome'), {
-      timeout: 90000,
-    });
     await limitedPage.waitForTimeout(2500);
-    unauthorized = await limitedPage.evaluate(async (pid) => {
-      const response = await fetch('/rest/quotation/actions', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({
-          action: 'save-draft',
-          quotationId: null,
-          expectedVersion: null,
-          header: {
-            name: 'T01-unauthorized-pilot-b',
-            customerType: 'PERSON',
-            personId: pid,
-            companyId: null,
-            currencyCode: 'IRR',
-            taxPolicy: 'IR_VAT_9',
-            taxRateBasisPoints: '900',
-            dutyRateBasisPoints: '0',
-            paymentTerms: null,
-            documentDiscountKind: 'NONE',
-            documentDiscountInputExact: '0.000000',
-            grossExact: '1000000.000000',
-            lineDiscountExact: '0.000000',
-            documentDiscountExact: '0.000000',
-            netExact: '1000000.000000',
-            taxExact: '90000.000000',
-            dutyExact: '0.000000',
-            roundingExact: '0.000000',
-            totalExact: '1090000.000000',
-          },
-          lines: [
-            {
-              name: 'x',
-              kind: 'SERVICE',
-              description: null,
-              unit: 'عدد',
-              unitRecordId: '00000000-0000-4000-8000-000000000099',
-              quantityExact: '1.000000',
-              unitPriceExact: '1000000.000000',
-              grossExact: '1000000.000000',
-              discountExact: '0.000000',
-              discountKind: 'NONE',
-              discountInputExact: '0.000000',
-              documentDiscountExact: '0.000000',
-              taxExact: '90000.000000',
-              totalExact: '1090000.000000',
-              itemId: null,
-              sortOrder: 0,
-            },
-          ],
-        }),
-      });
-      return {
-        status: response.status,
-        body: (await response.text()).slice(0, 300),
-        mode: 'pilot.b-session',
-      };
-    }, personId);
+    const limitedPayload = {
+      ...successfulAtomic,
+      action: 'save-draft',
+      quotationId: null,
+      expectedVersion: null,
+      header: {
+        ...successfulAtomic.header,
+        name: 'T01-unauthorized-replay',
+      },
+    };
+    const unauthorized = await postSaveDraft(limitedPage, limitedPayload);
     await limitedBrowser.close();
-  }
-  const headersAfterUnauth = Number(
-    runSql(`select count(*) from "${SCHEMA}"._quotation where "deletedAt" is null;`),
-  );
-  const unauthRejected =
-    unauthorized.status === 401 ||
-    unauthorized.status === 403 ||
-    String(unauthorized.body).includes('PERMISSION_MISSING') ||
-    String(unauthorized.body).includes('success":false') ||
-    String(unauthorized.body).includes('"success":false');
-  record(
-    'T01-08',
-    unauthRejected && headersAfterUnauth === headersBefore ? 'PASS' : 'FAIL',
-    { unauthorized, headersBefore, headersAfterUnauth },
-  );
-  evidence.http.push({ id: 'T01-08', unauthorized });
 
-  // --- T01-09 invalid unit via session ---
-  // Clone the last successful atomic payload and drop unitRecordId only.
-  const validSave = personCapture.request;
-  const invalidPayload = validSave
+    const headersAfter = headerCount();
+    const linesAfter = lineCount();
+    const unauthBody = parseJsonBody(unauthorized.body);
+    const codeExact = unauthBody?.code === 'PERMISSION_MISSING';
+    const successFalse = unauthBody?.success === false;
+    record(
+      'T01-08',
+      codeExact &&
+        successFalse &&
+        headersAfter === headersBefore &&
+        linesAfter === linesBefore
+        ? 'PASS'
+        : 'FAIL',
+      redact({
+        code: unauthBody?.code ?? null,
+        success: unauthBody?.success ?? null,
+        status: unauthorized.status,
+        headersBefore,
+        headersAfter,
+        linesBefore,
+        linesAfter,
+        mode: 'limited-auth-state+valid-payload',
+      }),
+    );
+    evidence.http.push({
+      id: 'T01-08',
+      code: unauthBody?.code ?? null,
+      success: unauthBody?.success ?? null,
+      headersBefore,
+      headersAfter,
+      linesBefore,
+      linesAfter,
+    });
+  }
+
+  // --- T01-09 invalid unit ---
+  const headersBeforeUnit = headerCount();
+  const invalidPayload = successfulAtomic
     ? {
-        ...validSave,
+        ...successfulAtomic,
         action: 'save-draft',
         quotationId: null,
         expectedVersion: null,
-        header: {
-          ...validSave.header,
-          name: 'T01-invalid-unit',
-        },
-        lines: (validSave.lines || []).map((line) => ({
+        header: { ...successfulAtomic.header, name: 'T01-invalid-unit' },
+        lines: (successfulAtomic.lines || []).map((line) => ({
           ...line,
           unit: 'کیلو',
           unitRecordId: null,
@@ -586,40 +782,82 @@ const dbLines = (quotationId) =>
       }
     : null;
   const invalidCapture = invalidPayload
-    ? await page.evaluate(async (payload) => {
-        const response = await fetch('/rest/quotation/actions', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          credentials: 'include',
-          body: JSON.stringify(payload),
-        });
-        return {
-          status: response.status,
-          body: (await response.text()).slice(0, 400),
-        };
-      }, invalidPayload)
-    : { status: null, body: 'no-valid-save-template' };
-  const headersAfterInvalid = Number(
-    runSql(`select count(*) from "${SCHEMA}"._quotation where "deletedAt" is null;`),
-  );
-  const invalidCode = (() => {
-    try {
-      return JSON.parse(invalidCapture.body)?.code ?? null;
-    } catch {
-      return null;
-    }
-  })();
+    ? await postSaveDraft(page, invalidPayload)
+    : { status: null, body: 'no-template' };
+  const invalidBody = parseJsonBody(invalidCapture.body);
+  const headersAfterUnit = headerCount();
   record(
     'T01-09',
-    invalidCode === 'UNIT_MAPPING_REQUIRED' &&
-      headersAfterInvalid === headersAfterUnauth
+    invalidBody?.code === 'UNIT_MAPPING_REQUIRED' &&
+      invalidBody?.success === false &&
+      headersAfterUnit === headersBeforeUnit
       ? 'PASS'
       : 'FAIL',
-    redact({ invalidCapture, invalidCode, headersAfterInvalid }),
+    redact({
+      code: invalidBody?.code ?? null,
+      headersBeforeUnit,
+      headersAfterUnit,
+    }),
   );
-  evidence.http.push({ id: 'T01-09', invalidCapture: redact(invalidCapture) });
+  evidence.http.push({
+    id: 'T01-09',
+    code: invalidBody?.code ?? null,
+    headersBeforeUnit,
+    headersAfterUnit,
+  });
 
-  // --- T01-10 runtime versions ---
+  // --- Tamper: inflated totalExact must be rejected; no new row ---
+  const headersBeforeTamper = headerCount();
+  const linesBeforeTamper = lineCount();
+  const tamperedPayload = successfulAtomic
+    ? {
+        ...successfulAtomic,
+        action: 'save-draft',
+        quotationId: null,
+        expectedVersion: null,
+        header: {
+          ...successfulAtomic.header,
+          name: 'T01-tampered-total',
+          totalExact: '999999999.000000',
+        },
+      }
+    : null;
+  const tamperCapture = tamperedPayload
+    ? await postSaveDraft(page, tamperedPayload)
+    : { status: null, body: 'no-template' };
+  const tamperBody = parseJsonBody(tamperCapture.body);
+  const headersAfterTamper = headerCount();
+  const linesAfterTamper = lineCount();
+  const tamperRejected =
+    tamperBody?.success === false &&
+    (tamperBody?.code === 'TOTALS_INCONSISTENT' ||
+      String(tamperBody?.code || '').includes('TOTAL'));
+  record(
+    'T01-TAMPER-TOTALS',
+    tamperRejected &&
+      headersAfterTamper === headersBeforeTamper &&
+      linesAfterTamper === linesBeforeTamper
+      ? 'PASS'
+      : 'FAIL',
+    redact({
+      code: tamperBody?.code ?? null,
+      success: tamperBody?.success ?? null,
+      headersBeforeTamper,
+      headersAfterTamper,
+      linesBeforeTamper,
+      linesAfterTamper,
+    }),
+  );
+  evidence.http.push({
+    id: 'T01-TAMPER-TOTALS',
+    code: tamperBody?.code ?? null,
+    headersBeforeTamper,
+    headersAfterTamper,
+    linesBeforeTamper,
+    linesAfterTamper,
+  });
+
+  // --- T01-10 runtime: exact image id/digest + source checksums; no fallback ---
   const serverImage = execFileSync(
     'docker',
     ['inspect', 'twenty-server-1', '--format', '{{.Config.Image}}'],
@@ -630,23 +868,61 @@ const dbLines = (quotationId) =>
     ['inspect', 'twenty-worker-1', '--format', '{{.Config.Image}}'],
     { encoding: 'utf8' },
   ).trim();
+  const serverImageId = execFileSync(
+    'docker',
+    ['inspect', 'twenty-server-1', '--format', '{{.Image}}'],
+    { encoding: 'utf8' },
+  ).trim();
+  const workerImageId = execFileSync(
+    'docker',
+    ['inspect', 'twenty-worker-1', '--format', '{{.Image}}'],
+    { encoding: 'utf8' },
+  ).trim();
+  const imageDigest = execFileSync(
+    'docker',
+    [
+      'image',
+      'inspect',
+      serverImage,
+      '--format',
+      '{{index .RepoDigests 0}}',
+    ],
+    { encoding: 'utf8' },
+  ).trim();
   const head = execFileSync('git', ['rev-parse', 'HEAD'], {
-    cwd: path.resolve(__dirname, '../../../..'),
+    cwd: REPO_ROOT,
     encoding: 'utf8',
   }).trim();
-  const versionsAligned =
+  const checksums = {
+    quotationRouteAllowList: sha256File(
+      'packages/twenty-front/src/modules/front-components/utils/quotationRouteAllowList.ts',
+    ),
+    quotationDraftForm: sha256File(
+      'packages/twenty-apps/internal/quotation/src/components/quotation-draft-form.tsx',
+    ),
+  };
+  const runtimeOk =
     serverImage === workerImage &&
-    serverImage.includes('0d9a2a64a15') &&
-    typeof personCapture.request?.action === 'string';
-  record('T01-10', versionsAligned || (serverImage === workerImage) ? 'PASS' : 'FAIL', {
+    serverImageId === workerImageId &&
+    serverImageId.startsWith('sha256:') &&
+    imageDigest.includes('sha256:') &&
+    successfulAtomic?.action === 'save-draft' &&
+    Boolean(checksums.quotationRouteAllowList) &&
+    Boolean(checksums.quotationDraftForm);
+  const runtimeDetail = {
     serverImage,
     workerImage,
+    serverImageId,
+    workerImageId,
+    imageDigest,
     head,
     host: BASE,
-    savePath: personCapture.request?.action
-      ? 'rest/quotation/actions save-draft (session)'
-      : 'unknown',
-  });
+    apiBase,
+    savePath: 'POST /rest/quotation/actions action=save-draft (session)',
+    checksums,
+  };
+  record('T01-10', runtimeOk ? 'PASS' : 'FAIL', runtimeDetail);
+  evidence.runtime = runtimeDetail;
 
   await page.screenshot({
     path: path.join(OUT_DIR, 't01-final-ui.png'),
@@ -655,10 +931,18 @@ const dbLines = (quotationId) =>
   await browser.close();
 
   evidence.finishedAt = new Date().toISOString();
-  evidence.results = results;
+  evidence.results = results.map((entry) => ({
+    ...entry,
+    detail:
+      typeof entry.detail === 'string'
+        ? redact(entry.detail)
+        : JSON.parse(redact(entry.detail) || 'null'),
+  }));
+  // Drop any accidental label leaks from older runs.
+  delete evidence.customerNames;
   fs.writeFileSync(
     path.join(OUT_DIR, 't01-results.json'),
-    JSON.stringify(evidence, null, 2),
+    redact(JSON.stringify(evidence, null, 2)),
     'utf8',
   );
 

@@ -226,7 +226,7 @@ A01–A20 مطابق ledger 038 باقی می‌مانند؛ T17/T18 disposition
 
 | ID | موضوع | وضعیت | Source tip | Evidence / acceptance |
 |---|---|---|---|---|
-| T01 | ذخیره واقعی | TECH_VERIFIED | 672eaf31219 | verification-t01/; UI save/edit PASS; actor=session save-draft |
+| T01 | ذخیره واقعی | TECH_VERIFIED | (audit tip after push) | verification-t01/; audit: T01-05/07/08/10/11+tamper+credential scrub |
 | T02 | نسخه قطعی | NOT_STARTED | — | — |
 | T03 | مالی/PDF | NOT_STARTED | — | — |
 | T04 | قیمت پایه | NOT_STARTED | — | — |
