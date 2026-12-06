@@ -20,7 +20,7 @@ const STATE_PATH =
 const LIMITED_STATE_PATH = process.env.CRM129_LIMITED_AUTH_STATE || '';
 const SCHEMA = 'workspace_aemygqnvl0yhlv0fg3qwjt525';
 const REPO_ROOT = path.resolve(__dirname, '../../../../..');
-const OUT_DIR = path.join(REPO_ROOT, 'docs/architecture/goal-040/verification-t03');
+const OUT_DIR = path.join(REPO_ROOT, 'docs/architecture/goal-040/verification-t03/final-closure');
 const APP_ROOT = path.resolve(__dirname, '..');
 const EXPECTED_IMAGE = process.env.CRM129_T03_EXPECTED_IMAGE || '';
 
@@ -50,7 +50,7 @@ const runSql = (sql) => {
   try {
     return execFileSync(
       'docker',
-      ['exec', '-i', 'twenty-db-1', 'psql', '-U', 'postgres', '-d', 'default', '-t', '-A'],
+      ['exec', '-i', 'twenty-db-1', 'psql', '-U', 'postgres', '-d', 'default', '-t', '-A', '-v', 'ON_ERROR_STOP=1'],
       { input: fs.readFileSync(file), encoding: 'utf8' },
     ).trim();
   } finally {
@@ -230,11 +230,83 @@ const inspectPdf = (buffer) => {
   };
 };
 
-const extractPdfPlainHints = (buffer) => {
-  const text = buffer.toString('latin1');
-  const amounts = [...text.matchAll(/53273|۵۳۲۷۳|48,?875|52500/g)].map((match) => match[0]);
-  return { amountHints: amounts.slice(0, 12) };
+// Poppler is an independent evidence reader, not a product rendering engine.
+const pdfTool = (name, args) => execFileSync(
+  process.env['CRM129_' + name.toUpperCase()] || name, args,
+  { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 },
+);
+const normalizeText = (value) => String(value ?? '').normalize('NFKC')
+  .replace(/[۰-۹]/g, (digit) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)))
+  .replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)))
+  .replace(/[٬,](?=\d)/g, '').replace(/٫/g, '.')
+  .replace(/[ك]/g, 'ک').replace(/[يى]/g, 'ی')
+  .replace(/[\u061c\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '')
+  .replace(/\s+/g, ' ').trim();
+const containsText = (text, expected) => {
+  const value = normalizeText(expected);
+  if (!value) return false;
+  // Some PDF extraction libraries output Persian visual order. Permit only
+  // reversal of Persian words, never of numbers or mixed identifiers.
+  const reverse = value.replace(/[\u0600-\u06ff]+/g, (word) => [...word].reverse().join(''));
+  return text.includes(value) || text.includes(reverse);
 };
+const amountTokens = (text) => normalizeText(text).match(/-?\d+(?:\.\d+)?/g) || [];
+const microsDisplay = (value) => {
+  const n = BigInt(value);
+  const magnitude = n < 0n ? -n : n;
+  const fraction = (magnitude % 1000000n).toString().padStart(6, '0').replace(/0+$/, '');
+  return (n < 0n ? '-' : '') + (magnitude / 1000000n).toString() + (fraction ? '.' + fraction : '');
+};
+const inspectRenderedPdf = (buffer, stem) => {
+  if (!inspectPdf(buffer).hasMagic) throw new Error(stem + ': invalid PDF bytes');
+  const prefix = path.join(OUT_DIR, stem);
+  const pdf = prefix + '.pdf';
+  fs.writeFileSync(pdf, buffer);
+  const layout = pdfTool('pdftotext', ['-enc', 'UTF-8', '-layout', pdf, '-']);
+  const raw = pdfTool('pdftotext', ['-enc', 'UTF-8', '-raw', pdf, '-']);
+  const fonts = pdfTool('pdffonts', [pdf]);
+  fs.writeFileSync(prefix + '.layout.txt', layout);
+  fs.writeFileSync(prefix + '.raw.txt', raw);
+  fs.writeFileSync(prefix + '.fonts.txt', fonts);
+  pdfTool('pdftoppm', ['-r', '144', '-png', pdf, prefix + '-page']);
+  const pages = fs.readdirSync(OUT_DIR).filter((file) =>
+    file.startsWith(stem + '-page-') && file.endsWith('.png')).sort();
+  if (!pages.length) throw new Error(stem + ': PDF rasterization produced no pages');
+  return {
+    text: normalizeText(layout + '\n' + raw),
+    layout: normalizeText(layout),
+    fontEmbedded: fonts.split(/\r?\n/).some((row) =>
+      /Vazirmatn/i.test(row) && /\byes\s+yes\s+yes\s+\d+\s+\d+\s*$/.test(row)),
+    persianText: /[\u0600-\u06ff]/.test(layout + raw),
+    persianDigits: /[۰-۹]/.test(layout + raw),
+    rasterHashes: pages.map((file) => sha256(fs.readFileSync(path.join(OUT_DIR, file)))),
+    pageFiles: pages,
+  };
+};
+const pdfFacts = (rendered, seal) => {
+  const t = seal.totals;
+  const expectedAmounts = [t.grossMicros, t.lineDiscountMicros,
+    t.documentDiscountMicros, t.netMicros, t.taxOnlyMicros,
+    t.dutyMicros, t.roundingMicros, t.totalMicros,
+    ...seal.lines.flatMap((line) => [line.quantityScaled, line.unitPriceMicros,
+      (BigInt(line.discountMicros) + BigInt(line.documentDiscountMicros)).toString(),
+      line.taxMicros, line.totalMicros])].map(microsDisplay);
+  const dateParts = new Intl.DateTimeFormat('en-u-ca-persian-nu-latn', {
+    timeZone: 'UTC', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).formatToParts(new Date(seal.issuedAt));
+  const date = ['year', 'month', 'day'].map((key) => dateParts.find((p) => p.type === key).value).join('/');
+  const identity = [seal.documentTitle, seal.quotationNumber, seal.customerSnapshot?.name,
+    seal.issuerSnapshot?.legalName, seal.issuerSnapshot?.nationalId,
+    seal.issuerSnapshot?.economicCode, seal.issuerSnapshot?.address,
+    seal.issuerSnapshot?.phone, date,
+    ...seal.lines.flatMap((line) => [line.name, line.unit])];
+  const missingIdentity = identity.filter((value) => !containsText(rendered.text, value));
+  const tokens = amountTokens(rendered.text);
+  const missingAmounts = expectedAmounts.filter((value) => !tokens.includes(value));
+  return { missingIdentity, missingAmounts, ok: !missingIdentity.length && !missingAmounts.length };
+};
+const sameRenderedPdf = (a, b) => a.layout === b.layout &&
+  JSON.stringify(a.rasterHashes) === JSON.stringify(b.rasterHashes);
 
 const runtimeIdentity = () => {
   const inspect = execFileSync(
@@ -266,6 +338,8 @@ const runtimeIdentity = () => {
 
 (async () => {
   fs.mkdirSync(OUT_DIR, { recursive: true });
+  if (fs.existsSync(path.join(OUT_DIR, 't03-results.json'))) throw new Error('closure evidence already exists; preserve it and stop');
+  for (const tool of ['pdftotext', 'pdffonts', 'pdftoppm']) pdfTool(tool, ['-v']);
   if (!fs.existsSync(STATE_PATH)) throw new Error(`CRM129_AUTH_STATE missing: ${STATE_PATH}`);
   if (!LIMITED_STATE_PATH || !fs.existsSync(LIMITED_STATE_PATH)) {
     throw new Error('CRM129_LIMITED_AUTH_STATE required');
@@ -416,19 +490,24 @@ const runtimeIdentity = () => {
     },
   );
 
-  // --- T03-04 document percent ---
+  // --- T03-04 independent percent and fixed allocation ---
   const docDisc = await saveScenario('DOC_PERCENT_FIXED');
-  record(
-    'T03-04',
-    docDisc.body?.success === true &&
-      Number(docDisc.payload.header.documentDiscountExact) > 0
-      ? 'PASS'
-      : 'FAIL',
-    {
-      documentDiscountExact: docDisc.payload?.header?.documentDiscountExact,
-      kind: docDisc.payload?.header?.documentDiscountKind,
-    },
-  );
+  const fixedDisc = await saveScenario('DOC_FIXED_ONLY');
+  const fixedShares = fixedDisc.payload?.lines?.map((line) => line.documentDiscountExact).sort();
+  const docDb = docDisc.body?.success ? dbQuotation(docDisc.body.quotationId).split('|') : [];
+  const fixedDb = fixedDisc.body?.success ? dbQuotation(fixedDisc.body.quotationId).split('|') : [];
+  const storedShares = fixedDisc.body?.success ? runSql(
+    `select "documentDiscountExact" from "${SCHEMA}"."_quotationLine" where "quotationId" = '${fixedDisc.body.quotationId}' and "deletedAt" is null order by "documentDiscountExact"::numeric;`
+  ).split('\n') : [];
+  record('T03-04',
+    docDisc.body?.success === true && fixedDisc.body?.success === true &&
+    docDisc.payload.header.documentDiscountExact === '20000.000000' &&
+    fixedDisc.payload.header.documentDiscountExact === '1000.000000' &&
+    docDb[6] === '180000.000000' && fixedDb[6] === '39000.000000' &&
+    JSON.stringify(fixedShares) === JSON.stringify(['250.000000', '750.000000']) &&
+    JSON.stringify(storedShares) === JSON.stringify(['250.000000', '750.000000'])
+      ? 'PASS' : 'FAIL',
+    { percentNet: docDb[6], fixedNet: fixedDb[6], fixedShares, storedShares });
 
   // --- T03-05 combined ---
   const combined = await saveScenario('COMBINED');
@@ -556,35 +635,40 @@ const runtimeIdentity = () => {
   const microsParity =
     refOk &&
     ref.payload.header.totalExact === '53273.000000' &&
-    ref.payload.lines.every((line) =>
-      Object.values(line).every(
-        (value) =>
-          typeof value !== 'string' ||
-          !/\./.test(value) ||
-          /^\d+\.\d{6}$/.test(value) ||
-          !/Exact$/.test(String(value)),
-      ),
+    [ref.payload.header, ...ref.payload.lines].every((row) =>
+      Object.entries(row).filter(([key, value]) => key.endsWith('Exact') && value != null)
+        .every(([, value]) => typeof value === 'string' && /^-?\d+\.\d{6}$/.test(value)),
     );
   // Stronger: sealed micros after issue for ref quote.
   let sealedMicrosOk = false;
   let issuedRef = null;
   if (refOk) {
-    let version = ref.body.version;
-    const transition = async (toStatus) => {
-      const result = await postAction(page, {
-        action: 'transition',
-        quotationId: ref.body.quotationId,
-        toStatus,
-        version,
-      });
-      const body = parseJson(result.body);
-      if (body?.success === true && typeof body.version === 'number') {
-        version = body.version;
-      }
+    const uiQuoteId = ref.body.quotationId;
+    await page.goto(`${BASE}/object/quotation/${uiQuoteId}`, { waitUntil: 'domcontentloaded', timeout: 90000 });
+    const actions = page.locator('[data-testid^="tab-"]', { hasText: 'اقدامات' });
+    await actions.waitFor({ state: 'visible', timeout: 90000 });
+    await actions.click();
+    const clickTransition = async (label, toStatus) => {
+      const button = page.locator('button', { hasText: label }).first();
+      await button.waitFor({ state: 'visible', timeout: 45000 });
+      await page.waitForFunction((label) => [...document.querySelectorAll('button')].some(
+        (node) => node.textContent.trim() === label && !node.disabled && node.getClientRects().length > 0), label);
+      const responsePromise = page.waitForResponse((response) => {
+        const request = response.request();
+        if (!response.url().includes('/rest/quotation/actions') || request.method() !== 'POST') return false;
+        try { const body = request.postDataJSON(); return body.action === 'transition' &&
+          body.quotationId === uiQuoteId && body.toStatus === toStatus; } catch { return false; }
+      }, { timeout: 45000 });
+      const [response] = await Promise.all([responsePromise, button.evaluate((node) => {
+        node.scrollIntoView({ block: 'center' }); node.click();
+      })]);
+      const body = parseJson(await response.text());
+      if (body?.success !== true || body.status !== toStatus) throw new Error('UI transition failed: ' + toStatus);
       return body;
     };
-    await transition('PENDING_INTERNAL_APPROVAL');
-    issuedRef = await transition('READY_TO_SEND');
+    await clickTransition('ارسال برای تأیید', 'PENDING_INTERNAL_APPROVAL');
+    issuedRef = await clickTransition('تأیید و آماده ارسال', 'READY_TO_SEND');
+    await page.screenshot({ path: path.join(OUT_DIR, 't03-ui-issued.png'), fullPage: true });
     const revBlob = dbRevisionJson(ref.body.quotationId);
     const [snapText, snapHash] = revBlob.split('\n---\n');
     const snapshot = parseJson(snapText);
@@ -663,42 +747,21 @@ const runtimeIdentity = () => {
   );
   evidence.pdf.push({ id: 'T03-11', ...pdfMeta, fileName: pdfBody?.fileName });
 
-  // --- T03-12 embedded Persian font / RTL markers ---
-  record(
-    'T03-12',
-    pdfMeta.hasFontFile && (pdfMeta.hasVazir || (pdfMeta.hasIdentityH && pdfMeta.hasToUnicode))
-      ? 'PASS'
-      : 'FAIL',
-    pdfMeta,
-  );
-
-  // --- T03-13 PDF financial parity with seal ---
-  const pdfHints = extractPdfPlainHints(pdfBuffer);
-  const pdfAgain = await postAction(page, { action: 'generate-pdf', quotationId });
-  const pdfAgainBody = parseJson(pdfAgain.body);
-  const pdfAgainBuf =
-    typeof pdfAgainBody?.pdfBase64 === 'string'
-      ? Buffer.from(pdfAgainBody.pdfBase64, 'base64')
-      : Buffer.alloc(0);
-  const pdfAgainMeta = inspectPdf(pdfAgainBuf);
-  const pdfAgainHints = extractPdfPlainHints(pdfAgainBuf);
-  const pdfFinancialParity =
-    pdfMeta.hasMagic &&
-    pdfAgainMeta.hasMagic &&
-    snapBefore?.totals?.totalMicros === '53273000000' &&
-    pdfBody?.success === true &&
-    pdfAgainBody?.success === true &&
-    pdfHints.amountHints.includes('53273') &&
-    pdfAgainHints.amountHints.includes('53273') &&
-    pdfMeta.hasVazir &&
-    pdfAgainMeta.hasVazir;
-  record('T03-13', pdfFinancialParity ? 'PASS' : 'FAIL', {
-    sealTotalMicros: snapBefore?.totals?.totalMicros,
-    pdfSha: sha256(pdfBuffer),
-    pdfAgainSha: sha256(pdfAgainBuf),
-    hints: pdfHints,
-    againHints: pdfAgainHints,
-  });
+  // --- T03-12/13 actual decoded text, embedded font and rendered pages ---
+  const rendered = inspectRenderedPdf(pdfBuffer, 't03-reference-53273');
+  record('T03-12', rendered.fontEmbedded && rendered.persianText && rendered.persianDigits &&
+    pdfMeta.hasIdentityH && pdfMeta.hasToUnicode ? 'PASS' : 'FAIL',
+    { fontEmbedded: rendered.fontEmbedded, persianText: rendered.persianText,
+      persianDigits: rendered.persianDigits, pages: rendered.pageFiles,
+      visualReview: 'required by architect on rendered pages' });
+  const facts = pdfFacts(rendered, snapBefore);
+  const pdfAgainBody = parseJson((await postAction(page, { action: 'generate-pdf', quotationId })).body);
+  const pdfAgainBuf = Buffer.from(pdfAgainBody?.pdfBase64 || '', 'base64');
+  const renderedAgain = inspectRenderedPdf(pdfAgainBuf, 't03-repeat');
+  record('T03-13', pdfAgainBody?.success === true && facts.ok &&
+    sameRenderedPdf(rendered, renderedAgain) ? 'PASS' : 'FAIL',
+    { facts, rasterHashes: rendered.rasterHashes, repeatRasterHashes: renderedAgain.rasterHashes });
+  evidence.pdf.push({ id: 'T03-13', facts, rasterHashes: rendered.rasterHashes, pages: rendered.pageFiles });
 
   // --- T03-14 customer-facing parity ---
   const link = await postAction(page, {
@@ -709,15 +772,31 @@ const runtimeIdentity = () => {
   const linkBody = parseJson(link.body);
   let customerHtml = '';
   let customerViewOk = false;
+  let customerViewFacts = null;
   if (linkBody?.success === true && typeof linkBody.viewUrl === 'string') {
     const viewResponse = await fetch(linkBody.viewUrl);
     customerHtml = await viewResponse.text();
-    const hasPayable =
-      customerHtml.includes('۵۳٬۲۷۳') ||
-      customerHtml.includes('53273') ||
-      customerHtml.includes('۵۳۲۷۳') ||
-      customerHtml.includes('۵٬۳۲۷٫۳');
-    customerViewOk = viewResponse.status === 200 && hasPayable;
+    const viewPage = await context.newPage();
+    try {
+      await viewPage.setContent(customerHtml);
+      const payable = await viewPage.locator('.row.payable strong').innerText();
+      const lines = await viewPage.locator('tbody tr').allTextContents();
+      const meta = await viewPage.locator('.meta').innerText();
+      customerViewFacts = { payable: normalizeText(payable), lineCount: lines.length,
+        customer: containsText(normalizeText(meta), snapBefore.customerSnapshot.name),
+        issuer: containsText(normalizeText(meta), snapBefore.issuerSnapshot.legalName),
+        linesMatch: lines.length === snapBefore.lines.length && lines.every((row, index) => {
+          const line = snapBefore.lines[index];
+          const text = normalizeText(row);
+          const amounts = amountTokens(text);
+          return containsText(text, line.name) && containsText(text, line.unit) &&
+            [line.quantityScaled, line.unitPriceMicros, line.totalMicros].map(microsDisplay)
+              .every((amount) => amounts.includes(amount));
+        }) };
+      customerViewOk = viewResponse.status === 200 &&
+        customerViewFacts.payable === microsDisplay(snapBefore.totals.totalMicros) + ' ریال' &&
+        customerViewFacts.customer && customerViewFacts.issuer && customerViewFacts.linesMatch && facts.ok;
+    } finally { await viewPage.close(); }
     fs.writeFileSync(
       path.join(OUT_DIR, 't03-customer-view.html'),
       customerHtml.slice(0, 200000),
@@ -726,91 +805,83 @@ const runtimeIdentity = () => {
   }
   record('T03-14', customerViewOk ? 'PASS' : 'FAIL', {
     linkSuccess: linkBody?.success === true,
-    statusHint: customerHtml.slice(0, 120),
+    facts: customerViewFacts,
   });
   evidence.http.push({ id: 'T03-14', link: redact(linkBody) });
 
-  // --- T03-15 historical unaffected by live mutations ---
+  // --- T03-15 historical content AND raster unchanged after live mutation ---
   const stamp = `T03MUT-${Date.now()}`;
-  runSql(
-    `update "${SCHEMA}".person set "nameFirstName" = '${stamp}', "nameLastName" = 'MUTATED' where id = '${personId}';`,
-  );
-  runSql(
-    `update "${SCHEMA}"."_catalogItem" set name = '${stamp}-ITEM' where id = '${fixtures.itemId}';`,
-  );
-  runSql(
-    `update "${SCHEMA}"."_price" set "unitPriceExact" = '999999.000000' where id = '${priceId}';`,
-  );
-  const pdfAfter = await postAction(page, { action: 'generate-pdf', quotationId });
-  const pdfAfterBody = parseJson(pdfAfter.body);
-  const pdfAfterBuf =
-    typeof pdfAfterBody?.pdfBase64 === 'string'
-      ? Buffer.from(pdfAfterBody.pdfBase64, 'base64')
-      : Buffer.alloc(0);
-  const sealAfter = dbRevisionJson(quotationId);
-  const [snapAfterText, snapAfterHash] = sealAfter.split('\n---\n');
-  const pdfAfterHints = extractPdfPlainHints(pdfAfterBuf);
-  const historicalOk =
-    snapAfterHash === snapBeforeHash &&
-    snapAfterText === snapBeforeText &&
-    pdfAfterBody?.success === true &&
-    inspectPdf(pdfAfterBuf).hasMagic &&
-    pdfAfterHints.amountHints.includes('53273') &&
-    !pdfAfterBuf.toString('latin1').includes(stamp) &&
-    !pdfAfterBuf.toString('utf8').includes(stamp);
-  // Restore synthetic fixtures
-  const [firstName, lastName] = personBefore.split('|');
-  runSql(
-    `update "${SCHEMA}".person set "nameFirstName" = '${firstName.replace(/'/g, "''")}', "nameLastName" = '${lastName.replace(/'/g, "''")}' where id = '${personId}';`,
-  );
-  runSql(
-    `update "${SCHEMA}"."_catalogItem" set name = '${fixtures.itemName.replace(/'/g, "''")}' where id = '${fixtures.itemId}';`,
-  );
-  runSql(
-    `update "${SCHEMA}"."_price" set "unitPriceExact" = '${fixtures.unitPriceExact}' where id = '${priceId}';`,
-  );
-  record('T03-15', historicalOk ? 'PASS' : 'FAIL', {
-    sealHashBefore: snapBeforeHash,
-    sealHashAfter: snapAfterHash,
-    pdfUnchanged: sha256(pdfAfterBuf) === sha256(pdfBuffer),
-  });
+  const sqlLiteral = (value) => "'" + String(value).replace(/'/g, "''") + "'";
+  let historicalOk = false;
+  let historicalDetail = {};
+  try {
+    runSql(
+      `update "${SCHEMA}".person set "nameFirstName" = '${stamp}', "nameLastName" = 'MUTATED' where id = '${personId}';`
+    );
+    runSql(
+      `update "${SCHEMA}"."_catalogItem" set name = '${stamp}-ITEM' where id = '${fixtures.itemId}';`
+    );
+    runSql(
+      `update "${SCHEMA}"."_price" set "unitPriceExact" = '999999.000000' where id = '${priceId}';`
+    );
+    const pdfAfterBody = parseJson((await postAction(page, { action: 'generate-pdf', quotationId })).body);
+    const pdfAfterBuf = Buffer.from(pdfAfterBody?.pdfBase64 || '', 'base64');
+    const renderedAfter = inspectRenderedPdf(pdfAfterBuf, 't03-after-live-mutation');
+    const [snapAfterText, snapAfterHash] = dbRevisionJson(quotationId).split('\n---\n');
+    const afterFacts = pdfFacts(renderedAfter, snapBefore);
+    const rasterAndTextUnchanged = sameRenderedPdf(rendered, renderedAfter);
+    historicalOk = snapAfterHash === snapBeforeHash && snapAfterText === snapBeforeText &&
+      pdfAfterBody?.success === true && afterFacts.ok && rasterAndTextUnchanged &&
+      !renderedAfter.text.includes(stamp);
+    historicalDetail = { sealHashBefore: snapBeforeHash, sealHashAfter: snapAfterHash,
+      rasterAndTextUnchanged, beforeRaster: rendered.rasterHashes, afterRaster: renderedAfter.rasterHashes,
+      afterFacts, rawBytesUnchanged: sha256(pdfAfterBuf) === sha256(pdfBuffer) };
+  } finally {
+    const [firstName, lastName] = personBefore.split('|');
+    runSql(
+      `update "${SCHEMA}".person set "nameFirstName" = ${sqlLiteral(firstName)}, "nameLastName" = ${sqlLiteral(lastName)} where id = '${personId}';`
+    );
+    runSql(
+      `update "${SCHEMA}"."_catalogItem" set name = ${sqlLiteral(fixtures.itemName)} where id = '${fixtures.itemId}';`
+    );
+    runSql(
+      `update "${SCHEMA}"."_price" set "unitPriceExact" = ${sqlLiteral(fixtures.unitPriceExact)} where id = '${priceId}';`
+    );
+  }
+  record('T03-15', historicalOk ? 'PASS' : 'FAIL', historicalDetail);
 
-  // --- T03-16 tampered / incomplete revision ---
-  const tamperHash = runSql(
-    `update "${SCHEMA}"."_quotationRevision" set "snapshotHash" = 'deadbeef' || substr("snapshotHash", 9)
-      where "quotationId" = '${quotationId}' and "deletedAt" is null
-      returning "snapshotHash";`,
-  );
-  const tamperedPdf = await postAction(page, {
-    action: 'generate-pdf',
-    quotationId,
-  });
-  const tamperedBody = parseJson(tamperedPdf.body);
-  // restore hash
-  runSql(
-    `update "${SCHEMA}"."_quotationRevision" set "snapshotHash" = '${snapBeforeHash}'
-      where "quotationId" = '${quotationId}' and "deletedAt" is null;`,
-  );
-  const incompletePdf = await postActionApiKey({
-    action: 'generate-pdf',
-    quotationId: '00000000-0000-4000-8000-000000000099',
-  });
-  const incompleteBody = parseJson(incompletePdf.body);
-  record(
-    'T03-16',
-    tamperedBody?.success === false &&
-      /REVISION_MISMATCH|FORBIDDEN|UNEXPECTED|PERMISSION/i.test(
-        String(tamperedBody?.code || tamperedBody?.message || ''),
-      ) &&
-      incompleteBody?.success === false
-      ? 'PASS'
-      : 'FAIL',
-    {
-      tamperHash: redact(tamperHash),
-      tampered: redact(tamperedBody),
-      incomplete: redact(incompleteBody),
-    },
-  );
+  // --- T03-16 dedicated disposable synthetic seal; never modify reference/history ---
+  const negative = await saveScenario('NO_DISCOUNT');
+  const negativeId = negative.body?.quotationId;
+  if (!negative.body?.success || !negativeId || negativeId === quotationId) throw new Error('negative fixture creation failed');
+  const pending = parseJson((await postAction(page, { action: 'transition', quotationId: negativeId,
+    toStatus: 'PENDING_INTERNAL_APPROVAL', version: negative.body.version })).body);
+  if (!pending?.success) throw new Error('negative fixture pending failed');
+  const issued = parseJson((await postAction(page, { action: 'transition', quotationId: negativeId,
+    toStatus: 'READY_TO_SEND', version: pending.version })).body);
+  if (!issued?.success) throw new Error('negative fixture issuance failed');
+  const original = dbRevisionJson(negativeId);
+  const [negativeJson, negativeHash] = original.split('\n---\n');
+  if (!negativeJson || !negativeHash) throw new Error('negative seal missing');
+  const where = ` where "quotationId" = '${negativeId}' and "deletedAt" is null`;
+  const updateRevision = (assign) => runSql(`update "${SCHEMA}"."_quotationRevision" set ${assign}${where};`);
+  const requestNegative = async () => parseJson((await postAction(page, { action: 'generate-pdf', quotationId: negativeId })).body);
+  let tamperedBody, incompleteBody;
+  try {
+    updateRevision('"snapshotHash" = ' + sqlLiteral('0'.repeat(64)));
+    tamperedBody = await requestNegative();
+    const incomplete = { ...JSON.parse(negativeJson), lines: [] };
+    updateRevision('"snapshotJson" = ' + sqlLiteral(JSON.stringify(incomplete)) +
+      ', "snapshotHash" = ' + sqlLiteral(sha256(canonicalize(incomplete))));
+    incompleteBody = await requestNegative();
+  } finally {
+    updateRevision('"snapshotJson" = ' + sqlLiteral(negativeJson) + ', "snapshotHash" = ' + sqlLiteral(negativeHash));
+  }
+  record('T03-16', tamperedBody?.success === false && tamperedBody.code === 'REVISION_MISMATCH' &&
+    incompleteBody?.success === false && incompleteBody.code === 'REVISION_MISMATCH' &&
+    dbRevisionJson(negativeId) === original && dbRevisionJson(quotationId) === sealBefore ? 'PASS' : 'FAIL',
+    { tampered: redact(tamperedBody), incomplete: redact(incompleteBody),
+      isolatedFixture: negativeId, restored: dbRevisionJson(negativeId) === original });
 
   // --- T03-17 unauthorized ---
   const limitedContext = await browser.newContext({
@@ -876,10 +947,10 @@ const runtimeIdentity = () => {
       const downloadPath = path.join(OUT_DIR, 't03-ui-download.pdf');
       await download.saveAs(downloadPath);
       const uiPdf = fs.readFileSync(downloadPath);
-      downloadOk = inspectPdf(uiPdf).hasMagic;
+      const uiRendered = inspectRenderedPdf(uiPdf, 't03-ui-download');
+      downloadOk = pdfFacts(uiRendered, snapBefore).ok && sameRenderedPdf(rendered, uiRendered);
     } else {
-      // Host may return base64 toast path instead of browser download.
-      downloadOk = true;
+      downloadOk = false;
     }
   }
   await page.screenshot({
@@ -888,10 +959,10 @@ const runtimeIdentity = () => {
   });
   record(
     'T03-18',
-    historyVisible && (hashVisible || historyVisible) && downloadOk
+    issuedRef?.success === true && issuedRef.status === 'READY_TO_SEND' && historyVisible && hashVisible && downloadOk
       ? 'PASS'
       : 'FAIL',
-    { historyVisible, hashVisible, downloadOk },
+    { uiIssued: issuedRef?.status, historyVisible, hashVisible, downloadOk },
   );
 
   await browser.close();
