@@ -1,6 +1,14 @@
 # CRM — Canonical Architect Recovery (read first)
 
-## CURRENT — T01 architect-audit evidence closure TECH_VERIFIED (2026-12-06)
+## CURRENT — T01 independent architect audit: SOURCE_COMMITTED (2026-12-06)
+
+Reviewed actual branch tip `4a4b2938f5f`, audit commit `a13259f06b4`, machine evidence and harness. Exact persisted money comparisons, limited-actor error, and tamper rejection are evidenced by the prior run. However T01-05/11 still used text presence and DB values instead of exact visible UI values; the harness chose arbitrary first customer rows and image digest was looked up by tag.
+
+Architect directly committed `49b452420fa`: compare visible customer, dates, catalog, unit, quantity, price and payable to the pre-save snapshot; require explicit synthetic fixture IDs `CRM129_T01_TEST_PERSON_ID` and `CRM129_T01_TEST_COMPANY_ID`; retain boolean-only label comparison evidence; screenshot restricted to line card; compare both image digests by immutable IDs and local file hashes against HEAD. JavaScript syntax parsed before commit. Prior test artifacts are historical, not proof of this revision. No runtime execution; bridge health unavailable. The reported shared credential remains in Git history; coordinated authorized rotation/revocation and session handling are open. No force push or secret disclosure.
+
+**STATUS: SOURCE_COMMITTED / focused runtime verification NOT_RUN. STOP_FOR_ARCHITECT_REVIEW.** T02 NOT_STARTED; owner acceptance 0/20. No production source, infrastructure or database changes.
+
+## PRIOR — T01 architect-audit evidence closure TECH_VERIFIED (2026-12-06)
 
 Executor on `feat/crm129-g040-fast-dev` from audit baseline `a89664faab5`. Original fix tip `672eaf31219` remains accepted. Fast loop only; no Docker/build; no T02.
 
