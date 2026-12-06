@@ -192,7 +192,6 @@ const expandAndCheck = async (page, label, needles) => {
   page.on('pageerror', (error) => console.log('PAGEERROR', error.message.slice(0, 160)));
 
   const catalogExpand = await expandAndCheck(page, 'کالا و خدمات', [
-    'همهٔ کالا و خدمات',
     'فهرست‌های قیمت',
     'قیمت‌ها',
   ]);

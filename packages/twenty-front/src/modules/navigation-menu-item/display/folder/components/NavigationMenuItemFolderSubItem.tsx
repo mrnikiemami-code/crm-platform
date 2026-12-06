@@ -128,6 +128,9 @@ export const NavigationMenuItemFolderSubItem = ({
     isWorkflowCoreIndexPageEnabled,
   });
 
+  // VIEW items append the object plural as a secondary label. When the view
+  // title already is that plural (folder entries like همایش‌ها-style labels),
+  // showing both yields a redundant «نام · نام» chip — omit it.
   const viewSecondaryLabel =
     navigationMenuItem.type === NavigationMenuItemType.VIEW
       ? getObjectNavigationMenuItemSecondaryLabel({
@@ -136,10 +139,14 @@ export const NavigationMenuItemFolderSubItem = ({
           navigationMenuItemObjectNameSingular: objectNameSingular ?? '',
         })
       : undefined;
+  const dedupedViewSecondaryLabel =
+    isDefined(viewSecondaryLabel) && viewSecondaryLabel !== label
+      ? viewSecondaryLabel
+      : undefined;
 
   const secondaryLabel = isCoreWorkflowsIndexItem
     ? t`System`
-    : viewSecondaryLabel;
+    : dedupedViewSecondaryLabel;
 
   return (
     <NavigationMenuItemEditable item={navigationMenuItem}>

@@ -9,7 +9,7 @@ import {
 
 export default defineView({
   universalIdentifier: ACCOUNTING_ITEM_LINKS_VIEW_UNIVERSAL_IDENTIFIER,
-  name: 'همهٔ نگاشت کالاها',
+  name: 'نگاشت کالاها',
   objectUniversalIdentifier: ACCOUNTING_ITEM_LINK_OBJECT_UNIVERSAL_IDENTIFIER,
   type: ViewType.TABLE,
   icon: 'IconLink',

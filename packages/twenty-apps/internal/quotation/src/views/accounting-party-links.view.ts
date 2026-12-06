@@ -9,7 +9,7 @@ import {
 
 export default defineView({
   universalIdentifier: ACCOUNTING_PARTY_LINKS_VIEW_UNIVERSAL_IDENTIFIER,
-  name: 'همهٔ نگاشت اشخاص',
+  name: 'نگاشت اشخاص',
   objectUniversalIdentifier: ACCOUNTING_PARTY_LINK_OBJECT_UNIVERSAL_IDENTIFIER,
   type: ViewType.TABLE,
   icon: 'IconUsers',

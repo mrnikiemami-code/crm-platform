@@ -9,7 +9,7 @@ import {
 // Default table for کالا و خدمات. Search/filter/sort come from the platform.
 export default defineView({
   universalIdentifier: CATALOG_ITEMS_VIEW_UNIVERSAL_IDENTIFIER,
-  name: 'همهٔ کالا و خدمات',
+  name: 'کالا و خدمات',
   objectUniversalIdentifier: CATALOG_ITEM_OBJECT_UNIVERSAL_IDENTIFIER,
   type: ViewType.TABLE,
   icon: 'IconBox',

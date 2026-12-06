@@ -10,7 +10,7 @@ import {
 // Supervisory grid: object is not UI-creatable/editable, so operators observe only.
 export default defineView({
   universalIdentifier: ACCOUNTING_SYNC_OPERATIONS_VIEW_UNIVERSAL_IDENTIFIER,
-  name: 'همهٔ عملیات همگام‌سازی',
+  name: 'عملیات همگام‌سازی حسابداری',
   objectUniversalIdentifier:
     ACCOUNTING_SYNC_OPERATION_OBJECT_UNIVERSAL_IDENTIFIER,
   type: ViewType.TABLE,

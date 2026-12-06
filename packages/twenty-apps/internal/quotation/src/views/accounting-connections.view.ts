@@ -9,7 +9,7 @@ import {
 
 export default defineView({
   universalIdentifier: ACCOUNTING_CONNECTIONS_VIEW_UNIVERSAL_IDENTIFIER,
-  name: 'همهٔ اتصال‌های حسابداری',
+  name: 'اتصال‌های حسابداری',
   objectUniversalIdentifier: ACCOUNTING_CONNECTION_OBJECT_UNIVERSAL_IDENTIFIER,
   type: ViewType.TABLE,
   icon: 'IconPlugConnected',

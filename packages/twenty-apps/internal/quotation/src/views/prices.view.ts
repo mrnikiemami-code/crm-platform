@@ -9,7 +9,7 @@ import {
 
 export default defineView({
   universalIdentifier: PRICES_VIEW_UNIVERSAL_IDENTIFIER,
-  name: 'همهٔ قیمت‌ها',
+  name: 'قیمت‌ها',
   objectUniversalIdentifier: PRICE_OBJECT_UNIVERSAL_IDENTIFIER,
   type: ViewType.TABLE,
   icon: 'IconTag',

@@ -76,11 +76,23 @@ export const NavigationMenuItemFolderContent = ({
             group={folderDroppableId}
           >
             <NavigationDrawerItem
-              secondaryLabel={getObjectNavigationMenuItemSecondaryLabel({
-                isView: navigationMenuItem.type === NavigationMenuItemType.VIEW,
-                objectMetadataItems,
-                navigationMenuItemObjectNameSingular: objectNameSingular ?? '',
-              })}
+              secondaryLabel={(() => {
+                const candidate = getObjectNavigationMenuItemSecondaryLabel({
+                  isView:
+                    navigationMenuItem.type === NavigationMenuItemType.VIEW,
+                  objectMetadataItems,
+                  navigationMenuItemObjectNameSingular: objectNameSingular ?? '',
+                });
+                // Same dedupe as folder sub-items: avoid «نام · نام» when the
+                // view title already matches the object plural.
+                if (
+                  navigationMenuItem.type === NavigationMenuItemType.VIEW &&
+                  candidate === label
+                ) {
+                  return undefined;
+                }
+                return candidate;
+              })()}
               label={label}
               Icon={() => (
                 <NavigationMenuItemIcon
