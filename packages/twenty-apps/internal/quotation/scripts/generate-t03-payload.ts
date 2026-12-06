@@ -14,6 +14,7 @@ type Scenario =
   | 'NO_DISCOUNT'
   | 'LINE_PERCENT_FIXED'
   | 'DOC_PERCENT_FIXED'
+  | 'DOC_FIXED_ONLY'
   | 'COMBINED'
   | 'TAX_DUTY'
   | 'EXEMPT'
@@ -136,6 +137,15 @@ const buildInput = (kind: Scenario): DraftQuotationInput => {
         ...common,
         documentDiscount: { kind: 'RATE', percentText: '10' },
         lines: [baseLine({ quantityText: '1', unitPriceText: '200000' })],
+      };
+    case 'DOC_FIXED_ONLY':
+      return {
+        ...common,
+        documentDiscount: { kind: 'AMOUNT', text: '1000' },
+        lines: [
+          baseLine({ clientLineId: 'fixed-a', unitPriceText: '10000' }),
+          baseLine({ clientLineId: 'fixed-b', unitPriceText: '30000' }),
+        ],
       };
     case 'COMBINED':
       return {
