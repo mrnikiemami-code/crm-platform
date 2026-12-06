@@ -1,5 +1,17 @@
 # CRM — Canonical Architect Recovery (read first)
 
+## CURRENT — T01 draft-save runtime closure TECH_VERIFIED (2026-12-06)
+
+Executor on `feat/crm129-g040-fast-dev` from baseline `c650f995489`. Fast loop only: Vite `:3001`, API `:3002`, one SDK `apply --no-delete` (draft-form front component). No Docker/build/image/recreate; Intranet `:6080` untouched; no T02.
+
+**Root cause:** UI saved via application-token logic function `/s/quotation/save-draft`. Nest requires `roleId` for RLS; `resolveRoleId(application)` is null → `PERMISSION_MISSING`. Running Server/Worker image `twenty-dev/crm129:0d9a2a64a15…` already contained the application edit branch; the actor path was wrong.
+
+**Fix:** allow-list `save-draft` on host `callQuotationRoute`; draft form sends `buildDraftQuotationSaveRequest(preview.fullPlan)` with session cookies. Permissions unchanged.
+
+**Evidence:** `docs/architecture/goal-040/verification-t01/` — T01-01…12 PASS (real UI create/edit Person+Company, DB readback, `pilot.b` no-write, invalid unit `UNIT_MAPPING_REQUIRED`). Preview: `http://glorious-aqua-whale.localhost:3001`.
+
+**STATUS: TECH_VERIFIED. STOP_FOR_ARCHITECT_REVIEW.** Do not start T02 until architect review. Owner acceptance not recorded.
+
 ## CURRENT — Owner-approved Goal 040 finite 20-task execution roadmap (2026-12-06)
 
 **Read first:** [CRM-129-GOAL-040-20-TASK-EXECUTION-ROADMAP.md](goal-040/CRM-129-GOAL-040-20-TASK-EXECUTION-ROADMAP.md), roadmap commit `66c099ecaaa63b88760b971ec1dfd145ea93e407`, audited baseline `48c74dbefbd3ed9005261b16dfcfc5b89d8d9328`. Owner explicitly approved registration of the 20-task plan, seven owner review checkpoints R01–R07 (T03/T06/T09/T12/T15/T18/T20). Existing Goal 040 only; no new goal or parallel branch. This roadmap controls execution order and current ledger; prior financial/security/wire/owner contracts and valid scoped evidence remain binding. Each task has dependencies, technical acceptance, real manual user scenario and evidence/commit/push requirements. Stop at each review until explicit owner acceptance and architect approval. T19 read-only G1 and T20 isolated test-company G2 require separate explicit authorization; G1 acceptance required before G2, production enablement excluded. No repeated broad test/build loops, no new branch/port/DB or intranet access; necessary coordinated Dev backend refresh permitted only with applicable authorization (T01), final coherent build T18.

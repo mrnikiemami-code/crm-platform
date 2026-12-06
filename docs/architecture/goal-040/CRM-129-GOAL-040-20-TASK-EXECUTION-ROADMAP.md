@@ -226,7 +226,7 @@ A01–A20 مطابق ledger 038 باقی می‌مانند؛ T17/T18 disposition
 
 | ID | موضوع | وضعیت | Source tip | Evidence / acceptance |
 |---|---|---|---|---|
-| T01 | ذخیره واقعی | NOT_STARTED | — | — |
+| T01 | ذخیره واقعی | TECH_VERIFIED | (see tip after T01 commit) | verification-t01/; UI save/edit PASS; actor=session save-draft |
 | T02 | نسخه قطعی | NOT_STARTED | — | — |
 | T03 | مالی/PDF | NOT_STARTED | — | — |
 | T04 | قیمت پایه | NOT_STARTED | — | — |
@@ -264,4 +264,4 @@ A01–A20 مطابق ledger 038 باقی می‌مانند؛ T17/T18 disposition
 - URL Dev و دستور کوتاه آزمون دستی کاربر، fixture مشخص، expected output، rollback/cleanup امن.
 - نتیجه معمار و مالک (مجزا)، commit/push و next allowed task؛ در مرز بسته STOP_FOR_OWNER_REVIEW و عدم ادامه خودکار.
 
-**Next allowed task: T01 only, after owner starts execution.** این ثبت صرفاً برنامه است؛ هیچ پیاده‌سازی، build، test، deploy، metadata apply، اتصال خارجی یا اعطای مجوز جدیدی انجام نشده است.
+**Next allowed task: T02 only after architect review of T01 (`STOP_FOR_ARCHITECT_REVIEW`).** Owner acceptance of T01 is not automatic. T01 TECH_VERIFIED: draft save uses user-session `save-draft`; evidence under `verification-t01/`.

@@ -10,6 +10,9 @@ export const ALLOWED_QUOTATION_ACTIONS = [
   'revoke-customer-link',
   'share-quotation',
   'accounting-documents-list',
+  // Draft save must run as the signed-in user so Nest can resolve roleId for RLS.
+  // The application-token logic-function path cannot supply an actor role.
+  'save-draft',
 ] as const;
 
 export type AllowedQuotationAction = (typeof ALLOWED_QUOTATION_ACTIONS)[number];

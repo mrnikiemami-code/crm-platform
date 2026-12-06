@@ -25,7 +25,6 @@ import {
 import {
   ACCOUNTING_CONNECTION_ROUTE,
   QUOTATION_CURRENCIES_ROUTE,
-  SAVE_DRAFT_ROUTE,
   SEARCH_CUSTOMERS_ROUTE,
   TAX_POLICIES_ROUTE,
   callAppRoute,
@@ -70,6 +69,7 @@ import {
   type EditableDraft,
   loadDraftForEdit,
 } from 'src/services/quotation-draft-edit.service';
+import { buildDraftQuotationSaveRequest } from 'src/services/quotation-save.service';
 
 type DiscountKind = 'NONE' | 'RATE' | 'AMOUNT';
 
@@ -118,34 +118,54 @@ const newLine = (defaultTaxPolicyCode: string): LineDraft => ({
 
 const PROBLEM_FALLBACK = 'لطفاً ورودی‌ها را بررسی کنید.';
 
-// The draft is written by an app route, outside the browser's Apollo cache. The
-// host owns that cache, so the only honest way to refresh the list behind the
-// panel is to ask the host to refetch. Older hosts do not expose it; a missing
-// bridge must not turn a successful save into an error.
+// Draft persist and list refresh both need the host bridge: save-draft runs as
+// the signed-in user (session cookie), and the write sits outside Apollo.
+type QuotationRouteBridge = (input: {
+  action: string;
+  payload?: Record<string, unknown>;
+}) => Promise<unknown>;
+
 type RefreshRecordDataHostFunction = () => Promise<void>;
 
-const readRefreshRecordData = (): RefreshRecordDataHostFunction | null => {
+const readHostCommunicationApi = (): {
+  callQuotationRoute: QuotationRouteBridge | null;
+  refreshRecordData: RefreshRecordDataHostFunction | null;
+} => {
   const api = (
     globalThis as unknown as {
       frontComponentHostCommunicationApi?: {
+        callQuotationRoute?: QuotationRouteBridge;
         refreshRecordData?: RefreshRecordDataHostFunction;
       };
     }
   ).frontComponentHostCommunicationApi;
-  const refresh = api?.refreshRecordData;
 
-  return typeof refresh === 'function' ? refresh : null;
+  return {
+    callQuotationRoute:
+      typeof api?.callQuotationRoute === 'function'
+        ? api.callQuotationRoute
+        : null,
+    refreshRecordData:
+      typeof api?.refreshRecordData === 'function'
+        ? api.refreshRecordData
+        : null,
+  };
 };
 
-const refreshRecordDataFromHost = async (): Promise<void> => {
-  const refresh = readRefreshRecordData();
+const asRecord = (value: unknown): Record<string, unknown> | null =>
+  value !== null && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
 
-  if (refresh === null) {
+const refreshRecordDataFromHost = async (): Promise<void> => {
+  const { refreshRecordData } = readHostCommunicationApi();
+
+  if (refreshRecordData === null) {
     return;
   }
 
   try {
-    await refresh();
+    await refreshRecordData();
   } catch {
     // The save already succeeded; a stale table row is not worth a second alert.
   }
@@ -1346,73 +1366,51 @@ export const QuotationDraftForm = () => {
     setSaving(true);
 
     try {
-      const response = await callAppRoute(SAVE_DRAFT_ROUTE, {
-        quotationId: editingQuotationId,
-        expectedVersion: recordVersion,
-        status: 'DRAFT',
-        customerType,
-        personId: customerType === 'PERSON' ? customerIds.personId : null,
-        companyId: customerType === 'COMPANY' ? customerIds.companyId : null,
-        name,
-        paymentTerms,
-        taxPolicy: taxPolicyCode,
-        currencyCode: documentCurrencyCode,
-        displayMoneyUnit: moneyUnit,
-        documentDiscountKind,
-        documentDiscountPercentText,
-        documentDiscountAmountText,
-        expiresAt: expiresAt.trim() || null,
-        paymentDueDate: paymentDueDate.trim() || null,
-        deliveryTerms: deliveryTerms.trim() || null,
-        documentNotes: documentNotes.trim() || null,
-        issuerLegalName: issuerLegalName.trim() || null,
-        issuerNationalId: issuerNationalId.trim() || null,
-        issuerEconomicCode: issuerEconomicCode.trim() || null,
-        issuerAddress: issuerAddress.trim() || null,
-        issuerPhone: issuerPhone.trim() || null,
-        visitorName: visitorName.trim() || null,
-        selectedPriceListId,
-        selectedPriceListName,
-        lines: lines.map((line) => ({
-          clientLineId: line.clientLineId,
-          catalogItemId: line.catalogItemId,
-          kind: line.kind,
-          name: line.name,
-          description: line.description,
-          unit: line.unit,
-          unitRecordId: line.unitRecordId ?? null,
-          quantityText: line.quantityText,
-          unitPriceText: line.unitPriceText,
-          moneyUnit,
-          discountKind: line.discountKind,
-          discountPercentText: line.discountPercentText,
-          discountAmountText: line.discountAmountText,
-          taxPolicy: line.taxPolicyCode,
-          selectedPriceListId: line.selectedPriceListId,
-          selectedPriceId: line.selectedPriceId,
-          selectedPriceValidFrom: line.selectedPriceValidFrom,
-        })),
-      });
+      const { callQuotationRoute } = readHostCommunicationApi();
 
-      if (!response.ok || response.data.success === false) {
-        setError(toPersianUiMessage(response.data.message, PROBLEM_FALLBACK));
+      if (callQuotationRoute === null) {
+        setError(
+          'پل ارتباطی میزبان در دسترس نیست. صفحه را تازه کنید یا از نسخهٔ به‌روز فرانت استفاده کنید.',
+        );
+        return;
+      }
+
+      // Same session-cookie bridge as lifecycle: Nest needs the actor role for
+      // RLS. The application-token logic function cannot supply that roleId.
+      const atomicRequest = buildDraftQuotationSaveRequest(
+        preview.fullPlan.value,
+        recordVersion,
+      );
+      const response = asRecord(
+        await callQuotationRoute({
+          action: 'save-draft',
+          payload: atomicRequest as unknown as Record<string, unknown>,
+        }),
+      );
+
+      if (response?.success !== true) {
+        setError(
+          toPersianUiMessage(
+            response?.message,
+            PROBLEM_FALLBACK,
+          ),
+        );
         return;
       }
 
       const savedVersion =
-        typeof response.data.version === 'number'
-          ? response.data.version
+        typeof response.version === 'number'
+          ? response.version
           : recordVersion;
 
-      // The write happens in an app route, so the browser cache behind this panel
-      // still holds the old row. Without this the list would keep the previous
-      // amount (or miss the new quotation) until a manual reload.
+      // The write happens outside Apollo, so the list behind the panel would
+      // keep the previous amount (or miss the new quotation) until a reload.
       await refreshRecordDataFromHost();
 
       if (editingQuotationId === null) {
         enqueueSnackbar({
           message: toPersianUiMessage(
-            response.data.message,
+            response.message,
             'پیش‌نویس ذخیره شد',
           ),
           variant: 'success',
