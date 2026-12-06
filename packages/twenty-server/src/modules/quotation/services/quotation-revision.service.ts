@@ -14,6 +14,7 @@ import {
   type QuotationRevisionLineRow,
   type SealedQuotationCustomer,
 } from 'src/modules/quotation/utils/quotation-revision-snapshot.util';
+import { readSealedQuotation } from 'src/modules/quotation/utils/quotation-sealed-display.util';
 
 type PartySealRow = {
   id: string;
@@ -264,6 +265,22 @@ export class QuotationRevisionService {
     }
 
     const snapshotHash = hashQuotationRevision(built.snapshot);
+    // Fail closed before write: the row that would be stored must already be a
+    // readable sealed document (non-empty snapshot, issuedAt, matching hash).
+    if (
+      readSealedQuotation(
+        built.snapshot,
+        snapshotHash,
+        quotationId,
+        revisionVersion,
+      ) === null
+    ) {
+      throw new QuotationQueryValidationException(
+        'REVISION_MISMATCH: sealed snapshot failed readback validation',
+        QuotationQueryValidationExceptionCode.FORBIDDEN,
+      );
+    }
+
     const inserted = await revisionRepository.insert({
       name: `${built.snapshot.quotationNumber} v${revisionVersion}`,
       version: revisionVersion,

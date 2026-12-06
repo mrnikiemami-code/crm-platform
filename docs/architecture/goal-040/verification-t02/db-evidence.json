@@ -1,0 +1,98 @@
+{
+  "issuedAt": "2026-12-06T16:23:36.810Z",
+  "db": [
+    {
+      "quotationId": "3e22b645-ef14-4a29-8939-1fb8da06c26f",
+      "quotation": [
+        "3e22b645-ef14-4a29-8939-1fb8da06c26f",
+        "READY_TO_SEND",
+        "3",
+        "QT-1405-000059",
+        "545.000000",
+        "2da25004-f99c-4202-a6c3-6d94c170bebb"
+      ],
+      "revision": {
+        "snapshotHash": "f976544e61f99c4bf0765f409bb236218699bd87b8f837d1d836a200befe0c55",
+        "issuedAt": "2026-12-06 16:23:16.961+00",
+        "totalExact": "545.000000",
+        "line0": {
+          "quantityScaled": "2000000",
+          "unitPriceMicros": "250000000",
+          "taxMicros": "45000000",
+          "totalMicros": "545000000",
+          "unitRecordId": "0dbc85f2-50ee-438b-864b-8c48895fa8a6",
+          "unitCode": "UNIT_10"
+        }
+      }
+    }
+  ],
+  "related": [
+    {
+      "id": "T02-02",
+      "status": "PASS",
+      "detail": {
+        "quotationNumber": "QT-1405-000059",
+        "status": "READY_TO_SEND",
+        "version": "3",
+        "issuedAt": "2026-12-06 16:23:16.961+00"
+      }
+    },
+    {
+      "id": "T02-03",
+      "status": "PASS",
+      "detail": {
+        "hasSnapshot": true,
+        "schemaVersion": 2,
+        "lineCount": 1,
+        "customerId": "2da25004-f99c-4202-a6c3-6d94c170bebb",
+        "customerName": "علی مهران نژاد",
+        "hasIssuer": false,
+        "totals": {
+          "totalMicros": "545000000",
+          "taxMicros": "45000000",
+          "dutyMicros": "15000000"
+        },
+        "quotationNumber": "QT-1405-000059"
+      }
+    },
+    {
+      "id": "T02-05",
+      "status": "PASS",
+      "detail": {
+        "personMutated": true,
+        "hashUnchanged": true,
+        "snapshotUnchanged": true
+      }
+    },
+    {
+      "id": "T02-06",
+      "status": "PASS",
+      "detail": {
+        "priceMutated": true,
+        "hashUnchanged": true
+      }
+    },
+    {
+      "id": "T02-12",
+      "status": "PASS",
+      "detail": {
+        "countBefore": 26,
+        "countAfter": 27,
+        "preservedHashCount": 26
+      }
+    },
+    {
+      "id": "T02-13",
+      "status": "PASS",
+      "detail": {
+        "totalExact": "545.000000",
+        "totalMicros": "545000000",
+        "exactToMicros": "545000000",
+        "quantityScaled": "2000000",
+        "unitPriceMicros": "250000000",
+        "unitRecordId": "0dbc85f2-50ee-438b-864b-8c48895fa8a6",
+        "headerTotalExact": "545.000000"
+      }
+    }
+  ]
+}

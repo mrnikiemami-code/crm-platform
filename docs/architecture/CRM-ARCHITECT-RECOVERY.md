@@ -1,8 +1,22 @@
 # CRM — Canonical Architect Recovery (read first)
 
-## CURRENT — T01 architect technical acceptance (2026-12-06)
+## CURRENT — T02 final issuance TECH_VERIFIED (2026-12-06)
 
-Independent review of final one-shot evidence at `d0e9ec336867d7ac2f694e61ba3ca6f765af9732` confirms 14/14 PASS against the frozen T01 criteria. Exact UI reopening, DB parity, permission denial, tamper denial, runtime image identity and source hash checks passed. **T01 TECH_VERIFIED / architect technically accepted; no further rerun or scope expansion.** T02 next, NOT_STARTED; owner review R01 after T03, owner acceptance 0/20.
+Executor on `feat/crm129-g040-fast-dev` from baseline `84ce626a634435581feacc1c3babc25986e5a2d8`. Fast Dev Vite `:3001` → API `:3002`; restored after unrelated `_SF_PREVIEW_3001` briefly occupied `:3001`. No Docker rebuild, no migration, no Intranet, no Asan, no T03.
+
+**Root cause:** `b2d7f71b0f` left `snapshotJson` default `{}` and `issuedAt` nullable. SDK apply rejects NOT NULL + `defaultValue: null` for RAW_JSON/DATE_TIME. Live DB already has 0 empty snapshots / 0 null `issuedAt`.
+
+**Fix / authority:** Keep SDK-compatible metadata; fail-closed via Nest `sealIfMissing` (incl. source pre-insert `readSealedQuotation` for next coherent image), GraphQL revision write guards (`REVISION_IMMUTABLE`), draft validation (`UNIT_MAPPING_REQUIRED` / `TOTALS_INCONSISTENT`). Positive seal fixture now carries valid `unitRecordId`.
+
+**Evidence:** `docs/architecture/goal-040/verification-t02/` — **14/14 PASS** (session save-draft → READY_TO_SEND → SENT; independent hash; customer/price mutation immutability; generic mutation refused; limited actor `PERMISSION_MISSING`; UI screenshot). Preview: `http://glorious-aqua-whale.localhost:3001`. Image still `twenty-dev/crm129:0d9a2a64a15…`.
+
+**Architect confirm required:** accept fail-closed Nest+GraphQL invariants in lieu of schema NOT NULL (SDK limitation). Do not start T03 until review.
+
+**STATUS: TECH_VERIFIED. STOP_FOR_ARCHITECT_REVIEW.** Owner acceptance not recorded. T03 NOT_STARTED. Security credential gate remains OPEN (unchanged from T01).
+
+## PRIOR — T01 architect technical acceptance (2026-12-06)
+
+Independent review of final one-shot evidence at `d0e9ec336867d7ac2f694e61ba3ca6f765af9732` confirms 14/14 PASS against the frozen T01 criteria. Exact UI reopening, DB parity, permission denial, tamper denial, runtime image identity and source hash checks passed. **T01 TECH_VERIFIED / architect technically accepted; no further rerun or scope expansion.** Owner review R01 after T03, owner acceptance 0/20.
 
 Separate security gate OPEN: reported leaked Dev credential ACTIVE. Urgent owner-authorized rotation/revocation and session invalidation remain necessary; no secret logging, force-push or history rewrite. No live integration authorization. No source/runtime change in this architect acceptance checkpoint.
 

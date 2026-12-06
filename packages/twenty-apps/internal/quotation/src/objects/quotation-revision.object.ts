@@ -91,7 +91,9 @@ export default defineObject({
         'اسنپ‌شات استاندارد محتوای پیش‌فاکتور؛ همهٔ مبالغ به‌صورت رشتهٔ اعشار دقیق.',
       icon: 'IconBraces',
       isNullable: false,
-      // Placeholder only; issuer always writes the sealed snapshot.
+      // SDK rejects defaultValue:null on NOT NULL RAW_JSON. Keep a schema placeholder
+      // only; Nest sealIfMissing is the sole writer and refuses incomplete seals, and
+      // GraphQL revision create/update hooks refuse every generic mutation.
       defaultValue: {},
     },
     {
@@ -122,8 +124,10 @@ export default defineObject({
       label: 'زمان صدور',
       description: 'زمان مهر شدن این نسخه.',
       icon: 'IconClock',
+      // SDK rejects NOT NULL DATE_TIME without a non-null default. Fail-closed:
+      // Nest always sets issuedAt on seal; readSealedQuotation rejects missing
+      // issuedAt; GraphQL revision writes are refused. No historical nulls exist.
       isNullable: true,
-      // Issuer always sets this; nullable default satisfies metadata apply.
     },
     {
       universalIdentifier: QUOTATION_REVISION_FIELDS.issuedBy,

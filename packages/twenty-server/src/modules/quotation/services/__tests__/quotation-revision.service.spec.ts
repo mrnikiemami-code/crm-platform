@@ -220,6 +220,22 @@ describe('QuotationRevisionService', () => {
     expect(inserted).toHaveLength(0);
   });
 
+  it('refuses to seal lines without resolved unitRecordId', async () => {
+    const { scope, inserted } = buildScope({
+      lineRows: [
+        {
+          ...lines[0],
+          unitRecordId: null,
+          unitCode: null,
+          unitAccountingCode: null,
+        },
+      ],
+    });
+
+    await expect(seal({ scope })).rejects.toThrow(/UNIT_MAPPING_REQUIRED/);
+    expect(inserted).toHaveLength(0);
+  });
+
   it('refuses when the quotation row disappeared mid-transaction', async () => {
     const { scope, inserted } = buildScope({ headerRow: null });
 

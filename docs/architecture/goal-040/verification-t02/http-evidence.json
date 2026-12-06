@@ -1,0 +1,65 @@
+{
+  "issuedAt": "2026-12-06T16:23:36.810Z",
+  "http": [
+    {
+      "id": "T02-01",
+      "toPending": {
+        "success": true,
+        "quotationId": "3e22b645-ef14-4a29-8939-1fb8da06c26f",
+        "status": "PENDING_INTERNAL_APPROVAL",
+        "version": 2,
+        "message": "ارسال برای تأیید انجام شد."
+      },
+      "toReady": {
+        "success": true,
+        "quotationId": "3e22b645-ef14-4a29-8939-1fb8da06c26f",
+        "status": "READY_TO_SEND",
+        "version": 3,
+        "message": "تأیید و آماده ارسال انجام شد."
+      },
+      "quotationNumber": "QT-1405-000059"
+    }
+  ],
+  "related": [
+    {
+      "id": "T02-01",
+      "status": "PASS",
+      "detail": "{\"toPending\":{\"success\":true,\"quotationId\":\"3e22b645-ef14-4a29-8939-1fb8da06c26f\",\"status\":\"PENDING_INTERNAL_APPROVAL\",\"version\":2,\"message\":\"ارسال برای تأیید انجام شد.\"},\"toReady\":{\"success\":true,\"quotationId\":\"3e22b645-ef14-4a29-8939-1fb8da06c26f\",\"status\":\"READY_TO_SEND\",\"version\":3,\"message\":\"تأیید و آماده ارسال انجام شد.\"},\"quotationId\":\"3e22b645-ef14-4a29-8939-1fb8da06c26f\",\"quotationNumber\":\"QT-1405-000059\"}"
+    },
+    {
+      "id": "T02-07",
+      "status": "PASS",
+      "detail": "{\"code\":\"UNIT_MAPPING_REQUIRED\"}"
+    },
+    {
+      "id": "T02-08",
+      "status": "PASS",
+      "detail": "{\"code\":\"TOTALS_INCONSISTENT\"}"
+    },
+    {
+      "id": "T02-09",
+      "status": "PASS",
+      "detail": {
+        "errors": [
+          "REVISION_IMMUTABLE: a sealed revision cannot be created; issue the quotation again to seal a new revision"
+        ]
+      }
+    },
+    {
+      "id": "T02-10",
+      "status": "PASS",
+      "detail": {
+        "revCountBeforeDup": 1,
+        "revCountAfterDup": 1,
+        "hashUnchanged": true,
+        "dupSuccess": true,
+        "statusAfter": "SENT"
+      }
+    },
+    {
+      "id": "T02-11",
+      "status": "PASS",
+      "detail": "{\"draftCode\":\"PERMISSION_MISSING\",\"draftSuccess\":false,\"transitionCode\":null,\"headersBefore\":277,\"headersAfter\":277,\"revisionsBefore\":27,\"revisionsAfter\":27}"
+    }
+  ]
+}

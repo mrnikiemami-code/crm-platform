@@ -255,13 +255,17 @@ const mockConnectionId = async () => {
   return saved.connection?.id ?? null;
 };
 
-const LINE_TEMPLATE = (index, name) => ({
+const LINE_TEMPLATE = (index, name, unit) => ({
   clientLineId: `l${index}`,
   catalogItemId: null,
   kind: 'SERVICE',
   name,
   description: '',
-  unit: 'عدد',
+  // Positive seal fixture must carry a resolved workspace unit; Nest refuses
+  // UNIT_MAPPING_REQUIRED when unitRecordId / unitCode are missing at issue time.
+  unit: unit.name,
+  unitRecordId: unit.id,
+  unitCode: unit.code,
   quantityText: index === 1 ? '2' : '1',
   unitPriceText: index === 1 ? '1500000' : '250000',
   moneyUnit: 'RIAL',
@@ -270,6 +274,20 @@ const LINE_TEMPLATE = (index, name) => ({
   discountAmountText: '',
 });
 
+const resolveActiveUnit = async () => {
+  const payload = await gql(`{
+    quotationUnits(filter: { isActive: { eq: true } }, first: 1) {
+      edges { node { id name code accountingCode } }
+    }
+  }`);
+  const unit = payload.data?.quotationUnits?.edges?.[0]?.node ?? null;
+  assert(
+    unit?.id && unit?.name && unit?.code,
+    `need one active quotationUnit with code; got ${JSON.stringify(unit)}`,
+  );
+  return unit;
+};
+
 const main = async () => {
   const stamp = Date.now();
   const people = await gql('{ people(first: 1) { edges { node { id } } } }');
@@ -277,7 +295,11 @@ const main = async () => {
 
   assert(personId, 'need one person');
 
-  const lines = [LINE_TEMPLATE(1, `خدمت منقضی ${stamp}`), LINE_TEMPLATE(2, `خدمت دوم ${stamp}`)];
+  const unit = await resolveActiveUnit();
+  const lines = [
+    LINE_TEMPLATE(1, `خدمت منقضی ${stamp}`, unit),
+    LINE_TEMPLATE(2, `خدمت دوم ${stamp}`, unit),
+  ];
   const quotationId = await createDraft({ personId, stamp, index: 1, lines });
 
   // R1: a saved draft is not a document anyone could hold; nothing is sealed yet.
