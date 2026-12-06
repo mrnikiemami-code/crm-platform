@@ -34,7 +34,7 @@ export default defineObject({
       universalIdentifier: PRICE_FIELDS.unitPriceExact,
       type: FieldType.TEXT,
       name: 'unitPriceExact',
-      label: 'قیمت واحد (دقیق)',
+      label: 'قیمت واحد',
       description:
         'مبلغ دقیق با شش رقم اعشار در ارز فهرست قیمت. تنها نسخهٔ مرجع.',
       icon: 'IconCurrencyIranianRial',
