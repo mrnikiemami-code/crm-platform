@@ -1,6 +1,10 @@
 # CRM — Canonical Architect Recovery (read first)
 
-## CURRENT — T03 FINAL-CLOSURE BLOCKED (2026-12-06) — STOP_FOR_ARCHITECT_REVIEW
+## CURRENT — T03 ARCHITECT_ACCEPTED (internal scope) — R01 STOP_FOR_OWNER_REVIEW (2026-12-06)
+
+Independent review of evidence `362b816fde8` on runtime product `e811f30444c`: original gate 14/18 PASS preserved; remaining four independently closed using actual decoded PDF, embedded font, identical rendered PNG blobs, exact customer payable, unchanged seal and real UI issuance/download screenshots. Only test matcher corrected (`4379858022e`), with offline regression and negative controls; no new runtime execution/build. See [acceptance](goal-040/verification-t03/final-closure/ARCHITECT-ACCEPTANCE.md). Credential rotation OPEN; no production certification or live Asan. Stop at R01; no T04 before explicit owner approval.
+
+## PRIOR — T03 FINAL-CLOSURE BLOCKED (2026-12-06) — STOP_FOR_ARCHITECT_REVIEW
 
 Executor one-shot on `feat/crm129-g040-fast-dev` at expected HEAD `e811f30444c5d8b7d1635bd8468fa85a36595a5e`. Poppler 26.09.0 preflighted; PDF service Jest 6/6 + tsgo PASS; one Server/Worker image refresh to matching tip; harness once. Evidence: `goal-040/verification-t03/final-closure/` (prior verification-t03/ preserved). Image id `sha256:d6cce9af7efb3c00d9ec87f867f805a2aa1111b15642a890de90fb28fd8f0b55`. Preview `:3001` CRM Vite restored/available.
 
