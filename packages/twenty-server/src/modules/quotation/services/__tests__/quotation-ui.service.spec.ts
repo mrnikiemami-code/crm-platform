@@ -322,6 +322,35 @@ describe('QuotationUiService.transition record authority', () => {
       enforceActorRecordAuthority: true,
     });
   });
+
+  it('refuses a same-status transition before mutating or resealing', async () => {
+    const findOne = jest.fn().mockResolvedValue({
+      id: 'quotation-1',
+      status: 'READY_TO_SEND',
+      version: 3,
+    });
+    const assertQuotationUpdateAllowed = jest.fn();
+    const service = new QuotationUiService(
+      {
+        getRepository: jest.fn(() => ({ findOne })),
+        executeInWorkspaceContext: jest.fn((callback: () => Promise<unknown>) =>
+          callback(),
+        ),
+      } as never,
+      { resolveRoleId: jest.fn().mockResolvedValue('role-1') } as never,
+      { assertQuotationUpdateAllowed } as never,
+    );
+
+    await expect(
+      service.transition({
+        authContext,
+        quotationId: 'quotation-1',
+        toStatus: 'READY_TO_SEND',
+        version: 3,
+      }),
+    ).rejects.toThrow(/TRANSITION_NOT_ALLOWED/);
+    expect(assertQuotationUpdateAllowed).not.toHaveBeenCalled();
+  });
 });
 
 describe('QuotationUiService.getLifecycle revision history', () => {

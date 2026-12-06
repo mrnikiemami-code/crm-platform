@@ -238,6 +238,15 @@ export class QuotationUiService {
       );
     }
 
+    // Same-status posts must not look like a successful transition: they neither
+    // change the document nor mint a revision, and a client retry must see refusal.
+    if (row.status === toStatus) {
+      throw new QuotationQueryValidationException(
+        `TRANSITION_NOT_ALLOWED: ${row.status} -> ${toStatus} is not a legal transition`,
+        QuotationQueryValidationExceptionCode.FORBIDDEN,
+      );
+    }
+
     const patch: Record<string, unknown> = {
       status: toStatus,
       version: observedVersion,

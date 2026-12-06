@@ -55,10 +55,23 @@ const lines = [
   },
 ];
 
+type LineFixture = Omit<
+  (typeof lines)[number],
+  'unitRecordId' | 'unitCode' | 'unitAccountingCode'
+> & {
+  unitRecordId: string | null;
+  unitCode: string | null;
+  unitAccountingCode: string | null;
+};
+
 const buildScope = ({
   existingRevisions = [] as { id: string; version: number; status: string }[],
   headerRow = header as typeof header | null,
-  lineRows = lines,
+  lineRows = lines as LineFixture[],
+}: {
+  existingRevisions?: { id: string; version: number; status: string }[];
+  headerRow?: typeof header | null;
+  lineRows?: LineFixture[];
 } = {}) => {
   const inserted: InsertedRevision[] = [];
 
@@ -243,7 +256,7 @@ describe('QuotationRevisionService', () => {
           unitRecordId: null,
           unitCode: null,
           unitAccountingCode: null,
-        },
+        } as LineFixture,
       ],
     });
 
