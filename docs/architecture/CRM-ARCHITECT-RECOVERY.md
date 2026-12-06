@@ -1,6 +1,10 @@
 # CRM — Canonical Architect Recovery (read first)
 
-## CURRENT — T02 FINAL CLOSURE TECH_VERIFIED (2026-12-06)
+## CURRENT — T02 architect technical acceptance (2026-12-06)
+
+T02 CLOSED for the internal issuance scope; reviewed evidence tip `ef9a05794671b2af6966bb06539d6cbb985e7a84`, runtime source `d919b2d4469dda132ffcf92025f476399ef70b03`. See [architect acceptance and residuals](goal-040/verification-t02/final-closure/ARCHITECT-ACCEPTANCE.md). Reported 14/14 confirmed against committed harness and HTTP/DB/hash/image/SDK logs. No repeated T02 test/build loop; next T03 (financial/PDF) only when owner requests execution. R01 owner acceptance remains pending. Direct REST/import/bulk and complete generic write-surface runtime proof explicitly carried into existing T17/T18 guards; no security or production certification. SDK-compatible placeholders accepted for internal scope with existing authority guards, not DB-level immutability. T11 owns workspace issuer configuration. Credential rotation remains OPEN; no live Asan. Preview :3001 reportedly occupied by Hermes after gate; restore existing CRM Vite only when authorized and port available, no new port or unrelated process termination. No source/build/runtime changes during this review.
+
+## PRIOR — T02 FINAL CLOSURE TECH_VERIFIED (2026-12-06)
 
 Executor on `feat/crm129-g040-fast-dev` from baseline `bd5f02890039002c42ef95024215358bf2aafeaf` to tip `d919b2d4469dda132ffcf92025f476399ef70b03`. One coherent Server/Worker image build+redeploy + SDK lifecycle-panel apply. Fast Dev `:3001` / API `:3002`. No migration, Intranet, Asan, or T03.
 
