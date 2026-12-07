@@ -87,6 +87,9 @@ export const persistCatalogItem = async (
   // An omitted price on edit preserves the existing amount and currency.
   if (input.defaultUnitPriceText !== undefined) {
     itemData.basePriceExact = payload.value.defaultUnitPriceExact;
+    if (payload.value.defaultUnitPriceExact === null && input.id !== null) {
+      delete itemData.basePriceCurrencyCode;
+    }
   } else {
     delete itemData.basePriceCurrencyCode;
   }

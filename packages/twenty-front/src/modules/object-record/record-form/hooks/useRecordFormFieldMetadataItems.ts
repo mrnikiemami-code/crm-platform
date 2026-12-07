@@ -30,35 +30,28 @@ export const useRecordFormFieldMetadataItems = ({
     restrictedFields: objectPermissions.restrictedFields,
   });
 
-  // Older generated catalog form layouts may omit the existing classification.
-  // Keep the native field editor and the original actor's field permissions.
-  const catalogKindField =
-    objectMetadataItem.nameSingular === 'catalogItem'
-      ? objectMetadataItem.updatableFields.find(
-          (field) =>
-            field.name === 'kind' &&
-            field.isActive &&
-            !field.isSystem &&
-            field.isUIEditable !== false &&
-            objectMetadataItem.readableFields.some(
-              (readableField) => readableField.id === field.id,
-            ) &&
-            objectPermissions.restrictedFields[field.id]?.canRead !== false &&
-            objectPermissions.restrictedFields[field.id]?.canUpdate !== false,
-        )
-      : undefined;
-
-  if (
-    isDefined(catalogKindField) &&
-    !recordFormFieldMetadataItems.some(
-      (field) => field.id === catalogKindField.id,
-    )
-  ) {
-    const nameIndex = recordFormFieldMetadataItems.findIndex(
-      (field) => field.name === 'name',
-    );
-
-    recordFormFieldMetadataItems.splice(nameIndex + 1, 0, catalogKindField);
+  // Existing workspace form layouts can predate the app metadata fields.
+  // Append only active, native fields that this actor can actually read/write.
+  if (objectMetadataItem.nameSingular === 'catalogItem') {
+    for (const fieldName of ['kind', 'basePriceExact', 'basePriceCurrencyCode']) {
+      const field = objectMetadataItem.updatableFields.find(
+        (candidate) =>
+          candidate.name === fieldName &&
+          candidate.isActive &&
+          !candidate.isSystem &&
+          candidate.isUIEditable !== false &&
+          objectMetadataItem.readableFields.some((readable) => readable.id === candidate.id) &&
+          objectPermissions.restrictedFields[candidate.id]?.canRead !== false &&
+          objectPermissions.restrictedFields[candidate.id]?.canUpdate !== false,
+      );
+      if (!field || recordFormFieldMetadataItems.some((existing) => existing.id === field.id)) continue;
+      if (fieldName === 'kind') {
+        const nameIndex = recordFormFieldMetadataItems.findIndex((existing) => existing.name === 'name');
+        recordFormFieldMetadataItems.splice(nameIndex + 1, 0, field);
+      } else {
+        recordFormFieldMetadataItems.push(field);
+      }
+    }
   }
 
   return { recordFormFieldMetadataItems };

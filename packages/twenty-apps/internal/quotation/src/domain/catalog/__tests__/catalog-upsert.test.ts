@@ -52,6 +52,19 @@ describe('buildCatalogItemUpsertPlan', () => {
     expect(plan.value.defaultUnitPriceExact).toBeNull();
   });
 
+  it('distinguishes a free service from an unset base price and rejects negative input', () => {
+    const input = {
+      id: null, kind: 'SERVICE' as const, name: 'خدمت', sku: null, unit: 'ساعت',
+      unitRecordId: 'unit-1', secondaryName: null, description: null, isActive: true,
+      moneyUnit: 'IRR' as const,
+    };
+    const free = buildCatalogItemUpsertPlan({ ...input, defaultUnitPriceText: '۰' });
+    const missing = buildCatalogItemUpsertPlan({ ...input, defaultUnitPriceText: null });
+    expect(free.ok && free.value.defaultUnitPriceExact).toBe('0.000000');
+    expect(missing.ok && missing.value.defaultUnitPriceExact).toBeNull();
+    expect(buildCatalogItemUpsertPlan({ ...input, defaultUnitPriceText: '-1' }).ok).toBe(false);
+  });
+
   it('refuses an empty name with a Persian message', () => {
     const plan = buildCatalogItemUpsertPlan({
       id: null,

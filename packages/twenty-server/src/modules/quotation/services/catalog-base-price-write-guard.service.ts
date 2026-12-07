@@ -57,6 +57,11 @@ export class CatalogBasePriceWriteGuardService {
     const currencyProvided = owns(patch, CURRENCY);
     const amount = amountProvided ? canonicalBasePrice(patch[AMOUNT]) : undefined;
     const explicitCurrency = currencyProvided ? canonicalCurrency(patch[CURRENCY]) : undefined;
+    // The legacy application-token route must not act as a privileged price writer.
+    // A default IRR/empty price on unrelated new catalog imports remains harmless.
+    if (auth.type === 'application' && (recordId !== undefined || amount != null || (explicitCurrency !== undefined && explicitCurrency !== 'IRR'))) {
+      refuse('BASE_PRICE_ACTOR_REQUIRED', 'ثبت یا تغییر قیمت پایه نیازمند دسترسی کاربر مجاز است.');
+    }
 
     // Native core runner remains responsible for actor permissions and RLS.
     // Internal read is only a workspace-scoped invariant check, never a write
@@ -66,7 +71,7 @@ export class CatalogBasePriceWriteGuardService {
         ? await this.orm.getRepository<BasePriceRow>('catalogItem', { shouldBypassPermissionChecks: true })
             .findOne({ where: { id: recordId }, select: { id: true, basePriceExact: true, basePriceCurrencyCode: true } })
         : null;
-      const oldCurrency = current?.basePriceCurrencyCode ?? 'IRR';
+      const oldCurrency = canonicalCurrency(current?.basePriceCurrencyCode ?? 'IRR');
       const currency = explicitCurrency ?? oldCurrency;
       if (current?.basePriceExact != null && explicitCurrency !== undefined &&
           explicitCurrency !== oldCurrency && !amountProvided) {
