@@ -1,0 +1,47 @@
+{
+  "finishedAt": "2026-12-07T15:53:47.953Z",
+  "head": "c444cb990a5fbfd1290508ef957d8de599e9ccae",
+  "pass": false,
+  "usedGutter": "rtl-left",
+  "track": {
+    "rtl": true,
+    "sb": 15,
+    "trackWidth": 15,
+    "x": 117.109375,
+    "thumbStartY": 596.578125,
+    "thumbEndY": 778.578125,
+    "rect": {
+      "x": 109.609375,
+      "y": 584.578125,
+      "width": 1235.796875,
+      "height": 204
+    }
+  },
+  "before": {
+    "options": 100,
+    "scrollTop": 0,
+    "scrollHeight": 5041,
+    "clientHeight": 204,
+    "loadMoreVisible": true,
+    "box": {
+      "x": 109.609375,
+      "y": 584.578125,
+      "width": 1235.796875,
+      "height": 204
+    }
+  },
+  "afterDrag": {
+    "options": 100,
+    "scrollTop": 0,
+    "scrollHeight": 5041,
+    "clientHeight": 204,
+    "loadMoreVisible": true,
+    "box": {
+      "x": 109.609375,
+      "y": 584.578125,
+      "width": 1235.796875,
+      "height": 204
+    }
+  },
+  "note": "headed native thumb drag only; no wheel; no load-more; no JS scrollTop"
+}

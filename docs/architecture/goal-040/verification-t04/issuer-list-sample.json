@@ -1,0 +1,103 @@
+{
+  "ui": {
+    "hasBaseLabel": true,
+    "hasCurrencyLabel": true,
+    "hasAmount": true,
+    "hasProduct": true,
+    "snippet": "4 4d خانه هوش مصنوعی تنظیمات ‌ ‌ ‌ ‌ کالا و خدمات / T04-1796658537257-PRODUCT (۱/۳۹۸) T T04-1796658537257-PRODUCT خط زمانی وظایف یادداشت‌ها فایل‌ها فیلدها نوع کالا / خدمت کالا کد کالا کد کالا توضیح توضیح فعال بله ردیف‌های پیش‌فاکتور ردیف‌های پیش‌فاکتور قیمت‌ها قیمت‌ها پیوند حسابداری پیوند حسابداری تاریخ ایجاد ۱۴۰۵ آذر ۱۶، ۱۹:۱۹ ایجادشده توسط R reza reza آخرین به‌روزرسانی ۱۴۰۵ آذر ۱۶، ۱۹:۱۹ به‌روزرسانی توسط R reza reza کد حسابداری کد حسابداری واحد اندازه‌گیری واحد اندازه‌گیری نام ثانویه نام ثانوی"
+  },
+  "form": {},
+  "issuer": {
+    "success": true,
+    "total": 64,
+    "withIssuer": [
+      {
+        "id": "b1bf0947-7b8f-4681-8b43-0801409d5518",
+        "typeId": "QUOTATION",
+        "status": "DRAFT",
+        "number": "",
+        "customerLabel": "علی مهران نژاد",
+        "currencyCode": "IRR",
+        "totalExact": "2725000.000000",
+        "expiresAt": "2026-12-06",
+        "issueDate": "2026-12-07T14:21:40.474Z",
+        "issuerLabel": "Issuer R01F-P-1796653275899",
+        "version": 1
+      },
+      {
+        "id": "9f2af1d8-49bf-4773-a6d5-e5cee373e97d",
+        "typeId": "QUOTATION",
+        "status": "DRAFT",
+        "number": "",
+        "customerLabel": "علی مهران نژاد",
+        "currencyCode": "IRR",
+        "totalExact": "2725000.000000",
+        "expiresAt": "2026-12-06",
+        "issueDate": "2026-12-07T14:14:09.013Z",
+        "issuerLabel": "Issuer R01F-P-1796652824550",
+        "version": 1
+      },
+      {
+        "id": "9dc434bd-8034-439c-a0de-3303f3a855bf",
+        "typeId": "QUOTATION",
+        "status": "DRAFT",
+        "number": "",
+        "customerLabel": "علی مهران نژاد",
+        "currencyCode": "IRR",
+        "totalExact": "2725000.000000",
+        "expiresAt": "2026-12-06",
+        "issueDate": "2026-12-07T14:03:30.293Z",
+        "issuerLabel": "Issuer R01F-P-1796652185753",
+        "version": 1
+      },
+      {
+        "id": "7adf00d8-488e-4924-98d3-dba4e30f6ac3",
+        "typeId": "QUOTATION",
+        "status": "DRAFT",
+        "number": "",
+        "customerLabel": "علی مهران نژاد",
+        "currencyCode": "IRR",
+        "totalExact": "2725000.000000",
+        "expiresAt": "2026-12-06",
+        "issueDate": "2026-12-07T13:19:22.023Z",
+        "issuerLabel": "R01 Person Issuer 1796649553648",
+        "version": 1
+      },
+      {
+        "id": "aa3b94ff-c750-4862-a857-1e21627e4ae8",
+        "typeId": "QUOTATION",
+        "status": "DRAFT",
+        "number": "",
+        "customerLabel": "علی مهران نژاد",
+        "currencyCode": "IRR",
+        "totalExact": "2725000.000000",
+        "expiresAt": "2026-12-06",
+        "issueDate": "2026-12-07T13:16:09.747Z",
+        "issuerLabel": "R01 Person Issuer 1796649361732",
+        "version": 1
+      }
+    ],
+    "sample": [
+      {
+        "id": "c18bb264-570b-4d97-94f9-eee606f76bcb",
+        "issuerLabel": null
+      },
+      {
+        "id": "b1bf0947-7b8f-4681-8b43-0801409d5518",
+        "issuerLabel": "Issuer R01F-P-1796653275899"
+      },
+      {
+        "id": "9182842a-9f9e-43c4-903a-3d81af8e0a12",
+        "issuerLabel": null
+      },
+      {
+        "id": "9f2af1d8-49bf-4773-a6d5-e5cee373e97d",
+        "issuerLabel": "Issuer R01F-P-1796652824550"
+      },
+      {
+        "id": "6e0406b7-e855-4287-a652-6fa5cf18f204",
+        "issuerLabel": null
+      }
+    ]
+  }
+}

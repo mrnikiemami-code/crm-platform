@@ -1,0 +1,314 @@
+{
+  "finishedAt": "2026-12-07T15:54:06.938Z",
+  "head": "c444cb990a5fbfd1290508ef957d8de599e9ccae",
+  "image": "twenty-dev/crm129:c444cb990a5fbfd1290508ef957d8de599e9ccae sha256:d334c79f49342504a23f31a2390e5ab7cdb780394a46ecf7bd8876e459ff2a26",
+  "pass": 14,
+  "fail": 0,
+  "notRun": 0,
+  "results": [
+    {
+      "id": "T04-01",
+      "status": "PASS",
+      "detail": {
+        "id": "70a8052a-ce0c-4491-a190-4d9114d47555",
+        "gql": {
+          "id": "70a8052a-ce0c-4491-a190-4d9114d47555",
+          "name": "T04-1796658537257-PRODUCT",
+          "kind": "PRODUCT",
+          "basePriceExact": "17500.000000",
+          "basePriceCurrencyCode": "IRR"
+        },
+        "db": "70a8052a-ce0c-4491-a190-4d9114d47555|T04-1796658537257-PRODUCT|PRODUCT|17500.000000|IRR",
+        "errors": ""
+      }
+    },
+    {
+      "id": "T04-02",
+      "status": "PASS",
+      "detail": {
+        "id": "f1d61d8f-80bf-4847-80d1-bb36d77dbf6b",
+        "db": "f1d61d8f-80bf-4847-80d1-bb36d77dbf6b|T04-1796658537257-SERVICE|SERVICE|250000.500000|IRR",
+        "errors": ""
+      }
+    },
+    {
+      "id": "T04-03",
+      "status": "PASS",
+      "detail": {
+        "gql": {
+          "id": "70a8052a-ce0c-4491-a190-4d9114d47555",
+          "name": "T04-1796658537257-PRODUCT",
+          "kind": "PRODUCT",
+          "basePriceExact": "18000.250000",
+          "basePriceCurrencyCode": "IRR"
+        },
+        "db": "70a8052a-ce0c-4491-a190-4d9114d47555|T04-1796658537257-PRODUCT|PRODUCT|18000.250000|IRR",
+        "errors": ""
+      }
+    },
+    {
+      "id": "T04-04",
+      "status": "PASS",
+      "detail": {
+        "reloaded": {
+          "id": "70a8052a-ce0c-4491-a190-4d9114d47555",
+          "name": "T04-1796658537257-PRODUCT",
+          "kind": "PRODUCT",
+          "basePriceExact": "18000.250000",
+          "basePriceCurrencyCode": "IRR"
+        },
+        "db": "70a8052a-ce0c-4491-a190-4d9114d47555|T04-1796658537257-PRODUCT|PRODUCT|18000.250000|IRR"
+      }
+    },
+    {
+      "id": "T04-05",
+      "status": "PASS",
+      "detail": {
+        "id": "cccd4866-8d83-45e2-85b7-bcbfde7def96",
+        "db": "cccd4866-8d83-45e2-85b7-bcbfde7def96|T04-1796658537257-ZERO|PRODUCT|0.000000|IRR",
+        "gql": {
+          "id": "cccd4866-8d83-45e2-85b7-bcbfde7def96",
+          "name": "T04-1796658537257-ZERO",
+          "kind": "PRODUCT",
+          "basePriceExact": "0.000000",
+          "basePriceCurrencyCode": "IRR"
+        },
+        "errors": ""
+      }
+    },
+    {
+      "id": "T04-06",
+      "status": "PASS",
+      "detail": {
+        "id": "c672da2c-88ef-448d-aa47-f370c6560566",
+        "db": "c672da2c-88ef-448d-aa47-f370c6560566|T04-1796658537257-MISSING|PRODUCT|<NULL>|IRR",
+        "gql": {
+          "id": "c672da2c-88ef-448d-aa47-f370c6560566",
+          "name": "T04-1796658537257-MISSING",
+          "kind": "PRODUCT",
+          "basePriceExact": "",
+          "basePriceCurrencyCode": "IRR"
+        },
+        "errors": ""
+      }
+    },
+    {
+      "id": "T04-07",
+      "status": "PASS",
+      "detail": {
+        "errors": "BASE_PRICE_NEGATIVE",
+        "row": null
+      }
+    },
+    {
+      "id": "T04-08",
+      "status": "PASS",
+      "detail": {
+        "errors": "BASE_PRICE_INVALID",
+        "row": null
+      }
+    },
+    {
+      "id": "T04-09",
+      "status": "PASS",
+      "detail": {
+        "unknown": "BASE_PRICE_CURRENCY_INVALID",
+        "inactive": "BASE_PRICE_CURRENCY_INVALID",
+        "irr": {
+          "id": "315a64f0-2f8a-456e-9038-2a5f3ae975c3",
+          "db": "315a64f0-2f8a-456e-9038-2a5f3ae975c3|T04-1796658537257-IRR-OK|PRODUCT|11.000000|IRR"
+        }
+      }
+    },
+    {
+      "id": "T04-10",
+      "status": "PASS",
+      "detail": {
+        "showsIrrAmount": true,
+        "hasBaseLabel": true,
+        "hasCurrencyLabel": true,
+        "foreignCurrency": "NOT_RUN_NO_ACTIVE_FOREIGN_FIXTURE",
+        "recordUrl": "/object/catalogItem/70a8052a-ce0c-4491-a190-4d9114d47555",
+        "evidence": "t04-catalog-record.png"
+      }
+    },
+    {
+      "id": "T04-11",
+      "status": "PASS",
+      "detail": {
+        "nativeErrors": "Entity performing the request does not have permission",
+        "nativeRow": null,
+        "appOnly": {
+          "status": 201,
+          "body": "{\"success\":false,\"code\":\"INVALID_INPUT\",\"message\":\"درخواست نامعتبر است.\"}"
+        }
+      }
+    },
+    {
+      "id": "T04-12",
+      "status": "PASS",
+      "detail": {
+        "priceBefore": {
+          "price": 381,
+          "priceList": 2
+        },
+        "priceAfter": {
+          "price": 381,
+          "priceList": 2
+        }
+      }
+    },
+    {
+      "id": "T04-13",
+      "status": "PASS",
+      "detail": {
+        "sealQuotationId": "f06aab96-f5ed-4948-988b-03b96b7be316",
+        "sealBefore": "8fec41e4-c332-4eb5-a8a3-d0e31450ba6f|3133179c7cad62b00b473458a3430a49d37acc5f40b135a8aaff1d103d4d94b1|2543|155320.000000",
+        "sealAfter": "8fec41e4-c332-4eb5-a8a3-d0e31450ba6f|3133179c7cad62b00b473458a3430a49d37acc5f40b135a8aaff1d103d4d94b1|2543|155320.000000"
+      }
+    },
+    {
+      "id": "T04-14",
+      "status": "PASS",
+      "detail": {
+        "hasBasePriceLabel": true,
+        "hasCurrencyLabel": true,
+        "hasProduct": true,
+        "nativeRecordShow": true,
+        "evidence": "t04-catalog-record.png"
+      }
+    }
+  ],
+  "evidence": {
+    "startedAt": "2026-12-07T15:48:57.257Z",
+    "head": "c444cb990a5fbfd1290508ef957d8de599e9ccae",
+    "image": "twenty-dev/crm129:c444cb990a5fbfd1290508ef957d8de599e9ccae sha256:d334c79f49342504a23f31a2390e5ab7cdb780394a46ecf7bd8876e459ff2a26",
+    "stamp": "T04-1796658537257",
+    "createdIds": [
+      "70a8052a-ce0c-4491-a190-4d9114d47555",
+      "f1d61d8f-80bf-4847-80d1-bb36d77dbf6b",
+      "cccd4866-8d83-45e2-85b7-bcbfde7def96",
+      "c672da2c-88ef-448d-aa47-f370c6560566",
+      "315a64f0-2f8a-456e-9038-2a5f3ae975c3"
+    ],
+    "http": [
+      {
+        "at": "2026-12-07T15:49:07.160Z",
+        "status": 200,
+        "hasErrors": false,
+        "message": null
+      },
+      {
+        "at": "2026-12-07T15:49:07.327Z",
+        "status": 200,
+        "hasErrors": false,
+        "message": null
+      },
+      {
+        "at": "2026-12-07T15:49:07.494Z",
+        "status": 200,
+        "hasErrors": false,
+        "message": null
+      },
+      {
+        "at": "2026-12-07T15:49:07.633Z",
+        "status": 200,
+        "hasErrors": false,
+        "message": null
+      },
+      {
+        "at": "2026-12-07T15:49:07.666Z",
+        "status": 200,
+        "hasErrors": false,
+        "message": null
+      },
+      {
+        "at": "2026-12-07T15:49:07.912Z",
+        "status": 200,
+        "hasErrors": false,
+        "message": null
+      },
+      {
+        "at": "2026-12-07T15:49:08.081Z",
+        "status": 200,
+        "hasErrors": true,
+        "message": "BASE_PRICE_NEGATIVE"
+      },
+      {
+        "at": "2026-12-07T15:49:08.166Z",
+        "status": 200,
+        "hasErrors": true,
+        "message": "BASE_PRICE_INVALID"
+      },
+      {
+        "at": "2026-12-07T15:49:08.200Z",
+        "status": 200,
+        "hasErrors": true,
+        "message": "BASE_PRICE_CURRENCY_INVALID"
+      },
+      {
+        "at": "2026-12-07T15:49:08.230Z",
+        "status": 200,
+        "hasErrors": true,
+        "message": "BASE_PRICE_CURRENCY_INVALID"
+      },
+      {
+        "at": "2026-12-07T15:49:09.182Z",
+        "status": 200,
+        "hasErrors": false,
+        "message": null
+      },
+      {
+        "at": "2026-12-07T15:49:33.715Z",
+        "status": 200,
+        "hasErrors": true,
+        "message": "Entity performing the request does not have permission"
+      }
+    ],
+    "db": []
+  },
+  "issuerColumn": {
+    "ok": true,
+    "countOnPage": 5,
+    "sample": [
+      {
+        "id": "b1bf0947-7b8f-4681-8b43-0801409d5518",
+        "issuerLabel": "Issuer R01F-P-1796653275899"
+      },
+      {
+        "id": "9f2af1d8-49bf-4773-a6d5-e5cee373e97d",
+        "issuerLabel": "Issuer R01F-P-1796652824550"
+      }
+    ]
+  },
+  "r01Scrollbar": {
+    "pass": false,
+    "before": {
+      "options": 100,
+      "scrollTop": 0,
+      "scrollHeight": 5041,
+      "clientHeight": 204,
+      "loadMoreVisible": true,
+      "box": {
+        "x": 109.609375,
+        "y": 584.578125,
+        "width": 1235.796875,
+        "height": 204
+      }
+    },
+    "afterDrag": {
+      "options": 100,
+      "scrollTop": 0,
+      "scrollHeight": 5041,
+      "clientHeight": 204,
+      "loadMoreVisible": true,
+      "box": {
+        "x": 109.609375,
+        "y": 584.578125,
+        "width": 1235.796875,
+        "height": 204
+      }
+    },
+    "note": "drag-only automation residual; scrollTop stayed 0"
+  }
+}
