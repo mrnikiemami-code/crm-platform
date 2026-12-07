@@ -229,7 +229,7 @@ A01–A20 مطابق ledger 038 باقی می‌مانند؛ T17/T18 disposition
 | T01 | ذخیره واقعی | TECH_VERIFIED | 81e9a2213ca | verification-t01/ final gate 14/14; exact UI reopen; leaked cred ACTIVE (rotation deferred) |
 | T02 | نسخه قطعی | ARCHITECT_ACCEPTED (internal scope) | d919b2d4469 | final-closure/ 14/14; qualified acceptance; generic REST/import/bulk proof at T17/T18; R01 pending |
 | T03 | مالی/PDF | ARCHITECT_ACCEPTED (internal scope) | e811f30444c | 14/18 runtime + 4 independently reverified; preserved original report; see final-closure/ARCHITECT-ACCEPTANCE.md |
-| T04 | قیمت پایه | SOURCE_COMMITTED — RUNTIME_NOT_RUN | 1ad20605d0e | independent CatalogItem exact amount/currency, native metadata/grid/guard; isolated normalization 10/10; full gate pending |
+| T04 | قیمت پایه | BLOCKED_EVIDENCE | f55355427c4 | original runtime 12/14; inactive fixture invalid, foreign/native/app-only/preservation gaps; see verification-t04/ARCHITECT-AUDIT.md |
 | T05 | فهرست قیمت | NOT_STARTED | — | — |
 | T06 | انتخاب قیمت | NOT_STARTED | — | — |
 | T07 | نگاشت سطوح | NOT_STARTED | — | — |
@@ -288,3 +288,5 @@ A01–A20 مطابق ledger 038 باقی می‌مانند؛ T17/T18 disposition
 **T04 architect implementation (2026-12-07):** `8d9df124de8` + `1ad20605d0e`, independent nullable CatalogItem price and validated currency. No price-list backfill, no T05/T06 changes. Source committed; integrated gate pending. Owner authorized progression despite R01 scrollbar residual; verify drag alone and deferred issuer label in same runtime refresh. See verification-t04/IMPLEMENTATION.md.
 
 **R01 final owner acceptance (2026-12-07T22:56:15Z):** owner confirmed «درست شد» in response to manual drag-only check. All prior owner UAT items accepted. R01 closed; prior automated evidence retained unchanged, no automated drag PASS claimed. T04 evidence `5ef929f1485` remains subject to separate architect review; security gate unchanged.
+
+**T04 architect audit (2026-12-08):** historical evidence preserved; T04 blocked pending one targeted evidence closure, not accepted 14/14. Harness fail-closed correction `f55355427c4`; no product change or rebuild. R01 stays closed; T05 gated.
