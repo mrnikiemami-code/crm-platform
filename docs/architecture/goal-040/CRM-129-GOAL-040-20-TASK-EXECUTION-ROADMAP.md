@@ -229,7 +229,7 @@ A01–A20 مطابق ledger 038 باقی می‌مانند؛ T17/T18 disposition
 | T01 | ذخیره واقعی | TECH_VERIFIED | 81e9a2213ca | verification-t01/ final gate 14/14; exact UI reopen; leaked cred ACTIVE (rotation deferred) |
 | T02 | نسخه قطعی | ARCHITECT_ACCEPTED (internal scope) | d919b2d4469 | final-closure/ 14/14; qualified acceptance; generic REST/import/bulk proof at T17/T18; R01 pending |
 | T03 | مالی/PDF | ARCHITECT_ACCEPTED (internal scope) | e811f30444c | 14/18 runtime + 4 independently reverified; preserved original report; see final-closure/ARCHITECT-ACCEPTANCE.md |
-| T04 | قیمت پایه | NOT_STARTED | — | — |
+| T04 | قیمت پایه | SOURCE_COMMITTED — RUNTIME_NOT_RUN | 1ad20605d0e | independent CatalogItem exact amount/currency, native metadata/grid/guard; isolated normalization 10/10; full gate pending |
 | T05 | فهرست قیمت | NOT_STARTED | — | — |
 | T06 | انتخاب قیمت | NOT_STARTED | — | — |
 | T07 | نگاشت سطوح | NOT_STARTED | — | — |
@@ -249,7 +249,7 @@ A01–A20 مطابق ledger 038 باقی می‌مانند؛ T17/T18 disposition
 
 | Review | پس از | وضعیت | SHA / تاریخ / تصمیم مالک |
 |---|---|---|---|
-| R01 | T03 | RUNTIME_PARTIAL — STOP_FOR_OWNER_REVIEW | f685807d99d / 2026-12-07; verification-r01 6/8; company no-reload PASS; catalog+person-list residuals FAIL; no T04 |
+| R01 | T03 | OWNER_AUTHORIZED_PROGRESSION — RESIDUAL OPEN | 2026-12-07 owner confirms other UAT; drag-only reproof pending at T04 refresh; no false PASS |
 | R02 | T06 | PENDING | — |
 | R03 | T09 | PENDING | — |
 | R04 | T12 | PENDING | — |
@@ -284,3 +284,5 @@ A01–A20 مطابق ledger 038 باقی می‌مانند؛ T17/T18 disposition
 **R01 owner UAT (2026-12-07):** source corrections for REST register invalidation, scroll geometry/pagination, issuer-required guidance, reload vocabulary. Financial screenshot reconciled against TOMAN and STEP_1000; no financial contract changes. Fast Dev runtime proof and owner review required; no T04.
 
 **R01 owner UAT closure executor (2026-12-07):** HEAD `f685807d99d`; renderer rebuild + SDK apply; preview `:3001`; evidence `verification-r01/` **6 PASS / 2 FAIL**. STOP_FOR_OWNER_REVIEW. No T04.
+
+**T04 architect implementation (2026-12-07):** `8d9df124de8` + `1ad20605d0e`, independent nullable CatalogItem price and validated currency. No price-list backfill, no T05/T06 changes. Source committed; integrated gate pending. Owner authorized progression despite R01 scrollbar residual; verify drag alone and deferred issuer label in same runtime refresh. See verification-t04/IMPLEMENTATION.md.

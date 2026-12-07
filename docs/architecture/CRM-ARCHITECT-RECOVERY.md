@@ -1,3 +1,11 @@
+## CURRENT — T04 independent catalog base price — SOURCE_COMMITTED / RUNTIME_NOT_RUN (2026-12-07)
+
+Owner explicitly requested progression to T04 after accepting all R01 items except scrollbar drag (2026-12-07). R01 residual remains OPEN, not PASS: native scroll/scrollend fix at 1351682e01e, pending actual drag-only reproof. IssuerLabel backend source correction 8364c708d1b also awaits runtime. No live Asan, credential rotation remains OPEN.
+
+T04 authority: CatalogItem.basePriceExact (nullable canonical six-decimal text; NULL differs from zero) + basePriceCurrencyCode (default IRR, active workspace currency on priced writes). Named Price and PriceList records unchanged, no backfill of amounts. Source commits 8d9df124de8 and 1ad20605d0e on existing branch. Native metadata/grid and existing record form include the two fields; reuse exact price formatter. Native pre-query hooks normalize text and validate active currency; native actor/field permissions remain enforced by the platform. No priced writes with application-only auth; legacy create command uses delegated caller GraphQL and writes item only, never a default list. Existing legacy create route takes IRR/TOMAN input; native form takes currency code and exact amount; no FX or non-IRR quotation activation. For currency-only edit on priced item, clear existing price or submit explicit amount with new currency. Bulk price update and priced record merge are refused pending separately designed semantics. No claim of atomic concurrency proof; T17/T18 remain open.
+
+Preflight: 10/10 isolated checks of extracted canonicalBasePrice function (JS-adapted signature; not Jest/tsgo). Server hook specs and app tests added/updated, not executed here. Actual native UI, metadata apply, active currency fixtures, permission negatives, preservation readback and integrated runtime NOT_RUN. Evidence scope: verification-t04/. Cursor only runs build/tests/evidence; no source modifications, no loops. One coordinated Server/Worker refresh is necessary for new guards and pending issuerLabel correction; SDK plan/apply --no-delete additive only; preserve existing :3001/:3002 and Stimulsoft. R01 drag-only acceptance in same refresh; no T05 until architect review.
+
 # CRM — Canonical Architect Recovery (read first)
 
 ## CURRENT — R01 final owner residual: native catalog scrollbar — SOURCE_COMMITTED (2026-12-07)
