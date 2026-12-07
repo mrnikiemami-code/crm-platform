@@ -1538,12 +1538,14 @@ export const QuotationDraftForm = () => {
               />
             </label>
             <label style={styles.label}>
-              نام صادرکننده
+              نام قانونی صادرکننده (برای صدور الزامی است)
               <input
-                style={styles.input}
+                aria-label="نام قانونی صادرکننده"
+                style={{ ...styles.input, ...(issuerLegalName.trim() === '' ? { borderColor: '#d97706' } : {}) }}
                 value={issuerLegalName}
                 onChange={(event) => setIssuerLegalName(event.target.value)}
               />
+              {issuerLegalName.trim() === '' ? <span style={styles.meta}>ذخیره پیش‌نویس مجاز است؛ پیش از صدور این فیلد را تکمیل کنید.</span> : null}
             </label>
             <label style={styles.label}>
               شناسه ملی صادرکننده

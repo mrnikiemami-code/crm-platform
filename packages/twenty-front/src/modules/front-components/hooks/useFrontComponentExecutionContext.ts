@@ -30,6 +30,7 @@ import { useOpenAskAiPageWithPreprompt } from '@/ai/hooks/useOpenAskAiPageWithPr
 import { currentUserState } from '@/auth/states/currentUserState';
 import { frontComponentsSelector } from '@/front-components/states/frontComponentsSelector';
 import { isAllowedCommunicationAction } from '@/front-components/utils/communicationRouteAllowList';
+import { notifyQuotationRegisterChanged } from '@/front-components/utils/quotationRegisterInvalidation';
 import { downloadQuotationPdfFromHost } from '@/front-components/utils/downloadQuotationPdfFromHost';
 import { isAllowedQuotationAction } from '@/front-components/utils/quotationRouteAllowList';
 import { REACT_APP_SERVER_BASE_URL } from '~/config';
@@ -731,6 +732,9 @@ export const useFrontComponentExecutionContext = ({
 
       // A transition writes the record outside Apollo, so the open record page and
       // the list behind it would keep showing the old status and a missing number.
+      if (parsed.success === true && (action === 'save-draft' || action === 'transition')) {
+        notifyQuotationRegisterChanged({ applicationId, sourceFrontComponentId: frontComponentId });
+      }
       if (action === 'transition' && parsed.success === true) {
         void apolloCoreClient
           .refetchQueries({ include: 'active' })

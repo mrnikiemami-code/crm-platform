@@ -535,6 +535,9 @@ export const QuotationLifecyclePanel = () => {
           message: toPersianUiMessage(response?.message, 'عملیات انجام نشد.'),
           variant: 'error',
         });
+        if (action === 'transition' && response?.code === 'ISSUER_REQUIRED' && state.kind === 'READY' && state.lifecycle.contentEditable) {
+          await openDraftForm();
+        }
         return;
       }
 
@@ -877,7 +880,7 @@ export const QuotationLifecyclePanel = () => {
           style={styles.button}
           onClick={() => void loadLifecycle()}
         >
-          تازه کردن وضعیت
+          بارگزاری مجدد
         </button>
       </div>
     </div>

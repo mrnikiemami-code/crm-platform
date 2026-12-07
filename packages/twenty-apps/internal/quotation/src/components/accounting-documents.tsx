@@ -60,7 +60,7 @@ import { useObjectNameSingular } from 'src/utils/use-object-name-singular';
 
 const MESSAGES = {
   newQuotation: msg('پیش‌فاکتور جدید'),
-  refresh: msg('بازخوانی'),
+  refresh: msg('بارگزاری مجدد'),
   search: msg('جستجو در شماره یا مشتری'),
   status: msg('وضعیت'),
   type: msg('نوع سند'),
@@ -639,6 +639,9 @@ export const AccountingDocuments = () => {
         (action === 'generate-pdf' && outcome.data.downloadedOnHost !== true)
       ) {
         await notifyError(outcome.ok ? undefined : outcome.message);
+        if (action === 'transition' && outcome.data.code === 'ISSUER_REQUIRED' && row.status === 'PENDING_INTERNAL_APPROVAL') {
+          await openDraftForRecord(row);
+        }
         return;
       }
 

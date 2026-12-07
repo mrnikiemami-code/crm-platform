@@ -11,7 +11,8 @@ import { getSdkClientUrls } from '@/front-components/utils/getSdkClientUrls';
 import { useGetLogicFunctionHttpUrl } from '@/settings/logic-functions/hooks/useGetLogicFunctionHttpUrl';
 import { useQuery } from '@apollo/client/react';
 import { t } from '@lingui/core/macro';
-import { type ReactNode, useCallback, useContext, useMemo } from 'react';
+import { type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { subscribeQuotationRegisterChanges, isQuotationAccountingRegister } from '@/front-components/utils/quotationRegisterInvalidation';
 import { FrontComponentRenderer as SharedFrontComponentRenderer } from 'twenty-front-component-renderer';
 import { type FrontComponentToolCall } from 'twenty-sdk/front-component';
 import { isDefined } from 'twenty-shared/utils';
@@ -68,6 +69,16 @@ export const FrontComponentRenderer = ({
   });
 
   const frontComponent = data?.frontComponent;
+  const [quotationRegisterRevision, setQuotationRegisterRevision] = useState(0);
+  const registerAppId = frontComponent?.applicationId;
+  const isRegister = isQuotationAccountingRegister(frontComponent?.universalIdentifier);
+
+  useEffect(() => {
+    if (!isRegister || !registerAppId) return;
+    return subscribeQuotationRegisterChanges(registerAppId, frontComponentId, () => {
+      setQuotationRegisterRevision((revision) => revision + 1);
+    });
+  }, [isRegister, registerAppId, frontComponentId]);
 
   return (
     <>
@@ -78,6 +89,7 @@ export const FrontComponentRenderer = ({
         unavailableFallback}
       {!loading && isDefined(frontComponent) && !isDefined(error) && (
         <FrontComponentRendererContent
+          key={isRegister ? `${frontComponentId}:${quotationRegisterRevision}` : frontComponentId}
           frontComponent={frontComponent}
           commandMenuItemId={commandMenuItemId}
           selectedRecordIds={selectedRecordIds}

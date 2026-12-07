@@ -57,6 +57,7 @@ const PAGE_SIZE = 100;
 const EMPTY_SEARCH_CACHE_TTL_MS = 30_000;
 
 type CachedEmptyPage = {
+  priceListId: string | null;
   rows: PickerRow[];
   endCursor: string | null;
   hasNextPage: boolean;
@@ -156,6 +157,7 @@ export const CatalogItemCombobox = ({
 }: CatalogItemComboboxProps) => {
   const listboxId = useId();
   const requestSerial = useRef(0);
+  const appendInFlight = useRef(false);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
@@ -183,6 +185,8 @@ export const CatalogItemCombobox = ({
     afterCursor: string | null;
     append: boolean;
   }) => {
+    if (append && appendInFlight.current) return;
+    appendInFlight.current = append;
     const serial = ++requestSerial.current;
     const isEmptyFirstPage =
       !append && afterCursor === null && search.trim() === '';
@@ -190,6 +194,7 @@ export const CatalogItemCombobox = ({
     if (
       isEmptyFirstPage &&
       emptySearchCache !== null &&
+      emptySearchCache.priceListId === priceListId &&
       emptySearchCache.expiresAtMs > Date.now()
     ) {
       setItems(emptySearchCache.rows);
@@ -243,6 +248,7 @@ export const CatalogItemCombobox = ({
 
       if (isEmptyFirstPage) {
         emptySearchCache = {
+          priceListId,
           rows,
           endCursor: nextEndCursor,
           hasNextPage: nextHasNextPage,
@@ -267,7 +273,7 @@ export const CatalogItemCombobox = ({
 
         return merged;
       });
-      setHasNextPage(nextHasNextPage);
+      setHasNextPage(nextHasNextPage && nextEndCursor !== null && nextEndCursor !== afterCursor);
       setEndCursor(nextEndCursor);
       setError(null);
     } catch {
@@ -283,6 +289,7 @@ export const CatalogItemCombobox = ({
       }
     } finally {
       if (serial === requestSerial.current) {
+        appendInFlight.current = false;
         setLoading(false);
         setLoadingMore(false);
       }
@@ -299,8 +306,12 @@ export const CatalogItemCombobox = ({
       afterCursor: null,
       append: false,
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional reload on open/search
-  }, [open, debouncedQuery]);
+    return () => {
+      requestSerial.current += 1;
+      appendInFlight.current = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reload on open/search/list
+  }, [open, debouncedQuery, priceListId]);
 
   const choose = (row: PickerRow) => {
     let unitPriceText = '';
@@ -335,6 +346,7 @@ export const CatalogItemCombobox = ({
     const target = event.currentTarget;
 
     if (
+      !target || !Number.isFinite(target.scrollHeight) ||
       !hasNextPage ||
       loadingMore ||
       loading ||
@@ -426,6 +438,11 @@ export const CatalogItemCombobox = ({
               <div style={styles.state}>موارد بعدی…</div>
             ) : null}
           </div>
+            {!loading && !loadingMore && !error && hasNextPage && endCursor !== null ? (
+              <button type="button" style={styles.loadMore} onClick={() => void loadPage({ search: debouncedQuery, afterCursor: endCursor, append: true })}>
+                بارگزاری موارد بیشتر
+              </button>
+            ) : null}
         </div>
       ) : null}
     </div>
@@ -486,7 +503,9 @@ const styles: Record<string, CSSProperties> = {
     display: 'flex',
     flexDirection: 'column',
   },
+  loadMore: { padding: '10px', border: 0, background: '#f7f7f7', cursor: 'pointer', flexShrink: 0, color: '#1a1a1a' },
   option: {
+    flexShrink: 0,
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'stretch',
