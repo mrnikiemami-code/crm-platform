@@ -39,6 +39,9 @@ const SERIALIZED_EVENT_PROPERTY_KEYS = [
   'deltaY',
   'deltaZ',
   'deltaMode',
+  'scrollTop',
+  'scrollHeight',
+  'clientHeight',
 ] as const satisfies readonly (keyof SerializedEventData)[];
 
 export const applySerializedEventProperties = (

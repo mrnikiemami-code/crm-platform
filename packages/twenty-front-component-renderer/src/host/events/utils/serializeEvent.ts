@@ -153,6 +153,15 @@ export const serializeEvent = (event: unknown): SerializedEventData => {
     if (isNumber(targetRecord.scrollLeft)) {
       serialized.scrollLeft = targetRecord.scrollLeft;
     }
+    // Layout geometry is read on the actual host only for scroll events.
+    if (serialized.type === 'scroll') {
+      if (isNumber(targetRecord.scrollHeight) && Number.isFinite(targetRecord.scrollHeight)) {
+        serialized.scrollHeight = targetRecord.scrollHeight;
+      }
+      if (isNumber(targetRecord.clientHeight) && Number.isFinite(targetRecord.clientHeight)) {
+        serialized.clientHeight = targetRecord.clientHeight;
+      }
+    }
     if (isNumber(targetRecord.currentTime)) {
       serialized.currentTime = targetRecord.currentTime;
     }

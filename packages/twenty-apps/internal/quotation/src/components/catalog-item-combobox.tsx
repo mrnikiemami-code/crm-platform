@@ -343,15 +343,23 @@ export const CatalogItemCombobox = ({
   };
 
   const onListScroll = (event: UIEvent<HTMLDivElement>) => {
+    // Native browser events use the element. The sandbox forwards host
+    // scroll geometry on nativeEvent because its remote element has no layout.
     const target = event.currentTarget;
+    const native = event.nativeEvent as Event & { scrollHeight?: number; clientHeight?: number; scrollTop?: number };
+    const scrollHeight = native?.scrollHeight ?? target?.scrollHeight;
+    const clientHeight = native?.clientHeight ?? target?.clientHeight;
+    const scrollTop = native?.scrollTop ?? target?.scrollTop;
 
     if (
-      !target || !Number.isFinite(target.scrollHeight) ||
+      typeof scrollHeight !== 'number' || !Number.isFinite(scrollHeight) ||
+      typeof clientHeight !== 'number' || !Number.isFinite(clientHeight) ||
+      typeof scrollTop !== 'number' || !Number.isFinite(scrollTop) ||
       !hasNextPage ||
       loadingMore ||
       loading ||
       endCursor === null ||
-      target.scrollTop + target.clientHeight < target.scrollHeight - 24
+      scrollTop + clientHeight < scrollHeight - 24
     ) {
       return;
     }
@@ -500,6 +508,7 @@ const styles: Record<string, CSSProperties> = {
   list: {
     overflowY: 'auto',
     maxHeight: 220,
+    minHeight: 0,
     display: 'flex',
     flexDirection: 'column',
   },

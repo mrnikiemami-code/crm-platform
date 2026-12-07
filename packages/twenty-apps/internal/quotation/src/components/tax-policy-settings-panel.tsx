@@ -331,7 +331,7 @@ export const TaxPolicySettingsPanel = () => {
       if (newDefaultRecordId !== undefined) {
         const defaults = nextRows.filter(row => row.isDefault);
         if (defaults.length !== 1 || !defaults[0].isActive || defaults[0].recordId !== newDefaultRecordId) {
-          return 'تغییر سیاست پیش‌فرض در پاسخ سرور تأیید نشد؛ بازخوانی کنید.';
+          return 'تغییر سیاست پیش‌فرض در پاسخ سرور تأیید نشد؛ بارگزاری مجدد کنید.';
         }
       }
       setRows(nextRows);

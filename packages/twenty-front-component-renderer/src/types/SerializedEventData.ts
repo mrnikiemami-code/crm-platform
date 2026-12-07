@@ -40,6 +40,8 @@ export type SerializedEventData = {
   checked?: boolean;
   scrollTop?: number;
   scrollLeft?: number;
+  scrollHeight?: number;
+  clientHeight?: number;
   deltaX?: number;
   deltaY?: number;
   deltaZ?: number;

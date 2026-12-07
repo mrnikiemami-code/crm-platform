@@ -235,7 +235,7 @@ export const AccountingSettingsPanel = () => {
       return mergeTaxCatalogResult(previous, {
         ok: false,
         message:
-          'فهرست سیاست‌های مالیات از سرور خوانده نشد. نگاشت وابسته تا بازخوانی موفق قفل است.',
+          'فهرست سیاست‌های مالیات از سرور خوانده نشد. نگاشت وابسته تا بارگزاری مجدد موفق قفل است.',
       });
     });
 
@@ -247,7 +247,7 @@ export const AccountingSettingsPanel = () => {
       return mergeCurrencyCatalogResult(previous, {
         ok: false,
         message:
-          'فهرست ارزها از سرور خوانده نشد. نگاشت وابسته تا بازخوانی موفق قفل است.',
+          'فهرست ارزها از سرور خوانده نشد. نگاشت وابسته تا بارگزاری مجدد موفق قفل است.',
       });
     });
   }, []);
@@ -398,7 +398,7 @@ export const AccountingSettingsPanel = () => {
     ) {
       await enqueueSnackbar({
         message:
-          'کاتالوگ مالیات یا ارز هنوز تأیید نشده است؛ ابتدا بازخوانی کنید، سپس ذخیره کنید.',
+          'کاتالوگ مالیات یا ارز هنوز تأیید نشده است؛ ابتدا بارگزاری مجدد کنید، سپس ذخیره کنید.',
         variant: 'warning',
       });
       return;

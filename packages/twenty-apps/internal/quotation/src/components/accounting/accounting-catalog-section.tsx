@@ -440,7 +440,7 @@ export const AccountingCatalogSection = ({
 
         const outcome = asRecord(response.data.outcome);
         if (typeof outcome?.createdLinks !== 'number' || typeof outcome?.updatedLinks !== 'number' || !Array.isArray(outcome?.refused)) {
-          setTransferError('نتیجه انتقال قابل تأیید نیست؛ قبل از تکرار، فهرست را بازخوانی کنید.');
+          setTransferError('نتیجه انتقال قابل تأیید نیست؛ قبل از تکرار، فهرست را بارگزاری مجدد کنید.');
           return;
         }
         createdLinks +=
@@ -462,7 +462,7 @@ export const AccountingCatalogSection = ({
       setCursorStack([null]);
       void loadPage({ atCursor: null, search: submittedSearch, refresh: true });
     } catch {
-      setTransferError('پاسخ انتقال دریافت نشد؛ قبل از تکرار، وضعیت ثبت‌شده را بازخوانی کنید.');
+      setTransferError('پاسخ انتقال دریافت نشد؛ قبل از تکرار، وضعیت ثبت‌شده را بارگزاری مجدد کنید.');
       await enqueueSnackbar({
         message: 'ارتباط با سرور برقرار نشد.',
         variant: 'error',
@@ -572,7 +572,7 @@ export const AccountingCatalogSection = ({
 
       await applySelections(collected);
     } catch {
-      setTransferError('انتقال کامل نشد؛ قبل از تکرار، وضعیت ثبت‌شده را بازخوانی کنید.');
+      setTransferError('انتقال کامل نشد؛ قبل از تکرار، وضعیت ثبت‌شده را بارگزاری مجدد کنید.');
       await enqueueSnackbar({
         message: 'ارتباط با سرور برقرار نشد.',
         variant: 'error',
@@ -677,7 +677,7 @@ export const AccountingCatalogSection = ({
         ) : null}
       </div>
 
-      {unitsState === 'error' ? <InlineAlert tone="danger" title="خواندن واحدها انجام نشد">بازخوانی کنید.</InlineAlert> : unitsState === 'ready' && units.length === 0 ? <InlineAlert tone="warning" title="واحد اندازه‌گیری تعریف نشده است">ابتدا در پیش‌نیازهای حسابداری، واحدهای اندازه‌گیری را تعریف کنید.</InlineAlert> : null}
+      {unitsState === 'error' ? <InlineAlert tone="danger" title="خواندن واحدها انجام نشد">بارگزاری مجدد کنید.</InlineAlert> : unitsState === 'ready' && units.length === 0 ? <InlineAlert tone="warning" title="واحد اندازه‌گیری تعریف نشده است">ابتدا در پیش‌نیازهای حسابداری، واحدهای اندازه‌گیری را تعریف کنید.</InlineAlert> : null}
 
       {transferError !== null ? (
         <InlineAlert tone="danger" title="انتقال انجام نشد">{transferError}</InlineAlert>
