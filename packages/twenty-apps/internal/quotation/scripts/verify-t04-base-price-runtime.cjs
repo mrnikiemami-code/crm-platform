@@ -46,7 +46,7 @@ const runSql = (sql) => {
   try {
     return execFileSync(
       'docker',
-      ['exec', '-i', 'twenty-db-1', 'psql', '-U', 'postgres', '-d', 'default', '-t', '-A'],
+      ['exec', '-i', 'twenty-db-1', 'psql', '-U', 'postgres', '-d', 'default', '-v', 'ON_ERROR_STOP=1', '-t', '-A'],
       { input: fs.readFileSync(file), encoding: 'utf8' },
     ).trim();
   } finally {
@@ -169,16 +169,21 @@ const looksRefused = (result) =>
 
   // Isolated inactive currency fixture for T04-09 (cleanup by id).
   const inactiveCurrencyId = runSql(`select gen_random_uuid();`);
+  const inactiveCurrencyCode = runSql(`select candidate from unnest(array['XTS','XUA','XBA','XBB','XBC','XBD']) as candidate
+    where not exists (select 1 from "${SCHEMA}"."_quotationCurrency" where code=candidate and "deletedAt" is null) limit 1;`);
+  if (!/^[A-Z]{3}$/.test(inactiveCurrencyCode)) throw new Error('No unused inactive fixture currency code');
   runSql(
     `insert into "${SCHEMA}"."_quotationCurrency"
       (id, name, code, "isActive", "isDefault", "createdAt", "updatedAt", position,
        "createdBySource", "createdByName", "createdByContext",
        "updatedBySource", "updatedByName", "updatedByContext")
      values
-      ('${inactiveCurrencyId}', 'T04 Inactive EUR', 'EUR', false, false, now(), now(), 99,
-       'MANUAL', 'T04', 'T04', 'MANUAL', 'T04', 'T04');`,
+      ('${inactiveCurrencyId}', 'T04 Inactive Fixture', '${inactiveCurrencyCode}', false, false, now(), now(), 99,
+       'MANUAL', 'T04', '{}', 'MANUAL', 'T04', '{}');`,
   );
 
+  const inactiveFixture = runSql(`select code || '|' || "isActive"::text from "${SCHEMA}"."_quotationCurrency" where id='${inactiveCurrencyId}' and "deletedAt" is null;`);
+  if (inactiveFixture !== inactiveCurrencyCode + '|false') throw new Error('Inactive currency fixture not established');
   const browser = await chromium.launch({ headless: true, channel: 'msedge' });
   const context = await browser.newContext({
     storageState: STATE_PATH,
@@ -325,7 +330,7 @@ const looksRefused = (result) =>
     name: `${STAMP}-EUR`,
     kind: 'PRODUCT',
     basePriceExact: '10',
-    basePriceCurrencyCode: 'EUR',
+    basePriceCurrencyCode: inactiveCurrencyCode,
   });
   const irrOk = await createItem(page, {
     name: `${STAMP}-IRR-OK`,
@@ -335,14 +340,14 @@ const looksRefused = (result) =>
   });
   record(
     'T04-09',
-    looksRefused(unknown) &&
-      looksRefused(inactive) &&
+    errorText(unknown).includes('BASE_PRICE_CURRENCY_INVALID') && !unknown.row &&
+      errorText(inactive).includes('BASE_PRICE_CURRENCY_INVALID') && !inactive.row &&
       irrOk.row?.id &&
       dbItem(irrOk.row.id).includes('IRR')
       ? 'PASS'
       : 'FAIL',
     {
-      unknown: errorText(unknown),
+      inactiveFixture, unknown: errorText(unknown),
       inactive: errorText(inactive),
       irr: { id: irrOk.row?.id || null, db: irrOk.row?.id ? dbItem(irrOk.row.id) : '' },
     },
@@ -364,9 +369,8 @@ const looksRefused = (result) =>
   const showsIrrAmount =
     bodyText.includes('۱۸٬۰۰۰') ||
     bodyText.includes('18,000') ||
-    bodyText.includes('18000') ||
-    bodyText.includes(`${STAMP}-PRODUCT`);
-  record('T04-10', showsIrrAmount ? 'PASS' : 'FAIL', {
+    bodyText.includes('18000');
+  record('T04-10', showsIrrAmount ? 'NOT_RUN' : 'FAIL', {
     showsIrrAmount,
     foreignCurrency: 'NOT_RUN_NO_ACTIVE_FOREIGN_FIXTURE',
     snippet: bodyText.replace(/\s+/g, ' ').slice(0, 280),
@@ -416,7 +420,7 @@ const looksRefused = (result) =>
         return { status: 0, body: String(error) };
       }
     }, STAMP);
-    const nativeRefused = looksRefused(limitedCreate) && !limitedCreate.row?.id;
+    const nativeRefused = /permission/i.test(errorText(limitedCreate)) && !limitedCreate.row?.id;
     let appRefused = true;
     try {
       const parsed = JSON.parse(appOnly.body || '{}');
@@ -424,11 +428,12 @@ const looksRefused = (result) =>
     } catch {
       appRefused = appOnly.status >= 400 || !/success"\s*:\s*true/.test(appOnly.body || '');
     }
-    limitedStatus = nativeRefused && appRefused ? 'PASS' : 'FAIL';
+    // This request uses a limited user session and is not an application-token proof.
+    limitedStatus = nativeRefused ? 'NOT_RUN' : 'FAIL';
     limitedDetail = {
       nativeErrors: errorText(limitedCreate),
       nativeRow: limitedCreate.row,
-      appOnly,
+      appOnly, nativeRefused, appRefused, applicationTokenProof: 'NOT_RUN',
     };
     await limitedBrowser.close();
   } else {
@@ -478,8 +483,8 @@ const looksRefused = (result) =>
   });
   record(
     'T04-14',
-    ui.hasBasePriceLabel && ui.newButton ? 'PASS' : 'FAIL',
-    ui,
+    ui.hasBasePriceLabel && ui.hasCurrencyLabel && ui.newButton ? 'NOT_RUN' : 'FAIL',
+    { ...ui, actualNativeCreateEdit: 'NOT_RUN' },
   );
 
   await browser.close();
@@ -529,7 +534,7 @@ const looksRefused = (result) =>
   console.log(
     `\nSUMMARY pass=${summary.pass} fail=${summary.fail} notRun=${summary.notRun}`,
   );
-  process.exit(summary.fail > 0 ? 1 : 0);
+  process.exit(summary.fail > 0 || summary.notRun > 0 ? 1 : 0);
 })().catch((error) => {
   console.error(error);
   fs.mkdirSync(OUT_DIR, { recursive: true });
