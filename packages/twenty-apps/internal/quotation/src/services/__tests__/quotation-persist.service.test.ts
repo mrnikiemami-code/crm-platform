@@ -93,14 +93,6 @@ describe('quotation-persist.service', () => {
         return { createCatalogItem: { id: 'item-1' } };
       }
 
-      if (query.includes('DefaultPriceList') || query.includes('IrrPriceList')) {
-        return { priceLists: { edges: [{ node: { id: 'list-1' } }] } };
-      }
-
-      if (query.includes('createPrice')) {
-        return { createPrice: { id: 'price-1' } };
-      }
-
       throw new Error(`unexpected query: ${query.slice(0, 80)}`);
     });
 
@@ -127,7 +119,9 @@ describe('quotation-persist.service', () => {
     }
 
     expect(result.itemId).toBe('item-1');
-    expect(execute).toHaveBeenCalled();
+    expect(execute).toHaveBeenCalledTimes(1);
+    expect(execute.mock.calls[0][0]).toContain('basePriceExact: "10000.000000"');
+    expect(execute.mock.calls[0][0]).toContain('basePriceCurrencyCode: "IRR"');
   });
 
   it('sends a new multi-line draft as one atomic request', async () => {

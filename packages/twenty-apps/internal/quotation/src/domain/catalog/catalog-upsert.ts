@@ -10,8 +10,8 @@ import {
 import { formatMicrosExact } from 'src/domain/money/micros';
 import { accepted, refused, type Result } from 'src/domain/shared/result';
 
-// Validates a catalog item create/update from the operator form. Optional default
-// price is stored as exact IRR text on `price`, never on the item itself.
+// Legacy form input names retained for compatibility; the amount is now the
+// independent catalog base price, not a named-list price.
 
 export type CatalogItemUpsertInput = {
   id: string | null;
@@ -23,7 +23,7 @@ export type CatalogItemUpsertInput = {
   secondaryName: string | null;
   description: string | null;
   isActive: boolean;
-  defaultUnitPriceText: string | null;
+  defaultUnitPriceText?: string | null;
   moneyUnit: MoneyUnit;
 };
 
@@ -56,7 +56,7 @@ export const buildCatalogItemUpsertPlan = (
   let defaultUnitPriceExact: string | null = null;
 
   if (
-    input.defaultUnitPriceText !== null &&
+    input.defaultUnitPriceText != null &&
     input.defaultUnitPriceText.trim() !== ''
   ) {
     const price = parseMoneyInput(input.defaultUnitPriceText, input.moneyUnit);

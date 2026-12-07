@@ -12,20 +12,23 @@ const ExactPriceTextDisplay = ({
   recordId,
   amount,
   displayedMaxRows,
+  isBasePrice = false,
 }: {
   recordId: string;
   amount: string;
   displayedMaxRows?: number;
+  isBasePrice?: boolean;
 }) => {
   const locale = useAtomStateValue(currentWorkspaceMemberState)?.locale ?? SOURCE_LOCALE;
   const priceList = useAtomFamilySelectorValue(recordStoreFamilySelector, {
     recordId,
-    fieldName: 'priceList',
-  }) as { currencyCode?: string } | null | undefined;
+    fieldName: isBasePrice ? 'basePriceCurrencyCode' : 'priceList',
+  }) as { currencyCode?: string } | string | null | undefined;
+  const currencyCode = isBasePrice ? priceList : (typeof priceList === 'object' ? priceList?.currencyCode : undefined);
 
   return (
     <TextDisplay
-      text={formatExactPriceForDisplay(amount, priceList?.currencyCode, locale)}
+      text={formatExactPriceForDisplay(amount, currencyCode, locale)}
       displayedMaxRows={displayedMaxRows}
     />
   );
@@ -43,14 +46,17 @@ export const TextFieldDisplay = () => {
     ? displayedMaxRows
     : displayedMaxRowsFromSettings;
 
-  if (
+  const isBasePrice = fieldDefinition.metadata.objectMetadataNameSingular === 'catalogItem' &&
+    fieldDefinition.metadata.fieldName === 'basePriceExact';
+  if (isBasePrice || (
     fieldDefinition.metadata.objectMetadataNameSingular === 'price' &&
     fieldDefinition.metadata.fieldName === 'unitPriceExact'
-  ) {
+  )) {
     return (
       <ExactPriceTextDisplay
         recordId={recordId}
         amount={fieldValue}
+        isBasePrice={isBasePrice}
         displayedMaxRows={displayMaxRowCalculated}
       />
     );

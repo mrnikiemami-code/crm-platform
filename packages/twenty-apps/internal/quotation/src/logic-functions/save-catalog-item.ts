@@ -1,7 +1,7 @@
 import { defineLogicFunction, type RoutePayload } from 'twenty-sdk/define';
 
 import { SAVE_CATALOG_ITEM_LOGIC_FUNCTION_UNIVERSAL_IDENTIFIER } from 'src/constants/universal-identifiers';
-import { executeRecordGraphql } from 'src/data/record-api';
+import { executeCallerRecordGraphql } from 'src/data/record-api';
 import { type CatalogItemKind } from 'src/domain/catalog/catalog-item';
 import { type MoneyUnit } from 'src/domain/money/currency';
 import { persistCatalogItem } from 'src/services/quotation-persist.service';
@@ -20,6 +20,12 @@ const asRecord = (value: unknown): Record<string, unknown> =>
 
 const handler = async (event: RoutePayload<unknown>) => {
   const body = asRecord(event.body);
+  if (body.defaultUnitPriceText != null && typeof body.defaultUnitPriceText !== 'string') {
+    return { success: false, code: 'UNIT_PRICE_INVALID', message: 'قیمت پایه معتبر نیست' };
+  }
+  if (body.moneyUnit != null && body.moneyUnit !== 'IRR' && body.moneyUnit !== 'TOMAN') {
+    return { success: false, code: 'CURRENCY_CODE_INVALID', message: 'واحد پول معتبر نیست' };
+  }
   const input = {
     id: readString(body.id) || null,
     kind: (readString(body.kind) === 'SERVICE' ? 'SERVICE' : 'PRODUCT') as CatalogItemKind,
@@ -30,7 +36,8 @@ const handler = async (event: RoutePayload<unknown>) => {
     secondaryName: readString(body.secondaryName) || null,
     description: readString(body.description) || null,
     isActive: body.isActive !== false,
-    defaultUnitPriceText: readString(body.defaultUnitPriceText) || null,
+    defaultUnitPriceText: Object.prototype.hasOwnProperty.call(body, 'defaultUnitPriceText')
+      ? readString(body.defaultUnitPriceText) || null : undefined,
     moneyUnit: (readString(body.moneyUnit) === 'IRR' ? 'IRR' : 'TOMAN') as MoneyUnit,
   };
 
@@ -58,7 +65,7 @@ const handler = async (event: RoutePayload<unknown>) => {
   }
 
   const saved = await persistCatalogItem(input, {
-    execute: executeRecordGraphql,
+    execute: executeCallerRecordGraphql,
   });
 
   if (saved.kind === 'REJECTED') {

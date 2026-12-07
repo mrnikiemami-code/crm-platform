@@ -204,6 +204,8 @@ export const buildCatalogItemWritePayload = (
       unitRecordId: plan.unitRecordId,
       secondaryName: plan.secondaryName,
       isActive: plan.item.isActive,
+      basePriceExact: plan.defaultUnitPriceExact,
+      basePriceCurrencyCode: 'IRR',
     },
     defaultUnitPriceExact: plan.defaultUnitPriceExact,
   });

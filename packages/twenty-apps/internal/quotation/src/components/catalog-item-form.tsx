@@ -110,7 +110,7 @@ export const CatalogItemForm = () => {
         moneyUnit,
       });
 
-      if (!response.ok || response.data.success === false) {
+      if (!response.ok || response.data.success !== true || response.data.persisted !== true) {
         setError(
           typeof response.data.message === 'string'
             ? response.data.message
@@ -136,8 +136,7 @@ export const CatalogItemForm = () => {
     <div style={styles.root} dir="rtl">
       <h2 style={styles.title}>کالا یا خدمت</h2>
       <p style={styles.hint}>
-        قیمت اختیاری است و جدا از خود آیتم در فهرست قیمت ذخیره می‌شود. موجودی در
-        CRM نگهداری نمی‌شود.
+        قیمت پایه اختیاری و مستقل از فهرست‌های قیمت است. موجودی در CRM نگهداری نمی‌شود.
       </p>
 
       <label style={styles.label}>
@@ -209,7 +208,7 @@ export const CatalogItemForm = () => {
 
       <div style={styles.row}>
         <label style={styles.label}>
-          قیمت پیش‌فرض ({moneyUnit === 'TOMAN' ? 'تومان' : 'ریال'})
+          قیمت پایه ({moneyUnit === 'TOMAN' ? 'تومان' : 'ریال'})
           <input
             style={styles.input}
             value={priceText}

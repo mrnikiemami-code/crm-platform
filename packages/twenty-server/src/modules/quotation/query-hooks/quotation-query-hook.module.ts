@@ -110,9 +110,18 @@ import { AccountingCompanyMergeManyPreQueryHook } from 'src/modules/quotation/qu
 import { AccountingCompanyRestoreOnePreQueryHook } from 'src/modules/quotation/query-hooks/accounting-company-restore-one.pre-query.hook';
 import { AccountingCompanyRestoreManyPreQueryHook } from 'src/modules/quotation/query-hooks/accounting-company-restore-many.pre-query.hook';
 
+import { CatalogBasePriceWriteGuardService } from 'src/modules/quotation/services/catalog-base-price-write-guard.service';
+import { CatalogBasePriceCreateOneHook, CatalogBasePriceCreateManyHook, CatalogBasePriceUpdateOneHook, CatalogBasePriceUpdateManyHook, CatalogBasePriceMergeManyHook } from 'src/modules/quotation/query-hooks/catalog-base-price-write.pre-query.hook';
+
 @Module({
   imports: [WorkspaceCacheModule],
   providers: [
+    CatalogBasePriceWriteGuardService,
+    CatalogBasePriceCreateOneHook,
+    CatalogBasePriceCreateManyHook,
+    CatalogBasePriceUpdateOneHook,
+    CatalogBasePriceUpdateManyHook,
+    CatalogBasePriceMergeManyHook,
     AccountingPartyWriteGuardService,
     AccountingPersonCreateOnePreQueryHook,
     AccountingPersonCreateManyPreQueryHook,

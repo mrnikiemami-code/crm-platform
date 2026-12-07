@@ -25,9 +25,8 @@ import {
 // inventory system by the agreed boundary. A CRM-side quantity would be a second
 // answer to "how many are left" and it would drift from the first.
 //
-// NO PRICE FIELD EITHER: a price is a fact about (item, price list, period), not
-// about the item, so it lives on `price`. Putting a single price here would force
-// every workspace into one currency and one validity period.
+// T04: one independent base selling price on the item, as exact decimal text.
+// Named-list prices retain their existing separate Price records. No backfill.
 export default defineObject({
   universalIdentifier: CATALOG_ITEM_OBJECT_UNIVERSAL_IDENTIFIER,
   nameSingular: 'catalogItem',
@@ -158,6 +157,25 @@ export default defineObject({
       icon: 'IconCircleCheck',
       isNullable: false,
       defaultValue: true,
+    },
+    {
+      universalIdentifier: CATALOG_ITEM_FIELDS.basePriceExact,
+      type: FieldType.TEXT,
+      name: 'basePriceExact',
+      label: 'قیمت پایه',
+      description: 'قیمت مستقل کالا یا خدمت در ارز قیمت پایه. خالی یعنی تعیین نشده؛ صفر یک قیمت معتبر است.',
+      icon: 'IconCurrencyIranianRial',
+      isNullable: true,
+    },
+    {
+      universalIdentifier: CATALOG_ITEM_FIELDS.basePriceCurrencyCode,
+      type: FieldType.TEXT,
+      name: 'basePriceCurrencyCode',
+      label: 'ارز قیمت پایه',
+      description: 'کد سه‌حرفی ارز فعال فضای کاری؛ مبلغ به همین ارز است و تبدیل خودکار نمی‌شود.',
+      icon: 'IconCurrencyIranianRial',
+      isNullable: false,
+      defaultValue: "'IRR'",
     },
     {
       universalIdentifier: RELATION_FIELDS.catalogItemQuotationLines,

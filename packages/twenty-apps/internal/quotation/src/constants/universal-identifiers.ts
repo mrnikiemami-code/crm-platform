@@ -35,6 +35,8 @@ export const ACCOUNTING_SYNC_OPERATION_OBJECT_UNIVERSAL_IDENTIFIER =
   '2fb711ff-a9c4-5886-81b7-c747b9306c7a';
 
 export const CATALOG_ITEM_FIELDS = {
+  basePriceExact: 'd1629cd8-68f1-4c87-b0b1-4813a7bd0dc3',
+  basePriceCurrencyCode: '6a0b16f5-21dd-421b-9289-be29d595773f',
   name: '50704e35-a848-5ece-a458-7e62b581274f',
   kind: 'c99c7424-6211-5784-8f89-eedf38264123',
   sku: '63ca111f-9a29-573b-9e54-be54dbe491b9',

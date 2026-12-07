@@ -1,10 +1,6 @@
 import {
-  buildAnyIrrPriceListQuery,
   buildCatalogItemByIdQuery,
   buildCreateCatalogItemMutation,
-  buildCreatePriceListMutation,
-  buildCreatePriceMutation,
-  buildDefaultPriceListQuery,
   buildUpdateCatalogItemMutation,
 } from 'src/data/quotation-queries';
 import { type GraphqlValue } from 'src/data/graphql-literal';
@@ -50,24 +46,6 @@ const readCreatedId = (
   return typeof node?.id === 'string' ? node.id : null;
 };
 
-const readEdgesIds = (
-  data: Record<string, unknown>,
-  connectionName: string,
-): string[] => {
-  const connection = asRecord(data[connectionName]);
-  const edges = connection?.edges;
-
-  if (!Array.isArray(edges)) {
-    return [];
-  }
-
-  return edges.flatMap((edge) => {
-    const node = asRecord(asRecord(edge)?.node);
-
-    return typeof node?.id === 'string' ? [node.id] : [];
-  });
-};
-
 const omitNullish = (
   data: Record<string, unknown>,
 ): Record<string, GraphqlValue> => {
@@ -82,42 +60,6 @@ const omitNullish = (
   }
 
   return next;
-};
-
-const ensureDefaultIrrPriceListId = async (
-  execute: PersistDependencies['execute'],
-): Promise<string> => {
-  const preferred = await execute(buildDefaultPriceListQuery());
-  const preferredId = readEdgesIds(preferred, 'priceLists')[0];
-
-  if (preferredId) {
-    return preferredId;
-  }
-
-  const anyIrr = await execute(buildAnyIrrPriceListQuery());
-  const anyId = readEdgesIds(anyIrr, 'priceLists')[0];
-
-  if (anyId) {
-    return anyId;
-  }
-
-  const created = await execute(
-    buildCreatePriceListMutation({
-      name: 'نرخ فروش پیش‌فرض',
-      currencyCode: 'IRR',
-      isDefault: true,
-    }),
-  );
-  const createdId = readCreatedId(created, 'createPriceList');
-
-  if (!createdId) {
-    throw new RecordApiError(
-      'INVALID_RESPONSE',
-      'Default price list was not created',
-    );
-  }
-
-  return createdId;
 };
 
 export const persistCatalogItem = async (
@@ -141,6 +83,13 @@ export const persistCatalogItem = async (
   }
 
   const itemData = omitNullish(payload.value.item);
+  // Legacy route accepts an explicit blank to clear the independent base price.
+  // An omitted price on edit preserves the existing amount and currency.
+  if (input.defaultUnitPriceText !== undefined) {
+    itemData.basePriceExact = payload.value.defaultUnitPriceExact;
+  } else {
+    delete itemData.basePriceCurrencyCode;
+  }
 
   try {
     let itemId: string | null = null;
@@ -176,20 +125,6 @@ export const persistCatalogItem = async (
         code: 'PERSISTENCE_FAILED',
         message: 'ذخیره کالا/خدمت انجام نشد',
       };
-    }
-
-    if (payload.value.defaultUnitPriceExact !== null) {
-      const priceListId = await ensureDefaultIrrPriceListId(
-        dependencies.execute,
-      );
-
-      await dependencies.execute(
-        buildCreatePriceMutation({
-          unitPriceExact: payload.value.defaultUnitPriceExact,
-          itemId,
-          priceListId,
-        }),
-      );
     }
 
     return { kind: 'SAVED', itemId, plan: outcome.plan };
