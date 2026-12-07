@@ -1,3 +1,7 @@
+## CURRENT — T04 independent base price — BLOCKED_EVIDENCE (2026-12-08)
+
+Independent architect review of 5ef929f1485 found original runtime 12/14, unconditional post-run PASS changes, failed inactive-currency SQL fixture, missing foreign display/native form/app-only proof and count-only Price/PriceList preservation. Source and accepted R01 unchanged. Harness corrected at f55355427c4 to fail closed on incomplete evidence; not executed and not a complete closure harness. See [T04 architect audit](goal-040/verification-t04/ARCHITECT-AUDIT.md) at 1db4c2df535 for exact remaining one-shot criteria. Existing image/metadata may be reused after version check; no new ports/DB/branch, no repeat R01/T01–03, no live Asan. T05 remains gated on technical acceptance; credential rotation and T17/T18 still open.
+
 ## CURRENT — T04 independent catalog base price — SOURCE_COMMITTED / RUNTIME_NOT_RUN (2026-12-07)
 
 R01 OWNER_ACCEPTED / CLOSED (owner message 2026-12-07T22:56:15Z): after being asked to drag the real scrollbar without wheel, owner confirmed «درست شد». Previous owner confirmation covered all other R01 items. Native scroll/scrollend fix 1351682e01e accepted by manual owner UAT; automated drag proof remains incomplete, not an automated PASS. No repeat R01 gate. IssuerLabel backend source correction 8364c708d1b also awaits runtime. No live Asan, credential rotation remains OPEN.
