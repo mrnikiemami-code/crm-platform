@@ -1,0 +1,39 @@
+{
+  "unknown": {
+    "status": 200,
+    "json": {
+      "data": {
+        "createCatalogItem": null
+      },
+      "errors": [
+        {
+          "message": "BASE_PRICE_CURRENCY_INVALID",
+          "extensions": {
+            "subCode": "FORBIDDEN",
+            "userFriendlyMessage": "ارز قیمت پایه باید در فهرست ارزهای فعال فضای کاری تعریف شده باشد.",
+            "code": "FORBIDDEN"
+          }
+        }
+      ]
+    }
+  },
+  "inactive": {
+    "status": 200,
+    "json": {
+      "data": {
+        "createCatalogItem": null
+      },
+      "errors": [
+        {
+          "message": "BASE_PRICE_CURRENCY_INVALID",
+          "extensions": {
+            "subCode": "FORBIDDEN",
+            "userFriendlyMessage": "ارز قیمت پایه باید در فهرست ارزهای فعال فضای کاری تعریف شده باشد.",
+            "code": "FORBIDDEN"
+          }
+        }
+      ]
+    }
+  },
+  "inactiveFixture": "XTS|false"
+}

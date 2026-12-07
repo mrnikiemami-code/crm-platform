@@ -1,0 +1,247 @@
+{
+  "finishedAt": "2026-12-07T23:46:25.376Z",
+  "head": "3737f08a3ad3062eca901ada1fa04fc845de517b",
+  "image": "twenty-dev/crm129:c444cb990a5fbfd1290508ef957d8de599e9ccae sha256:d334c79f49342504a23f31a2390e5ab7cdb780394a46ecf7bd8876e459ff2a26",
+  "stamp": "T04FC-1796687083991",
+  "pass": 5,
+  "fail": 1,
+  "notRun": 0,
+  "results": [
+    {
+      "id": "T04-09",
+      "status": "PASS",
+      "detail": {
+        "inactiveFixture": "XTS|false",
+        "unknown": "BASE_PRICE_CURRENCY_INVALID",
+        "inactive": "BASE_PRICE_CURRENCY_INVALID",
+        "unknownRow": null,
+        "inactiveRow": null
+      }
+    },
+    {
+      "id": "T04-14",
+      "status": "FAIL",
+      "detail": {
+        "product": {
+          "id": "4e041d6a-f997-4f03-a2f3-74648f43d941",
+          "dbCreate": "4e041d6a-f997-4f03-a2f3-74648f43d941|T04FC-1796687083991-PRODUCT|PRODUCT|18000.000000|IRR",
+          "dbEdit": "4e041d6a-f997-4f03-a2f3-74648f43d941|T04FC-1796687083991-PRODUCT|PRODUCT|18000.000000|IRR"
+        },
+        "service": {
+          "id": null,
+          "db": ""
+        },
+        "editedUpdates": [],
+        "gridHasProduct": true,
+        "gridHasService": false,
+        "actualNativeCreateEdit": true
+      }
+    },
+    {
+      "id": "T04-10",
+      "status": "PASS",
+      "detail": {
+        "irrDbExact": "18000.000000",
+        "showsIrrInGrid": true,
+        "irrUi": {
+          "opened": true,
+          "priceField": {
+            "ok": true,
+            "text": "قیمت پایه ۱۸٬۰۰۰"
+          },
+          "showsAmount": true,
+          "body": "4 4d خانه هوش مصنوعی تنظیمات علاقه‌مندی‌ها ع علی مهران نژاد · فرد فضای کاری اطلاعات مشترک اکادمی فرصت‌ها وظایف یادداشت‌ها داشبوردها گردش‌کارها اسناد حسابداری کالا و خدمات کالا و خدمات فهرست‌های قیمت قیمت‌ها حسابداری ارتباطات الگوهای پیامک کالا و خدمات / T04FC-1796687083991-PRODUCT (۲/۳۹۹) T T04FC-1796687083991-PRODUCT خط زمانی وظایف یادداشت‌ها فایل‌ها فیلدها نوع کالا / خدمت کالا کد کالا کد کالا توضیح توضیح فعال بله ردیف‌های پیش‌فاکتور ردیف‌های پیش‌فاکتور قیمت‌ها قیمت‌ها پیوند حسابداری پیوند حسابداری تاریخ ایجاد ۱۴۰۵ آذر ۱۷، ۰۳:۱۵ ایجادشده توسط R reza reza آخرین به‌روزرسانی ۱۴۰۵ آذر ۱۷، ۰۳:۱۵ به‌روزرسانی توسط R reza reza کد حسابداری کد حسابداری واحد اندازه‌گیری واحد اندازه‌گیری نام ثانویه نام",
+          "db": "4e041d6a-f997-4f03-a2f3-74648f43d941|T04FC-1796687083991-PRODUCT|PRODUCT|18000.000000|IRR"
+        },
+        "foreignFixture": "USD|true",
+        "foreignDb": "cb2236b0-2ca7-4457-bb2d-54ff7aa10096|T04FC-1796687083991-FOREIGN|PRODUCT|12.345678|USD",
+        "foreignUi": {
+          "opened": true,
+          "body": "4 4d خانه هوش مصنوعی تنظیمات علاقه‌مندی‌ها ع علی مهران نژاد · فرد فضای کاری اطلاعات مشترک اکادمی فرصت‌ها وظایف یادداشت‌ها داشبوردها گردش‌کارها اسناد حسابداری کالا و خدمات کالا و خدمات فهرست‌های قیمت قیمت‌ها حسابداری ارتباطات الگوهای پیامک کالا و خدمات / T04FC-1796687083991-FOREIGN (۱/۳۹۹) T T04FC-1796687083991-FOREIGN خط زمانی وظایف یادداشت‌ها فایل‌ها فیلدها نوع کالا / خدمت کالا کد کالا کد کالا توضیح توضیح فعال بله ردیف‌های پیش‌فاکتور ردیف‌های پیش‌فاکتور قیمت‌ها قیمت‌ها پیوند حسابداری پیوند حسابداری تاریخ ایجاد ۱۴۰۵ آذر ۱۷، ۰۳:۱۵ ایجادشده توسط R reza reza آخرین به‌روزرسانی ۱۴۰۵ آذر ۱۷، ۰۳:۱۵ به‌روزرسانی توسط R reza reza کد حسابداری کد حسابداری واحد اندازه‌گیری واحد اندازه‌گیری نام ثانویه نام",
+          "priceField": {
+            "ok": true,
+            "text": "قیمت پایه ۱۲٫۳۵"
+          },
+          "currencyField": {
+            "ok": true,
+            "text": "ارز قیمت پایه USD"
+          },
+          "showsForeignAmount": true,
+          "showsCurrency": true,
+          "db": "cb2236b0-2ca7-4457-bb2d-54ff7aa10096|T04FC-1796687083991-FOREIGN|PRODUCT|12.345678|USD",
+          "candidates": [
+            "12.345678",
+            "۱۲.۳۴۵۶۷۸",
+            "12.35",
+            "۱۲٫۳۵"
+          ]
+        }
+      }
+    },
+    {
+      "id": "T04-11",
+      "status": "PASS",
+      "detail": {
+        "limitedDetail": {
+          "nativeErrors": "Entity performing the request does not have permission",
+          "nativeRow": null,
+          "nativeRefused": true
+        },
+        "applicationTokenProof": {
+          "refused": true,
+          "errors": "BASE_PRICE_ACTOR_REQUIRED",
+          "beforeAppCount": "0",
+          "afterAppCount": "0",
+          "actorType": "APPLICATION_ACCESS"
+        },
+        "appRestStatus": 400,
+        "appRestBody": "{\"statusCode\":400,\"error\":\"BadRequestException\",\"messages\":[\"'save-catalog-item' is not a valid UUID\"]}"
+      }
+    },
+    {
+      "id": "T04-12",
+      "status": "PASS",
+      "detail": {
+        "priceBefore": {
+          "priceCount": 381,
+          "priceListCount": 2,
+          "priceSha": "ce88e81c62c8c4b34c1ac5204ef8aeae8d0692291b07ece24370576d20a1001e",
+          "priceListSha": "fff19711413afa6fbadfdca455fb342222327473d1a879465256edf8ad4b14c2",
+          "priceSample": [
+            "00f20b0f-1368-4d37-81cb-50ebb323782f|1000990.000000|140672df-6032-4d68-b467-69944d1c6faf|b2ab658c-7972-4a81-9ae8-3e38cbd93ff2|||",
+            "02966339-b453-4d73-828a-f43aeb636059|1000500.000000|71aea314-e69a-4ab2-bef0-059fb66658f4|b2ab658c-7972-4a81-9ae8-3e38cbd93ff2|||",
+            "02a73187-5d68-4b9a-ab2e-ec446bf7d432|1000490.000000|c1ecf522-ab65-43b3-8d5e-1347a9638f70|b2ab658c-7972-4a81-9ae8-3e38cbd93ff2|||"
+          ],
+          "priceListSample": [
+            "b2ab658c-7972-4a81-9ae8-3e38cbd93ff2|نرخ فروش پیش‌فرض|0",
+            "cb52d556-f32e-493a-982f-78bd3f36f0ba|CRM129-USD-DISPLAY-LIST|-1"
+          ]
+        },
+        "priceAfter": {
+          "priceCount": 381,
+          "priceListCount": 2,
+          "priceSha": "ce88e81c62c8c4b34c1ac5204ef8aeae8d0692291b07ece24370576d20a1001e",
+          "priceListSha": "fff19711413afa6fbadfdca455fb342222327473d1a879465256edf8ad4b14c2",
+          "priceSample": [
+            "00f20b0f-1368-4d37-81cb-50ebb323782f|1000990.000000|140672df-6032-4d68-b467-69944d1c6faf|b2ab658c-7972-4a81-9ae8-3e38cbd93ff2|||",
+            "02966339-b453-4d73-828a-f43aeb636059|1000500.000000|71aea314-e69a-4ab2-bef0-059fb66658f4|b2ab658c-7972-4a81-9ae8-3e38cbd93ff2|||",
+            "02a73187-5d68-4b9a-ab2e-ec446bf7d432|1000490.000000|c1ecf522-ab65-43b3-8d5e-1347a9638f70|b2ab658c-7972-4a81-9ae8-3e38cbd93ff2|||"
+          ],
+          "priceListSample": [
+            "b2ab658c-7972-4a81-9ae8-3e38cbd93ff2|نرخ فروش پیش‌فرض|0",
+            "cb52d556-f32e-493a-982f-78bd3f36f0ba|CRM129-USD-DISPLAY-LIST|-1"
+          ]
+        }
+      }
+    },
+    {
+      "id": "CLEANUP",
+      "status": "PASS",
+      "detail": {
+        "catalog": [
+          {
+            "id": "4e041d6a-f997-4f03-a2f3-74648f43d941",
+            "remainingLive": "0"
+          },
+          {
+            "id": "cb2236b0-2ca7-4457-bb2d-54ff7aa10096",
+            "remainingLive": "0"
+          }
+        ],
+        "currencies": [
+          {
+            "id": "11f92615-640a-4d0b-aa18-4602ce30e6b8",
+            "remainingLive": "0"
+          },
+          {
+            "id": "a8931ffc-6954-408d-a6db-dcfd3a4e3af5",
+            "remainingLive": "0"
+          }
+        ],
+        "leftoverLiveCatalogForStamp": "0",
+        "leftoverLiveCurrencyFixtures": "0"
+      }
+    }
+  ],
+  "evidence": {
+    "startedAt": "2026-12-07T23:44:43.991Z",
+    "head": "3737f08a3ad3062eca901ada1fa04fc845de517b",
+    "image": "twenty-dev/crm129:c444cb990a5fbfd1290508ef957d8de599e9ccae sha256:d334c79f49342504a23f31a2390e5ab7cdb780394a46ecf7bd8876e459ff2a26",
+    "stamp": "T04FC-1796687083991",
+    "createdCatalogIds": [
+      "4e041d6a-f997-4f03-a2f3-74648f43d941",
+      "cb2236b0-2ca7-4457-bb2d-54ff7aa10096"
+    ],
+    "currencyFixtureIds": [
+      "11f92615-640a-4d0b-aa18-4602ce30e6b8",
+      "a8931ffc-6954-408d-a6db-dcfd3a4e3af5"
+    ],
+    "http": [
+      {
+        "at": "2026-12-07T23:44:51.500Z",
+        "via": "session",
+        "status": 200,
+        "hasErrors": true,
+        "message": "BASE_PRICE_CURRENCY_INVALID"
+      },
+      {
+        "at": "2026-12-07T23:44:51.568Z",
+        "via": "session",
+        "status": 200,
+        "hasErrors": true,
+        "message": "BASE_PRICE_CURRENCY_INVALID"
+      },
+      {
+        "at": "2026-12-07T23:45:54.035Z",
+        "via": "session",
+        "status": 200,
+        "hasErrors": false,
+        "message": null
+      },
+      {
+        "at": "2026-12-07T23:46:23.750Z",
+        "via": "session",
+        "status": 200,
+        "hasErrors": true,
+        "message": "Entity performing the request does not have permission"
+      },
+      {
+        "at": "2026-12-07T23:46:24.056Z",
+        "via": "bearer",
+        "status": 200,
+        "hasErrors": true,
+        "message": "BASE_PRICE_ACTOR_REQUIRED"
+      },
+      {
+        "at": "2026-12-07T23:46:24.139Z",
+        "via": "app-rest",
+        "status": 400,
+        "body": "{\"statusCode\":400,\"error\":\"BadRequestException\",\"messages\":[\"'save-catalog-item' is not a valid UUID\"]}"
+      }
+    ],
+    "cleanup": {
+      "catalog": [
+        {
+          "id": "4e041d6a-f997-4f03-a2f3-74648f43d941",
+          "remainingLive": "0"
+        },
+        {
+          "id": "cb2236b0-2ca7-4457-bb2d-54ff7aa10096",
+          "remainingLive": "0"
+        }
+      ],
+      "currencies": [
+        {
+          "id": "11f92615-640a-4d0b-aa18-4602ce30e6b8",
+          "remainingLive": "0"
+        },
+        {
+          "id": "a8931ffc-6954-408d-a6db-dcfd3a4e3af5",
+          "remainingLive": "0"
+        }
+      ],
+      "leftoverLiveCatalogForStamp": "0",
+      "leftoverLiveCurrencyFixtures": "0"
+    }
+  }
+}

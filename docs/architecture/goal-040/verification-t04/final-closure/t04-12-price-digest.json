@@ -1,0 +1,32 @@
+{
+  "priceBefore": {
+    "priceCount": 381,
+    "priceListCount": 2,
+    "priceSha": "ce88e81c62c8c4b34c1ac5204ef8aeae8d0692291b07ece24370576d20a1001e",
+    "priceListSha": "fff19711413afa6fbadfdca455fb342222327473d1a879465256edf8ad4b14c2",
+    "priceSample": [
+      "00f20b0f-1368-4d37-81cb-50ebb323782f|1000990.000000|140672df-6032-4d68-b467-69944d1c6faf|b2ab658c-7972-4a81-9ae8-3e38cbd93ff2|||",
+      "02966339-b453-4d73-828a-f43aeb636059|1000500.000000|71aea314-e69a-4ab2-bef0-059fb66658f4|b2ab658c-7972-4a81-9ae8-3e38cbd93ff2|||",
+      "02a73187-5d68-4b9a-ab2e-ec446bf7d432|1000490.000000|c1ecf522-ab65-43b3-8d5e-1347a9638f70|b2ab658c-7972-4a81-9ae8-3e38cbd93ff2|||"
+    ],
+    "priceListSample": [
+      "b2ab658c-7972-4a81-9ae8-3e38cbd93ff2|نرخ فروش پیش‌فرض|0",
+      "cb52d556-f32e-493a-982f-78bd3f36f0ba|CRM129-USD-DISPLAY-LIST|-1"
+    ]
+  },
+  "priceAfter": {
+    "priceCount": 381,
+    "priceListCount": 2,
+    "priceSha": "ce88e81c62c8c4b34c1ac5204ef8aeae8d0692291b07ece24370576d20a1001e",
+    "priceListSha": "fff19711413afa6fbadfdca455fb342222327473d1a879465256edf8ad4b14c2",
+    "priceSample": [
+      "00f20b0f-1368-4d37-81cb-50ebb323782f|1000990.000000|140672df-6032-4d68-b467-69944d1c6faf|b2ab658c-7972-4a81-9ae8-3e38cbd93ff2|||",
+      "02966339-b453-4d73-828a-f43aeb636059|1000500.000000|71aea314-e69a-4ab2-bef0-059fb66658f4|b2ab658c-7972-4a81-9ae8-3e38cbd93ff2|||",
+      "02a73187-5d68-4b9a-ab2e-ec446bf7d432|1000490.000000|c1ecf522-ab65-43b3-8d5e-1347a9638f70|b2ab658c-7972-4a81-9ae8-3e38cbd93ff2|||"
+    ],
+    "priceListSample": [
+      "b2ab658c-7972-4a81-9ae8-3e38cbd93ff2|نرخ فروش پیش‌فرض|0",
+      "cb52d556-f32e-493a-982f-78bd3f36f0ba|CRM129-USD-DISPLAY-LIST|-1"
+    ]
+  }
+}

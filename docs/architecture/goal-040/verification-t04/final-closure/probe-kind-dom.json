@@ -1,0 +1,401 @@
+{
+  "hasLabel": true,
+  "chain": [
+    {
+      "tag": "DIV",
+      "role": null,
+      "testid": null,
+      "className": "record-table-cell-content s1tef8h5",
+      "text": "نوع کالا / خدمت",
+      "childTags": [
+        {
+          "tag": "DIV",
+          "role": null,
+          "testid": null,
+          "text": ""
+        },
+        {
+          "tag": "SPAN",
+          "role": null,
+          "testid": null,
+          "text": "نوع کالا / خدمت"
+        },
+        {
+          "tag": "SPAN",
+          "role": null,
+          "testid": null,
+          "text": "کالا یا خدمت. برای اتصال حسابداری مشخص می‌کند آیا ردیف موجود"
+        }
+      ]
+    },
+    {
+      "tag": "DIV",
+      "role": "button",
+      "testid": null,
+      "className": "s1pd5j23",
+      "text": "نوع کالا / خدمت",
+      "childTags": [
+        {
+          "tag": "DIV",
+          "role": null,
+          "testid": null,
+          "text": "نوع کالا / خدمت"
+        }
+      ]
+    },
+    {
+      "tag": "DIV",
+      "role": "button",
+      "testid": null,
+      "className": "sgi84hq",
+      "text": "نوع کالا / خدمت",
+      "childTags": [
+        {
+          "tag": "DIV",
+          "role": "button",
+          "testid": null,
+          "text": "نوع کالا / خدمت"
+        }
+      ]
+    },
+    {
+      "tag": "DIV",
+      "role": null,
+      "testid": null,
+      "className": "header-cell record-table-column-field-1 s8oukpc",
+      "text": "نوع کالا / خدمت",
+      "childTags": [
+        {
+          "tag": "DIV",
+          "role": "separator",
+          "testid": null,
+          "text": ""
+        },
+        {
+          "tag": "DIV",
+          "role": "button",
+          "testid": null,
+          "text": "نوع کالا / خدمت"
+        },
+        {
+          "tag": "DIV",
+          "role": "separator",
+          "testid": null,
+          "text": ""
+        }
+      ]
+    },
+    {
+      "tag": "DIV",
+      "role": null,
+      "testid": null,
+      "className": "sxbvnqg",
+      "text": "نوع کالا / خدمت",
+      "childTags": [
+        {
+          "tag": "DIV",
+          "role": null,
+          "testid": null,
+          "text": "نوع کالا / خدمت"
+        }
+      ]
+    },
+    {
+      "tag": "DIV",
+      "role": null,
+      "testid": null,
+      "className": "s1r8lo8h",
+      "text": "نام نوع کالا / خدمت کد کالا واحد (قدیمی) توضیح فعال ردیف‌های پیش‌فاکتور قیمت‌ها پیوند حسابداری تاریخ ایجاد ایجادشده توسط",
+      "childTags": [
+        {
+          "tag": "DIV",
+          "role": null,
+          "testid": null,
+          "text": ""
+        },
+        {
+          "tag": "DIV",
+          "role": null,
+          "testid": null,
+          "text": ""
+        },
+        {
+          "tag": "DIV",
+          "role": null,
+          "testid": null,
+          "text": "نام"
+        },
+        {
+          "tag": "DIV",
+          "role": null,
+          "testid": null,
+          "text": ""
+        },
+        {
+          "tag": "DIV",
+          "role": null,
+          "testid": null,
+          "text": "نوع کالا / خدمت"
+        },
+        {
+          "tag": "DIV",
+          "role": null,
+          "testid": null,
+          "text": ""
+        },
+        {
+          "tag": "DIV",
+          "role": null,
+          "testid": null,
+          "text": "کد کالا"
+        },
+        {
+          "tag": "DIV",
+          "role": null,
+          "testid": null,
+          "text": ""
+        },
+        {
+          "tag": "DIV",
+          "role": null,
+          "testid": null,
+          "text": "واحد (قدیمی)"
+        },
+        {
+          "tag": "DIV",
+          "role": null,
+          "testid": null,
+          "text": ""
+        },
+        {
+          "tag": "DIV",
+          "role": null,
+          "testid": null,
+          "text": "توضیح"
+        },
+        {
+          "tag": "DIV",
+          "role": null,
+          "testid": null,
+          "text": ""
+        },
+        {
+          "tag": "DIV",
+          "role": null,
+          "testid": null,
+          "text": "فعال"
+        },
+        {
+          "tag": "DIV",
+          "role": null,
+          "testid": null,
+          "text": ""
+        },
+        {
+          "tag": "DIV",
+          "role": null,
+          "testid": null,
+          "text": "ردیف‌های پیش‌فاکتور"
+        },
+        {
+          "tag": "DIV",
+          "role": null,
+          "testid": null,
+          "text": ""
+        },
+        {
+          "tag": "DIV",
+          "role": null,
+          "testid": null,
+          "text": "قیمت‌ها"
+        },
+        {
+          "tag": "DIV",
+          "role": null,
+          "testid": null,
+          "text": ""
+        },
+        {
+          "tag": "DIV",
+          "role": null,
+          "testid": null,
+          "text": "پیوند حسابداری"
+        },
+        {
+          "tag": "DIV",
+          "role": null,
+          "testid": null,
+          "text": ""
+        },
+        {
+          "tag": "DIV",
+          "role": null,
+          "testid": null,
+          "text": "تاریخ ایجاد"
+        },
+        {
+          "tag": "DIV",
+          "role": null,
+          "testid": null,
+          "text": ""
+        },
+        {
+          "tag": "DIV",
+          "role": null,
+          "testid": null,
+          "text": "ایجادشده توسط"
+        },
+        {
+          "tag": "DIV",
+          "role": null,
+          "testid": null,
+          "text": ""
+        },
+        {
+          "tag": "DIV",
+          "role": null,
+          "testid": null,
+          "text": "آخرین به‌روزرسانی"
+        },
+        {
+          "tag": "DIV",
+          "role": null,
+          "testid": null,
+          "text": ""
+        },
+        {
+          "tag": "DIV",
+          "role": null,
+          "testid": null,
+          "text": "به‌روزرسانی توسط"
+        },
+        {
+          "tag": "DIV",
+          "role": null,
+          "testid": null,
+          "text": ""
+        },
+        {
+          "tag": "DIV",
+          "role": null,
+          "testid": null,
+          "text": "کد حسابداری"
+        },
+        {
+          "tag": "DIV",
+          "role": null,
+          "testid": null,
+          "text": ""
+        },
+        {
+          "tag": "DIV",
+          "role": null,
+          "testid": null,
+          "text": "واحد اندازه‌گیری"
+        },
+        {
+          "tag": "DIV",
+          "role": null,
+          "testid": null,
+          "text": ""
+        },
+        {
+          "tag": "DIV",
+          "role": null,
+          "testid": null,
+          "text": "نام ثانویه"
+        },
+        {
+          "tag": "DIV",
+          "role": null,
+          "testid": null,
+          "text": ""
+        },
+        {
+          "tag": "DIV",
+          "role": null,
+          "testid": null,
+          "text": "قیمت پایه"
+        },
+        {
+          "tag": "DIV",
+          "role": null,
+          "testid": null,
+          "text": ""
+        },
+        {
+          "tag": "DIV",
+          "role": null,
+          "testid": null,
+          "text": "ارز قیمت پایه"
+        },
+        {
+          "tag": "DIV",
+          "role": null,
+          "testid": null,
+          "text": ""
+        },
+        {
+          "tag": "DIV",
+          "role": null,
+          "testid": null,
+          "text": ""
+        },
+        {
+          "tag": "DIV",
+          "role": null,
+          "testid": null,
+          "text": ""
+        }
+      ]
+    },
+    {
+      "tag": "DIV",
+      "role": null,
+      "testid": null,
+      "className": "s1m8ks4a",
+      "text": "نام نوع کالا / خدمت کد کالا واحد (قدیمی) توضیح فعال ردیف‌های پیش‌فاکتور قیمت‌ها پیوند حسابداری تاریخ ایجاد ایجادشده توسط",
+      "childTags": [
+        {
+          "tag": "DIV",
+          "role": null,
+          "testid": null,
+          "text": "نام نوع کالا / خدمت کد کالا واحد (قدیمی) توضیح فعال ردیف‌های"
+        },
+        {
+          "tag": "DIV",
+          "role": null,
+          "testid": null,
+          "text": "ک کالای مسیر ذخیره کالا S2R1-ROUTE-1 عدد بله ۲ ۲٬۵۰۰٬۰۰۰ ۱۴۰"
+        },
+        {
+          "tag": "DIV",
+          "role": null,
+          "testid": null,
+          "text": "محاسبه"
+        },
+        {
+          "tag": "DIV",
+          "role": null,
+          "testid": null,
+          "text": ""
+        }
+      ]
+    },
+    {
+      "tag": "DIV",
+      "role": null,
+      "testid": null,
+      "className": "s17hcotb",
+      "text": "نام نوع کالا / خدمت کد کالا واحد (قدیمی) توضیح فعال ردیف‌های پیش‌فاکتور قیمت‌ها پیوند حسابداری تاریخ ایجاد ایجادشده توسط",
+      "childTags": [
+        {
+          "tag": "DIV",
+          "role": null,
+          "testid": null,
+          "text": "نام نوع کالا / خدمت کد کالا واحد (قدیمی) توضیح فعال ردیف‌های"
+        }
+      ]
+    }
+  ]
+}

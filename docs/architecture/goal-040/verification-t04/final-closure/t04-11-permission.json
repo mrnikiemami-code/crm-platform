@@ -1,0 +1,18 @@
+{
+  "limitedDetail": {
+    "nativeErrors": "Entity performing the request does not have permission",
+    "nativeRow": null,
+    "nativeRefused": true
+  },
+  "appCreate": {
+    "status": 200,
+    "errors": "BASE_PRICE_ACTOR_REQUIRED",
+    "row": null
+  },
+  "beforeAppCount": "0",
+  "afterAppCount": "0",
+  "appRest": {
+    "status": 400,
+    "body": "{\"statusCode\":400,\"error\":\"BadRequestException\",\"messages\":[\"'save-catalog-item' is not a valid UUID\"]}"
+  }
+}

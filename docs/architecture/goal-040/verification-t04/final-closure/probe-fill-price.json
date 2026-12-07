@@ -1,0 +1,10 @@
+{
+  "stamp": "T04FC-1796686900957",
+  "updates": [
+    {
+      "post": "{\"operationName\":\"CreateOneCatalogItem\",\"variables\":{\"input\":{\"id\":\"d66433ae-9873-402c-b90b-4ae2b2e998b8\",\"position\":\"first\",\"name\":\"T04FC-1796686900957-PRODUCT\",\"basePriceExact\":\"12500.000000\",\"basePriceCurrencyCode\":\"IRR\"}},\"query\":\"mutation CreateOneCatalogItem($input: CatalogItemCreateInput!) {\\n createCatalogItem(data: $input) {\\n __typename\\n accountingCode\\n accountingLinks {\\n edges {\\n node {\\n __typename\\n id\\n name\\n }\\n __typename\\n }\\n __typename\\n }\\n attachments {\\n edges {\\n node {\\n __typename\\n id\\n name\\n }\\n __typename\\n }\\n __typename\\n }\\n basePriceCurrencyCode\\n basePriceExact\\n createdAt\\n createdBy {\\n source\\n workspaceMemberId\\n name\\n context {\\n provider\\n __type",
+      "text": "{\"data\":{\"createCatalogItem\":{\"__typename\":\"CatalogItem\",\"accountingCode\":\"\",\"accountingLinks\":{\"edges\":[],\"__typename\":\"AccountingItemLinkConnection\"},\"attachments\":{\"edges\":[],\"__typename\":\"AttachmentConnection\"},\"basePriceCurrencyCode\":\"IRR\",\"basePriceExact\":\"12500.000000\",\"createdAt\":\"2026-12-07T23:41:56.680Z\",\"createdBy\":{\"source\":\"MANUAL\",\"workspaceMemberId\":\"027d9706-5b53-48cd-be31-d06f82fec3ee\",\"name\":\"reza reza\",\"context\":{\"provider\":null,\"__typename\":\"ActorContext\"},\"__typename\":\"Actor"
+    }
+  ],
+  "db": "d66433ae-9873-402c-b90b-4ae2b2e998b8|T04FC-1796686900957-PRODUCT|PRODUCT|12500.000000|IRR"
+}

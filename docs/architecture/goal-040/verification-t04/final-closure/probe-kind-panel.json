@@ -1,0 +1,12 @@
+{
+  "found": true,
+  "fields": [
+    "نام",
+    "نوع کالا / خدمت",
+    "کالا",
+    "قیمت پایه",
+    "ارز قیمت پایه"
+  ],
+  "panelTextSlice": "کالا / خدمت جدید نام نوع کالا / خدمت کالا کد کالا توضیح فعال مقداری انتخاب کنید کد حسابداری واحد اندازه‌گیری انتخاب نام ثانویه قیمت پایه ارز قیمت پایه ایجاد Ctrl ⏎",
+  "kindRowHtml": "<label id=\"base-ui-_r_4r8_\" for=\"base-ui-_r_4r7_\" class=\"_label_1yxve_1\">نوع کالا / خدمت</label><div class=\"s1lpjxqc\" style=\"--s1lpjxqc-0: 32px; --s1lpjxqc-1: normal; --s1lpjxqc-2: none; --s1lpjxqc-3: auto;\"><div class=\"sr7d90z\" tabindex=\"0\" style=\"--sr7d90z-0: 100%;\"><div aria-controls=\"_r_4r6_-select-display-options\" aria-expanded=\"false\" aria-haspopup=\"true\" role=\"button\" width=\"auto\" class=\"s1pd5j23\" style=\"--s1pd5j23-0: auto;\"><div class=\"syroati\" style=\"--syroati-0: var(--t-background-transparent-lighter); --syroati-1: 1px solid var(--t-border-color-medium); --syroati-2: var(--t-border-radius-md); --syroati-3: var(--t-border-radius-md); --syroati-4: 1px solid var(--t-border-color-medium); --syroati-5: var(--t-font-color-primary); --syroati-6: pointer; --syroati-7: 1fr auto; --syroati-8: var(--t-spacing-8); --syroati-9: 0 var(--t-spacing-2);\"><div class=\"s1guzr4p\"><span data-variant=\"soft\" data-weight=\"regular\" class=\"_tag_1vz7j_1 s1a8qzr9\" style=\"--tw-tag-background: var(--t-tag-background-blue); --tw-tag-text: var(--t-tag-text-blue); --tw-tag-border-style: solid;\"><span class=\"_content_1vz7j_52\"><div data-testid=\"tooltip\" id=\"base-ui-_r_4rb_\" class=\"_truncate_1x6ii_1 _overflowingText_1qcnw_20\" data-trigger-disabled=\"\">کالا</div></span></span></div><div class=\"s13335mg\" style=\"--s13335mg-0: var(--t-font-color-tertiary);\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"r"
+}

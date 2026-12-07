@@ -1,0 +1,11 @@
+{
+  "stamp": "T04FC-1796686866997",
+  "gqlHits": [
+    {
+      "post": "{\"operationName\":\"CreateOneCatalogItem\",\"variables\":{\"input\":{\"id\":\"daa41001-d1e4-4a97-924e-f40ad114fd06\",\"position\":\"first\",\"name\":\"T04FC-1796686866997-PRODUCT\"}},\"query\":\"mutation CreateOneCatalogItem($input: CatalogItemCreateInput!) {\\n createCatalogItem(data: $input) {\\n __typename\\n accountingCode\\n accountingLinks {\\n edges {\\n node {\\n __typename\\n id\\n name\\n }\\n __typename\\n }\\n __typename\\n }\\n attachments {\\n edges {\\n node {\\n __typename\\n id\\n name\\n }\\n __typename\\n }\\n __typename\\",
+      "text": "{\"data\":{\"createCatalogItem\":{\"__typename\":\"CatalogItem\",\"accountingCode\":\"\",\"accountingLinks\":{\"edges\":[],\"__typename\":\"AccountingItemLinkConnection\"},\"attachments\":{\"edges\":[],\"__typename\":\"AttachmentConnection\"},\"basePriceCurrencyCode\":\"IRR\",\"basePriceExact\":\"\",\"createdAt\":\"2026-12-07T23:41:22.832Z\",\"createdBy\":{\"source\":\"MANUAL\",\"workspaceMemberId\":\"027d9706-5b53-48cd-be31-d06f82fec3ee\",\"name\":\"reza reza\",\"context\":{\"provider\":null,\"__typename\":\"ActorContext\"},\"__typename\":\"Actor\"},\"deletedAt\":null,\"description\":\"\",\"id\":\"daa41001-d1e4-4a97-924e-f40ad114fd06\",\"isActive\":true,\"kind\":\"PRODUCT\",\"name\":\"T04FC-1796686866997-PRODUCT\",\"noteTargets\":{\"edges\":[],\"__typename\":\"NoteTargetConnection\"},\"position\":-388,\"prices\":{\"edges\":[],\"__typename\":\"PriceConnection\"},\"quotationLines\":{\"edges\":[],"
+    }
+  ],
+  "db": "daa41001-d1e4-4a97-924e-f40ad114fd06|T04FC-1796686866997-PRODUCT|PRODUCT|<NULL>|IRR",
+  "url": "http://glorious-aqua-whale.localhost:3001/objects/catalogItems?panel=%2Fobject%2FcatalogItem%2Fdaa41001-d1e4-4a97-924e-f40ad114fd06"
+}

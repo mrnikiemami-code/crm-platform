@@ -1,0 +1,5 @@
+{
+  "stamp": "T04FC-KIND-1796687298136",
+  "create": "{\"data\":{\"createCatalogItem\":{\"__typename\":\"CatalogItem\",\"accountingCode\":\"\",\"accountingLinks\":{\"edges\":[],\"__typename\":\"AccountingItemLinkConnection\"},\"attachments\":{\"edges\":[],\"__typename\":\"AttachmentConnection\"},\"basePriceCurrencyCode\":\"IRR\",\"basePriceExact\":\"\",\"createdAt\":\"2026-12-07T23:48:33.667Z\",\"createdBy\":{\"source\":\"MANUAL\",\"workspaceMemberId\":\"027d9706-5b53-48cd-be31-d06f82fec3ee\",\"name\"",
+  "db": ""
+}

@@ -1,0 +1,24 @@
+{
+  "catalog": [
+    {
+      "id": "be3ea0e2-2ed3-4cd8-b87e-0b81de535dc0",
+      "remainingLive": "0"
+    },
+    {
+      "id": "d29733f3-8057-4022-bfd0-e59cfcaa08d3",
+      "remainingLive": "0"
+    }
+  ],
+  "currencies": [
+    {
+      "id": "42c8fee1-e749-43e5-a526-dc9540af3860",
+      "remainingLive": "0"
+    },
+    {
+      "id": "bce4ec1f-7524-41cf-b74e-3a1f5b26a05c",
+      "remainingLive": "0"
+    }
+  ],
+  "leftoverLiveCatalogForStamp": "0",
+  "leftoverLiveCurrencyFixtures": "0"
+}

@@ -1,0 +1,6 @@
+{
+  "stamp": "T04FC-K2-1796687330142",
+  "post": "{\"operationName\":\"CreateOneCatalogItem\",\"variables\":{\"input\":{\"id\":\"21bbc3df-29e7-4eca-a2ed-0030f4f9de9f\",\"position\":\"first\",\"kind\":\"SERVICE\",\"name\":\"T04FC-K2-1796687330142-SERVICE250000.500000IRR\"}},\"query\":\"mutation CreateOneCatalogItem($input: CatalogItemCreateInput!) {\\n  createCatalogItem(data: $input) {\\n    __typename\\n    accountingCode\\n    accountingLinks {\\n      edges {\\n        node {\\n          __typename\\n          id\\n          name\\n        }\\n        __typename\\n      }\\n      ",
+  "text": "{\"data\":{\"createCatalogItem\":{\"__typename\":\"CatalogItem\",\"accountingCode\":\"\",\"accountingLinks\":{\"edges\":[],\"__typename\":\"AccountingItemLinkConnection\"},\"attachments\":{\"edges\":[],\"__typename\":\"AttachmentConnection\"},\"basePriceCurrencyCode\":\"IRR\",\"basePriceExact\":\"\",\"createdAt\":\"2026-12-07T23:49:05.499Z\",\"createdBy\":{\"source\":\"MANUAL\",\"workspaceMemberId\":\"027d9706-5b53-48cd-be31-d06f82fec3ee\",\"name\"",
+  "db": "21bbc3df-29e7-4eca-a2ed-0030f4f9de9f|T04FC-K2-1796687330142-SERVICE250000.500000IRR|SERVICE|<NULL>"
+}

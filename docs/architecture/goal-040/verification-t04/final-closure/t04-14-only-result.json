@@ -1,0 +1,33 @@
+{
+  "pass": true,
+  "detail": {
+    "stamp": "T04FC14-1796688217891",
+    "product": {
+      "id": "f7b42a0f-3ade-46aa-8678-9ec6030f8455",
+      "post": "{\"operationName\":\"CreateOneCatalogItem\",\"variables\":{\"input\":{\"id\":\"f7b42a0f-3ade-46aa-8678-9ec6030f8455\",\"position\":\"first\",\"name\":\"T04FC14-1796688217891-PRODUCT\",\"basePriceExact\":\"18000\",\"basePriceCurrencyCode\":\"IRR\"}},\"query\":\"mutation CreateOneCatalogItem($input: CatalogItemCreateInput!) {\\n  createCatalogItem(data: $input) {\\n    __typename\\n    accountingCode\\n    accountingLinks {\\n      edges {\\n        node {\\n          __typename\\n          id\\n          name\\n        }\\n        __type",
+      "text": "{\"data\":{\"createCatalogItem\":{\"__typename\":\"CatalogItem\",\"accountingCode\":\"\",\"accountingLinks\":{\"edges\":[],\"__typename\":\"AccountingItemLinkConnection\"},\"attachments\":{\"edges\":[],\"__typename\":\"AttachmentConnection\"},\"basePriceCurrencyCode\":\"IRR\",\"basePriceExact\":\"18000.000000\",\"createdAt\":\"2026-12-08T00:04:09.910Z\",\"createdBy\":{\"source\":\"MANUAL\",\"workspaceMemberId\":\"027d9706-5b53-48cd-be31-d06f82fe",
+      "db": "f7b42a0f-3ade-46aa-8678-9ec6030f8455|T04FC14-1796688217891-PRODUCT|PRODUCT|18000.000000|IRR"
+    },
+    "edited": {
+      "db": "f7b42a0f-3ade-46aa-8678-9ec6030f8455|T04FC14-1796688217891-PRODUCT|PRODUCT|18500.250000|IRR",
+      "updates": [
+        {
+          "post": "{\"operationName\":\"UpdateOneCatalogItem\",\"variables\":{\"idToUpdate\":\"f7b42a0f-3ade-46aa-8678-9ec6030f8455\",\"input\":{\"basePriceExact\":\"18500.250000\"}},\"query\":\"mutation UpdateOneCatalogItem($idToUpdate: UUID!, $input: CatalogItemUpdateInput!) {\\n  updateCatalogItem(id: $idToUpdate, data: $input) {\\n    __typename\\n    accountingCode\\n    accountingLinks {\\n      edges {\\n        node {\\n          __typename\\n          id\\n          name\\n        }\\n        __typename\\n      }\\n      __typename\\n   ",
+          "text": "{\"data\":{\"updateCatalogItem\":{\"__typename\":\"CatalogItem\",\"accountingCode\":\"\",\"accountingLinks\":{\"edges\":[],\"__typename\":\"AccountingItemLinkConnection\"},\"attachments\":{\"edges\":[],\"__typename\":\"AttachmentConnection\"},\"basePriceCurrencyCode\":\"IRR\",\"basePriceExact\":\"18500.250000\",\"createdAt\":\"2026-12-08T00:04:09.910Z\",\"createdBy\":{\"source\":\"MANUAL\",\"workspaceMemberId\":\"027d9706-5b53-48cd-be31-d06f82fe"
+        }
+      ],
+      "via": "grid-cell"
+    },
+    "service": {
+      "id": "ff8f988d-9c01-4b0b-8b08-5ee7e47d98bb",
+      "post": "{\"operationName\":\"CreateOneCatalogItem\",\"variables\":{\"input\":{\"id\":\"ff8f988d-9c01-4b0b-8b08-5ee7e47d98bb\",\"position\":\"first\",\"kind\":\"SERVICE\",\"name\":\"T04FC14-1796688217891-SERVICE\",\"basePriceExact\":\"250000.500000\",\"basePriceCurrencyCode\":\"IRR\"}},\"query\":\"mutation CreateOneCatalogItem($input: CatalogItemCreateInput!) {\\n  createCatalogItem(data: $input) {\\n    __typename\\n    accountingCode\\n    accountingLinks {\\n      edges {\\n        node {\\n          __typename\\n          id\\n          name\\n",
+      "text": "{\"data\":{\"createCatalogItem\":{\"__typename\":\"CatalogItem\",\"accountingCode\":\"\",\"accountingLinks\":{\"edges\":[],\"__typename\":\"AccountingItemLinkConnection\"},\"attachments\":{\"edges\":[],\"__typename\":\"AttachmentConnection\"},\"basePriceCurrencyCode\":\"IRR\",\"basePriceExact\":\"250000.500000\",\"createdAt\":\"2026-12-08T00:03:53.625Z\",\"createdBy\":{\"source\":\"MANUAL\",\"workspaceMemberId\":\"027d9706-5b53-48cd-be31-d06f82f",
+      "db": "ff8f988d-9c01-4b0b-8b08-5ee7e47d98bb|T04FC14-1796688217891-SERVICE|SERVICE|250000.500000|IRR"
+    },
+    "productDb": "f7b42a0f-3ade-46aa-8678-9ec6030f8455|T04FC14-1796688217891-PRODUCT|PRODUCT|18500.250000|IRR",
+    "serviceDb": "ff8f988d-9c01-4b0b-8b08-5ee7e47d98bb|T04FC14-1796688217891-SERVICE|SERVICE|250000.500000|IRR",
+    "gridHasProduct": true,
+    "gridHasService": true,
+    "actualNativeCreateEdit": true
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "afterClick": [
+    {
+      "at": 1796686831676,
+      "op": "FindManyCatalogItems",
+      "slice": "{\"operationName\":\"FindManyCatalogItems\",\"variables\":{\"filter\":{},\"limit\":60,\"orderBy\":[{\"position\":\"AscNullsFirst\"}]},\"query\":\"query FindManyCatalogItems($filter: CatalogItemFilterInput, $orderBy: [CatalogItemOrderByInput], $lastCursor: Str"
+    },
+    {
+      "at": 1796686833211,
+      "op": "FindOneWorkspaceMember",
+      "slice": "{\"operationName\":\"FindOneWorkspaceMember\",\"variables\":{\"objectRecordId\":\"027d9706-5b53-48cd-be31-d06f82fec3ee\"},\"query\":\"query FindOneWorkspaceMember($objectRecordId: UUID!) {\\n workspaceMember(filter: {id: {eq: $objectRecordId}}) {\\n __typ"
+    },
+    {
+      "at": 1796686834468,
+      "op": "FindOneWorkspaceMember",
+      "slice": "{\"operationName\":\"FindOneWorkspaceMember\",\"variables\":{\"objectRecordId\":\"027d9706-5b53-48cd-be31-d06f82fec3ee\"},\"query\":\"query FindOneWorkspaceMember($objectRecordId: UUID!) {\\n workspaceMember(filter: {id: {eq: $objectRecordId}}) {\\n __typ"
+    },
+    {
+      "at": 1796686834702,
+      "op": "FindOneWorkspaceMember",
+      "slice": "{\"operationName\":\"FindOneWorkspaceMember\",\"variables\":{\"objectRecordId\":\"027d9706-5b53-48cd-be31-d06f82fec3ee\"},\"query\":\"query FindOneWorkspaceMember($objectRecordId: UUID!) {\\n workspaceMember(filter: {id: {eq: $objectRecordId}}) {\\n __typ"
+    }
+  ],
+  "afterClickCount": 4,
+  "urlAfter": "http://glorious-aqua-whale.localhost:3001/objects/catalogItems",
+  "cmdOpenHint": true,
+  "laterMutations": [],
+  "allMutationOps": [
+    "FindManyCatalogItems",
+    "FindOneWorkspaceMember"
+  ]
+}
