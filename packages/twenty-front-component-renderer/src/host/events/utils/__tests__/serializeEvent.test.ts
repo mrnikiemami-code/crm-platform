@@ -194,6 +194,8 @@ describe('serializeEvent', () => {
   it('forwards real scroll geometry for dragging the scrollbar as well as wheel scrolling', () => {
     expect(serializeEvent({ type: 'scroll', target: { scrollTop: 780, scrollHeight: 1000, clientHeight: 220 } }))
       .toMatchObject({ scrollTop: 780, scrollHeight: 1000, clientHeight: 220 });
+    expect(serializeEvent({ type: 'scrollend', target: { scrollTop: 780, scrollHeight: 1000, clientHeight: 220 } }))
+      .toMatchObject({ type: 'scrollend', scrollTop: 780, scrollHeight: 1000, clientHeight: 220 });
     expect(serializeEvent({ type: 'change', target: { scrollHeight: 1000, clientHeight: 220 } }))
       .toEqual({ type: 'change' });
   });

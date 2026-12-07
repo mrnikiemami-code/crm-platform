@@ -346,10 +346,11 @@ export const CatalogItemCombobox = ({
     // Native browser events use the element. The sandbox forwards host
     // scroll geometry on nativeEvent because its remote element has no layout.
     const target = event.currentTarget;
-    const native = event.nativeEvent as Event & { scrollHeight?: number; clientHeight?: number; scrollTop?: number };
-    const scrollHeight = native?.scrollHeight ?? target?.scrollHeight;
-    const clientHeight = native?.clientHeight ?? target?.clientHeight;
-    const scrollTop = native?.scrollTop ?? target?.scrollTop;
+    type ScrollGeometry = { scrollHeight?: number; clientHeight?: number; scrollTop?: number };
+    const native = event.nativeEvent as Event & ScrollGeometry & { detail?: ScrollGeometry };
+    const scrollHeight = native?.detail?.scrollHeight ?? native?.scrollHeight ?? target?.scrollHeight;
+    const clientHeight = native?.detail?.clientHeight ?? native?.clientHeight ?? target?.clientHeight;
+    const scrollTop = native?.detail?.scrollTop ?? native?.scrollTop ?? target?.scrollTop;
 
     if (
       typeof scrollHeight !== 'number' || !Number.isFinite(scrollHeight) ||
@@ -401,6 +402,7 @@ export const CatalogItemCombobox = ({
             role="listbox"
             style={styles.list}
             onScroll={onListScroll}
+            onScrollEnd={onListScroll}
           >
             {loading ? (
               <div style={styles.state}>در حال بارگذاری…</div>

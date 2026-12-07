@@ -35,6 +35,15 @@ describe('extractReactUnsupportedEventHandlers', () => {
     expect('onFocusIn' in reactBindableProps).toBe(false);
   });
 
+  it('extracts scroll and scrollend instead of also binding React handlers', () => {
+    const onScroll = jest.fn();
+    const onScrollEnd = jest.fn();
+    const { reactUnsupportedEventHandlers, reactBindableProps } =
+      extractReactUnsupportedEventHandlers({ onScroll, onScrollEnd, role: 'listbox' });
+    expect(reactUnsupportedEventHandlers).toEqual({ scroll: onScroll, scrollend: onScrollEnd });
+    expect(reactBindableProps).toEqual({ role: 'listbox' });
+  });
+
   it('should leave other props untouched', () => {
     const onClick = jest.fn();
 

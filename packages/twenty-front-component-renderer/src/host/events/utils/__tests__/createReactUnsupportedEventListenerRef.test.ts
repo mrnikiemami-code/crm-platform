@@ -20,6 +20,25 @@ describe('createReactUnsupportedEventListenerRef', () => {
     expect(replacementHandler).toHaveBeenCalledTimes(1);
   });
 
+  it('forwards non-bubbling native scroll and scrollend on the attached element only', () => {
+    const scroll = jest.fn();
+    const scrollend = jest.fn();
+    const ref = createReactUnsupportedEventListenerRef({ current: { scroll, scrollend } });
+    const node = document.createElement('div');
+    const child = document.createElement('div');
+    node.append(child);
+    ref(node);
+    child.dispatchEvent(new Event('scroll'));
+    expect(scroll).not.toHaveBeenCalled();
+    node.dispatchEvent(new Event('scroll'));
+    node.dispatchEvent(new Event('scrollend'));
+    expect(scroll).toHaveBeenCalledTimes(1);
+    expect(scrollend).toHaveBeenCalledTimes(1);
+    ref(null);
+    node.dispatchEvent(new Event('scrollend'));
+    expect(scrollend).toHaveBeenCalledTimes(1);
+  });
+
   it('should ignore events without a registered handler', () => {
     const ref = createReactUnsupportedEventListenerRef({ current: {} });
     const node = document.createElement('div');
