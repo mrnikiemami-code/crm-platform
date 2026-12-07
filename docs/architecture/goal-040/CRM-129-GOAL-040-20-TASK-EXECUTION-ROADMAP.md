@@ -249,7 +249,7 @@ A01–A20 مطابق ledger 038 باقی می‌مانند؛ T17/T18 disposition
 
 | Review | پس از | وضعیت | SHA / تاریخ / تصمیم مالک |
 |---|---|---|---|
-| R01 | T03 | OWNER_AUTHORIZED_PROGRESSION — RESIDUAL OPEN | 2026-12-07 owner confirms other UAT; drag-only reproof pending at T04 refresh; no false PASS |
+| R01 | T03 | OWNER_ACCEPTED — CLOSED | 2026-12-07T22:56:15Z; owner confirmed manual scrollbar drag works after 1351682e01e; other UAT previously accepted; automation drag incomplete, not PASS |
 | R02 | T06 | PENDING | — |
 | R03 | T09 | PENDING | — |
 | R04 | T12 | PENDING | — |
@@ -286,3 +286,5 @@ A01–A20 مطابق ledger 038 باقی می‌مانند؛ T17/T18 disposition
 **R01 owner UAT closure executor (2026-12-07):** HEAD `f685807d99d`; renderer rebuild + SDK apply; preview `:3001`; evidence `verification-r01/` **6 PASS / 2 FAIL**. STOP_FOR_OWNER_REVIEW. No T04.
 
 **T04 architect implementation (2026-12-07):** `8d9df124de8` + `1ad20605d0e`, independent nullable CatalogItem price and validated currency. No price-list backfill, no T05/T06 changes. Source committed; integrated gate pending. Owner authorized progression despite R01 scrollbar residual; verify drag alone and deferred issuer label in same runtime refresh. See verification-t04/IMPLEMENTATION.md.
+
+**R01 final owner acceptance (2026-12-07T22:56:15Z):** owner confirmed «درست شد» in response to manual drag-only check. All prior owner UAT items accepted. R01 closed; prior automated evidence retained unchanged, no automated drag PASS claimed. T04 evidence `5ef929f1485` remains subject to separate architect review; security gate unchanged.

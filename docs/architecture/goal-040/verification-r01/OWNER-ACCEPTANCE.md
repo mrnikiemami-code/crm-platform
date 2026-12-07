@@ -1,0 +1,3 @@
+# R01 — final owner acceptance
+
+Owner confirmation: 2026-12-07T22:56:15Z, «درست شد», in direct response to the request to drag the scrollbar to the end without using the wheel. Previous owner feedback accepted all other R01 fixes. Product scrollbar correction 1351682e01e030eb0951ed775f06af4b5e5ebb5d; tested preview tip reported 5dca06c70b29344e8fcdd9a095411fd9d6563504. Automated drag remained incomplete and is not reclassified as automated PASS. Manual owner UAT accepted. R01 CLOSED; no further correction loop. T04 technical evidence requires its own review. No product changes or build in this documentation commit.
