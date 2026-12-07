@@ -249,7 +249,7 @@ A01–A20 مطابق ledger 038 باقی می‌مانند؛ T17/T18 disposition
 
 | Review | پس از | وضعیت | SHA / تاریخ / تصمیم مالک |
 |---|---|---|---|
-| R01 | T03 | UAT_CORRECTIONS — SOURCE_COMMITTED | 2026-12-07 register refresh, catalog scroll, issuer UX and reload copy; runtime/owner re-review pending; no T04 |
+| R01 | T03 | RUNTIME_PARTIAL — STOP_FOR_OWNER_REVIEW | f685807d99d / 2026-12-07; verification-r01 6/8; company no-reload PASS; catalog+person-list residuals FAIL; no T04 |
 | R02 | T06 | PENDING | — |
 | R03 | T09 | PENDING | — |
 | R04 | T12 | PENDING | — |
@@ -282,3 +282,5 @@ A01–A20 مطابق ledger 038 باقی می‌مانند؛ T17/T18 disposition
 **T03 architect acceptance (2026-12-06):** reviewed preserved runtime evidence `362b816fde8` against product `e811f30444c`. 14 runtime passes plus four independently reverified criteria, not a rerun. Matcher-only correction `4379858022e`; see [acceptance](verification-t03/final-closure/ARCHITECT-ACCEPTANCE.md). R01 owner review mandatory; no T04. Credential rotation OPEN.
 
 **R01 owner UAT (2026-12-07):** source corrections for REST register invalidation, scroll geometry/pagination, issuer-required guidance, reload vocabulary. Financial screenshot reconciled against TOMAN and STEP_1000; no financial contract changes. Fast Dev runtime proof and owner review required; no T04.
+
+**R01 owner UAT closure executor (2026-12-07):** HEAD `f685807d99d`; renderer rebuild + SDK apply; preview `:3001`; evidence `verification-r01/` **6 PASS / 2 FAIL**. STOP_FOR_OWNER_REVIEW. No T04.
