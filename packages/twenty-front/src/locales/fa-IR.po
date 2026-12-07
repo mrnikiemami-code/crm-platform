@@ -17917,17 +17917,17 @@ msgstr "آزادسازی و انتقال به این سرور"
 #: src/modules/settings/domains/components/SettingPublicDomain.tsx
 #: src/modules/settings/domains/components/SettingsCustomDomain.tsx
 msgid "Reload"
-msgstr "بارگذاری مجدد"
+msgstr "بارگزاری مجدد"
 
 #. js-lingui-id: qbM5In
 #: src/pages/settings/enterprise/SettingsEnterprise.tsx
 msgid "Reload validity token"
-msgstr "بارگذاری مجدد توکن اعتبار"
+msgstr "بارگزاری مجدد توکن اعتبار"
 
 #. js-lingui-id: MZWnSC
 #: src/pages/settings/enterprise/SettingsEnterprise.tsx
 msgid "Reloading..."
-msgstr "در حال بارگذاری مجدد..."
+msgstr "در حال بارگزاری مجدد..."
 
 #. js-lingui-id: qlAIQ1
 #: src/modules/settings/components/SettingsItemTypeTag.tsx
@@ -21498,7 +21498,7 @@ msgstr "کشور پیش‌فرض برای آدرس‌های جدید"
 #. js-lingui-id: eMvzAi
 #: src/pages/settings/communications/SettingsWorkspaceCommunicationsSmsTab.tsx
 msgid "The default provider may have been saved, but it could not be re-read. Reload to see the saved value."
-msgstr "ممکن است سرویس‌دهندهٔ پیش‌فرض ذخیره شده باشد، اما بازخوانی ناموفق بود. برای دیدن مقدار ذخیره‌شده، صفحه را دوباره بارگذاری کنید."
+msgstr "ممکن است سرویس‌دهندهٔ پیش‌فرض ذخیره شده باشد، اما بارگزاری مجدد ناموفق بود. برای دیدن مقدار ذخیره‌شده، صفحه را دوباره بارگذاری کنید."
 
 #. js-lingui-id: TUX/Rk
 #: src/pages/settings/communications/SettingsSmsTestSendPanel.tsx
@@ -21680,7 +21680,7 @@ msgstr "تنظیمات ذخیره نشد."
 #. js-lingui-id: kCRz7M
 #: src/pages/settings/communications/SettingsWorkspaceCommunicationsSmsTab.tsx
 msgid "The settings may have been saved, but they could not be re-read. Reload to see the saved values."
-msgstr "ممکن است تنظیمات ذخیره شده باشد، اما بازخوانی ناموفق بود. برای دیدن مقادیر ذخیره‌شده، صفحه را دوباره بارگذاری کنید."
+msgstr "ممکن است تنظیمات ذخیره شده باشد، اما بارگزاری مجدد ناموفق بود. برای دیدن مقادیر ذخیره‌شده، صفحه را دوباره بارگذاری کنید."
 
 #. js-lingui-id: hKKMk0
 #: src/pages/settings/communications/SettingsWorkspaceCommunicationGroupChannelDetail.tsx

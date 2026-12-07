@@ -1,3 +1,5 @@
+import { frontComponentsSelector } from '@/front-components/states/frontComponentsSelector';
+import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
 import { nativeSettingsTableResolvers } from '@/front-components/components/NativeSettingsTableHost';
 import { FrontComponentApplicationTokenPairEffect } from '@/front-components/components/FrontComponentApplicationTokenPairEffect';
 import { FrontComponentLoadErrorToastEffect } from '@/front-components/components/FrontComponentLoadErrorToastEffect';
@@ -71,7 +73,10 @@ export const FrontComponentRenderer = ({
   const frontComponent = data?.frontComponent;
   const [quotationRegisterRevision, setQuotationRegisterRevision] = useState(0);
   const registerAppId = frontComponent?.applicationId;
-  const isRegister = isQuotationAccountingRegister(frontComponent?.universalIdentifier);
+  const metadataComponents = useAtomStateValue(frontComponentsSelector);
+  const isRegister = isQuotationAccountingRegister(
+    metadataComponents.find((component) => component.id === frontComponentId)?.universalIdentifier,
+  );
 
   useEffect(() => {
     if (!isRegister || !registerAppId) return;

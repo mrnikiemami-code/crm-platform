@@ -1,6 +1,12 @@
 # CRM — Canonical Architect Recovery (read first)
 
-## CURRENT — T03 ARCHITECT_ACCEPTED (internal scope) — R01 STOP_FOR_OWNER_REVIEW (2026-12-06)
+## CURRENT — R01 owner UAT corrections — SOURCE_COMMITTED / RUNTIME_NOT_RUN (2026-12-07)
+
+Owner observed: saved quotation not listed until page reload; catalog pagination stalls when dragging scrollbar; issuer refusal unclear; reload wording inconsistent. Owner screenshot financial example uses TOMAN and STEP_1000 IRR, 3 × 175000 toman, 5% line discount and 1000 toman document discount, net 497750 toman, tax 29865, duty 14932.5, pre-round 542547.5, payable 542500 toman. This is correct for those inputs; no financial authority change. Original reference 53273 IRR uses unit price 17500 IRR, fixed discount 1000 IRR and STEP_1 IRR.
+
+Source fixes: successful session quotation save/transition invalidates same-application REST accounting register in host; existing Apollo refresh retained; no full browser reload. Register remount reloads current party and resets its view filters/page. Catalog picker now receives real host scroll geometry via serialized scroll event/nativeEvent, guards concurrent appends and cursor progress, keys empty-page cache by price list, and offers explicit load-more footer. Issuer guard unchanged; issuer-required transition guides editable record to existing draft form, highlighted required-for-issuance label/hint. Unified requested reload wording in reviewed quotation screens and host Persian catalog. Focused host invalidation and scroll serialization tests added. No runtime test/build here, no T04, no migration/DB change. Existing Server/Worker product image e811f30444c can remain: host/renderer and quotation app components changed, use existing Fast Dev and one app sync; rebuild renderer locally only if needed, no Docker rebuild. R01 remains pending owner re-review. Security credential rotation OPEN.
+
+## PRIOR — T03 ARCHITECT_ACCEPTED (internal scope) — R01 STOP_FOR_OWNER_REVIEW (2026-12-06)
 
 Independent review of evidence `362b816fde8` on runtime product `e811f30444c`: original gate 14/18 PASS preserved; remaining four independently closed using actual decoded PDF, embedded font, identical rendered PNG blobs, exact customer payable, unchanged seal and real UI issuance/download screenshots. Only test matcher corrected (`4379858022e`), with offline regression and negative controls; no new runtime execution/build. See [acceptance](goal-040/verification-t03/final-closure/ARCHITECT-ACCEPTANCE.md). Credential rotation OPEN; no production certification or live Asan. Stop at R01; no T04 before explicit owner approval.
 

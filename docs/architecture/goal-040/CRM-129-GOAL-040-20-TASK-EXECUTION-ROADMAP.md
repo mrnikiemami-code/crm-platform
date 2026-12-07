@@ -249,7 +249,7 @@ A01–A20 مطابق ledger 038 باقی می‌مانند؛ T17/T18 disposition
 
 | Review | پس از | وضعیت | SHA / تاریخ / تصمیم مالک |
 |---|---|---|---|
-| R01 | T03 | PENDING — STOP_FOR_OWNER_REVIEW | T03 architect accepted; explicit owner decision required |
+| R01 | T03 | UAT_CORRECTIONS — SOURCE_COMMITTED | 2026-12-07 register refresh, catalog scroll, issuer UX and reload copy; runtime/owner re-review pending; no T04 |
 | R02 | T06 | PENDING | — |
 | R03 | T09 | PENDING | — |
 | R04 | T12 | PENDING | — |
@@ -280,3 +280,5 @@ A01–A20 مطابق ledger 038 باقی می‌مانند؛ T17/T18 disposition
 **T03 architect correction (2026-12-06):** source/test corrections committed; previous evidence preserved and not accepted. Run corrected harness once on matching Fast Dev image and collect independently rendered Persian PDF pages, text/font reports, historical raster parity, actual UI issuance/download and isolated negative evidence. No T04; credential rotation remains OPEN.
 
 **T03 architect acceptance (2026-12-06):** reviewed preserved runtime evidence `362b816fde8` against product `e811f30444c`. 14 runtime passes plus four independently reverified criteria, not a rerun. Matcher-only correction `4379858022e`; see [acceptance](verification-t03/final-closure/ARCHITECT-ACCEPTANCE.md). R01 owner review mandatory; no T04. Credential rotation OPEN.
+
+**R01 owner UAT (2026-12-07):** source corrections for REST register invalidation, scroll geometry/pagination, issuer-required guidance, reload vocabulary. Financial screenshot reconciled against TOMAN and STEP_1000; no financial contract changes. Fast Dev runtime proof and owner review required; no T04.
