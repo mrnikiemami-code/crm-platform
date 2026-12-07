@@ -1,5 +1,10 @@
 # CRM — Canonical Architect Recovery (read first)
 
+## CURRENT — R01 final owner residual: native catalog scrollbar — SOURCE_COMMITTED (2026-12-07)
+
+Owner confirms all previous UAT corrections except catalog scrollbar thumb drag: dragging to bottom does not fetch until wheel input. Evidence `8364c708d1b` records options 100→200 by wheel, 200→200 by drag, 200→300 by button; prior combined PASS does not establish drag. Source correction `1351682e01e030eb0951ed775f06af4b5e5ebb5d` binds scroll/scrollend directly to the native scrolling element via existing renderer event listener bridge, serializes both events' geometry and consumes remote detail in catalog picker. Added focused native listener/extraction/serialization regressions; runtime root cause and browser fix not yet verified. Existing cursor/in-flight guards remain. No backend or financial change in this correction. One local renderer build + quotation SDK sync, no Docker rebuild, existing :3001/:3002 only. Strict acceptance: start with fresh catalog first page and scrollTop=0, identify real scrollbar thumb on RTL edge, drag only (no wheel, button, JS scroll or synthetic event), prove next-page request and 100→200 distinct options; independently repeat from fresh open with wheel if needed for regression. Do not accept mere scroll movement or footer visibility. Preserve other accepted UAT evidence; no T04 before owner approval. Issuer label backend correction from `8364c708d1b` remains pending next necessary server image refresh, credential rotation OPEN.
+
+
 ## CURRENT — R01 owner UAT closure — RUNTIME_PARTIAL / STOP_FOR_OWNER_REVIEW (2026-12-07)
 
 Executor on `feat/crm129-g040-fast-dev` at expected HEAD `f685807d99d`. `git pull --ff-only`. Focused tests PASS (register invalidation 2/2, serializeEvent 18/18 incl. scrollbar+wheel, money 21/21, draft-totals 14/14). Local renderer rebuild + quotation `apply --no-delete` on `dev-crm129` (metadata matched; no Docker/server/worker rebuild). Preview restored `http://glorious-aqua-whale.localhost:3001/` (CRM Vite `127.0.0.1:3001`, Stimulsoft untouched on `127.0.0.2:3001`, API `:3002` healthy on image `e811f30444c`).
