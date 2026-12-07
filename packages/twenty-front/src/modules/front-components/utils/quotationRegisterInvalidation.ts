@@ -9,6 +9,15 @@ type QuotationRegisterChange = { applicationId: string; sourceFrontComponentId: 
 export const isQuotationAccountingRegister = (identifier: string | null | undefined) =>
   identifier === ACCOUNTING_REGISTER_ID;
 
+// Prefer the stable manifest name from FindOne when the metadata snapshot is
+// incomplete or keyed only by workspace record id.
+export const isQuotationAccountingRegisterComponent = (params: {
+  name?: string | null;
+  universalIdentifier?: string | null;
+}) =>
+  params.name === 'accounting-documents' ||
+  isQuotationAccountingRegister(params.universalIdentifier);
+
 export const notifyQuotationRegisterChanged = (detail: QuotationRegisterChange) => {
   window.dispatchEvent(new CustomEvent<QuotationRegisterChange>(EVENT, { detail }));
 };

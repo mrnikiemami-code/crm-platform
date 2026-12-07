@@ -14,7 +14,7 @@ import { useGetLogicFunctionHttpUrl } from '@/settings/logic-functions/hooks/use
 import { useQuery } from '@apollo/client/react';
 import { t } from '@lingui/core/macro';
 import { type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { subscribeQuotationRegisterChanges, isQuotationAccountingRegister } from '@/front-components/utils/quotationRegisterInvalidation';
+import { subscribeQuotationRegisterChanges, isQuotationAccountingRegisterComponent } from '@/front-components/utils/quotationRegisterInvalidation';
 import { FrontComponentRenderer as SharedFrontComponentRenderer } from 'twenty-front-component-renderer';
 import { type FrontComponentToolCall } from 'twenty-sdk/front-component';
 import { isDefined } from 'twenty-shared/utils';
@@ -74,9 +74,15 @@ export const FrontComponentRenderer = ({
   const [quotationRegisterRevision, setQuotationRegisterRevision] = useState(0);
   const registerAppId = frontComponent?.applicationId;
   const metadataComponents = useAtomStateValue(frontComponentsSelector);
-  const isRegister = isQuotationAccountingRegister(
-    metadataComponents.find((component) => component.id === frontComponentId)?.universalIdentifier,
-  );
+  const metadataUniversalIdentifier = metadataComponents.find(
+    (component) =>
+      component.id === frontComponentId ||
+      component.universalIdentifier === frontComponentId,
+  )?.universalIdentifier;
+  const isRegister = isQuotationAccountingRegisterComponent({
+    name: frontComponent?.name,
+    universalIdentifier: metadataUniversalIdentifier,
+  });
 
   useEffect(() => {
     if (!isRegister || !registerAppId) return;

@@ -113,6 +113,7 @@ describe('QuotationUiService.listCustomerDocuments', () => {
         expiresAt: '2026-12-10T00:00:00.000Z',
         sentAt: '2026-12-01T00:00:00.000Z',
         createdAt: '2026-11-30T00:00:00.000Z',
+        issuerLegalName: '  واحد فروش  ',
       },
     ]);
 
@@ -123,7 +124,10 @@ describe('QuotationUiService.listCustomerDocuments', () => {
     });
 
     expect(find).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { personId: 'person-1' } }),
+      expect.objectContaining({
+        where: { personId: 'person-1' },
+        select: expect.objectContaining({ issuerLegalName: true }),
+      }),
     );
 
     expect(rows).toEqual({ total: 1, page: 1, pageCount: 1, pageSize: 8, documents: [
@@ -137,7 +141,7 @@ describe('QuotationUiService.listCustomerDocuments', () => {
         totalExact: '1000',
         expiresAt: '2026-12-10T00:00:00.000Z',
         issueDate: '2026-12-01T00:00:00.000Z',
-        issuerLabel: null,
+        issuerLabel: 'واحد فروش',
         version: 2,
       },
     ] });

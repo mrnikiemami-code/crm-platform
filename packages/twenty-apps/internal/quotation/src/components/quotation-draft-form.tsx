@@ -962,6 +962,14 @@ export const QuotationDraftForm = () => {
           // offering a save that would be refused anyway.
           setDraftLocked(true);
         }
+        if ((draft.issuerLegalName ?? '').trim() === '') {
+          // ISSUER_REQUIRED opens this form; bring the required field into view.
+          requestAnimationFrame(() => {
+            document
+              .querySelector('.qd-form input[aria-label="نام قانونی صادرکننده"]')
+              ?.scrollIntoView({ block: 'center' });
+          });
+        }
       } catch (loadFailure) {
         // A transport or GraphQL failure is not something an operator can act on.
         // The technical detail belongs in the console, the panel gets Persian.

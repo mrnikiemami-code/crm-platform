@@ -85,6 +85,7 @@ type QuotationDocumentRow = {
   expiresAt: Date | string | null;
   sentAt: Date | string | null;
   createdAt: Date | string | null;
+  issuerLegalName: string | null;
 };
 
 export type QuotationDocumentListRow = {
@@ -446,6 +447,7 @@ export class QuotationUiService {
           expiresAt: true,
           sentAt: true,
           createdAt: true,
+          issuerLegalName: true,
       };
       // The amount is stored as exact text, so a lexical sort is incorrect.
       // The expression is static; malformed historic values sort last, never cast.
@@ -480,7 +482,12 @@ export class QuotationUiService {
             totalExact: row.totalExact ?? null,
             expiresAt: toIsoOrNull(row.expiresAt),
             issueDate: toIsoOrNull(row.sentAt) ?? toIsoOrNull(row.createdAt),
-            issuerLabel: null,
+            // Register column "صادرکننده" reads this; a hard-coded null hid every
+            // saved issuer and made no-reload UAT look like a refresh failure.
+            issuerLabel:
+              typeof row.issuerLegalName === 'string' && row.issuerLegalName.trim() !== ''
+                ? row.issuerLegalName.trim()
+                : null,
             version: parseQuotationVersion(row.version),
           },
         ];

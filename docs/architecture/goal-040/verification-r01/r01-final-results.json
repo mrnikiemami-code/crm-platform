@@ -1,0 +1,194 @@
+{
+  "finishedAt": "2026-12-07T14:23:54.058Z",
+  "head": "120169ff6eccb8ac53157f053fb090d00ac50426",
+  "pass": 4,
+  "fail": 0,
+  "results": [
+    {
+      "id": "R01F-person-register-no-reload",
+      "status": "PASS",
+      "detail": {
+        "quotationId": "b1bf0947-7b8f-4681-8b43-0801409d5518",
+        "title": "R01F-P-1796653275899",
+        "dbName": "R01F-P-1796653275899",
+        "issuerToken": "Issuer R01F-P-1796653275899",
+        "beforeCount": 62,
+        "afterCount": 63,
+        "saveOk": true,
+        "appeared": true,
+        "noReload": true,
+        "beforeUrl": "http://glorious-aqua-whale.localhost:3001/object/person/2da25004-f99c-4202-a6c3-6d94c170bebb#a3969e87-b25e-4e3c-89d9-1747e116f101",
+        "afterUrl": "http://glorious-aqua-whale.localhost:3001/object/person/2da25004-f99c-4202-a6c3-6d94c170bebb#a3969e87-b25e-4e3c-89d9-1747e116f101",
+        "beforeLen": 888,
+        "afterLen": 897,
+        "afterSnippet": "بارگزاری مجدد پیش‌فاکتور جدید همه وضعیت‌ها پیش‌نویس در انتظار تأیید آماده ارسال ارسال ثبت‌شده مورد قبول مشتری رد شده توسط مشتری منقضی لغو شده تبدیل‌شده همه انواع پیش‌فاکتور شماره سند نوع سند تاریخ صدور ↓ تاریخ اعتبار مبلغ کل ارز وضعیت صادرکننده عملیات بدون شماره پیش‌فاکتور ۱۴۰۵/۰۹/۱۶ ۱۴۰۵/۰۹/۱۵ ۲٬۷۲۵٬۰۰۰ ریال ریال پیش‌نویس — بدون شماره پیش‌فاکتور ۱",
+        "http": 201
+      },
+      "classification": "PRODUCT_OK"
+    },
+    {
+      "id": "R01F-company-register-no-reload",
+      "status": "PASS",
+      "detail": {
+        "quotationId": "ef228595-c473-451a-a82a-2e5fdd5f0bcd",
+        "title": "R01F-C-1796653310625",
+        "dbName": "R01F-C-1796653310625",
+        "issuerToken": "Issuer R01F-C-1796653310625",
+        "beforeCount": 12,
+        "afterCount": 13,
+        "saveOk": true,
+        "appeared": true,
+        "noReload": true,
+        "beforeUrl": "http://glorious-aqua-whale.localhost:3001/object/company/ef8afc3e-a4e7-46e6-89a0-4dd1b9f00db8#f42940e2-57d9-4e41-bfaa-6ffc888bdbd9",
+        "afterUrl": "http://glorious-aqua-whale.localhost:3001/object/company/ef8afc3e-a4e7-46e6-89a0-4dd1b9f00db8#f42940e2-57d9-4e41-bfaa-6ffc888bdbd9",
+        "beforeLen": 902,
+        "afterLen": 902,
+        "afterSnippet": "بارگزاری مجدد پیش‌فاکتور جدید همه وضعیت‌ها پیش‌نویس در انتظار تأیید آماده ارسال ارسال ثبت‌شده مورد قبول مشتری رد شده توسط مشتری منقضی لغو شده تبدیل‌شده همه انواع پیش‌فاکتور شماره سند نوع سند تاریخ صدور ↓ تاریخ اعتبار مبلغ کل ارز وضعیت صادرکننده عملیات بدون شماره پیش‌فاکتور ۱۴۰۵/۰۹/۱۶ ۱۴۰۵/۰۹/۱۵ ۲٬۷۲۵٬۰۰۰ ریال ریال پیش‌نویس — بدون شماره پیش‌فاکتور ۱",
+        "http": 201
+      },
+      "classification": "PRODUCT_OK"
+    },
+    {
+      "id": "R01F-catalog-paging",
+      "status": "PASS",
+      "detail": {
+        "before": {
+          "options": 100,
+          "scrollTop": 0,
+          "scrollHeight": 5041,
+          "clientHeight": 204,
+          "loadMore": true
+        },
+        "afterWheel": {
+          "options": 200,
+          "scrollTop": 9876,
+          "scrollHeight": 10080,
+          "clientHeight": 204,
+          "loadMore": true
+        },
+        "afterDrag": {
+          "options": 200,
+          "scrollTop": 9876,
+          "scrollHeight": 10080,
+          "clientHeight": 204,
+          "loadMore": true
+        },
+        "afterLoadMore": {
+          "options": 300,
+          "scrollTop": 9876,
+          "scrollHeight": 15119,
+          "clientHeight": 204,
+          "loadMore": true
+        },
+        "grew": true
+      },
+      "classification": "PRODUCT_OK"
+    },
+    {
+      "id": "R01F-issuer-guide",
+      "status": "PASS",
+      "detail": {
+        "quotationId": "c18bb264-570b-4d97-94f9-eee606f76bcb",
+        "issuerCode": null,
+        "formOpen": true,
+        "guide": {
+          "label": true,
+          "hint": true,
+          "message": false,
+          "border": "rgb(217, 119, 6)",
+          "empty": true,
+          "inView": true
+        }
+      },
+      "classification": "PRODUCT_OK"
+    }
+  ],
+  "evidence": {
+    "startedAt": "2026-12-07T14:21:15.538Z",
+    "head": "120169ff6eccb8ac53157f053fb090d00ac50426",
+    "classification": {
+      "R01F-person-register-no-reload": "PRODUCT_OK",
+      "R01F-company-register-no-reload": "PRODUCT_OK",
+      "R01F-catalog-paging": "PRODUCT_OK",
+      "R01F-issuer-guide": "PRODUCT_OK"
+    },
+    "person": {
+      "quotationId": "b1bf0947-7b8f-4681-8b43-0801409d5518",
+      "title": "R01F-P-1796653275899",
+      "dbName": "R01F-P-1796653275899",
+      "issuerToken": "Issuer R01F-P-1796653275899",
+      "beforeCount": 62,
+      "afterCount": 63,
+      "saveOk": true,
+      "appeared": true,
+      "noReload": true,
+      "beforeUrl": "http://glorious-aqua-whale.localhost:3001/object/person/2da25004-f99c-4202-a6c3-6d94c170bebb#a3969e87-b25e-4e3c-89d9-1747e116f101",
+      "afterUrl": "http://glorious-aqua-whale.localhost:3001/object/person/2da25004-f99c-4202-a6c3-6d94c170bebb#a3969e87-b25e-4e3c-89d9-1747e116f101",
+      "beforeLen": 888,
+      "afterLen": 897,
+      "afterSnippet": "بارگزاری مجدد پیش‌فاکتور جدید همه وضعیت‌ها پیش‌نویس در انتظار تأیید آماده ارسال ارسال ثبت‌شده مورد قبول مشتری رد شده توسط مشتری منقضی لغو شده تبدیل‌شده همه انواع پیش‌فاکتور شماره سند نوع سند تاریخ صدور ↓ تاریخ اعتبار مبلغ کل ارز وضعیت صادرکننده عملیات بدون شماره پیش‌فاکتور ۱۴۰۵/۰۹/۱۶ ۱۴۰۵/۰۹/۱۵ ۲٬۷۲۵٬۰۰۰ ریال ریال پیش‌نویس — بدون شماره پیش‌فاکتور ۱",
+      "http": 201
+    },
+    "company": {
+      "quotationId": "ef228595-c473-451a-a82a-2e5fdd5f0bcd",
+      "title": "R01F-C-1796653310625",
+      "dbName": "R01F-C-1796653310625",
+      "issuerToken": "Issuer R01F-C-1796653310625",
+      "beforeCount": 12,
+      "afterCount": 13,
+      "saveOk": true,
+      "appeared": true,
+      "noReload": true,
+      "beforeUrl": "http://glorious-aqua-whale.localhost:3001/object/company/ef8afc3e-a4e7-46e6-89a0-4dd1b9f00db8#f42940e2-57d9-4e41-bfaa-6ffc888bdbd9",
+      "afterUrl": "http://glorious-aqua-whale.localhost:3001/object/company/ef8afc3e-a4e7-46e6-89a0-4dd1b9f00db8#f42940e2-57d9-4e41-bfaa-6ffc888bdbd9",
+      "beforeLen": 902,
+      "afterLen": 902,
+      "afterSnippet": "بارگزاری مجدد پیش‌فاکتور جدید همه وضعیت‌ها پیش‌نویس در انتظار تأیید آماده ارسال ارسال ثبت‌شده مورد قبول مشتری رد شده توسط مشتری منقضی لغو شده تبدیل‌شده همه انواع پیش‌فاکتور شماره سند نوع سند تاریخ صدور ↓ تاریخ اعتبار مبلغ کل ارز وضعیت صادرکننده عملیات بدون شماره پیش‌فاکتور ۱۴۰۵/۰۹/۱۶ ۱۴۰۵/۰۹/۱۵ ۲٬۷۲۵٬۰۰۰ ریال ریال پیش‌نویس — بدون شماره پیش‌فاکتور ۱",
+      "http": 201
+    },
+    "catalog": {
+      "before": {
+        "options": 100,
+        "scrollTop": 0,
+        "scrollHeight": 5041,
+        "clientHeight": 204,
+        "loadMore": true
+      },
+      "afterWheel": {
+        "options": 200,
+        "scrollTop": 9876,
+        "scrollHeight": 10080,
+        "clientHeight": 204,
+        "loadMore": true
+      },
+      "afterDrag": {
+        "options": 200,
+        "scrollTop": 9876,
+        "scrollHeight": 10080,
+        "clientHeight": 204,
+        "loadMore": true
+      },
+      "afterLoadMore": {
+        "options": 300,
+        "scrollTop": 9876,
+        "scrollHeight": 15119,
+        "clientHeight": 204,
+        "loadMore": true
+      },
+      "grew": true
+    },
+    "issuer": {
+      "quotationId": "c18bb264-570b-4d97-94f9-eee606f76bcb",
+      "issuerCode": null,
+      "formOpen": true,
+      "guide": {
+        "label": true,
+        "hint": true,
+        "message": false,
+        "border": "rgb(217, 119, 6)",
+        "empty": true,
+        "inView": true
+      }
+    }
+  }
+}
