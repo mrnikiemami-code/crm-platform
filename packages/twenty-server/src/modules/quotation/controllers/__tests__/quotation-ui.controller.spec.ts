@@ -109,6 +109,7 @@ const buildController = ({
     { resolveSettingsAuthority: jest.fn(async () => authority) } as never,
     {} as never,
     {} as never,
+    {} as never,
   );
 
   return { controller, taxPolicyAuthorityService, quotationCurrencyAuthorityService };

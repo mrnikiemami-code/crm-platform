@@ -273,6 +273,7 @@ import { CatalogBasePriceCreateOneHook, CatalogBasePriceCreateManyHook, CatalogB
     AccountingConnectionMergeManyPreQueryHook,
   ],
   exports: [
+    PriceListWriteGuardService,
     QuotationPermissionService,
     QuotationNumberService,
     QuotationImmutabilityService,

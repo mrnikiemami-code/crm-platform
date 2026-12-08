@@ -21,6 +21,7 @@ import { AccountingConnectionAuthorityService } from 'src/modules/quotation/serv
 import { QuotationDraftPersistenceService } from 'src/modules/quotation/services/quotation-draft-persistence.service';
 import { QuotationPdfService } from 'src/modules/quotation/services/quotation-pdf.service';
 import { QuotationShareService } from 'src/modules/quotation/services/quotation-share.service';
+import { PriceListMembershipService, PRICE_LIST_MEMBERSHIP_ACTIONS } from 'src/modules/quotation/services/price-list-membership.service';
 import { QuotationUiService } from 'src/modules/quotation/services/quotation-ui.service';
 import { QuotationPermissionService } from 'src/modules/quotation/services/quotation-permission.service';
 import { QuotationCurrencyAuthorityService } from 'src/modules/quotation/services/quotation-currency-authority.service';
@@ -76,6 +77,7 @@ type QuotationUiActionBody = {
 
 const ALLOWED_ACTIONS = new Set([
   ...ACCOUNTING_OPERATION_ACTIONS,
+  ...PRICE_LIST_MEMBERSHIP_ACTIONS,
   'get-lifecycle',
   'transition',
   'generate-pdf',
@@ -165,6 +167,7 @@ export class QuotationUiController {
     private readonly quotationPermissionService: QuotationPermissionService,
     private readonly accountingConnectionAuthorityService: AccountingConnectionAuthorityService,
     private readonly accountingOperationDispatchService: AccountingOperationDispatchService,
+    private readonly priceListMembershipService: PriceListMembershipService,
   ) {}
 
   @Post('actions')
@@ -183,6 +186,14 @@ export class QuotationUiController {
     }
 
     const authContext = getWorkspaceAuthContext();
+
+    if ((PRICE_LIST_MEMBERSHIP_ACTIONS as readonly string[]).includes(action)) {
+      try {
+        return await this.priceListMembershipService.dispatch(action, body, authContext);
+      } catch (error) {
+        return this.quotationUiService.toPersianFailure(error);
+      }
+    }
 
     if (action.startsWith('tax-policy-')) {
       return this.handleTaxPolicyAction({ action, body, authContext });

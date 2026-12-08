@@ -10,6 +10,11 @@ describe('quotationRouteAllowList', () => {
     expect(isAllowedQuotationAction('share-quotation')).toBe(true);
     expect(isAllowedQuotationAction('accounting-documents-list')).toBe(true);
     expect(isAllowedQuotationAction('save-draft')).toBe(true);
+    expect(isAllowedQuotationAction('price-list-members-page')).toBe(true);
+    expect(isAllowedQuotationAction('price-list-candidates-page')).toBe(true);
+    expect(isAllowedQuotationAction('price-list-member-save')).toBe(true);
+    expect(isAllowedQuotationAction('price-list-member-remove')).toBe(true);
+    expect(isAllowedQuotationAction('price-list-member-destroy')).toBe(false);
     expect(isAllowedQuotationAction('delete-everything')).toBe(false);
   });
 });
