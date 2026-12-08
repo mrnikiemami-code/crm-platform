@@ -13,6 +13,8 @@ import {
 import { normalizePriceValidity } from 'src/modules/quotation/services/price-list-policy';
 import { acquireCurrencyCatalogReadLock } from 'src/modules/quotation/utils/quotation-currency-lock.util';
 
+import { QUOTATION_DRAFT_MAX_LINES } from 'src/modules/quotation/types/quotation-draft-save.type';
+
 const MAX_PAGE = 100;
 const MAX_LIST_OPTIONS = 1000;
 const uuid = (x: unknown): x is string =>
@@ -85,9 +87,9 @@ export class QuotationCatalogPickerService {
   // Exact bounded lookup for transition previews, with the same actor and policy.
   async transitionPreview(body: Record<string, unknown>, auth: WorkspaceAuthContext) {
     const ids = body.itemIds;
-    if (!Array.isArray(ids) || ids.length < 1 || ids.length > MAX_PAGE ||
+    if (!Array.isArray(ids) || ids.length < 1 || ids.length > QUOTATION_DRAFT_MAX_LINES ||
         !ids.every(uuid) || new Set(ids).size !== ids.length || body.currencyCode !== 'IRR') return invalid();
-    return this.page({ priceListId: body.priceListId, currencyCode: 'IRR', pageSize: MAX_PAGE }, auth, ids);
+    return this.page({ priceListId: body.priceListId, currencyCode: 'IRR', pageSize: QUOTATION_DRAFT_MAX_LINES }, auth, ids);
   }
 
   async page(body: Record<string, unknown>, auth: WorkspaceAuthContext, exactIds?: string[]) {
@@ -99,7 +101,7 @@ export class QuotationCatalogPickerService {
     const pageSize = body.pageSize ?? MAX_PAGE;
     if ((listId !== null && !uuid(listId)) || typeof rawSearch !== 'string' ||
         rawSearch.length > 100 || typeof pageSize !== 'number' ||
-        !Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > MAX_PAGE ||
+        !Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > (exactIds ? QUOTATION_DRAFT_MAX_LINES : MAX_PAGE) ||
         (body.currencyCode !== undefined && body.currencyCode !== 'IRR')) return invalid();
     const search = rawSearch.trim().toLowerCase();
     const pricingDay = new Date().toISOString().slice(0, 10);
