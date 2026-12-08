@@ -16,17 +16,17 @@ const css = `
 .plm .plm-search { flex:1 1 150px; min-inline-size:0; max-inline-size:100%; text-align:start; }
 .plm .plm-actions { display:flex; align-items:center; justify-content:flex-end; gap:6px; flex-wrap:wrap; }
 .plm .plm-primary { margin-inline-start:auto; }
-.plm .plm-member { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:center; gap:8px; }
-.plm .plm-member .plm-name { grid-column:1/-1; }
-.plm .plm-member .plm-actions { grid-column:1/-1; }
+ .plm .plm-row.plm-member { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:center; gap:8px; }
+.plm .plm-row.plm-member .plm-name { grid-column:1/-1; }
+.plm .plm-row.plm-member .plm-actions { grid-column:1/-1; }
 @container (min-width: 680px) {
-  .plm .plm-member { grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr) auto; }
-  .plm .plm-member .plm-name,.plm .plm-member .plm-actions { grid-column:auto; }
+  .plm .plm-row.plm-member { grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr) auto; }
+  .plm .plm-row.plm-member .plm-name,.plm .plm-row.plm-member .plm-actions { grid-column:auto; }
 }
 .plm :is(button,input):focus-visible { outline:2px solid var(--t-color-blue9); outline-offset:2px; }
 .plm .plm-pager { justify-content:space-between; }
-.plm .plm-money { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px; }
-.plm .plm-date-range { display:flex; flex-wrap:wrap; gap:4px; }
+.plm .plm-money { min-inline-size:0; display:flex; flex-wrap:wrap; align-items:baseline; gap:4px; }
+.plm .plm-date-range { min-inline-size:0; display:flex; flex-wrap:wrap; gap:4px; }
 .plm .plm-label { display:block; overflow-wrap:anywhere; }
 .plm-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .plm input,.plm button { font: inherit; border: 1px solid var(--t-color-gray6); border-radius: 6px; padding: 7px 10px; background: var(--t-color-gray1); color: var(--t-color-gray12); }
@@ -105,6 +105,7 @@ const PriceListMembersPanel = ({ listId }: { listId: string }) => {
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
   const [candidatePage, setCandidatePage] = useState(1);
+  const [searchRevision, setSearchRevision] = useState(0);
   const [candidates, setCandidates] = useState<PricePage<Candidate> | null>(null);
   const [candidateLoading, setCandidateLoading] = useState(false);
   const [candidateError, setCandidateError] = useState('');
@@ -118,7 +119,7 @@ const PriceListMembersPanel = ({ listId }: { listId: string }) => {
   useEffect(() => {
     let live = true;
     setMemberLoading(true); setMemberError(''); setMembers(null);
-    void loadPriceMembers(listId, page).then(result => { if (live) setMembers(result); })
+    void loadPriceMembers(listId, page).then(result => { if (live) { setMembers(result); if (result.page !== page) setPage(result.page); } })
       .catch(error => { if (live) setMemberError(errorMessage(error)); })
       .finally(() => { if (live) setMemberLoading(false); });
     return () => { live = false; };
@@ -128,12 +129,18 @@ const PriceListMembersPanel = ({ listId }: { listId: string }) => {
     if (!pickerOpen) return;
     let live = true;
     setCandidateLoading(true); setCandidateError(''); setCandidates(null);
-    void loadPriceCandidates(listId, candidatePage, search).then(result => { if (live) setCandidates(result); })
+    void loadPriceCandidates(listId, candidatePage, search).then(result => { if (live) { setCandidates(result); if (result.page !== candidatePage) setCandidatePage(result.page); } })
       .catch(error => { if (live) setCandidateError(errorMessage(error)); })
       .finally(() => { if (live) setCandidateLoading(false); });
     return () => { live = false; };
-  }, [listId, pickerOpen, candidatePage, search, revision]);
+  }, [listId, pickerOpen, candidatePage, search, revision, searchRevision]);
 
+  const submitSearch = () => {
+    if (saving || candidateLoading) return;
+    setSearch(searchInput.trim());
+    setCandidatePage(1);
+    setSearchRevision(value => value + 1);
+  };
   const refresh = () => { setRevision(value => value + 1); };
   const run = async (work: () => Promise<void>) => {
     if (latch.current) return;
@@ -166,8 +173,8 @@ const PriceListMembersPanel = ({ listId }: { listId: string }) => {
     {members && !canAdd && <div role="status">{t(MESSAGES.inactive)}</div>}
     {mutationError && <div className="plm-error" role="alert">{mutationError}</div>}
     {pickerOpen && <div className="plm-box">
-      <div className="plm-bar"><input className="plm-search" dir="auto" aria-label={t(MESSAGES.searchLabel)} placeholder={t(MESSAGES.searchPlaceholder)} maxLength={100} value={searchInput} onChange={event => setSearchInput(event.target.value)} />
-        <button type="button" disabled={saving || candidateLoading} onClick={() => { setSearch(searchInput.trim()); setCandidatePage(1); }}>{t(MESSAGES.search)}</button>
+      <div className="plm-bar"><input className="plm-search" dir="auto" aria-label={t(MESSAGES.searchLabel)} placeholder={t(MESSAGES.searchPlaceholder)} maxLength={100} value={searchInput} onChange={event => setSearchInput(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && !event.nativeEvent?.isComposing) submitSearch(); }} />
+        <button type="button" disabled={saving || candidateLoading} onClick={submitSearch}>{t(MESSAGES.search)}</button>
         <button type="button" onClick={() => setPickerOpen(false)}>{t(MESSAGES.close)}</button></div>
       {candidateLoading && <span role="status">{t(MESSAGES.searching)}</span>}
       {candidateError && <div className="plm-error" role="alert">{candidateError}</div>}
@@ -179,14 +186,14 @@ const PriceListMembersPanel = ({ listId }: { listId: string }) => {
     {editor && <div className="plm-box">
       <strong>{editor.priceId ? t(MESSAGES.editPrice) : t(MESSAGES.newPrice)} — <span dir="auto">{editor.item.name}</span></strong>
       <div className="plm-fields">
-        <label><span>{t(MESSAGES.amount)} (<span className="plm-code" dir="ltr">{members?.list.currencyCode}</span>)</span><MoneyAmountInput aria-label={t(MESSAGES.amountLabel)} value={editor.amount} onValueChange={amount => setEditor(value => value ? { ...value, amount } : value)} /></label>
+        <label><span>{t(MESSAGES.amount)} (<span className="plm-code" dir="ltr">{members?.list.currencyCode}</span>)</span><MoneyAmountInput aria-label={t(MESSAGES.amountLabel)} value={editor.amount} style={{ textAlign: priceListDirection(locale) === 'rtl' ? 'end' : 'start' }} onValueChange={amount => setEditor(value => value ? { ...value, amount } : value)} /></label>
         <label>{t(MESSAGES.from)}<QuotationDateField label={t(MESSAGES.from)} value={editor.from} disabled={saving} onValueChange={from => setEditor(value => value ? { ...value, from } : value)} /></label>
         <label>{t(MESSAGES.to)}<QuotationDateField label={t(MESSAGES.to)} value={editor.to} disabled={saving} onValueChange={to => setEditor(value => value ? { ...value, to } : value)} /></label>
       </div>
       <div className="plm-bar"><button className="plm-primary" type="button" disabled={saving || !canAdd} onClick={save}>{t(MESSAGES.save)}</button>
         <button type="button" disabled={saving} onClick={() => setEditor(null)}>{t(MESSAGES.cancel)}</button></div>
     </div>}
-    <div className="plm-box">
+    <div className="plm-box" aria-busy={memberLoading}>
       {memberLoading && <span role="status">{t(MESSAGES.loading)}</span>}
       {memberError && <span role="alert" className="plm-error">{memberError}</span>}
       {members?.rows.length === 0 && <span>{t(MESSAGES.empty)}</span>}
