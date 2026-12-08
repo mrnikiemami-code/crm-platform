@@ -6,6 +6,14 @@ import { isDefined } from 'twenty-shared/utils';
 import { type WorkspaceAuthContext } from 'src/engine/core-modules/auth/types/workspace-auth-context.type';
 import { WorkspaceOrmManager } from 'src/engine/twenty-orm/workspace-orm.manager';
 import { type WorkspaceTransactionScope } from 'src/engine/twenty-orm/types/workspace-transaction-scope.type';
+import { normalizePriceValidity } from 'src/modules/quotation/services/price-list-policy';
+import {
+  canonicalQuotationPrice,
+  resolveQuotationCatalogPrice,
+  type QuotationPricingItem,
+  type QuotationPricingList,
+  type QuotationPricingMember,
+} from 'src/modules/quotation/services/quotation-price-resolution.policy';
 import { QuotationPermissionService } from 'src/modules/quotation/services/quotation-permission.service';
 import {
   type QuotationDraftSaveHeader,
@@ -148,7 +156,7 @@ export class QuotationDraftPersistenceService {
                 return rejected(totals.code, totals.message);
               }
 
-              const priceRejection = await this.assertPriceProvenance(transactionScope, request);
+              const priceRejection = await this.assertPriceProvenance(transactionScope, request, roleId);
               if (priceRejection) return priceRejection;
 
               return isNonEmptyString(request.quotationId)
@@ -826,6 +834,7 @@ export class QuotationDraftPersistenceService {
   private async assertPriceProvenance(
     scope: WorkspaceTransactionScope,
     request: QuotationDraftSaveRequest,
+    roleId: string,
   ): Promise<QuotationDraftSaveOutcome | null> {
     const { header, lines } = request;
     const listId = header.selectedPriceListId?.trim() || null;
@@ -834,42 +843,52 @@ export class QuotationDraftPersistenceService {
       value instanceof Date ? value.toISOString().slice(0, 10) : value?.trim().slice(0, 10) || null;
     if (!listId) {
       if (header.selectedPriceListName || lines.some(line => line.selectedPriceListId || line.selectedPriceId || line.selectedPriceValidFrom)) return refuse();
+      // Legacy DTO cannot distinguish base from a manual override.
       return null;
     }
-    const list = await scope.getRepository<{ id: string; name: string; currencyCode: string }>('priceList', { shouldBypassPermissionChecks: true })
-      .findOne({ where: { id: listId }, select: { id: true, name: true, currencyCode: true } });
-    if (!list || list.currencyCode !== header.currencyCode || !list.name?.trim()) return refuse();
-    // Replace the caller-provided display name with the actual catalog name.
-    header.selectedPriceListName = list.name.trim();
+    const context = { priceListId: listId, currencyCode: header.currencyCode, pricingDay: new Date().toISOString().slice(0, 10) };
+    const role = { unionOf: [roleId] };
+    const list = await scope.getRepository<QuotationPricingList & { name: string }>('priceList', role)
+      .findOne({ where: { id: listId }, select: { id: true, name: true, code: true, currencyCode: true, isActive: true, validFrom: true, validTo: true } });
+    if (!list || !list.isActive || !list.code?.trim() || !list.name?.trim() || list.currencyCode !== context.currencyCode) return refuse();
+    try {
+      const validity = normalizePriceValidity(stamp(list.validFrom), stamp(list.validTo));
+      if ((validity.validFrom && validity.validFrom > context.pricingDay) ||
+          (validity.validTo && validity.validTo < context.pricingDay)) return refuse();
+    } catch { return refuse(); }
     const selected = lines.filter(line => line.selectedPriceId || line.selectedPriceListId || line.selectedPriceValidFrom);
     if (selected.some(line => !line.itemId || !line.selectedPriceId || line.selectedPriceListId !== listId)) return refuse();
-    // Use the same item-target lock namespace as accounting-item-apply. This
-    // prevents that import path replacing prices while a draft reads them.
-    const itemKeys = [...new Set(selected.map(line => JSON.stringify(['accounting-item-target', scope.workspaceId, line.itemId])))].sort();
+    const ids = [...new Set(selected.map(line => line.itemId!))];
+    // Currency catalog lock is already held; take import item locks in sorted order.
+    const itemKeys = ids.map(id => JSON.stringify(['accounting-item-target', scope.workspaceId, id])).sort();
     for (const key of itemKeys) await scope.executeRawQuery('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [key]);
-    if (!selected.length) return null;
-    const priceRepo = scope.getRepository<{ id: string; itemId: string; priceListId: string; unitPriceExact: string; validFrom: string | Date | null; validTo: string | Date | null }>('price', { shouldBypassPermissionChecks: true });
-    const prices = await priceRepo.find({ where: { itemId: In([...new Set(selected.map(line => line.itemId!))]), priceListId: listId }, take: 10001 });
-    if (prices.length > 10000) return refuse();
-    const today = new Date().toISOString().slice(0, 10);
-    for (const line of selected) {
-      const candidates = prices.filter(price => price.itemId === line.itemId && price.priceListId === listId &&
-        (!stamp(price.validFrom) || stamp(price.validFrom)! <= today) && (!stamp(price.validTo) || stamp(price.validTo)! >= today))
-        .sort((a, b) => (stamp(b.validFrom) ?? '').localeCompare(stamp(a.validFrom) ?? ''));
-      const chosen = candidates[0];
-      if (!chosen || (candidates.length > 1 && stamp(chosen.validFrom) === stamp(candidates[1].validFrom)) ||
-        chosen.id !== line.selectedPriceId || stamp(chosen.validFrom) !== stamp(line.selectedPriceValidFrom)) return refuse();
-      // Exact string normalization is only padding/leading zero removal.
-      const normalize = (value: string) => {
-        const m = /^(\d+)(?:\.(\d{1,6}))?$/.exec(value.trim());
-        return m
-          ? BigInt(m[1]) * BigInt(1000000) + BigInt((m[2] ?? '').padEnd(6, '0'))
-          : null;
+    if (ids.length) {
+      const items = await scope.getRepository<QuotationPricingItem>('catalogItem', role).find({
+        where: { id: In(ids), isActive: true }, select: { id: true, isActive: true },
+      });
+      const options = {
+        where: { itemId: In(ids), priceListId: listId },
+        select: { id: true, itemId: true, priceListId: true, unitPriceExact: true, validFrom: true, validTo: true } as const,
+        take: 10001,
       };
-      const amount = normalize(chosen.unitPriceExact);
-      if (amount === null || amount !== normalize(line.unitPriceExact)) return refuse();
-      line.selectedPriceValidFrom = stamp(chosen.validFrom);
+      const visible = await scope.getRepository<QuotationPricingMember>('price', role).find(options);
+      const history = await scope.getRepository<QuotationPricingMember>('price', { shouldBypassPermissionChecks: true }).find(options);
+      if (visible.length > 10000 || history.length > 10000) return refuse();
+      const itemById = new Map(items.map(item => [item.id, item]));
+      for (const line of selected) {
+        const item = itemById.get(line.itemId!);
+        if (!item) return refuse();
+        const resolved = resolveQuotationCatalogPrice(context, item, list, history);
+        const actorPrice = resolveQuotationCatalogPrice(context, item, list, visible);
+        if (resolved.kind !== 'LIST' || actorPrice.kind !== 'LIST' ||
+            resolved.priceId !== actorPrice.priceId || resolved.unitPriceExact !== actorPrice.unitPriceExact ||
+            resolved.validFrom !== actorPrice.validFrom ||
+            resolved.priceId !== line.selectedPriceId || resolved.validFrom !== stamp(line.selectedPriceValidFrom) ||
+            resolved.unitPriceExact !== canonicalQuotationPrice(line.unitPriceExact)) return refuse();
+        line.selectedPriceValidFrom = resolved.validFrom;
+      }
     }
+    header.selectedPriceListName = list.name.trim();
     return null;
   }
 
