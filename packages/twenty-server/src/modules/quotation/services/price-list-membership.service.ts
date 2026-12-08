@@ -76,7 +76,7 @@ export class PriceListMembershipService {
     const editing = priceId !== null && priceId !== undefined;
     if ((editing && !uuid(priceId)) || (action === 'price-list-member-remove' && !editing)) return invalid();
     if (editing && (typeof body.expectedVersion !== 'string' || !Number.isFinite(Date.parse(body.expectedVersion)))) return invalid();
-    if (action === 'price-list-member-save' && (!uuid(body.itemId) || typeof body.unitPriceExact !== 'string' || body.unitPriceExact.length > 64 || !Object.hasOwn(body, 'validFrom') || !Object.hasOwn(body, 'validTo'))) return invalid();
+    if (action === 'price-list-member-save' && (!uuid(body.itemId) || typeof body.unitPriceExact !== 'string' || body.unitPriceExact.length > 64 || !Object.prototype.hasOwnProperty.call(body, 'validFrom') || !Object.prototype.hasOwnProperty.call(body, 'validTo'))) return invalid();
     const actor = buildCreatedByFromFullNameMetadata({ fullNameMetadata: auth.workspaceMember.name, workspaceMemberId: auth.workspaceMemberId });
     return this.orm.executeInWorkspaceContext(() => this.orm.runInWorkspaceTransaction(async scope => {
       this.guard.assertScope(auth, scope);
