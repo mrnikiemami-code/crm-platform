@@ -5,6 +5,7 @@ import { type WorkspaceAuthContext } from 'src/engine/core-modules/auth/types/wo
 import { WorkspaceOrmManager } from 'src/engine/twenty-orm/workspace-orm.manager';
 import { type WorkspaceTransactionScope } from 'src/engine/twenty-orm/types/workspace-transaction-scope.type';
 import { QuotationQueryValidationException, QuotationQueryValidationExceptionCode } from 'src/modules/quotation/exceptions/quotation-query-validation.exception';
+import { QuotationPermissionService } from 'src/modules/quotation/services/quotation-permission.service';
 import { canonicalBasePrice } from 'src/modules/quotation/services/catalog-base-price-write-guard.service';
 import { hasConflictingPriceMembership, normalizePriceListCode, normalizePriceListCurrency, normalizePriceValidity } from 'src/modules/quotation/services/price-list-policy';
 
@@ -49,7 +50,7 @@ const requiredId = (value: unknown): string => {
 // The optional unscoped path is for isolated policy tests, not a write endpoint.
 @Injectable()
 export class PriceListWriteGuardService {
-  constructor(private readonly orm: WorkspaceOrmManager) {}
+  constructor(private readonly orm: WorkspaceOrmManager, private readonly permissions: QuotationPermissionService) {}
 
   assertAuthorizedActor(auth: WorkspaceAuthContext): void {
     if (auth.type !== 'user' && auth.type !== 'apiKey') {
@@ -77,6 +78,18 @@ export class PriceListWriteGuardService {
         refuse('PRICE_ITEM_HISTORY_EXISTS', 'حذف قطعی یا ادغام کالای دارای سابقه قیمت مجاز نیست.');
       }
     }
+  }
+
+  private async requireReadable(auth: WorkspaceAuthContext, scope: WorkspaceTransactionScope | undefined, objectName: string, id: string): Promise<void> {
+    // Real mutation entry points always supply a transaction. Unscoped usage is
+    // reserved for isolated policy tests.
+    if (!scope) return;
+    this.assertScope(auth, scope);
+    const roleId = await this.permissions.resolveRoleId(auth);
+    if (!roleId) return refuse('PRICE_REFERENCE_FORBIDDEN', 'دسترسی لازم به رکورد مرتبط وجود ندارد.');
+    const row = await scope.getRepository<{ id: string }>(objectName, { unionOf: [roleId] })
+      .findOne({ where: { id }, select: { id: true } });
+    if (!row) refuse('PRICE_REFERENCE_FORBIDDEN', 'دسترسی لازم به رکورد مرتبط وجود ندارد.');
   }
 
   private invariantRepository<T extends ObjectLiteral>(name: string, scope?: WorkspaceTransactionScope) {
@@ -110,6 +123,7 @@ export class PriceListWriteGuardService {
     this.refuseInverseMembership(patch);
     if (owns(patch, 'deletedAt')) return this.refuseUnsafeOperation();
     await this.inWorkspace(auth, scope, async () => {
+      if (id) await this.requireReadable(auth, scope, 'priceList', id);
       const current = id ? await this.lists(scope).findOne({ where: { id } }) : null;
       if (id && !current) return refuse('PRICE_LIST_NOT_FOUND', 'فهرست قیمت پیدا نشد.');
       const code = checked(() => normalizePriceListCode(next(patch, 'code', current?.code)));
@@ -148,6 +162,7 @@ export class PriceListWriteGuardService {
       return refuse('PRICE_UNSAFE_RELATION_WRITE', 'کالا و فهرست قیمت را مستقیم انتخاب کنید.');
     }
     await this.inWorkspace(auth, scope, async () => {
+      if (id) await this.requireReadable(auth, scope, 'price', id);
       const current = id ? await this.prices(scope).findOne({ where: { id } }) : null;
       if (id && !current) return refuse('PRICE_NOT_FOUND', 'قیمت پیدا نشد.');
       const itemId = requiredId(next(patch, 'itemId', current?.itemId));
@@ -155,6 +170,8 @@ export class PriceListWriteGuardService {
       if (current && (itemId !== current.itemId || priceListId !== current.priceListId)) {
         return refuse('PRICE_MEMBERSHIP_IMMUTABLE', 'برای تغییر عضویت، قیمت جدید ایجاد کنید.');
       }
+      await this.requireReadable(auth, scope, 'priceList', priceListId);
+      await this.requireReadable(auth, scope, 'catalogItem', itemId);
       const list = await this.lists(scope).findOne({ where: { id: priceListId } });
       if (!list || !list.isActive || !list.code) return refuse('PRICE_LIST_UNAVAILABLE', 'فهرست قیمت فعال و دارای کد را انتخاب کنید.');
       const item = await this.invariantRepository<{ id: string; isActive: boolean }>('catalogItem', scope).findOne({ where: { id: itemId } });

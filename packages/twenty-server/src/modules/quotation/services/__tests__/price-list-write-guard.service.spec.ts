@@ -19,7 +19,8 @@ const setup = () => {
     executeInWorkspaceContext: jest.fn(async (work: () => unknown) => work()),
     getRepository: jest.fn((name: keyof typeof repos) => repos[name]),
   };
-  return { guard: new PriceListWriteGuardService(orm as never), lists, prices, currency, items, orm };
+  const permissions = { resolveRoleId: jest.fn(async (): Promise<string | null> => 'role') };
+  return { guard: new PriceListWriteGuardService(orm as never, permissions as never), lists, prices, currency, items, orm, permissions };
 };
 const listInput = () => ({ code: ' wholesale ', name: ' عمده ', currencyCode: 'irr' });
 const priceInput = () => ({ itemId, priceListId: listId, unitPriceExact: '۰' });
@@ -31,6 +32,13 @@ describe('T05 workspace invariant validation', () => {
     await guard.normalizeList(auth, listInput(), undefined, scope);
     expect(scope.getRepository).toHaveBeenCalledWith('priceList', { shouldBypassPermissionChecks: true });
     expect(orm.executeInWorkspaceContext).not.toHaveBeenCalled();
+  });
+  it('refuses native relationship writes without a readable actor role', async () => {
+    const { guard, orm, permissions } = setup();
+    const scope = { workspaceId: 'workspace-one', getRepository: jest.fn(orm.getRepository) } as unknown as WorkspaceTransactionScope;
+    permissions.resolveRoleId.mockResolvedValue(null);
+    await expect(guard.normalizePrice(auth, priceInput(), undefined, scope)).rejects.toThrow('PRICE_REFERENCE_FORBIDDEN');
+    expect(scope.getRepository).not.toHaveBeenCalled();
   });
   it('rejects missing or mismatched transaction scopes for native hooks', () => {
     const { guard } = setup();
