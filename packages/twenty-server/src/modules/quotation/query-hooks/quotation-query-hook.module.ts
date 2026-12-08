@@ -110,12 +110,44 @@ import { AccountingCompanyMergeManyPreQueryHook } from 'src/modules/quotation/qu
 import { AccountingCompanyRestoreOnePreQueryHook } from 'src/modules/quotation/query-hooks/accounting-company-restore-one.pre-query.hook';
 import { AccountingCompanyRestoreManyPreQueryHook } from 'src/modules/quotation/query-hooks/accounting-company-restore-many.pre-query.hook';
 
+import { PriceListWriteGuardService } from 'src/modules/quotation/services/price-list-write-guard.service';
+import { PriceListCreateOneHook, PriceListUpdateOneHook, PriceListCreateManyHook, PriceListUpdateManyHook, PriceListDeleteManyHook, PriceListDestroyOneHook, PriceListDestroyManyHook, PriceListRestoreOneHook, PriceListRestoreManyHook, PriceListMergeManyHook, PriceListDeleteOneHook, PriceCreateOneHook, PriceUpdateOneHook, PriceDeleteOneHook, PriceCreateManyHook, PriceUpdateManyHook, PriceDeleteManyHook, PriceDestroyOneHook, PriceDestroyManyHook, PriceRestoreOneHook, PriceRestoreManyHook, PriceMergeManyHook, CatalogPriceInverseCreateOneHook, CatalogPriceInverseCreateManyHook, CatalogPriceInverseUpdateOneHook, CatalogPriceInverseUpdateManyHook, CatalogPriceHistoryDestroyOneHook, CatalogPriceHistoryMergeManyHook, CatalogPriceHistoryDestroyManyHook } from 'src/modules/quotation/query-hooks/price-list-write.pre-query.hook';
 import { CatalogBasePriceWriteGuardService } from 'src/modules/quotation/services/catalog-base-price-write-guard.service';
 import { CatalogBasePriceCreateOneHook, CatalogBasePriceCreateManyHook, CatalogBasePriceUpdateOneHook, CatalogBasePriceUpdateManyHook, CatalogBasePriceMergeManyHook } from 'src/modules/quotation/query-hooks/catalog-base-price-write.pre-query.hook';
 
 @Module({
   imports: [WorkspaceCacheModule],
   providers: [
+    PriceListWriteGuardService,
+    PriceListCreateOneHook,
+    PriceListUpdateOneHook,
+    PriceListCreateManyHook,
+    PriceListUpdateManyHook,
+    PriceListDeleteManyHook,
+    PriceListDestroyOneHook,
+    PriceListDestroyManyHook,
+    PriceListRestoreOneHook,
+    PriceListRestoreManyHook,
+    PriceListMergeManyHook,
+    PriceListDeleteOneHook,
+    PriceCreateOneHook,
+    PriceUpdateOneHook,
+    PriceDeleteOneHook,
+    PriceCreateManyHook,
+    PriceUpdateManyHook,
+    PriceDeleteManyHook,
+    PriceDestroyOneHook,
+    PriceDestroyManyHook,
+    PriceRestoreOneHook,
+    PriceRestoreManyHook,
+    PriceMergeManyHook,
+    CatalogPriceInverseCreateOneHook,
+    CatalogPriceInverseCreateManyHook,
+    CatalogPriceInverseUpdateOneHook,
+    CatalogPriceInverseUpdateManyHook,
+    CatalogPriceHistoryDestroyOneHook,
+    CatalogPriceHistoryMergeManyHook,
+    CatalogPriceHistoryDestroyManyHook,
     CatalogBasePriceWriteGuardService,
     CatalogBasePriceCreateOneHook,
     CatalogBasePriceCreateManyHook,

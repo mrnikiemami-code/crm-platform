@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 
 import { type WorkspaceAuthContext } from 'src/engine/core-modules/auth/types/workspace-auth-context.type';
 import { WorkspaceOrmManager } from 'src/engine/twenty-orm/workspace-orm.manager';
+import { type WorkspaceTransactionScope } from 'src/engine/twenty-orm/types/workspace-transaction-scope.type';
 import { QuotationQueryValidationException, QuotationQueryValidationExceptionCode } from 'src/modules/quotation/exceptions/quotation-query-validation.exception';
 import { canonicalBasePrice } from 'src/modules/quotation/services/catalog-base-price-write-guard.service';
 import { hasConflictingPriceMembership, normalizePriceListCode, normalizePriceListCurrency, normalizePriceValidity, type PriceMembership, type PriceValidity } from 'src/modules/quotation/services/price-list-policy';
@@ -40,14 +41,14 @@ const requiredId = (value: unknown): string => {
   return value.toLowerCase();
 };
 
-// Workspace invariant preflight. These reads are not a substitute for an
-// atomic persistence constraint. Native permission/RLS checks still own writes.
-// Do not enable these validators as the sole write authority.
+// Invariant reads use the same locked transaction as native writes when called
+// by the transactional hooks. Native role/field/RLS checks still own writes.
+// The optional unscoped path is for isolated policy tests, not a write endpoint.
 @Injectable()
 export class PriceListWriteGuardService {
   constructor(private readonly orm: WorkspaceOrmManager) {}
 
-  assertHumanActor(auth: WorkspaceAuthContext): void {
+  assertAuthorizedActor(auth: WorkspaceAuthContext): void {
     if (auth.type !== 'user' && auth.type !== 'apiKey') {
       refuse('PRICE_ACTOR_REQUIRED', 'ثبت قیمت نیازمند دسترسی مجاز است.');
     }
@@ -57,27 +58,56 @@ export class PriceListWriteGuardService {
     return refuse('PRICE_UNSAFE_OPERATION', 'عملیات گروهی یا حذف قطعی قیمت مجاز نیست.');
   }
 
-  private lists() {
-    return this.orm.getRepository<ListRow>('priceList', { shouldBypassPermissionChecks: true });
+  assertScope(auth: WorkspaceAuthContext, scope?: WorkspaceTransactionScope): WorkspaceTransactionScope {
+    if (!scope || scope.workspaceId !== auth.workspace.id) return refuse('PRICE_TRANSACTION_REQUIRED', 'ثبت قیمت خارج از تراکنش مجاز نیست.');
+    return scope;
   }
 
-  private prices() {
-    return this.orm.getRepository<PriceRow>('price', { shouldBypassPermissionChecks: true });
+  refuseInverseMembership(patch: Patch): void {
+    if (owns(patch, 'prices')) refuse('PRICE_MEMBERSHIP_DIRECT_WRITE_REQUIRED', 'عضویت را از جدول قیمت‌ها تغییر دهید.');
   }
 
-  private async requireActiveCurrency(code: string): Promise<void> {
-    const matches = await this.orm.getRepository<{ id: string; code: string; isActive: boolean }>(
+  async refuseCatalogHistory(auth: WorkspaceAuthContext, ids: string[], scope?: WorkspaceTransactionScope): Promise<void> {
+    const transaction = this.assertScope(auth, scope);
+    for (const id of ids) {
+      if (await this.prices(transaction).count({ where: { itemId: id }, withDeleted: true }) > 0) {
+        refuse('PRICE_ITEM_HISTORY_EXISTS', 'حذف قطعی یا ادغام کالای دارای سابقه قیمت مجاز نیست.');
+      }
+    }
+  }
+
+  private lists(scope?: WorkspaceTransactionScope) {
+    return (scope ?? this.orm).getRepository<ListRow>('priceList', { shouldBypassPermissionChecks: true });
+  }
+
+  private prices(scope?: WorkspaceTransactionScope) {
+    return (scope ?? this.orm).getRepository<PriceRow>('price', { shouldBypassPermissionChecks: true });
+  }
+
+  private async inWorkspace(auth: WorkspaceAuthContext, scope: WorkspaceTransactionScope | undefined, work: () => Promise<void>): Promise<void> {
+    if (scope) {
+      this.assertScope(auth, scope);
+      return work();
+    }
+    return this.orm.executeInWorkspaceContext(work, auth);
+  }
+
+  private async requireActiveCurrency(code: string, scope?: WorkspaceTransactionScope): Promise<void> {
+    const matches = await (scope ?? this.orm).getRepository<{ id: string; code: string; isActive: boolean }>(
       'quotationCurrency', { shouldBypassPermissionChecks: true },
     ).find({ where: { code, isActive: true }, select: { id: true } });
     if (matches.length !== 1) refuse('PRICE_LIST_CURRENCY_INVALID', 'ارز فهرست باید در فضای کاری فعال باشد.');
   }
 
-  async normalizeList(auth: WorkspaceAuthContext, patch: Patch, id?: string): Promise<void> {
-    this.assertHumanActor(auth);
-    await this.orm.executeInWorkspaceContext(async () => {
-      const current = id ? await this.lists().findOne({ where: { id } }) : null;
+  async normalizeList(auth: WorkspaceAuthContext, patch: Patch, id?: string, scope?: WorkspaceTransactionScope): Promise<void> {
+    this.assertAuthorizedActor(auth);
+    this.refuseInverseMembership(patch);
+    if (owns(patch, 'deletedAt')) return this.refuseUnsafeOperation();
+    await this.inWorkspace(auth, scope, async () => {
+      const current = id ? await this.lists(scope).findOne({ where: { id } }) : null;
       if (id && !current) return refuse('PRICE_LIST_NOT_FOUND', 'فهرست قیمت پیدا نشد.');
       const code = checked(() => normalizePriceListCode(next(patch, 'code', current?.code)));
+      if (current?.code && code !== current.code) return refuse('PRICE_LIST_CODE_IMMUTABLE', 'کد فهرست پس از تخصیص قابل تغییر نیست.');
       const name = next(patch, 'name', current?.name);
       if (typeof name !== 'string' || !name.trim() || name.length > 255) return refuse('PRICE_LIST_NAME_REQUIRED', 'نام معتبر فهرست قیمت را وارد کنید.');
       const currency = checked(() => normalizePriceListCurrency(next(patch, 'currencyCode', current?.currencyCode)));
@@ -89,13 +119,13 @@ export class PriceListWriteGuardService {
       }
       // Codes are reserved across live and removed lists, so historic identity
       // cannot be silently reused. Legacy NULL remains unassigned.
-      const duplicates = await this.lists().find({ where: { code }, withDeleted: true, select: { id: true } });
+      const duplicates = await this.lists(scope).find({ where: { code }, withDeleted: true, select: { id: true } });
       if (duplicates.some((row) => row.id !== id)) return refuse('PRICE_LIST_CODE_DUPLICATE', 'کد فهرست قیمت تکراری است.');
       if (current && currency !== current.currencyCode) {
-        const used = await this.prices().count({ where: { priceListId: current.id }, withDeleted: true });
+        const used = await this.prices(scope).count({ where: { priceListId: current.id }, withDeleted: true });
         if (used > 0) return refuse('PRICE_LIST_CURRENCY_IN_USE', 'ارز فهرست دارای سابقه قیمت قابل تغییر نیست.');
       }
-      if (isActive || !current || currency !== current.currencyCode) await this.requireActiveCurrency(currency);
+      if (isActive || !current || currency !== current.currencyCode) await this.requireActiveCurrency(currency, scope);
       // Keep changes field-specific on update so actor field permissions are
       // not expanded by unrelated normalized values.
       if (!current || owns(patch, 'code')) patch.code = code;
@@ -103,28 +133,31 @@ export class PriceListWriteGuardService {
       if (!current || owns(patch, 'currencyCode')) patch.currencyCode = currency;
       if (!current || owns(patch, 'validFrom')) patch.validFrom = validity.validFrom;
       if (!current || owns(patch, 'validTo')) patch.validTo = validity.validTo;
-    }, auth);
+    });
   }
 
-  async normalizePrice(auth: WorkspaceAuthContext, patch: Patch, id?: string): Promise<void> {
-    this.assertHumanActor(auth);
-    await this.orm.executeInWorkspaceContext(async () => {
-      const current = id ? await this.prices().findOne({ where: { id } }) : null;
+  async normalizePrice(auth: WorkspaceAuthContext, patch: Patch, id?: string, scope?: WorkspaceTransactionScope): Promise<void> {
+    this.assertAuthorizedActor(auth);
+    if (owns(patch, 'deletedAt') || owns(patch, 'item') || owns(patch, 'priceList')) {
+      return refuse('PRICE_UNSAFE_RELATION_WRITE', 'کالا و فهرست قیمت را مستقیم انتخاب کنید.');
+    }
+    await this.inWorkspace(auth, scope, async () => {
+      const current = id ? await this.prices(scope).findOne({ where: { id } }) : null;
       if (id && !current) return refuse('PRICE_NOT_FOUND', 'قیمت پیدا نشد.');
       const itemId = requiredId(next(patch, 'itemId', current?.itemId));
       const priceListId = requiredId(next(patch, 'priceListId', current?.priceListId));
       if (current && (itemId !== current.itemId || priceListId !== current.priceListId)) {
         return refuse('PRICE_MEMBERSHIP_IMMUTABLE', 'برای تغییر عضویت، قیمت جدید ایجاد کنید.');
       }
-      const list = await this.lists().findOne({ where: { id: priceListId } });
+      const list = await this.lists(scope).findOne({ where: { id: priceListId } });
       if (!list || !list.isActive || !list.code) return refuse('PRICE_LIST_UNAVAILABLE', 'فهرست قیمت فعال و دارای کد را انتخاب کنید.');
-      const item = await this.orm.getRepository<{ id: string; isActive: boolean }>('catalogItem', { shouldBypassPermissionChecks: true }).findOne({ where: { id: itemId } });
+      const item = await (scope ?? this.orm).getRepository<{ id: string; isActive: boolean }>('catalogItem', { shouldBypassPermissionChecks: true }).findOne({ where: { id: itemId } });
       if (!item || !item.isActive) return refuse('PRICE_ITEM_UNAVAILABLE', 'کالا یا خدمت فعال را انتخاب کنید.');
-      await this.requireActiveCurrency(checked(() => normalizePriceListCurrency(list.currencyCode)));
+      await this.requireActiveCurrency(checked(() => normalizePriceListCurrency(list.currencyCode)), scope);
       const amount = canonicalBasePrice(next(patch, 'unitPriceExact', current?.unitPriceExact));
       if (amount === null) return refuse('PRICE_AMOUNT_REQUIRED', 'مبلغ قیمت را وارد کنید؛ صفر با قیمت خالی متفاوت است.');
       const validity = checked(() => normalizePriceValidity(next(patch, 'validFrom', current?.validFrom), next(patch, 'validTo', current?.validTo)));
-      const existing = await this.prices().find({
+      const existing = await this.prices(scope).find({
         where: { itemId, priceListId },
         select: { id: true, itemId: true, priceListId: true, validFrom: true, validTo: true },
       });
@@ -136,6 +169,6 @@ export class PriceListWriteGuardService {
       if (!current || owns(patch, 'validTo')) patch.validTo = validity.validTo;
       if (owns(patch, 'itemId')) patch.itemId = itemId;
       if (owns(patch, 'priceListId')) patch.priceListId = priceListId;
-    }, auth);
+    });
   }
 }
