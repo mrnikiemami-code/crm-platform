@@ -4,6 +4,8 @@ import { type WorkspaceAuthContext } from 'src/engine/core-modules/auth/types/wo
 import { WorkspaceOrmManager } from 'src/engine/twenty-orm/workspace-orm.manager';
 import { type WorkspaceTransactionScope } from 'src/engine/twenty-orm/types/workspace-transaction-scope.type';
 import { QuotationPermissionService } from 'src/modules/quotation/services/quotation-permission.service';
+import { hasConflictingPriceMembership, normalizePriceListCode, normalizePriceValidity } from 'src/modules/quotation/services/price-list-policy';
+import { acquireCurrencyCatalogExclusiveLock } from 'src/modules/quotation/utils/quotation-currency-lock.util';
 import { acquireQuotationUnitCatalogReadLock } from 'src/modules/quotation/utils/quotation-unit-lock.util';
 
 type Selection = { externalItemId: string; expectedRemoteVersion: string; internalItemId?: string; unitRecordId?: string; kind?: 'PRODUCT' | 'SERVICE' };
@@ -103,6 +105,14 @@ export class AccountingItemApplyService {
     try {
       const outcome = await this.orm.executeInWorkspaceContext(
         () => this.orm.runInWorkspaceTransaction(async scope => {
+          if (applyPrices) {
+            // Same order/key as the native T05 write hooks. Do not write
+            // overlapping prices through a second, unlocked authority.
+            await acquireCurrencyCatalogExclusiveLock(scope);
+            await scope.executeRawQuery('SELECT pg_advisory_xact_lock(hashtext($1))', [
+              `quotation-price-list-catalog:${scope.workspaceId}`,
+            ]);
+          }
           await acquireQuotationUnitCatalogReadLock(scope);
           // A batch is a single transaction. Serialize source/target identities
           // in fixed order; re-read all identities and price state before writes.
@@ -117,9 +127,19 @@ export class AccountingItemApplyService {
           const items = scope.getRepository<Item>('catalogItem', { shouldBypassPermissionChecks: true });
           const links = scope.getRepository<Link>('accountingItemLink', { shouldBypassPermissionChecks: true });
           const units = scope.getRepository<Unit>('quotationUnit', { shouldBypassPermissionChecks: true });
-          const priceLists = applyPrices ? await scope.getRepository<{ id: string; currencyCode: string; isDefault: boolean }>('priceList', { shouldBypassPermissionChecks: true })
-            .find({ where: { currencyCode: 'IRR', isDefault: true }, take: 2 }) : [];
+          const priceLists = applyPrices ? await scope.getRepository<{ id: string; code: string | null; currencyCode: string; isDefault: boolean; isActive: boolean; validFrom: string | Date | null; validTo: string | Date | null }>('priceList', { shouldBypassPermissionChecks: true })
+            .find({ where: { currencyCode: 'IRR', isDefault: true, isActive: true }, take: 2 }) : [];
           assert(!applyPrices || priceLists.length === 1, 'PRICE_LIST_REQUIRED');
+          if (applyPrices) {
+            const list = priceLists[0];
+            assert(typeof list.code === 'string' && list.code.trim() !== '', 'PRICE_LIST_CODE_REQUIRED');
+            assert(normalizePriceListCode(list.code) === list.code, 'PRICE_LIST_CODE_REQUIRED');
+            const range = normalizePriceValidity(dayOf(list.validFrom), dayOf(list.validTo));
+            const day = new Date().toISOString().slice(0, 10);
+            assert((range.validFrom === null || range.validFrom <= day) && (range.validTo === null || range.validTo >= day), 'PRICE_LIST_UNAVAILABLE');
+            const currencies = await scope.getRepository<{ id: string; code: string; isActive: boolean }>('quotationCurrency', { shouldBypassPermissionChecks: true }).find({ where: { code: 'IRR', isActive: true }, take: 2 });
+            assert(currencies.length === 1, 'PRICE_LIST_CURRENCY_INVALID');
+          }
           let createdItems = 0, createdLinks = 0, updatedLinks = 0, createdPrices = 0;
           const at = new Date().toISOString();
           for (const row of rows) {
@@ -216,13 +236,18 @@ export class AccountingItemApplyService {
     assert(prices.length <= 10000, 'PRICE_HISTORY_INCOMPLETE');
     const active = prices.filter(price => (!dayOf(price.validFrom) || dayOf(price.validFrom)! <= day) && (!dayOf(price.validTo) || dayOf(price.validTo)! >= day))
       .sort((a, b) => (dayOf(b.validFrom) ?? '').localeCompare(dayOf(a.validFrom) ?? ''));
-    assert(active.length < 2 || dayOf(active[0].validFrom) !== dayOf(active[1].validFrom), 'PRICE_CONFLICT');
+    assert(active.length <= 1, 'PRICE_VALIDITY_OVERLAP');
+    const history = prices.map(price => ({ id: price.id, itemId, priceListId, ...normalizePriceValidity(dayOf(price.validFrom), dayOf(price.validTo)) }));
     if (active[0]?.unitPriceExact === amount) return false;
     const today = active.filter(price => dayOf(price.validFrom) === day);
     if (today.length === 1) {
+      assert(!hasConflictingPriceMembership({ id: today[0].id, itemId, priceListId, ...normalizePriceValidity(dayOf(today[0].validFrom), dayOf(today[0].validTo)) }, history), 'PRICE_VALIDITY_OVERLAP');
       const changed = await repository.update({ id: today[0].id, unitPriceExact: today[0].unitPriceExact }, { unitPriceExact: amount });
       assert(changed.affected === 1, 'PRICE_CONFLICT');
     } else {
+      // No implicit truncation of historical prices or future schedules. A
+      // transition requires the explicit T07–T09 mapping/period policy.
+      assert(!hasConflictingPriceMembership({ itemId, priceListId, validFrom: day, validTo: null }, history), 'PRICE_VALIDITY_OVERLAP');
       const priceId = stableId('price', itemId, priceListId, day);
       const inserted = await repository.insert({ id: priceId, itemId, priceListId, unitPriceExact: amount, validFrom: day } as never);
       assert(inserted.identifiers[0]?.id === priceId, 'PERSISTENCE_FAILED');

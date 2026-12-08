@@ -29,14 +29,14 @@ describe('T05 workspace preflight (not atomic persistence)', () => {
     const patch = listInput();
     await guard.normalizeList(auth, patch);
     expect(patch).toMatchObject({ code: 'WHOLESALE', name: 'عمده', currencyCode: 'IRR' });
-    expect(currency.find).toHaveBeenCalledWith({ where: { code: 'IRR', isActive: true }, select: { id: true } });
+    expect(currency.find).toHaveBeenCalledWith({ where: { code: 'IRR', isActive: true }, select: { id: true }, take: 2 });
     expect(orm.executeInWorkspaceContext).toHaveBeenCalledWith(expect.any(Function), auth);
   });
   it('rejects reused code including removed lists', async () => {
     const { guard, lists } = setup();
     lists.find.mockResolvedValue([{ id: listId }]);
     await expect(guard.normalizeList(auth, listInput())).rejects.toThrow('PRICE_LIST_CODE_DUPLICATE');
-    expect(lists.find).toHaveBeenCalledWith({ where: { code: 'WHOLESALE' }, withDeleted: true, select: { id: true } });
+    expect(lists.find).toHaveBeenCalledWith({ where: { code: 'WHOLESALE' }, withDeleted: true, select: { id: true }, take: 2 });
   });
   it('rejects inactive currency and preserves legacy default', async () => {
     const { guard, currency } = setup();

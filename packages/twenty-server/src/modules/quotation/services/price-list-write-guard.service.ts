@@ -95,7 +95,7 @@ export class PriceListWriteGuardService {
   private async requireActiveCurrency(code: string, scope?: WorkspaceTransactionScope): Promise<void> {
     const matches = await (scope ?? this.orm).getRepository<{ id: string; code: string; isActive: boolean }>(
       'quotationCurrency', { shouldBypassPermissionChecks: true },
-    ).find({ where: { code, isActive: true }, select: { id: true } });
+    ).find({ where: { code, isActive: true }, select: { id: true }, take: 2 });
     if (matches.length !== 1) refuse('PRICE_LIST_CURRENCY_INVALID', 'ارز فهرست باید در فضای کاری فعال باشد.');
   }
 
@@ -119,7 +119,7 @@ export class PriceListWriteGuardService {
       }
       // Codes are reserved across live and removed lists, so historic identity
       // cannot be silently reused. Legacy NULL remains unassigned.
-      const duplicates = await this.lists(scope).find({ where: { code }, withDeleted: true, select: { id: true } });
+      const duplicates = await this.lists(scope).find({ where: { code }, withDeleted: true, select: { id: true }, take: 2 });
       if (duplicates.some((row) => row.id !== id)) return refuse('PRICE_LIST_CODE_DUPLICATE', 'کد فهرست قیمت تکراری است.');
       if (current && currency !== current.currencyCode) {
         const used = await this.prices(scope).count({ where: { priceListId: current.id }, withDeleted: true });
@@ -160,7 +160,9 @@ export class PriceListWriteGuardService {
       const existing = await this.prices(scope).find({
         where: { itemId, priceListId },
         select: { id: true, itemId: true, priceListId: true, validFrom: true, validTo: true },
+        take: 10001,
       });
+      if (existing.length > 10000) return refuse('PRICE_HISTORY_INCOMPLETE', 'سابقه قیمت برای اعتبارسنجی کامل قابل خواندن نیست.');
       if (checked(() => hasConflictingPriceMembership({ id, itemId, priceListId, ...validity }, existing))) {
         return refuse('PRICE_VALIDITY_OVERLAP', 'بازه قیمت این کالا در فهرست انتخابی با قیمت دیگری هم‌پوشانی دارد.');
       }

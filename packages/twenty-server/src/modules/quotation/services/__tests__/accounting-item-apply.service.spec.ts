@@ -25,7 +25,8 @@ const setup = (priceFails = false) => {
     catalogItem: { find: jest.fn(async () => []), findOne: itemFindOne, insert },
     accountingItemLink: { find: linkFind, findOne: linkFindOne, insert: linkInsert, update: linkUpdate },
     quotationUnit: { findOne: jest.fn(async () => ({ id: 'unit-1', name: 'عدد', isActive: true })) },
-    priceList: { find: jest.fn(async () => [{ id: 'list-1', currencyCode: 'IRR', isDefault: true }]) },
+    priceList: { find: jest.fn(async () => [{ id: 'list-1', code: 'MOCK-IRR', currencyCode: 'IRR', isDefault: true, isActive: true, validFrom: null, validTo: null }]) },
+    quotationCurrency: { find: jest.fn(async () => [{ id: 'currency-irr' }]) },
     price: { find: jest.fn(async () => []), insert: priceInsert },
   };
   const scope = { workspaceId: 'ws-1', executeRawQuery: jest.fn(async () => []), getRepository: jest.fn((name: string) => repositories[name]) };
