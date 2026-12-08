@@ -104,6 +104,16 @@ describe('T06 native list options', () => {
 });
 
 describe('T06 transition price preview', () => {
+  it('supports a full 200-line draft without expanding normal catalog pagination', async () => {
+    const ids = Array.from({ length: 200 }, (_, index) =>
+      '00000000-0000-4000-8000-' + String(index + 1).padStart(12, '0'));
+    const { service, query } = setup([]);
+    expect(await service.transitionPreview({ itemIds: ids, currencyCode: 'IRR' }, actor)).toMatchObject({ success: true, items: [] });
+    expect(query.take).toHaveBeenCalledWith(201);
+    expect(await service.transitionPreview({ itemIds: [...ids, '00000000-0000-4000-8000-000000000201'], currencyCode: 'IRR' }, actor)).toMatchObject({ success: false, code: 'INVALID_INPUT' });
+    expect(await service.page({ pageSize: 200 }, actor)).toMatchObject({ success: false, code: 'INVALID_INPUT' });
+  });
+
   it('filters exact IDs before the limit', async () => {
     const { service, query } = setup([{ ...row, ...visibleMember } as typeof row]);
     expect(await service.transitionPreview({ itemIds: [id], priceListId: listId, currencyCode: 'IRR' }, actor)).toMatchObject({
