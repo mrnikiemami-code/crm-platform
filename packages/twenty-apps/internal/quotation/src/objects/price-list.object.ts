@@ -26,6 +26,43 @@ export default defineObject({
   icon: 'IconCurrencyIranianRial',
   labelIdentifierFieldMetadataUniversalIdentifier: PRICE_LIST_FIELDS.name,
   fields: [
+    // Existing lists keep NULL until an operator assigns an explicit code.
+    // No automatic mapping to accounting price levels.
+    {
+      universalIdentifier: PRICE_LIST_FIELDS.code,
+      type: FieldType.TEXT,
+      name: 'code',
+      label: 'کد فهرست',
+      description: 'کد یکتای فضای کاری؛ برای فهرست قدیمی به صورت صریح تعیین شود.',
+      icon: 'IconHash',
+      isNullable: true,
+    },
+    {
+      universalIdentifier: PRICE_LIST_FIELDS.isActive,
+      type: FieldType.BOOLEAN,
+      name: 'isActive',
+      label: 'فعال',
+      description: 'غیرفعال کردن فهرست، قیمت‌ها و سوابق قبلی را حذف نمی‌کند.',
+      icon: 'IconCircleCheck',
+      isNullable: false,
+      defaultValue: true,
+    },
+    {
+      universalIdentifier: PRICE_LIST_FIELDS.validFrom,
+      type: FieldType.DATE,
+      name: 'validFrom',
+      label: 'معتبر از',
+      icon: 'IconCalendarStats',
+      isNullable: true,
+    },
+    {
+      universalIdentifier: PRICE_LIST_FIELDS.validTo,
+      type: FieldType.DATE,
+      name: 'validTo',
+      label: 'معتبر تا',
+      icon: 'IconCalendarStats',
+      isNullable: true,
+    },
     {
       universalIdentifier: PRICE_LIST_FIELDS.name,
       type: FieldType.TEXT,
