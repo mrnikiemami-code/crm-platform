@@ -128,6 +128,34 @@ const seal = ({
   });
 
 describe('QuotationRevisionService', () => {
+  it('does not consult today's catalog for an existing issued revision', async () => {
+    const { scope } = buildScope({ existingRevisions: [{ id: 'old', version: 1, status: 'ISSUED' }] });
+    const resolveRoleId = jest.fn();
+    await new QuotationRevisionService().assertPriceAuthorityBeforeFirstSeal({
+      transactionScope: scope, quotationId: 'q-1', pricingDay: '2026-11-21', resolveRoleId,
+    });
+    expect(resolveRoleId).not.toHaveBeenCalled();
+    expect(scope.getRepository).not.toHaveBeenCalledWith('quotation', expect.anything());
+  });
+
+  it('refuses an unowned named-list claim before first issuance', async () => {
+    const namedHeader = { ...header, selectedPriceListId: 'list-1' };
+    const { scope, inserted } = buildScope({ headerRow: namedHeader });
+    await expect(new QuotationRevisionService().assertPriceAuthorityBeforeFirstSeal({
+      transactionScope: scope, quotationId: 'q-1', pricingDay: '2026-11-21',
+      resolveRoleId: async () => null,
+    })).rejects.toThrow(/PRICE_PROVENANCE_INVALID/);
+    expect(inserted).toHaveLength(0);
+  });
+
+  it('preserves legacy no-list issuance without guessing a price source', async () => {
+    const { scope } = buildScope();
+    await expect(new QuotationRevisionService().assertPriceAuthorityBeforeFirstSeal({
+      transactionScope: scope, quotationId: 'q-1', pricingDay: '2026-11-21',
+      resolveRoleId: async () => null,
+    })).resolves.toBeUndefined();
+  });
+
   it('seals the approved content with its hash and the post-update version', async () => {
     const { scope, inserted } = buildScope();
 

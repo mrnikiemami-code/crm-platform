@@ -14,6 +14,7 @@ import {
   type QuotationRevisionLineRow,
   type SealedQuotationCustomer,
 } from 'src/modules/quotation/utils/quotation-revision-snapshot.util';
+import { validateQuotationPriceProvenance } from 'src/modules/quotation/utils/quotation-price-provenance.util';
 import { readSealedQuotation } from 'src/modules/quotation/utils/quotation-sealed-display.util';
 
 type PartySealRow = {
@@ -101,6 +102,43 @@ type SealedRevision = {
 // written, the first time they move through an issued state.
 @Injectable()
 export class QuotationRevisionService {
+  // Invoked before the version claim and number allocation. Existing seals
+  // are historical authority and never depend on today's catalog or permissions.
+  async assertPriceAuthorityBeforeFirstSeal({
+    transactionScope, quotationId, pricingDay, resolveRoleId,
+  }: {
+    transactionScope: WorkspaceTransactionScope;
+    quotationId: string;
+    pricingDay: string;
+    resolveRoleId: () => Promise<string | null>;
+  }): Promise<void> {
+    const revisions = await transactionScope.getRepository<QuotationRevisionRow>(
+      'quotationRevision', { shouldBypassPermissionChecks: true },
+    ).find({ where: { quotationId }, select: { id: true, status: true } });
+    if (revisions.some(revision => revision.status === 'ISSUED')) return;
+    const header = await transactionScope.getRepository<QuotationRevisionHeaderRow>(
+      'quotation', { shouldBypassPermissionChecks: true },
+    ).findOne({ where: { id: quotationId }, select: {
+      id: true, currencyCode: true, selectedPriceListId: true, selectedPriceListName: true,
+    } });
+    const refuse = () => new QuotationQueryValidationException(
+      'PRICE_PROVENANCE_INVALID: قیمت یا فهرست معتبر نیست؛ پیش‌نویس را بازبینی و ذخیره کنید.',
+      QuotationQueryValidationExceptionCode.FORBIDDEN,
+    );
+    if (!header) throw refuse();
+    const lines = await transactionScope.getRepository<QuotationRevisionLineRow>(
+      'quotationLine', { shouldBypassPermissionChecks: true },
+    ).find({ where: { quotationId }, select: {
+      id: true, itemId: true, unitPriceExact: true,
+      selectedPriceListId: true, selectedPriceId: true, selectedPriceValidFrom: true,
+    } });
+    const roleId = header.selectedPriceListId ? await resolveRoleId() : null;
+    const result = await validateQuotationPriceProvenance(
+      transactionScope, header, lines, roleId, pricingDay,
+    );
+    if (!result.ok) throw refuse();
+  }
+
   async sealIfMissing({
     transactionScope,
     quotationId,

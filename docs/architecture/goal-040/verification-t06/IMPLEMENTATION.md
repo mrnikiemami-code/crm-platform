@@ -27,3 +27,6 @@ Both dropdown and mapped list use a shared explicit preview. Old/new unit prices
 
 ## Named-list save authority and preview capacity checkpoint
 Named-list save now checks actor-visible active/coded/current list, active item and exact visible price against full membership history under existing currency and sorted import-item locks. Ambiguous, stale, hidden or mismatched provenance is refused before writes. Updated persistence fixtures and six negative cases. Transition preview now supports 200 distinct IDs (draft maximum), normal catalog paging remains 100. Added boundary coverage. All changes are source-only; test execution/typecheck/build not run. Open: explicit BASE/MANUAL/override provenance discriminator, legacy compatibility and issuance/seal authority review. Do not mark T06 complete or issue final Cursor gate yet. No branch, database, port or migration changes.
+
+## First issuance authority checkpoint
+Shared strict named-list validator extracted from save and called before first seal, number allocation and version claim; currency lock precedes document reads, item locks precede version claim. Existing ISSUED seals bypass live catalog validation, historical PDF/hash untouched. Added revision tests. Explicit BASE/MANUAL/override discriminator remains open; legacy no-list still ambiguous. No runtime tests executed.

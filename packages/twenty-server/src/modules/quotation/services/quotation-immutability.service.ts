@@ -8,6 +8,7 @@ import {
   QuotationQueryValidationException,
   QuotationQueryValidationExceptionCode,
 } from 'src/modules/quotation/exceptions/quotation-query-validation.exception';
+import { acquireCurrencyCatalogReadLock } from 'src/modules/quotation/utils/quotation-currency-lock.util';
 import { QuotationNumberService } from 'src/modules/quotation/services/quotation-number.service';
 import { QuotationPermissionService } from 'src/modules/quotation/services/quotation-permission.service';
 import { QuotationRevisionService } from 'src/modules/quotation/services/quotation-revision.service';
@@ -94,6 +95,11 @@ export class QuotationImmutabilityService {
     await this.workspaceOrmManager.executeInWorkspaceContext(async () => {
       await this.workspaceOrmManager.runInWorkspaceTransaction(
         async (transactionScope) => {
+          // Match the draft-save currency → item → document lock order.
+          // Do not acquire catalog locks after claiming the document version.
+          if (typeof patch.status === 'string' && QUOTATION_ISSUED_STATUSES.has(patch.status)) {
+            await acquireCurrencyCatalogReadLock(transactionScope);
+          }
           const repository =
             transactionScope.getRepository<QuotationNumberedStatusRow>(
               'quotation',
@@ -184,6 +190,13 @@ export class QuotationImmutabilityService {
           const nextStatus =
             typeof patch.status === 'string' ? patch.status : row.status;
           const issuedAt = new Date();
+          if (typeof patch.status === 'string' && QUOTATION_ISSUED_STATUSES.has(nextStatus)) {
+            await this.quotationRevisionService.assertPriceAuthorityBeforeFirstSeal({
+              transactionScope, quotationId,
+              pricingDay: issuedAt.toISOString().slice(0, 10),
+              resolveRoleId: async () => roleId ?? this.quotationPermissionService.resolveRoleId(authContext),
+            });
+          }
           const issuedNumber =
             row.quotationNumber === null || row.quotationNumber.trim() === ''
               ? nextStatus === 'READY_TO_SEND'
