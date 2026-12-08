@@ -1,0 +1,667 @@
+{
+  "summary": {
+    "startedAt": "2026-12-08T08:36:08.877Z",
+    "finishedAt": "2026-12-08T08:36:32.196Z",
+    "head": "1c6346fb7343d8ad154f70406e80f6c91628e97c",
+    "image": "twenty-dev/crm129:1c6346fb7343d8ad154f70406e80f6c91628e97c",
+    "imageId": "sha256:6018a68fa27efaddf3b7453e4796c36e45e240b4402f6b3b53c96524257a2479",
+    "revision": "1c6346fb7343d8ad154f70406e80f6c91628e97c",
+    "stamp": "T05X-1796718968877",
+    "results": [
+      {
+        "id": "T05-01",
+        "status": "PASS",
+        "detail": {
+          "head": "1c6346fb7343d8ad154f70406e80f6c91628e97c",
+          "revision": "1c6346fb7343d8ad154f70406e80f6c91628e97c",
+          "image": "twenty-dev/crm129:1c6346fb7343d8ad154f70406e80f6c91628e97c",
+          "health": 200,
+          "membershipStatus": 201,
+          "membershipBody": {
+            "success": false,
+            "code": "PERMISSION_MISSING",
+            "message": "دسترسی لازم به فهرست قیمت یا کالا وجود ندارد."
+          },
+          "reusedFocusedTests": "prior integrated-gate focused server/quotation/front allowlist PASS; front typecheck re-PASS in resume/"
+        }
+      },
+      {
+        "id": "T05-02",
+        "status": "PASS",
+        "detail": {
+          "wholesale": {
+            "id": "8f2f44f1-09f7-4b6d-9bb8-5024a674c7e6",
+            "code": "T05R-1796718796258-WH",
+            "name": "T05R-1796718796258-WHOLESALE",
+            "currencyCode": "IRR",
+            "isActive": true,
+            "isDefault": false,
+            "validFrom": null,
+            "validTo": null
+          },
+          "representative": {
+            "id": "4b0fca7b-62e1-4698-8fea-564acebc13e6",
+            "code": "T05R-1796718796258-RP",
+            "name": "T05R-1796718796258-REP",
+            "currencyCode": "IRR",
+            "isActive": true,
+            "isDefault": false,
+            "validFrom": null,
+            "validTo": null
+          },
+          "duplicateError": "PRICE_LIST_CODE_DUPLICATE",
+          "reload": {
+            "id": "8f2f44f1-09f7-4b6d-9bb8-5024a674c7e6",
+            "code": "T05R-1796718796258-WH",
+            "name": "T05R-1796718796258-WHOLESALE",
+            "currencyCode": "IRR",
+            "isActive": true,
+            "isDefault": false,
+            "validFrom": null,
+            "validTo": null
+          }
+        }
+      },
+      {
+        "id": "T05-03",
+        "status": "PASS",
+        "detail": {
+          "item": {
+            "id": "260ae8bf-2840-4e06-bcaa-4e5cd6f288a4",
+            "name": "T05R-1796718796258-کالا AB-120/7",
+            "sku": "AB-120/7",
+            "kind": "PRODUCT"
+          },
+          "saveA": {
+            "success": true,
+            "priceId": "f12b3194-a0e8-4d1c-a4d6-a8884e8bf873"
+          },
+          "saveB": {
+            "success": true,
+            "priceId": "2a2711d5-c5ed-42fe-b529-db3f5925cf63"
+          },
+          "amountA": "2500000.000000",
+          "amountB": "12.345678",
+          "basePrice": "<NULL>"
+        }
+      },
+      {
+        "id": "T05-04",
+        "status": "PASS",
+        "detail": {
+          "page1": {
+            "page": 1,
+            "pageSize": 20,
+            "total": 398,
+            "rows": 20
+          },
+          "page2": {
+            "page": 2,
+            "pageSize": 20,
+            "total": 398,
+            "rows": 20
+          },
+          "overlap": [],
+          "searchHits": [
+            {
+              "id": "260ae8bf-2840-4e06-bcaa-4e5cd6f288a4",
+              "sku": "AB-120/7",
+              "name": "T05R-1796718796258-کالا AB-120/7"
+            }
+          ]
+        }
+      },
+      {
+        "id": "T05-05",
+        "status": "PASS",
+        "detail": {
+          "staleEdit": {
+            "success": false,
+            "code": "PRICE_MEMBER_STALE",
+            "message": "قیمت تغییر کرده است؛ فهرست را دوباره بارگذاری کنید."
+          },
+          "exactEdit": {
+            "success": true,
+            "priceId": "f12b3194-a0e8-4d1c-a4d6-a8884e8bf873"
+          },
+          "exactRow": {
+            "id": "f12b3194-a0e8-4d1c-a4d6-a8884e8bf873",
+            "itemId": "260ae8bf-2840-4e06-bcaa-4e5cd6f288a4",
+            "item": {
+              "id": "260ae8bf-2840-4e06-bcaa-4e5cd6f288a4",
+              "name": "T05R-1796718796258-کالا AB-120/7",
+              "sku": "AB-120/7",
+              "kind": "PRODUCT"
+            },
+            "unitPriceExact": "2500000.000000",
+            "validFrom": "2027-03-21",
+            "validTo": "2027-03-21",
+            "version": "2026-12-08T08:33:27.487Z"
+          },
+          "overlapSave": {
+            "success": false,
+            "code": "FORBIDDEN",
+            "message": "PRICE_VALIDITY_OVERLAP"
+          },
+          "reversed": {
+            "success": false,
+            "code": "FORBIDDEN",
+            "message": "PRICE_VALIDITY_RANGE_INVALID"
+          },
+          "adjacent": {
+            "success": true,
+            "priceId": "2f7098af-f16f-4195-8246-26518a6c7797"
+          }
+        }
+      },
+      {
+        "id": "T05-06",
+        "status": "PASS",
+        "detail": {
+          "remove": {
+            "success": true,
+            "priceId": "2a2711d5-c5ed-42fe-b529-db3f5925cf63"
+          },
+          "itemAlive": "1",
+          "priceSoft": "1",
+          "otherAlive": "1",
+          "sealCount": "36"
+        }
+      },
+      {
+        "id": "T05-07",
+        "status": "FAIL",
+        "detail": {
+          "badCurrency": "PRICE_LIST_CURRENCY_INVALID",
+          "inactive": {
+            "id": "278f627b-6e1c-42d1-af7e-3d15810cf12c",
+            "code": "T05X-1796718968877-IN",
+            "isActive": false
+          },
+          "inactiveMember": {
+            "success": false,
+            "code": "FORBIDDEN",
+            "message": "PRICE_LIST_UNAVAILABLE"
+          },
+          "uncoded": "PRICE_LIST_CODE_INVALID",
+          "uncodedMember": {
+            "success": false,
+            "code": "NO_LIST"
+          },
+          "appMembers": {
+            "success": false,
+            "code": "PERMISSION_MISSING",
+            "message": "دسترسی لازم به فهرست قیمت یا کالا وجود ندارد."
+          },
+          "appSave": {
+            "success": false,
+            "code": "PERMISSION_MISSING",
+            "message": "دسترسی لازم به فهرست قیمت یا کالا وجود ندارد."
+          },
+          "bulk": "PRICE_UNSAFE_OPERATION",
+          "destroy": "PRICE_UNSAFE_OPERATION"
+        }
+      },
+      {
+        "id": "T05-08",
+        "status": "PASS",
+        "detail": {
+          "elapsedMs": 2510,
+          "duplicateCode": {
+            "winners": 1,
+            "losers": 1,
+            "dbRaceCount": "1",
+            "race1": {
+              "id": "3f393d89-df99-4601-aeed-3b0d2362e7d3",
+              "code": "T05R-1796718796258-RACE"
+            },
+            "race2": "PRICE_LIST_CODE_DUPLICATE"
+          },
+          "overlapMembership": {
+            "memWinners": 1,
+            "memLosers": 1,
+            "memAlive": "1",
+            "mem1": {
+              "success": true,
+              "priceId": "848c838b-4220-4cbc-9b8a-9f858e624174"
+            },
+            "mem2": {
+              "success": false,
+              "code": "FORBIDDEN",
+              "message": "PRICE_VALIDITY_OVERLAP"
+            }
+          },
+          "independentLists": {
+            "ind1": "0eea3c04-5475-4fb0-8c8b-c83c53e009ee",
+            "ind2": "c2344f7a-99a9-4cc6-8b7d-7c1ae12ca036"
+          }
+        }
+      },
+      {
+        "id": "T05-09",
+        "status": "PASS",
+        "detail": {
+          "legacyDefaults": [
+            "b2ab658c-7972-4a81-9ae8-3e38cbd93ff2|<NULL>|true|<NULL>|<NULL>",
+            "cb52d556-f32e-493a-982f-78bd3f36f0ba|<NULL>|true|<NULL>|<NULL>"
+          ],
+          "compare": [
+            {
+              "table": "price",
+              "pass": false,
+              "before": 381,
+              "after": 385,
+              "missing": [],
+              "changed": [],
+              "extra": [
+                "2a2711d5-c5ed-42fe-b529-db3f5925cf63",
+                "2f7098af-f16f-4195-8246-26518a6c7797",
+                "848c838b-4220-4cbc-9b8a-9f858e624174",
+                "f12b3194-a0e8-4d1c-a4d6-a8884e8bf873"
+              ],
+              "extraFixtures": [
+                "2a2711d5-c5ed-42fe-b529-db3f5925cf63",
+                "2f7098af-f16f-4195-8246-26518a6c7797",
+                "848c838b-4220-4cbc-9b8a-9f858e624174",
+                "f12b3194-a0e8-4d1c-a4d6-a8884e8bf873"
+              ],
+              "extraUnexpected": [],
+              "passLegacy": true
+            },
+            {
+              "table": "priceList",
+              "pass": false,
+              "before": 2,
+              "after": 12,
+              "missing": [],
+              "changed": [],
+              "extra": [
+                "0eea3c04-5475-4fb0-8c8b-c83c53e009ee",
+                "278f627b-6e1c-42d1-af7e-3d15810cf12c",
+                "3f393d89-df99-4601-aeed-3b0d2362e7d3",
+                "4b0fca7b-62e1-4698-8fea-564acebc13e6",
+                "623f6bb2-e74c-45ca-a740-294769e133b4",
+                "70eb0760-621f-4101-b4a0-e8f1367a3871",
+                "8f2f44f1-09f7-4b6d-9bb8-5024a674c7e6",
+                "a3486669-34d0-4793-92d4-85ecf10dabdc",
+                "b541d70b-ee23-487c-8bb0-fbbae0dfc158",
+                "c2344f7a-99a9-4cc6-8b7d-7c1ae12ca036"
+              ],
+              "extraFixtures": [
+                "0eea3c04-5475-4fb0-8c8b-c83c53e009ee",
+                "278f627b-6e1c-42d1-af7e-3d15810cf12c",
+                "3f393d89-df99-4601-aeed-3b0d2362e7d3",
+                "4b0fca7b-62e1-4698-8fea-564acebc13e6",
+                "623f6bb2-e74c-45ca-a740-294769e133b4",
+                "70eb0760-621f-4101-b4a0-e8f1367a3871",
+                "8f2f44f1-09f7-4b6d-9bb8-5024a674c7e6",
+                "a3486669-34d0-4793-92d4-85ecf10dabdc",
+                "b541d70b-ee23-487c-8bb0-fbbae0dfc158",
+                "c2344f7a-99a9-4cc6-8b7d-7c1ae12ca036"
+              ],
+              "extraUnexpected": [],
+              "passLegacy": true
+            },
+            {
+              "table": "catalogBasePrices",
+              "pass": false,
+              "before": 429,
+              "after": 432,
+              "missing": [],
+              "changed": [],
+              "extra": [
+                "02f31f38-ea8d-4928-9e47-2d22787acc14",
+                "260ae8bf-2840-4e06-bcaa-4e5cd6f288a4",
+                "2ad895e4-4eb5-45c9-a4e3-e584db85654f"
+              ],
+              "extraFixtures": [
+                "02f31f38-ea8d-4928-9e47-2d22787acc14",
+                "260ae8bf-2840-4e06-bcaa-4e5cd6f288a4",
+                "2ad895e4-4eb5-45c9-a4e3-e584db85654f"
+              ],
+              "extraUnexpected": [],
+              "passLegacy": true
+            },
+            {
+              "table": "quotationRevision",
+              "pass": true,
+              "before": 36,
+              "after": 36,
+              "missing": [],
+              "changed": [],
+              "extra": [],
+              "extraFixtures": [],
+              "extraUnexpected": [],
+              "passLegacy": true
+            }
+          ],
+          "cleanup": {
+            "prices": "0",
+            "priceLists": "UPDATE 2\n0",
+            "catalogItems": "UPDATE 1\n0"
+          },
+          "afterSummary": {
+            "price": {
+              "count": 385,
+              "sha": "85fb29fd72a08ace5bb5f5dbea2287f8e76661ac51e9939a727504f56d233822"
+            },
+            "priceList": {
+              "count": 12,
+              "sha": "df911a4c237a28a604f27cd2a9641d4493606fe221211db0f6f98e52689356b6"
+            },
+            "catalogBasePrices": {
+              "count": 432,
+              "sha": "3d47d8df45a38f35d7dedfcfdc8d94c59724e20a16a4658c9f294a0e0df0796c"
+            },
+            "quotationRevision": {
+              "count": 36,
+              "sha": "6a1059ea31de09f735eeaab76ea7d966863c80fd1671f43ef47589c84e25518e"
+            }
+          },
+          "note": "Soft-deleted fixtures remain as extras; unexpected extras fail. Probe list id included in recorded cleanup set."
+        }
+      },
+      {
+        "id": "T05-10",
+        "status": "FAIL",
+        "detail": {
+          "dir1440": {
+            "dir": "rtl",
+            "lang": "fa-IR"
+          },
+          "selected": {
+            "ok": true,
+            "count": 10
+          },
+          "panelOpened": false,
+          "amountsVisible": {
+            "hasPersianDigits": true,
+            "hasSku": false,
+            "hasUsdOrIrr": true,
+            "hasMixedName": true,
+            "snippet": "فهرست‌های قیمت All فهرست‌های قیمت · ۴ فیلتر مرتب‌سازی گزینه‌ها نام کد ارز فهرست پیش‌فرض قیمت‌ها تاریخ ایجاد ایجادشده توسط آخرین به‌روزرسانی به‌روزرسانی توسط کد فهرست فعال معتبر از معتبر تا T T05X-1796718968877-OK IRR خیر ۱۴۰۵ آذر ۱۷، ۱۲:۰۶ R reza reza ۱۴۰۵ آذر ۱۷، ۱۲:۰۶ R reza reza T05X-1796718968877-OK بله T T05X-1796718968877-IN IRR خیر ۱۴۰۵ آذر ۱۷، ۱۲:۰۶ R reza reza ۱۴۰۵ آذر ۱۷، ۱۲:۰۶ R reza re"
+          },
+          "layout": {
+            "dir": "rtl",
+            "scrollWidth": 1440,
+            "clientWidth": 1440,
+            "clipped": false
+          },
+          "ltrDir": "ltr",
+          "screenshots": [
+            "rtl-price-lists-1440.png",
+            "rtl-membership-panel-1440.png",
+            "rtl-membership-panel-480.png",
+            "rtl-membership-panel-360.png",
+            "ltr-price-lists-smoke.png"
+          ]
+        }
+      }
+    ],
+    "residualResults": [
+      {
+        "id": "T05-07",
+        "status": "FAIL",
+        "detail": {
+          "badCurrency": "PRICE_LIST_CURRENCY_INVALID",
+          "inactive": {
+            "id": "278f627b-6e1c-42d1-af7e-3d15810cf12c",
+            "code": "T05X-1796718968877-IN",
+            "isActive": false
+          },
+          "inactiveMember": {
+            "success": false,
+            "code": "FORBIDDEN",
+            "message": "PRICE_LIST_UNAVAILABLE"
+          },
+          "uncoded": "PRICE_LIST_CODE_INVALID",
+          "uncodedMember": {
+            "success": false,
+            "code": "NO_LIST"
+          },
+          "appMembers": {
+            "success": false,
+            "code": "PERMISSION_MISSING",
+            "message": "دسترسی لازم به فهرست قیمت یا کالا وجود ندارد."
+          },
+          "appSave": {
+            "success": false,
+            "code": "PERMISSION_MISSING",
+            "message": "دسترسی لازم به فهرست قیمت یا کالا وجود ندارد."
+          },
+          "bulk": "PRICE_UNSAFE_OPERATION",
+          "destroy": "PRICE_UNSAFE_OPERATION"
+        }
+      },
+      {
+        "id": "T05-10",
+        "status": "FAIL",
+        "detail": {
+          "dir1440": {
+            "dir": "rtl",
+            "lang": "fa-IR"
+          },
+          "selected": {
+            "ok": true,
+            "count": 10
+          },
+          "panelOpened": false,
+          "amountsVisible": {
+            "hasPersianDigits": true,
+            "hasSku": false,
+            "hasUsdOrIrr": true,
+            "hasMixedName": true,
+            "snippet": "فهرست‌های قیمت All فهرست‌های قیمت · ۴ فیلتر مرتب‌سازی گزینه‌ها نام کد ارز فهرست پیش‌فرض قیمت‌ها تاریخ ایجاد ایجادشده توسط آخرین به‌روزرسانی به‌روزرسانی توسط کد فهرست فعال معتبر از معتبر تا T T05X-1796718968877-OK IRR خیر ۱۴۰۵ آذر ۱۷، ۱۲:۰۶ R reza reza ۱۴۰۵ آذر ۱۷، ۱۲:۰۶ R reza reza T05X-1796718968877-OK بله T T05X-1796718968877-IN IRR خیر ۱۴۰۵ آذر ۱۷، ۱۲:۰۶ R reza reza ۱۴۰۵ آذر ۱۷، ۱۲:۰۶ R reza re"
+          },
+          "layout": {
+            "dir": "rtl",
+            "scrollWidth": 1440,
+            "clientWidth": 1440,
+            "clipped": false
+          },
+          "ltrDir": "ltr",
+          "screenshots": [
+            "rtl-price-lists-1440.png",
+            "rtl-membership-panel-1440.png",
+            "rtl-membership-panel-480.png",
+            "rtl-membership-panel-360.png",
+            "ltr-price-lists-smoke.png"
+          ]
+        }
+      },
+      {
+        "id": "T05-09",
+        "status": "PASS",
+        "detail": {
+          "legacyDefaults": [
+            "b2ab658c-7972-4a81-9ae8-3e38cbd93ff2|<NULL>|true|<NULL>|<NULL>",
+            "cb52d556-f32e-493a-982f-78bd3f36f0ba|<NULL>|true|<NULL>|<NULL>"
+          ],
+          "compare": [
+            {
+              "table": "price",
+              "pass": false,
+              "before": 381,
+              "after": 385,
+              "missing": [],
+              "changed": [],
+              "extra": [
+                "2a2711d5-c5ed-42fe-b529-db3f5925cf63",
+                "2f7098af-f16f-4195-8246-26518a6c7797",
+                "848c838b-4220-4cbc-9b8a-9f858e624174",
+                "f12b3194-a0e8-4d1c-a4d6-a8884e8bf873"
+              ],
+              "extraFixtures": [
+                "2a2711d5-c5ed-42fe-b529-db3f5925cf63",
+                "2f7098af-f16f-4195-8246-26518a6c7797",
+                "848c838b-4220-4cbc-9b8a-9f858e624174",
+                "f12b3194-a0e8-4d1c-a4d6-a8884e8bf873"
+              ],
+              "extraUnexpected": [],
+              "passLegacy": true
+            },
+            {
+              "table": "priceList",
+              "pass": false,
+              "before": 2,
+              "after": 12,
+              "missing": [],
+              "changed": [],
+              "extra": [
+                "0eea3c04-5475-4fb0-8c8b-c83c53e009ee",
+                "278f627b-6e1c-42d1-af7e-3d15810cf12c",
+                "3f393d89-df99-4601-aeed-3b0d2362e7d3",
+                "4b0fca7b-62e1-4698-8fea-564acebc13e6",
+                "623f6bb2-e74c-45ca-a740-294769e133b4",
+                "70eb0760-621f-4101-b4a0-e8f1367a3871",
+                "8f2f44f1-09f7-4b6d-9bb8-5024a674c7e6",
+                "a3486669-34d0-4793-92d4-85ecf10dabdc",
+                "b541d70b-ee23-487c-8bb0-fbbae0dfc158",
+                "c2344f7a-99a9-4cc6-8b7d-7c1ae12ca036"
+              ],
+              "extraFixtures": [
+                "0eea3c04-5475-4fb0-8c8b-c83c53e009ee",
+                "278f627b-6e1c-42d1-af7e-3d15810cf12c",
+                "3f393d89-df99-4601-aeed-3b0d2362e7d3",
+                "4b0fca7b-62e1-4698-8fea-564acebc13e6",
+                "623f6bb2-e74c-45ca-a740-294769e133b4",
+                "70eb0760-621f-4101-b4a0-e8f1367a3871",
+                "8f2f44f1-09f7-4b6d-9bb8-5024a674c7e6",
+                "a3486669-34d0-4793-92d4-85ecf10dabdc",
+                "b541d70b-ee23-487c-8bb0-fbbae0dfc158",
+                "c2344f7a-99a9-4cc6-8b7d-7c1ae12ca036"
+              ],
+              "extraUnexpected": [],
+              "passLegacy": true
+            },
+            {
+              "table": "catalogBasePrices",
+              "pass": false,
+              "before": 429,
+              "after": 432,
+              "missing": [],
+              "changed": [],
+              "extra": [
+                "02f31f38-ea8d-4928-9e47-2d22787acc14",
+                "260ae8bf-2840-4e06-bcaa-4e5cd6f288a4",
+                "2ad895e4-4eb5-45c9-a4e3-e584db85654f"
+              ],
+              "extraFixtures": [
+                "02f31f38-ea8d-4928-9e47-2d22787acc14",
+                "260ae8bf-2840-4e06-bcaa-4e5cd6f288a4",
+                "2ad895e4-4eb5-45c9-a4e3-e584db85654f"
+              ],
+              "extraUnexpected": [],
+              "passLegacy": true
+            },
+            {
+              "table": "quotationRevision",
+              "pass": true,
+              "before": 36,
+              "after": 36,
+              "missing": [],
+              "changed": [],
+              "extra": [],
+              "extraFixtures": [],
+              "extraUnexpected": [],
+              "passLegacy": true
+            }
+          ],
+          "cleanup": {
+            "prices": "0",
+            "priceLists": "UPDATE 2\n0",
+            "catalogItems": "UPDATE 1\n0"
+          },
+          "afterSummary": {
+            "price": {
+              "count": 385,
+              "sha": "85fb29fd72a08ace5bb5f5dbea2287f8e76661ac51e9939a727504f56d233822"
+            },
+            "priceList": {
+              "count": 12,
+              "sha": "df911a4c237a28a604f27cd2a9641d4493606fe221211db0f6f98e52689356b6"
+            },
+            "catalogBasePrices": {
+              "count": 432,
+              "sha": "3d47d8df45a38f35d7dedfcfdc8d94c59724e20a16a4658c9f294a0e0df0796c"
+            },
+            "quotationRevision": {
+              "count": 36,
+              "sha": "6a1059ea31de09f735eeaab76ea7d966863c80fd1671f43ef47589c84e25518e"
+            }
+          },
+          "note": "Soft-deleted fixtures remain as extras; unexpected extras fail. Probe list id included in recorded cleanup set."
+        }
+      }
+    ],
+    "counts": {
+      "pass": 8,
+      "fail": 2,
+      "notRun": 0
+    }
+  },
+  "evidence": {
+    "startedAt": "2026-12-08T08:36:08.877Z",
+    "stamp": "T05X-1796718968877",
+    "priorCounts": {
+      "pass": 7,
+      "fail": 3,
+      "notRun": 0
+    },
+    "http": [
+      {
+        "via": "session-graphql",
+        "status": 200,
+        "message": null
+      },
+      {
+        "via": "session-graphql",
+        "status": 200,
+        "message": "PRICE_LIST_CURRENCY_INVALID"
+      },
+      {
+        "via": "session-graphql",
+        "status": 200,
+        "message": null
+      },
+      {
+        "via": "session-action",
+        "action": "price-list-member-save",
+        "status": 201,
+        "success": false,
+        "code": "FORBIDDEN"
+      },
+      {
+        "via": "session-graphql",
+        "status": 200,
+        "message": "PRICE_LIST_CODE_INVALID"
+      },
+      {
+        "via": "session-graphql",
+        "status": 200,
+        "message": null
+      },
+      {
+        "via": "session-graphql",
+        "status": 200,
+        "message": "PRICE_UNSAFE_OPERATION"
+      },
+      {
+        "via": "session-graphql",
+        "status": 200,
+        "message": "PRICE_UNSAFE_OPERATION"
+      }
+    ]
+  },
+  "fixtureIds": {
+    "priceListIds": [
+      "b541d70b-ee23-487c-8bb0-fbbae0dfc158",
+      "278f627b-6e1c-42d1-af7e-3d15810cf12c",
+      "a3486669-34d0-4793-92d4-85ecf10dabdc"
+    ],
+    "priceIds": [],
+    "catalogItemIds": [
+      "02f31f38-ea8d-4928-9e47-2d22787acc14"
+    ]
+  }
+}

@@ -1,0 +1,4 @@
+SDK apply --no-delete: executed after additive plan PASS.
+Re-plan after apply: No changes. Twenty metadata matches your manifest.
+API client generation warning (applicationCoreGraphqlSchema) matches T04 accepted pattern; fields/views/command/component present.
+Legacy priceList additive defaults: code NULL, isActive true, validFrom/To NULL (see price-list-additive-defaults.txt).

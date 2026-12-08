@@ -1,0 +1,6 @@
+FRONT_TYPECHECK=PASS
+SDK_PLAN=PASS
+Plan: 22 to add, 11 to change, 1 to destroy (destroy skipped by --no-delete)
+Additive fields: code, isActive, validFrom, validTo
+Intentional change: isDefault isUIEditable true->false (read-only legacy)
+frontComponent price-list-members create + command menu create
