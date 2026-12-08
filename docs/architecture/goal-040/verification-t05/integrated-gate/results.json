@@ -1,0 +1,78 @@
+{
+  "task": "CRM-G040-T05-INTEGRATED-VERIFICATION",
+  "verifiedHead": "76bc448b65bce0fc135fe80aa407bc1fe08d6645",
+  "runtimeImage": "twenty-dev/crm129:c444cb990a5fbfd1290508ef957d8de599e9ccae",
+  "runtimeImageId": "sha256:d334c79f49342504a23f31a2390e5ab7cdb780394a46ecf7bd8876e459ff2a26",
+  "previewUrl": "http://glorious-aqua-whale.localhost:3001/",
+  "ports": {
+    "vite": "127.0.0.1:3001",
+    "api": "127.0.0.1:3002",
+    "stimulsoft": "127.0.0.2:3001"
+  },
+  "typecheck": {
+    "server": "PASS",
+    "quotation": "PASS",
+    "front": "FAIL"
+  },
+  "build": "NOT_RUN",
+  "sdkPlan": "FAIL",
+  "sdkApply": "NOT_RUN",
+  "runtimeRefresh": "NOT_RUN",
+  "rtlStatus": "NOT_RUN",
+  "concurrencyStatus": "NOT_RUN",
+  "acceptance": {
+    "T05-01": {
+      "result": "FAIL",
+      "reason": "twenty-front typecheck FAIL at EventRow.tsx:171 (string|null vs string|undefined). Focused unit tests otherwise PASS."
+    },
+    "T05-02": {
+      "result": "NOT_RUN",
+      "reason": "Stopped before SDK apply / runtime refresh after T05-01 and incompatible SDK plan."
+    },
+    "T05-03": {
+      "result": "NOT_RUN",
+      "reason": "Stopped before SDK apply / runtime refresh."
+    },
+    "T05-04": {
+      "result": "NOT_RUN",
+      "reason": "Stopped before SDK apply / runtime refresh."
+    },
+    "T05-05": {
+      "result": "NOT_RUN",
+      "reason": "Stopped before SDK apply / runtime refresh."
+    },
+    "T05-06": {
+      "result": "NOT_RUN",
+      "reason": "Stopped before SDK apply / runtime refresh."
+    },
+    "T05-07": {
+      "result": "NOT_RUN",
+      "reason": "Stopped before SDK apply / runtime refresh."
+    },
+    "T05-08": {
+      "result": "NOT_RUN",
+      "reason": "Stopped before SDK apply / runtime refresh; no two-writer ORM/HTTP run."
+    },
+    "T05-09": {
+      "result": "PASS",
+      "reason": "Read-only baseline: Price 381 and PriceList 2 digests match T04 final-closure SHAs; revision seals sampled and unchanged by this turn; no fixture writes; cleanup N/A (no fixtures created)."
+    },
+    "T05-10": {
+      "result": "NOT_RUN",
+      "reason": "No RTL/LTR UI run; membership panel metadata not applied; no screenshots captured."
+    }
+  },
+  "blockers": [
+    "twenty-front typecheck FAIL: packages/twenty-front/src/modules/activities/timeline-activities/components/EventRow.tsx:171 locale null vs undefined",
+    "SDK plan FAIL: INVALID_VIEW_DATA Label identifier view field must be lowest position (PRICE_LISTS_VIEW_FIELDS.name 2c57e7b5-f149-5de6-823d-ed9a1e4fac55); code currently position 0 in price-lists.view.ts",
+    "No product source modifications allowed in this verification task; no correction loop"
+  ],
+  "preservation": {
+    "matchesT04PriceSha": true,
+    "matchesT04PriceListSha": true,
+    "priceSha": "ce88e81c62c8c4b34c1ac5204ef8aeae8d0692291b07ece24370576d20a1001e",
+    "priceListShaT04Compatible": "fff19711413afa6fbadfdca455fb342222327473d1a879465256edf8ad4b14c2",
+    "revisionCount": 36,
+    "revisionSha": "874de20bfd4821c10cbf6b1dadd06c32062af49fafbf9d669af7b8befd5f3793"
+  }
+}

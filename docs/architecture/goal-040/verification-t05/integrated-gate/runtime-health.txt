@@ -1,0 +1,10 @@
+capturedAt: 2026-12-08T08:05Z (approx)
+twenty-server-1: twenty-dev/crm129:c444cb990a5fbfd1290508ef957d8de599e9ccae healthy :3002
+twenty-worker-1: twenty-dev/crm129:c444cb990a5fbfd1290508ef957d8de599e9ccae Up
+imageId: sha256:d334c79f49342504a23f31a2390e5ab7cdb780394a46ecf7bd8876e459ff2a26
+DEFAULT_SUBDOMAIN: glorious-aqua-whale
+HTTP 127.0.0.1:3001 -> 200 (CRM Vite)
+HTTP 127.0.0.1:3002 health -> 200
+HTTP 127.0.0.2:3001 -> 200 (Stimulsoft preserved)
+coordinated refresh: NOT_RUN
+runtime product tip vs source tip: MISMATCH (runtime c444cb990a5, source 76bc448b65b)

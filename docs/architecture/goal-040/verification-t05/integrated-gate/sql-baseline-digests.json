@@ -1,0 +1,35 @@
+{
+  "capturedAt": "2026-12-08T08:05:50.108Z",
+  "schema": "workspace_aemygqnvl0yhlv0fg3qwjt525",
+  "priceCount": 381,
+  "priceListCount": 2,
+  "priceSha": "ce88e81c62c8c4b34c1ac5204ef8aeae8d0692291b07ece24370576d20a1001e",
+  "priceListShaT04Compatible": "fff19711413afa6fbadfdca455fb342222327473d1a879465256edf8ad4b14c2",
+  "priceListShaFullCurrencyDefault": "27567e1d52b37242f22c3ffe24a4f2ad56048601b2006f13b777cf95b72e4b2a",
+  "priceListRowsT04Compatible": [
+    "b2ab658c-7972-4a81-9ae8-3e38cbd93ff2|نرخ فروش پیش‌فرض|0",
+    "cb52d556-f32e-493a-982f-78bd3f36f0ba|CRM129-USD-DISPLAY-LIST|-1"
+  ],
+  "priceListRowsFull": [
+    "b2ab658c-7972-4a81-9ae8-3e38cbd93ff2|نرخ فروش پیش‌فرض|IRR|true|2026-11-18 23:40:24.369137+00|2026-11-18 23:40:24.369137+00",
+    "cb52d556-f32e-493a-982f-78bd3f36f0ba|CRM129-USD-DISPLAY-LIST|USD|false|2026-12-04 08:26:46.641822+00|2026-12-04 08:26:46.641822+00"
+  ],
+  "matchesT04PriceSha": true,
+  "matchesT04PriceListSha": true,
+  "revisionCount": 36,
+  "revisionSha": "874de20bfd4821c10cbf6b1dadd06c32062af49fafbf9d669af7b8befd5f3793",
+  "revisionSample": [
+    "0e8a9b28-7eb5-44cc-baa3-b2043e4d26d1|7c8b0074707ee4cd9c148773ec7a84e2bf8f19ef1e1a4eb0d597d257a722c6c4|ISSUED|2026-11-21 15:04:51.536+00|109000000000",
+    "14a39349-0143-4aa4-ae57-4086a6188231|1de4a2d8e2d01035947febfbb690f236387681fc3d953b946b2611f28b7c33e8|ISSUED|2026-11-21 09:24:59.709+00|1090000000",
+    "15fb4c0f-172b-47d2-afb6-c2da71215d50|30072d9b4773d46cca76b23991c3552643fc5dfdc2437c512ffdf863220cab91|ISSUED|2026-11-21 09:24:59.7+00|1090000000",
+    "190988c3-93a8-4d26-87ff-19dfc728c5f6|87008dba3622a66e0808eaecf830ed62df3d528271bcc6cd5d93b9aa9a30e015|ISSUED|2026-12-06 16:22:18.718+00|545.000000",
+    "1ef1cb73-bed1-4abc-8712-68d7ec22fc4d|fba3853c60a24b57f1325790ac612861412c91fa2e1e698adf2090d11159bbc5|ISSUED|2026-11-28 06:33:53.055+00|53273000000"
+  ],
+  "t04FinalClosureReference": {
+    "priceCount": 381,
+    "priceListCount": 2,
+    "priceSha": "ce88e81c62c8c4b34c1ac5204ef8aeae8d0692291b07ece24370576d20a1001e",
+    "priceListSha": "fff19711413afa6fbadfdca455fb342222327473d1a879465256edf8ad4b14c2"
+  },
+  "note": "Baseline only. No SDK apply and no T05 fixture writes in this verification attempt."
+}
