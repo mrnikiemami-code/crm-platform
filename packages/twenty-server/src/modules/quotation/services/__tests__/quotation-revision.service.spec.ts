@@ -242,6 +242,7 @@ describe('QuotationRevisionService', () => {
           selectedPriceListId: true,
           selectedPriceId: true,
           selectedPriceValidFrom: true,
+          priceSourceKind: true,
           grossExact: true,
           discountExact: true,
           documentDiscountExact: true,

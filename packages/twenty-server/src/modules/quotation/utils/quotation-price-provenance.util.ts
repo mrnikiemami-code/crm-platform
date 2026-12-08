@@ -17,6 +17,7 @@ type PriceHeader = {
 type PriceLine = {
   itemId?: string | null;
   unitPriceExact: string | null;
+  priceSourceKind?: string | null;
   selectedPriceListId?: string | null;
   selectedPriceId?: string | null;
   selectedPriceValidFrom?: string | Date | null;
@@ -36,9 +37,35 @@ export const validateQuotationPriceProvenance = async (
     const refuse = () => ({ ok: false as const });
     const stamp = (value: string | Date | null | undefined) =>
       value instanceof Date ? value.toISOString().slice(0, 10) : value?.trim().slice(0, 10) || null;
+    const hasClaim = (line: PriceLine) => !!(line.selectedPriceId || line.selectedPriceListId || line.selectedPriceValidFrom);
+    const sourceOf = (line: PriceLine) =>
+      line.priceSourceKind ?? (hasClaim(line) ? 'LIST' : line.itemId ? null : 'MANUAL');
+    for (const line of lines) {
+      const source = sourceOf(line);
+      if (source !== 'BASE' && source !== 'LIST' && source !== 'MANUAL') return refuse();
+      if (source === 'MANUAL' && hasClaim(line)) return refuse();
+      if (source === 'BASE' && (!line.itemId || listId || hasClaim(line))) return refuse();
+      if (source === 'LIST' && (!line.itemId || !listId || !line.selectedPriceId || line.selectedPriceListId !== listId)) return refuse();
+    }
     if (!listId) {
-      if (header.selectedPriceListName || lines.some(line => line.selectedPriceListId || line.selectedPriceId || line.selectedPriceValidFrom)) return refuse();
-      // Legacy DTO cannot distinguish base from a manual override.
+      if (header.selectedPriceListName) return refuse();
+      const base = lines.filter(line => sourceOf(line) === 'BASE');
+      if (!base.length) return { ok: true as const, listName: null };
+      if (!roleId || !header.currencyCode) return refuse();
+      const ids = [...new Set(base.map(line => line.itemId!))];
+      const keys = ids.map(id => JSON.stringify(['accounting-item-target', scope.workspaceId, id])).sort();
+      for (const key of keys) await scope.executeRawQuery('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [key]);
+      const items = await scope.getRepository<QuotationPricingItem>('catalogItem', { unionOf: [roleId] }).find({
+        where: { id: In(ids), isActive: true },
+        select: { id: true, isActive: true, basePriceExact: true, basePriceCurrencyCode: true },
+      });
+      const byId = new Map(items.map(item => [item.id, item]));
+      for (const line of base) {
+        const item = byId.get(line.itemId!);
+        if (!item) return refuse();
+        const resolved = resolveQuotationCatalogPrice({ priceListId: null, currencyCode: header.currencyCode, pricingDay }, item, null, []);
+        if (resolved.kind !== 'BASE' || resolved.unitPriceExact !== canonicalQuotationPrice(line.unitPriceExact)) return refuse();
+      }
       return { ok: true as const, listName: null };
     }
     if (!roleId || !header.currencyCode) return refuse();

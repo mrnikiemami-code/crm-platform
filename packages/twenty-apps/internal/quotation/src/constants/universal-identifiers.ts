@@ -169,6 +169,7 @@ export const QUOTATION_LINE_FIELDS = {
   selectedPriceListId: 'ec6422ff-3d9a-52bc-9b41-1217c2a7f423',
   selectedPriceId: '3075338d-9c74-5ee6-a605-0a90638017ac',
   selectedPriceValidFrom: 'c715e710-d591-5e14-821e-3a94a99a3915',
+  priceSourceKind: 'e1f986d4-237b-4d2e-9f5c-632a219edc74',
 } as const;
 
 export const QUOTATION_REVISION_FIELDS = {

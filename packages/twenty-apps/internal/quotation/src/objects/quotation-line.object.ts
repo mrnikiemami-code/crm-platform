@@ -293,6 +293,16 @@ export default defineObject({
       isUIEditable: false,
     },
     {
+      universalIdentifier: QUOTATION_LINE_FIELDS.priceSourceKind,
+      type: FieldType.TEXT,
+      name: 'priceSourceKind',
+      label: 'منشأ قیمت',
+      description: 'قیمت پایه، فهرست قیمت یا مبلغ دستی؛ خالی برای سوابق قدیمی.',
+      icon: 'IconTag',
+      isNullable: true,
+      isUIEditable: false,
+    },
+    {
       universalIdentifier: QUOTATION_LINE_FIELDS.selectedPriceListId,
       type: FieldType.TEXT,
       name: 'selectedPriceListId',

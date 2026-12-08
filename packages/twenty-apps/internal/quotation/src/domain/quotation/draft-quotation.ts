@@ -69,6 +69,7 @@ export type DraftLineInput = {
   // WS3: omit or null → inherit document default tax policy.
   taxPolicy?: string | null;
   taxPolicyDefinition?: TaxPolicyDefinition | null;
+  priceSourceKind?: 'BASE' | 'LIST' | 'MANUAL' | null;
   selectedPriceListId?: string | null;
   selectedPriceId?: string | null;
   selectedPriceValidFrom?: string | null;
@@ -140,6 +141,7 @@ export type DraftLineRecord = {
   // WS4: always equals document currency while MULTI_CURRENCY_DOCUMENTS is off.
   currencyCode: string;
   sortOrder: number;
+  priceSourceKind?: 'BASE' | 'LIST' | 'MANUAL' | null;
   selectedPriceListId: string | null;
   selectedPriceId: string | null;
   selectedPriceValidFrom: string | null;
@@ -671,6 +673,7 @@ export const buildDraftQuotationPlan = (
       dutyRateBasisPoints: linePolicies[index].dutyRateBasisPoints.toString(),
       currencyCode: documentCurrency.value,
       sortOrder: preTaxLine.sortOrder,
+      priceSourceKind: lineInput.priceSourceKind ?? null,
       selectedPriceListId: lineInput.selectedPriceListId?.trim() || null,
       selectedPriceId: lineInput.selectedPriceId?.trim() || null,
       selectedPriceValidFrom,

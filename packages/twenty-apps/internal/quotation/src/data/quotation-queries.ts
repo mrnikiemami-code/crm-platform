@@ -141,6 +141,7 @@ export const buildQuotationDraftEditQuery = (quotationId: string): string =>
           selectedPriceListId
           selectedPriceId
           selectedPriceValidFrom
+          priceSourceKind
         }
       }
     }

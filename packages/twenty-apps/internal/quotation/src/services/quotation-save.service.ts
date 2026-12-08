@@ -183,6 +183,7 @@ export const buildDraftQuotationSaveRequest = (
     taxRateBasisPoints: line.taxRateBasisPoints,
     dutyRateBasisPoints: line.dutyRateBasisPoints,
     currencyCode: line.currencyCode,
+    priceSourceKind: line.priceSourceKind ?? null,
     selectedPriceListId: line.selectedPriceListId,
     selectedPriceId: line.selectedPriceId,
     selectedPriceValidFrom: line.selectedPriceValidFrom,

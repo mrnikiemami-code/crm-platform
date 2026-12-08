@@ -58,6 +58,7 @@ export type QuotationRevisionLine = {
   selectedPriceListId?: string | null;
   selectedPriceId?: string | null;
   selectedPriceValidFrom?: string | null;
+  priceSourceKind?: 'BASE' | 'LIST' | 'MANUAL';
 };
 
 export type QuotationRevisionSnapshot = {
@@ -183,6 +184,7 @@ export type QuotationRevisionLineRow = {
   selectedPriceListId?: string | null;
   selectedPriceId?: string | null;
   selectedPriceValidFrom?: string | Date | null;
+  priceSourceKind?: 'BASE' | 'LIST' | 'MANUAL' | null;
 };
 
 export type QuotationRevisionSnapshotResult =
@@ -405,6 +407,8 @@ export const buildQuotationRevisionSnapshot = ({
               : null,
           }
         : {}),
+      ...(line.priceSourceKind === 'BASE' || line.priceSourceKind === 'LIST' || line.priceSourceKind === 'MANUAL'
+        ? { priceSourceKind: line.priceSourceKind } : {}),
       ...((line.selectedPriceListId ?? '').trim() === ''
         ? {}
         : {

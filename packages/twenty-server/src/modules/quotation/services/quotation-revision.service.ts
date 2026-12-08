@@ -130,9 +130,9 @@ export class QuotationRevisionService {
       'quotationLine', { shouldBypassPermissionChecks: true },
     ).find({ where: { quotationId }, select: {
       id: true, itemId: true, unitPriceExact: true,
-      selectedPriceListId: true, selectedPriceId: true, selectedPriceValidFrom: true,
+      selectedPriceListId: true, selectedPriceId: true, selectedPriceValidFrom: true, priceSourceKind: true,
     } });
-    const roleId = header.selectedPriceListId ? await resolveRoleId() : null;
+    const roleId = header.selectedPriceListId || lines.some(line => line.priceSourceKind === 'BASE') ? await resolveRoleId() : null;
     const result = await validateQuotationPriceProvenance(
       transactionScope, header, lines, roleId, pricingDay,
     );
@@ -256,6 +256,7 @@ export class QuotationRevisionService {
         selectedPriceListId: true,
         selectedPriceId: true,
         selectedPriceValidFrom: true,
+        priceSourceKind: true,
       },
       order: { sortOrder: 'ASC' },
     });

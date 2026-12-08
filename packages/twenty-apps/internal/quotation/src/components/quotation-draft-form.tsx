@@ -94,6 +94,7 @@ type LineDraft = {
   selectedPriceListId: string | null;
   selectedPriceId: string | null;
   selectedPriceValidFrom: string | null;
+  priceSourceKind: 'BASE' | 'LIST' | 'MANUAL' | null;
 };
 
 type PriceTransition = {
@@ -125,6 +126,7 @@ const newLine = (defaultTaxPolicyCode: string): LineDraft => ({
   selectedPriceListId: null,
   selectedPriceId: null,
   selectedPriceValidFrom: null,
+  priceSourceKind: 'MANUAL',
 });
 
 const PROBLEM_FALLBACK = 'لطفاً ورودی‌ها را بررسی کنید.';
@@ -426,6 +428,7 @@ const toDraftLineInput = (
   selectedPriceListId: line.selectedPriceListId,
   selectedPriceId: line.selectedPriceId,
   selectedPriceValidFrom: line.selectedPriceValidFrom,
+  priceSourceKind: line.priceSourceKind,
 });
 
 const formatPlanAmount = (micros: bigint, unit: MoneyUnit): string => {
@@ -971,6 +974,7 @@ export const QuotationDraftForm = () => {
             selectedPriceListId: line.selectedPriceListId,
             selectedPriceId: line.selectedPriceId,
             selectedPriceValidFrom: line.selectedPriceValidFrom,
+            priceSourceKind: line.priceSourceKind ?? null,
           })),
         );
 
@@ -1359,6 +1363,7 @@ export const QuotationDraftForm = () => {
       unit: selection.unit,
       unitRecordId: selection.unitRecordId ?? null,
       unitPriceText: selection.unitPriceText,
+      priceSourceKind: selectedPriceListId ? 'LIST' : 'BASE',
       selectedPriceListId,
       selectedPriceId: selection.selectedPriceId,
       selectedPriceValidFrom: selection.selectedPriceValidFrom,
@@ -1427,7 +1432,7 @@ export const QuotationDraftForm = () => {
       setLines(candidate.originalLines.map(line => {
         const next = byLine.get(line.clientLineId);
         if (!line.catalogItemId || !next || next.next === null) return line;
-        return { ...line, unitPriceText: next.next, selectedPriceListId: candidate.targetId,
+        return { ...line, unitPriceText: next.next, priceSourceKind: candidate.targetId ? 'LIST' as const : 'BASE' as const, selectedPriceListId: candidate.targetId,
           selectedPriceId: next.priceId, selectedPriceValidFrom: next.validFrom, priceWarning: null };
       }));
       setSelectedPriceListId(candidate.targetId);
@@ -1444,6 +1449,10 @@ export const QuotationDraftForm = () => {
 
   const onSave = async () => {
     if (transitionPending.current || priceTransition) return;
+    if (lines.some(line => line.catalogItemId && !line.priceSourceKind)) {
+      setError('منشأ قیمت ردیف‌های قدیمی را با انتخاب مجدد کالا یا تأیید مبلغ دستی مشخص کنید.');
+      return;
+    }
     if (draftLocked || loadingDraft) {
       return;
     }
@@ -1984,6 +1993,15 @@ export const QuotationDraftForm = () => {
                   </p>
                 ) : null}
 
+                {line.catalogItemId ? (
+                  <p style={styles.meta}>منشأ قیمت: {line.priceSourceKind === 'BASE' ? 'قیمت پایه' : line.priceSourceKind === 'LIST' ? 'فهرست قیمت' : line.priceSourceKind === 'MANUAL' ? 'دستی' : 'نامشخص (قدیمی)'}</p>
+                ) : null}
+                {line.catalogItemId && line.priceSourceKind === null ? (
+                  <button type="button" style={styles.secondaryButton} disabled={isFormLocked || saving || transitionBusy}
+                    onClick={() => updateLine(line.clientLineId, { priceSourceKind: 'MANUAL', selectedPriceListId: null, selectedPriceId: null, selectedPriceValidFrom: null, priceWarning: null })}>
+                    تأیید مبلغ فعلی به عنوان قیمت دستی
+                  </button>
+                ) : null}
                 {line.priceWarning ? (
                   <p style={styles.warning}>{line.priceWarning}</p>
                 ) : null}
@@ -2017,6 +2035,7 @@ export const QuotationDraftForm = () => {
                               ...entry,
                               unitPriceText,
                               ...(sameAmount ? {} : {
+                                priceSourceKind: 'MANUAL' as const,
                                 selectedPriceListId: null,
                                 selectedPriceId: null,
                                 selectedPriceValidFrom: null,

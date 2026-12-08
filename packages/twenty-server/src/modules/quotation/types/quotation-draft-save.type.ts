@@ -41,6 +41,7 @@ export type QuotationDraftSaveLine = {
   dutyRateBasisPoints?: string | null;
   // WS4: inherits document currency; phase-1 always IRR.
   currencyCode?: string | null;
+  priceSourceKind?: 'BASE' | 'LIST' | 'MANUAL' | null;
   selectedPriceListId?: string | null;
   selectedPriceId?: string | null;
   selectedPriceValidFrom?: string | null;

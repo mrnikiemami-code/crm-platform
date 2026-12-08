@@ -39,6 +39,7 @@ export type EditableDraftLine = {
   selectedPriceListId: string | null;
   selectedPriceId: string | null;
   selectedPriceValidFrom: string | null;
+  priceSourceKind?: 'BASE' | 'LIST' | 'MANUAL' | null;
 };
 
 export type EditableDraft = {
@@ -217,6 +218,7 @@ type RawLine = {
   selectedPriceListId: string | null;
   selectedPriceId: string | null;
   selectedPriceValidFrom: string | null;
+  priceSourceKind?: 'BASE' | 'LIST' | 'MANUAL' | null;
 };
 
 const readLines = (data: Record<string, unknown>): RawLine[] => {
@@ -252,6 +254,8 @@ const readLines = (data: Record<string, unknown>): RawLine[] => {
         selectedPriceListId: readNullableText(node.selectedPriceListId),
         selectedPriceId: readNullableText(node.selectedPriceId),
         selectedPriceValidFrom: readNullableText(node.selectedPriceValidFrom),
+        priceSourceKind: node.priceSourceKind === 'BASE' || node.priceSourceKind === 'LIST' || node.priceSourceKind === 'MANUAL'
+          ? node.priceSourceKind : null,
       },
     ];
   });
@@ -368,6 +372,7 @@ export const parseDraftForEdit = (
       selectedPriceListId: rawLine.selectedPriceListId,
       selectedPriceId: rawLine.selectedPriceId,
       selectedPriceValidFrom: rawLine.selectedPriceValidFrom,
+      priceSourceKind: rawLine.priceSourceKind ?? (rawLine.selectedPriceId ? 'LIST' : rawLine.itemId ? null : 'MANUAL'),
     });
   }
 

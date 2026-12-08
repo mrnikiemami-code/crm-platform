@@ -1074,6 +1074,7 @@ export class QuotationDraftPersistenceService {
       // drafts do not all land at position 0 in object views.
       position: sortOrder,
       itemId: line.itemId,
+      priceSourceKind: line.priceSourceKind ?? (line.selectedPriceId ? 'LIST' : 'MANUAL'),
       selectedPriceListId: line.selectedPriceListId ?? null,
       selectedPriceId: line.selectedPriceId ?? null,
       selectedPriceValidFrom: line.selectedPriceValidFrom ?? null,

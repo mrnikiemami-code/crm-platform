@@ -30,3 +30,6 @@ Named-list save now checks actor-visible active/coded/current list, active item 
 
 ## First issuance authority checkpoint
 Shared strict named-list validator extracted from save and called before first seal, number allocation and version claim; currency lock precedes document reads, item locks precede version claim. Existing ISSUED seals bypass live catalog validation, historical PDF/hash untouched. Added revision tests. Explicit BASE/MANUAL/override discriminator remains open; legacy no-list still ambiguous. No runtime tests executed.
+
+## Explicit source-kind checkpoint
+Added nullable SDK metadata field priceSourceKind to quotationLine; UI, edit query, exact plan/save, parser, persistence, shared save/first-issuance validation and new revision snapshot carry BASE/LIST/MANUAL. Legacy list claims are inferable and strictly validated; ambiguous catalog lines require explicit reselection or operator adoption of current manual price before new save/issuance. Manual overrides retain existing quotation.edit authority; no new permission or role invented. Historic issued seals/hash unchanged; SDK additive field requires plan/apply verification (no deletion). Source tests authored, not executed. No local runtime claimed.

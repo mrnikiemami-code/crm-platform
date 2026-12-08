@@ -167,6 +167,8 @@ const parseLine = (raw: unknown): QuotationDraftSaveLine | null => {
   const taxRateBasisPoints = readTaxRateBasisPoints(raw.taxRateBasisPoints);
   const dutyRateBasisPoints = readTaxRateBasisPoints(raw.dutyRateBasisPoints);
   const selectedPriceValidFrom = readOptionalDate(raw.selectedPriceValidFrom);
+  const priceSourceKind = raw.priceSourceKind ?? null;
+  if (priceSourceKind !== null && priceSourceKind !== 'BASE' && priceSourceKind !== 'LIST' && priceSourceKind !== 'MANUAL') return null;
 
   if (
     taxRateBasisPoints === undefined ||
@@ -204,6 +206,7 @@ const parseLine = (raw: unknown): QuotationDraftSaveLine | null => {
     taxPolicy: readNullableText(raw.taxPolicy, 64),
     taxRateBasisPoints,
     dutyRateBasisPoints,
+    priceSourceKind,
     selectedPriceListId: readNullableText(raw.selectedPriceListId, 64),
     selectedPriceId: readNullableText(raw.selectedPriceId, 64),
     selectedPriceValidFrom,

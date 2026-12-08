@@ -424,7 +424,25 @@ describe('QuotationDraftPersistenceService', () => {
     expect(result.kind).toBe('SAVED');
     expect(scope.getRepository('quotationLine').insert.mock.calls[0][0][0].unit).toBe('عدد');
     scope.getRepository('catalogItem').find.mockResolvedValue([{ id: 'item-1', unitRecordId: 'another-unit', isActive: true }]);
-    expect(await service.saveDraft({ authContext, body: body({ lines: [rawLine({ itemId: 'item-1' })] }) })).toMatchObject({ kind: 'REJECTED', code: 'UNIT_MAPPING_REQUIRED' });
+    expect(await service.saveDraft({ authContext, body: body({ lines: [rawLine({ itemId: 'item-1', priceSourceKind: 'MANUAL' })] }) })).toMatchObject({ kind: 'REJECTED', code: 'UNIT_MAPPING_REQUIRED' });
+  });
+
+  it('validates an explicit base price against the actor-visible exact IRR amount', async () => {
+    const scope = buildScope();
+    scope.getRepository('catalogItem').find.mockResolvedValue([{ id: 'item-1', unitRecordId: 'unit-1', isActive: true, basePriceExact: '1000000.000000', basePriceCurrencyCode: 'IRR' }]);
+    const { service } = buildService({ permissions: ['quotation.edit'], scope });
+    const input = body({ lines: [rawLine({ itemId: 'item-1', priceSourceKind: 'BASE' })] });
+    expect(await service.saveDraft({ authContext, body: input })).toMatchObject({ kind: 'SAVED' });
+    expect(scope.getRepository('quotationLine').insert).toHaveBeenCalledWith([expect.objectContaining({ priceSourceKind: 'BASE' })]);
+    scope.getRepository('catalogItem').find.mockResolvedValue([{ id: 'item-1', unitRecordId: 'unit-1', isActive: true, basePriceExact: '999.000000', basePriceCurrencyCode: 'IRR' }]);
+    expect(await service.saveDraft({ authContext, body: input })).toMatchObject({ kind: 'REJECTED', code: 'PRICE_PROVENANCE_INVALID' });
+  });
+
+  it('refuses ambiguous old catalog prices without explicit source choice', async () => {
+    const scope = buildScope();
+    const { service } = buildService({ permissions: ['quotation.edit'], scope });
+    expect(await service.saveDraft({ authContext, body: body({ lines: [rawLine({ itemId: 'item-1' })] }) })).toMatchObject({ kind: 'REJECTED', code: 'PRICE_PROVENANCE_INVALID' });
+    expect(scope.getRepository('quotation').insert).not.toHaveBeenCalled();
   });
 
   it('validates catalog price origin and stores the authoritative list name', async () => {
