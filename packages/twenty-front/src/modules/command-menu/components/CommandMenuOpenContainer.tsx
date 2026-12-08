@@ -28,6 +28,10 @@ const StyledCommandMenuBase = styled.div`
   background: ${themeCssVariables.background.primary};
   border-left: 1px solid ${themeCssVariables.border.color.medium};
   box-shadow: ${themeCssVariables.boxShadow.strong};
+  box-sizing: border-box;
+  /* Keep the animated mobile drawer within the actual viewport, including its border. */
+  max-width: 100dvw;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   font-family: ${themeCssVariables.font.family};

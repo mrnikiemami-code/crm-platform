@@ -9,13 +9,22 @@ import { loadPriceMembers, loadPriceCandidates, savePriceMember, removePriceMemb
 import { useObjectNameSingular } from 'src/utils/use-object-name-singular';
 
 const css = `
-.plm { display:flex; flex-direction:column; gap:12px; font:inherit; color:var(--t-color-gray12); text-align:start; min-inline-size:0; max-inline-size:100%; container-type:inline-size; }
+.plm { display:flex; flex-direction:column; gap:12px; font:inherit; color:var(--t-color-gray12); text-align:start; inline-size:100%; min-inline-size:0; max-inline-size:100%; padding:12px; container-type:inline-size; }
 .plm *, .plm *::before, .plm *::after { box-sizing:border-box; }
 .plm .plm-code,.plm .plm-number,.plm .plm-date { unicode-bidi:isolate; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
 .plm .plm-code { direction:ltr; }
 .plm .plm-search { flex:1 1 150px; min-inline-size:0; max-inline-size:100%; text-align:start; }
 .plm .plm-actions { display:flex; align-items:center; justify-content:flex-end; gap:6px; flex-wrap:wrap; }
 .plm .plm-primary { margin-inline-start:auto; }
+.plm .plm-toolbar { align-items:center; }
+.plm .plm-title { flex:1 1 100%; min-inline-size:0; max-inline-size:100%; overflow-wrap:anywhere; }
+.plm .plm-bar > *, .plm .plm-box > * { min-inline-size:0; max-inline-size:100%; }
+.plm button { white-space:normal; overflow-wrap:anywhere; }
+@container (max-width: 350px) {
+  .plm .plm-toolbar button { flex:1 1 120px; margin-inline-start:0; }
+  .plm .plm-row.plm-member { grid-template-columns:minmax(0,1fr); }
+  .plm .plm-pager { gap:4px; }
+}
  .plm .plm-row.plm-member { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:center; gap:8px; }
 .plm .plm-row.plm-member .plm-name { grid-column:1/-1; }
 .plm .plm-row.plm-member .plm-actions { grid-column:1/-1; }
@@ -164,15 +173,15 @@ const PriceListMembersPanel = ({ listId }: { listId: string }) => {
     });
   });
   const canAdd = !!members?.list.isActive && !!members.list.code;
-  return <div className="plm" dir={priceListDirection(locale)} lang={locale}>
+  return <div className="plm" data-testid="price-list-members-panel" dir={priceListDirection(locale)} lang={locale}>
     <style>{css}</style>
-    <div className="plm-bar"><strong className="plm-name"><span dir="auto">{members?.list.name ?? t(MESSAGES.manage)}</span> <span dir="ltr" className="plm-code">{members?.list.currencyCode ?? ''}</span></strong>
+    <div className="plm-bar plm-toolbar"><strong className="plm-name plm-title"><span dir="auto">{members?.list.name ?? t(MESSAGES.manage)}</span> <span dir="ltr" className="plm-code">{members?.list.currencyCode ?? ''}</span></strong>
       <button type="button" disabled={saving || memberLoading} onClick={refresh}>{t(MESSAGES.refresh)}</button>
       <button className="plm-primary" type="button" disabled={saving || !canAdd} onClick={() => { setPickerOpen(value => !value); setEditor(null); setMutationError(''); }}>{t(MESSAGES.add)}</button>
     </div>
     {members && !canAdd && <div role="status">{t(MESSAGES.inactive)}</div>}
     {mutationError && <div className="plm-error" role="alert">{mutationError}</div>}
-    {pickerOpen && <div className="plm-box">
+    {pickerOpen && <div className="plm-box" data-testid="price-list-candidate-picker">
       <div className="plm-bar"><input className="plm-search" dir="auto" aria-label={t(MESSAGES.searchLabel)} placeholder={t(MESSAGES.searchPlaceholder)} maxLength={100} value={searchInput} onChange={event => setSearchInput(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && !event.nativeEvent?.isComposing) submitSearch(); }} />
         <button type="button" disabled={saving || candidateLoading} onClick={submitSearch}>{t(MESSAGES.search)}</button>
         <button type="button" onClick={() => setPickerOpen(false)}>{t(MESSAGES.close)}</button></div>
@@ -183,7 +192,7 @@ const PriceListMembersPanel = ({ listId }: { listId: string }) => {
         <button type="button" disabled={saving || !canAdd} onClick={() => { setEditor({ item, priceId: null, amount: '', from: '', to: '' }); setPickerOpen(false); setMutationError(''); }}>{t(MESSAGES.select)}</button></div>)}
       {candidates && <Pager page={candidates.page} total={candidates.total} busy={saving || candidateLoading} change={setCandidatePage} locale={locale} />}
     </div>}
-    {editor && <div className="plm-box">
+    {editor && <div className="plm-box" data-testid="price-list-member-editor">
       <strong>{editor.priceId ? t(MESSAGES.editPrice) : t(MESSAGES.newPrice)} — <span dir="auto">{editor.item.name}</span></strong>
       <div className="plm-fields">
         <label><span>{t(MESSAGES.amount)} (<span className="plm-code" dir="ltr">{members?.list.currencyCode}</span>)</span><MoneyAmountInput aria-label={t(MESSAGES.amountLabel)} value={editor.amount} style={{ textAlign: priceListDirection(locale) === 'rtl' ? 'end' : 'start' }} onValueChange={amount => setEditor(value => value ? { ...value, amount } : value)} /></label>
@@ -193,7 +202,7 @@ const PriceListMembersPanel = ({ listId }: { listId: string }) => {
       <div className="plm-bar"><button className="plm-primary" type="button" disabled={saving || !canAdd} onClick={save}>{t(MESSAGES.save)}</button>
         <button type="button" disabled={saving} onClick={() => setEditor(null)}>{t(MESSAGES.cancel)}</button></div>
     </div>}
-    <div className="plm-box" aria-busy={memberLoading}>
+    <div className="plm-box" data-testid="price-list-member-rows" aria-busy={memberLoading}>
       {memberLoading && <span role="status">{t(MESSAGES.loading)}</span>}
       {memberError && <span role="alert" className="plm-error">{memberError}</span>}
       {members?.rows.length === 0 && <span>{t(MESSAGES.empty)}</span>}
