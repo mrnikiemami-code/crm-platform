@@ -50,6 +50,10 @@ export const CATALOG_ITEM_FIELDS = {
 } as const;
 
 export const PRICE_LIST_FIELDS = {
+  code: 'db318e5d-cbb5-4f76-a3ef-74b87e10980d',
+  isActive: 'fc680cf5-e17a-4f74-bd40-fc78c3c87854',
+  validFrom: 'bc6a8c5f-cd6a-4c84-b5ae-374ce07aa50d',
+  validTo: '943b9471-bc47-42f4-bdd2-2a9b0f3295e9',
   name: '2e130e0a-93e1-5deb-a362-9c40fd33d099',
   currencyCode: '766451dd-4c95-55f1-bf27-2f96f0cf09e0',
   isDefault: 'c567b7e9-c23c-5061-80ad-0f2a11e5e66d',
@@ -642,6 +646,10 @@ export const RETIRED_ACCOUNTING_SYNC_OPERATIONS_VIEW_NAVIGATION_MENU_ITEM_UNIVER
   '8180d2f4-1795-50bd-b46a-90dc1652beca';
 
 export const PRICE_LISTS_VIEW_FIELDS = {
+  code: '68eb6c13-130d-45c3-98e3-559328969c0f',
+  isActive: '8e144da7-5194-4643-a0f8-12a87159fcb2',
+  validFrom: 'ef53a4bf-fc20-4b5e-bd6a-f85c770a2829',
+  validTo: 'a36f306b-886a-4c69-8aec-c75b5bb15fea',
   name: '2c57e7b5-f149-5de6-823d-ed9a1e4fac55',
   currencyCode: '5e3d7c8f-513c-5dc8-8434-c28dfa636d3e',
   isDefault: '4f5253c0-4531-5c5b-81ee-c34b4610761a',
