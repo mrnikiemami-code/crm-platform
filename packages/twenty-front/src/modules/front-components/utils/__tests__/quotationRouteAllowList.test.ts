@@ -11,6 +11,7 @@ describe('quotationRouteAllowList', () => {
     expect(isAllowedQuotationAction('accounting-documents-list')).toBe(true);
     expect(isAllowedQuotationAction('save-draft')).toBe(true);
     expect(isAllowedQuotationAction('catalog-picker-page')).toBe(true);
+    expect(isAllowedQuotationAction('catalog-picker-lists')).toBe(true);
     expect(isAllowedQuotationAction('catalog-picker-write')).toBe(false);
     expect(isAllowedQuotationAction('price-list-members-page')).toBe(true);
     expect(isAllowedQuotationAction('price-list-candidates-page')).toBe(true);

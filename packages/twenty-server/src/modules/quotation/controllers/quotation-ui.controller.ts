@@ -82,6 +82,7 @@ const ALLOWED_ACTIONS = new Set([
   ...ACCOUNTING_OPERATION_ACTIONS,
   ...PRICE_LIST_MEMBERSHIP_ACTIONS,
   'catalog-picker-page',
+  'catalog-picker-lists',
   'get-lifecycle',
   'transition',
   'generate-pdf',
@@ -191,6 +192,14 @@ export class QuotationUiController {
     }
 
     const authContext = getWorkspaceAuthContext();
+
+    if (action === 'catalog-picker-lists') {
+      try {
+        return await this.quotationCatalogPickerService.listOptions(body, authContext);
+      } catch (error) {
+        return this.quotationUiService.toPersianFailure(error);
+      }
+    }
 
     if (action === 'catalog-picker-page') {
       try {

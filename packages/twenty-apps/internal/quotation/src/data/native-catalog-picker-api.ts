@@ -27,3 +27,29 @@ export const loadNativeCatalogPage = async (input: {
   }
   return body;
 };
+
+export type NativePriceListOption = { id: string; name: string; isDefault: boolean };
+
+export const loadNativePriceListOptions = async (): Promise<NativePriceListOption[]> => {
+  const api = (globalThis as unknown as {
+    frontComponentHostCommunicationApi?: { callQuotationRoute?: HostCall };
+  }).frontComponentHostCommunicationApi;
+  if (typeof api?.callQuotationRoute !== 'function') throw new Error('ارتباط امن با سرور برقرار نیست.');
+  const response = record(await api.callQuotationRoute({
+    action: 'catalog-picker-lists', payload: { currencyCode: 'IRR' },
+  }));
+  const body = record(response?.data) ?? response;
+  if (!body || body.success !== true || !Array.isArray(body.options) || body.options.length > 1000) {
+    throw new Error(typeof body?.message === 'string' ? body.message : 'دریافت فهرست‌های قیمت معتبر انجام نشد.');
+  }
+  const ids = new Set<string>();
+  return body.options.map((value: unknown) => {
+    const row = record(value);
+    if (!row || typeof row.id !== 'string' || !row.id || ids.has(row.id) ||
+        typeof row.name !== 'string' || !row.name.trim() || typeof row.isDefault !== 'boolean') {
+      throw new Error('پاسخ فهرست‌های قیمت معتبر نیست.');
+    }
+    ids.add(row.id);
+    return { id: row.id, name: row.name.trim(), isDefault: row.isDefault };
+  });
+};

@@ -15,3 +15,6 @@ Added `QuotationCatalogPickerService` and focused tests. Native role-aware query
 ## Native picker wiring checkpoint
 
 Registered actor-scoped picker in Nest, allow-listed only catalog-picker-page on signed-in host bridge, connected existing combobox to that route with explicit null/base mode. Removed module-wide stale cache and implicit legacy default selection; preserved incremental scrolling and 100-row page contract. Until transition preview is built, populated drafts reject list changes (including mapped-list button) without modifying lines. Controller and allow-list tests authored. Native SQL/RLS runtime, list options authority, transition preview, and authoritative save/seal policy remain open. No build/test executed; no acceptance.
+
+## Actor-scoped list options checkpoint
+Added signed-in native catalog-picker-lists action with shared list validity check, role-scoped repository, active IRR/coded/in-period options, bounded read (1000 eligible active IRR rows maximum; explicit failure rather than silent truncation). Legacy default marker is presentation only. Draft form now uses this action, displays load error and preserves an unavailable saved list identity instead of silently falling back. Focused service/controller/allow-list tests authored, not executed. Populated-draft transition and authoritative save/seal are still open. T06 NOT_ACCEPTED.

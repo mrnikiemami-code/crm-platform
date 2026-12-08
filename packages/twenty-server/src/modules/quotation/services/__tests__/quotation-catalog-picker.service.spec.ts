@@ -7,7 +7,7 @@ const row = { id, name: 'Item', kind: 'PRODUCT', sku: null, unit: 'unit',
   unitRecordId: null, description: null, isActive: true, basePriceExact: '1000000.000000', basePriceCurrencyCode: 'IRR' };
 const member = { id: priceId, itemId: id, priceListId: listId, unitPriceExact: '800000.000000', validFrom: null, validTo: null };
 
-const setup = (rows = [row], members = [member]) => {
+const setup = (rows = [row], members = [member], lists: Record<string, unknown>[] = []) => {
   const query = { select: jest.fn().mockReturnThis(), addSelect: jest.fn().mockReturnThis(),
     innerJoin: jest.fn().mockReturnThis(), where: jest.fn().mockReturnThis(),
     andWhere: jest.fn().mockReturnThis(), orderBy: jest.fn().mockReturnThis(),
@@ -19,7 +19,7 @@ const setup = (rows = [row], members = [member]) => {
     findOne: jest.fn(async () => name === 'priceList' ? {
       id: listId, code: 'WHOLESALE', isActive: true, currencyCode: 'IRR', validFrom: null, validTo: null,
     } : null),
-    find: jest.fn(async () => name === 'price' ? members : []),
+    find: jest.fn(async () => name === 'price' ? members : name === 'priceList' ? lists : []),
   }));
   const scope = { workspaceId: 'workspace', getRepository, executeRawQuery: jest.fn() };
   const orm = { executeInWorkspaceContext: jest.fn(async (work: () => unknown) => work()),
@@ -70,5 +70,34 @@ describe('T06 native quotation catalog page', () => {
     expect(await service.page({ priceListId: 'invalid' }, actor)).toMatchObject({ success: false, code: 'INVALID_INPUT' });
     expect(await service.page({}, { type: 'application' } as never)).toMatchObject({ success: false, code: 'PERMISSION_MISSING' });
     expect(scope.getRepository).not.toHaveBeenCalled();
+  });
+});
+
+describe('T06 native list options', () => {
+  const valid = { id: listId, name: 'Wholesale', code: 'W', currencyCode: 'IRR', isActive: true, isDefault: true, validFrom: null, validTo: null };
+  it('returns only actor-visible, active, coded, currently valid IRR choices', async () => {
+    const { service, scope } = setup([], [], [
+      valid,
+      { ...valid, id: 'inactive', isActive: false },
+      { ...valid, id: 'uncoded', code: ' ' },
+      { ...valid, id: 'usd', currencyCode: 'USD' },
+      { ...valid, id: 'expired', validTo: '2000-01-01' },
+      { ...valid, id: 'future', validFrom: '2999-01-01' },
+    ]);
+    expect(await service.listOptions({ currencyCode: 'IRR' }, actor)).toMatchObject({
+      success: true, options: [{ id: listId, name: 'Wholesale', isDefault: true }],
+    });
+    expect(scope.getRepository).toHaveBeenCalledTimes(1);
+    expect(scope.getRepository).toHaveBeenCalledWith('priceList', { unionOf: ['role'] });
+  });
+
+  it('refuses application actors, missing roles, unsupported currency and overflow', async () => {
+    const { service, scope, permissions } = setup([], [], Array.from({ length: 1001 }, () => valid));
+    expect(await service.listOptions({}, { type: 'application' } as never)).toMatchObject({ success: false, code: 'PERMISSION_MISSING' });
+    expect(await service.listOptions({ currencyCode: 'USD' }, actor)).toMatchObject({ success: false, code: 'INVALID_INPUT' });
+    permissions.resolveRoleId.mockResolvedValueOnce(null as never);
+    expect(await service.listOptions({}, actor)).toMatchObject({ success: false, code: 'PERMISSION_MISSING' });
+    expect(scope.getRepository).not.toHaveBeenCalled();
+    expect(await service.listOptions({}, actor)).toMatchObject({ success: false, code: 'PRICE_LIST_LIMIT' });
   });
 });

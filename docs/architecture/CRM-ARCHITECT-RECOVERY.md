@@ -2413,3 +2413,6 @@ Directly inspected this recovery file and root package.json on the remote releas
 
 ### T06 native picker route checkpoint (2026-12-08)
 Source wired from the existing combobox through signed-in host allow-list to Nest native picker; no implicit default or cross-form cache. Interim safety guard prevents destructive list changes on populated drafts. Next: actor-scoped valid list options, bounded transition preview and explicit confirmation, authoritative save/seal provenance; then one integrated validation gate. T06 NOT_ACCEPTED / TESTS_NOT_RUN. Same branch and infrastructure.
+
+### T06 actor-scoped list options checkpoint (2026-12-08)
+Native signed-in list options are wired in source with role-scoped, active, coded, in-period IRR choices, explicit bounded overflow refusal and no automatic default. Saved unavailable list identity stays visible. Next: transition preview and confirmation, then authoritative save/seal. Tests authored only; build and runtime NOT_RUN. Same branch and infrastructure.

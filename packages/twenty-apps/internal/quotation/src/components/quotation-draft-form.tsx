@@ -30,7 +30,7 @@ import {
   callAppRoute,
   callRoundingRulesNestAction,
 } from 'src/components/quotation-api';
-import { loadIrrPriceListOptions } from 'src/services/quotation-price-list-picker.service';
+import { loadNativePriceListOptions } from 'src/data/native-catalog-picker-api';
 import { executeRecordGraphql } from 'src/data/record-api';
 import { type CatalogItemKind } from 'src/domain/catalog/catalog-item';
 import {
@@ -537,6 +537,8 @@ export const QuotationDraftForm = () => {
     id: string;
     name: string;
   } | null>(null);
+  const [priceListOptionsError, setPriceListOptionsError] = useState<string | null>(null);
+  const [priceListOptionsLoading, setPriceListOptionsLoading] = useState(true);
   const [priceListOptions, setPriceListOptions] = useState<
     Array<{ id: string; name: string; isDefault: boolean }>
   >([]);
@@ -795,12 +797,17 @@ export const QuotationDraftForm = () => {
 
     const loadPriceLists = async () => {
       try {
-        const rows = await loadIrrPriceListOptions();
+        const rows = await loadNativePriceListOptions();
         if (cancelled) return;
         setPriceListOptions(rows);
         // No implicit default: base pricing is the explicit empty-list state.
-      } catch {
-        if (!cancelled) setPriceListOptions([]);
+      } catch (error) {
+        if (!cancelled) {
+          setPriceListOptions([]);
+          setPriceListOptionsError(error instanceof Error ? error.message : 'دریافت فهرست‌های قیمت انجام نشد.');
+        }
+      } finally {
+        if (!cancelled) setPriceListOptionsLoading(false);
       }
     };
 
@@ -1619,7 +1626,7 @@ export const QuotationDraftForm = () => {
               <select
                 style={styles.input}
                 value={selectedPriceListId ?? ''}
-                disabled={isFormLocked}
+                disabled={isFormLocked || priceListOptionsLoading || priceListOptionsError !== null}
                 onChange={(event) => {
                   const nextId = event.target.value.trim();
                   const match = priceListOptions.find(
@@ -1636,6 +1643,11 @@ export const QuotationDraftForm = () => {
                 }}
               >
                 <option value="">قیمت پایه — بدون فهرست</option>
+                {selectedPriceListId && !priceListOptions.some(row => row.id === selectedPriceListId) ? (
+                  <option value={selectedPriceListId} disabled>
+                    {selectedPriceListName ?? 'فهرست ذخیره‌شده'} — {priceListOptionsLoading ? 'در حال بررسی' : 'در دسترس نیست'}
+                  </option>
+                ) : null}
                 {priceListOptions.map((row) => (
                   <option key={row.id} value={row.id}>
                     {row.name}
@@ -1646,9 +1658,11 @@ export const QuotationDraftForm = () => {
                   </option>
                 ))}
               </select>
+              {priceListOptionsError ? <span role="alert">{priceListOptionsError}</span> : null}
             </label>
           </div>
-          {mappedPriceList && mappedPriceList.id !== selectedPriceListId ? (
+          {mappedPriceList && mappedPriceList.id !== selectedPriceListId &&
+          priceListOptions.some(row => row.id === mappedPriceList.id) ? (
             <button
               type="button"
               style={styles.secondaryButton}

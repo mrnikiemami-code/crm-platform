@@ -14,6 +14,7 @@ import { normalizePriceValidity } from 'src/modules/quotation/services/price-lis
 import { acquireCurrencyCatalogReadLock } from 'src/modules/quotation/utils/quotation-currency-lock.util';
 
 const MAX_PAGE = 100;
+const MAX_LIST_OPTIONS = 1000;
 const uuid = (x: unknown): x is string =>
   typeof x === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x);
 const failure = (code: string, message: string) => ({ success: false as const, code, message });
@@ -28,6 +29,17 @@ type Row = Record<string, unknown> & {
 };
 type Unit = { id: string; name: string; isActive: boolean };
 const day = (value: string | Date | null) => value instanceof Date ? value.toISOString().slice(0, 10) : value;
+
+const isValidIrrList = (list: QuotationPricingList | null, pricingDay: string): boolean => {
+  if (!list || !list.isActive || !list.code?.trim() || list.currencyCode !== 'IRR') return false;
+  try {
+    const validity = normalizePriceValidity(day(list.validFrom), day(list.validTo));
+    return (!validity.validFrom || validity.validFrom <= pricingDay) &&
+      (!validity.validTo || validity.validTo >= pricingDay);
+  } catch { return false; }
+};
+
+type ListOptionRow = QuotationPricingList & { name: string; isDefault: boolean };
 
 const readCursor = (value: unknown, expected: Pick<Cursor, 'listId' | 'search' | 'day'>): Cursor | null => {
   if (value === null || value === undefined || value === '') return null;
@@ -46,6 +58,29 @@ const readCursor = (value: unknown, expected: Pick<Cursor, 'listId' | 'search' |
 @Injectable()
 export class QuotationCatalogPickerService {
   constructor(private readonly orm: WorkspaceOrmManager, private readonly permissions: QuotationPermissionService) {}
+
+  // Same actor and calendar policy as the catalog page. Return only bounded
+  // valid choices; never substitute a default or expose an inaccessible list.
+  async listOptions(body: Record<string, unknown>, auth: WorkspaceAuthContext) {
+    if (auth.type !== 'user') return forbidden();
+    const roleId = await this.permissions.resolveRoleId(auth);
+    if (!roleId) return forbidden();
+    if (body.currencyCode !== undefined && body.currencyCode !== 'IRR') return invalid();
+    const pricingDay = new Date().toISOString().slice(0, 10);
+    return this.orm.executeInWorkspaceContext(() => this.orm.runInWorkspaceTransaction(async scope => {
+      await acquireCurrencyCatalogReadLock(scope);
+      const rows = await scope.getRepository<ListOptionRow>('priceList', { unionOf: [roleId] }).find({
+        where: { isActive: true, currencyCode: 'IRR' },
+        select: { id: true, name: true, code: true, currencyCode: true, isActive: true, validFrom: true, validTo: true, isDefault: true },
+        order: { name: 'ASC', id: 'ASC' },
+        take: MAX_LIST_OPTIONS + 1,
+      });
+      if (rows.length > MAX_LIST_OPTIONS) return failure('PRICE_LIST_LIMIT', 'تعداد فهرست‌های قیمت بیش از ظرفیت انتخابگر است.');
+      const options = rows.filter(row => isValidIrrList(row, pricingDay) && row.name?.trim())
+        .map(row => ({ id: row.id, name: row.name.trim(), isDefault: row.isDefault === true }));
+      return { success: true as const, options, pricingDay };
+    }), auth);
+  }
 
   async page(body: Record<string, unknown>, auth: WorkspaceAuthContext) {
     if (auth.type !== 'user') return forbidden();
@@ -72,14 +107,7 @@ export class QuotationCatalogPickerService {
           where: { id: listId },
           select: { id: true, code: true, currencyCode: true, isActive: true, validFrom: true, validTo: true },
         });
-      if (listId !== null) {
-        if (!list || !list.isActive || !list.code?.trim() || list.currencyCode !== 'IRR') return unavailable();
-        try {
-          const validity = normalizePriceValidity(day(list.validFrom), day(list.validTo));
-          if ((validity.validFrom && validity.validFrom > pricingDay) ||
-              (validity.validTo && validity.validTo < pricingDay)) return unavailable();
-        } catch { return unavailable(); }
-      }
+      if (listId !== null && !isValidIrrList(list, pricingDay)) return unavailable();
 
       const query = listId === null
         ? scope.getRepository('catalogItem', role).createQueryBuilder('item')

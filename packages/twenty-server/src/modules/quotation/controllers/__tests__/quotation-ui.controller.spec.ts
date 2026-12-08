@@ -31,6 +31,7 @@ const buildController = ({
   setDefaultPolicy,
   saveDraft,
   catalogPage = jest.fn(),
+  catalogLists = jest.fn(),
   assertDocumentActionAccess = jest.fn().mockResolvedValue(undefined),
   generateQuotationPdf = jest.fn(),
   listCustomerDocuments = jest.fn(),
@@ -42,6 +43,7 @@ const buildController = ({
   setDefaultPolicy?: jest.Mock;
   saveDraft?: jest.Mock;
   catalogPage?: jest.Mock;
+  catalogLists?: jest.Mock;
   assertDocumentActionAccess?: jest.Mock;
   generateQuotationPdf?: jest.Mock;
   listCustomerDocuments?: jest.Mock;
@@ -112,7 +114,7 @@ const buildController = ({
     {} as never,
     {} as never,
     {} as never,
-    { page: catalogPage } as never,
+    { page: catalogPage, listOptions: catalogLists } as never,
   );
 
   return { controller, taxPolicyAuthorityService, quotationCurrencyAuthorityService };
@@ -300,5 +302,17 @@ describe('QuotationUiController native catalog picker', () => {
     const body = { action: 'catalog-picker-page', priceListId: null, pageSize: 100, search: '', currencyCode: 'IRR' };
     expect(await controller.actions(body)).toEqual(result);
     expect(catalogPage).toHaveBeenCalledWith(body, userAuthContext);
+  });
+});
+
+describe('QuotationUiController native price list options', () => {
+  it('passes the authenticated actor to the read-only options service', async () => {
+    mockedGetAuthContext.mockReturnValue(userAuthContext);
+    const result = { success: true, options: [] };
+    const catalogLists = jest.fn().mockResolvedValue(result);
+    const { controller } = buildController({ authority: null, catalogLists });
+    const body = { action: 'catalog-picker-lists', currencyCode: 'IRR' };
+    expect(await controller.actions(body)).toEqual(result);
+    expect(catalogLists).toHaveBeenCalledWith(body, userAuthContext);
   });
 });
