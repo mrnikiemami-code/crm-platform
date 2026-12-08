@@ -18,3 +18,6 @@ Registered actor-scoped picker in Nest, allow-listed only catalog-picker-page on
 
 ## Actor-scoped list options checkpoint
 Added signed-in native catalog-picker-lists action with shared list validity check, role-scoped repository, active IRR/coded/in-period options, bounded read (1000 eligible active IRR rows maximum; explicit failure rather than silent truncation). Legacy default marker is presentation only. Draft form now uses this action, displays load error and preserves an unavailable saved list identity instead of silently falling back. Focused service/controller/allow-list tests authored, not executed. Populated-draft transition and authoritative save/seal are still open. T06 NOT_ACCEPTED.
+
+## Transition read contract
+Added signed-in exact-ID preview action (1–100 distinct IDs, same pricing policy and role, missing rows omitted, invariant history checked against actor-visible projection). Source tests authored, not run. Form confirmation wiring and authoritative save/seal remain open. T06 not accepted.

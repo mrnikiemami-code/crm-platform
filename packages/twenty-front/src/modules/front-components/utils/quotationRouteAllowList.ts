@@ -15,6 +15,7 @@ export const ALLOWED_QUOTATION_ACTIONS = [
   'save-draft',
   'catalog-picker-page',
   'catalog-picker-lists',
+  'catalog-picker-transition-preview',
   'price-list-members-page',
   'price-list-candidates-page',
   'price-list-member-save',

@@ -7,6 +7,7 @@ const row = { id, name: 'Item', kind: 'PRODUCT', sku: null, unit: 'unit',
   unitRecordId: null, description: null, isActive: true, basePriceExact: '1000000.000000', basePriceCurrencyCode: 'IRR' };
 const member = { id: priceId, itemId: id, priceListId: listId, unitPriceExact: '800000.000000', validFrom: null, validTo: null };
 
+const visibleMember = { priceId, memberItem: id, memberList: listId, memberAmount: member.unitPriceExact, memberFrom: null, memberTo: null };
 const setup = (rows = [row], members = [member], lists: Record<string, unknown>[] = []) => {
   const query = { select: jest.fn().mockReturnThis(), addSelect: jest.fn().mockReturnThis(),
     innerJoin: jest.fn().mockReturnThis(), where: jest.fn().mockReturnThis(),
@@ -42,7 +43,7 @@ describe('T06 native quotation catalog page', () => {
   });
 
   it('joins named list membership and filters validity/search before limiting', async () => {
-    const { service, query } = setup([{ ...row, priceId } as typeof row]);
+    const { service, query } = setup([{ ...row, ...visibleMember } as typeof row]);
     expect(await service.page({ priceListId: listId, search: 'ITEM', pageSize: 10 }, actor)).toMatchObject({
       success: true, items: [{ id, unitPriceExact: '800000.000000', selectedPriceId: priceId }],
     });
@@ -54,7 +55,7 @@ describe('T06 native quotation catalog page', () => {
   });
 
   it('fails closed on hidden or visible overlapping membership', async () => {
-    const { service } = setup([{ ...row, priceId } as typeof row], [member, { ...member, id: 'other' }]);
+    const { service } = setup([{ ...row, ...visibleMember } as typeof row], [member, { ...member, id: 'other' }]);
     expect(await service.page({ priceListId: listId }, actor)).toMatchObject({ success: false, code: 'PRICE_LIST_UNAVAILABLE' });
   });
 
@@ -99,5 +100,26 @@ describe('T06 native list options', () => {
     expect(await service.listOptions({}, actor)).toMatchObject({ success: false, code: 'PERMISSION_MISSING' });
     expect(scope.getRepository).not.toHaveBeenCalled();
     expect(await service.listOptions({}, actor)).toMatchObject({ success: false, code: 'PRICE_LIST_LIMIT' });
+  });
+});
+
+describe('T06 transition price preview', () => {
+  it('filters exact IDs before the limit', async () => {
+    const { service, query } = setup([{ ...row, ...visibleMember } as typeof row]);
+    expect(await service.transitionPreview({ itemIds: [id], priceListId: listId, currencyCode: 'IRR' }, actor)).toMatchObject({
+      success: true, priceListId: listId, items: [{ id, unitPriceExact: '800000.000000' }],
+    });
+    expect(query.andWhere).toHaveBeenCalledWith('item.id IN (:...exactIds)', { exactIds: [id] });
+    expect(query.andWhere.mock.invocationCallOrder.at(-1)).toBeLessThan(query.take.mock.invocationCallOrder[0]);
+  });
+  it('omits missing IDs and rejects duplicates and application actors', async () => {
+    const { service } = setup([]);
+    expect(await service.transitionPreview({ itemIds: [id], currencyCode: 'IRR' }, actor)).toMatchObject({ success: true, items: [] });
+    expect(await service.transitionPreview({ itemIds: [id, id], currencyCode: 'IRR' }, actor)).toMatchObject({ success: false, code: 'INVALID_INPUT' });
+    expect(await service.transitionPreview({ itemIds: [id], currencyCode: 'IRR' }, { type: 'application' } as never)).toMatchObject({ success: false, code: 'PERMISSION_MISSING' });
+  });
+  it('refuses actor-visible amount disagreement', async () => {
+    const { service } = setup([{ ...row, ...visibleMember, memberAmount: '1.000000' } as typeof row]);
+    expect(await service.transitionPreview({ itemIds: [id], priceListId: listId, currencyCode: 'IRR' }, actor)).toMatchObject({ success: false, code: 'PRICE_LIST_UNAVAILABLE' });
   });
 });

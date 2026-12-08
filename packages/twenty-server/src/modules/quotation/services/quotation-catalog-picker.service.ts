@@ -82,7 +82,15 @@ export class QuotationCatalogPickerService {
     }), auth);
   }
 
-  async page(body: Record<string, unknown>, auth: WorkspaceAuthContext) {
+  // Exact bounded lookup for transition previews, with the same actor and policy.
+  async transitionPreview(body: Record<string, unknown>, auth: WorkspaceAuthContext) {
+    const ids = body.itemIds;
+    if (!Array.isArray(ids) || ids.length < 1 || ids.length > MAX_PAGE ||
+        !ids.every(uuid) || new Set(ids).size !== ids.length || body.currencyCode !== 'IRR') return invalid();
+    return this.page({ priceListId: body.priceListId, currencyCode: 'IRR', pageSize: MAX_PAGE }, auth, ids);
+  }
+
+  async page(body: Record<string, unknown>, auth: WorkspaceAuthContext, exactIds?: string[]) {
     if (auth.type !== 'user') return forbidden();
     const roleId = await this.permissions.resolveRoleId(auth);
     if (!roleId) return forbidden();
@@ -133,6 +141,7 @@ export class QuotationCatalogPickerService {
         query.addSelect('member.itemId', 'memberItem');
       }
       query.andWhere('item.isActive = :active', { active: true });
+      if (exactIds) query.andWhere('item.id IN (:...exactIds)', { exactIds });
       if (search) query.andWhere(
         "(strpos(lower(coalesce(item.name, '')), :term) > 0 OR strpos(lower(coalesce(item.sku, '')), :term) > 0)",
         { term: search },
@@ -166,7 +175,18 @@ export class QuotationCatalogPickerService {
           basePriceExact: row.basePriceExact ?? null, basePriceCurrencyCode: row.basePriceCurrencyCode ?? null,
         };
         const resolved = resolveQuotationCatalogPrice(pricing, item, list, members);
-        if (listId !== null && (resolved.kind !== 'LIST' || resolved.priceId !== row.priceId)) return unavailable();
+        if (listId !== null) {
+          if (resolved.kind !== 'LIST' || resolved.priceId !== row.priceId) return unavailable();
+          // Never expose invariant-only data without actor-visible agreement.
+          const visible = resolveQuotationCatalogPrice(pricing, item, list, [{
+            id: row.priceId, itemId: String(row.memberItem), priceListId: String(row.memberList),
+            unitPriceExact: row.memberAmount as string,
+            validFrom: row.memberFrom as string | Date | null,
+            validTo: row.memberTo as string | Date | null,
+          }]);
+          if (visible.kind !== 'LIST' || visible.unitPriceExact !== resolved.unitPriceExact ||
+              visible.validFrom !== resolved.validFrom) return unavailable();
+        }
         const unit = row.unitRecordId ? unitsById.get(row.unitRecordId) : undefined;
         items.push({
           id: row.id, name: row.name, kind: row.kind, sku: row.sku, description: row.description,
