@@ -47,14 +47,27 @@ export const validateQuotationPriceProvenance = async (
       if (source === 'BASE' && (!line.itemId || listId || hasClaim(line))) return refuse();
       if (source === 'LIST' && (!line.itemId || !listId || !line.selectedPriceId || line.selectedPriceListId !== listId)) return refuse();
     }
+    // MANUAL waives price equality, not catalog record authority. Lock every
+    // referenced item once in canonical order, including manual overrides.
+    const itemIds = [...new Set(lines.flatMap(line => line.itemId ? [line.itemId] : []))];
+    if (itemIds.length && !roleId) return refuse();
+    const keys = itemIds.map(id => JSON.stringify(['accounting-item-target', scope.workspaceId, id])).sort();
+    for (const key of keys) await scope.executeRawQuery('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [key]);
+    const manualIds = [...new Set(lines.flatMap(line => sourceOf(line) === 'MANUAL' && line.itemId ? [line.itemId] : []))];
+    if (manualIds.length) {
+      const visibleItems = await scope.getRepository<Pick<QuotationPricingItem, 'id' | 'isActive'>>('catalogItem', { unionOf: [roleId!] }).find({
+        where: { id: In(manualIds), isActive: true },
+        select: { id: true, isActive: true },
+      });
+      const visibleIds = new Set(visibleItems.filter(item => item.isActive === true).map(item => item.id));
+      if (manualIds.some(id => !visibleIds.has(id))) return refuse();
+    }
     if (!listId) {
       if (header.selectedPriceListName) return refuse();
       const base = lines.filter(line => sourceOf(line) === 'BASE');
       if (!base.length) return { ok: true as const, listName: null };
       if (!roleId || !header.currencyCode) return refuse();
       const ids = [...new Set(base.map(line => line.itemId!))];
-      const keys = ids.map(id => JSON.stringify(['accounting-item-target', scope.workspaceId, id])).sort();
-      for (const key of keys) await scope.executeRawQuery('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [key]);
       const items = await scope.getRepository<QuotationPricingItem>('catalogItem', { unionOf: [roleId] }).find({
         where: { id: In(ids), isActive: true },
         select: { id: true, isActive: true, basePriceExact: true, basePriceCurrencyCode: true },
@@ -82,9 +95,6 @@ export const validateQuotationPriceProvenance = async (
     const selected = lines.filter(line => line.selectedPriceId || line.selectedPriceListId || line.selectedPriceValidFrom);
     if (selected.some(line => !line.itemId || !line.selectedPriceId || line.selectedPriceListId !== listId)) return refuse();
     const ids = [...new Set(selected.map(line => line.itemId!))];
-    // Currency catalog lock is already held; take import item locks in sorted order.
-    const itemKeys = ids.map(id => JSON.stringify(['accounting-item-target', scope.workspaceId, id])).sort();
-    for (const key of itemKeys) await scope.executeRawQuery('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [key]);
     if (ids.length) {
       const items = await scope.getRepository<QuotationPricingItem>('catalogItem', role).find({
         where: { id: In(ids), isActive: true }, select: { id: true, isActive: true },

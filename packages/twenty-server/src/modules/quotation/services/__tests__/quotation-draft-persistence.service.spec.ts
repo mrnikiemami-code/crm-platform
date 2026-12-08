@@ -427,6 +427,18 @@ describe('QuotationDraftPersistenceService', () => {
     expect(await service.saveDraft({ authContext, body: body({ lines: [rawLine({ itemId: 'item-1', priceSourceKind: 'MANUAL' })] }) })).toMatchObject({ kind: 'REJECTED', code: 'UNIT_MAPPING_REQUIRED' });
   });
 
+  it('rejects a manual override referencing a catalog item hidden from the actor', async () => {
+    const scope = buildScope();
+    const item = { id: 'item-1', unitRecordId: 'unit-1', isActive: true };
+    scope.getRepository('catalogItem').find.mockResolvedValue([item]).mockResolvedValueOnce([]);
+    const { service } = buildService({ permissions: ['quotation.edit'], scope });
+    const input = body({ lines: [rawLine({ itemId: 'item-1', priceSourceKind: 'MANUAL' })] });
+    expect(await service.saveDraft({ authContext, body: input })).toMatchObject({ kind: 'REJECTED', code: 'PRICE_PROVENANCE_INVALID' });
+    expect(scope.getRepository).toHaveBeenCalledWith('catalogItem', { unionOf: ['role-1'] });
+    expect(scope.getRepository('quotation').insert).not.toHaveBeenCalled();
+    expect(await service.saveDraft({ authContext, body: input })).toMatchObject({ kind: 'SAVED' });
+  });
+
   it('validates an explicit base price against the actor-visible exact IRR amount', async () => {
     const scope = buildScope();
     scope.getRepository('catalogItem').find.mockResolvedValue([{ id: 'item-1', unitRecordId: 'unit-1', isActive: true, basePriceExact: '1000000.000000', basePriceCurrencyCode: 'IRR' }]);

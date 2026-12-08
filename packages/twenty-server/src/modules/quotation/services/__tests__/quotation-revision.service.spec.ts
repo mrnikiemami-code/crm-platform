@@ -62,6 +62,8 @@ type LineFixture = Omit<
   unitRecordId: string | null;
   unitCode: string | null;
   unitAccountingCode: string | null;
+  itemId?: string | null;
+  priceSourceKind?: 'MANUAL' | 'BASE' | 'LIST' | null;
 };
 
 const buildScope = ({
@@ -91,6 +93,8 @@ const buildScope = ({
   const catalogRepository = { find: jest.fn().mockResolvedValue([{ id: 'item-1', sku: 'SKU1', accountingCode: '100' }]) };
 
   const scope = {
+    workspaceId: 'workspace-1',
+    executeRawQuery: jest.fn(async () => []),
     getRepository: jest.fn((name: string) => {
       if (name === 'quotationRevision') {
         return revisionRepository;
@@ -110,7 +114,7 @@ const buildScope = ({
     }),
   } as unknown as WorkspaceTransactionScope;
 
-  return { scope, inserted, revisionRepository, lineRepository };
+  return { scope, inserted, revisionRepository, lineRepository, catalogRepository };
 };
 
 const seal = ({
@@ -128,7 +132,7 @@ const seal = ({
   });
 
 describe('QuotationRevisionService', () => {
-  it('does not consult today's catalog for an existing issued revision', async () => {
+  it('does not consult the current catalog for an existing issued revision', async () => {
     const { scope } = buildScope({ existingRevisions: [{ id: 'old', version: 1, status: 'ISSUED' }] });
     const resolveRoleId = jest.fn();
     await new QuotationRevisionService().assertPriceAuthorityBeforeFirstSeal({
@@ -146,6 +150,21 @@ describe('QuotationRevisionService', () => {
       resolveRoleId: async () => null,
     })).rejects.toThrow(/PRICE_PROVENANCE_INVALID/);
     expect(inserted).toHaveLength(0);
+  });
+
+  it('requires actor-visible catalog authority for a manual item at first issuance', async () => {
+    const { scope, catalogRepository } = buildScope({
+      lineRows: [{ ...lines[0], itemId: 'item-1', priceSourceKind: 'MANUAL' }],
+    });
+    catalogRepository.find.mockResolvedValueOnce([]);
+    const resolveRoleId = jest.fn().mockResolvedValue('role-1');
+    const validate = () => new QuotationRevisionService().assertPriceAuthorityBeforeFirstSeal({
+      transactionScope: scope, quotationId: 'q-1', pricingDay: '2026-11-21', resolveRoleId,
+    });
+    await expect(validate()).rejects.toThrow(/PRICE_PROVENANCE_INVALID/);
+    expect(scope.getRepository).toHaveBeenCalledWith('catalogItem', { unionOf: ['role-1'] });
+    catalogRepository.find.mockResolvedValueOnce([{ id: 'item-1', isActive: true, sku: 'SKU1', accountingCode: '100' }]);
+    await expect(validate()).resolves.toBeUndefined();
   });
 
   it('preserves legacy no-list issuance without guessing a price source', async () => {

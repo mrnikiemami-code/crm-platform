@@ -36,3 +36,6 @@ Added nullable SDK metadata field priceSourceKind to quotationLine; UI, edit que
 
 ## Contract and approval guard checkpoint
 The atomic save DTO explicitly carries priceSourceKind. A combined content mutation + first approval is refused; save then approve with fresh version, preventing a post-validation content substitution. Tests authored, runtime not run.
+
+## Architect security audit checkpoint
+Manual price override previously skipped actor-visible catalog authority: unit validation alone uses invariant bypass. Shared save/first-seal validator now verifies active actor-readable manual catalog references; all referenced item locks are acquired once, sorted, after the currency lock. First issuance resolves the role for manual catalog lines as well. Noncatalog manual lines and prior issued seals remain unchanged. Added save and first-seal regression cases and fixed a malformed apostrophe in the revision test title. Source reviewed only; SDK apply, typecheck, build, actual provider and runtime evidence remain NOT_RUN. No acceptance or T07 authorization.

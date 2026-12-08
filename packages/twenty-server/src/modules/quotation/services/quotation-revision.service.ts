@@ -132,7 +132,7 @@ export class QuotationRevisionService {
       id: true, itemId: true, unitPriceExact: true,
       selectedPriceListId: true, selectedPriceId: true, selectedPriceValidFrom: true, priceSourceKind: true,
     } });
-    const roleId = header.selectedPriceListId || lines.some(line => line.priceSourceKind === 'BASE') ? await resolveRoleId() : null;
+    const roleId = header.selectedPriceListId || lines.some(line => !!line.itemId) ? await resolveRoleId() : null;
     const result = await validateQuotationPriceProvenance(
       transactionScope, header, lines, roleId, pricingDay,
     );
