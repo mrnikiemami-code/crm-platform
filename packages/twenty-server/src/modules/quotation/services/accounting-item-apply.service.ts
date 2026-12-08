@@ -5,7 +5,7 @@ import { WorkspaceOrmManager } from 'src/engine/twenty-orm/workspace-orm.manager
 import { type WorkspaceTransactionScope } from 'src/engine/twenty-orm/types/workspace-transaction-scope.type';
 import { QuotationPermissionService } from 'src/modules/quotation/services/quotation-permission.service';
 import { hasConflictingPriceMembership, normalizePriceListCode, normalizePriceValidity } from 'src/modules/quotation/services/price-list-policy';
-import { acquireCurrencyCatalogExclusiveLock } from 'src/modules/quotation/utils/quotation-currency-lock.util';
+import { acquireCurrencyCatalogExclusiveLock, acquireCurrencyCatalogReadLock } from 'src/modules/quotation/utils/quotation-currency-lock.util';
 import { acquireQuotationUnitCatalogReadLock } from 'src/modules/quotation/utils/quotation-unit-lock.util';
 
 type Selection = { externalItemId: string; expectedRemoteVersion: string; internalItemId?: string; unitRecordId?: string; kind?: 'PRODUCT' | 'SERVICE' };
@@ -112,6 +112,10 @@ export class AccountingItemApplyService {
             await scope.executeRawQuery('SELECT pg_advisory_xact_lock(hashtext($1))', [
               `quotation-price-list-catalog:${scope.workspaceId}`,
             ]);
+          } else {
+            // Keep non-price imports in the same currency -> unit -> item order,
+            // serializing existing-item identity checks against native lifecycle writes.
+            await acquireCurrencyCatalogReadLock(scope);
           }
           await acquireQuotationUnitCatalogReadLock(scope);
           // A batch is a single transaction. Serialize source/target identities

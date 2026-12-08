@@ -23,7 +23,7 @@ const CANONICAL_DRAFT_FIELDS = new Set([
   'grossExact', 'lineDiscountExact', 'documentDiscountExact', 'netExact',
   'taxExact', 'dutyExact', 'roundingExact', 'totalExact',
   'roundingRuleCode', 'roundingRuleName', 'roundingStepRials',
-  'preRoundTotalExact', 'roundingRuleRecordId',
+  'preRoundTotalExact', 'roundingRuleRecordId', 'totalDisplay', 'lines',
 ]);
 
 @Injectable()

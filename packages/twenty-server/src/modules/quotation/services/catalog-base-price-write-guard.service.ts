@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 
 import { type WorkspaceAuthContext } from 'src/engine/core-modules/auth/types/workspace-auth-context.type';
-import { WorkspaceOrmManager } from 'src/engine/twenty-orm/workspace-orm.manager';
+import { type WorkspaceTransactionScope } from 'src/engine/twenty-orm/types/workspace-transaction-scope.type';
 import {
   QuotationQueryValidationException,
   QuotationQueryValidationExceptionCode,
@@ -41,7 +41,12 @@ const canonicalCurrency = (value: unknown): string => {
 
 @Injectable()
 export class CatalogBasePriceWriteGuardService {
-  constructor(private readonly orm: WorkspaceOrmManager) {}
+  assertScope(auth: WorkspaceAuthContext, scope?: WorkspaceTransactionScope): WorkspaceTransactionScope {
+    if (!scope || scope.workspaceId !== auth.workspace.id) {
+      return refuse('PRICE_TRANSACTION_REQUIRED', 'تغییر کاتالوگ خارج از تراکنش مجاز نیست.');
+    }
+    return scope;
+  }
 
   touchesPrice(patch: Patch): boolean {
     return owns(patch, AMOUNT) || owns(patch, CURRENCY);
@@ -51,7 +56,8 @@ export class CatalogBasePriceWriteGuardService {
     if (this.touchesPrice(patch)) refuse('BASE_PRICE_BULK_FORBIDDEN', 'قیمت پایه و ارز را در فرم همان کالا یا خدمت تغییر دهید.');
   }
 
-  async normalize(auth: WorkspaceAuthContext, patch: Patch, recordId?: string): Promise<void> {
+  async normalize(auth: WorkspaceAuthContext, patch: Patch, recordId?: string, scope?: WorkspaceTransactionScope): Promise<void> {
+    const transaction = this.assertScope(auth, scope);
     if (!this.touchesPrice(patch)) return;
     const amountProvided = owns(patch, AMOUNT);
     const currencyProvided = owns(patch, CURRENCY);
@@ -66,37 +72,34 @@ export class CatalogBasePriceWriteGuardService {
     // Native core runner remains responsible for actor permissions and RLS.
     // Internal read is only a workspace-scoped invariant check, never a write
     // or data returned to the caller.
-    await this.orm.executeInWorkspaceContext(async () => {
-      const current = recordId
-        ? await this.orm.getRepository<BasePriceRow>('catalogItem', { shouldBypassPermissionChecks: true })
-            .findOne({ where: { id: recordId }, select: { id: true, basePriceExact: true, basePriceCurrencyCode: true } })
-        : null;
-      const oldCurrency = canonicalCurrency(current?.basePriceCurrencyCode ?? 'IRR');
-      const currency = explicitCurrency ?? oldCurrency;
-      if (current?.basePriceExact != null && explicitCurrency !== undefined &&
-          explicitCurrency !== oldCurrency && !amountProvided) {
-        refuse('BASE_PRICE_CURRENCY_REQUIRES_AMOUNT', 'برای تغییر ارز قیمت پایه، مبلغ جدید را هم تعیین کنید یا ابتدا قیمت قبلی را خالی کنید.');
-      }
-      const nextAmount = amountProvided ? amount : current?.basePriceExact ?? null;
-      if (nextAmount !== null || (currencyProvided && currency !== 'IRR')) {
-        const rows = await this.orm.getRepository<{ id: string; code: string; isActive: boolean }>(
-          'quotationCurrency', { shouldBypassPermissionChecks: true },
-        ).find({ where: { code: currency, isActive: true }, select: { id: true } });
-        if (rows.length !== 1) refuse('BASE_PRICE_CURRENCY_INVALID', 'ارز قیمت پایه باید در فهرست ارزهای فعال فضای کاری تعریف شده باشد.');
-      }
-      if (amountProvided) patch[AMOUNT] = amount;
-      if (currencyProvided) patch[CURRENCY] = currency;
-    }, auth);
+    const current = recordId
+      ? await transaction.getRepository<BasePriceRow>('catalogItem', { shouldBypassPermissionChecks: true })
+          .findOne({ where: { id: recordId }, select: { id: true, basePriceExact: true, basePriceCurrencyCode: true } })
+      : null;
+    const oldCurrency = canonicalCurrency(current?.basePriceCurrencyCode ?? 'IRR');
+    const currency = explicitCurrency ?? oldCurrency;
+    if (current?.basePriceExact != null && explicitCurrency !== undefined &&
+        explicitCurrency !== oldCurrency && !amountProvided) {
+      refuse('BASE_PRICE_CURRENCY_REQUIRES_AMOUNT', 'برای تغییر ارز قیمت پایه، مبلغ جدید را هم تعیین کنید یا ابتدا قیمت قبلی را خالی کنید.');
+    }
+    const nextAmount = amountProvided ? amount : current?.basePriceExact ?? null;
+    if (nextAmount !== null || (currencyProvided && currency !== 'IRR')) {
+      const rows = await transaction.getRepository<{ id: string; code: string; isActive: boolean }>(
+        'quotationCurrency', { shouldBypassPermissionChecks: true },
+      ).find({ where: { code: currency, isActive: true }, select: { id: true } });
+      if (rows.length !== 1) refuse('BASE_PRICE_CURRENCY_INVALID', 'ارز قیمت پایه باید در فهرست ارزهای فعال فضای کاری تعریف شده باشد.');
+    }
+    if (amountProvided) patch[AMOUNT] = amount;
+    if (currencyProvided) patch[CURRENCY] = currency;
   }
 
-  async refusePricedMerge(auth: WorkspaceAuthContext, ids: string[]): Promise<void> {
+  async refusePricedMerge(auth: WorkspaceAuthContext, ids: string[], scope?: WorkspaceTransactionScope): Promise<void> {
+    const transaction = this.assertScope(auth, scope);
     if (!ids.length) return;
-    await this.orm.executeInWorkspaceContext(async () => {
-      const repository = this.orm.getRepository<BasePriceRow>('catalogItem', { shouldBypassPermissionChecks: true });
-      for (const id of ids) {
-        const row = await repository.findOne({ where: { id }, select: { id: true, basePriceExact: true } });
-        if (row?.basePriceExact != null) refuse('BASE_PRICE_MERGE_FORBIDDEN', 'ادغام کالای دارای قیمت پایه نیازمند تعیین تکلیف قیمت است.');
-      }
-    }, auth);
+    const repository = transaction.getRepository<BasePriceRow>('catalogItem', { shouldBypassPermissionChecks: true });
+    for (const id of ids) {
+      const row = await repository.findOne({ where: { id }, select: { id: true, basePriceExact: true } });
+      if (row?.basePriceExact != null) refuse('BASE_PRICE_MERGE_FORBIDDEN', 'ادغام کالای دارای قیمت پایه نیازمند تعیین تکلیف قیمت است.');
+    }
   }
 }

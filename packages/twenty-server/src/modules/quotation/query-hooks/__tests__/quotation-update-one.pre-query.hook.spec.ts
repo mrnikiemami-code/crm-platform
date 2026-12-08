@@ -33,7 +33,7 @@ describe('QuotationUpdateOnePreQueryHook', () => {
     });
   });
 
-  it.each(['selectedPriceListId', 'selectedPriceListName', 'currencyCode', 'totalExact', 'taxRateBasisPoints', 'roundingRuleRecordId'])(
+  it.each(['selectedPriceListId', 'selectedPriceListName', 'currencyCode', 'totalExact', 'taxRateBasisPoints', 'roundingRuleRecordId', 'totalDisplay', 'lines'])(
     'refuses direct financial header mutation of %s before claiming a version',
     async (field) => {
       const assertQuotationUpdateAllowed = jest.fn();
