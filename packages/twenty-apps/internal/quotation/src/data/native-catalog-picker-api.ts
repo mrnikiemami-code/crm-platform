@@ -66,8 +66,8 @@ export const loadNativeTransitionPrices = async (priceListId: string | null, ite
     frontComponentHostCommunicationApi?: { callQuotationRoute?: HostCall };
   }).frontComponentHostCommunicationApi;
   if (typeof api?.callQuotationRoute !== 'function') throw new Error('ارتباط امن با سرور برقرار نیست.');
-  if (itemIds.length < 1 || itemIds.length > 100 || new Set(itemIds).size !== itemIds.length) {
-    throw new Error('پیش‌نمایش حداکثر ۱۰۰ کالای متمایز را پشتیبانی می‌کند.');
+  if (itemIds.length < 1 || itemIds.length > 200 || new Set(itemIds).size !== itemIds.length) {
+    throw new Error('پیش‌نمایش حداکثر ۲۰۰ کالای متمایز را پشتیبانی می‌کند.');
   }
   const response = record(await api.callQuotationRoute({
     action: 'catalog-picker-transition-preview', payload: { currencyCode: 'IRR', priceListId, itemIds },
