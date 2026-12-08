@@ -21,3 +21,6 @@ Added signed-in native catalog-picker-lists action with shared list validity che
 
 ## Transition read contract
 Added signed-in exact-ID preview action (1–100 distinct IDs, same pricing policy and role, missing rows omitted, invariant history checked against actor-visible projection). Source tests authored, not run. Form confirmation wiring and authoritative save/seal remain open. T06 not accepted.
+
+## Transition form source checkpoint
+Both dropdown and mapped list use a shared explicit preview. Old/new unit prices, missing price blocks, cancellation, stale form rejection, and confirmation re-read are implemented. All catalog prices including previous overrides are replaced only after explicit confirmation; noncatalog lines are preserved. Distinct-item cap 100; no silent truncation. Save disabled while preview pending. Source only: UI runtime, focused tests and authoritative save/seal remain open. T06 not accepted.

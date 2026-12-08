@@ -30,7 +30,8 @@ import {
   callAppRoute,
   callRoundingRulesNestAction,
 } from 'src/components/quotation-api';
-import { loadNativePriceListOptions } from 'src/data/native-catalog-picker-api';
+import { loadNativePriceListOptions, loadNativeTransitionPrices } from 'src/data/native-catalog-picker-api';
+import { irrExactToInputText } from 'src/domain/money/input-amount';
 import { executeRecordGraphql } from 'src/data/record-api';
 import { type CatalogItemKind } from 'src/domain/catalog/catalog-item';
 import {
@@ -93,6 +94,16 @@ type LineDraft = {
   selectedPriceListId: string | null;
   selectedPriceId: string | null;
   selectedPriceValidFrom: string | null;
+};
+
+type PriceTransition = {
+  targetId: string | null;
+  targetName: string | null;
+  originalLines: LineDraft[];
+  originalListId: string | null;
+  unit: MoneyUnit;
+  signature: string;
+  rows: { lineId: string; next: string | null; priceId: string | null; validFrom: string | null }[];
 };
 
 const newLine = (defaultTaxPolicyCode: string): LineDraft => ({
@@ -611,6 +622,11 @@ export const QuotationDraftForm = () => {
     rateBasisPoints: bigint;
     dutyRateBasisPoints: bigint;
   } | null>(null);
+  const [priceTransition, setPriceTransition] = useState<PriceTransition | null>(null);
+  const [transitionBusy, setTransitionBusy] = useState(false);
+  const transitionPending = useRef(false);
+  const transitionContext = useRef({ lines, selectedPriceListId, moneyUnit, loadingDraft, draftLocked });
+  transitionContext.current = { lines, selectedPriceListId, moneyUnit, loadingDraft, draftLocked };
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   // A NEW draft starts from the workspace default, but an operator's own choice in the
@@ -1350,7 +1366,84 @@ export const QuotationDraftForm = () => {
     });
   };
 
+  const readPriceTransition = async (targetId: string | null, targetName: string | null): Promise<PriceTransition> => {
+    const current = transitionContext.current;
+    const ids = [...new Set(current.lines.flatMap(line => line.catalogItemId ? [line.catalogItemId] : []))];
+    const quote = ids.length ? await loadNativeTransitionPrices(targetId, ids) : null;
+    const prices = new Map(quote?.rows.map(row => [row.id, row]) ?? []);
+    const rows = current.lines.filter(line => line.catalogItemId || line.name.trim() || line.unitPriceText.trim()).map(line => {
+      if (!line.catalogItemId) return { lineId: line.clientLineId, next: line.unitPriceText, priceId: null, validFrom: null };
+      const price = prices.get(line.catalogItemId);
+      const converted = price?.unitPriceExact == null ? null : irrExactToInputText(price.unitPriceExact, current.moneyUnit);
+      return { lineId: line.clientLineId, next: converted?.ok ? converted.value : null,
+        priceId: price?.selectedPriceId ?? null, validFrom: price?.selectedPriceValidFrom ?? null };
+    });
+    return { targetId, targetName, originalLines: current.lines, originalListId: current.selectedPriceListId,
+      unit: current.moneyUnit, signature: JSON.stringify([quote?.pricingDay, rows]), rows };
+  };
+
+  const transitionIsCurrent = (candidate: PriceTransition) => {
+    const current = transitionContext.current;
+    return !current.loadingDraft && !current.draftLocked && current.lines === candidate.originalLines &&
+      current.selectedPriceListId === candidate.originalListId && current.moneyUnit === candidate.unit;
+  };
+
+  const requestPriceListChange = async (targetId: string | null, targetName: string | null) => {
+    if (loadingDraft || draftLocked || saving || transitionPending.current || priceTransition || targetId === selectedPriceListId) return;
+    if (targetId !== null && !priceListOptions.some(row => row.id === targetId)) return;
+    if (!lines.some(line => line.catalogItemId || line.name.trim() || line.unitPriceText.trim())) {
+      setSelectedPriceListId(targetId);
+      setSelectedPriceListName(targetName);
+      return;
+    }
+    transitionPending.current = true;
+    setTransitionBusy(true);
+    setError(null);
+    try {
+      const candidate = await readPriceTransition(targetId, targetName);
+      if (!transitionIsCurrent(candidate)) throw new Error('ردیف‌ها تغییر کرده‌اند؛ پیش‌نمایش را دوباره دریافت کنید.');
+      setPriceTransition(candidate);
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : 'پیش‌نمایش قیمت دریافت نشد.');
+    } finally {
+      transitionPending.current = false;
+      setTransitionBusy(false);
+    }
+  };
+
+  const confirmPriceListChange = async () => {
+    const candidate = priceTransition;
+    if (!candidate || transitionPending.current || saving || !transitionIsCurrent(candidate) ||
+        candidate.rows.some(row => row.next === null)) return;
+    transitionPending.current = true;
+    setTransitionBusy(true);
+    try {
+      const fresh = await readPriceTransition(candidate.targetId, candidate.targetName);
+      if (!transitionIsCurrent(candidate) || fresh.signature !== candidate.signature) {
+        setPriceTransition(null);
+        throw new Error('ردیف‌ها یا قیمت‌ها تغییر کرده‌اند؛ پیش‌نمایش جدید دریافت کنید.');
+      }
+      const byLine = new Map(candidate.rows.map(row => [row.lineId, row]));
+      setLines(candidate.originalLines.map(line => {
+        const next = byLine.get(line.clientLineId);
+        if (!line.catalogItemId || !next || next.next === null) return line;
+        return { ...line, unitPriceText: next.next, selectedPriceListId: candidate.targetId,
+          selectedPriceId: next.priceId, selectedPriceValidFrom: next.validFrom, priceWarning: null };
+      }));
+      setSelectedPriceListId(candidate.targetId);
+      setSelectedPriceListName(candidate.targetName);
+      setPriceTransition(null);
+      setError(null);
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : 'تأیید تغییر قیمت انجام نشد.');
+    } finally {
+      transitionPending.current = false;
+      setTransitionBusy(false);
+    }
+  };
+
   const onSave = async () => {
+    if (transitionPending.current || priceTransition) return;
     if (draftLocked || loadingDraft) {
       return;
     }
@@ -1451,7 +1544,7 @@ export const QuotationDraftForm = () => {
           : 'مشتری از رکوردی گرفته شده که فرم از آن باز شده است.';
 
   const isFormLocked = loadingDraft || draftLocked;
-  const canSave = preview.canSave && !saving && !isFormLocked;
+  const canSave = preview.canSave && !saving && !isFormLocked && !transitionBusy && !priceTransition;
   const formSectionStyle: CSSProperties = isFormLocked
     ? { ...styles.section, opacity: 0.6, pointerEvents: 'none' }
     : styles.section;
@@ -1626,20 +1719,14 @@ export const QuotationDraftForm = () => {
               <select
                 style={styles.input}
                 value={selectedPriceListId ?? ''}
-                disabled={isFormLocked || priceListOptionsLoading || priceListOptionsError !== null}
+                disabled={isFormLocked || saving || transitionBusy || priceTransition !== null || priceListOptionsLoading || priceListOptionsError !== null}
                 onChange={(event) => {
                   const nextId = event.target.value.trim();
                   const match = priceListOptions.find(
                     (row) => row.id === nextId,
                   );
 
-                  if (nextId === (selectedPriceListId ?? '')) return;
-                  if (lines.some((line) => line.catalogItemId || line.name.trim() || line.unitPriceText.trim())) {
-                    setError('تغییر فهرست قیمت برای پیش‌فاکتور دارای ردیف، نیازمند پیش‌نمایش و تأیید است.');
-                    return;
-                  }
-                  setSelectedPriceListId(nextId === '' ? null : nextId);
-                  setSelectedPriceListName(match?.name ?? null);
+                  void requestPriceListChange(nextId === '' ? null : nextId, match?.name ?? null);
                 }}
               >
                 <option value="">قیمت پایه — بدون فهرست</option>
@@ -1666,22 +1753,34 @@ export const QuotationDraftForm = () => {
             <button
               type="button"
               style={styles.secondaryButton}
-              onClick={() => {
-                if (
-                  !priceListOptions.some((row) => row.id === mappedPriceList.id)
-                )
-                  return;
-                if (isFormLocked) return;
-                if (lines.some((line) => line.catalogItemId || line.name.trim() || line.unitPriceText.trim())) {
-                  setError('تغییر فهرست قیمت برای پیش‌فاکتور دارای ردیف، نیازمند پیش‌نمایش و تأیید است.');
-                  return;
-                }
-                setSelectedPriceListId(mappedPriceList.id);
-                setSelectedPriceListName(mappedPriceList.name);
-              }}
+              disabled={isFormLocked || saving || transitionBusy || priceTransition !== null}
+              onClick={() => void requestPriceListChange(mappedPriceList.id, mappedPriceList.name)}
             >
               انتخاب فهرست گروه مشتری: {mappedPriceList.name}
             </button>
+          ) : null}
+          {transitionBusy ? <p role="status" style={styles.meta}>در حال بررسی قیمت ردیف‌ها…</p> : null}
+          {priceTransition ? (
+            <section aria-label="پیش‌نمایش تغییر فهرست قیمت" dir="rtl" style={styles.lineCard}>
+              <strong>تغییر فهرست به: {priceTransition.targetName ?? 'قیمت پایه'}</strong>
+              <p style={styles.meta}>تمام قیمت‌های کاتالوگی، حتی قیمت‌های ویرایش‌شده، فقط با تأیید شما جایگزین می‌شوند. ردیف دستی بدون کالا حفظ می‌شود.</p>
+              <div style={{ overflowX: 'auto', maxHeight: 280 }}>
+                <table style={{ width: '100%', textAlign: 'start', fontSize: 12 }}>
+                  <thead><tr><th>ردیف</th><th>قیمت قبلی ({priceTransition.unit === 'IRR' ? 'ریال' : 'تومان'})</th><th>قیمت جدید</th></tr></thead>
+                  <tbody>{priceTransition.rows.map(row => {
+                    const line = priceTransition.originalLines.find(entry => entry.clientLineId === row.lineId);
+                    return <tr key={row.lineId}><td>{line?.name || 'ردیف دستی'}</td><td>{line?.unitPriceText || '—'}</td>
+                      <td>{row.next === null ? 'قیمت معتبر در دسترس نیست' : row.next || '—'}</td></tr>;
+                  })}</tbody>
+                </table>
+              </div>
+              {priceTransition.rows.some(row => row.next === null) ? <p role="alert" style={styles.warning}>تا تعیین قیمت معتبر همه کالاها، تغییر فهرست ممکن نیست. هیچ ردیفی حذف نمی‌شود.</p> : null}
+              {!transitionIsCurrent(priceTransition) ? <p role="alert" style={styles.warning}>اطلاعات فرم تغییر کرده است؛ لغو و دوباره پیش‌نمایش کنید.</p> : null}
+              <div style={styles.row}>
+                <button type="button" style={styles.secondaryButton} disabled={transitionBusy} onClick={() => setPriceTransition(null)}>لغو</button>
+                <button type="button" style={styles.primaryButton} disabled={transitionBusy || !transitionIsCurrent(priceTransition) || priceTransition.rows.some(row => row.next === null)} onClick={() => void confirmPriceListChange()}>تأیید تغییر قیمت‌ها</button>
+              </div>
+            </section>
           ) : null}
           <div className="qd-grid qd-grid-4">
             <label style={styles.label}>

@@ -53,3 +53,45 @@ export const loadNativePriceListOptions = async (): Promise<NativePriceListOptio
     return { id: row.id, name: row.name.trim(), isDefault: row.isDefault };
   });
 };
+
+export type TransitionPrice = {
+  id: string;
+  unitPriceExact: string | null;
+  selectedPriceId: string | null;
+  selectedPriceValidFrom: string | null;
+};
+
+export const loadNativeTransitionPrices = async (priceListId: string | null, itemIds: string[]) => {
+  const api = (globalThis as unknown as {
+    frontComponentHostCommunicationApi?: { callQuotationRoute?: HostCall };
+  }).frontComponentHostCommunicationApi;
+  if (typeof api?.callQuotationRoute !== 'function') throw new Error('ارتباط امن با سرور برقرار نیست.');
+  if (itemIds.length < 1 || itemIds.length > 100 || new Set(itemIds).size !== itemIds.length) {
+    throw new Error('پیش‌نمایش حداکثر ۱۰۰ کالای متمایز را پشتیبانی می‌کند.');
+  }
+  const response = record(await api.callQuotationRoute({
+    action: 'catalog-picker-transition-preview', payload: { currencyCode: 'IRR', priceListId, itemIds },
+  }));
+  const body = record(response?.data) ?? response;
+  if (!body || body.success !== true || body.priceListId !== priceListId ||
+      typeof body.pricingDay !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(body.pricingDay) ||
+      body.hasNextPage !== false || !Array.isArray(body.items) || body.items.length > itemIds.length) {
+    throw new Error(typeof body?.message === 'string' ? body.message : 'پیش‌نمایش قیمت معتبر نیست.');
+  }
+  const rows: TransitionPrice[] = [];
+  const seen = new Set<string>();
+  for (const value of body.items) {
+    const row = record(value);
+    if (!row || typeof row.id !== 'string' || !itemIds.includes(row.id) || seen.has(row.id) ||
+        (row.unitPriceExact !== null && (typeof row.unitPriceExact !== 'string' || !/^\d+\.\d{6}$/.test(row.unitPriceExact))) ||
+        (row.selectedPriceId !== null && typeof row.selectedPriceId !== 'string') ||
+        (row.selectedPriceValidFrom !== null && typeof row.selectedPriceValidFrom !== 'string') ||
+        (row.unitPriceExact !== null && (priceListId === null ? row.selectedPriceId !== null : !row.selectedPriceId))) {
+      throw new Error('پاسخ قیمت ردیف‌ها معتبر نیست.');
+    }
+    seen.add(row.id);
+    rows.push({ id: row.id, unitPriceExact: row.unitPriceExact as string | null,
+      selectedPriceId: row.selectedPriceId as string | null, selectedPriceValidFrom: row.selectedPriceValidFrom as string | null });
+  }
+  return { pricingDay: body.pricingDay, rows };
+};
