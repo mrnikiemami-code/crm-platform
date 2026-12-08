@@ -1,7 +1,8 @@
+import { type WorkspaceTransactionScope } from 'src/engine/twenty-orm/types/workspace-transaction-scope.type';
 import { type WorkspaceAuthContext } from 'src/engine/core-modules/auth/types/workspace-auth-context.type';
 import { PriceListWriteGuardService } from 'src/modules/quotation/services/price-list-write-guard.service';
 
-const auth = { type: 'user' } as WorkspaceAuthContext;
+const auth = { type: 'user', workspace: { id: 'workspace-one' } } as WorkspaceAuthContext;
 const listId = '11111111-1111-4111-8111-111111111111';
 const itemId = '22222222-2222-4222-8222-222222222222';
 const priceId = '33333333-3333-4333-8333-333333333333';
@@ -23,7 +24,19 @@ const setup = () => {
 const listInput = () => ({ code: ' wholesale ', name: ' عمده ', currencyCode: 'irr' });
 const priceInput = () => ({ itemId, priceListId: listId, unitPriceExact: '۰' });
 
-describe('T05 workspace preflight (not atomic persistence)', () => {
+describe('T05 workspace invariant validation', () => {
+  it('uses only the transaction repository when a scope is supplied', async () => {
+    const { guard, orm } = setup();
+    const scope = { workspaceId: 'workspace-one', getRepository: jest.fn(orm.getRepository) } as unknown as WorkspaceTransactionScope;
+    await guard.normalizeList(auth, listInput(), undefined, scope);
+    expect(scope.getRepository).toHaveBeenCalledWith('priceList', { shouldBypassPermissionChecks: true });
+    expect(orm.executeInWorkspaceContext).not.toHaveBeenCalled();
+  });
+  it('rejects missing or mismatched transaction scopes for native hooks', () => {
+    const { guard } = setup();
+    expect(() => guard.assertScope(auth)).toThrow('PRICE_TRANSACTION_REQUIRED');
+    expect(() => guard.assertScope(auth, { workspaceId: 'other' } as WorkspaceTransactionScope)).toThrow('PRICE_TRANSACTION_REQUIRED');
+  });
   it('normalizes list code and validates active currency in workspace', async () => {
     const { guard, currency, orm } = setup();
     const patch = listInput();

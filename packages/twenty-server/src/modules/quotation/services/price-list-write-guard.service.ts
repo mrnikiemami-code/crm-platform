@@ -1,14 +1,17 @@
 import { Injectable } from '@nestjs/common';
+import { type ObjectLiteral } from 'typeorm';
 
 import { type WorkspaceAuthContext } from 'src/engine/core-modules/auth/types/workspace-auth-context.type';
 import { WorkspaceOrmManager } from 'src/engine/twenty-orm/workspace-orm.manager';
 import { type WorkspaceTransactionScope } from 'src/engine/twenty-orm/types/workspace-transaction-scope.type';
 import { QuotationQueryValidationException, QuotationQueryValidationExceptionCode } from 'src/modules/quotation/exceptions/quotation-query-validation.exception';
 import { canonicalBasePrice } from 'src/modules/quotation/services/catalog-base-price-write-guard.service';
-import { hasConflictingPriceMembership, normalizePriceListCode, normalizePriceListCurrency, normalizePriceValidity, type PriceMembership, type PriceValidity } from 'src/modules/quotation/services/price-list-policy';
+import { hasConflictingPriceMembership, normalizePriceListCode, normalizePriceListCurrency, normalizePriceValidity } from 'src/modules/quotation/services/price-list-policy';
 
 type Patch = Record<string, unknown>;
-type ListRow = PriceValidity & {
+type StoredValidity = { validFrom: string | Date | null; validTo: string | Date | null };
+const storedDay = (value: string | Date | null | undefined): string | null | undefined => value instanceof Date ? value.toISOString().slice(0, 10) : value;
+type ListRow = StoredValidity & {
   id: string;
   code: string | null;
   name: string;
@@ -16,7 +19,7 @@ type ListRow = PriceValidity & {
   isActive: boolean;
   isDefault: boolean;
 };
-type PriceRow = PriceMembership & { id: string; unitPriceExact: string };
+type PriceRow = StoredValidity & { id: string; itemId: string; priceListId: string; unitPriceExact: string };
 const owns = (patch: Patch, key: string) => Object.prototype.hasOwnProperty.call(patch, key) && patch[key] !== undefined;
 const next = (patch: Patch, key: string, previous: unknown) => owns(patch, key) ? patch[key] : previous;
 
@@ -76,12 +79,17 @@ export class PriceListWriteGuardService {
     }
   }
 
+  private invariantRepository<T extends ObjectLiteral>(name: string, scope?: WorkspaceTransactionScope) {
+    const options = { shouldBypassPermissionChecks: true } as const;
+    return scope ? scope.getRepository<T>(name, options) : this.orm.getRepository<T>(name, options);
+  }
+
   private lists(scope?: WorkspaceTransactionScope) {
-    return (scope ?? this.orm).getRepository<ListRow>('priceList', { shouldBypassPermissionChecks: true });
+    return this.invariantRepository<ListRow>('priceList', scope);
   }
 
   private prices(scope?: WorkspaceTransactionScope) {
-    return (scope ?? this.orm).getRepository<PriceRow>('price', { shouldBypassPermissionChecks: true });
+    return this.invariantRepository<PriceRow>('price', scope);
   }
 
   private async inWorkspace(auth: WorkspaceAuthContext, scope: WorkspaceTransactionScope | undefined, work: () => Promise<void>): Promise<void> {
@@ -93,9 +101,7 @@ export class PriceListWriteGuardService {
   }
 
   private async requireActiveCurrency(code: string, scope?: WorkspaceTransactionScope): Promise<void> {
-    const matches = await (scope ?? this.orm).getRepository<{ id: string; code: string; isActive: boolean }>(
-      'quotationCurrency', { shouldBypassPermissionChecks: true },
-    ).find({ where: { code, isActive: true }, select: { id: true }, take: 2 });
+    const matches = await this.invariantRepository<{ id: string; code: string; isActive: boolean }>('quotationCurrency', scope).find({ where: { code, isActive: true }, select: { id: true }, take: 2 });
     if (matches.length !== 1) refuse('PRICE_LIST_CURRENCY_INVALID', 'ارز فهرست باید در فضای کاری فعال باشد.');
   }
 
@@ -113,7 +119,7 @@ export class PriceListWriteGuardService {
       const currency = checked(() => normalizePriceListCurrency(next(patch, 'currencyCode', current?.currencyCode)));
       const isActive = next(patch, 'isActive', current?.isActive ?? true);
       if (typeof isActive !== 'boolean') return refuse('PRICE_LIST_ACTIVE_INVALID', 'وضعیت فهرست معتبر نیست.');
-      const validity = checked(() => normalizePriceValidity(next(patch, 'validFrom', current?.validFrom), next(patch, 'validTo', current?.validTo)));
+      const validity = checked(() => normalizePriceValidity(next(patch, 'validFrom', storedDay(current?.validFrom)), next(patch, 'validTo', storedDay(current?.validTo))));
       if (owns(patch, 'isDefault') && patch.isDefault !== (current?.isDefault ?? false)) {
         return refuse('PRICE_LIST_DEFAULT_IMMUTABLE', 'تغییر پیش‌فرض در این مرحله مجاز نیست.');
       }
@@ -151,19 +157,23 @@ export class PriceListWriteGuardService {
       }
       const list = await this.lists(scope).findOne({ where: { id: priceListId } });
       if (!list || !list.isActive || !list.code) return refuse('PRICE_LIST_UNAVAILABLE', 'فهرست قیمت فعال و دارای کد را انتخاب کنید.');
-      const item = await (scope ?? this.orm).getRepository<{ id: string; isActive: boolean }>('catalogItem', { shouldBypassPermissionChecks: true }).findOne({ where: { id: itemId } });
+      const item = await this.invariantRepository<{ id: string; isActive: boolean }>('catalogItem', scope).findOne({ where: { id: itemId } });
       if (!item || !item.isActive) return refuse('PRICE_ITEM_UNAVAILABLE', 'کالا یا خدمت فعال را انتخاب کنید.');
       await this.requireActiveCurrency(checked(() => normalizePriceListCurrency(list.currencyCode)), scope);
       const amount = canonicalBasePrice(next(patch, 'unitPriceExact', current?.unitPriceExact));
       if (amount === null) return refuse('PRICE_AMOUNT_REQUIRED', 'مبلغ قیمت را وارد کنید؛ صفر با قیمت خالی متفاوت است.');
-      const validity = checked(() => normalizePriceValidity(next(patch, 'validFrom', current?.validFrom), next(patch, 'validTo', current?.validTo)));
+      const validity = checked(() => normalizePriceValidity(next(patch, 'validFrom', storedDay(current?.validFrom)), next(patch, 'validTo', storedDay(current?.validTo))));
       const existing = await this.prices(scope).find({
         where: { itemId, priceListId },
         select: { id: true, itemId: true, priceListId: true, validFrom: true, validTo: true },
         take: 10001,
       });
       if (existing.length > 10000) return refuse('PRICE_HISTORY_INCOMPLETE', 'سابقه قیمت برای اعتبارسنجی کامل قابل خواندن نیست.');
-      if (checked(() => hasConflictingPriceMembership({ id, itemId, priceListId, ...validity }, existing))) {
+      const history = existing.map(row => ({
+        id: row.id, itemId: row.itemId, priceListId: row.priceListId,
+        ...checked(() => normalizePriceValidity(storedDay(row.validFrom), storedDay(row.validTo))),
+      }));
+      if (checked(() => hasConflictingPriceMembership({ id, itemId, priceListId, ...validity }, history))) {
         return refuse('PRICE_VALIDITY_OVERLAP', 'بازه قیمت این کالا در فهرست انتخابی با قیمت دیگری هم‌پوشانی دارد.');
       }
       if (!current || owns(patch, 'unitPriceExact')) patch.unitPriceExact = amount;
