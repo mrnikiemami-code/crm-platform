@@ -1,3 +1,7 @@
+## CURRENT — T06 IN_PROGRESS / POLICY_COMMITTED / NOT_WIRED (2026-12-08)
+
+T05 accepted 4e26ca84f3. T06 pure server resolver + tests committed; existing catalog picker default fallback and post-page filtering, old draft provenance paths remain unchanged until integration. See [T06 implementation](goal-040/verification-t06/IMPLEMENTATION.md). Tests/build/metadata/runtime NOT_RUN. Next server selection before pagination, authoritative provenance/seal and explicit transition UI; preserve IRR limitation and R01 behavior. R02 after T06. Same branch/DB/ports/Stimulsoft, no live Asan.
+
 ## CURRENT — T05 ARCHITECT_ACCEPTED / T06 AUTHORIZED (2026-12-08)
 
 T05 functional acceptance based on resume and targeted evidence ad9cc6cebe8. [Architect acceptance](goal-040/verification-t05/ARCHITECT-ACCEPTANCE.md): narrow RTL corrected, active USD member UI, exact amount, cross-path race and original row hashes verified; remaining exhaustive rollback/field RLS/fixture inventory qualification carried to T09/T17–T18. T06 next: no-list base price, explicit valid list members before paging, no default/fallback, explicit change preview, server validation and sealed provenance. Existing IRR quotation restriction remains unless separately approved. Preserve same branch/ports/DB/Stimulsoft; R02 after T06.
