@@ -1,3 +1,7 @@
+## CURRENT — T05 — PREFLIGHT_SOURCE_FIXED / EXECUTION_PENDING (2026-12-08)
+
+Verifier evidence 288bdcbdfd1: front TS2322 and native SDK INVALID_VIEW_DATA; server/quotation typechecks and focused tests reported PASS. No build/apply/runtime. Architect corrected both in 476a158993b (nullable locale fallback and native label name position 0). [Preflight review](goal-040/verification-t05/ARCHITECT-PREFLIGHT-REVIEW.md) records T05-09 as baseline only; full legacy-row preservation script added, not executed. Resume once with front typecheck/SDK plan, then integrated runtime/RTL/concurrency/cleanup proof. No T06/R02; current branch/DB/ports, Stimulsoft preserved.
+
 ## CURRENT — T05 price list management — RTL_SOURCE_COMMITTED / VERIFICATION_PENDING (2026-12-08)
 
 RTL improvements d1c18775da7 and 551d0e20589 committed on current branch: locale-based direction, bidi-isolated code/currency/numeric/date fragments, logical layout, responsive member grid, shared Persian amount and native date controls, translated-label integration, search/pager focus and clamp fixes. No tests/build/SDK apply/runtime performed. [One-shot integrated gate](goal-040/verification-t05/INTEGRATED-VERIFICATION.md) includes actual Persian RTL visual proof, LTR smoke, full legacy rows/seals, concurrency, permissions. T04 accepted, R01 closed, T05 not yet accepted, no T06/R02. Preserve :3001/:3002 and Stimulsoft, same branch/DB, no live Asan, no corrective loop.

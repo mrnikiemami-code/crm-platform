@@ -1,0 +1,12 @@
+# Architect preflight review — T05 (2026-12-08)
+
+Status: PREFLIGHT_SOURCE_FIXED / EXECUTION_PENDING. Evidence commit 288bdcbdfd120d56b51dc2ad0c754c4ad501ff51 independently reviewed: source preflight 76bc448b65b, old runtime unchanged. Server and quotation typechecks PASS per report, focused tests passed per report (suite totals overlap; do not add them). Front typecheck and SDK plan actually failed. No SDK apply or T05 runtime.
+
+Source correction 476a158993bc9ad6e449b7d2738d4d3ee778d078:
+- EventRow passes nullable locale as undefined when absent, preserving getObjectRecordIdentifier's existing SOURCE_LOCALE default; no fixed Persian or English override.
+- PriceList native view label identifier name returns to position 0, code position 1, remaining positions unchanged. Preserve existing universal identifiers and use the native RTL grid; no reversed metadata order or custom grid workaround.
+- No local execution by architect. Do not describe as PASS before rerun.
+
+T05-09 prior PASS is accepted only as a read-only baseline, not final preservation/cleanup. Historical digest script compared selected live columns, not complete rows, and no T05 fixtures or writes existed. Keep original report unchanged. Final T05-09 remains NOT_RUN. Use capture-preservation-digests.cjs before apply and after scoped fixture cleanup, with actual schema independently confirmed, plus explicit old-list new-field defaults readback (NULL code, active true, nullable dates) and issued seal checks. All original columns of Price/PriceList (including deleted rows) must match; only the four additive PriceList fields are excluded from legacy row hashes; CatalogItem base price/currency/deletedAt and all quotation revision rows are compared. Script authored, not executed. No raw record contents in evidence. A mismatch or extra fixture is not PASS. If fixture cleanup needs isolated SQL, restrict to recorded fixture IDs and never delete legacy rows. Report any mismatch rather than change data to force a match.
+
+Resume: pull current tip, rerun front typecheck and SDK plan first; reuse previous server/quotation focused results only for unchanged source and verify actual runtime build/DI. If either preflight fails, stop with original logs. After both pass, run the remaining integrated gate once, append evidence under integrated-gate/resume/, retain original logs. No new branch/port/database, no live Asan, preserve Stimulsoft and existing accepted R01/T01–04; no product edits by verifier. T05 not accepted; T06/R02 gated.
