@@ -57,6 +57,7 @@ const MESSAGE_BY_CODE: Record<string, string> = {
   TAX_POLICY_WRITE_FORBIDDEN:
     'سیاست مالیات فقط از صفحهٔ تنظیمات مالیات قابل تغییر است.',
   PRICE_PROVENANCE_INVALID: 'قیمت یا فهرست انتخاب‌شده تغییر کرده است؛ کالا را دوباره انتخاب کنید.',
+  QUOTATION_DRAFT_SAVE_REQUIRED: 'قیمت، مبالغ و ردیف‌ها را از فرم اصلی پیش‌فاکتور تغییر دهید.',
   UNIT_MAPPING_REQUIRED: 'واحد اندازه‌گیری معتبر و فعال هر ردیف را از کاتالوگ انتخاب کنید.',
   ACCOUNTING_CODE_IN_USE:
     'کد حسابداری این مرجع پس از استفاده در پیش‌فاکتور قفل شده و قابل تغییر نیست.',

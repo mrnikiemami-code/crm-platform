@@ -15,6 +15,17 @@ import {
   stripAccountingSnapshotFields,
 } from 'src/modules/quotation/utils/quotation-accounting-snapshot.util';
 
+// Pricing and financial headers must be validated with their complete line set.
+const CANONICAL_DRAFT_FIELDS = new Set([
+  'selectedPriceListId', 'selectedPriceListName', 'currencyCode',
+  'taxPolicy', 'taxRateBasisPoints', 'dutyRateBasisPoints',
+  'documentDiscountKind', 'documentDiscountInputExact',
+  'grossExact', 'lineDiscountExact', 'documentDiscountExact', 'netExact',
+  'taxExact', 'dutyExact', 'roundingExact', 'totalExact',
+  'roundingRuleCode', 'roundingRuleName', 'roundingStepRials',
+  'preRoundTotalExact', 'roundingRuleRecordId',
+]);
+
 @Injectable()
 @WorkspaceQueryHook('quotation.updateOne')
 export class QuotationUpdateOnePreQueryHook
@@ -34,6 +45,13 @@ export class QuotationUpdateOnePreQueryHook
     if (findClientAccountingSnapshotOverrides(rawPatch).length > 0) {
       throw new QuotationQueryValidationException(
         'ACCOUNTING_SNAPSHOT_CLIENT_FORBIDDEN: tax/currency accounting snapshots are server-owned',
+        QuotationQueryValidationExceptionCode.FORBIDDEN,
+      );
+    }
+
+    if (Object.keys(rawPatch).some(key => CANONICAL_DRAFT_FIELDS.has(key) && rawPatch[key] !== undefined)) {
+      throw new QuotationQueryValidationException(
+        'QUOTATION_DRAFT_SAVE_REQUIRED: use canonical draft save to change pricing or financial totals',
         QuotationQueryValidationExceptionCode.FORBIDDEN,
       );
     }

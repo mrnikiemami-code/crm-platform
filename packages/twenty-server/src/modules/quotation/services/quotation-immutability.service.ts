@@ -348,11 +348,20 @@ export class QuotationImmutabilityService {
     await this.assertQuotationLineMutationAllowed({
       authContext,
       quotationId: line.quotationId,
-      validateOnly: affectsUnit,
+      validateOnly: true,
     });
     if (affectsUnit) {
       throw new QuotationQueryValidationException('UNIT_MAPPING_REQUIRED: use canonical draft save to change item or unit', QuotationQueryValidationExceptionCode.FORBIDDEN);
     }
+
+    // Direct line update/delete/destroy cannot validate the complete document
+    // financial plan or price authority, and the old separate version claim
+    // allowed a later native write to race first issuance. Only atomic draft
+    // save may mutate the line set, including manual price overrides.
+    throw new QuotationQueryValidationException(
+      'QUOTATION_DRAFT_SAVE_REQUIRED: use canonical draft save to modify or remove lines',
+      QuotationQueryValidationExceptionCode.FORBIDDEN,
+    );
   }
 
   private async claimQuotationVersion({

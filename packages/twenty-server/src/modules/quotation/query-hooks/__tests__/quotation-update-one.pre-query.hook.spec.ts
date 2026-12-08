@@ -33,6 +33,20 @@ describe('QuotationUpdateOnePreQueryHook', () => {
     });
   });
 
+  it.each(['selectedPriceListId', 'selectedPriceListName', 'currencyCode', 'totalExact', 'taxRateBasisPoints', 'roundingRuleRecordId'])(
+    'refuses direct financial header mutation of %s before claiming a version',
+    async (field) => {
+      const assertQuotationUpdateAllowed = jest.fn();
+      const hook = new QuotationUpdateOnePreQueryHook({
+        assertQuotationUpdateAllowed,
+      } as unknown as QuotationImmutabilityService);
+      await expect(hook.execute({} as never, 'quotation', {
+        id: 'q-1', data: { [field]: null, version: 4 },
+      })).rejects.toThrow(/QUOTATION_DRAFT_SAVE_REQUIRED/);
+      expect(assertQuotationUpdateAllowed).not.toHaveBeenCalled();
+    },
+  );
+
   it('surfaces immutability refusals', async () => {
     const hook = new QuotationUpdateOnePreQueryHook({
       assertQuotationUpdateAllowed: jest.fn().mockRejectedValue(
