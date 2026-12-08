@@ -230,7 +230,7 @@ A01–A20 مطابق ledger 038 باقی می‌مانند؛ T17/T18 disposition
 | T02 | نسخه قطعی | ARCHITECT_ACCEPTED (internal scope) | d919b2d4469 | final-closure/ 14/14; qualified acceptance; generic REST/import/bulk proof at T17/T18; R01 pending |
 | T03 | مالی/PDF | ARCHITECT_ACCEPTED (internal scope) | e811f30444c | 14/18 runtime + 4 independently reverified; preserved original report; see final-closure/ARCHITECT-ACCEPTANCE.md |
 | T04 | قیمت پایه | ARCHITECT_ACCEPTED (internal functional scope) | 2e907d35bf7 | combined runtime evidence; full Price/PriceList row digest carried to T05; see final-closure/ARCHITECT-ACCEPTANCE.md |
-| T05 | فهرست قیمت | IN_PROGRESS — NATIVE_SOURCE_INTEGRATED | 4742bff7d0c | additive metadata/native hooks + transactional locks, direct mock writer protected; scoped member UX/alternate writer audit/runtime NOT_RUN |
+| T05 | فهرست قیمت | IN_PROGRESS — MEMBERSHIP_SOURCE_INTEGRATED | 36c115382f8 | scoped signed-user member panel, 20/page, candidate search, exact writes/remove; workflow common runner inspected; runtime/SDK/concurrency NOT_RUN |
 | T06 | انتخاب قیمت | NOT_STARTED | — | — |
 | T07 | نگاشت سطوح | NOT_STARTED | — | — |
 | T08 | مشاهده کالا/انبار | NOT_STARTED | — | — |
@@ -294,3 +294,5 @@ A01–A20 مطابق ledger 038 باقی می‌مانند؛ T17/T18 disposition
 **T04 architect acceptance / T05 start (2026-12-08):** T04 core functional acceptance `2e907d35bf7`; preserve original runs and limitations. T05 domain policy `804d4cca193`, tests `b1606955e94`; no runtime or metadata apply. T05 integration pending; no T06/R02 yet.
 
 **T05 architect checkpoint (2026-12-08):** native source integrated through `4742bff7d0c`; see verification-t05/IMPLEMENTATION.md. No build/SDK apply/tests run. T05 not accepted, no T06/R02. Preserve T04 and full row comparison obligation.
+
+**T05 membership source checkpoint (2026-12-08):** through `36c115382f8`; see verification-t05/IMPLEMENTATION.md. Integrated verification pending; no T06/R02.

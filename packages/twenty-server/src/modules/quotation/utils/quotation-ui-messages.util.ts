@@ -2,6 +2,18 @@
 // Server exception messages stay English for logs; this map is what the UI shows.
 
 const MESSAGE_BY_CODE: Record<string, string> = {
+  PRICE_REFERENCE_FORBIDDEN: 'دسترسی لازم به کالا یا فهرست قیمت وجود ندارد.',
+  PRICE_VALIDITY_OVERLAP: 'بازه اعتبار با قیمت دیگری از همین کالا در این فهرست هم‌پوشانی دارد.',
+  PRICE_VALIDITY_RANGE_INVALID: 'تاریخ پایان نباید پیش از تاریخ شروع باشد.',
+  PRICE_VALIDITY_DATE_INVALID: 'تاریخ اعتبار معتبر نیست.',
+  PRICE_LIST_UNAVAILABLE: 'فهرست قیمت باید فعال و دارای کد باشد.',
+  PRICE_ITEM_UNAVAILABLE: 'کالا یا خدمت باید فعال باشد.',
+  PRICE_LIST_CURRENCY_INVALID: 'ارز فعال و معتبر را انتخاب کنید.',
+  PRICE_LIST_CODE_DUPLICATE: 'کد فهرست قیمت تکراری است.',
+  PRICE_AMOUNT_REQUIRED: 'مبلغ قیمت را وارد کنید؛ صفر مجاز است.',
+  PRICE_MEMBER_STALE: 'قیمت تغییر کرده است؛ فهرست را دوباره بارگذاری کنید.',
+  PRICE_HISTORY_INCOMPLETE: 'سابقه قیمت برای بررسی کامل در دسترس نیست.',
+  PRICE_LIST_CURRENCY_IN_USE: 'ارز فهرست دارای سابقه قیمت قابل تغییر نیست.',
   QUOTATION_IMMUTABLE:
     'محتوای این پیش‌فاکتور قفل است. برای تغییر، نسخهٔ جدید صادر کنید.',
   QUOTATION_ALREADY_TERMINAL:
