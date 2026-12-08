@@ -168,7 +168,7 @@ export const EventRow = ({
     objectMetadataItem: mainObjectMetadataItem,
     record: recordStore,
     allowRequestsToTwentyIcons,
-    locale: currentWorkspaceMember.locale,
+    locale: currentWorkspaceMember.locale ?? undefined,
   });
 
   const authorFullName = getTimelineActivityAuthorFullName(

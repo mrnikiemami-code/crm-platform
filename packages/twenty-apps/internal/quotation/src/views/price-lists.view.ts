@@ -16,11 +16,25 @@ export default defineView({
   position: 0,
   fields: [
     {
-      universalIdentifier: PRICE_LISTS_VIEW_FIELDS.code,
-      fieldMetadataUniversalIdentifier: PRICE_LIST_FIELDS.code,
+      universalIdentifier: PRICE_LISTS_VIEW_FIELDS.name,
+      fieldMetadataUniversalIdentifier: PRICE_LIST_FIELDS.name,
       position: 0,
       isVisible: true,
+      size: 220,
+    },
+    {
+      universalIdentifier: PRICE_LISTS_VIEW_FIELDS.code,
+      fieldMetadataUniversalIdentifier: PRICE_LIST_FIELDS.code,
+      position: 1,
+      isVisible: true,
       size: 140,
+    },
+    {
+      universalIdentifier: PRICE_LISTS_VIEW_FIELDS.currencyCode,
+      fieldMetadataUniversalIdentifier: PRICE_LIST_FIELDS.currencyCode,
+      position: 2,
+      isVisible: true,
+      size: 120,
     },
     {
       universalIdentifier: PRICE_LISTS_VIEW_FIELDS.isActive,
@@ -42,20 +56,6 @@ export default defineView({
       position: 5,
       isVisible: true,
       size: 130,
-    },
-    {
-      universalIdentifier: PRICE_LISTS_VIEW_FIELDS.name,
-      fieldMetadataUniversalIdentifier: PRICE_LIST_FIELDS.name,
-      position: 1,
-      isVisible: true,
-      size: 220,
-    },
-    {
-      universalIdentifier: PRICE_LISTS_VIEW_FIELDS.currencyCode,
-      fieldMetadataUniversalIdentifier: PRICE_LIST_FIELDS.currencyCode,
-      position: 2,
-      isVisible: true,
-      size: 120,
     },
     {
       universalIdentifier: PRICE_LISTS_VIEW_FIELDS.isDefault,
