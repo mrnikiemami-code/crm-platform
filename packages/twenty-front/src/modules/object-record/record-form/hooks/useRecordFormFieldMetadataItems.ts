@@ -32,8 +32,16 @@ export const useRecordFormFieldMetadataItems = ({
 
   // Existing workspace form layouts can predate the app metadata fields.
   // Append only active, native fields that this actor can actually read/write.
-  if (objectMetadataItem.nameSingular === 'catalogItem') {
-    for (const fieldName of ['kind', 'basePriceExact', 'basePriceCurrencyCode']) {
+  const extraFieldNames =
+    objectMetadataItem.nameSingular === 'catalogItem'
+      ? ['kind', 'basePriceExact', 'basePriceCurrencyCode']
+      : objectMetadataItem.nameSingular === 'priceList'
+        ? ['code', 'currencyCode', 'isActive', 'validFrom', 'validTo']
+        : objectMetadataItem.nameSingular === 'price'
+          ? ['item', 'priceList', 'unitPriceExact', 'validFrom', 'validTo']
+          : [];
+  if (extraFieldNames.length > 0) {
+    for (const fieldName of extraFieldNames) {
       const field = objectMetadataItem.updatableFields.find(
         (candidate) =>
           candidate.name === fieldName &&
