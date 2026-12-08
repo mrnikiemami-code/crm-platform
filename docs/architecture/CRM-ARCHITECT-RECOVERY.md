@@ -1,3 +1,7 @@
+## CURRENT — T06 SOURCE_COMMITTED / FINAL_GATE_AUTHORIZED / NOT_ACCEPTED (2026-12-08)
+
+Source anchor `f3ea669f64c0524d4a02b819b170a0e873be64d5`; architect reviewed picker→form→atomic persistence→first seal, native financial mutation bypasses (65641978c1) and shared catalog writer transaction locking (f3ea669f64). Existing currency lock reused, native line financial/lifecycle bypasses refused; additive nullable priceSourceKind, exact money and existing historical seals preserved by design only. See [implementation](goal-040/verification-t06/IMPLEMENTATION.md) and [single final Cursor gate](goal-040/verification-t06/FINAL-INTEGRATED-GATE.md). Typecheck, build, SDK plan/apply, provider concurrency and all runtime evidence NOT_RUN; no claim of T06 PASS. Cursor executes one bounded gate with evidence, no product repair loop, same branch/DB/ports, no full Docker rebuild, preserve Stimulsoft, no live Asan. STOP_FOR_ARCHITECT_REVIEW, then R02 owner review; T07 not authorized. Credential rotation and T17/T18 remain open.
+
 ## CURRENT — T06 NATIVE_CATALOG_PAGE_SOURCE / NOT_RUNTIME_VERIFIED (2026-12-08)
 
 T06 native actor-scoped picker service and focused tests added. Base-only and named-list SQL join/filter before limit, bounded keyset page, zero/missing and ambiguity refusal; not connected to controller/host/form yet. No tests/build executed. Next wire native endpoint and app, validate SQL/RLS with real database, then explicit change preview and save/seal. No T06 acceptance or R02 yet.
