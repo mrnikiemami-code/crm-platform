@@ -184,6 +184,16 @@ export const evaluateQuotationUpdate = ({
 
   const contentKeys = getQuotationUpdateContentKeys(patch);
 
+  // A first seal validates the persisted draft, not a mixed content/status patch.
+  // Require a separate versioned draft save before approval.
+  if (contentKeys.length > 0 && patch.status === 'READY_TO_SEND' && currentStatus !== 'READY_TO_SEND') {
+    return {
+      ok: false,
+      code: 'TRANSITION_NOT_ALLOWED',
+      message: 'save quotation content before approving the document',
+    };
+  }
+
   if (contentKeys.length > 0 && !canEditQuotationContent(currentStatus)) {
     return {
       ok: false,

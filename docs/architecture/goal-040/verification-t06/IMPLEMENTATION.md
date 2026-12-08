@@ -33,3 +33,6 @@ Shared strict named-list validator extracted from save and called before first s
 
 ## Explicit source-kind checkpoint
 Added nullable SDK metadata field priceSourceKind to quotationLine; UI, edit query, exact plan/save, parser, persistence, shared save/first-issuance validation and new revision snapshot carry BASE/LIST/MANUAL. Legacy list claims are inferable and strictly validated; ambiguous catalog lines require explicit reselection or operator adoption of current manual price before new save/issuance. Manual overrides retain existing quotation.edit authority; no new permission or role invented. Historic issued seals/hash unchanged; SDK additive field requires plan/apply verification (no deletion). Source tests authored, not executed. No local runtime claimed.
+
+## Contract and approval guard checkpoint
+The atomic save DTO explicitly carries priceSourceKind. A combined content mutation + first approval is refused; save then approve with fresh version, preventing a post-validation content substitution. Tests authored, runtime not run.

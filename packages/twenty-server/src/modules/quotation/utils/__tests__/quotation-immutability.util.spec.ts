@@ -67,6 +67,15 @@ describe('quotation-immutability.util', () => {
     expect(allowed.ok).toBe(true);
   });
 
+  it('rejects a combined content change and first approval even with both permissions', () => {
+    expect(evaluateQuotationUpdate({
+      currentStatus: 'PENDING_INTERNAL_APPROVAL',
+      currentVersion: 3,
+      patch: { status: 'READY_TO_SEND', version: 3, selectedPriceListId: 'other' },
+      heldPermissions: ['quotation.edit', 'quotation.approve'],
+    })).toMatchObject({ ok: false, code: 'TRANSITION_NOT_ALLOWED' });
+  });
+
   it('ignores GraphQL updatedBy stamps so READY_TO_SEND can transition to SENT', () => {
     const decision = evaluateQuotationUpdate({
       currentStatus: 'READY_TO_SEND',

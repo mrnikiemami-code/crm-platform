@@ -27,6 +27,7 @@ export type AtomicSaveLinePayload = {
   taxRateBasisPoints?: string | null;
   dutyRateBasisPoints?: string | null;
   currencyCode?: string | null;
+  priceSourceKind?: 'BASE' | 'LIST' | 'MANUAL' | null;
   selectedPriceListId?: string | null;
   selectedPriceId?: string | null;
   selectedPriceValidFrom?: string | null;
