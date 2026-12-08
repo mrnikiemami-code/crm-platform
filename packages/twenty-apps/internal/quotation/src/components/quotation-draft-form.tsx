@@ -798,12 +798,7 @@ export const QuotationDraftForm = () => {
         const rows = await loadIrrPriceListOptions();
         if (cancelled) return;
         setPriceListOptions(rows);
-        // Never pick the first arbitrary list. Existing draft provenance stays unchanged.
-        const defaults = rows.filter((row) => row.isDefault);
-        if (!isRecordEdit && defaults.length === 1) {
-          setSelectedPriceListId((current) => current ?? defaults[0].id);
-          setSelectedPriceListName((current) => current ?? defaults[0].name);
-        }
+        // No implicit default: base pricing is the explicit empty-list state.
       } catch {
         if (!cancelled) setPriceListOptions([]);
       }
@@ -814,7 +809,6 @@ export const QuotationDraftForm = () => {
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- default list once on mount
   }, []);
 
   useEffect(() => {
@@ -1625,35 +1619,23 @@ export const QuotationDraftForm = () => {
               <select
                 style={styles.input}
                 value={selectedPriceListId ?? ''}
+                disabled={isFormLocked}
                 onChange={(event) => {
                   const nextId = event.target.value.trim();
                   const match = priceListOptions.find(
                     (row) => row.id === nextId,
                   );
 
+                  if (nextId === (selectedPriceListId ?? '')) return;
+                  if (lines.some((line) => line.catalogItemId || line.name.trim() || line.unitPriceText.trim())) {
+                    setError('تغییر فهرست قیمت برای پیش‌فاکتور دارای ردیف، نیازمند پیش‌نمایش و تأیید است.');
+                    return;
+                  }
                   setSelectedPriceListId(nextId === '' ? null : nextId);
                   setSelectedPriceListName(match?.name ?? null);
-                  if (nextId !== (selectedPriceListId ?? '')) {
-                    // Prices from a different list cannot be represented as selected-list facts.
-                    setLines((current) =>
-                      current.map((line) =>
-                        line.selectedPriceId
-                          ? {
-                              ...line,
-                              unitPriceText: '',
-                              selectedPriceListId: null,
-                              selectedPriceId: null,
-                              selectedPriceValidFrom: null,
-                              priceWarning:
-                                'کالا را از فهرست قیمت جدید دوباره انتخاب کنید.',
-                            }
-                          : line,
-                      ),
-                    );
-                  }
                 }}
               >
-                <option value="">فهرست قیمت را انتخاب کنید</option>
+                <option value="">قیمت پایه — بدون فهرست</option>
                 {priceListOptions.map((row) => (
                   <option key={row.id} value={row.id}>
                     {row.name}
@@ -1675,23 +1657,13 @@ export const QuotationDraftForm = () => {
                   !priceListOptions.some((row) => row.id === mappedPriceList.id)
                 )
                   return;
+                if (isFormLocked) return;
+                if (lines.some((line) => line.catalogItemId || line.name.trim() || line.unitPriceText.trim())) {
+                  setError('تغییر فهرست قیمت برای پیش‌فاکتور دارای ردیف، نیازمند پیش‌نمایش و تأیید است.');
+                  return;
+                }
                 setSelectedPriceListId(mappedPriceList.id);
                 setSelectedPriceListName(mappedPriceList.name);
-                setLines((current) =>
-                  current.map((line) =>
-                    line.selectedPriceId
-                      ? {
-                          ...line,
-                          unitPriceText: '',
-                          selectedPriceListId: null,
-                          selectedPriceId: null,
-                          selectedPriceValidFrom: null,
-                          priceWarning:
-                            'کالا را از فهرست قیمت جدید دوباره انتخاب کنید.',
-                        }
-                      : line,
-                  ),
-                );
               }}
             >
               انتخاب فهرست گروه مشتری: {mappedPriceList.name}

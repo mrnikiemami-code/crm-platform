@@ -7,10 +7,7 @@ import {
   useState,
 } from 'react';
 
-import {
-  SEARCH_CATALOG_ROUTE,
-  callAppRoute,
-} from 'src/components/quotation-api';
+import { loadNativeCatalogPage } from 'src/data/native-catalog-picker-api';
 import { type CatalogItemKind } from 'src/domain/catalog/catalog-item';
 import { type MoneyUnit } from 'src/domain/money/currency';
 import { irrExactToInputText } from 'src/domain/money/input-amount';
@@ -54,19 +51,6 @@ type CatalogItemComboboxProps = {
 
 const DEBOUNCE_MS = 300;
 const PAGE_SIZE = 100;
-const EMPTY_SEARCH_CACHE_TTL_MS = 30_000;
-
-type CachedEmptyPage = {
-  priceListId: string | null;
-  rows: PickerRow[];
-  endCursor: string | null;
-  hasNextPage: boolean;
-  expiresAtMs: number;
-};
-
-// Shared across line comboboxes in one draft form session.
-let emptySearchCache: CachedEmptyPage | null = null;
-
 const asRecord = (value: unknown): Record<string, unknown> | null =>
   value !== null && typeof value === 'object' && !Array.isArray(value)
     ? (value as Record<string, unknown>)
@@ -188,24 +172,6 @@ export const CatalogItemCombobox = ({
     if (append && appendInFlight.current) return;
     appendInFlight.current = append;
     const serial = ++requestSerial.current;
-    const isEmptyFirstPage =
-      !append && afterCursor === null && search.trim() === '';
-
-    if (
-      isEmptyFirstPage &&
-      emptySearchCache !== null &&
-      emptySearchCache.priceListId === priceListId &&
-      emptySearchCache.expiresAtMs > Date.now()
-    ) {
-      setItems(emptySearchCache.rows);
-      setHasNextPage(emptySearchCache.hasNextPage);
-      setEndCursor(emptySearchCache.endCursor);
-      setError(null);
-      setLoading(false);
-      setLoadingMore(false);
-      return;
-    }
-
     if (append) {
       setLoadingMore(true);
     } else {
@@ -214,21 +180,18 @@ export const CatalogItemCombobox = ({
     }
 
     try {
-      const response = await callAppRoute(SEARCH_CATALOG_ROUTE, {
-        search,
-        afterCursor,
-        pageSize: PAGE_SIZE,
-        ...(priceListId ? { priceListId } : {}),
+      const response = await loadNativeCatalogPage({
+        search, afterCursor, pageSize: PAGE_SIZE, priceListId,
       });
 
       if (serial !== requestSerial.current) {
         return;
       }
 
-      if (!response.ok || response.data.success === false) {
+      if (response.success !== true) {
         setError(
-          typeof response.data.message === 'string'
-            ? response.data.message
+          typeof response.message === 'string'
+            ? response.message
             : 'بارگذاری کاتالوگ انجام نشد',
         );
         if (!append) {
@@ -239,22 +202,12 @@ export const CatalogItemCombobox = ({
         return;
       }
 
-      const rows = readPickerRows(response.data);
-      const nextHasNextPage = response.data.hasNextPage === true;
+      const rows = readPickerRows(response);
+      const nextHasNextPage = response.hasNextPage === true;
       const nextEndCursor =
-        typeof response.data.endCursor === 'string'
-          ? response.data.endCursor
+        typeof response.endCursor === 'string'
+          ? response.endCursor
           : null;
-
-      if (isEmptyFirstPage) {
-        emptySearchCache = {
-          priceListId,
-          rows,
-          endCursor: nextEndCursor,
-          hasNextPage: nextHasNextPage,
-          expiresAtMs: Date.now() + EMPTY_SEARCH_CACHE_TTL_MS,
-        };
-      }
 
       setItems((current) => {
         if (!append) {
@@ -276,12 +229,12 @@ export const CatalogItemCombobox = ({
       setHasNextPage(nextHasNextPage && nextEndCursor !== null && nextEndCursor !== afterCursor);
       setEndCursor(nextEndCursor);
       setError(null);
-    } catch {
+    } catch (failure) {
       if (serial !== requestSerial.current) {
         return;
       }
 
-      setError('ارتباط با سرور برقرار نشد');
+      setError(failure instanceof Error ? failure.message : 'ارتباط با سرور برقرار نشد');
       if (!append) {
         setItems([]);
         setHasNextPage(false);

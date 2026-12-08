@@ -22,6 +22,7 @@ import { QuotationDraftPersistenceService } from 'src/modules/quotation/services
 import { QuotationPdfService } from 'src/modules/quotation/services/quotation-pdf.service';
 import { QuotationShareService } from 'src/modules/quotation/services/quotation-share.service';
 import { PriceListMembershipService, PRICE_LIST_MEMBERSHIP_ACTIONS } from 'src/modules/quotation/services/price-list-membership.service';
+import { QuotationCatalogPickerService } from 'src/modules/quotation/services/quotation-catalog-picker.service';
 import { QuotationUiService } from 'src/modules/quotation/services/quotation-ui.service';
 import { QuotationPermissionService } from 'src/modules/quotation/services/quotation-permission.service';
 import { QuotationCurrencyAuthorityService } from 'src/modules/quotation/services/quotation-currency-authority.service';
@@ -69,6 +70,8 @@ type QuotationUiActionBody = {
   partyType?: unknown;
   internalPartyId?: unknown;
   priceListId?: unknown;
+  afterCursor?: unknown;
+  currencyCode?: unknown;
   expectedGroupId?: unknown;
   expectedBaseUrl?: unknown;
   expectedRemoteUserId?: unknown;
@@ -78,6 +81,7 @@ type QuotationUiActionBody = {
 const ALLOWED_ACTIONS = new Set([
   ...ACCOUNTING_OPERATION_ACTIONS,
   ...PRICE_LIST_MEMBERSHIP_ACTIONS,
+  'catalog-picker-page',
   'get-lifecycle',
   'transition',
   'generate-pdf',
@@ -168,6 +172,7 @@ export class QuotationUiController {
     private readonly accountingConnectionAuthorityService: AccountingConnectionAuthorityService,
     private readonly accountingOperationDispatchService: AccountingOperationDispatchService,
     private readonly priceListMembershipService: PriceListMembershipService,
+    private readonly quotationCatalogPickerService: QuotationCatalogPickerService,
   ) {}
 
   @Post('actions')
@@ -186,6 +191,14 @@ export class QuotationUiController {
     }
 
     const authContext = getWorkspaceAuthContext();
+
+    if (action === 'catalog-picker-page') {
+      try {
+        return await this.quotationCatalogPickerService.page(body, authContext);
+      } catch (error) {
+        return this.quotationUiService.toPersianFailure(error);
+      }
+    }
 
     if ((PRICE_LIST_MEMBERSHIP_ACTIONS as readonly string[]).includes(action)) {
       try {

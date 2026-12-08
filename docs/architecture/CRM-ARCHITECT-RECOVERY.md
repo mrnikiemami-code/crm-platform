@@ -2409,3 +2409,7 @@ Directly inspected this recovery file and root package.json on the remote releas
 - **Not verified remotely (at S1-R3 time):** Cursor local quotation source and reports were unpushed on that checkpoint. S2 work later pushed on `feat/crm-129-quotation`.
 - **Reported local timeline:** S1 `910f497fc84a` → S1-R1 `02ef6d7fc730` → S1-R2 `2d024c818459` → S1-R3 `d544cc83dd` (full SHA unknown). Last R3 status **PARTIAL**: generation-time ZWNJ preservation and proper PDF table columns; MuPDF correct; browser/pdf.js copy still drops ZWNJ; 171 tests reported passing.
 - **Architect decision:** Accept R3 as PARTIAL; preserve browser-copy limitation as a documented issue, do not automatically replace PDF engine, and do not block all S2 domain work on it. PDF is not fully production accepted.
+
+
+### T06 native picker route checkpoint (2026-12-08)
+Source wired from the existing combobox through signed-in host allow-list to Nest native picker; no implicit default or cross-form cache. Interim safety guard prevents destructive list changes on populated drafts. Next: actor-scoped valid list options, bounded transition preview and explicit confirmation, authoritative save/seal provenance; then one integrated validation gate. T06 NOT_ACCEPTED / TESTS_NOT_RUN. Same branch and infrastructure.

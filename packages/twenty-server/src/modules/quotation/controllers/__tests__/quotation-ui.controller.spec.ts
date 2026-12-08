@@ -30,6 +30,7 @@ const buildController = ({
   bootstrap,
   setDefaultPolicy,
   saveDraft,
+  catalogPage = jest.fn(),
   assertDocumentActionAccess = jest.fn().mockResolvedValue(undefined),
   generateQuotationPdf = jest.fn(),
   listCustomerDocuments = jest.fn(),
@@ -40,6 +41,7 @@ const buildController = ({
   bootstrap?: jest.Mock;
   setDefaultPolicy?: jest.Mock;
   saveDraft?: jest.Mock;
+  catalogPage?: jest.Mock;
   assertDocumentActionAccess?: jest.Mock;
   generateQuotationPdf?: jest.Mock;
   listCustomerDocuments?: jest.Mock;
@@ -110,6 +112,7 @@ const buildController = ({
     {} as never,
     {} as never,
     {} as never,
+    { page: catalogPage } as never,
   );
 
   return { controller, taxPolicyAuthorityService, quotationCurrencyAuthorityService };
@@ -284,5 +287,18 @@ describe('QuotationUiController document register authority', () => {
       authContext: userAuthContext, personId: 'person-1', companyId: null,
       query: { search: 'QT', status: 'SENT', type: 'QUOTATION', sort: 'DATE_ASC', page: 2, pageSize: 20 },
     });
+  });
+});
+
+
+describe('QuotationUiController native catalog picker', () => {
+  it('dispatches the explicit pricing context with the authenticated actor', async () => {
+    mockedGetAuthContext.mockReturnValue(userAuthContext);
+    const result = { success: true, items: [], hasNextPage: false };
+    const catalogPage = jest.fn().mockResolvedValue(result);
+    const { controller } = buildController({ authority: null, catalogPage });
+    const body = { action: 'catalog-picker-page', priceListId: null, pageSize: 100, search: '', currencyCode: 'IRR' };
+    expect(await controller.actions(body)).toEqual(result);
+    expect(catalogPage).toHaveBeenCalledWith(body, userAuthContext);
   });
 });
