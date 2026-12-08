@@ -1,0 +1,39 @@
+{
+  "page": {
+    "status": 201,
+    "code": null,
+    "success": true,
+    "message": null,
+    "keys": [
+      "success",
+      "items",
+      "pageSize",
+      "pricingDay",
+      "priceListId",
+      "hasNextPage",
+      "endCursor"
+    ]
+  },
+  "lists": {
+    "status": 201,
+    "code": null,
+    "success": true,
+    "message": null,
+    "keys": [
+      "success",
+      "options",
+      "pricingDay"
+    ]
+  },
+  "preview": {
+    "status": 201,
+    "code": "INVALID_INPUT",
+    "success": false,
+    "message": "اطلاعات جست‌وجوی کالا معتبر نیست.",
+    "keys": [
+      "success",
+      "code",
+      "message"
+    ]
+  }
+}
