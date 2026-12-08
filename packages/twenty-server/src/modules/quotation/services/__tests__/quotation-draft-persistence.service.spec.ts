@@ -126,7 +126,7 @@ const buildScope = ({
       update: jest.fn(async () => ({ affected: 1 })),
     },
     catalogItem: { find: jest.fn(async () => []) },
-    priceList: { findOne: jest.fn(async () => ({ id: 'list-1', name: 'فروش ویژه', currencyCode: 'IRR' })) },
+    priceList: { findOne: jest.fn(async () => ({ id: 'list-1', name: 'فروش ویژه', currencyCode: 'IRR', code: 'SPECIAL', isActive: true, validFrom: null, validTo: null })) },
     price: { find: jest.fn(async () => [{ id: 'price-1', itemId: 'item-1', priceListId: 'list-1', unitPriceExact: '1000000.000000', validFrom: '2020-01-01', validTo: null }]) },
     quotationCurrency: {
       findOne:
@@ -443,10 +443,30 @@ describe('QuotationDraftPersistenceService', () => {
   it.each(['wrong-price', 'wrong-list', 'wrong-amount'])('rejects %s provenance before document writes', async (mode) => {
     const scope = buildScope();
     const { service } = buildService({ permissions: ['quotation.edit'], scope });
+    scope.getRepository('catalogItem').find.mockResolvedValue([{ id: 'item-1', unitRecordId: 'unit-1', isActive: true }]);
     if (mode === 'wrong-amount') scope.getRepository('price').find.mockResolvedValue([{ id: 'price-1', itemId: 'item-1', priceListId: 'list-1', unitPriceExact: '999.000000', validFrom: '2020-01-01', validTo: null }]);
     expect(await service.saveDraft({ authContext, body: body({
       header: { ...body().header, selectedPriceListId: 'list-1' },
       lines: [rawLine({ itemId: 'item-1', selectedPriceListId: mode === 'wrong-list' ? 'other' : 'list-1', selectedPriceId: mode === 'wrong-price' ? 'other' : 'price-1', selectedPriceValidFrom: '2020-01-01' })],
+    }) })).toMatchObject({ kind: 'REJECTED', code: 'PRICE_PROVENANCE_INVALID' });
+    expect(scope.getRepository('quotation').insert).not.toHaveBeenCalled();
+  });
+
+  it.each(['inactive', 'expired', 'overlap', 'hidden-list', 'hidden-item', 'hidden-price'])('refuses %s before writes', async mode => {
+    const scope = buildScope();
+    const item = { id: 'item-1', unitRecordId: 'unit-1', isActive: true };
+    const list = { id: 'list-1', name: 'فروش ویژه', code: 'SPECIAL', currencyCode: 'IRR', isActive: true, validFrom: null, validTo: null };
+    const price = { id: 'price-1', itemId: 'item-1', priceListId: 'list-1', unitPriceExact: '1000000.000000', validFrom: '2020-01-01', validTo: null };
+    scope.getRepository('catalogItem').find.mockResolvedValue(mode === 'hidden-item' ? [] : [item]);
+    scope.getRepository('priceList').findOne.mockResolvedValue(mode === 'hidden-list' ? null :
+      { ...list, isActive: mode !== 'inactive', validTo: mode === 'expired' ? '2000-01-01' : null });
+    const prices = scope.getRepository('price').find;
+    if (mode === 'overlap') prices.mockResolvedValue([price, { ...price, id: 'other', validFrom: '2021-01-01' }]);
+    if (mode === 'hidden-price') prices.mockResolvedValueOnce([]).mockResolvedValueOnce([price]);
+    const { service } = buildService({ permissions: ['quotation.edit'], scope });
+    expect(await service.saveDraft({ authContext, body: body({
+      header: { ...body().header, selectedPriceListId: 'list-1' },
+      lines: [rawLine({ itemId: 'item-1', selectedPriceListId: 'list-1', selectedPriceId: 'price-1', selectedPriceValidFrom: '2020-01-01' })],
     }) })).toMatchObject({ kind: 'REJECTED', code: 'PRICE_PROVENANCE_INVALID' });
     expect(scope.getRepository('quotation').insert).not.toHaveBeenCalled();
   });
