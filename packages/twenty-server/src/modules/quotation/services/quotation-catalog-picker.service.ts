@@ -202,7 +202,7 @@ export class QuotationCatalogPickerService {
         });
       }
       const page = items.slice(0, pageSize);
-      const last = page.at(-1);
+      const last = page[page.length - 1];
       return {
         success: true as const, items: page, pageSize, pricingDay, priceListId: listId,
         hasNextPage: items.length > pageSize,

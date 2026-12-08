@@ -51,7 +51,7 @@ describe('T06 native quotation catalog page', () => {
     expect(query.where).toHaveBeenCalledWith('member.priceListId = :listId', { listId });
     expect(query.andWhere).toHaveBeenCalledWith(expect.stringContaining('member.validFrom'), expect.anything());
     expect(query.andWhere).toHaveBeenCalledWith(expect.stringContaining('strpos'), { term: 'item' });
-    expect(query.andWhere.mock.invocationCallOrder.at(-1)).toBeLessThan(query.take.mock.invocationCallOrder[0]);
+    expect(query.andWhere.mock.invocationCallOrder[query.andWhere.mock.invocationCallOrder.length - 1]).toBeLessThan(query.take.mock.invocationCallOrder[0]);
   });
 
   it('fails closed on hidden or visible overlapping membership', async () => {
@@ -120,7 +120,7 @@ describe('T06 transition price preview', () => {
       success: true, priceListId: listId, items: [{ id, unitPriceExact: '800000.000000' }],
     });
     expect(query.andWhere).toHaveBeenCalledWith('item.id IN (:...exactIds)', { exactIds: [id] });
-    expect(query.andWhere.mock.invocationCallOrder.at(-1)).toBeLessThan(query.take.mock.invocationCallOrder[0]);
+    expect(query.andWhere.mock.invocationCallOrder[query.andWhere.mock.invocationCallOrder.length - 1]).toBeLessThan(query.take.mock.invocationCallOrder[0]);
   });
   it('omits missing IDs and rejects duplicates and application actors', async () => {
     const { service } = setup([]);
