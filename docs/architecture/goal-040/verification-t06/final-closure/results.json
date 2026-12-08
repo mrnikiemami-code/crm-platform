@@ -1,0 +1,66 @@
+{
+  "task": "CRM-G040-T06-FINAL-INTEGRATED-GATE",
+  "status": "BLOCKED_RUNTIME",
+  "verifiedHead": "65a1e13eae1456956dcf5cc32437c8247cb4fbce",
+  "productSourceTip": "f3ea669f64c0524d4a02b819b170a0e873be64d5",
+  "runtimeImage": "twenty-dev/crm129:1c6346fb7343d8ad154f70406e80f6c91628e97c",
+  "runtimeMatchesProduct": false,
+  "previewUrl": "http://glorious-aqua-whale.localhost:3001",
+  "stimulsoft": "http://127.0.0.2:3001",
+  "typecheck": {
+    "server": "FAIL",
+    "front": "PASS",
+    "quotation": "PASS",
+    "serverErrors": [
+      "quotation-catalog-picker.service.ts:205 TS2550 Property 'at' does not exist (need lib es2022+)",
+      "quotation-catalog-picker.service.spec.ts:54 TS2550",
+      "quotation-catalog-picker.service.spec.ts:123 TS2550"
+    ]
+  },
+  "sdk": {
+    "plan": "SAFE_ADDITIVE",
+    "planSummary": "3 add / 4 change / 0 destroy (priceSourceKind + viewFields + checksums)",
+    "apply": "NOT_RUN",
+    "applyReason": "Stopped before SDK writes due to server typecheck FAIL"
+  },
+  "focusedTests": {
+    "serverCore": { "suites": 6, "tests": 98, "status": "PASS" },
+    "serverHooks": { "suites": 6, "tests": 50, "status": "PASS" },
+    "serverPatternBatch": { "suitesPassed": 51, "suitesSkipped": 3, "testsPassed": 575, "testsSkipped": 9, "status": "PASS" },
+    "quotationApp": { "files": 6, "tests": 46, "status": "PASS" }
+  },
+  "results": [
+    { "id": "T06-01", "status": "FAIL", "detail": "Server typecheck FAIL; SDK apply NOT_RUN; runtime revision 1c6346fb734 ≠ product tip; picker actions INVALID_INPUT" },
+    { "id": "T06-02", "status": "NOT_RUN", "detail": "BLOCKED_RUNTIME / no SDK apply" },
+    { "id": "T06-03", "status": "NOT_RUN", "detail": "BLOCKED_RUNTIME" },
+    { "id": "T06-04", "status": "NOT_RUN", "detail": "BLOCKED_RUNTIME" },
+    { "id": "T06-05", "status": "NOT_RUN", "detail": "BLOCKED_RUNTIME" },
+    { "id": "T06-06", "status": "NOT_RUN", "detail": "BLOCKED_RUNTIME" },
+    { "id": "T06-07", "status": "NOT_RUN", "detail": "BLOCKED_RUNTIME" },
+    { "id": "T06-08", "status": "NOT_RUN", "detail": "BLOCKED_RUNTIME / priceSourceKind not applied" },
+    { "id": "T06-09", "status": "NOT_RUN", "detail": "BLOCKED_RUNTIME" },
+    { "id": "T06-10", "status": "NOT_RUN", "detail": "BLOCKED_RUNTIME" },
+    { "id": "T06-11", "status": "NOT_RUN", "detail": "BLOCKED_RUNTIME (unit tests not accepted as provider proof)" },
+    { "id": "T06-12", "status": "NOT_RUN", "detail": "BLOCKED_RUNTIME" },
+    { "id": "T06-13", "status": "NOT_RUN", "detail": "BLOCKED_RUNTIME" },
+    { "id": "T06-14", "status": "NOT_RUN", "detail": "BLOCKED_RUNTIME" },
+    { "id": "T06-15", "status": "NOT_RUN", "detail": "preservation-before captured only; no after/cleanup without fixture run" }
+  ],
+  "pass": 0,
+  "fail": 1,
+  "notRun": 14,
+  "blockers": [
+    "twenty-server typecheck TS2550 on Array.prototype.at in quotation-catalog-picker.service.ts (no product fix by verifier)",
+    "Running server/worker image is T05 tip 1c6346fb734; T06 product tip f3ea669f64c not loaded",
+    "Full Docker rebuild forbidden; no source-mounted fast server refresh available on this host",
+    "SDK --no-delete apply withheld after typecheck failure"
+  ],
+  "constraintsHonored": [
+    "No new branch/port/DB/worktree",
+    "No product source modifications",
+    "No correction/rebuild loop",
+    "Stimulsoft preserved",
+    "No live Asan",
+    "No T07"
+  ]
+}

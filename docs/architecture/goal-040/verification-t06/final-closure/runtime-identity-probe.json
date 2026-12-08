@@ -1,0 +1,33 @@
+{
+  "image": "twenty-dev/crm129:1c6346fb7343d8ad154f70406e80f6c91628e97c",
+  "revision": "1c6346fb7343d8ad154f70406e80f6c91628e97c",
+  "head": "65a1e13eae1456956dcf5cc32437c8247cb4fbce",
+  "productTip": "f3ea669f64c0524d4a02b819b170a0e873be64d5",
+  "actions": {
+    "page": {
+      "status": 201,
+      "json": {
+        "success": false,
+        "code": "INVALID_INPUT",
+        "message": "درخواست نامعتبر است."
+      }
+    },
+    "lists": {
+      "status": 201,
+      "json": {
+        "success": false,
+        "code": "INVALID_INPUT",
+        "message": "درخواست نامعتبر است."
+      }
+    },
+    "preview": {
+      "status": 201,
+      "json": {
+        "success": false,
+        "code": "INVALID_INPUT",
+        "message": "درخواست نامعتبر است."
+      }
+    }
+  },
+  "stimulsoft": 200
+}
