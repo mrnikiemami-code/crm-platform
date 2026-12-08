@@ -1,3 +1,7 @@
+## CURRENT — T05 ARCHITECT_ACCEPTED / T06 AUTHORIZED (2026-12-08)
+
+T05 functional acceptance based on resume and targeted evidence ad9cc6cebe8. [Architect acceptance](goal-040/verification-t05/ARCHITECT-ACCEPTANCE.md): narrow RTL corrected, active USD member UI, exact amount, cross-path race and original row hashes verified; remaining exhaustive rollback/field RLS/fixture inventory qualification carried to T09/T17–T18. T06 next: no-list base price, explicit valid list members before paging, no default/fallback, explicit change preview, server validation and sealed provenance. Existing IRR quotation restriction remains unless separately approved. Preserve same branch/ports/DB/Stimulsoft; R02 after T06.
+
 ## CURRENT — T05 — CORE_RUNTIME_VERIFIED / RTL_SOURCE_CORRECTED / TARGETED_EVIDENCE_PENDING (2026-12-08)
 
 Runtime evidence 0b62055cf8c reviewed; original 381 Price / 2 PriceList / 429 catalog base-price / 36 revision per-ID hashes unchanged, known fixture extras only. Core API, native duplicate and overlap concurrent cases verified. Actual RTL screenshots inspected: panel opened on uncoded legacy USD list; narrow 480/360 clipping; active editor not exercised. Source-only UI correction f0ebfd8e0c pushed, no new backend build needed. [Architect runtime review](goal-040/verification-t05/ARCHITECT-RUNTIME-REVIEW.md) records precise outstanding evidence, no repeat of successful core tests. Targeted gate only; T05 full acceptance pending, T06/R02 gated. Preserve same ports/DB/branch, Stimulsoft; no live Asan.
