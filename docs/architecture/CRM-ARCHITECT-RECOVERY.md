@@ -1,3 +1,7 @@
+## CURRENT — T05 price list management — IN_PROGRESS / NATIVE_SOURCE_INTEGRATED (2026-12-08)
+
+T04 ARCHITECT_ACCEPTED; R01 closed. T05 source: additive metadata/grid/form 3eec7177402…149a222d0da, guard cffbda617a4, transaction runner 991354ae9b0, native registration 7b39e698bcb, direct mock writer lock 08bb3e4bb33, scope tests 4742bff7d0c. See [T05 implementation](goal-040/verification-t05/IMPLEMENTATION.md). No runtime/test/typecheck/build/SDK apply executed. Do not deploy until source review and native membership UX/search pagination proof; all alternate write paths and real competing writers need verification. No T06 or R02 yet. Keep current branch/ports/DB, preserve Stimulsoft, no live Asan. Credential rotation/T17/T18 open.
+
 ## CURRENT — T05 price list management — IN_PROGRESS / DOMAIN_POLICY_COMMITTED (2026-12-08)
 
 T04 ARCHITECT_ACCEPTED in internal functional scope: [acceptance](goal-040/verification-t04/final-closure/ARCHITECT-ACCEPTANCE.md), commit 2e907d35bf7. Evidence abe3a0a4b1d combines 5/6 original closure run and separate successful T04-14 replay; no claim of one 6/6 run. Preserve prior R01/T01–03 closure. T04 full-row Price/PriceList preservation (including currency/default) must be asserted in T05; separate service edit not independently observed; T17/T18 remain open.
