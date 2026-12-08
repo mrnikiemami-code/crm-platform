@@ -1,3 +1,7 @@
+## CURRENT — T05 — CORE_RUNTIME_VERIFIED / RTL_SOURCE_CORRECTED / TARGETED_EVIDENCE_PENDING (2026-12-08)
+
+Runtime evidence 0b62055cf8c reviewed; original 381 Price / 2 PriceList / 429 catalog base-price / 36 revision per-ID hashes unchanged, known fixture extras only. Core API, native duplicate and overlap concurrent cases verified. Actual RTL screenshots inspected: panel opened on uncoded legacy USD list; narrow 480/360 clipping; active editor not exercised. Source-only UI correction f0ebfd8e0c pushed, no new backend build needed. [Architect runtime review](goal-040/verification-t05/ARCHITECT-RUNTIME-REVIEW.md) records precise outstanding evidence, no repeat of successful core tests. Targeted gate only; T05 full acceptance pending, T06/R02 gated. Preserve same ports/DB/branch, Stimulsoft; no live Asan.
+
 ## CURRENT — T05 — PREFLIGHT_SOURCE_FIXED / EXECUTION_PENDING (2026-12-08)
 
 Verifier evidence 288bdcbdfd1: front TS2322 and native SDK INVALID_VIEW_DATA; server/quotation typechecks and focused tests reported PASS. No build/apply/runtime. Architect corrected both in 476a158993b (nullable locale fallback and native label name position 0). [Preflight review](goal-040/verification-t05/ARCHITECT-PREFLIGHT-REVIEW.md) records T05-09 as baseline only; full legacy-row preservation script added, not executed. Resume once with front typecheck/SDK plan, then integrated runtime/RTL/concurrency/cleanup proof. No T06/R02; current branch/DB/ports, Stimulsoft preserved.

@@ -230,7 +230,7 @@ A01–A20 مطابق ledger 038 باقی می‌مانند؛ T17/T18 disposition
 | T02 | نسخه قطعی | ARCHITECT_ACCEPTED (internal scope) | d919b2d4469 | final-closure/ 14/14; qualified acceptance; generic REST/import/bulk proof at T17/T18; R01 pending |
 | T03 | مالی/PDF | ARCHITECT_ACCEPTED (internal scope) | e811f30444c | 14/18 runtime + 4 independently reverified; preserved original report; see final-closure/ARCHITECT-ACCEPTANCE.md |
 | T04 | قیمت پایه | ARCHITECT_ACCEPTED (internal functional scope) | 2e907d35bf7 | combined runtime evidence; full Price/PriceList row digest carried to T05; see final-closure/ARCHITECT-ACCEPTANCE.md |
-| T05 | فهرست قیمت | PREFLIGHT_SOURCE_FIXED / EXECUTION_PENDING | 476a158993b | verifier 288bdcbdfd1 blocked front/SDK; both source fixes pushed, final preservation/runtime/RTL/concurrency NOT_RUN |
+| T05 | فهرست قیمت | CORE_RUNTIME_VERIFIED / TARGETED_EVIDENCE_PENDING | f0ebfd8e0c | core API/concurrency and original row preservation verified; actual narrow RTL clipping corrected in source; targeted runtime UI and residual gates pending |
 | T06 | انتخاب قیمت | NOT_STARTED | — | — |
 | T07 | نگاشت سطوح | NOT_STARTED | — | — |
 | T08 | مشاهده کالا/انبار | NOT_STARTED | — | — |
@@ -300,3 +300,5 @@ A01–A20 مطابق ledger 038 باقی می‌مانند؛ T17/T18 disposition
 **T05 RTL checkpoint (2026-12-08):** `d1c18775da7`, `551d0e20589`; see verification-t05/INTEGRATED-VERIFICATION.md. No runtime PASS claimed, no T06/R02.
 
 **T05 preflight review (2026-12-08):** evidence `288bdcbdfd1`, source fixes `476a158993b`; see verification-t05/ARCHITECT-PREFLIGHT-REVIEW.md. Baseline only for T05-09. No T06/R02.
+
+**T05 runtime architect review (2026-12-08):** evidence `0b62055cf8c`, UI fix `f0ebfd8e0c`; see verification-t05/ARCHITECT-RUNTIME-REVIEW.md. Core accepted in observed scope, full T05 not accepted. No T06/R02.
