@@ -70,6 +70,7 @@ import {
 import { PermissionsService } from 'src/engine/metadata-modules/permissions/permissions.service';
 import { RelationNestedQueries } from 'src/engine/twenty-orm/field-operations/relation-nested-queries/relation-nested-queries';
 import { type WorkspaceRepository } from 'src/engine/twenty-orm/repository/workspace-repository';
+import { type WorkspaceTransactionScope } from 'src/engine/twenty-orm/types/workspace-transaction-scope.type';
 import { type MutationKind } from 'src/engine/twenty-orm/sql/utils/build-mutation-statement.util';
 import { getWorkspaceContext } from 'src/engine/twenty-orm/storage/orm-workspace-context.storage';
 import { resolveRolePermissionConfig } from 'src/engine/twenty-orm/utils/resolve-role-permission-config.util';
@@ -122,12 +123,7 @@ export abstract class CommonBaseQueryRunnerService<
     args: CommonInput<Args>,
     queryRunnerContext: CommonBaseQueryRunnerContext,
   ): Promise<CommonQueryExecutionResult<Output, Args>> {
-    const {
-      authContext,
-      flatObjectMetadata,
-      flatObjectMetadataMaps,
-      flatFieldMetadataMaps,
-    } = queryRunnerContext;
+    const { authContext, flatObjectMetadata } = queryRunnerContext;
 
     if ((queryRunnerContext.nestedOperationDepth ?? 0) === 0) {
       await this.consumeApiSpeedLimit(authContext);
@@ -144,6 +140,38 @@ export abstract class CommonBaseQueryRunnerService<
       );
     }
 
+    const lockKeys = this.workspaceQueryHookService.getPreQueryTransactionLockKeys(
+      flatObjectMetadata.nameSingular,
+      this.operationName,
+    );
+
+    if (lockKeys.length > 0) {
+      return this.workspaceOrmManager.executeInWorkspaceContext(async () => {
+        const runLocked = async (scope: WorkspaceTransactionScope) => {
+          if (scope.workspaceId !== authContext.workspace.id) {
+            throw new Error('Workspace transaction scope mismatch');
+          }
+          for (const key of lockKeys) {
+            await scope.executeRawQuery('SELECT pg_advisory_xact_lock(hashtext($1))', [
+              `${key}:${scope.workspaceId}`,
+            ]);
+          }
+          return this.executePrepared(args, { ...queryRunnerContext, transactionScope: scope });
+        };
+        return queryRunnerContext.transactionScope
+          ? runLocked(queryRunnerContext.transactionScope)
+          : this.workspaceOrmManager.runInWorkspaceTransaction(runLocked);
+      }, authContext);
+    }
+
+    return this.executePrepared(args, queryRunnerContext);
+  }
+
+  private async executePrepared(
+    args: CommonInput<Args>,
+    queryRunnerContext: CommonBaseQueryRunnerContext,
+  ): Promise<CommonQueryExecutionResult<Output, Args>> {
+    const { authContext, flatObjectMetadata, flatObjectMetadataMaps, flatFieldMetadataMaps } = queryRunnerContext;
     const commonQueryParser = new GraphqlQueryParser(
       flatObjectMetadata,
       flatObjectMetadataMaps,
@@ -231,6 +259,7 @@ export abstract class CommonBaseQueryRunnerService<
         flatObjectMetadata.nameSingular,
         operationName,
         computedArgs as WorkspacePreQueryHookPayload<CommonQueryNames>,
+        queryRunnerContext.transactionScope,
       )) as CommonInput<Args>;
 
     return hookedArgs;
