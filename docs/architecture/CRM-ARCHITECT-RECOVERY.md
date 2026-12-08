@@ -1,3 +1,7 @@
+## CURRENT — T06 NATIVE_CATALOG_PAGE_SOURCE / NOT_RUNTIME_VERIFIED (2026-12-08)
+
+T06 native actor-scoped picker service and focused tests added. Base-only and named-list SQL join/filter before limit, bounded keyset page, zero/missing and ambiguity refusal; not connected to controller/host/form yet. No tests/build executed. Next wire native endpoint and app, validate SQL/RLS with real database, then explicit change preview and save/seal. No T06 acceptance or R02 yet.
+
 ## CURRENT — T06 IN_PROGRESS / POLICY_COMMITTED / NOT_WIRED (2026-12-08)
 
 T05 accepted 4e26ca84f3. T06 pure server resolver + tests committed; existing catalog picker default fallback and post-page filtering, old draft provenance paths remain unchanged until integration. See [T06 implementation](goal-040/verification-t06/IMPLEMENTATION.md). Tests/build/metadata/runtime NOT_RUN. Next server selection before pagination, authoritative provenance/seal and explicit transition UI; preserve IRR limitation and R01 behavior. R02 after T06. Same branch/DB/ports/Stimulsoft, no live Asan.

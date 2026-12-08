@@ -1,0 +1,163 @@
+import { Injectable } from '@nestjs/common';
+import { In } from 'typeorm';
+
+import { type WorkspaceAuthContext } from 'src/engine/core-modules/auth/types/workspace-auth-context.type';
+import { WorkspaceOrmManager } from 'src/engine/twenty-orm/workspace-orm.manager';
+import { QuotationPermissionService } from 'src/modules/quotation/services/quotation-permission.service';
+import {
+  resolveQuotationCatalogPrice,
+  type QuotationPricingItem,
+  type QuotationPricingList,
+  type QuotationPricingMember,
+} from 'src/modules/quotation/services/quotation-price-resolution.policy';
+import { normalizePriceValidity } from 'src/modules/quotation/services/price-list-policy';
+import { acquireCurrencyCatalogReadLock } from 'src/modules/quotation/utils/quotation-currency-lock.util';
+
+const MAX_PAGE = 100;
+const uuid = (x: unknown): x is string =>
+  typeof x === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x);
+const failure = (code: string, message: string) => ({ success: false as const, code, message });
+const invalid = () => failure('INVALID_INPUT', 'اطلاعات جست‌وجوی کالا معتبر نیست.');
+const forbidden = () => failure('PERMISSION_MISSING', 'دسترسی لازم برای انتخاب قیمت وجود ندارد.');
+const unavailable = () => failure('PRICE_LIST_UNAVAILABLE', 'فهرست یا قیمت معتبر نیست؛ فهرست را دوباره انتخاب کنید.');
+type Cursor = { listId: string | null; search: string; day: string; name: string; itemId: string };
+type Row = Record<string, unknown> & {
+  id: string; name: string; kind: string; sku: string | null; unit: string;
+  unitRecordId: string | null; description: string | null; isActive: boolean;
+  basePriceExact: string | null; basePriceCurrencyCode: string | null; priceId?: string;
+};
+type Unit = { id: string; name: string; isActive: boolean };
+const day = (value: string | Date | null) => value instanceof Date ? value.toISOString().slice(0, 10) : value;
+
+const readCursor = (value: unknown, expected: Pick<Cursor, 'listId' | 'search' | 'day'>): Cursor | null => {
+  if (value === null || value === undefined || value === '') return null;
+  if (typeof value !== 'string' || value.length > 4096) throw new Error('CURSOR_INVALID');
+  const cursor = JSON.parse(Buffer.from(value, 'base64url').toString('utf8')) as Partial<Cursor>;
+  if (!cursor || cursor.listId !== expected.listId || cursor.search !== expected.search ||
+      cursor.day !== expected.day || typeof cursor.name !== 'string' ||
+      cursor.name.length > 1024 || !uuid(cursor.itemId)) throw new Error('CURSOR_INVALID');
+  return cursor as Cursor;
+};
+
+// Native actor-scoped read. A named-list query starts from Price and joins its
+// active CatalogItem BEFORE the SQL limit; base mode never reads a default list.
+// The client receives only the current page, not a whole membership-ID array.
+// This is a read contract; authoritative save/transition wiring is separate.
+@Injectable()
+export class QuotationCatalogPickerService {
+  constructor(private readonly orm: WorkspaceOrmManager, private readonly permissions: QuotationPermissionService) {}
+
+  async page(body: Record<string, unknown>, auth: WorkspaceAuthContext) {
+    if (auth.type !== 'user') return forbidden();
+    const roleId = await this.permissions.resolveRoleId(auth);
+    if (!roleId) return forbidden();
+    const listId = body.priceListId ?? null;
+    const rawSearch = body.search ?? '';
+    const pageSize = body.pageSize ?? MAX_PAGE;
+    if ((listId !== null && !uuid(listId)) || typeof rawSearch !== 'string' ||
+        rawSearch.length > 100 || typeof pageSize !== 'number' ||
+        !Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > MAX_PAGE ||
+        (body.currencyCode !== undefined && body.currencyCode !== 'IRR')) return invalid();
+    const search = rawSearch.trim().toLowerCase();
+    const pricingDay = new Date().toISOString().slice(0, 10);
+    const context = { listId, search, day: pricingDay };
+    let cursor: Cursor | null;
+    try { cursor = readCursor(body.afterCursor, context); } catch { return invalid(); }
+    const role = { unionOf: [roleId] };
+    return this.orm.executeInWorkspaceContext(() => this.orm.runInWorkspaceTransaction(async scope => {
+      await acquireCurrencyCatalogReadLock(scope);
+      const pricing = { currencyCode: 'IRR', priceListId: listId, pricingDay };
+      const list = listId === null ? null :
+        await scope.getRepository<QuotationPricingList>('priceList', role).findOne({
+          where: { id: listId },
+          select: { id: true, code: true, currencyCode: true, isActive: true, validFrom: true, validTo: true },
+        });
+      if (listId !== null) {
+        if (!list || !list.isActive || !list.code?.trim() || list.currencyCode !== 'IRR') return unavailable();
+        try {
+          const validity = normalizePriceValidity(day(list.validFrom), day(list.validTo));
+          if ((validity.validFrom && validity.validFrom > pricingDay) ||
+              (validity.validTo && validity.validTo < pricingDay)) return unavailable();
+        } catch { return unavailable(); }
+      }
+
+      const query = listId === null
+        ? scope.getRepository('catalogItem', role).createQueryBuilder('item')
+        : scope.getRepository('price', role).createQueryBuilder('member')
+            .innerJoin('member.item', 'item')
+            .where('member.priceListId = :listId', { listId })
+            .andWhere('(member.validFrom IS NULL OR member.validFrom <= :pricingDay)', { pricingDay })
+            .andWhere('(member.validTo IS NULL OR member.validTo >= :pricingDay)', { pricingDay });
+      query.select([]);
+      for (const field of ['id', 'name', 'kind', 'sku', 'unit', 'unitRecordId', 'description', 'isActive']) {
+        query.addSelect('item.' + field, field);
+      }
+      if (listId === null) {
+        query.addSelect('item.basePriceExact', 'basePriceExact');
+        query.addSelect('item.basePriceCurrencyCode', 'basePriceCurrencyCode');
+      } else {
+        // Explicit projection also enforces actor field permissions on Price.
+        query.addSelect('member.id', 'priceId');
+        query.addSelect('member.unitPriceExact', 'memberAmount');
+        query.addSelect('member.validFrom', 'memberFrom');
+        query.addSelect('member.validTo', 'memberTo');
+        query.addSelect('member.priceListId', 'memberList');
+        query.addSelect('member.itemId', 'memberItem');
+      }
+      query.andWhere('item.isActive = :active', { active: true });
+      if (search) query.andWhere(
+        "(strpos(lower(coalesce(item.name, '')), :term) > 0 OR strpos(lower(coalesce(item.sku, '')), :term) > 0)",
+        { term: search },
+      );
+      if (cursor) query.andWhere(
+        '(item.name > :lastName OR (item.name = :lastName AND item.id > :lastId))',
+        { lastName: cursor.name, lastId: cursor.itemId },
+      );
+      const rows = await query.orderBy('item.name', 'ASC').addOrderBy('item.id', 'ASC')
+        .take(pageSize + 1).getRawMany<Row>();
+
+      // Check the full live membership history for only the bounded page, not
+      // just the selected visible row. A hidden overlapping price must not
+      // cause a silent choice. Invariant data is never returned to the actor.
+      const ids = [...new Set(rows.map(row => row.id))];
+      const members = listId !== null && ids.length
+        ? await scope.getRepository<QuotationPricingMember>('price', { shouldBypassPermissionChecks: true })
+            .find({ where: { priceListId: listId, itemId: In(ids) },
+              select: { id: true, itemId: true, priceListId: true, unitPriceExact: true, validFrom: true, validTo: true }, take: 10001 })
+        : [];
+      if (members.length > 10000 || ids.length !== rows.length) return unavailable();
+      const unitIds = [...new Set(rows.flatMap(row => row.unitRecordId ? [row.unitRecordId] : []))];
+      const units = unitIds.length ? await scope.getRepository<Unit>('quotationUnit', role).find({
+        where: { id: In(unitIds), isActive: true }, select: { id: true, name: true, isActive: true },
+      }) : [];
+      const unitsById = new Map(units.map(unit => [unit.id, unit]));
+      const items = [];
+      for (const row of rows) {
+        const item: QuotationPricingItem = {
+          id: row.id, isActive: row.isActive,
+          basePriceExact: row.basePriceExact ?? null, basePriceCurrencyCode: row.basePriceCurrencyCode ?? null,
+        };
+        const resolved = resolveQuotationCatalogPrice(pricing, item, list, members);
+        if (listId !== null && (resolved.kind !== 'LIST' || resolved.priceId !== row.priceId)) return unavailable();
+        const unit = row.unitRecordId ? unitsById.get(row.unitRecordId) : undefined;
+        items.push({
+          id: row.id, name: row.name, kind: row.kind, sku: row.sku, description: row.description,
+          unit: unit?.name ?? row.unit, unitRecordId: unit?.id ?? null,
+          unitPriceExact: resolved.kind === 'UNAVAILABLE' ? null : resolved.unitPriceExact,
+          selectedPriceId: resolved.kind === 'LIST' ? resolved.priceId : null,
+          selectedPriceValidFrom: resolved.kind === 'LIST' ? resolved.validFrom : null,
+          priceAvailable: resolved.kind !== 'UNAVAILABLE',
+          priceMessage: resolved.kind !== 'UNAVAILABLE' ? null :
+            resolved.reason === 'CURRENCY_MISMATCH' ? 'ارز قیمت پایه با ارز پیش‌فاکتور یکسان نیست.' : 'قیمت پایه معتبر تعیین نشده است.',
+        });
+      }
+      const page = items.slice(0, pageSize);
+      const last = page.at(-1);
+      return {
+        success: true as const, items: page, pageSize, pricingDay, priceListId: listId,
+        hasNextPage: items.length > pageSize,
+        endCursor: last ? Buffer.from(JSON.stringify({ ...context, name: last.name, itemId: last.id })).toString('base64url') : null,
+      };
+    }), auth);
+  }
+}
