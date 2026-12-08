@@ -1,0 +1,583 @@
+{
+  "stamp": "T05C-1796721887026",
+  "head": "7eba0228a49140bd415a62e29d2c07b0f6273256",
+  "image": "twenty-dev/crm129:1c6346fb7343d8ad154f70406e80f6c91628e97c",
+  "results": [
+    {
+      "id": "F02",
+      "status": "PASS",
+      "detail": {
+        "create": {
+          "id": "fc0a7856-9a26-4079-bf17-84d144f78045",
+          "name": "T05C-1796721887026-USD-LIST",
+          "code": "T05C-1796721887026-USD",
+          "currencyCode": "USD",
+          "isActive": true
+        },
+        "rename": {
+          "id": "fc0a7856-9a26-4079-bf17-84d144f78045",
+          "name": "T05C-1796721887026-USD-LIST-EDITED",
+          "code": "T05C-1796721887026-USD",
+          "currencyCode": "USD",
+          "isActive": true
+        },
+        "reopen": {
+          "id": "fc0a7856-9a26-4079-bf17-84d144f78045",
+          "name": "T05C-1796721887026-USD-LIST-EDITED",
+          "code": "T05C-1796721887026-USD",
+          "currencyCode": "USD",
+          "isActive": true
+        }
+      }
+    },
+    {
+      "id": "F01",
+      "status": "PASS",
+      "detail": {
+        "panelOpen": {
+          "clicked": true,
+          "clickPath": "visible-label-1",
+          "visible": true,
+          "commandCount": 2
+        },
+        "measures": {
+          "360": {
+            "present": true,
+            "dir": "rtl",
+            "lang": null,
+            "viewport": {
+              "width": 360,
+              "height": 900
+            },
+            "panel": {
+              "left": 1,
+              "right": 360,
+              "width": 359,
+              "clientWidth": 333,
+              "scrollWidth": 333,
+              "clipped": false,
+              "outsideViewport": false
+            },
+            "host": {
+              "left": 1,
+              "right": 360,
+              "width": 359,
+              "clientWidth": 333,
+              "scrollWidth": 333,
+              "clipped": false,
+              "outsideViewport": false
+            },
+            "controls": [
+              {
+                "tag": "BUTTON",
+                "text": "بارگذاری مجدد",
+                "left": 13.921875,
+                "right": 154.65625,
+                "width": 140.734375,
+                "overflowX": false
+              },
+              {
+                "tag": "BUTTON",
+                "text": "افزودن کالا / خدمت",
+                "left": 13.921875,
+                "right": 347.078125,
+                "width": 333.15625,
+                "overflowX": false
+              },
+              {
+                "tag": "BUTTON",
+                "text": "ویرایش",
+                "left": 87.0625,
+                "right": 152.6875,
+                "width": 65.625,
+                "overflowX": false
+              },
+              {
+                "tag": "BUTTON",
+                "text": "حذف",
+                "left": 27.84375,
+                "right": 80.609375,
+                "width": 52.765625,
+                "overflowX": false
+              },
+              {
+                "tag": "BUTTON",
+                "text": "قبلی",
+                "left": 281.5625,
+                "right": 333.15625,
+                "width": 51.59375,
+                "overflowX": false
+              },
+              {
+                "tag": "BUTTON",
+                "text": "بعدی",
+                "left": 27.84375,
+                "right": 81.78125,
+                "width": 53.9375,
+                "overflowX": false
+              }
+            ],
+            "textSample": "T05C-1796721887026-USD-LIST-EDITED USD بارگذاری مجدد افزودن کالا / خدمت T05C-1796721887026-کالا AB-120/7 · AB-120/7 ۱۲٫۳۴۵۶۷۸ USD ۱۴۰۵/۰۱/۰۱ تا ۱۴۰۵/۰۱/۰۱ ویرایش حذف قبلی ۱ / ۱ · ۱ رکورد بعدی",
+            "hasPicker": false,
+            "hasEditor": false,
+            "hasRows": true
+          },
+          "480": {
+            "present": true,
+            "dir": "rtl",
+            "lang": null,
+            "viewport": {
+              "width": 480,
+              "height": 900
+            },
+            "panel": {
+              "left": 1,
+              "right": 480,
+              "width": 479,
+              "clientWidth": 445,
+              "scrollWidth": 445,
+              "clipped": false,
+              "outsideViewport": false
+            },
+            "host": {
+              "left": 1,
+              "right": 480,
+              "width": 479,
+              "clientWidth": 445,
+              "scrollWidth": 445,
+              "clipped": false,
+              "outsideViewport": false
+            },
+            "controls": [
+              {
+                "tag": "BUTTON",
+                "text": "بارگذاری مجدد",
+                "left": 156.453125,
+                "right": 259.921875,
+                "width": 103.46875,
+                "overflowX": false
+              },
+              {
+                "tag": "BUTTON",
+                "text": "افزودن کالا / خدمت",
+                "left": 13.921875,
+                "right": 147.84375,
+                "width": 133.921875,
+                "overflowX": false
+              },
+              {
+                "tag": "BUTTON",
+                "text": "ویرایش",
+                "left": 87.0625,
+                "right": 152.6875,
+                "width": 65.625,
+                "overflowX": false
+              },
+              {
+                "tag": "BUTTON",
+                "text": "حذف",
+                "left": 27.84375,
+                "right": 80.609375,
+                "width": 52.765625,
+                "overflowX": false
+              },
+              {
+                "tag": "BUTTON",
+                "text": "قبلی",
+                "left": 401.5625,
+                "right": 453.15625,
+                "width": 51.59375,
+                "overflowX": false
+              },
+              {
+                "tag": "BUTTON",
+                "text": "بعدی",
+                "left": 27.84375,
+                "right": 81.78125,
+                "width": 53.9375,
+                "overflowX": false
+              }
+            ],
+            "textSample": "T05C-1796721887026-USD-LIST-EDITED USD بارگذاری مجدد افزودن کالا / خدمت T05C-1796721887026-کالا AB-120/7 · AB-120/7 ۱۲٫۳۴۵۶۷۸ USD ۱۴۰۵/۰۱/۰۱ تا ۱۴۰۵/۰۱/۰۱ ویرایش حذف قبلی ۱ / ۱ · ۱ رکورد بعدی",
+            "hasPicker": false,
+            "hasEditor": false,
+            "hasRows": true
+          },
+          "1440": {
+            "present": true,
+            "dir": "rtl",
+            "lang": null,
+            "viewport": {
+              "width": 1440,
+              "height": 900
+            },
+            "panel": {
+              "left": 1,
+              "right": 400,
+              "width": 399,
+              "clientWidth": 399,
+              "scrollWidth": 399,
+              "clipped": false,
+              "outsideViewport": false
+            },
+            "host": {
+              "left": 1,
+              "right": 400,
+              "width": 399,
+              "clientWidth": 399,
+              "scrollWidth": 399,
+              "clipped": false,
+              "outsideViewport": false
+            },
+            "controls": [
+              {
+                "tag": "BUTTON",
+                "text": "بارگذاری مجدد",
+                "left": 13,
+                "right": 109.21875,
+                "width": 96.21875,
+                "overflowX": false
+              },
+              {
+                "tag": "BUTTON",
+                "text": "افزودن کالا / خدمت",
+                "left": 13,
+                "right": 137.5,
+                "width": 124.5,
+                "overflowX": false
+              },
+              {
+                "tag": "BUTTON",
+                "text": "ویرایش",
+                "left": 81.140625,
+                "right": 142.21875,
+                "width": 61.078125,
+                "overflowX": false
+              },
+              {
+                "tag": "BUTTON",
+                "text": "حذف",
+                "left": 26,
+                "right": 75.140625,
+                "width": 49.140625,
+                "overflowX": false
+              },
+              {
+                "tag": "BUTTON",
+                "text": "قبلی",
+                "left": 326.9375,
+                "right": 375,
+                "width": 48.0625,
+                "overflowX": false
+              },
+              {
+                "tag": "BUTTON",
+                "text": "بعدی",
+                "left": 26,
+                "right": 76.234375,
+                "width": 50.234375,
+                "overflowX": false
+              }
+            ],
+            "textSample": "T05C-1796721887026-USD-LIST-EDITED USD بارگذاری مجدد افزودن کالا / خدمت T05C-1796721887026-کالا AB-120/7 · AB-120/7 ۱۲٫۳۴۵۶۷۸ USD ۱۴۰۵/۰۱/۰۱ تا ۱۴۰۵/۰۱/۰۱ ویرایش حذف قبلی ۱ / ۱ · ۱ رکورد بعدی",
+            "hasPicker": false,
+            "hasEditor": false,
+            "hasRows": true
+          }
+        },
+        "screenshots": [
+          "f01-panel-1440.png",
+          "f01-panel-480.png",
+          "f01-panel-360.png"
+        ]
+      }
+    },
+    {
+      "id": "F03",
+      "status": "PASS",
+      "detail": {
+        "pickerText": "جستجو بستن T05C-1796721887026-ADD-ITEM · T05C-1796721887026-ADD · خدمت انتخاب قبلی ۱ / ۱ · ۱ رکورد بعدی",
+        "hasPager": true,
+        "paged": true,
+        "added": {
+          "id": "8270329f-07f9-4776-9d89-3049290b51ad",
+          "itemId": "20614a60-6db6-44cc-bdbc-ae7517186d93",
+          "item": {
+            "id": "20614a60-6db6-44cc-bdbc-ae7517186d93",
+            "name": "T05C-1796721887026-ADD-ITEM",
+            "sku": "T05C-1796721887026-ADD",
+            "kind": "SERVICE"
+          },
+          "unitPriceExact": "98.765432",
+          "validFrom": null,
+          "validTo": null,
+          "version": "2026-12-08T09:25:12.602Z"
+        },
+        "dbAmount": "97.000001",
+        "editedAmount": "97.000001",
+        "seedIntact": "12.345678",
+        "saveAlert": null,
+        "rowsVisible": true,
+        "searchHit": true
+      }
+    },
+    {
+      "id": "F04",
+      "status": "PASS",
+      "detail": {
+        "restoreSeed": {
+          "success": true,
+          "priceId": "9c962c62-f904-481d-903f-40db0664f7c7"
+        },
+        "hasPersian": true,
+        "hasUsdAmount": true,
+        "hasJalali": true,
+        "beforeClear": [
+          {
+            "aria": "معتبر از",
+            "text": "۱۴۰۵/۰۱/۰۱"
+          },
+          {
+            "aria": "معتبر تا",
+            "text": "۱۴۰۵/۰۱/۰۱"
+          }
+        ],
+        "afterClearTo": [
+          {
+            "aria": "معتبر از",
+            "text": "۱۴۰۵/۰۱/۰۱"
+          },
+          {
+            "aria": "معتبر تا",
+            "text": "انتخاب تاریخ…"
+          }
+        ],
+        "afterClearBoth": [
+          {
+            "aria": "معتبر از",
+            "text": "انتخاب تاریخ…"
+          },
+          {
+            "aria": "معتبر تا",
+            "text": "انتخاب تاریخ…"
+          }
+        ],
+        "clearedTo": true,
+        "clearedFrom": true,
+        "toCleared": true,
+        "fromStillSetAfterToClear": true,
+        "bothCleared": true,
+        "dbExact": "12.345678",
+        "panelSnippet": "T05C-1796721887026-USD-LIST-EDITED USD بارگذاری مجدد افزودن کالا / خدمت T05C-1796721887026-ADD-ITEM · T05C-1796721887026-ADD ۹۷٫۰۰۰۰۰۱ USD — تا — ویرایش حذف T05C-1796721887026-کالا AB-120/7 · AB-120/7 ۱۲٫۳۴۵۶۷۸ USD ۱۴۰۵/۰۱/۰۱ تا ۱۴۰۵/۰۱/۰۱ ویرایش حذف قبلی ۱ / ۱ · ۲ رکورد بعدی"
+      }
+    },
+    {
+      "id": "F05",
+      "status": "PASS",
+      "detail": {
+        "wrongListRemove": {
+          "success": false,
+          "code": "PRICE_MEMBER_STALE",
+          "message": "قیمت تغییر کرده است؛ فهرست را دوباره بارگذاری کنید."
+        },
+        "staleDelete": {
+          "success": false,
+          "code": "PRICE_MEMBER_STALE",
+          "message": "قیمت تغییر کرده است؛ فهرست را دوباره بارگذاری کنید."
+        },
+        "inactiveCurrency": "PRICE_LIST_CURRENCY_INVALID",
+        "upsert": "PRICE_UNSAFE_OPERATION",
+        "restore": "PRICE_UNSAFE_OPERATION",
+        "inverse": "One-to-many relation prices field does not support write operations.",
+        "appAction": {
+          "success": false,
+          "code": "PERMISSION_MISSING",
+          "message": "دسترسی لازم به فهرست قیمت یا کالا وجود ندارد."
+        },
+        "limitedDetail": {
+          "present": true,
+          "writeRefused": true,
+          "writeErrors": "Entity performing the request does not have permission",
+          "read": {
+            "success": false,
+            "code": "UNEXPECTED",
+            "message": "Entity performing the request does not have permission"
+          }
+        }
+      }
+    },
+    {
+      "id": "F06",
+      "status": "PASS",
+      "detail": {
+        "disjoint": {
+          "d1": {
+            "success": true,
+            "priceId": "0e75f3a1-3be7-4905-a2ad-3c04cca723f7"
+          },
+          "d2": {
+            "success": true,
+            "priceId": "b3fa3b47-5996-4c16-a520-84b80b9f96f4"
+          }
+        },
+        "nativeMemberRace": {
+          "native": {
+            "id": "e9f0cbe4-88c1-44ba-916f-20f5f6341c88",
+            "unitPriceExact": "3.000000"
+          },
+          "member": {
+            "success": false,
+            "code": "FORBIDDEN",
+            "message": "PRICE_VALIDITY_OVERLAP"
+          },
+          "raceAlive": "1",
+          "nativeRaceOk": true
+        },
+        "rollback": {
+          "seedRoll": {
+            "success": true,
+            "priceId": "82830d45-4e2b-466d-93ae-9f55ba27364a"
+          },
+          "beforeOverlap": "1",
+          "directOverlap": "PRICE_VALIDITY_OVERLAP",
+          "memberOverlap": {
+            "success": false,
+            "code": "FORBIDDEN",
+            "message": "PRICE_VALIDITY_OVERLAP"
+          },
+          "rollAlive": "1",
+          "rollbackOk": true
+        }
+      }
+    },
+    {
+      "id": "F07",
+      "status": "PASS",
+      "detail": {
+        "cancel": {
+          "cancelled": true,
+          "stillPresent": true,
+          "beforeIds": [
+            "8270329f-07f9-4776-9d89-3049290b51ad",
+            "0e75f3a1-3be7-4905-a2ad-3c04cca723f7",
+            "9c962c62-f904-481d-903f-40db0664f7c7"
+          ],
+          "afterIds": [
+            "8270329f-07f9-4776-9d89-3049290b51ad",
+            "0e75f3a1-3be7-4905-a2ad-3c04cca723f7",
+            "9c962c62-f904-481d-903f-40db0664f7c7"
+          ]
+        },
+        "cleanup": {
+          "prices": {
+            "requested": 6,
+            "remainingActive": "0"
+          },
+          "priceLists": {
+            "requested": 2,
+            "remainingActive": "0"
+          },
+          "catalogItems": {
+            "requested": 5,
+            "remainingActive": "0"
+          },
+          "currencies": {
+            "requested": 2,
+            "remainingActive": "0"
+          }
+        },
+        "recordedActive": "0",
+        "thisRunActive": "0",
+        "recordedCount": 21
+      }
+    },
+    {
+      "id": "F08",
+      "status": "PASS",
+      "detail": {
+        "perTable": {
+          "price": {
+            "pass": true,
+            "before": 381,
+            "after": 408,
+            "missing": [],
+            "changed": [],
+            "extraCount": 27,
+            "note": "extras allowed as soft-deleted test artifacts; original SHA map must match"
+          },
+          "priceList": {
+            "pass": true,
+            "before": 2,
+            "after": 23,
+            "missing": [],
+            "changed": [],
+            "extraCount": 21,
+            "note": "extras allowed as soft-deleted test artifacts; original SHA map must match"
+          },
+          "catalogBasePrices": {
+            "pass": true,
+            "before": 429,
+            "after": 453,
+            "missing": [],
+            "changed": [],
+            "extraCount": 24,
+            "note": "extras allowed as soft-deleted test artifacts; original SHA map must match"
+          },
+          "quotationRevision": {
+            "pass": true,
+            "before": 36,
+            "after": 36,
+            "missing": [],
+            "changed": [],
+            "extraCount": 0,
+            "note": "extras allowed as soft-deleted test artifacts; original SHA map must match"
+          }
+        },
+        "recordedActive": "0",
+        "thisRunActive": "0",
+        "legacyDefaults": "b2ab658c-7972-4a81-9ae8-3e38cbd93ff2|<NULL>|true\ncb52d556-f32e-493a-982f-78bd3f36f0ba|<NULL>|true",
+        "baseline": "..\\resume\\preservation-before.json"
+      }
+    }
+  ],
+  "pass": 8,
+  "fail": 0,
+  "notRun": 0,
+  "fixtureIds": {
+    "priceListIds": [
+      "fc0a7856-9a26-4079-bf17-84d144f78045",
+      "b2f6983c-aa28-436b-8940-9a294231539b"
+    ],
+    "priceIds": [
+      "9c962c62-f904-481d-903f-40db0664f7c7",
+      "8270329f-07f9-4776-9d89-3049290b51ad",
+      "0e75f3a1-3be7-4905-a2ad-3c04cca723f7",
+      "b3fa3b47-5996-4c16-a520-84b80b9f96f4",
+      "e9f0cbe4-88c1-44ba-916f-20f5f6341c88",
+      "82830d45-4e2b-466d-93ae-9f55ba27364a"
+    ],
+    "catalogItemIds": [
+      "63751450-79ce-422a-ac45-5e03ab9e6931",
+      "20614a60-6db6-44cc-bdbc-ae7517186d93",
+      "285a05d6-92b3-40ce-898e-bcc87a84c7eb",
+      "d82bf060-936c-420b-b24a-b3fa7e8e8265",
+      "a877761d-48b0-4baa-adfa-2cb33275552e"
+    ],
+    "currencyIds": [
+      "8763dd35-5016-42b5-958f-d12bb4636a38",
+      "43b8de27-177c-41b0-8155-4c6e444e74d6"
+    ]
+  },
+  "stimulsoft": 200,
+  "previewUrl": "http://glorious-aqua-whale.localhost:3001",
+  "typecheck": {
+    "front": false,
+    "quotation": false
+  },
+  "sdk": {
+    "planSafe": false,
+    "applySynced": false,
+    "apiClientWarning": false
+  },
+  "finishedAt": "2026-12-08T09:26:22.023Z"
+}
