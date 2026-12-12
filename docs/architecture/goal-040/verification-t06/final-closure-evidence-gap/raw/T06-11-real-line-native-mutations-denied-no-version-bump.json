@@ -1,0 +1,31 @@
+{
+  "gate": "T06-11",
+  "subcriteria": "real-line-native-mutations-denied-no-version-bump",
+  "status": "PASS",
+  "assertion": "real draft line create/update/destroy/header financial denied; version and line amount unchanged",
+  "expected": {
+    "refused": true,
+    "versionUnchanged": true
+  },
+  "actual": {
+    "denied": true,
+    "refusedOk": true,
+    "verBefore": "1",
+    "verAfter": "1",
+    "lineStill": "1000000.000000|<NULL>",
+    "errors": {
+      "create": "UNIT_MAPPING_REQUIRED: use the canonical draft save to create lines",
+      "update": "QUOTATION_DRAFT_SAVE_REQUIRED: use canonical draft save to modify or remove lines",
+      "delete": "QUOTATION_DRAFT_SAVE_REQUIRED: use canonical draft save to modify or remove lines",
+      "destroy": "QUOTATION_DRAFT_SAVE_REQUIRED: use canonical draft save to modify or remove lines",
+      "restore": "QUOTATION_DRAFT_SAVE_REQUIRED: use canonical draft save to modify or remove lines",
+      "destroyMany": "QUOTATION_DRAFT_SAVE_REQUIRED: use canonical draft save to modify or remove lines",
+      "headerFinancial": "QUOTATION_DRAFT_SAVE_REQUIRED: use canonical draft save to change pricing or financial totals",
+      "headerPrice": "QUOTATION_DRAFT_SAVE_REQUIRED: use canonical draft save to change pricing or financial totals",
+      "headerNonFinancial": "QUOTATION_VERSION_REQUIRED: version is required when changing a quotation; reload and retry"
+    }
+  },
+  "raw": "raw/T06-11-boundaries.json",
+  "evidenceSource": "new-run",
+  "reason": null
+}

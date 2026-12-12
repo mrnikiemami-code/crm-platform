@@ -1,0 +1,17 @@
+{
+  "returned": 200,
+  "missing200": 0,
+  "fabricated": 0,
+  "previewDup": {
+    "success": false,
+    "code": "INVALID_INPUT",
+    "message": "اطلاعات جست‌وجوی کالا معتبر نیست."
+  },
+  "preview201": {
+    "success": false,
+    "code": "INVALID_INPUT",
+    "message": "اطلاعات جست‌وجوی کالا معتبر نیست."
+  },
+  "pageCap": 100,
+  "preview200Success": true
+}

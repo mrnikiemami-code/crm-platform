@@ -1,0 +1,11 @@
+{
+  "gate": "T06-01",
+  "subcriteria": "field-priceSourceKind-nullable-text",
+  "status": "PASS",
+  "assertion": "installed quotationLine.priceSourceKind is nullable text",
+  "expected": "text|YES",
+  "actual": "text|YES",
+  "raw": "raw/runtime-identity.json",
+  "evidenceSource": "new-run",
+  "reason": null
+}

@@ -1,0 +1,12 @@
+{
+  "task": "CRM-G040-T06-CURSOR-FINAL-EVIDENCE-CLOSURE",
+  "runId": "T06G-1797084003473",
+  "docsHead": "c16c6f46c582457990b38dbd4eb93103b72addb9",
+  "productOverlay": "3301754de010653dcb46ce10085ff4e1f2437c06",
+  "priorEvidenceCommit": "ae62fb36953265dc63f6e63836eef8f7025a6fed",
+  "image": "twenty-dev/crm129:1c6346fb7343d8ad154f70406e80f6c91628e97c",
+  "previewUrl": "http://glorious-aqua-whale.localhost:3001",
+  "schema": "workspace_aemygqnvl0yhlv0fg3qwjt525",
+  "workspaceId": "afc7afb6-94ef-4142-872b-52a81b3e91dd",
+  "createdAt": "2026-12-12T14:00:03.806Z"
+}

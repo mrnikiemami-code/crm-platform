@@ -1,0 +1,28 @@
+{
+  "gate": "T06-14",
+  "subcriteria": "rtl-screens-and-ltr-smoke",
+  "status": "PASS",
+  "assertion": "RTL dir + no clip + LTR smoke screenshots",
+  "expected": {
+    "dir": "rtl",
+    "ltr": "ltr"
+  },
+  "actual": {
+    "hasSelect": false,
+    "rtl": {
+      "dir": "rtl",
+      "clipped": false
+    },
+    "ltrDir": "ltr",
+    "screenshots": [
+      "draft-360.png",
+      "draft-480.png",
+      "draft-open-1440.png",
+      "ltr-smoke.png",
+      "quotations-1440.png"
+    ]
+  },
+  "raw": "raw/T06-06-14-ui.json",
+  "evidenceSource": "new-run",
+  "reason": null
+}

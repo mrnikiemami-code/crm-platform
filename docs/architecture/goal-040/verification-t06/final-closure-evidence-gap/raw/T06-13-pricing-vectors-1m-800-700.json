@@ -1,0 +1,51 @@
+{
+  "gate": "T06-13",
+  "subcriteria": "pricing-vectors-1m-800-700",
+  "status": "PASS",
+  "assertion": "BASE 1e6 and LIST 800k/700k draft vectors saved",
+  "expected": true,
+  "actual": [
+    {
+      "label": "V1M",
+      "expectedTotal": null,
+      "save": {
+        "success": true,
+        "quotationId": "a30427c2-7e15-45c9-9b0b-376642af2d70",
+        "version": 1,
+        "status": "DRAFT",
+        "message": "پیش‌نویس پیش‌فاکتور ذخیره شد"
+      },
+      "db": "1090000.000000|1000000.000000|1000000.000000|90000.000000|30000.000000",
+      "headerTotal": "1090000.000000"
+    },
+    {
+      "label": "V800",
+      "expectedTotal": null,
+      "save": {
+        "success": true,
+        "quotationId": "9fd8ef72-09a2-4e12-a40a-b5c8ae101ffb",
+        "version": 1,
+        "status": "DRAFT",
+        "message": "پیش‌نویس پیش‌فاکتور ذخیره شد"
+      },
+      "db": "872000.000000|800000.000000|800000.000000|72000.000000|24000.000000",
+      "headerTotal": "872000.000000"
+    },
+    {
+      "label": "V700",
+      "expectedTotal": null,
+      "save": {
+        "success": true,
+        "quotationId": "2719317c-0734-42a9-ae12-e9f6c351d3a4",
+        "version": 1,
+        "status": "DRAFT",
+        "message": "پیش‌نویس پیش‌فاکتور ذخیره شد"
+      },
+      "db": "763000.000000|700000.000000|700000.000000|63000.000000|21000.000000",
+      "headerTotal": "763000.000000"
+    }
+  ],
+  "raw": "raw/T06-13-vectors.json",
+  "evidenceSource": "new-run",
+  "reason": null
+}

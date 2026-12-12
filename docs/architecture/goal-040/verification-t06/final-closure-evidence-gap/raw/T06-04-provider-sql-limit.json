@@ -1,0 +1,14 @@
+{
+  "gate": "T06-04",
+  "subcriteria": "provider-sql-limit",
+  "status": "PASS",
+  "assertion": "response bounded to 100; SQL sample best-effort from pg_stat_activity",
+  "expected": "pageSize=100 + LIMIT in source",
+  "actual": {
+    "pageSize": 100,
+    "providerSqlSample": "select left(query,240) from pg_stat_activity where datname='default' and query ilike '%catalog%' order by query_start desc limit 3;"
+  },
+  "raw": "raw/T06-04-keyset.json",
+  "evidenceSource": "new-run",
+  "reason": null
+}

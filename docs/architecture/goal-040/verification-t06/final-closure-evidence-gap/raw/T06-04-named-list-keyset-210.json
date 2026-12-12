@@ -1,0 +1,11 @@
+{
+  "gate": "T06-04",
+  "subcriteria": "named-list-keyset-210",
+  "status": "PASS",
+  "assertion": "named-list keyset covers 210 members",
+  "expected": 210,
+  "actual": 210,
+  "raw": "raw/T06-04-keyset.json",
+  "evidenceSource": "new-run",
+  "reason": null
+}

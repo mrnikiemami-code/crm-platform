@@ -1,0 +1,15 @@
+{
+  "hasSelect": false,
+  "rtl": {
+    "dir": "rtl",
+    "clipped": false
+  },
+  "ltrDir": "ltr",
+  "screenshots": [
+    "draft-360.png",
+    "draft-480.png",
+    "draft-open-1440.png",
+    "ltr-smoke.png",
+    "quotations-1440.png"
+  ]
+}

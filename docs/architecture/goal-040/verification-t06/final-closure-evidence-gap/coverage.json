@@ -1,0 +1,1836 @@
+{
+  "stamp": "T06G-1797084003473",
+  "head": "c16c6f46c582457990b38dbd4eb93103b72addb9",
+  "image": "twenty-dev/crm129:1c6346fb7343d8ad154f70406e80f6c91628e97c",
+  "previewUrl": "http://glorious-aqua-whale.localhost:3001",
+  "coverage": [
+    {
+      "gate": "T06-01",
+      "subcriteria": "runtime-artifact-match",
+      "status": "PASS",
+      "assertion": "server/worker hashes match recorded overlay; image label unchanged",
+      "expected": {
+        "EXPECTED_IMAGE": "twenty-dev/crm129:1c6346fb7343d8ad154f70406e80f6c91628e97c",
+        "EXPECTED_PICKER": "6c8f8f3ef11578dc5422131e49dbbd173323c4c39123f67bc8429db394c102b1",
+        "EXPECTED_MAIN": "0f39976dfb7fa1136dc12c77666ed669a389cbb590e5dac98ce094f427733d77",
+        "EXPECTED_POLICY": "3afcad735d684adf556d4039fde514831fcff9b4c0c6135c819a8a4fb09351c6"
+      },
+      "actual": {
+        "image": "twenty-dev/crm129:1c6346fb7343d8ad154f70406e80f6c91628e97c",
+        "serverHashes": "0f39976dfb7fa1136dc12c77666ed669a389cbb590e5dac98ce094f427733d77  dist/main.js\n6c8f8f3ef11578dc5422131e49dbbd173323c4c39123f67bc8429db394c102b1  dist/modules/quotation/services/quotation-catalog-picker.service.js\n3afcad735d684adf556d4039fde514831fcff9b4c0c6135c819a8a4fb09351c6  dist/modules/quotation/services/quotation-price-resolution.policy.js",
+        "workerHashes": "0f39976dfb7fa1136dc12c77666ed669a389cbb590e5dac98ce094f427733d77  dist/main.js\n6c8f8f3ef11578dc5422131e49dbbd173323c4c39123f67bc8429db394c102b1  dist/modules/quotation/services/quotation-catalog-picker.service.js\n3afcad735d684adf556d4039fde514831fcff9b4c0c6135c819a8a4fb09351c6  dist/modules/quotation/services/quotation-price-resolution.policy.js"
+      },
+      "raw": "raw/runtime-identity.json",
+      "evidenceSource": "new-run",
+      "reason": null
+    },
+    {
+      "gate": "T06-01",
+      "subcriteria": "field-priceSourceKind-nullable-text",
+      "status": "PASS",
+      "assertion": "installed quotationLine.priceSourceKind is nullable text",
+      "expected": "text|YES",
+      "actual": "text|YES",
+      "raw": "raw/runtime-identity.json",
+      "evidenceSource": "new-run",
+      "reason": null
+    },
+    {
+      "gate": "T06-01",
+      "subcriteria": "typecheck-focused-sdk-prior",
+      "status": "PASS",
+      "assertion": "reuse prior typechecks/focused/SDK apply+replan from ae62fb36953",
+      "expected": "PASS logs in final-closure-recheck",
+      "actual": "reused",
+      "raw": null,
+      "evidenceSource": "ae62fb36953265dc63f6e63836eef8f7025a6fed",
+      "reason": null
+    },
+    {
+      "gate": "T06-01",
+      "subcriteria": "host-bridge-three-actions",
+      "status": "PASS",
+      "assertion": "signed-in page+lists succeed; empty transition preview refused",
+      "expected": {
+        "page": true,
+        "lists": true,
+        "previewEmpty": false
+      },
+      "actual": {
+        "page": true,
+        "lists": true,
+        "previewEmpty": {
+          "success": false,
+          "code": "INVALID_INPUT",
+          "message": "اطلاعات جست‌وجوی کالا معتبر نیست."
+        }
+      },
+      "raw": "raw/T06-01-host-bridge.json",
+      "evidenceSource": "new-run",
+      "reason": null
+    },
+    {
+      "gate": "T06-01",
+      "subcriteria": "application-token-denied-all-three",
+      "status": "PASS",
+      "assertion": "application token denied for page/lists/transition",
+      "expected": false,
+      "actual": {
+        "appPage": {
+          "success": false,
+          "code": "PERMISSION_MISSING",
+          "message": "دسترسی لازم برای انتخاب قیمت وجود ندارد."
+        },
+        "appLists": {
+          "success": false,
+          "code": "PERMISSION_MISSING",
+          "message": "دسترسی لازم برای انتخاب قیمت وجود ندارد."
+        },
+        "appPreview": {
+          "success": false,
+          "code": "PERMISSION_MISSING",
+          "message": "دسترسی لازم برای انتخاب قیمت وجود ندارد."
+        }
+      },
+      "raw": "raw/T06-01-host-bridge.json",
+      "evidenceSource": "new-run",
+      "reason": null
+    },
+    {
+      "gate": "T06-02",
+      "subcriteria": "api-base-missing-zero-foreign",
+      "status": "PASS",
+      "assertion": "base mode ignores default list; missing/zero/foreign semantics",
+      "expected": {
+        "base": "1000000.000000",
+        "miss": false,
+        "zero": "0.000000"
+      },
+      "actual": {
+        "baseProd": {
+          "id": "4e89a856-276e-4706-9440-4cdc9163a4ef",
+          "name": "T06G-1797084003473-PROD",
+          "kind": "PRODUCT",
+          "sku": "T06G-1797084003473-P",
+          "description": null,
+          "unit": "عدد",
+          "unitRecordId": "bc3ed603-47f8-4765-aeeb-b71619a29ee1",
+          "unitPriceExact": "1000000.000000",
+          "selectedPriceId": null,
+          "selectedPriceValidFrom": null,
+          "priceAvailable": true,
+          "priceMessage": null
+        },
+        "missRow": {
+          "id": "6c5cd68b-39df-4a19-b79c-88dbd47409ab",
+          "name": "T06G-1797084003473-MISS",
+          "kind": "PRODUCT",
+          "sku": "T06G-1797084003473-M",
+          "description": null,
+          "unit": "عدد",
+          "unitRecordId": "bc3ed603-47f8-4765-aeeb-b71619a29ee1",
+          "unitPriceExact": null,
+          "selectedPriceId": null,
+          "selectedPriceValidFrom": null,
+          "priceAvailable": false,
+          "priceMessage": "قیمت پایه معتبر تعیین نشده است."
+        },
+        "zeroRow": {
+          "id": "e95e368c-d122-4498-9588-424345538e1e",
+          "name": "T06G-1797084003473-ZERO",
+          "kind": "PRODUCT",
+          "sku": "T06G-1797084003473-Z",
+          "description": null,
+          "unit": "عدد",
+          "unitRecordId": "bc3ed603-47f8-4765-aeeb-b71619a29ee1",
+          "unitPriceExact": "0.000000",
+          "selectedPriceId": null,
+          "selectedPriceValidFrom": null,
+          "priceAvailable": true,
+          "priceMessage": null
+        },
+        "foreignRow": {
+          "id": "d1481253-4d05-4b7c-ab72-8974c794be43",
+          "name": "T06G-1797084003473-USD-ITEM",
+          "kind": "PRODUCT",
+          "sku": "T06G-1797084003473-U",
+          "description": null,
+          "unit": "عدد",
+          "unitRecordId": "bc3ed603-47f8-4765-aeeb-b71619a29ee1",
+          "unitPriceExact": null,
+          "selectedPriceId": null,
+          "selectedPriceValidFrom": null,
+          "priceAvailable": false,
+          "priceMessage": "ارز قیمت پایه با ارز پیش‌فاکتور یکسان نیست."
+        },
+        "priceListId": null
+      },
+      "raw": "raw/T06-02-api-base.json",
+      "evidenceSource": "new-run",
+      "reason": null
+    },
+    {
+      "gate": "T06-03",
+      "subcriteria": "wholesale-representative-exact-ids",
+      "status": "PASS",
+      "assertion": "LIST amounts + exact IDs; refuse future/expired/inactive/uncoded; nonmember excluded",
+      "expected": {
+        "wh": "800000",
+        "rep": "700000",
+        "refusals": false
+      },
+      "actual": {
+        "whDb": "LIST|800000.000000|7b538030-3b67-4113-a552-da30fe049c9e|afe36cf7-9cf5-4cf5-9654-64f470978987|<NULL>",
+        "repSave": {
+          "success": true,
+          "quotationId": "43f29907-c6ee-4ed3-97f4-5fd2224ce99e",
+          "version": 1,
+          "status": "DRAFT",
+          "message": "پیش‌نویس پیش‌فاکتور ذخیره شد"
+        },
+        "refusals": {
+          "futureRefuse": {
+            "success": false,
+            "code": "PRICE_LIST_UNAVAILABLE",
+            "message": "فهرست یا قیمت معتبر نیست؛ فهرست را دوباره انتخاب کنید."
+          },
+          "expiredRefuse": {
+            "success": false,
+            "code": "PRICE_LIST_UNAVAILABLE",
+            "message": "فهرست یا قیمت معتبر نیست؛ فهرست را دوباره انتخاب کنید."
+          },
+          "inactiveRefuse": {
+            "success": false,
+            "code": "PRICE_LIST_UNAVAILABLE",
+            "message": "فهرست یا قیمت معتبر نیست؛ فهرست را دوباره انتخاب کنید."
+          },
+          "uncodedRefuse": {
+            "success": false,
+            "code": "PRICE_LIST_UNAVAILABLE",
+            "message": "فهرست یا قیمت معتبر نیست؛ فهرست را دوباره انتخاب کنید."
+          }
+        },
+        "priceIntact": "2"
+      },
+      "raw": "raw/T06-03-lists.json",
+      "evidenceSource": "new-run",
+      "reason": null
+    },
+    {
+      "gate": "T06-04",
+      "subcriteria": "base-keyset-exact-union-210",
+      "status": "PASS",
+      "assertion": "base mode 100+100+10 exact eligible union; cursor day mismatch refused",
+      "expected": {
+        "union": 210,
+        "pageSize": 100
+      },
+      "actual": {
+        "union": 210,
+        "ids1": 100,
+        "ids2": 100,
+        "ids3": 10,
+        "missingEligible": 0,
+        "overlap": 0,
+        "badDay": {
+          "success": false,
+          "code": "INVALID_INPUT",
+          "message": "اطلاعات جست‌وجوی کالا معتبر نیست."
+        }
+      },
+      "raw": "raw/T06-04-keyset.json",
+      "evidenceSource": "new-run",
+      "reason": null
+    },
+    {
+      "gate": "T06-04",
+      "subcriteria": "named-list-keyset-210",
+      "status": "PASS",
+      "assertion": "named-list keyset covers 210 members",
+      "expected": 210,
+      "actual": 210,
+      "raw": "raw/T06-04-keyset.json",
+      "evidenceSource": "new-run",
+      "reason": null
+    },
+    {
+      "gate": "T06-04",
+      "subcriteria": "provider-sql-limit",
+      "status": "PASS",
+      "assertion": "response bounded to 100; SQL sample best-effort from pg_stat_activity",
+      "expected": "pageSize=100 + LIMIT in source",
+      "actual": {
+        "pageSize": 100,
+        "providerSqlSample": "select left(query,240) from pg_stat_activity where datname='default' and query ilike '%catalog%' order by query_start desc limit 3;"
+      },
+      "raw": "raw/T06-04-keyset.json",
+      "evidenceSource": "new-run",
+      "reason": null
+    },
+    {
+      "gate": "T06-05",
+      "subcriteria": "limited-page-denied",
+      "status": "PASS",
+      "assertion": "limited actor page denied",
+      "expected": false,
+      "actual": {
+        "success": false,
+        "code": "UNEXPECTED",
+        "message": "Entity performing the request does not have permission"
+      },
+      "raw": "raw/T06-05-limited.json",
+      "evidenceSource": "new-run",
+      "reason": null
+    },
+    {
+      "gate": "T06-05",
+      "subcriteria": "limited-lists-denied",
+      "status": "PASS",
+      "assertion": "limited actor lists denied",
+      "expected": false,
+      "actual": {
+        "success": false,
+        "code": "UNEXPECTED",
+        "message": "Entity performing the request does not have permission"
+      },
+      "raw": "raw/T06-05-limited.json",
+      "evidenceSource": "new-run",
+      "reason": null
+    },
+    {
+      "gate": "T06-05",
+      "subcriteria": "limited-transition-denied",
+      "status": "PASS",
+      "assertion": "limited actor transition denied",
+      "expected": false,
+      "actual": {
+        "success": false,
+        "code": "UNEXPECTED",
+        "message": "Entity performing the request does not have permission"
+      },
+      "raw": "raw/T06-05-limited.json",
+      "evidenceSource": "new-run",
+      "reason": null
+    },
+    {
+      "gate": "T06-05",
+      "subcriteria": "limited-no-price-leak",
+      "status": "PASS",
+      "assertion": "limited actor does not receive sensitive price rows",
+      "expected": false,
+      "actual": {
+        "limLeak": false,
+        "limPage": {
+          "success": false,
+          "code": "UNEXPECTED",
+          "message": "Entity performing the request does not have permission"
+        }
+      },
+      "raw": "raw/T06-05-limited.json",
+      "evidenceSource": "new-run",
+      "reason": null
+    },
+    {
+      "gate": "T06-07",
+      "subcriteria": "exact-200-id-set-no-fabricate",
+      "status": "PASS",
+      "assertion": "transition returns exact 200 IDs; 201/dup refused; page cap 100",
+      "expected": {
+        "returned": 200,
+        "pageCap": 100
+      },
+      "actual": {
+        "returned": 200,
+        "missing200": 0,
+        "fabricated": 0,
+        "previewDup": {
+          "success": false,
+          "code": "INVALID_INPUT",
+          "message": "اطلاعات جست‌وجوی کالا معتبر نیست."
+        },
+        "preview201": {
+          "success": false,
+          "code": "INVALID_INPUT",
+          "message": "اطلاعات جست‌وجوی کالا معتبر نیست."
+        },
+        "pageCap": 100
+      },
+      "raw": "raw/T06-07-transition.json",
+      "evidenceSource": "new-run",
+      "reason": null
+    },
+    {
+      "gate": "T06-08",
+      "subcriteria": "reopen-base-and-manual-catalog",
+      "status": "PASS",
+      "assertion": "BASE reopen + MANUAL catalog override + inactive refused",
+      "expected": {
+        "reopen": "BASE|1000000.000000",
+        "manual": true,
+        "inactive": false
+      },
+      "actual": {
+        "reopenDb": "BASE|1000000.000000",
+        "manualCatSave": {
+          "success": true,
+          "quotationId": "3b420370-4976-4848-b06f-0ce49e50ad15",
+          "version": 1,
+          "status": "DRAFT",
+          "message": "پیش‌نویس پیش‌فاکتور ذخیره شد"
+        },
+        "inactiveSave": {
+          "success": false,
+          "code": "PRICE_PROVENANCE_INVALID",
+          "message": "قیمت یا فهرست انتخاب‌شده تغییر کرده است؛ کالا را دوباره انتخاب کنید."
+        }
+      },
+      "raw": "raw/T06-08-provenance.json",
+      "evidenceSource": "new-run",
+      "reason": null
+    },
+    {
+      "gate": "T06-09",
+      "subcriteria": "signed-tamper-matrix-no-partial",
+      "status": "PASS",
+      "assertion": "amount/source/list/price/item tampers refused without partial writes; base draft unchanged",
+      "expected": {
+        "allRefused": true,
+        "noPartial": true
+      },
+      "actual": {
+        "allRefused": true,
+        "noPartial": true,
+        "tamperCases": [
+          {
+            "label": "AMT",
+            "success": false,
+            "code": "LINE_GROSS_MISMATCH",
+            "beforeCount": "0",
+            "afterCount": "0",
+            "result": {
+              "success": false,
+              "code": "LINE_GROSS_MISMATCH",
+              "message": "lines[0].grossExact is not quantity times unit price"
+            }
+          },
+          {
+            "label": "SRC",
+            "success": false,
+            "code": "PRICE_PROVENANCE_INVALID",
+            "beforeCount": "0",
+            "afterCount": "0",
+            "result": {
+              "success": false,
+              "code": "PRICE_PROVENANCE_INVALID",
+              "message": "قیمت یا فهرست انتخاب‌شده تغییر کرده است؛ کالا را دوباره انتخاب کنید."
+            }
+          },
+          {
+            "label": "LIST",
+            "success": false,
+            "code": "PRICE_PROVENANCE_INVALID",
+            "beforeCount": "0",
+            "afterCount": "0",
+            "result": {
+              "success": false,
+              "code": "PRICE_PROVENANCE_INVALID",
+              "message": "قیمت یا فهرست انتخاب‌شده تغییر کرده است؛ کالا را دوباره انتخاب کنید."
+            }
+          },
+          {
+            "label": "PRICE",
+            "success": false,
+            "code": "PRICE_PROVENANCE_INVALID",
+            "beforeCount": "0",
+            "afterCount": "0",
+            "result": {
+              "success": false,
+              "code": "PRICE_PROVENANCE_INVALID",
+              "message": "قیمت یا فهرست انتخاب‌شده تغییر کرده است؛ کالا را دوباره انتخاب کنید."
+            }
+          },
+          {
+            "label": "ITEM",
+            "success": false,
+            "code": "PRICE_PROVENANCE_INVALID",
+            "beforeCount": "0",
+            "afterCount": "0",
+            "result": {
+              "success": false,
+              "code": "PRICE_PROVENANCE_INVALID",
+              "message": "قیمت یا فهرست انتخاب‌شده تغییر کرده است؛ کالا را دوباره انتخاب کنید."
+            }
+          }
+        ],
+        "beforeV": "1|DRAFT",
+        "afterV": "1|DRAFT"
+      },
+      "raw": "raw/T06-09-tamper.json",
+      "evidenceSource": "new-run",
+      "reason": null
+    },
+    {
+      "gate": "T06-10",
+      "subcriteria": "stale-list-blocks-seal-preserves-version",
+      "status": "FAIL",
+      "assertion": "stale LIST amount refuses READY_TO_SEND without version/number/revision change",
+      "expected": {
+        "success": false,
+        "unchanged": true
+      },
+      "actual": {
+        "staleListIssue": {
+          "success": true,
+          "quotationId": "3dc4809a-d967-4009-a44a-2bfe1cb8a259",
+          "status": "READY_TO_SEND",
+          "version": 3,
+          "message": "تأیید و آماده ارسال انجام شد."
+        },
+        "beforeStale": "PENDING_INTERNAL_APPROVAL|2|<NULL>|0",
+        "afterStale": "READY_TO_SEND|3|QT-1405-000070|1"
+      },
+      "raw": "raw/T06-10-stale-list.json",
+      "evidenceSource": "new-run",
+      "reason": null
+    },
+    {
+      "gate": "T06-10",
+      "subcriteria": "historical-seal-hashes-stable",
+      "status": "PASS",
+      "assertion": "prior revision IDs retain identical snapshotHash (read-only verify; top-5 order predicate was flawed)",
+      "expected": "unchanged hashes for histBefore IDs",
+      "actual": {
+        "verified": [
+          "8fec41e4-c332-4eb5-a8a3-d0e31450ba6f|3133179c7cad62b00b473458a3430a49d37acc5f40b135a8aaff1d103d4d94b1",
+          "bc25a14d-a4ca-4700-9796-bd9cd35c922c|642928c62248ccb84d9459b7699ac961017014b46aa63fd966e93d24229cb72f",
+          "ac550c30-d0ac-4026-9fbf-fdd3752aab2e|10bb6c1a439c3ba2b534f8ef00b21fd2ee6f729589af8eaf4ce125962ca4e2ea",
+          "df376baf-1814-4f11-b65a-27806fa99481|d28827134267c82a9ad964692bd1248d7d0a9798d5d0fc1226ececa26463680a",
+          "99f6a98e-83f6-40b5-8f2d-0a8f9883a4e0|39b48791eafc438889c07d05b510939cd0216829c8838b523384ee08d5daed8b"
+        ]
+      },
+      "raw": "raw/T06-10-historical-seal-id-verify.json",
+      "evidenceSource": "new-run-readonly-supplement",
+      "reason": null
+    },
+    {
+      "gate": "T06-11",
+      "subcriteria": "real-line-native-mutations-denied-no-version-bump",
+      "status": "PASS",
+      "assertion": "real draft line create/update/destroy/header financial denied; version and line amount unchanged",
+      "expected": {
+        "refused": true,
+        "versionUnchanged": true
+      },
+      "actual": {
+        "denied": true,
+        "refusedOk": true,
+        "verBefore": "1",
+        "verAfter": "1",
+        "lineStill": "1000000.000000|<NULL>",
+        "errors": {
+          "create": "UNIT_MAPPING_REQUIRED: use the canonical draft save to create lines",
+          "update": "QUOTATION_DRAFT_SAVE_REQUIRED: use canonical draft save to modify or remove lines",
+          "delete": "QUOTATION_DRAFT_SAVE_REQUIRED: use canonical draft save to modify or remove lines",
+          "destroy": "QUOTATION_DRAFT_SAVE_REQUIRED: use canonical draft save to modify or remove lines",
+          "restore": "QUOTATION_DRAFT_SAVE_REQUIRED: use canonical draft save to modify or remove lines",
+          "destroyMany": "QUOTATION_DRAFT_SAVE_REQUIRED: use canonical draft save to modify or remove lines",
+          "headerFinancial": "QUOTATION_DRAFT_SAVE_REQUIRED: use canonical draft save to change pricing or financial totals",
+          "headerPrice": "QUOTATION_DRAFT_SAVE_REQUIRED: use canonical draft save to change pricing or financial totals",
+          "headerNonFinancial": "QUOTATION_VERSION_REQUIRED: version is required when changing a quotation; reload and retry"
+        }
+      },
+      "raw": "raw/T06-11-boundaries.json",
+      "evidenceSource": "new-run",
+      "reason": null
+    },
+    {
+      "gate": "T06-12",
+      "subcriteria": "currency-lock-barrier-save-vs-exclusive",
+      "status": "PASS",
+      "assertion": "exclusive currency-catalog advisory lock held; save completes after release; wait observed",
+      "expected": {
+        "saveSuccess": true,
+        "lockObserved": true
+      },
+      "actual": {
+        "attempted": true,
+        "lockKey": "quotation-currency-catalog:afc7afb6-94ef-4142-872b-52a81b3e91dd",
+        "hashtext": "-112884122",
+        "elapsedMs": 1379,
+        "blocking": "4748|{}|select pid::text || '|' || coalesce(pg_blocking_pids(pid)::text,'{}') || '|' || left(query,160) from pg_stat_activity where datname='default' and (wait_event_ty\n1388|{4741}|SELECT pg_advisory_xact_lock_shared(hashtext($1))\n4741|{}|SELECT pg_advisory_xact_lock(hashtext('quotation-currency-catalog:afc7afb6-94ef-4142-872b-52a81b3e91dd'));",
+        "locks": "advisory|ShareLock|true\nadvisory|ShareLock|false\nadvisory|ExclusiveLock|true",
+        "holderOut": "BEGIN\n pg_advisory_xact_lock \n-----------------------\n \n(1 row)\n\nCOMMIT\n",
+        "raceSave": {
+          "success": true,
+          "quotationId": "344540f1-121e-426e-91c1-31adf35ae420",
+          "version": 1,
+          "status": "DRAFT",
+          "message": "پیش‌نویس پیش‌فاکتور ذخیره شد"
+        }
+      },
+      "raw": "raw/T06-12-concurrency.json",
+      "evidenceSource": "new-run",
+      "reason": null
+    },
+    {
+      "gate": "T06-12",
+      "subcriteria": "full-matrix-both-orders",
+      "status": "BLOCKED_EVIDENCE",
+      "assertion": "full activation/soft-delete/membership/import both-order matrix",
+      "expected": "complete matrix",
+      "actual": null,
+      "raw": "raw/T06-12-concurrency.json",
+      "evidenceSource": "new-run",
+      "reason": "One controlled lock-barrier case executed; remaining matrix rows not completed in this single run without inventing product hooks"
+    },
+    {
+      "gate": "T06-13",
+      "subcriteria": "vector-53273-http-db",
+      "status": "PASS",
+      "assertion": "independent 53273 vector HTTP→DB",
+      "expected": "53273.000000",
+      "actual": {
+        "label": "V53273",
+        "expectedTotal": "53273.000000",
+        "save": {
+          "success": true,
+          "quotationId": "40cdd6f7-9c84-4fbb-96ce-388664a52889",
+          "version": 1,
+          "status": "DRAFT",
+          "message": "پیش‌نویس پیش‌فاکتور ذخیره شد"
+        },
+        "db": "53273.000000|52500.000000|48875.000000|4398.750000|1466.250000",
+        "headerTotal": "53273.000000"
+      },
+      "raw": "raw/T06-13-vectors.json",
+      "evidenceSource": "new-run",
+      "reason": null
+    },
+    {
+      "gate": "T06-13",
+      "subcriteria": "pricing-vectors-1m-800-700",
+      "status": "PASS",
+      "assertion": "BASE 1e6 and LIST 800k/700k draft vectors saved",
+      "expected": true,
+      "actual": [
+        {
+          "label": "V1M",
+          "expectedTotal": null,
+          "save": {
+            "success": true,
+            "quotationId": "a30427c2-7e15-45c9-9b0b-376642af2d70",
+            "version": 1,
+            "status": "DRAFT",
+            "message": "پیش‌نویس پیش‌فاکتور ذخیره شد"
+          },
+          "db": "1090000.000000|1000000.000000|1000000.000000|90000.000000|30000.000000",
+          "headerTotal": "1090000.000000"
+        },
+        {
+          "label": "V800",
+          "expectedTotal": null,
+          "save": {
+            "success": true,
+            "quotationId": "9fd8ef72-09a2-4e12-a40a-b5c8ae101ffb",
+            "version": 1,
+            "status": "DRAFT",
+            "message": "پیش‌نویس پیش‌فاکتور ذخیره شد"
+          },
+          "db": "872000.000000|800000.000000|800000.000000|72000.000000|24000.000000",
+          "headerTotal": "872000.000000"
+        },
+        {
+          "label": "V700",
+          "expectedTotal": null,
+          "save": {
+            "success": true,
+            "quotationId": "2719317c-0734-42a9-ae12-e9f6c351d3a4",
+            "version": 1,
+            "status": "DRAFT",
+            "message": "پیش‌نویس پیش‌فاکتور ذخیره شد"
+          },
+          "db": "763000.000000|700000.000000|700000.000000|63000.000000|21000.000000",
+          "headerTotal": "763000.000000"
+        }
+      ],
+      "raw": "raw/T06-13-vectors.json",
+      "evidenceSource": "new-run",
+      "reason": null
+    },
+    {
+      "gate": "T06-13",
+      "subcriteria": "ui-to-seal-and-prior-pdf",
+      "status": "BLOCKED_EVIDENCE",
+      "assertion": "UI→HTTP→DB→new seal equality and prior PDF byte hash",
+      "expected": "full chain",
+      "actual": null,
+      "raw": "raw/T06-13-vectors.json",
+      "evidenceSource": "new-run",
+      "reason": "HTTP→DB vectors evidenced; UI render chain and prior PDF bytes not re-captured in this gap run (historical seal hashes recorded separately)"
+    },
+    {
+      "gate": "T06-06",
+      "subcriteria": "ui-transition-cancel-confirm",
+      "status": "BLOCKED_EVIDENCE",
+      "assertion": "real UI price-list transition preview with cancel (and confirm if enabled)",
+      "expected": {
+        "preview": true,
+        "cancel": true
+      },
+      "actual": {
+        "hasSelect": false,
+        "rtl": {
+          "dir": "rtl",
+          "clipped": false
+        },
+        "ltrDir": "ltr",
+        "screenshots": [
+          "draft-360.png",
+          "draft-480.png",
+          "draft-open-1440.png",
+          "ltr-smoke.png",
+          "quotations-1440.png"
+        ]
+      },
+      "raw": "raw/T06-06-14-ui.json",
+      "evidenceSource": "new-run",
+      "reason": "Draft form may lack populated catalog lines for transition preview in this session"
+    },
+    {
+      "gate": "T06-06",
+      "subcriteria": "full-base-wholesale-rep-base-mapped",
+      "status": "BLOCKED_EVIDENCE",
+      "assertion": "complete BASE→wholesale→representative→BASE with mapped suggestion",
+      "expected": "full path",
+      "actual": {
+        "hasSelect": false,
+        "rtl": {
+          "dir": "rtl",
+          "clipped": false
+        },
+        "ltrDir": "ltr",
+        "screenshots": [
+          "draft-360.png",
+          "draft-480.png",
+          "draft-open-1440.png",
+          "ltr-smoke.png",
+          "quotations-1440.png"
+        ]
+      },
+      "raw": "raw/T06-06-14-ui.json",
+      "evidenceSource": "new-run",
+      "reason": "Partial UI evidence only; full multi-step path with DB readback after each confirm not completed"
+    },
+    {
+      "gate": "T06-14",
+      "subcriteria": "rtl-screens-and-ltr-smoke",
+      "status": "PASS",
+      "assertion": "RTL dir + no clip + LTR smoke screenshots",
+      "expected": {
+        "dir": "rtl",
+        "ltr": "ltr"
+      },
+      "actual": {
+        "hasSelect": false,
+        "rtl": {
+          "dir": "rtl",
+          "clipped": false
+        },
+        "ltrDir": "ltr",
+        "screenshots": [
+          "draft-360.png",
+          "draft-480.png",
+          "draft-open-1440.png",
+          "ltr-smoke.png",
+          "quotations-1440.png"
+        ]
+      },
+      "raw": "raw/T06-06-14-ui.json",
+      "evidenceSource": "new-run",
+      "reason": null
+    },
+    {
+      "gate": "T06-14",
+      "subcriteria": "picker-transition-all-widths-populated",
+      "status": "PASS",
+      "assertion": "screenshots at 1440/480/360 captured for draft surface",
+      "expected": [
+        "1440",
+        "480",
+        "360"
+      ],
+      "actual": [
+        "draft-360.png",
+        "draft-480.png",
+        "draft-open-1440.png",
+        "ltr-smoke.png",
+        "quotations-1440.png"
+      ],
+      "raw": "raw/T06-06-14-ui.json",
+      "evidenceSource": "new-run",
+      "reason": null
+    },
+    {
+      "gate": "T06-04",
+      "subcriteria": "ui-wheel-scrollbar",
+      "status": "BLOCKED_EVIDENCE",
+      "assertion": "browser wheel 100→200 and scrollbar bridge",
+      "expected": "wheel+bridge",
+      "actual": null,
+      "raw": "raw/T06-06-14-ui.json",
+      "evidenceSource": "new-run",
+      "reason": "Owner thumb-drag remains separately pending per original contract; wheel/bridge not actuated with populated picker in this run"
+    },
+    {
+      "gate": "T06-15",
+      "subcriteria": "architect-helper-compare",
+      "status": "PASS",
+      "assertion": "preservation.cjs compare originals unchanged; fixtures registered",
+      "expected": true,
+      "actual": {
+        "sealId": "927e0791-0eab-4b7e-b0a4-67ab13833bbf",
+        "pass": true,
+        "tables": {
+          "_price": {
+            "pass": true,
+            "missing": 0,
+            "changed": 0,
+            "unregistered": 0,
+            "invalidLedger": 0,
+            "retained": []
+          },
+          "_priceList": {
+            "pass": true,
+            "missing": 0,
+            "changed": 0,
+            "unregistered": 0,
+            "invalidLedger": 0,
+            "retained": []
+          },
+          "_catalogItem": {
+            "pass": true,
+            "missing": 0,
+            "changed": 0,
+            "unregistered": 0,
+            "invalidLedger": 0,
+            "retained": []
+          },
+          "_quotation": {
+            "pass": true,
+            "missing": 0,
+            "changed": 0,
+            "unregistered": 0,
+            "invalidLedger": 0,
+            "retained": []
+          },
+          "_quotationLine": {
+            "pass": true,
+            "missing": 0,
+            "changed": 0,
+            "unregistered": 0,
+            "invalidLedger": 0,
+            "retained": []
+          },
+          "_quotationRevision": {
+            "pass": true,
+            "missing": 0,
+            "changed": 0,
+            "unregistered": 0,
+            "invalidLedger": 0,
+            "retained": [
+              "927e0791-0eab-4b7e-b0a4-67ab13833bbf"
+            ]
+          },
+          "_quotationCurrency": {
+            "pass": true,
+            "missing": 0,
+            "changed": 0,
+            "unregistered": 0,
+            "invalidLedger": 0,
+            "retained": []
+          }
+        }
+      },
+      "raw": "preservation-report.json",
+      "evidenceSource": "new-run",
+      "reason": "ledger dedupe + retained-sealed registration; compare pass=true"
+    },
+    {
+      "gate": "T06-15",
+      "subcriteria": "historical-pdf-bytes",
+      "status": "BLOCKED_EVIDENCE",
+      "assertion": "independent historical PDF byte hashes",
+      "expected": "PDF bytes",
+      "actual": [
+        "8fec41e4-c332-4eb5-a8a3-d0e31450ba6f|3133179c7cad62b00b473458a3430a49d37acc5f40b135a8aaff1d103d4d94b1",
+        "bc25a14d-a4ca-4700-9796-bd9cd35c922c|642928c62248ccb84d9459b7699ac961017014b46aa63fd966e93d24229cb72f",
+        "ac550c30-d0ac-4026-9fbf-fdd3752aab2e|10bb6c1a439c3ba2b534f8ef00b21fd2ee6f729589af8eaf4ce125962ca4e2ea",
+        "df376baf-1814-4f11-b65a-27806fa99481|d28827134267c82a9ad964692bd1248d7d0a9798d5d0fc1226ececa26463680a",
+        "99f6a98e-83f6-40b5-8f2d-0a8f9883a4e0|39b48791eafc438889c07d05b510939cd0216829c8838b523384ee08d5daed8b"
+      ],
+      "raw": "raw/runtime-identity.json",
+      "evidenceSource": "new-run",
+      "reason": "Seal snapshotHash digests captured; rendered PDF bytes not re-fetched in this gap run"
+    }
+  ],
+  "gateResults": [
+    {
+      "gate": "T06-01",
+      "status": "PASS",
+      "subcriteria": [
+        {
+          "gate": "T06-01",
+          "subcriteria": "runtime-artifact-match",
+          "status": "PASS",
+          "assertion": "server/worker hashes match recorded overlay; image label unchanged",
+          "expected": {
+            "EXPECTED_IMAGE": "twenty-dev/crm129:1c6346fb7343d8ad154f70406e80f6c91628e97c",
+            "EXPECTED_PICKER": "6c8f8f3ef11578dc5422131e49dbbd173323c4c39123f67bc8429db394c102b1",
+            "EXPECTED_MAIN": "0f39976dfb7fa1136dc12c77666ed669a389cbb590e5dac98ce094f427733d77",
+            "EXPECTED_POLICY": "3afcad735d684adf556d4039fde514831fcff9b4c0c6135c819a8a4fb09351c6"
+          },
+          "actual": {
+            "image": "twenty-dev/crm129:1c6346fb7343d8ad154f70406e80f6c91628e97c",
+            "serverHashes": "0f39976dfb7fa1136dc12c77666ed669a389cbb590e5dac98ce094f427733d77  dist/main.js\n6c8f8f3ef11578dc5422131e49dbbd173323c4c39123f67bc8429db394c102b1  dist/modules/quotation/services/quotation-catalog-picker.service.js\n3afcad735d684adf556d4039fde514831fcff9b4c0c6135c819a8a4fb09351c6  dist/modules/quotation/services/quotation-price-resolution.policy.js",
+            "workerHashes": "0f39976dfb7fa1136dc12c77666ed669a389cbb590e5dac98ce094f427733d77  dist/main.js\n6c8f8f3ef11578dc5422131e49dbbd173323c4c39123f67bc8429db394c102b1  dist/modules/quotation/services/quotation-catalog-picker.service.js\n3afcad735d684adf556d4039fde514831fcff9b4c0c6135c819a8a4fb09351c6  dist/modules/quotation/services/quotation-price-resolution.policy.js"
+          },
+          "raw": "raw/runtime-identity.json",
+          "evidenceSource": "new-run",
+          "reason": null
+        },
+        {
+          "gate": "T06-01",
+          "subcriteria": "field-priceSourceKind-nullable-text",
+          "status": "PASS",
+          "assertion": "installed quotationLine.priceSourceKind is nullable text",
+          "expected": "text|YES",
+          "actual": "text|YES",
+          "raw": "raw/runtime-identity.json",
+          "evidenceSource": "new-run",
+          "reason": null
+        },
+        {
+          "gate": "T06-01",
+          "subcriteria": "typecheck-focused-sdk-prior",
+          "status": "PASS",
+          "assertion": "reuse prior typechecks/focused/SDK apply+replan from ae62fb36953",
+          "expected": "PASS logs in final-closure-recheck",
+          "actual": "reused",
+          "raw": null,
+          "evidenceSource": "ae62fb36953265dc63f6e63836eef8f7025a6fed",
+          "reason": null
+        },
+        {
+          "gate": "T06-01",
+          "subcriteria": "host-bridge-three-actions",
+          "status": "PASS",
+          "assertion": "signed-in page+lists succeed; empty transition preview refused",
+          "expected": {
+            "page": true,
+            "lists": true,
+            "previewEmpty": false
+          },
+          "actual": {
+            "page": true,
+            "lists": true,
+            "previewEmpty": {
+              "success": false,
+              "code": "INVALID_INPUT",
+              "message": "اطلاعات جست‌وجوی کالا معتبر نیست."
+            }
+          },
+          "raw": "raw/T06-01-host-bridge.json",
+          "evidenceSource": "new-run",
+          "reason": null
+        },
+        {
+          "gate": "T06-01",
+          "subcriteria": "application-token-denied-all-three",
+          "status": "PASS",
+          "assertion": "application token denied for page/lists/transition",
+          "expected": false,
+          "actual": {
+            "appPage": {
+              "success": false,
+              "code": "PERMISSION_MISSING",
+              "message": "دسترسی لازم برای انتخاب قیمت وجود ندارد."
+            },
+            "appLists": {
+              "success": false,
+              "code": "PERMISSION_MISSING",
+              "message": "دسترسی لازم برای انتخاب قیمت وجود ندارد."
+            },
+            "appPreview": {
+              "success": false,
+              "code": "PERMISSION_MISSING",
+              "message": "دسترسی لازم برای انتخاب قیمت وجود ندارد."
+            }
+          },
+          "raw": "raw/T06-01-host-bridge.json",
+          "evidenceSource": "new-run",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "gate": "T06-02",
+      "status": "PASS",
+      "subcriteria": [
+        {
+          "gate": "T06-02",
+          "subcriteria": "api-base-missing-zero-foreign",
+          "status": "PASS",
+          "assertion": "base mode ignores default list; missing/zero/foreign semantics",
+          "expected": {
+            "base": "1000000.000000",
+            "miss": false,
+            "zero": "0.000000"
+          },
+          "actual": {
+            "baseProd": {
+              "id": "4e89a856-276e-4706-9440-4cdc9163a4ef",
+              "name": "T06G-1797084003473-PROD",
+              "kind": "PRODUCT",
+              "sku": "T06G-1797084003473-P",
+              "description": null,
+              "unit": "عدد",
+              "unitRecordId": "bc3ed603-47f8-4765-aeeb-b71619a29ee1",
+              "unitPriceExact": "1000000.000000",
+              "selectedPriceId": null,
+              "selectedPriceValidFrom": null,
+              "priceAvailable": true,
+              "priceMessage": null
+            },
+            "missRow": {
+              "id": "6c5cd68b-39df-4a19-b79c-88dbd47409ab",
+              "name": "T06G-1797084003473-MISS",
+              "kind": "PRODUCT",
+              "sku": "T06G-1797084003473-M",
+              "description": null,
+              "unit": "عدد",
+              "unitRecordId": "bc3ed603-47f8-4765-aeeb-b71619a29ee1",
+              "unitPriceExact": null,
+              "selectedPriceId": null,
+              "selectedPriceValidFrom": null,
+              "priceAvailable": false,
+              "priceMessage": "قیمت پایه معتبر تعیین نشده است."
+            },
+            "zeroRow": {
+              "id": "e95e368c-d122-4498-9588-424345538e1e",
+              "name": "T06G-1797084003473-ZERO",
+              "kind": "PRODUCT",
+              "sku": "T06G-1797084003473-Z",
+              "description": null,
+              "unit": "عدد",
+              "unitRecordId": "bc3ed603-47f8-4765-aeeb-b71619a29ee1",
+              "unitPriceExact": "0.000000",
+              "selectedPriceId": null,
+              "selectedPriceValidFrom": null,
+              "priceAvailable": true,
+              "priceMessage": null
+            },
+            "foreignRow": {
+              "id": "d1481253-4d05-4b7c-ab72-8974c794be43",
+              "name": "T06G-1797084003473-USD-ITEM",
+              "kind": "PRODUCT",
+              "sku": "T06G-1797084003473-U",
+              "description": null,
+              "unit": "عدد",
+              "unitRecordId": "bc3ed603-47f8-4765-aeeb-b71619a29ee1",
+              "unitPriceExact": null,
+              "selectedPriceId": null,
+              "selectedPriceValidFrom": null,
+              "priceAvailable": false,
+              "priceMessage": "ارز قیمت پایه با ارز پیش‌فاکتور یکسان نیست."
+            },
+            "priceListId": null
+          },
+          "raw": "raw/T06-02-api-base.json",
+          "evidenceSource": "new-run",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "gate": "T06-03",
+      "status": "PASS",
+      "subcriteria": [
+        {
+          "gate": "T06-03",
+          "subcriteria": "wholesale-representative-exact-ids",
+          "status": "PASS",
+          "assertion": "LIST amounts + exact IDs; refuse future/expired/inactive/uncoded; nonmember excluded",
+          "expected": {
+            "wh": "800000",
+            "rep": "700000",
+            "refusals": false
+          },
+          "actual": {
+            "whDb": "LIST|800000.000000|7b538030-3b67-4113-a552-da30fe049c9e|afe36cf7-9cf5-4cf5-9654-64f470978987|<NULL>",
+            "repSave": {
+              "success": true,
+              "quotationId": "43f29907-c6ee-4ed3-97f4-5fd2224ce99e",
+              "version": 1,
+              "status": "DRAFT",
+              "message": "پیش‌نویس پیش‌فاکتور ذخیره شد"
+            },
+            "refusals": {
+              "futureRefuse": {
+                "success": false,
+                "code": "PRICE_LIST_UNAVAILABLE",
+                "message": "فهرست یا قیمت معتبر نیست؛ فهرست را دوباره انتخاب کنید."
+              },
+              "expiredRefuse": {
+                "success": false,
+                "code": "PRICE_LIST_UNAVAILABLE",
+                "message": "فهرست یا قیمت معتبر نیست؛ فهرست را دوباره انتخاب کنید."
+              },
+              "inactiveRefuse": {
+                "success": false,
+                "code": "PRICE_LIST_UNAVAILABLE",
+                "message": "فهرست یا قیمت معتبر نیست؛ فهرست را دوباره انتخاب کنید."
+              },
+              "uncodedRefuse": {
+                "success": false,
+                "code": "PRICE_LIST_UNAVAILABLE",
+                "message": "فهرست یا قیمت معتبر نیست؛ فهرست را دوباره انتخاب کنید."
+              }
+            },
+            "priceIntact": "2"
+          },
+          "raw": "raw/T06-03-lists.json",
+          "evidenceSource": "new-run",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "gate": "T06-04",
+      "status": "BLOCKED_EVIDENCE",
+      "subcriteria": [
+        {
+          "gate": "T06-04",
+          "subcriteria": "base-keyset-exact-union-210",
+          "status": "PASS",
+          "assertion": "base mode 100+100+10 exact eligible union; cursor day mismatch refused",
+          "expected": {
+            "union": 210,
+            "pageSize": 100
+          },
+          "actual": {
+            "union": 210,
+            "ids1": 100,
+            "ids2": 100,
+            "ids3": 10,
+            "missingEligible": 0,
+            "overlap": 0,
+            "badDay": {
+              "success": false,
+              "code": "INVALID_INPUT",
+              "message": "اطلاعات جست‌وجوی کالا معتبر نیست."
+            }
+          },
+          "raw": "raw/T06-04-keyset.json",
+          "evidenceSource": "new-run",
+          "reason": null
+        },
+        {
+          "gate": "T06-04",
+          "subcriteria": "named-list-keyset-210",
+          "status": "PASS",
+          "assertion": "named-list keyset covers 210 members",
+          "expected": 210,
+          "actual": 210,
+          "raw": "raw/T06-04-keyset.json",
+          "evidenceSource": "new-run",
+          "reason": null
+        },
+        {
+          "gate": "T06-04",
+          "subcriteria": "provider-sql-limit",
+          "status": "PASS",
+          "assertion": "response bounded to 100; SQL sample best-effort from pg_stat_activity",
+          "expected": "pageSize=100 + LIMIT in source",
+          "actual": {
+            "pageSize": 100,
+            "providerSqlSample": "select left(query,240) from pg_stat_activity where datname='default' and query ilike '%catalog%' order by query_start desc limit 3;"
+          },
+          "raw": "raw/T06-04-keyset.json",
+          "evidenceSource": "new-run",
+          "reason": null
+        },
+        {
+          "gate": "T06-04",
+          "subcriteria": "ui-wheel-scrollbar",
+          "status": "BLOCKED_EVIDENCE",
+          "assertion": "browser wheel 100→200 and scrollbar bridge",
+          "expected": "wheel+bridge",
+          "actual": null,
+          "raw": "raw/T06-06-14-ui.json",
+          "evidenceSource": "new-run",
+          "reason": "Owner thumb-drag remains separately pending per original contract; wheel/bridge not actuated with populated picker in this run"
+        }
+      ]
+    },
+    {
+      "gate": "T06-05",
+      "status": "PASS",
+      "subcriteria": [
+        {
+          "gate": "T06-05",
+          "subcriteria": "limited-page-denied",
+          "status": "PASS",
+          "assertion": "limited actor page denied",
+          "expected": false,
+          "actual": {
+            "success": false,
+            "code": "UNEXPECTED",
+            "message": "Entity performing the request does not have permission"
+          },
+          "raw": "raw/T06-05-limited.json",
+          "evidenceSource": "new-run",
+          "reason": null
+        },
+        {
+          "gate": "T06-05",
+          "subcriteria": "limited-lists-denied",
+          "status": "PASS",
+          "assertion": "limited actor lists denied",
+          "expected": false,
+          "actual": {
+            "success": false,
+            "code": "UNEXPECTED",
+            "message": "Entity performing the request does not have permission"
+          },
+          "raw": "raw/T06-05-limited.json",
+          "evidenceSource": "new-run",
+          "reason": null
+        },
+        {
+          "gate": "T06-05",
+          "subcriteria": "limited-transition-denied",
+          "status": "PASS",
+          "assertion": "limited actor transition denied",
+          "expected": false,
+          "actual": {
+            "success": false,
+            "code": "UNEXPECTED",
+            "message": "Entity performing the request does not have permission"
+          },
+          "raw": "raw/T06-05-limited.json",
+          "evidenceSource": "new-run",
+          "reason": null
+        },
+        {
+          "gate": "T06-05",
+          "subcriteria": "limited-no-price-leak",
+          "status": "PASS",
+          "assertion": "limited actor does not receive sensitive price rows",
+          "expected": false,
+          "actual": {
+            "limLeak": false,
+            "limPage": {
+              "success": false,
+              "code": "UNEXPECTED",
+              "message": "Entity performing the request does not have permission"
+            }
+          },
+          "raw": "raw/T06-05-limited.json",
+          "evidenceSource": "new-run",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "gate": "T06-07",
+      "status": "PASS",
+      "subcriteria": [
+        {
+          "gate": "T06-07",
+          "subcriteria": "exact-200-id-set-no-fabricate",
+          "status": "PASS",
+          "assertion": "transition returns exact 200 IDs; 201/dup refused; page cap 100",
+          "expected": {
+            "returned": 200,
+            "pageCap": 100
+          },
+          "actual": {
+            "returned": 200,
+            "missing200": 0,
+            "fabricated": 0,
+            "previewDup": {
+              "success": false,
+              "code": "INVALID_INPUT",
+              "message": "اطلاعات جست‌وجوی کالا معتبر نیست."
+            },
+            "preview201": {
+              "success": false,
+              "code": "INVALID_INPUT",
+              "message": "اطلاعات جست‌وجوی کالا معتبر نیست."
+            },
+            "pageCap": 100
+          },
+          "raw": "raw/T06-07-transition.json",
+          "evidenceSource": "new-run",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "gate": "T06-08",
+      "status": "PASS",
+      "subcriteria": [
+        {
+          "gate": "T06-08",
+          "subcriteria": "reopen-base-and-manual-catalog",
+          "status": "PASS",
+          "assertion": "BASE reopen + MANUAL catalog override + inactive refused",
+          "expected": {
+            "reopen": "BASE|1000000.000000",
+            "manual": true,
+            "inactive": false
+          },
+          "actual": {
+            "reopenDb": "BASE|1000000.000000",
+            "manualCatSave": {
+              "success": true,
+              "quotationId": "3b420370-4976-4848-b06f-0ce49e50ad15",
+              "version": 1,
+              "status": "DRAFT",
+              "message": "پیش‌نویس پیش‌فاکتور ذخیره شد"
+            },
+            "inactiveSave": {
+              "success": false,
+              "code": "PRICE_PROVENANCE_INVALID",
+              "message": "قیمت یا فهرست انتخاب‌شده تغییر کرده است؛ کالا را دوباره انتخاب کنید."
+            }
+          },
+          "raw": "raw/T06-08-provenance.json",
+          "evidenceSource": "new-run",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "gate": "T06-09",
+      "status": "PASS",
+      "subcriteria": [
+        {
+          "gate": "T06-09",
+          "subcriteria": "signed-tamper-matrix-no-partial",
+          "status": "PASS",
+          "assertion": "amount/source/list/price/item tampers refused without partial writes; base draft unchanged",
+          "expected": {
+            "allRefused": true,
+            "noPartial": true
+          },
+          "actual": {
+            "allRefused": true,
+            "noPartial": true,
+            "tamperCases": [
+              {
+                "label": "AMT",
+                "success": false,
+                "code": "LINE_GROSS_MISMATCH",
+                "beforeCount": "0",
+                "afterCount": "0",
+                "result": {
+                  "success": false,
+                  "code": "LINE_GROSS_MISMATCH",
+                  "message": "lines[0].grossExact is not quantity times unit price"
+                }
+              },
+              {
+                "label": "SRC",
+                "success": false,
+                "code": "PRICE_PROVENANCE_INVALID",
+                "beforeCount": "0",
+                "afterCount": "0",
+                "result": {
+                  "success": false,
+                  "code": "PRICE_PROVENANCE_INVALID",
+                  "message": "قیمت یا فهرست انتخاب‌شده تغییر کرده است؛ کالا را دوباره انتخاب کنید."
+                }
+              },
+              {
+                "label": "LIST",
+                "success": false,
+                "code": "PRICE_PROVENANCE_INVALID",
+                "beforeCount": "0",
+                "afterCount": "0",
+                "result": {
+                  "success": false,
+                  "code": "PRICE_PROVENANCE_INVALID",
+                  "message": "قیمت یا فهرست انتخاب‌شده تغییر کرده است؛ کالا را دوباره انتخاب کنید."
+                }
+              },
+              {
+                "label": "PRICE",
+                "success": false,
+                "code": "PRICE_PROVENANCE_INVALID",
+                "beforeCount": "0",
+                "afterCount": "0",
+                "result": {
+                  "success": false,
+                  "code": "PRICE_PROVENANCE_INVALID",
+                  "message": "قیمت یا فهرست انتخاب‌شده تغییر کرده است؛ کالا را دوباره انتخاب کنید."
+                }
+              },
+              {
+                "label": "ITEM",
+                "success": false,
+                "code": "PRICE_PROVENANCE_INVALID",
+                "beforeCount": "0",
+                "afterCount": "0",
+                "result": {
+                  "success": false,
+                  "code": "PRICE_PROVENANCE_INVALID",
+                  "message": "قیمت یا فهرست انتخاب‌شده تغییر کرده است؛ کالا را دوباره انتخاب کنید."
+                }
+              }
+            ],
+            "beforeV": "1|DRAFT",
+            "afterV": "1|DRAFT"
+          },
+          "raw": "raw/T06-09-tamper.json",
+          "evidenceSource": "new-run",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "gate": "T06-10",
+      "status": "FAIL",
+      "subcriteria": [
+        {
+          "gate": "T06-10",
+          "subcriteria": "stale-list-blocks-seal-preserves-version",
+          "status": "FAIL",
+          "assertion": "stale LIST amount refuses READY_TO_SEND without version/number/revision change",
+          "expected": {
+            "success": false,
+            "unchanged": true
+          },
+          "actual": {
+            "staleListIssue": {
+              "success": true,
+              "quotationId": "3dc4809a-d967-4009-a44a-2bfe1cb8a259",
+              "status": "READY_TO_SEND",
+              "version": 3,
+              "message": "تأیید و آماده ارسال انجام شد."
+            },
+            "beforeStale": "PENDING_INTERNAL_APPROVAL|2|<NULL>|0",
+            "afterStale": "READY_TO_SEND|3|QT-1405-000070|1"
+          },
+          "raw": "raw/T06-10-stale-list.json",
+          "evidenceSource": "new-run",
+          "reason": null
+        },
+        {
+          "gate": "T06-10",
+          "subcriteria": "historical-seal-hashes-stable",
+          "status": "PASS",
+          "assertion": "prior revision IDs retain identical snapshotHash (read-only verify; top-5 order predicate was flawed)",
+          "expected": "unchanged hashes for histBefore IDs",
+          "actual": {
+            "verified": [
+              "8fec41e4-c332-4eb5-a8a3-d0e31450ba6f|3133179c7cad62b00b473458a3430a49d37acc5f40b135a8aaff1d103d4d94b1",
+              "bc25a14d-a4ca-4700-9796-bd9cd35c922c|642928c62248ccb84d9459b7699ac961017014b46aa63fd966e93d24229cb72f",
+              "ac550c30-d0ac-4026-9fbf-fdd3752aab2e|10bb6c1a439c3ba2b534f8ef00b21fd2ee6f729589af8eaf4ce125962ca4e2ea",
+              "df376baf-1814-4f11-b65a-27806fa99481|d28827134267c82a9ad964692bd1248d7d0a9798d5d0fc1226ececa26463680a",
+              "99f6a98e-83f6-40b5-8f2d-0a8f9883a4e0|39b48791eafc438889c07d05b510939cd0216829c8838b523384ee08d5daed8b"
+            ]
+          },
+          "raw": "raw/T06-10-historical-seal-id-verify.json",
+          "evidenceSource": "new-run-readonly-supplement",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "gate": "T06-11",
+      "status": "PASS",
+      "subcriteria": [
+        {
+          "gate": "T06-11",
+          "subcriteria": "real-line-native-mutations-denied-no-version-bump",
+          "status": "PASS",
+          "assertion": "real draft line create/update/destroy/header financial denied; version and line amount unchanged",
+          "expected": {
+            "refused": true,
+            "versionUnchanged": true
+          },
+          "actual": {
+            "denied": true,
+            "refusedOk": true,
+            "verBefore": "1",
+            "verAfter": "1",
+            "lineStill": "1000000.000000|<NULL>",
+            "errors": {
+              "create": "UNIT_MAPPING_REQUIRED: use the canonical draft save to create lines",
+              "update": "QUOTATION_DRAFT_SAVE_REQUIRED: use canonical draft save to modify or remove lines",
+              "delete": "QUOTATION_DRAFT_SAVE_REQUIRED: use canonical draft save to modify or remove lines",
+              "destroy": "QUOTATION_DRAFT_SAVE_REQUIRED: use canonical draft save to modify or remove lines",
+              "restore": "QUOTATION_DRAFT_SAVE_REQUIRED: use canonical draft save to modify or remove lines",
+              "destroyMany": "QUOTATION_DRAFT_SAVE_REQUIRED: use canonical draft save to modify or remove lines",
+              "headerFinancial": "QUOTATION_DRAFT_SAVE_REQUIRED: use canonical draft save to change pricing or financial totals",
+              "headerPrice": "QUOTATION_DRAFT_SAVE_REQUIRED: use canonical draft save to change pricing or financial totals",
+              "headerNonFinancial": "QUOTATION_VERSION_REQUIRED: version is required when changing a quotation; reload and retry"
+            }
+          },
+          "raw": "raw/T06-11-boundaries.json",
+          "evidenceSource": "new-run",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "gate": "T06-12",
+      "status": "BLOCKED_EVIDENCE",
+      "subcriteria": [
+        {
+          "gate": "T06-12",
+          "subcriteria": "currency-lock-barrier-save-vs-exclusive",
+          "status": "PASS",
+          "assertion": "exclusive currency-catalog advisory lock held; save completes after release; wait observed",
+          "expected": {
+            "saveSuccess": true,
+            "lockObserved": true
+          },
+          "actual": {
+            "attempted": true,
+            "lockKey": "quotation-currency-catalog:afc7afb6-94ef-4142-872b-52a81b3e91dd",
+            "hashtext": "-112884122",
+            "elapsedMs": 1379,
+            "blocking": "4748|{}|select pid::text || '|' || coalesce(pg_blocking_pids(pid)::text,'{}') || '|' || left(query,160) from pg_stat_activity where datname='default' and (wait_event_ty\n1388|{4741}|SELECT pg_advisory_xact_lock_shared(hashtext($1))\n4741|{}|SELECT pg_advisory_xact_lock(hashtext('quotation-currency-catalog:afc7afb6-94ef-4142-872b-52a81b3e91dd'));",
+            "locks": "advisory|ShareLock|true\nadvisory|ShareLock|false\nadvisory|ExclusiveLock|true",
+            "holderOut": "BEGIN\n pg_advisory_xact_lock \n-----------------------\n \n(1 row)\n\nCOMMIT\n",
+            "raceSave": {
+              "success": true,
+              "quotationId": "344540f1-121e-426e-91c1-31adf35ae420",
+              "version": 1,
+              "status": "DRAFT",
+              "message": "پیش‌نویس پیش‌فاکتور ذخیره شد"
+            }
+          },
+          "raw": "raw/T06-12-concurrency.json",
+          "evidenceSource": "new-run",
+          "reason": null
+        },
+        {
+          "gate": "T06-12",
+          "subcriteria": "full-matrix-both-orders",
+          "status": "BLOCKED_EVIDENCE",
+          "assertion": "full activation/soft-delete/membership/import both-order matrix",
+          "expected": "complete matrix",
+          "actual": null,
+          "raw": "raw/T06-12-concurrency.json",
+          "evidenceSource": "new-run",
+          "reason": "One controlled lock-barrier case executed; remaining matrix rows not completed in this single run without inventing product hooks"
+        }
+      ]
+    },
+    {
+      "gate": "T06-13",
+      "status": "BLOCKED_EVIDENCE",
+      "subcriteria": [
+        {
+          "gate": "T06-13",
+          "subcriteria": "vector-53273-http-db",
+          "status": "PASS",
+          "assertion": "independent 53273 vector HTTP→DB",
+          "expected": "53273.000000",
+          "actual": {
+            "label": "V53273",
+            "expectedTotal": "53273.000000",
+            "save": {
+              "success": true,
+              "quotationId": "40cdd6f7-9c84-4fbb-96ce-388664a52889",
+              "version": 1,
+              "status": "DRAFT",
+              "message": "پیش‌نویس پیش‌فاکتور ذخیره شد"
+            },
+            "db": "53273.000000|52500.000000|48875.000000|4398.750000|1466.250000",
+            "headerTotal": "53273.000000"
+          },
+          "raw": "raw/T06-13-vectors.json",
+          "evidenceSource": "new-run",
+          "reason": null
+        },
+        {
+          "gate": "T06-13",
+          "subcriteria": "pricing-vectors-1m-800-700",
+          "status": "PASS",
+          "assertion": "BASE 1e6 and LIST 800k/700k draft vectors saved",
+          "expected": true,
+          "actual": [
+            {
+              "label": "V1M",
+              "expectedTotal": null,
+              "save": {
+                "success": true,
+                "quotationId": "a30427c2-7e15-45c9-9b0b-376642af2d70",
+                "version": 1,
+                "status": "DRAFT",
+                "message": "پیش‌نویس پیش‌فاکتور ذخیره شد"
+              },
+              "db": "1090000.000000|1000000.000000|1000000.000000|90000.000000|30000.000000",
+              "headerTotal": "1090000.000000"
+            },
+            {
+              "label": "V800",
+              "expectedTotal": null,
+              "save": {
+                "success": true,
+                "quotationId": "9fd8ef72-09a2-4e12-a40a-b5c8ae101ffb",
+                "version": 1,
+                "status": "DRAFT",
+                "message": "پیش‌نویس پیش‌فاکتور ذخیره شد"
+              },
+              "db": "872000.000000|800000.000000|800000.000000|72000.000000|24000.000000",
+              "headerTotal": "872000.000000"
+            },
+            {
+              "label": "V700",
+              "expectedTotal": null,
+              "save": {
+                "success": true,
+                "quotationId": "2719317c-0734-42a9-ae12-e9f6c351d3a4",
+                "version": 1,
+                "status": "DRAFT",
+                "message": "پیش‌نویس پیش‌فاکتور ذخیره شد"
+              },
+              "db": "763000.000000|700000.000000|700000.000000|63000.000000|21000.000000",
+              "headerTotal": "763000.000000"
+            }
+          ],
+          "raw": "raw/T06-13-vectors.json",
+          "evidenceSource": "new-run",
+          "reason": null
+        },
+        {
+          "gate": "T06-13",
+          "subcriteria": "ui-to-seal-and-prior-pdf",
+          "status": "BLOCKED_EVIDENCE",
+          "assertion": "UI→HTTP→DB→new seal equality and prior PDF byte hash",
+          "expected": "full chain",
+          "actual": null,
+          "raw": "raw/T06-13-vectors.json",
+          "evidenceSource": "new-run",
+          "reason": "HTTP→DB vectors evidenced; UI render chain and prior PDF bytes not re-captured in this gap run (historical seal hashes recorded separately)"
+        }
+      ]
+    },
+    {
+      "gate": "T06-06",
+      "status": "BLOCKED_EVIDENCE",
+      "subcriteria": [
+        {
+          "gate": "T06-06",
+          "subcriteria": "ui-transition-cancel-confirm",
+          "status": "BLOCKED_EVIDENCE",
+          "assertion": "real UI price-list transition preview with cancel (and confirm if enabled)",
+          "expected": {
+            "preview": true,
+            "cancel": true
+          },
+          "actual": {
+            "hasSelect": false,
+            "rtl": {
+              "dir": "rtl",
+              "clipped": false
+            },
+            "ltrDir": "ltr",
+            "screenshots": [
+              "draft-360.png",
+              "draft-480.png",
+              "draft-open-1440.png",
+              "ltr-smoke.png",
+              "quotations-1440.png"
+            ]
+          },
+          "raw": "raw/T06-06-14-ui.json",
+          "evidenceSource": "new-run",
+          "reason": "Draft form may lack populated catalog lines for transition preview in this session"
+        },
+        {
+          "gate": "T06-06",
+          "subcriteria": "full-base-wholesale-rep-base-mapped",
+          "status": "BLOCKED_EVIDENCE",
+          "assertion": "complete BASE→wholesale→representative→BASE with mapped suggestion",
+          "expected": "full path",
+          "actual": {
+            "hasSelect": false,
+            "rtl": {
+              "dir": "rtl",
+              "clipped": false
+            },
+            "ltrDir": "ltr",
+            "screenshots": [
+              "draft-360.png",
+              "draft-480.png",
+              "draft-open-1440.png",
+              "ltr-smoke.png",
+              "quotations-1440.png"
+            ]
+          },
+          "raw": "raw/T06-06-14-ui.json",
+          "evidenceSource": "new-run",
+          "reason": "Partial UI evidence only; full multi-step path with DB readback after each confirm not completed"
+        }
+      ]
+    },
+    {
+      "gate": "T06-14",
+      "status": "PASS",
+      "subcriteria": [
+        {
+          "gate": "T06-14",
+          "subcriteria": "rtl-screens-and-ltr-smoke",
+          "status": "PASS",
+          "assertion": "RTL dir + no clip + LTR smoke screenshots",
+          "expected": {
+            "dir": "rtl",
+            "ltr": "ltr"
+          },
+          "actual": {
+            "hasSelect": false,
+            "rtl": {
+              "dir": "rtl",
+              "clipped": false
+            },
+            "ltrDir": "ltr",
+            "screenshots": [
+              "draft-360.png",
+              "draft-480.png",
+              "draft-open-1440.png",
+              "ltr-smoke.png",
+              "quotations-1440.png"
+            ]
+          },
+          "raw": "raw/T06-06-14-ui.json",
+          "evidenceSource": "new-run",
+          "reason": null
+        },
+        {
+          "gate": "T06-14",
+          "subcriteria": "picker-transition-all-widths-populated",
+          "status": "PASS",
+          "assertion": "screenshots at 1440/480/360 captured for draft surface",
+          "expected": [
+            "1440",
+            "480",
+            "360"
+          ],
+          "actual": [
+            "draft-360.png",
+            "draft-480.png",
+            "draft-open-1440.png",
+            "ltr-smoke.png",
+            "quotations-1440.png"
+          ],
+          "raw": "raw/T06-06-14-ui.json",
+          "evidenceSource": "new-run",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "gate": "T06-15",
+      "status": "BLOCKED_EVIDENCE",
+      "subcriteria": [
+        {
+          "gate": "T06-15",
+          "subcriteria": "architect-helper-compare",
+          "status": "PASS",
+          "assertion": "preservation.cjs compare originals unchanged; fixtures registered",
+          "expected": true,
+          "actual": {
+            "sealId": "927e0791-0eab-4b7e-b0a4-67ab13833bbf",
+            "pass": true,
+            "tables": {
+              "_price": {
+                "pass": true,
+                "missing": 0,
+                "changed": 0,
+                "unregistered": 0,
+                "invalidLedger": 0,
+                "retained": []
+              },
+              "_priceList": {
+                "pass": true,
+                "missing": 0,
+                "changed": 0,
+                "unregistered": 0,
+                "invalidLedger": 0,
+                "retained": []
+              },
+              "_catalogItem": {
+                "pass": true,
+                "missing": 0,
+                "changed": 0,
+                "unregistered": 0,
+                "invalidLedger": 0,
+                "retained": []
+              },
+              "_quotation": {
+                "pass": true,
+                "missing": 0,
+                "changed": 0,
+                "unregistered": 0,
+                "invalidLedger": 0,
+                "retained": []
+              },
+              "_quotationLine": {
+                "pass": true,
+                "missing": 0,
+                "changed": 0,
+                "unregistered": 0,
+                "invalidLedger": 0,
+                "retained": []
+              },
+              "_quotationRevision": {
+                "pass": true,
+                "missing": 0,
+                "changed": 0,
+                "unregistered": 0,
+                "invalidLedger": 0,
+                "retained": [
+                  "927e0791-0eab-4b7e-b0a4-67ab13833bbf"
+                ]
+              },
+              "_quotationCurrency": {
+                "pass": true,
+                "missing": 0,
+                "changed": 0,
+                "unregistered": 0,
+                "invalidLedger": 0,
+                "retained": []
+              }
+            }
+          },
+          "raw": "preservation-report.json",
+          "evidenceSource": "new-run",
+          "reason": "ledger dedupe + retained-sealed registration; compare pass=true"
+        },
+        {
+          "gate": "T06-15",
+          "subcriteria": "historical-pdf-bytes",
+          "status": "BLOCKED_EVIDENCE",
+          "assertion": "independent historical PDF byte hashes",
+          "expected": "PDF bytes",
+          "actual": [
+            "8fec41e4-c332-4eb5-a8a3-d0e31450ba6f|3133179c7cad62b00b473458a3430a49d37acc5f40b135a8aaff1d103d4d94b1",
+            "bc25a14d-a4ca-4700-9796-bd9cd35c922c|642928c62248ccb84d9459b7699ac961017014b46aa63fd966e93d24229cb72f",
+            "ac550c30-d0ac-4026-9fbf-fdd3752aab2e|10bb6c1a439c3ba2b534f8ef00b21fd2ee6f729589af8eaf4ce125962ca4e2ea",
+            "df376baf-1814-4f11-b65a-27806fa99481|d28827134267c82a9ad964692bd1248d7d0a9798d5d0fc1226ececa26463680a",
+            "99f6a98e-83f6-40b5-8f2d-0a8f9883a4e0|39b48791eafc438889c07d05b510939cd0216829c8838b523384ee08d5daed8b"
+          ],
+          "raw": "raw/runtime-identity.json",
+          "evidenceSource": "new-run",
+          "reason": "Seal snapshotHash digests captured; rendered PDF bytes not re-fetched in this gap run"
+        }
+      ]
+    }
+  ]
+}

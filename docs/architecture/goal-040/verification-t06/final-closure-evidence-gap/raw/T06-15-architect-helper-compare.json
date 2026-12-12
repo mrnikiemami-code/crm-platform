@@ -1,0 +1,13 @@
+{
+  "gate": "T06-15",
+  "subcriteria": "architect-helper-compare",
+  "status": "FAIL",
+  "assertion": "preservation.cjs compare originals unchanged; fixtures registered",
+  "expected": true,
+  "actual": {
+    "pass": false
+  },
+  "raw": "preservation-report.json",
+  "evidenceSource": "new-run",
+  "reason": null
+}

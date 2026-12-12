@@ -1,0 +1,17 @@
+{
+  "gate": "T06-15",
+  "subcriteria": "historical-pdf-bytes",
+  "status": "BLOCKED_EVIDENCE",
+  "assertion": "independent historical PDF byte hashes",
+  "expected": "PDF bytes",
+  "actual": [
+    "8fec41e4-c332-4eb5-a8a3-d0e31450ba6f|3133179c7cad62b00b473458a3430a49d37acc5f40b135a8aaff1d103d4d94b1",
+    "bc25a14d-a4ca-4700-9796-bd9cd35c922c|642928c62248ccb84d9459b7699ac961017014b46aa63fd966e93d24229cb72f",
+    "ac550c30-d0ac-4026-9fbf-fdd3752aab2e|10bb6c1a439c3ba2b534f8ef00b21fd2ee6f729589af8eaf4ce125962ca4e2ea",
+    "df376baf-1814-4f11-b65a-27806fa99481|d28827134267c82a9ad964692bd1248d7d0a9798d5d0fc1226ececa26463680a",
+    "99f6a98e-83f6-40b5-8f2d-0a8f9883a4e0|39b48791eafc438889c07d05b510939cd0216829c8838b523384ee08d5daed8b"
+  ],
+  "raw": "raw/runtime-identity.json",
+  "evidenceSource": "new-run",
+  "reason": "Seal snapshotHash digests captured; rendered PDF bytes not re-fetched in this gap run"
+}

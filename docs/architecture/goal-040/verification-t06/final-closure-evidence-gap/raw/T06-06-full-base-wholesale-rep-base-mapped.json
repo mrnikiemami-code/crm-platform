@@ -1,0 +1,25 @@
+{
+  "gate": "T06-06",
+  "subcriteria": "full-base-wholesale-rep-base-mapped",
+  "status": "BLOCKED_EVIDENCE",
+  "assertion": "complete BASE→wholesale→representative→BASE with mapped suggestion",
+  "expected": "full path",
+  "actual": {
+    "hasSelect": false,
+    "rtl": {
+      "dir": "rtl",
+      "clipped": false
+    },
+    "ltrDir": "ltr",
+    "screenshots": [
+      "draft-360.png",
+      "draft-480.png",
+      "draft-open-1440.png",
+      "ltr-smoke.png",
+      "quotations-1440.png"
+    ]
+  },
+  "raw": "raw/T06-06-14-ui.json",
+  "evidenceSource": "new-run",
+  "reason": "Partial UI evidence only; full multi-step path with DB readback after each confirm not completed"
+}

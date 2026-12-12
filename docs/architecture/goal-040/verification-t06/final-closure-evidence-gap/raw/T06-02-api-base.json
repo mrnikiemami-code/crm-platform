@@ -1,0 +1,82 @@
+{
+  "baseProd": {
+    "id": "4e89a856-276e-4706-9440-4cdc9163a4ef",
+    "name": "T06G-1797084003473-PROD",
+    "kind": "PRODUCT",
+    "sku": "T06G-1797084003473-P",
+    "description": null,
+    "unit": "عدد",
+    "unitRecordId": "bc3ed603-47f8-4765-aeeb-b71619a29ee1",
+    "unitPriceExact": "1000000.000000",
+    "selectedPriceId": null,
+    "selectedPriceValidFrom": null,
+    "priceAvailable": true,
+    "priceMessage": null
+  },
+  "missRow": {
+    "id": "6c5cd68b-39df-4a19-b79c-88dbd47409ab",
+    "name": "T06G-1797084003473-MISS",
+    "kind": "PRODUCT",
+    "sku": "T06G-1797084003473-M",
+    "description": null,
+    "unit": "عدد",
+    "unitRecordId": "bc3ed603-47f8-4765-aeeb-b71619a29ee1",
+    "unitPriceExact": null,
+    "selectedPriceId": null,
+    "selectedPriceValidFrom": null,
+    "priceAvailable": false,
+    "priceMessage": "قیمت پایه معتبر تعیین نشده است."
+  },
+  "zeroRow": {
+    "id": "e95e368c-d122-4498-9588-424345538e1e",
+    "name": "T06G-1797084003473-ZERO",
+    "kind": "PRODUCT",
+    "sku": "T06G-1797084003473-Z",
+    "description": null,
+    "unit": "عدد",
+    "unitRecordId": "bc3ed603-47f8-4765-aeeb-b71619a29ee1",
+    "unitPriceExact": "0.000000",
+    "selectedPriceId": null,
+    "selectedPriceValidFrom": null,
+    "priceAvailable": true,
+    "priceMessage": null
+  },
+  "foreignRow": {
+    "id": "d1481253-4d05-4b7c-ab72-8974c794be43",
+    "name": "T06G-1797084003473-USD-ITEM",
+    "kind": "PRODUCT",
+    "sku": "T06G-1797084003473-U",
+    "description": null,
+    "unit": "عدد",
+    "unitRecordId": "bc3ed603-47f8-4765-aeeb-b71619a29ee1",
+    "unitPriceExact": null,
+    "selectedPriceId": null,
+    "selectedPriceValidFrom": null,
+    "priceAvailable": false,
+    "priceMessage": "ارز قیمت پایه با ارز پیش‌فاکتور یکسان نیست."
+  },
+  "basePage": {
+    "success": true,
+    "items": [
+      {
+        "id": "4e89a856-276e-4706-9440-4cdc9163a4ef",
+        "name": "T06G-1797084003473-PROD",
+        "kind": "PRODUCT",
+        "sku": "T06G-1797084003473-P",
+        "description": null,
+        "unit": "عدد",
+        "unitRecordId": "bc3ed603-47f8-4765-aeeb-b71619a29ee1",
+        "unitPriceExact": "1000000.000000",
+        "selectedPriceId": null,
+        "selectedPriceValidFrom": null,
+        "priceAvailable": true,
+        "priceMessage": null
+      }
+    ],
+    "pageSize": 100,
+    "pricingDay": "2026-12-12",
+    "priceListId": null,
+    "hasNextPage": false,
+    "endCursor": "eyJsaXN0SWQiOm51bGwsInNlYXJjaCI6InQwNmctMTc5NzA4NDAwMzQ3My1wIiwiZGF5IjoiMjAyNi0xMi0xMiIsIm5hbWUiOiJUMDZHLTE3OTcwODQwMDM0NzMtUFJPRCIsIml0ZW1JZCI6IjRlODlhODU2LTI3NmUtNDcwNi05NDQwLTRjZGM5MTYzYTRlZiJ9"
+  }
+}

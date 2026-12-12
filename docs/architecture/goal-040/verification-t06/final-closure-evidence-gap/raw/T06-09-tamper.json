@@ -1,0 +1,70 @@
+{
+  "tamperCases": [
+    {
+      "label": "AMT",
+      "success": false,
+      "code": "LINE_GROSS_MISMATCH",
+      "beforeCount": "0",
+      "afterCount": "0",
+      "result": {
+        "success": false,
+        "code": "LINE_GROSS_MISMATCH",
+        "message": "lines[0].grossExact is not quantity times unit price"
+      }
+    },
+    {
+      "label": "SRC",
+      "success": false,
+      "code": "PRICE_PROVENANCE_INVALID",
+      "beforeCount": "0",
+      "afterCount": "0",
+      "result": {
+        "success": false,
+        "code": "PRICE_PROVENANCE_INVALID",
+        "message": "قیمت یا فهرست انتخاب‌شده تغییر کرده است؛ کالا را دوباره انتخاب کنید."
+      }
+    },
+    {
+      "label": "LIST",
+      "success": false,
+      "code": "PRICE_PROVENANCE_INVALID",
+      "beforeCount": "0",
+      "afterCount": "0",
+      "result": {
+        "success": false,
+        "code": "PRICE_PROVENANCE_INVALID",
+        "message": "قیمت یا فهرست انتخاب‌شده تغییر کرده است؛ کالا را دوباره انتخاب کنید."
+      }
+    },
+    {
+      "label": "PRICE",
+      "success": false,
+      "code": "PRICE_PROVENANCE_INVALID",
+      "beforeCount": "0",
+      "afterCount": "0",
+      "result": {
+        "success": false,
+        "code": "PRICE_PROVENANCE_INVALID",
+        "message": "قیمت یا فهرست انتخاب‌شده تغییر کرده است؛ کالا را دوباره انتخاب کنید."
+      }
+    },
+    {
+      "label": "ITEM",
+      "success": false,
+      "code": "PRICE_PROVENANCE_INVALID",
+      "beforeCount": "0",
+      "afterCount": "0",
+      "result": {
+        "success": false,
+        "code": "PRICE_PROVENANCE_INVALID",
+        "message": "قیمت یا فهرست انتخاب‌شده تغییر کرده است؛ کالا را دوباره انتخاب کنید."
+      }
+    }
+  ],
+  "beforeQ": "339",
+  "afterQ": "339",
+  "beforeL": "155",
+  "afterL": "155",
+  "beforeV": "1|DRAFT",
+  "afterV": "1|DRAFT"
+}

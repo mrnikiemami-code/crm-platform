@@ -1,0 +1,18 @@
+{
+  "gate": "T06-05",
+  "subcriteria": "limited-no-price-leak",
+  "status": "PASS",
+  "assertion": "limited actor does not receive sensitive price rows",
+  "expected": false,
+  "actual": {
+    "limLeak": false,
+    "limPage": {
+      "success": false,
+      "code": "UNEXPECTED",
+      "message": "Entity performing the request does not have permission"
+    }
+  },
+  "raw": "raw/T06-05-limited.json",
+  "evidenceSource": "new-run",
+  "reason": null
+}

@@ -1,0 +1,60 @@
+{
+  "whRow": {
+    "id": "4e89a856-276e-4706-9440-4cdc9163a4ef",
+    "name": "T06G-1797084003473-PROD",
+    "kind": "PRODUCT",
+    "sku": "T06G-1797084003473-P",
+    "description": null,
+    "unit": "عدد",
+    "unitRecordId": "bc3ed603-47f8-4765-aeeb-b71619a29ee1",
+    "unitPriceExact": "800000.000000",
+    "selectedPriceId": "afe36cf7-9cf5-4cf5-9654-64f470978987",
+    "selectedPriceValidFrom": null,
+    "priceAvailable": true,
+    "priceMessage": null
+  },
+  "futureRefuse": {
+    "success": false,
+    "code": "PRICE_LIST_UNAVAILABLE",
+    "message": "فهرست یا قیمت معتبر نیست؛ فهرست را دوباره انتخاب کنید."
+  },
+  "expiredRefuse": {
+    "success": false,
+    "code": "PRICE_LIST_UNAVAILABLE",
+    "message": "فهرست یا قیمت معتبر نیست؛ فهرست را دوباره انتخاب کنید."
+  },
+  "inactiveRefuse": {
+    "success": false,
+    "code": "PRICE_LIST_UNAVAILABLE",
+    "message": "فهرست یا قیمت معتبر نیست؛ فهرست را دوباره انتخاب کنید."
+  },
+  "uncodedRefuse": {
+    "success": false,
+    "code": "PRICE_LIST_UNAVAILABLE",
+    "message": "فهرست یا قیمت معتبر نیست؛ فهرست را دوباره انتخاب کنید."
+  },
+  "whSave": {
+    "success": true,
+    "quotationId": "6efc82b8-3480-4398-855f-1536f56590ea",
+    "version": 1,
+    "status": "DRAFT",
+    "message": "پیش‌نویس پیش‌فاکتور ذخیره شد"
+  },
+  "whDb": "LIST|800000.000000|7b538030-3b67-4113-a552-da30fe049c9e|afe36cf7-9cf5-4cf5-9654-64f470978987|<NULL>",
+  "repSave": {
+    "success": true,
+    "quotationId": "43f29907-c6ee-4ed3-97f4-5fd2224ce99e",
+    "version": 1,
+    "status": "DRAFT",
+    "message": "پیش‌نویس پیش‌فاکتور ذخیره شد"
+  },
+  "priceIntact": "2",
+  "inclusiveMember": {
+    "success": true,
+    "priceId": "ca2ce2d5-aea0-4a42-b1e0-bf870ab8365c"
+  },
+  "futureMember": {
+    "success": true,
+    "priceId": "d5a213de-ed12-41d3-a3fa-54016cd9fa8f"
+  }
+}

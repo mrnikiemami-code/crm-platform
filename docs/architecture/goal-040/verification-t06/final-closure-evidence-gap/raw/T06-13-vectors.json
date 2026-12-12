@@ -1,0 +1,63 @@
+{
+  "vectors": [
+    {
+      "label": "V53273",
+      "expectedTotal": "53273.000000",
+      "save": {
+        "success": true,
+        "quotationId": "40cdd6f7-9c84-4fbb-96ce-388664a52889",
+        "version": 1,
+        "status": "DRAFT",
+        "message": "پیش‌نویس پیش‌فاکتور ذخیره شد"
+      },
+      "db": "53273.000000|52500.000000|48875.000000|4398.750000|1466.250000",
+      "headerTotal": "53273.000000"
+    },
+    {
+      "label": "V1M",
+      "expectedTotal": null,
+      "save": {
+        "success": true,
+        "quotationId": "a30427c2-7e15-45c9-9b0b-376642af2d70",
+        "version": 1,
+        "status": "DRAFT",
+        "message": "پیش‌نویس پیش‌فاکتور ذخیره شد"
+      },
+      "db": "1090000.000000|1000000.000000|1000000.000000|90000.000000|30000.000000",
+      "headerTotal": "1090000.000000"
+    },
+    {
+      "label": "V800",
+      "expectedTotal": null,
+      "save": {
+        "success": true,
+        "quotationId": "9fd8ef72-09a2-4e12-a40a-b5c8ae101ffb",
+        "version": 1,
+        "status": "DRAFT",
+        "message": "پیش‌نویس پیش‌فاکتور ذخیره شد"
+      },
+      "db": "872000.000000|800000.000000|800000.000000|72000.000000|24000.000000",
+      "headerTotal": "872000.000000"
+    },
+    {
+      "label": "V700",
+      "expectedTotal": null,
+      "save": {
+        "success": true,
+        "quotationId": "2719317c-0734-42a9-ae12-e9f6c351d3a4",
+        "version": 1,
+        "status": "DRAFT",
+        "message": "پیش‌نویس پیش‌فاکتور ذخیره شد"
+      },
+      "db": "763000.000000|700000.000000|700000.000000|63000.000000|21000.000000",
+      "headerTotal": "763000.000000"
+    }
+  ],
+  "histAfter": [
+    "927e0791-0eab-4b7e-b0a4-67ab13833bbf|afd17edde9ee80d4684d4eecb16b25adcd4cdae471d3ffe0cbadb68d23d9de9e",
+    "8fec41e4-c332-4eb5-a8a3-d0e31450ba6f|3133179c7cad62b00b473458a3430a49d37acc5f40b135a8aaff1d103d4d94b1",
+    "bc25a14d-a4ca-4700-9796-bd9cd35c922c|642928c62248ccb84d9459b7699ac961017014b46aa63fd966e93d24229cb72f",
+    "ac550c30-d0ac-4026-9fbf-fdd3752aab2e|10bb6c1a439c3ba2b534f8ef00b21fd2ee6f729589af8eaf4ce125962ca4e2ea",
+    "df376baf-1814-4f11-b65a-27806fa99481|d28827134267c82a9ad964692bd1248d7d0a9798d5d0fc1226ececa26463680a"
+  ]
+}

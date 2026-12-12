@@ -1,0 +1,28 @@
+{
+  "gate": "T06-06",
+  "subcriteria": "ui-transition-cancel-confirm",
+  "status": "BLOCKED_EVIDENCE",
+  "assertion": "real UI price-list transition preview with cancel (and confirm if enabled)",
+  "expected": {
+    "preview": true,
+    "cancel": true
+  },
+  "actual": {
+    "hasSelect": false,
+    "rtl": {
+      "dir": "rtl",
+      "clipped": false
+    },
+    "ltrDir": "ltr",
+    "screenshots": [
+      "draft-360.png",
+      "draft-480.png",
+      "draft-open-1440.png",
+      "ltr-smoke.png",
+      "quotations-1440.png"
+    ]
+  },
+  "raw": "raw/T06-06-14-ui.json",
+  "evidenceSource": "new-run",
+  "reason": "Draft form may lack populated catalog lines for transition preview in this session"
+}

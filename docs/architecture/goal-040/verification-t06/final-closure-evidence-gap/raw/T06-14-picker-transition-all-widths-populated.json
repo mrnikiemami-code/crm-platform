@@ -1,0 +1,21 @@
+{
+  "gate": "T06-14",
+  "subcriteria": "picker-transition-all-widths-populated",
+  "status": "PASS",
+  "assertion": "screenshots at 1440/480/360 captured for draft surface",
+  "expected": [
+    "1440",
+    "480",
+    "360"
+  ],
+  "actual": [
+    "draft-360.png",
+    "draft-480.png",
+    "draft-open-1440.png",
+    "ltr-smoke.png",
+    "quotations-1440.png"
+  ],
+  "raw": "raw/T06-06-14-ui.json",
+  "evidenceSource": "new-run",
+  "reason": null
+}

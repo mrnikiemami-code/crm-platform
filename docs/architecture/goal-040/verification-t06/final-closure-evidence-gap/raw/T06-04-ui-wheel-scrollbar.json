@@ -1,0 +1,11 @@
+{
+  "gate": "T06-04",
+  "subcriteria": "ui-wheel-scrollbar",
+  "status": "BLOCKED_EVIDENCE",
+  "assertion": "browser wheel 100→200 and scrollbar bridge",
+  "expected": "wheel+bridge",
+  "actual": null,
+  "raw": "raw/T06-06-14-ui.json",
+  "evidenceSource": "new-run",
+  "reason": "Owner thumb-drag remains separately pending per original contract; wheel/bridge not actuated with populated picker in this run"
+}

@@ -1,0 +1,15 @@
+{
+  "gate": "T06-05",
+  "subcriteria": "limited-lists-denied",
+  "status": "PASS",
+  "assertion": "limited actor lists denied",
+  "expected": false,
+  "actual": {
+    "success": false,
+    "code": "UNEXPECTED",
+    "message": "Entity performing the request does not have permission"
+  },
+  "raw": "raw/T06-05-limited.json",
+  "evidenceSource": "new-run",
+  "reason": null
+}

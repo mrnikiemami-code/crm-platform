@@ -1,0 +1,24 @@
+{
+  "gate": "T06-10",
+  "subcriteria": "stale-list-blocks-seal-preserves-version",
+  "status": "FAIL",
+  "assertion": "stale LIST amount refuses READY_TO_SEND without version/number/revision change",
+  "expected": {
+    "success": false,
+    "unchanged": true
+  },
+  "actual": {
+    "staleListIssue": {
+      "success": true,
+      "quotationId": "3dc4809a-d967-4009-a44a-2bfe1cb8a259",
+      "status": "READY_TO_SEND",
+      "version": 3,
+      "message": "تأیید و آماده ارسال انجام شد."
+    },
+    "beforeStale": "PENDING_INTERNAL_APPROVAL|2|<NULL>|0",
+    "afterStale": "READY_TO_SEND|3|QT-1405-000070|1"
+  },
+  "raw": "raw/T06-10-stale-list.json",
+  "evidenceSource": "new-run",
+  "reason": null
+}

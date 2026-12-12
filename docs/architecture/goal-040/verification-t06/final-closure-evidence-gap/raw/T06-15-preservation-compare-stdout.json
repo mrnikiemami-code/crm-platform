@@ -1,0 +1,5 @@
+{
+  "status": 1,
+  "stdout": "",
+  "stderr": "D:\\CrmSource\\twenty-g040-phase1\\docs\\architecture\\goal-040\\verification-t06\\closure-tools\\preservation.cjs:12\r\nconst check = (v,m) => { if (!v) throw new Error(m); };\r\n                                 ^\r\n\r\nError: Duplicate ledger ID: _quotationLine\r\n    at check (D:\\CrmSource\\twenty-g040-phase1\\docs\\architecture\\goal-040\\verification-t06\\closure-tools\\preservation.cjs:12:40)\r\n    at Object.<anonymous> (D:\\CrmSource\\twenty-g040-phase1\\docs\\architecture\\goal-040\\verification-t06\\closure-tools\\preservation.cjs:46:5)\r\n    at Module._compile (node:internal/modules/cjs/loader:1854:14)\r\n    at Object..js (node:internal/modules/cjs/loader:1985:10)\r\n    at Module.load (node:internal/modules/cjs/loader:1577:32)\r\n    at Module._load (node:internal/modules/cjs/loader:1379:12)\r\n    at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)\r\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\r\n    at node:internal/main/run_main_module:33:47\r\n\r\nNode.js v24.16.0\r\n"
+}

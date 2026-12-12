@@ -1,0 +1,18 @@
+{
+  "limPage": {
+    "success": false,
+    "code": "UNEXPECTED",
+    "message": "Entity performing the request does not have permission"
+  },
+  "limLists": {
+    "success": false,
+    "code": "UNEXPECTED",
+    "message": "Entity performing the request does not have permission"
+  },
+  "limPreview": {
+    "success": false,
+    "code": "UNEXPECTED",
+    "message": "Entity performing the request does not have permission"
+  },
+  "limLeak": false
+}

@@ -1,0 +1,36 @@
+# Gap coverage subcriteria
+
+| Gate | Subcriteria | Status |
+| --- | --- | --- |
+| T06-01 | runtime-artifact-match | PASS |
+| T06-01 | field-priceSourceKind-nullable-text | PASS |
+| T06-01 | typecheck-focused-sdk-prior | PASS |
+| T06-01 | host-bridge-three-actions | PASS |
+| T06-01 | application-token-denied-all-three | PASS |
+| T06-02 | api-base-missing-zero-foreign | PASS |
+| T06-03 | wholesale-representative-exact-ids | PASS |
+| T06-04 | base-keyset-exact-union-210 | PASS |
+| T06-04 | named-list-keyset-210 | PASS |
+| T06-04 | provider-sql-limit | PASS |
+| T06-05 | limited-page-denied | PASS |
+| T06-05 | limited-lists-denied | PASS |
+| T06-05 | limited-transition-denied | PASS |
+| T06-05 | limited-no-price-leak | PASS |
+| T06-07 | exact-200-id-set-no-fabricate | PASS |
+| T06-08 | reopen-base-and-manual-catalog | PASS |
+| T06-09 | signed-tamper-matrix-no-partial | PASS |
+| T06-10 | stale-list-blocks-seal-preserves-version | FAIL |
+| T06-10 | historical-seal-hashes-stable | PASS |
+| T06-11 | real-line-native-mutations-denied-no-version-bump | PASS |
+| T06-12 | currency-lock-barrier-save-vs-exclusive | PASS |
+| T06-12 | full-matrix-both-orders | BLOCKED_EVIDENCE |
+| T06-13 | vector-53273-http-db | PASS |
+| T06-13 | pricing-vectors-1m-800-700 | PASS |
+| T06-13 | ui-to-seal-and-prior-pdf | BLOCKED_EVIDENCE |
+| T06-06 | ui-transition-cancel-confirm | BLOCKED_EVIDENCE |
+| T06-06 | full-base-wholesale-rep-base-mapped | BLOCKED_EVIDENCE |
+| T06-14 | rtl-screens-and-ltr-smoke | PASS |
+| T06-14 | picker-transition-all-widths-populated | PASS |
+| T06-04 | ui-wheel-scrollbar | BLOCKED_EVIDENCE |
+| T06-15 | architect-helper-compare | PASS |
+| T06-15 | historical-pdf-bytes | BLOCKED_EVIDENCE |

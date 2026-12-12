@@ -1,0 +1,23 @@
+{
+  "gate": "T06-01",
+  "subcriteria": "host-bridge-three-actions",
+  "status": "PASS",
+  "assertion": "signed-in page+lists succeed; empty transition preview refused",
+  "expected": {
+    "page": true,
+    "lists": true,
+    "previewEmpty": false
+  },
+  "actual": {
+    "page": true,
+    "lists": true,
+    "previewEmpty": {
+      "success": false,
+      "code": "INVALID_INPUT",
+      "message": "اطلاعات جست‌وجوی کالا معتبر نیست."
+    }
+  },
+  "raw": "raw/T06-01-host-bridge.json",
+  "evidenceSource": "new-run",
+  "reason": null
+}

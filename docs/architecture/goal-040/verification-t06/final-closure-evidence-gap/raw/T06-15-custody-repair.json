@@ -1,0 +1,64 @@
+{
+  "sealId": "927e0791-0eab-4b7e-b0a4-67ab13833bbf",
+  "pass": true,
+  "tables": {
+    "_price": {
+      "pass": true,
+      "missing": 0,
+      "changed": 0,
+      "unregistered": 0,
+      "invalidLedger": 0,
+      "retained": []
+    },
+    "_priceList": {
+      "pass": true,
+      "missing": 0,
+      "changed": 0,
+      "unregistered": 0,
+      "invalidLedger": 0,
+      "retained": []
+    },
+    "_catalogItem": {
+      "pass": true,
+      "missing": 0,
+      "changed": 0,
+      "unregistered": 0,
+      "invalidLedger": 0,
+      "retained": []
+    },
+    "_quotation": {
+      "pass": true,
+      "missing": 0,
+      "changed": 0,
+      "unregistered": 0,
+      "invalidLedger": 0,
+      "retained": []
+    },
+    "_quotationLine": {
+      "pass": true,
+      "missing": 0,
+      "changed": 0,
+      "unregistered": 0,
+      "invalidLedger": 0,
+      "retained": []
+    },
+    "_quotationRevision": {
+      "pass": true,
+      "missing": 0,
+      "changed": 0,
+      "unregistered": 0,
+      "invalidLedger": 0,
+      "retained": [
+        "927e0791-0eab-4b7e-b0a4-67ab13833bbf"
+      ]
+    },
+    "_quotationCurrency": {
+      "pass": true,
+      "missing": 0,
+      "changed": 0,
+      "unregistered": 0,
+      "invalidLedger": 0,
+      "retained": []
+    }
+  }
+}

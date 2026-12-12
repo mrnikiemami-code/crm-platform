@@ -1,0 +1,29 @@
+{
+  "gate": "T06-07",
+  "subcriteria": "exact-200-id-set-no-fabricate",
+  "status": "PASS",
+  "assertion": "transition returns exact 200 IDs; 201/dup refused; page cap 100",
+  "expected": {
+    "returned": 200,
+    "pageCap": 100
+  },
+  "actual": {
+    "returned": 200,
+    "missing200": 0,
+    "fabricated": 0,
+    "previewDup": {
+      "success": false,
+      "code": "INVALID_INPUT",
+      "message": "اطلاعات جست‌وجوی کالا معتبر نیست."
+    },
+    "preview201": {
+      "success": false,
+      "code": "INVALID_INPUT",
+      "message": "اطلاعات جست‌وجوی کالا معتبر نیست."
+    },
+    "pageCap": 100
+  },
+  "raw": "raw/T06-07-transition.json",
+  "evidenceSource": "new-run",
+  "reason": null
+}

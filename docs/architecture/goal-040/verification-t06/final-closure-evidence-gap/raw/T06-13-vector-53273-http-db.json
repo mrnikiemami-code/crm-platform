@@ -1,0 +1,23 @@
+{
+  "gate": "T06-13",
+  "subcriteria": "vector-53273-http-db",
+  "status": "PASS",
+  "assertion": "independent 53273 vector HTTP→DB",
+  "expected": "53273.000000",
+  "actual": {
+    "label": "V53273",
+    "expectedTotal": "53273.000000",
+    "save": {
+      "success": true,
+      "quotationId": "40cdd6f7-9c84-4fbb-96ce-388664a52889",
+      "version": 1,
+      "status": "DRAFT",
+      "message": "پیش‌نویس پیش‌فاکتور ذخیره شد"
+    },
+    "db": "53273.000000|52500.000000|48875.000000|4398.750000|1466.250000",
+    "headerTotal": "53273.000000"
+  },
+  "raw": "raw/T06-13-vectors.json",
+  "evidenceSource": "new-run",
+  "reason": null
+}

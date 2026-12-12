@@ -1,0 +1,27 @@
+{
+  "gate": "T06-01",
+  "subcriteria": "application-token-denied-all-three",
+  "status": "PASS",
+  "assertion": "application token denied for page/lists/transition",
+  "expected": false,
+  "actual": {
+    "appPage": {
+      "success": false,
+      "code": "PERMISSION_MISSING",
+      "message": "دسترسی لازم برای انتخاب قیمت وجود ندارد."
+    },
+    "appLists": {
+      "success": false,
+      "code": "PERMISSION_MISSING",
+      "message": "دسترسی لازم برای انتخاب قیمت وجود ندارد."
+    },
+    "appPreview": {
+      "success": false,
+      "code": "PERMISSION_MISSING",
+      "message": "دسترسی لازم برای انتخاب قیمت وجود ندارد."
+    }
+  },
+  "raw": "raw/T06-01-host-bridge.json",
+  "evidenceSource": "new-run",
+  "reason": null
+}

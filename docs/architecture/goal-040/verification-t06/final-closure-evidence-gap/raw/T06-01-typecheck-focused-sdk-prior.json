@@ -1,0 +1,11 @@
+{
+  "gate": "T06-01",
+  "subcriteria": "typecheck-focused-sdk-prior",
+  "status": "PASS",
+  "assertion": "reuse prior typechecks/focused/SDK apply+replan from ae62fb36953",
+  "expected": "PASS logs in final-closure-recheck",
+  "actual": "reused",
+  "raw": null,
+  "evidenceSource": "ae62fb36953265dc63f6e63836eef8f7025a6fed",
+  "reason": null
+}

@@ -1,0 +1,143 @@
+{
+  "draftLineId": "769df427-8a49-4729-a418-6a6bb73766bd",
+  "mutations": {
+    "create": {
+      "data": {
+        "createQuotationLine": null
+      },
+      "errors": [
+        {
+          "message": "UNIT_MAPPING_REQUIRED: use the canonical draft save to create lines",
+          "extensions": {
+            "subCode": "FORBIDDEN",
+            "userFriendlyMessage": "واحد اندازه‌گیری معتبر و فعال هر ردیف را از کاتالوگ انتخاب کنید.",
+            "code": "FORBIDDEN"
+          }
+        }
+      ]
+    },
+    "update": {
+      "data": {
+        "updateQuotationLine": null
+      },
+      "errors": [
+        {
+          "message": "QUOTATION_DRAFT_SAVE_REQUIRED: use canonical draft save to modify or remove lines",
+          "extensions": {
+            "subCode": "FORBIDDEN",
+            "userFriendlyMessage": "قیمت، مبالغ و ردیف‌ها را از فرم اصلی پیش‌فاکتور تغییر دهید.",
+            "code": "FORBIDDEN"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "data": {
+        "deleteQuotationLine": null
+      },
+      "errors": [
+        {
+          "message": "QUOTATION_DRAFT_SAVE_REQUIRED: use canonical draft save to modify or remove lines",
+          "extensions": {
+            "subCode": "FORBIDDEN",
+            "userFriendlyMessage": "قیمت، مبالغ و ردیف‌ها را از فرم اصلی پیش‌فاکتور تغییر دهید.",
+            "code": "FORBIDDEN"
+          }
+        }
+      ]
+    },
+    "destroy": {
+      "data": {
+        "destroyQuotationLine": null
+      },
+      "errors": [
+        {
+          "message": "QUOTATION_DRAFT_SAVE_REQUIRED: use canonical draft save to modify or remove lines",
+          "extensions": {
+            "subCode": "FORBIDDEN",
+            "userFriendlyMessage": "قیمت، مبالغ و ردیف‌ها را از فرم اصلی پیش‌فاکتور تغییر دهید.",
+            "code": "FORBIDDEN"
+          }
+        }
+      ]
+    },
+    "restore": {
+      "data": {
+        "restoreQuotationLine": null
+      },
+      "errors": [
+        {
+          "message": "QUOTATION_DRAFT_SAVE_REQUIRED: use canonical draft save to modify or remove lines",
+          "extensions": {
+            "subCode": "FORBIDDEN",
+            "userFriendlyMessage": "قیمت، مبالغ و ردیف‌ها را از فرم اصلی پیش‌فاکتور تغییر دهید.",
+            "code": "FORBIDDEN"
+          }
+        }
+      ]
+    },
+    "destroyMany": {
+      "data": {
+        "destroyQuotationLines": null
+      },
+      "errors": [
+        {
+          "message": "QUOTATION_DRAFT_SAVE_REQUIRED: use canonical draft save to modify or remove lines",
+          "extensions": {
+            "subCode": "FORBIDDEN",
+            "userFriendlyMessage": "قیمت، مبالغ و ردیف‌ها را از فرم اصلی پیش‌فاکتور تغییر دهید.",
+            "code": "FORBIDDEN"
+          }
+        }
+      ]
+    },
+    "headerFinancial": {
+      "data": {
+        "updateQuotation": null
+      },
+      "errors": [
+        {
+          "message": "QUOTATION_DRAFT_SAVE_REQUIRED: use canonical draft save to change pricing or financial totals",
+          "extensions": {
+            "subCode": "FORBIDDEN",
+            "userFriendlyMessage": "قیمت، مبالغ و ردیف‌ها را از فرم اصلی پیش‌فاکتور تغییر دهید.",
+            "code": "FORBIDDEN"
+          }
+        }
+      ]
+    },
+    "headerPrice": {
+      "data": {
+        "updateQuotation": null
+      },
+      "errors": [
+        {
+          "message": "QUOTATION_DRAFT_SAVE_REQUIRED: use canonical draft save to change pricing or financial totals",
+          "extensions": {
+            "subCode": "FORBIDDEN",
+            "userFriendlyMessage": "قیمت، مبالغ و ردیف‌ها را از فرم اصلی پیش‌فاکتور تغییر دهید.",
+            "code": "FORBIDDEN"
+          }
+        }
+      ]
+    },
+    "headerNonFinancial": {
+      "data": {
+        "updateQuotation": null
+      },
+      "errors": [
+        {
+          "message": "QUOTATION_VERSION_REQUIRED: version is required when changing a quotation; reload and retry",
+          "extensions": {
+            "subCode": "FORBIDDEN",
+            "userFriendlyMessage": "نسخهٔ پیش‌فاکتور لازم است. صفحه را تازه کنید و دوباره تلاش کنید.",
+            "code": "FORBIDDEN"
+          }
+        }
+      ]
+    }
+  },
+  "verBefore": "1",
+  "verAfter": "1",
+  "lineStill": "1000000.000000|<NULL>"
+}

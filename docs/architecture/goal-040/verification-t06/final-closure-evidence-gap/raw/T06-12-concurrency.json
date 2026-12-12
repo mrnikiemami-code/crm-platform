@@ -1,0 +1,16 @@
+{
+  "attempted": true,
+  "lockKey": "quotation-currency-catalog:afc7afb6-94ef-4142-872b-52a81b3e91dd",
+  "hashtext": "-112884122",
+  "elapsedMs": 1379,
+  "blocking": "4748|{}|select pid::text || '|' || coalesce(pg_blocking_pids(pid)::text,'{}') || '|' || left(query,160) from pg_stat_activity where datname='default' and (wait_event_ty\n1388|{4741}|SELECT pg_advisory_xact_lock_shared(hashtext($1))\n4741|{}|SELECT pg_advisory_xact_lock(hashtext('quotation-currency-catalog:afc7afb6-94ef-4142-872b-52a81b3e91dd'));",
+  "locks": "advisory|ShareLock|true\nadvisory|ShareLock|false\nadvisory|ExclusiveLock|true",
+  "holderOut": "BEGIN\n pg_advisory_xact_lock \n-----------------------\n \n(1 row)\n\nCOMMIT\n",
+  "raceSave": {
+    "success": true,
+    "quotationId": "344540f1-121e-426e-91c1-31adf35ae420",
+    "version": 1,
+    "status": "DRAFT",
+    "message": "پیش‌نویس پیش‌فاکتور ذخیره شد"
+  }
+}

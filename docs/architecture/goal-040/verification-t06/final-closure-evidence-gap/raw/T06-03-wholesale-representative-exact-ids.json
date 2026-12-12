@@ -1,0 +1,47 @@
+{
+  "gate": "T06-03",
+  "subcriteria": "wholesale-representative-exact-ids",
+  "status": "PASS",
+  "assertion": "LIST amounts + exact IDs; refuse future/expired/inactive/uncoded; nonmember excluded",
+  "expected": {
+    "wh": "800000",
+    "rep": "700000",
+    "refusals": false
+  },
+  "actual": {
+    "whDb": "LIST|800000.000000|7b538030-3b67-4113-a552-da30fe049c9e|afe36cf7-9cf5-4cf5-9654-64f470978987|<NULL>",
+    "repSave": {
+      "success": true,
+      "quotationId": "43f29907-c6ee-4ed3-97f4-5fd2224ce99e",
+      "version": 1,
+      "status": "DRAFT",
+      "message": "پیش‌نویس پیش‌فاکتور ذخیره شد"
+    },
+    "refusals": {
+      "futureRefuse": {
+        "success": false,
+        "code": "PRICE_LIST_UNAVAILABLE",
+        "message": "فهرست یا قیمت معتبر نیست؛ فهرست را دوباره انتخاب کنید."
+      },
+      "expiredRefuse": {
+        "success": false,
+        "code": "PRICE_LIST_UNAVAILABLE",
+        "message": "فهرست یا قیمت معتبر نیست؛ فهرست را دوباره انتخاب کنید."
+      },
+      "inactiveRefuse": {
+        "success": false,
+        "code": "PRICE_LIST_UNAVAILABLE",
+        "message": "فهرست یا قیمت معتبر نیست؛ فهرست را دوباره انتخاب کنید."
+      },
+      "uncodedRefuse": {
+        "success": false,
+        "code": "PRICE_LIST_UNAVAILABLE",
+        "message": "فهرست یا قیمت معتبر نیست؛ فهرست را دوباره انتخاب کنید."
+      }
+    },
+    "priceIntact": "2"
+  },
+  "raw": "raw/T06-03-lists.json",
+  "evidenceSource": "new-run",
+  "reason": null
+}

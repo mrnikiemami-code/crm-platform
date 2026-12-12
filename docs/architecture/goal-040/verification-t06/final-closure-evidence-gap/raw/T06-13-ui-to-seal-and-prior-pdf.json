@@ -1,0 +1,11 @@
+{
+  "gate": "T06-13",
+  "subcriteria": "ui-to-seal-and-prior-pdf",
+  "status": "BLOCKED_EVIDENCE",
+  "assertion": "UI→HTTP→DB→new seal equality and prior PDF byte hash",
+  "expected": "full chain",
+  "actual": null,
+  "raw": "raw/T06-13-vectors.json",
+  "evidenceSource": "new-run",
+  "reason": "HTTP→DB vectors evidenced; UI render chain and prior PDF bytes not re-captured in this gap run (historical seal hashes recorded separately)"
+}

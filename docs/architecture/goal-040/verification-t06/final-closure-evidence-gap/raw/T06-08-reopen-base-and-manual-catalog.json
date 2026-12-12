@@ -1,0 +1,29 @@
+{
+  "gate": "T06-08",
+  "subcriteria": "reopen-base-and-manual-catalog",
+  "status": "PASS",
+  "assertion": "BASE reopen + MANUAL catalog override + inactive refused",
+  "expected": {
+    "reopen": "BASE|1000000.000000",
+    "manual": true,
+    "inactive": false
+  },
+  "actual": {
+    "reopenDb": "BASE|1000000.000000",
+    "manualCatSave": {
+      "success": true,
+      "quotationId": "3b420370-4976-4848-b06f-0ce49e50ad15",
+      "version": 1,
+      "status": "DRAFT",
+      "message": "پیش‌نویس پیش‌فاکتور ذخیره شد"
+    },
+    "inactiveSave": {
+      "success": false,
+      "code": "PRICE_PROVENANCE_INVALID",
+      "message": "قیمت یا فهرست انتخاب‌شده تغییر کرده است؛ کالا را دوباره انتخاب کنید."
+    }
+  },
+  "raw": "raw/T06-08-provenance.json",
+  "evidenceSource": "new-run",
+  "reason": null
+}

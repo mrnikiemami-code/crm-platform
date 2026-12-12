@@ -1,0 +1,26 @@
+{
+  "gate": "T06-04",
+  "subcriteria": "base-keyset-exact-union-210",
+  "status": "PASS",
+  "assertion": "base mode 100+100+10 exact eligible union; cursor day mismatch refused",
+  "expected": {
+    "union": 210,
+    "pageSize": 100
+  },
+  "actual": {
+    "union": 210,
+    "ids1": 100,
+    "ids2": 100,
+    "ids3": 10,
+    "missingEligible": 0,
+    "overlap": 0,
+    "badDay": {
+      "success": false,
+      "code": "INVALID_INPUT",
+      "message": "اطلاعات جست‌وجوی کالا معتبر نیست."
+    }
+  },
+  "raw": "raw/T06-04-keyset.json",
+  "evidenceSource": "new-run",
+  "reason": null
+}

@@ -1,0 +1,11 @@
+{
+  "gate": "T06-12",
+  "subcriteria": "full-matrix-both-orders",
+  "status": "BLOCKED_EVIDENCE",
+  "assertion": "full activation/soft-delete/membership/import both-order matrix",
+  "expected": "complete matrix",
+  "actual": null,
+  "raw": "raw/T06-12-concurrency.json",
+  "evidenceSource": "new-run",
+  "reason": "One controlled lock-barrier case executed; remaining matrix rows not completed in this single run without inventing product hooks"
+}
