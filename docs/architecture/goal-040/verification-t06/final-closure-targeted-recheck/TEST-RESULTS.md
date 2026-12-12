@@ -1,0 +1,33 @@
+# TEST-RESULTS
+
+| Gate | Subcriteria | Status |
+| --- | --- | --- |
+| T06-01 | reused-prior-pass | PASS |
+| T06-01 | runtime-identity-no-rebuild | PASS |
+| T06-02 | reused-prior-pass | PASS |
+| T06-03 | reused-prior-pass | PASS |
+| T06-04 | provider-sql-limit | BLOCKED_EVIDENCE |
+| T06-04 | reused-prior-pass | PASS |
+| T06-04 | ui-wheel-scrollbar | BLOCKED_EVIDENCE |
+| T06-05 | reused-prior-pass | PASS |
+| T06-05 | field-row-workspace-hidden-overlap | BLOCKED_EVIDENCE |
+| T06-06 | ui-transition-cancel-confirm | BLOCKED_EVIDENCE |
+| T06-06 | full-base-wholesale-rep-base-mapped | BLOCKED_EVIDENCE |
+| T06-07 | reused-prior-pass | PASS |
+| T06-08 | reused-prior-pass | PASS |
+| T06-09 | reused-prior-pass | PASS |
+| T06-10 | expired-list-path | PASS |
+| T06-10 | historical-seals-unaffected | PASS |
+| T06-10 | inactive-item-blocks-issue | PASS |
+| T06-10 | mixed-approval-content-patch-denied | PASS |
+| T06-10 | reselect-810000-issue-once | PASS |
+| T06-10 | stale-list-verified-refusal | PASS |
+| T06-11 | reused-prior-pass | PASS |
+| T06-12 | currency-lock-barrier-prior | PASS |
+| T06-12 | extended-lock-matrix | PASS |
+| T06-12 | full-matrix-both-orders | BLOCKED_EVIDENCE |
+| T06-13 | ui-to-seal-and-prior-pdf | PASS |
+| T06-13 | reused-prior-pass | PASS |
+| T06-14 | rtl-widths-explicit-controls | BLOCKED_EVIDENCE |
+| T06-15 | historical-pdf-bytes | PASS |
+| T06-15 | architect-helper-compare | PASS |

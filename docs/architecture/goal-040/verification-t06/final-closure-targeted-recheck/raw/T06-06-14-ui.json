@@ -1,0 +1,52 @@
+{
+  "attempted": true,
+  "hasSelect": false,
+  "wheel": {
+    "opened": false
+  },
+  "widthAsserts": [
+    {
+      "width": 1440,
+      "dir": "rtl",
+      "clipped": false,
+      "hasSelect": false,
+      "selectDisabled": null,
+      "hasCombobox": false,
+      "shot": "draft-1440.png"
+    },
+    {
+      "width": 480,
+      "dir": "rtl",
+      "clipped": false,
+      "hasSelect": false,
+      "selectDisabled": null,
+      "hasCombobox": false,
+      "shot": "draft-480.png"
+    },
+    {
+      "width": 360,
+      "dir": "rtl",
+      "clipped": false,
+      "hasSelect": false,
+      "selectDisabled": null,
+      "hasCombobox": false,
+      "shot": "draft-360.png"
+    }
+  ],
+  "ltrDir": "ltr",
+  "finalDoc": {
+    "lines": [
+      {
+        "amount": "1000000.000000",
+        "listId": null,
+        "source": "BASE",
+        "priceId": null
+      }
+    ],
+    "listId": null,
+    "status": "DRAFT",
+    "version": 1,
+    "listName": null
+  },
+  "transitions": []
+}

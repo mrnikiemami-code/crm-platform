@@ -1,0 +1,109 @@
+{
+  "schema": "workspace_aemygqnvl0yhlv0fg3qwjt525",
+  "tables": {
+    "_price": {
+      "pass": true,
+      "before": 628,
+      "after": 631,
+      "missing": [],
+      "changed": [],
+      "extra": [
+        "a69076c6-ceff-41c0-bf83-246e51d7d92c",
+        "a809e238-a415-472b-b051-ebf75f50d582",
+        "aa7b680f-4ff2-4406-914e-d4677cb9fc0e"
+      ],
+      "unregistered": [],
+      "invalidLedger": [],
+      "retainedSealsRequiringSeparateProof": []
+    },
+    "_priceList": {
+      "pass": true,
+      "before": 38,
+      "after": 41,
+      "missing": [],
+      "changed": [],
+      "extra": [
+        "2fb50db7-6dc6-4cb1-8459-3be8f99f4247",
+        "845df2a5-aec0-42fd-b73e-1f1cbeb7a718",
+        "f52a5b6f-e60d-4527-b8e6-0602139d3192"
+      ],
+      "unregistered": [],
+      "invalidLedger": [],
+      "retainedSealsRequiringSeparateProof": []
+    },
+    "_catalogItem": {
+      "pass": true,
+      "before": 1315,
+      "after": 1316,
+      "missing": [],
+      "changed": [],
+      "extra": [
+        "c150eda9-a60b-4f50-a26a-8bb106e8a5b5"
+      ],
+      "unregistered": [],
+      "invalidLedger": [],
+      "retainedSealsRequiringSeparateProof": []
+    },
+    "_quotation": {
+      "pass": true,
+      "before": 358,
+      "after": 363,
+      "missing": [],
+      "changed": [],
+      "extra": [
+        "0b42468d-55bd-44e4-b6b9-f1031ccd3b1c",
+        "25602efb-09ea-4ff1-897a-404e9fbb35b8",
+        "778db08e-81a7-4431-a3f1-c71b727410f6",
+        "993e2255-4eeb-431a-9a70-99efea06971d",
+        "ad4e4f1a-99fe-4623-a442-1dd600f3a197"
+      ],
+      "unregistered": [],
+      "invalidLedger": [],
+      "retainedSealsRequiringSeparateProof": []
+    },
+    "_quotationLine": {
+      "pass": true,
+      "before": 174,
+      "after": 179,
+      "missing": [],
+      "changed": [],
+      "extra": [
+        "6674ebe9-4d62-43c5-80b4-2b3f7c2a6927",
+        "6d511643-1c50-48d8-8431-434bb9eb640b",
+        "bc500c67-5d91-46ee-8c83-3c7e74cfbd15",
+        "c56fff59-3cdf-4564-937b-579934add4ed",
+        "f5b88e7a-7107-4e5c-bcf8-e2069580a37d"
+      ],
+      "unregistered": [],
+      "invalidLedger": [],
+      "retainedSealsRequiringSeparateProof": []
+    },
+    "_quotationRevision": {
+      "pass": true,
+      "before": 38,
+      "after": 39,
+      "missing": [],
+      "changed": [],
+      "extra": [
+        "837a223b-8878-41e3-b391-d1aaac685829"
+      ],
+      "unregistered": [],
+      "invalidLedger": [],
+      "retainedSealsRequiringSeparateProof": [
+        "837a223b-8878-41e3-b391-d1aaac685829"
+      ]
+    },
+    "_quotationCurrency": {
+      "pass": true,
+      "before": 20,
+      "after": 20,
+      "missing": [],
+      "changed": [],
+      "extra": [],
+      "unregistered": [],
+      "invalidLedger": [],
+      "retainedSealsRequiringSeparateProof": []
+    }
+  },
+  "pass": true
+}

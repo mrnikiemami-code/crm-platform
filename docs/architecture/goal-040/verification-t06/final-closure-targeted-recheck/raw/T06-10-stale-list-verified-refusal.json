@@ -1,0 +1,21 @@
+{
+  "gate": "T06-10",
+  "subcriteria": "stale-list-verified-refusal",
+  "status": "PASS",
+  "assertion": "verified member amount changed to 810000; READY_TO_SEND refused; draft unchanged",
+  "expected": {
+    "status": "PASS",
+    "beforeAmount": "800000.000000",
+    "currentAmount": "810000.000000"
+  },
+  "actual": {
+    "status": "PASS",
+    "quotationId": "778db08e-81a7-4431-a3f1-c71b727410f6",
+    "priceId": "aa7b680f-4ff2-4406-914e-d4677cb9fc0e",
+    "beforeAmount": "800000.000000",
+    "currentAmount": "810000.000000"
+  },
+  "raw": "raw/T06-10-stale-03-stale-issue.json",
+  "evidenceSource": "new-run",
+  "reason": null
+}

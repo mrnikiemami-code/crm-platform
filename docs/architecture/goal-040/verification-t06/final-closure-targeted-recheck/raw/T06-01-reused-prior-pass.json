@@ -1,0 +1,11 @@
+{
+  "gate": "T06-01",
+  "subcriteria": "reused-prior-pass",
+  "status": "PASS",
+  "assertion": "reuse prior valid PASS for T06-01; this run does not re-execute proven subcriteria",
+  "expected": "prior PASS",
+  "actual": "host-bridge/SDK/typecheck from prior evidence",
+  "raw": null,
+  "evidenceSource": "final-closure-evidence-gap+final-closure-recheck",
+  "reason": null
+}

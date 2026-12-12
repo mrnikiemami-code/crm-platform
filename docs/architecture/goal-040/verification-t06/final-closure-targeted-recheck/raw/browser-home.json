@@ -1,0 +1,5 @@
+{
+  "status": 200,
+  "url": "http://glorious-aqua-whale.localhost:3001/",
+  "resolver": "MAP glorious-aqua-whale.localhost 127.0.0.1"
+}

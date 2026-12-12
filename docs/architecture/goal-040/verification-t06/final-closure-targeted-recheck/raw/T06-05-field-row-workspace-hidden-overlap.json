@@ -1,0 +1,11 @@
+{
+  "gate": "T06-05",
+  "subcriteria": "field-row-workspace-hidden-overlap",
+  "status": "BLOCKED_EVIDENCE",
+  "assertion": "field/row/workspace/hidden membership overlap beyond generic actor denial",
+  "expected": "overlap closed",
+  "actual": null,
+  "raw": null,
+  "evidenceSource": "new-run",
+  "reason": "Prior generic limited-actor denial reused; dedicated overlap vectors not newly executed this run"
+}

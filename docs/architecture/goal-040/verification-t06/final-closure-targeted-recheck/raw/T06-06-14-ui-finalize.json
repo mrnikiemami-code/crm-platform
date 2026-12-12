@@ -1,0 +1,45 @@
+{
+  "attempted": true,
+  "uiQuotationId": "993e2255-4eeb-431a-9a70-99efea06971d",
+  "editCount": 0,
+  "hasSelect": false,
+  "wheel": {
+    "opened": false
+  },
+  "transitions": [],
+  "widthAsserts": [
+    {
+      "width": 1440,
+      "dir": "rtl",
+      "clipped": false,
+      "hasSelect": false,
+      "hasCombobox": false
+    },
+    {
+      "width": 480,
+      "dir": "rtl",
+      "clipped": false,
+      "hasSelect": false,
+      "hasCombobox": false
+    },
+    {
+      "width": 360,
+      "dir": "rtl",
+      "clipped": false,
+      "hasSelect": false,
+      "hasCombobox": false
+    }
+  ],
+  "ltrDir": "ltr",
+  "finalDoc": {
+    "lines": [
+      {
+        "amount": "1000000.000000",
+        "listId": null,
+        "source": "BASE"
+      }
+    ],
+    "listId": null,
+    "version": 1
+  }
+}

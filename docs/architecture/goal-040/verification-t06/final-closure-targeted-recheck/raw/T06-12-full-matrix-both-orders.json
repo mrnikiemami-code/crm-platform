@@ -1,0 +1,49 @@
+{
+  "gate": "T06-12",
+  "subcriteria": "full-matrix-both-orders",
+  "status": "BLOCKED_EVIDENCE",
+  "assertion": "full activation/soft-delete/membership/import both-order matrix per original contract",
+  "expected": "complete matrix",
+  "actual": [
+    {
+      "label": "membership-update-under-lock",
+      "elapsedMs": 850,
+      "blocking": "1",
+      "result": {
+        "success": true,
+        "priceId": "aa7b680f-4ff2-4406-914e-d4677cb9fc0e"
+      },
+      "holderOut": "BEGIN\n pg_advisory_xact_lock \n-----------------------\n \n(1 row)\n\nCOMMIT\n"
+    },
+    {
+      "label": "save-draft-under-lock",
+      "elapsedMs": 634,
+      "blocking": "1",
+      "result": {
+        "success": true,
+        "quotationId": "0b42468d-55bd-44e4-b6b9-f1031ccd3b1c",
+        "version": 1,
+        "status": "DRAFT",
+        "message": "پیش‌نویس پیش‌فاکتور ذخیره شد"
+      },
+      "holderOut": "BEGIN\n pg_advisory_xact_lock \n-----------------------\n \n(1 row)\n\nCOMMIT\n"
+    },
+    {
+      "label": "deactivate-item-under-lock",
+      "elapsedMs": 599,
+      "blocking": "1",
+      "result": {
+        "data": {
+          "updateCatalogItem": {
+            "id": "c150eda9-a60b-4f50-a26a-8bb106e8a5b5",
+            "isActive": false
+          }
+        }
+      },
+      "holderOut": "BEGIN\n pg_advisory_xact_lock \n-----------------------\n \n(1 row)\n\nCOMMIT\n"
+    }
+  ],
+  "raw": "raw/T06-12-matrix.json",
+  "evidenceSource": "new-run",
+  "reason": "Extended lock rows added; soft-delete/restore and import both-order pairs not fully covered without product hooks"
+}

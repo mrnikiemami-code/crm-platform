@@ -1,0 +1,11 @@
+{
+  "gate": "T06-13",
+  "subcriteria": "reused-prior-pass",
+  "status": "PASS",
+  "assertion": "reuse prior valid PASS for T06-13; this run does not re-execute proven subcriteria",
+  "expected": "prior PASS",
+  "actual": "vector-53273 and 1m/800/700 HTTP→DB from evidence-gap",
+  "raw": null,
+  "evidenceSource": "final-closure-evidence-gap",
+  "reason": null
+}

@@ -1,0 +1,18 @@
+{
+  "gate": "T06-04",
+  "subcriteria": "provider-sql-limit",
+  "status": "BLOCKED_EVIDENCE",
+  "assertion": "running picker dist uses take(pageSize+1); live SQL LIMIT observed when possible",
+  "expected": {
+    "take": true,
+    "liveLimit": true
+  },
+  "actual": {
+    "pickerDist": "207:                const rows = await query.orderBy('item.name', 'ASC').addOrderBy('item.id', 'ASC').take(pageSize + 1).getRawMany();",
+    "sqlObserved": [],
+    "pageProbeSize": 100
+  },
+  "raw": "raw/T06-04-provider-sql-limit.json",
+  "evidenceSource": "new-run",
+  "reason": "Live LIMIT text not captured from pg_stat_activity; dist take(pageSize) recorded; response cap alone not accepted as PASS"
+}

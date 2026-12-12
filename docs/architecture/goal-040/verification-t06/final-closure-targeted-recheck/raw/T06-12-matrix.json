@@ -1,0 +1,42 @@
+{
+  "lockKey": "quotation-currency-catalog:afc7afb6-94ef-4142-872b-52a81b3e91dd",
+  "matrix": [
+    {
+      "label": "membership-update-under-lock",
+      "elapsedMs": 850,
+      "blocking": "1",
+      "result": {
+        "success": true,
+        "priceId": "aa7b680f-4ff2-4406-914e-d4677cb9fc0e"
+      },
+      "holderOut": "BEGIN\n pg_advisory_xact_lock \n-----------------------\n \n(1 row)\n\nCOMMIT\n"
+    },
+    {
+      "label": "save-draft-under-lock",
+      "elapsedMs": 634,
+      "blocking": "1",
+      "result": {
+        "success": true,
+        "quotationId": "0b42468d-55bd-44e4-b6b9-f1031ccd3b1c",
+        "version": 1,
+        "status": "DRAFT",
+        "message": "پیش‌نویس پیش‌فاکتور ذخیره شد"
+      },
+      "holderOut": "BEGIN\n pg_advisory_xact_lock \n-----------------------\n \n(1 row)\n\nCOMMIT\n"
+    },
+    {
+      "label": "deactivate-item-under-lock",
+      "elapsedMs": 599,
+      "blocking": "1",
+      "result": {
+        "data": {
+          "updateCatalogItem": {
+            "id": "c150eda9-a60b-4f50-a26a-8bb106e8a5b5",
+            "isActive": false
+          }
+        }
+      },
+      "holderOut": "BEGIN\n pg_advisory_xact_lock \n-----------------------\n \n(1 row)\n\nCOMMIT\n"
+    }
+  ]
+}

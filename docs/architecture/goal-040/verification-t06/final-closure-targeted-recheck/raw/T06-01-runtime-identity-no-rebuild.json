@@ -1,0 +1,24 @@
+{
+  "gate": "T06-01",
+  "subcriteria": "runtime-identity-no-rebuild",
+  "status": "PASS",
+  "assertion": "ancestors + image + overlay hashes match; no rebuild/SDK this run",
+  "expected": {
+    "EXPECTED_IMAGE": "twenty-dev/crm129:1c6346fb7343d8ad154f70406e80f6c91628e97c",
+    "EXPECTED_PICKER": "6c8f8f3ef11578dc5422131e49dbbd173323c4c39123f67bc8429db394c102b1",
+    "EXPECTED_MAIN": "0f39976dfb7fa1136dc12c77666ed669a389cbb590e5dac98ce094f427733d77",
+    "EXPECTED_POLICY": "3afcad735d684adf556d4039fde514831fcff9b4c0c6135c819a8a4fb09351c6",
+    "anc112": true,
+    "anc077": true
+  },
+  "actual": {
+    "image": "twenty-dev/crm129:1c6346fb7343d8ad154f70406e80f6c91628e97c",
+    "serverHashes": "0f39976dfb7fa1136dc12c77666ed669a389cbb590e5dac98ce094f427733d77  dist/main.js\n6c8f8f3ef11578dc5422131e49dbbd173323c4c39123f67bc8429db394c102b1  dist/modules/quotation/services/quotation-catalog-picker.service.js\n3afcad735d684adf556d4039fde514831fcff9b4c0c6135c819a8a4fb09351c6  dist/modules/quotation/services/quotation-price-resolution.policy.js",
+    "workerHashes": "0f39976dfb7fa1136dc12c77666ed669a389cbb590e5dac98ce094f427733d77  dist/main.js\n6c8f8f3ef11578dc5422131e49dbbd173323c4c39123f67bc8429db394c102b1  dist/modules/quotation/services/quotation-catalog-picker.service.js\n3afcad735d684adf556d4039fde514831fcff9b4c0c6135c819a8a4fb09351c6  dist/modules/quotation/services/quotation-price-resolution.policy.js",
+    "anc112": true,
+    "anc077": true
+  },
+  "raw": "raw/runtime-identity.json",
+  "evidenceSource": "new-run",
+  "reason": null
+}

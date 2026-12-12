@@ -1,0 +1,123 @@
+{
+  "historicalPdf": [
+    {
+      "quotationId": "00d5060a-5eb4-4af3-acec-990fa78b0782",
+      "revision": "882056c1-0fdd-4bee-a072-2710153ec4f2|30254958546970e7cef5229b89008de44f7ef99460c7e8f571ded7a460787cc5",
+      "success": true,
+      "code": null,
+      "fileName": "quotation-QT-1405-000047.pdf",
+      "byteLength": 10937,
+      "sha256": "26dfe55554bc6eef322ee1732977002df8c9af93d9f15a61773deb02225a9f70",
+      "startsWithPdf": true
+    },
+    {
+      "quotationId": "01c6091a-6fee-4604-a3bd-61e7cd4c73de",
+      "revision": "1ef1cb73-bed1-4abc-8712-68d7ec22fc4d|fba3853c60a24b57f1325790ac612861412c91fa2e1e698adf2090d11159bbc5",
+      "success": true,
+      "code": null,
+      "fileName": "quotation-QT-1405-000053.pdf",
+      "byteLength": 12312,
+      "sha256": "aec81ae05d71044eac5933f2a247437d5d5df587c82cd2d77d4d76049e081d58",
+      "startsWithPdf": true
+    },
+    {
+      "quotationId": "0a896586-2c2d-496b-b8ce-9352b2eef66b",
+      "revision": "eeefa1d1-00be-443d-a6e8-8fbea18ea867|920a7fc823651efa2a61453f57ea7f41549dc3a726858de8bc7d484845cc723f",
+      "success": true,
+      "code": null,
+      "fileName": "quotation-QT-1405-000052.pdf",
+      "byteLength": 11197,
+      "sha256": "7f8c53a98bedd2be4301f65b6d7c98705b46de19ae2e4e9cb5b81a365805681a",
+      "startsWithPdf": true
+    },
+    {
+      "quotationId": "114a0b01-f697-41e3-90d7-410528a7ec91",
+      "revision": "c3bc24d4-668c-4549-a57a-13d2a0afc39c|d41ed3f5bfd4cdf56a9f18c254b2095ef0ef54725ae20d7634ba86be9f7bdfb1",
+      "success": true,
+      "code": null,
+      "fileName": "quotation-QT-1405-000057.pdf",
+      "byteLength": 13026,
+      "sha256": "c002af5930b2843547bba9960a7dfa074d702e3e60e9fa028c9df36ca96886c6",
+      "startsWithPdf": true
+    },
+    {
+      "quotationId": "1f38efbd-ab25-4382-a7a0-cedbe6e4569a",
+      "revision": "3c8001a7-32c4-4731-bc7f-51e496ff9bed|4575dd56f354eb471426abb076c681c68140230a6d2086cdf724260dad63c434",
+      "success": true,
+      "code": null,
+      "fileName": "quotation-QT-1405-000062.pdf",
+      "byteLength": 14617,
+      "sha256": "f4954bf7692b3458b6e4a19d9c5dcfa1dcff44c0963176e86d2db52b9c57bb9e",
+      "startsWithPdf": true
+    },
+    {
+      "quotationId": "3dc4809a-d967-4009-a44a-2bfe1cb8a259",
+      "revision": "927e0791-0eab-4b7e-b0a4-67ab13833bbf|afd17edde9ee80d4684d4eecb16b25adcd4cdae471d3ffe0cbadb68d23d9de9e",
+      "success": false,
+      "code": "PERMISSION_MISSING",
+      "fileName": null,
+      "byteLength": 0,
+      "sha256": null,
+      "startsWithPdf": false
+    },
+    {
+      "quotationId": "3e22b645-ef14-4a29-8939-1fb8da06c26f",
+      "revision": "d3fb5399-25ec-43cb-a5c4-6ad6a2577c55|f976544e61f99c4bf0765f409bb236218699bd87b8f837d1d836a200befe0c55",
+      "success": true,
+      "code": null,
+      "fileName": "quotation-QT-1405-000059.pdf",
+      "byteLength": 12913,
+      "sha256": "320e8cb6ee768e7a893a6991e7900db1225209fadbb16d33f77e43989da8d929",
+      "startsWithPdf": true
+    },
+    {
+      "quotationId": "4591f387-1b31-45f9-843c-fec773e9f44b",
+      "revision": "aaba39a0-0612-41da-88d7-645009982e23|0e6372a2d120696604800f6cb0c6d3f7f2d79dd16de467bb7c3ca2f88417fc56",
+      "success": true,
+      "code": null,
+      "fileName": "quotation-QT-1405-000037.pdf",
+      "byteLength": 10651,
+      "sha256": "7c7ddc31d3832090a6c78d8ce73d689cb8c3df7340bd154559468bb9b9bdd4c2",
+      "startsWithPdf": true
+    }
+  ],
+  "histQuotationIds": [
+    "00d5060a-5eb4-4af3-acec-990fa78b0782",
+    "01c6091a-6fee-4604-a3bd-61e7cd4c73de",
+    "0a896586-2c2d-496b-b8ce-9352b2eef66b",
+    "114a0b01-f697-41e3-90d7-410528a7ec91",
+    "1f38efbd-ab25-4382-a7a0-cedbe6e4569a",
+    "3dc4809a-d967-4009-a44a-2bfe1cb8a259",
+    "3e22b645-ef14-4a29-8939-1fb8da06c26f",
+    "4591f387-1b31-45f9-843c-fec773e9f44b",
+    "4b471e0a-c8fe-4c8c-a615-23531e045ad1",
+    "4edb496b-b9ec-4cac-bde8-a9f0427e32db",
+    "50fbbbc3-8f6e-4334-95b7-3ba6df496eee",
+    "5619834d-a67e-4099-b5b7-deeea503951f",
+    "5ae8fae5-0ced-4d00-bc3b-84085b39b0ae",
+    "5c963b84-d6e9-4615-8a1e-ab89838e7fa5",
+    "671b69a8-664a-47f2-9846-81a85c394bfb",
+    "69c057b0-20cc-41d5-884f-e614c163144a",
+    "6fa188e6-29eb-4d0c-8a12-023420a7f906",
+    "703cd5b6-d2a4-4286-b659-5a13557209c0",
+    "7e2f587a-a216-4eb4-9266-48e9af9e08b6",
+    "813ed507-86a2-4d33-9ac5-d1b786cd855c",
+    "93f58a5f-9dc8-426b-a2fa-b898845fd619",
+    "a11529bd-d7eb-4a79-95b7-07236673f63a",
+    "a189429d-9431-4db8-a696-c6d34bc47bad",
+    "a8294cbf-7d96-48a6-8d84-fc2a8f615fcf",
+    "b1696e40-18ca-4170-a38a-a020cd240113",
+    "b59a5af6-fec5-4a7b-98b8-26f8de1c2711",
+    "bb5ef341-0b68-475e-81d7-26c4a6f9a4db",
+    "bd94da35-2414-4563-8e6a-ab57ce256200",
+    "cc015ae5-5388-45a4-bda1-c2ff7a1b2af6",
+    "d5d95841-d8e4-4bc3-9eb6-bfdaabe3e8e5",
+    "d902fd8d-2da8-4a90-9dc8-b6b33e8c2606",
+    "eb36baab-eab1-43df-8425-3d4e8159a285",
+    "f06aab96-f5ed-4948-988b-03b96b7be316",
+    "f10a0d23-4ffc-4efe-b24d-ba89e7488c9a",
+    "f2cc407f-1415-4491-8c2e-f8c1fd0cf224",
+    "fb367c81-b38f-4a0f-a28d-11507039a4d8",
+    "ff2f6163-3911-497d-a9b4-6a1cdd87c249"
+  ]
+}

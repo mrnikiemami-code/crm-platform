@@ -1,0 +1,75 @@
+{
+  "expired": {
+    "expiredList": {
+      "id": "845df2a5-aec0-42fd-b73e-1f1cbeb7a718",
+      "row": {
+        "id": "845df2a5-aec0-42fd-b73e-1f1cbeb7a718",
+        "name": "T06R-1797089813928-EXPIRED",
+        "code": "T06R-1797089813928-EX"
+      },
+      "errors": ""
+    },
+    "expMember": {
+      "success": true,
+      "priceId": "a809e238-a415-472b-b051-ebf75f50d582"
+    },
+    "expSave": {
+      "success": false,
+      "code": "PRICE_PROVENANCE_INVALID",
+      "message": "قیمت یا فهرست انتخاب‌شده تغییر کرده است؛ کالا را دوباره انتخاب کنید."
+    }
+  },
+  "inactiveItem": {
+    "inactSave": {
+      "success": true,
+      "quotationId": "ad4e4f1a-99fe-4623-a442-1dd600f3a197",
+      "version": 1,
+      "status": "DRAFT",
+      "message": "پیش‌نویس پیش‌فاکتور ذخیره شد"
+    },
+    "inactPending": {
+      "success": true,
+      "quotationId": "ad4e4f1a-99fe-4623-a442-1dd600f3a197",
+      "status": "PENDING_INTERNAL_APPROVAL",
+      "version": 2,
+      "message": "ارسال برای تأیید انجام شد."
+    },
+    "deactivate": {
+      "data": {
+        "updateCatalogItem": {
+          "id": "c150eda9-a60b-4f50-a26a-8bb106e8a5b5",
+          "isActive": false
+        }
+      }
+    },
+    "inactIssue": {
+      "success": false,
+      "code": "PRICE_PROVENANCE_INVALID",
+      "message": "قیمت یا فهرست انتخاب‌شده تغییر کرده است؛ کالا را دوباره انتخاب کنید."
+    },
+    "beforeInact": "PENDING_INTERNAL_APPROVAL|2|<NULL>|0",
+    "afterInact": "PENDING_INTERNAL_APPROVAL|2|<NULL>|0"
+  },
+  "mixedPatch": {
+    "mixSave": {
+      "success": true,
+      "quotationId": "25602efb-09ea-4ff1-897a-404e9fbb35b8",
+      "version": 1,
+      "status": "DRAFT",
+      "message": "پیش‌نویس پیش‌فاکتور ذخیره شد"
+    },
+    "mixPending": {
+      "success": true,
+      "quotationId": "25602efb-09ea-4ff1-897a-404e9fbb35b8",
+      "status": "PENDING_INTERNAL_APPROVAL",
+      "version": 2,
+      "message": "ارسال برای تأیید انجام شد."
+    },
+    "mixPatch": {
+      "success": false,
+      "code": "PRICE_PROVENANCE_INVALID",
+      "message": "قیمت یا فهرست انتخاب‌شده تغییر کرده است؛ کالا را دوباره انتخاب کنید."
+    },
+    "mixAfter": "PENDING_INTERNAL_APPROVAL|2|810000.000000"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "gate": "T06-04",
+  "subcriteria": "reused-prior-pass",
+  "status": "PASS",
+  "assertion": "reuse prior valid PASS for T06-04; this run does not re-execute proven subcriteria",
+  "expected": "prior PASS",
+  "actual": "keyset 100+100+remainder API evidence from prior gap/recheck; UI wheel executed below",
+  "raw": null,
+  "evidenceSource": "final-closure-evidence-gap+final-closure-recheck",
+  "reason": null
+}

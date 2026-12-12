@@ -1,0 +1,11 @@
+{
+  "gate": "T06-07",
+  "subcriteria": "reused-prior-pass",
+  "status": "PASS",
+  "assertion": "reuse prior valid PASS for T06-07; this run does not re-execute proven subcriteria",
+  "expected": "prior PASS",
+  "actual": "exact-200 transition prior PASS",
+  "raw": null,
+  "evidenceSource": "final-closure-evidence-gap+final-closure-recheck",
+  "reason": null
+}

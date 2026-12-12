@@ -1,0 +1,28 @@
+{
+  "mutation": {
+    "action": "price-list-member-save",
+    "priceListId": "2fb50db7-6dc6-4cb1-8459-3be8f99f4247",
+    "priceId": "aa7b680f-4ff2-4406-914e-d4677cb9fc0e",
+    "itemId": "c150eda9-a60b-4f50-a26a-8bb106e8a5b5",
+    "expectedVersion": "2026-12-12T15:37:05.839Z",
+    "unitPriceExact": "810000.000000",
+    "validFrom": null,
+    "validTo": null
+  },
+  "update": {
+    "success": true,
+    "priceId": "aa7b680f-4ff2-4406-914e-d4677cb9fc0e"
+  },
+  "priceAfter": {
+    "id": "aa7b680f-4ff2-4406-914e-d4677cb9fc0e",
+    "amount": "810000.000000",
+    "itemId": "c150eda9-a60b-4f50-a26a-8bb106e8a5b5",
+    "validTo": null,
+    "itemName": "T06R-1797089813928-PROD",
+    "listName": "T06R-1797089813928-WHOLESALE",
+    "deletedAt": null,
+    "updatedAt": "2026-12-12T15:37:14.495297+00:00",
+    "validFrom": null,
+    "priceListId": "2fb50db7-6dc6-4cb1-8459-3be8f99f4247"
+  }
+}

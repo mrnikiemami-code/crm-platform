@@ -1,0 +1,15 @@
+{
+  "gate": "T06-04",
+  "subcriteria": "ui-wheel-scrollbar",
+  "status": "BLOCKED_EVIDENCE",
+  "assertion": "populated picker wheel/scroll/load-more grows option set",
+  "expected": {
+    "grew": true
+  },
+  "actual": {
+    "opened": false
+  },
+  "raw": "raw/T06-06-14-ui-finalize.json",
+  "evidenceSource": "new-run",
+  "reason": "Wheel/scroll did not demonstrably load next page; owner thumb-drag remains separate"
+}

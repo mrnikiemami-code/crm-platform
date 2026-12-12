@@ -1,0 +1,11 @@
+{
+  "gate": "T06-12",
+  "subcriteria": "currency-lock-barrier-prior",
+  "status": "PASS",
+  "assertion": "reuse prior currency-lock barrier proof from evidence-gap",
+  "expected": "PASS",
+  "actual": "reused",
+  "raw": "raw/T06-12-matrix.json",
+  "evidenceSource": "final-closure-evidence-gap",
+  "reason": null
+}

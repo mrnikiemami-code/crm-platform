@@ -1,0 +1,32 @@
+{
+  "gate": "T06-10",
+  "subcriteria": "expired-list-path",
+  "status": "PASS",
+  "assertion": "expired named list refused at draft save (or equivalent closed path)",
+  "expected": {
+    "success": false
+  },
+  "actual": {
+    "expiredList": {
+      "id": "845df2a5-aec0-42fd-b73e-1f1cbeb7a718",
+      "row": {
+        "id": "845df2a5-aec0-42fd-b73e-1f1cbeb7a718",
+        "name": "T06R-1797089813928-EXPIRED",
+        "code": "T06R-1797089813928-EX"
+      },
+      "errors": ""
+    },
+    "expMember": {
+      "success": true,
+      "priceId": "a809e238-a415-472b-b051-ebf75f50d582"
+    },
+    "expSave": {
+      "success": false,
+      "code": "PRICE_PROVENANCE_INVALID",
+      "message": "قیمت یا فهرست انتخاب‌شده تغییر کرده است؛ کالا را دوباره انتخاب کنید."
+    }
+  },
+  "raw": "raw/T06-10-extensions.json",
+  "evidenceSource": "new-run",
+  "reason": null
+}

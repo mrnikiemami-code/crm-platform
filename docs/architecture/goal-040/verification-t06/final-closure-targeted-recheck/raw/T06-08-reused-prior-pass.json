@@ -1,0 +1,11 @@
+{
+  "gate": "T06-08",
+  "subcriteria": "reused-prior-pass",
+  "status": "PASS",
+  "assertion": "reuse prior valid PASS for T06-08; this run does not re-execute proven subcriteria",
+  "expected": "prior PASS",
+  "actual": "provenance reopen prior PASS",
+  "raw": null,
+  "evidenceSource": "final-closure-evidence-gap+final-closure-recheck",
+  "reason": null
+}

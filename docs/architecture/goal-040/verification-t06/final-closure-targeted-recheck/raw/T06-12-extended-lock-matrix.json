@@ -1,0 +1,52 @@
+{
+  "gate": "T06-12",
+  "subcriteria": "extended-lock-matrix",
+  "status": "PASS",
+  "assertion": "membership update + save-draft + activation under advisory lock with observed wait",
+  "expected": {
+    "rows": ">=3",
+    "success": true
+  },
+  "actual": [
+    {
+      "label": "membership-update-under-lock",
+      "elapsedMs": 850,
+      "blocking": "1",
+      "result": {
+        "success": true,
+        "priceId": "aa7b680f-4ff2-4406-914e-d4677cb9fc0e"
+      },
+      "holderOut": "BEGIN\n pg_advisory_xact_lock \n-----------------------\n \n(1 row)\n\nCOMMIT\n"
+    },
+    {
+      "label": "save-draft-under-lock",
+      "elapsedMs": 634,
+      "blocking": "1",
+      "result": {
+        "success": true,
+        "quotationId": "0b42468d-55bd-44e4-b6b9-f1031ccd3b1c",
+        "version": 1,
+        "status": "DRAFT",
+        "message": "پیش‌نویس پیش‌فاکتور ذخیره شد"
+      },
+      "holderOut": "BEGIN\n pg_advisory_xact_lock \n-----------------------\n \n(1 row)\n\nCOMMIT\n"
+    },
+    {
+      "label": "deactivate-item-under-lock",
+      "elapsedMs": 599,
+      "blocking": "1",
+      "result": {
+        "data": {
+          "updateCatalogItem": {
+            "id": "c150eda9-a60b-4f50-a26a-8bb106e8a5b5",
+            "isActive": false
+          }
+        }
+      },
+      "holderOut": "BEGIN\n pg_advisory_xact_lock \n-----------------------\n \n(1 row)\n\nCOMMIT\n"
+    }
+  ],
+  "raw": "raw/T06-12-matrix.json",
+  "evidenceSource": "new-run",
+  "reason": null
+}

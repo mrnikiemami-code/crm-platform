@@ -1,0 +1,58 @@
+{
+  "gate": "T06-13",
+  "subcriteria": "ui-to-seal-and-prior-pdf",
+  "status": "PASS",
+  "assertion": "DB→seal amount equality + generate-pdf bytes for issued fixture; prior PDFs hashed separately",
+  "expected": {
+    "amount": "810000.000000",
+    "pdf": true
+  },
+  "actual": {
+    "sealedId": "778db08e-81a7-4431-a3f1-c71b727410f6",
+    "sealedStatus": "READY_TO_SEND",
+    "sealedAmount": "810000.000000",
+    "sealedHash": "9d80849aadf1a6646ed0c724ff3479f5f443e79e0fda027c1dfde3870d6c549d",
+    "sealedNumber": "QT-1405-000071",
+    "pdf": {
+      "success": true,
+      "sha256": "7e370980a3f05cccce24d88c5b2e8e3dc8fb308faba505f5e5f2e2a0a0f26e31",
+      "byteLength": 14364,
+      "startsWithPdf": true
+    },
+    "priorPdfSample": [
+      {
+        "quotationId": "00d5060a-5eb4-4af3-acec-990fa78b0782",
+        "revision": "882056c1-0fdd-4bee-a072-2710153ec4f2|30254958546970e7cef5229b89008de44f7ef99460c7e8f571ded7a460787cc5",
+        "success": true,
+        "code": null,
+        "fileName": "quotation-QT-1405-000047.pdf",
+        "byteLength": 10937,
+        "sha256": "26dfe55554bc6eef322ee1732977002df8c9af93d9f15a61773deb02225a9f70",
+        "startsWithPdf": true
+      },
+      {
+        "quotationId": "01c6091a-6fee-4604-a3bd-61e7cd4c73de",
+        "revision": "1ef1cb73-bed1-4abc-8712-68d7ec22fc4d|fba3853c60a24b57f1325790ac612861412c91fa2e1e698adf2090d11159bbc5",
+        "success": true,
+        "code": null,
+        "fileName": "quotation-QT-1405-000053.pdf",
+        "byteLength": 12312,
+        "sha256": "aec81ae05d71044eac5933f2a247437d5d5df587c82cd2d77d4d76049e081d58",
+        "startsWithPdf": true
+      },
+      {
+        "quotationId": "0a896586-2c2d-496b-b8ce-9352b2eef66b",
+        "revision": "eeefa1d1-00be-443d-a6e8-8fbea18ea867|920a7fc823651efa2a61453f57ea7f41549dc3a726858de8bc7d484845cc723f",
+        "success": true,
+        "code": null,
+        "fileName": "quotation-QT-1405-000052.pdf",
+        "byteLength": 11197,
+        "sha256": "7f8c53a98bedd2be4301f65b6d7c98705b46de19ae2e4e9cb5b81a365805681a",
+        "startsWithPdf": true
+      }
+    ]
+  },
+  "raw": "raw/T06-13-ui-http-db-seal.json",
+  "evidenceSource": "new-run",
+  "reason": null
+}

@@ -1,0 +1,44 @@
+{
+  "gate": "T06-10",
+  "subcriteria": "inactive-item-blocks-issue",
+  "status": "PASS",
+  "assertion": "inactive catalog item refuses READY_TO_SEND without status/version/number/revision change",
+  "expected": {
+    "success": false,
+    "unchanged": true
+  },
+  "actual": {
+    "inactSave": {
+      "success": true,
+      "quotationId": "ad4e4f1a-99fe-4623-a442-1dd600f3a197",
+      "version": 1,
+      "status": "DRAFT",
+      "message": "پیش‌نویس پیش‌فاکتور ذخیره شد"
+    },
+    "inactPending": {
+      "success": true,
+      "quotationId": "ad4e4f1a-99fe-4623-a442-1dd600f3a197",
+      "status": "PENDING_INTERNAL_APPROVAL",
+      "version": 2,
+      "message": "ارسال برای تأیید انجام شد."
+    },
+    "deactivate": {
+      "data": {
+        "updateCatalogItem": {
+          "id": "c150eda9-a60b-4f50-a26a-8bb106e8a5b5",
+          "isActive": false
+        }
+      }
+    },
+    "inactIssue": {
+      "success": false,
+      "code": "PRICE_PROVENANCE_INVALID",
+      "message": "قیمت یا فهرست انتخاب‌شده تغییر کرده است؛ کالا را دوباره انتخاب کنید."
+    },
+    "beforeInact": "PENDING_INTERNAL_APPROVAL|2|<NULL>|0",
+    "afterInact": "PENDING_INTERNAL_APPROVAL|2|<NULL>|0"
+  },
+  "raw": "raw/T06-10-extensions.json",
+  "evidenceSource": "new-run",
+  "reason": null
+}

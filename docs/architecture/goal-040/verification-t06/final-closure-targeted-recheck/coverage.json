@@ -1,0 +1,1910 @@
+{
+  "stamp": "T06R-1797089813928",
+  "head": "e92607c00afb72e1e81e65c7de462f7fc52fbbdb",
+  "image": "twenty-dev/crm129:1c6346fb7343d8ad154f70406e80f6c91628e97c",
+  "previewUrl": "http://glorious-aqua-whale.localhost:3001",
+  "coverage": [
+    {
+      "gate": "T06-01",
+      "subcriteria": "reused-prior-pass",
+      "status": "PASS",
+      "assertion": "reuse prior valid PASS for T06-01; this run does not re-execute proven subcriteria",
+      "expected": "prior PASS",
+      "actual": "host-bridge/SDK/typecheck from prior evidence",
+      "raw": null,
+      "evidenceSource": "final-closure-evidence-gap+final-closure-recheck",
+      "reason": null
+    },
+    {
+      "gate": "T06-01",
+      "subcriteria": "runtime-identity-no-rebuild",
+      "status": "PASS",
+      "assertion": "ancestors + image + overlay hashes match; no rebuild/SDK this run",
+      "expected": {
+        "EXPECTED_IMAGE": "twenty-dev/crm129:1c6346fb7343d8ad154f70406e80f6c91628e97c",
+        "EXPECTED_PICKER": "6c8f8f3ef11578dc5422131e49dbbd173323c4c39123f67bc8429db394c102b1",
+        "EXPECTED_MAIN": "0f39976dfb7fa1136dc12c77666ed669a389cbb590e5dac98ce094f427733d77",
+        "EXPECTED_POLICY": "3afcad735d684adf556d4039fde514831fcff9b4c0c6135c819a8a4fb09351c6",
+        "anc112": true,
+        "anc077": true
+      },
+      "actual": {
+        "image": "twenty-dev/crm129:1c6346fb7343d8ad154f70406e80f6c91628e97c",
+        "serverHashes": "0f39976dfb7fa1136dc12c77666ed669a389cbb590e5dac98ce094f427733d77  dist/main.js\n6c8f8f3ef11578dc5422131e49dbbd173323c4c39123f67bc8429db394c102b1  dist/modules/quotation/services/quotation-catalog-picker.service.js\n3afcad735d684adf556d4039fde514831fcff9b4c0c6135c819a8a4fb09351c6  dist/modules/quotation/services/quotation-price-resolution.policy.js",
+        "workerHashes": "0f39976dfb7fa1136dc12c77666ed669a389cbb590e5dac98ce094f427733d77  dist/main.js\n6c8f8f3ef11578dc5422131e49dbbd173323c4c39123f67bc8429db394c102b1  dist/modules/quotation/services/quotation-catalog-picker.service.js\n3afcad735d684adf556d4039fde514831fcff9b4c0c6135c819a8a4fb09351c6  dist/modules/quotation/services/quotation-price-resolution.policy.js",
+        "anc112": true,
+        "anc077": true
+      },
+      "raw": "raw/runtime-identity.json",
+      "evidenceSource": "new-run",
+      "reason": null
+    },
+    {
+      "gate": "T06-02",
+      "subcriteria": "reused-prior-pass",
+      "status": "PASS",
+      "assertion": "reuse prior valid PASS for T06-02; this run does not re-execute proven subcriteria",
+      "expected": "prior PASS",
+      "actual": "api-base-missing-zero-foreign prior PASS",
+      "raw": null,
+      "evidenceSource": "final-closure-evidence-gap+final-closure-recheck",
+      "reason": null
+    },
+    {
+      "gate": "T06-03",
+      "subcriteria": "reused-prior-pass",
+      "status": "PASS",
+      "assertion": "reuse prior valid PASS for T06-03; this run does not re-execute proven subcriteria",
+      "expected": "prior PASS",
+      "actual": "wholesale/representative LIST prior PASS",
+      "raw": null,
+      "evidenceSource": "final-closure-evidence-gap+final-closure-recheck",
+      "reason": null
+    },
+    {
+      "gate": "T06-04",
+      "subcriteria": "provider-sql-limit",
+      "status": "BLOCKED_EVIDENCE",
+      "assertion": "running picker dist uses take(pageSize+1); live SQL LIMIT observed when possible",
+      "expected": {
+        "take": true,
+        "liveLimit": true
+      },
+      "actual": {
+        "pickerDist": "207:                const rows = await query.orderBy('item.name', 'ASC').addOrderBy('item.id', 'ASC').take(pageSize + 1).getRawMany();",
+        "sqlObserved": [],
+        "pageProbeSize": 100
+      },
+      "raw": "raw/T06-04-provider-sql-limit.json",
+      "evidenceSource": "new-run",
+      "reason": "Live LIMIT text not captured from pg_stat_activity; dist take(pageSize) recorded; response cap alone not accepted as PASS"
+    },
+    {
+      "gate": "T06-04",
+      "subcriteria": "reused-prior-pass",
+      "status": "PASS",
+      "assertion": "reuse prior valid PASS for T06-04; this run does not re-execute proven subcriteria",
+      "expected": "prior PASS",
+      "actual": "keyset 100+100+remainder API evidence from prior gap/recheck; UI wheel executed below",
+      "raw": null,
+      "evidenceSource": "final-closure-evidence-gap+final-closure-recheck",
+      "reason": null
+    },
+    {
+      "gate": "T06-04",
+      "subcriteria": "ui-wheel-scrollbar",
+      "status": "BLOCKED_EVIDENCE",
+      "assertion": "populated picker wheel/scroll/load-more grows option set",
+      "expected": {
+        "grew": true
+      },
+      "actual": {
+        "opened": false
+      },
+      "raw": "raw/T06-06-14-ui-finalize.json",
+      "evidenceSource": "new-run",
+      "reason": "Wheel/scroll did not demonstrably load next page; owner thumb-drag remains separate"
+    },
+    {
+      "gate": "T06-05",
+      "subcriteria": "reused-prior-pass",
+      "status": "PASS",
+      "assertion": "reuse prior valid PASS for T06-05; this run does not re-execute proven subcriteria",
+      "expected": "prior PASS",
+      "actual": "limited-actor denial prior PASS (field/row/workspace overlap still open below if missing)",
+      "raw": null,
+      "evidenceSource": "final-closure-evidence-gap+final-closure-recheck",
+      "reason": null
+    },
+    {
+      "gate": "T06-05",
+      "subcriteria": "field-row-workspace-hidden-overlap",
+      "status": "BLOCKED_EVIDENCE",
+      "assertion": "field/row/workspace/hidden membership overlap beyond generic actor denial",
+      "expected": "overlap closed",
+      "actual": null,
+      "raw": null,
+      "evidenceSource": "new-run",
+      "reason": "Prior generic limited-actor denial reused; dedicated overlap vectors not newly executed this run"
+    },
+    {
+      "gate": "T06-06",
+      "subcriteria": "ui-transition-cancel-confirm",
+      "status": "BLOCKED_EVIDENCE",
+      "assertion": "populated draft price-list transition preview cancel works",
+      "expected": {
+        "hasSelect": true,
+        "cancel": true
+      },
+      "actual": {
+        "attempted": true,
+        "uiQuotationId": "993e2255-4eeb-431a-9a70-99efea06971d",
+        "editCount": 0,
+        "hasSelect": false,
+        "wheel": {
+          "opened": false
+        },
+        "transitions": [],
+        "widthAsserts": [
+          {
+            "width": 1440,
+            "dir": "rtl",
+            "clipped": false,
+            "hasSelect": false,
+            "hasCombobox": false
+          },
+          {
+            "width": 480,
+            "dir": "rtl",
+            "clipped": false,
+            "hasSelect": false,
+            "hasCombobox": false
+          },
+          {
+            "width": 360,
+            "dir": "rtl",
+            "clipped": false,
+            "hasSelect": false,
+            "hasCombobox": false
+          }
+        ],
+        "ltrDir": "ltr",
+        "finalDoc": {
+          "lines": [
+            {
+              "amount": "1000000.000000",
+              "listId": null,
+              "source": "BASE"
+            }
+          ],
+          "listId": null,
+          "version": 1
+        }
+      },
+      "raw": "raw/T06-06-14-ui-finalize.json",
+      "evidenceSource": "new-run",
+      "reason": "Draft form select not found after ویرایش پیش‌نویس"
+    },
+    {
+      "gate": "T06-06",
+      "subcriteria": "full-base-wholesale-rep-base-mapped",
+      "status": "BLOCKED_EVIDENCE",
+      "assertion": "BASE→wholesale→representative→BASE with DB readbacks after confirm",
+      "expected": {
+        "path": [
+          "BASE->WHOLESALE",
+          "WHOLESALE->REP",
+          "REP->BASE"
+        ]
+      },
+      "actual": {
+        "attempted": true,
+        "uiQuotationId": "993e2255-4eeb-431a-9a70-99efea06971d",
+        "editCount": 0,
+        "hasSelect": false,
+        "wheel": {
+          "opened": false
+        },
+        "transitions": [],
+        "widthAsserts": [
+          {
+            "width": 1440,
+            "dir": "rtl",
+            "clipped": false,
+            "hasSelect": false,
+            "hasCombobox": false
+          },
+          {
+            "width": 480,
+            "dir": "rtl",
+            "clipped": false,
+            "hasSelect": false,
+            "hasCombobox": false
+          },
+          {
+            "width": 360,
+            "dir": "rtl",
+            "clipped": false,
+            "hasSelect": false,
+            "hasCombobox": false
+          }
+        ],
+        "ltrDir": "ltr",
+        "finalDoc": {
+          "lines": [
+            {
+              "amount": "1000000.000000",
+              "listId": null,
+              "source": "BASE"
+            }
+          ],
+          "listId": null,
+          "version": 1
+        }
+      },
+      "raw": "raw/T06-06-14-ui-finalize.json",
+      "evidenceSource": "new-run",
+      "reason": "Full multi-step confirm path incomplete"
+    },
+    {
+      "gate": "T06-07",
+      "subcriteria": "reused-prior-pass",
+      "status": "PASS",
+      "assertion": "reuse prior valid PASS for T06-07; this run does not re-execute proven subcriteria",
+      "expected": "prior PASS",
+      "actual": "exact-200 transition prior PASS",
+      "raw": null,
+      "evidenceSource": "final-closure-evidence-gap+final-closure-recheck",
+      "reason": null
+    },
+    {
+      "gate": "T06-08",
+      "subcriteria": "reused-prior-pass",
+      "status": "PASS",
+      "assertion": "reuse prior valid PASS for T06-08; this run does not re-execute proven subcriteria",
+      "expected": "prior PASS",
+      "actual": "provenance reopen prior PASS",
+      "raw": null,
+      "evidenceSource": "final-closure-evidence-gap+final-closure-recheck",
+      "reason": null
+    },
+    {
+      "gate": "T06-09",
+      "subcriteria": "reused-prior-pass",
+      "status": "PASS",
+      "assertion": "reuse prior valid PASS for T06-09; this run does not re-execute proven subcriteria",
+      "expected": "prior PASS",
+      "actual": "tamper matrix prior PASS",
+      "raw": null,
+      "evidenceSource": "final-closure-evidence-gap+final-closure-recheck",
+      "reason": null
+    },
+    {
+      "gate": "T06-10",
+      "subcriteria": "expired-list-path",
+      "status": "PASS",
+      "assertion": "expired named list refused at draft save (or equivalent closed path)",
+      "expected": {
+        "success": false
+      },
+      "actual": {
+        "expiredList": {
+          "id": "845df2a5-aec0-42fd-b73e-1f1cbeb7a718",
+          "row": {
+            "id": "845df2a5-aec0-42fd-b73e-1f1cbeb7a718",
+            "name": "T06R-1797089813928-EXPIRED",
+            "code": "T06R-1797089813928-EX"
+          },
+          "errors": ""
+        },
+        "expMember": {
+          "success": true,
+          "priceId": "a809e238-a415-472b-b051-ebf75f50d582"
+        },
+        "expSave": {
+          "success": false,
+          "code": "PRICE_PROVENANCE_INVALID",
+          "message": "قیمت یا فهرست انتخاب‌شده تغییر کرده است؛ کالا را دوباره انتخاب کنید."
+        }
+      },
+      "raw": "raw/T06-10-extensions.json",
+      "evidenceSource": "new-run",
+      "reason": null
+    },
+    {
+      "gate": "T06-10",
+      "subcriteria": "historical-seals-unaffected",
+      "status": "PASS",
+      "assertion": "all pre-run revision id|hash pairs still present unchanged",
+      "expected": [
+        "0e8a9b28-7eb5-44cc-baa3-b2043e4d26d1|7c8b0074707ee4cd9c148773ec7a84e2bf8f19ef1e1a4eb0d597d257a722c6c4",
+        "14a39349-0143-4aa4-ae57-4086a6188231|1de4a2d8e2d01035947febfbb690f236387681fc3d953b946b2611f28b7c33e8",
+        "15fb4c0f-172b-47d2-afb6-c2da71215d50|30072d9b4773d46cca76b23991c3552643fc5dfdc2437c512ffdf863220cab91",
+        "190988c3-93a8-4d26-87ff-19dfc728c5f6|87008dba3622a66e0808eaecf830ed62df3d528271bcc6cd5d93b9aa9a30e015",
+        "1ef1cb73-bed1-4abc-8712-68d7ec22fc4d|fba3853c60a24b57f1325790ac612861412c91fa2e1e698adf2090d11159bbc5",
+        "2310182f-117b-49db-8668-cfe1c0ea9f8e|88bd40503d27c82f106494692d91ccb594faaf29348995ee71ef080389c5d842",
+        "3c8001a7-32c4-4731-bc7f-51e496ff9bed|4575dd56f354eb471426abb076c681c68140230a6d2086cdf724260dad63c434",
+        "525c59f4-0ef9-41b6-90af-ddd87c1a779c|b9101b34d7c01dc42e2c046eac3251e509915629790657de3c79688bdee4fbe2",
+        "534a0718-89c6-430b-af37-5834fcd0a3a4|5b98c276144cecdba59c75f6fddc279436de7048f3f649f4d47fabcae0b5346d",
+        "6c835cba-1ebd-4450-9fc5-1d7ae1309487|63daeceba179f10dcf037c5ada6e1b5a1087f6568df6fe917be10450d3e32c51",
+        "6d45137e-2fd1-4ed3-927e-ef2b9954a7a2|a949fcaafb51ef47a3b1cfee7d7231a6d60d4f3ab73767e840e930c7be92a9ea",
+        "723e5c3d-ee40-4fed-9050-fd6712008959|1a36a56a50d7fe57b6dfab1be075470b9537856610a2c9a63fe6fb49c5b84303",
+        "761287c8-d3a4-4855-af7d-f724144899d5|d2cb6f220287ecdae1de5088a73b6ffce1e49e1d24a9cf441157f68396ba6628",
+        "7da657bf-7803-42b6-b009-19310094cf0b|1621d6eb92a9a4293858a1fe28b4884858c5db8ccedbc8a576c2b9b27a5b596c",
+        "7fc6a4b9-1bd9-4858-b45f-eccf8728eadf|7e590bf61cdc1e6ef3ee10dc3a87322744e474d699d989337b6a519d521430f2",
+        "82405b4f-19fd-44c7-ac9d-e8a2fd57e013|b0e338c73995533ab70bd4a77592f646fad8edaf5f70d9fd0a407ee51b4f87d5",
+        "882056c1-0fdd-4bee-a072-2710153ec4f2|30254958546970e7cef5229b89008de44f7ef99460c7e8f571ded7a460787cc5",
+        "8c1cbc30-db40-4231-8174-00ad98a8f0c5|f00367735f802d38d403c6368192500a9ffb2738ee433cfafe2abcbc560de296",
+        "8fec41e4-c332-4eb5-a8a3-d0e31450ba6f|3133179c7cad62b00b473458a3430a49d37acc5f40b135a8aaff1d103d4d94b1",
+        "927e0791-0eab-4b7e-b0a4-67ab13833bbf|afd17edde9ee80d4684d4eecb16b25adcd4cdae471d3ffe0cbadb68d23d9de9e",
+        "99f6a98e-83f6-40b5-8f2d-0a8f9883a4e0|39b48791eafc438889c07d05b510939cd0216829c8838b523384ee08d5daed8b",
+        "a380e5f8-c21e-4b1f-9732-213d35f8f273|e068ae84f23bf9d184c1c6daee4d51d634b9a0316c535d5ebb79a06614ff2c6c",
+        "aaba39a0-0612-41da-88d7-645009982e23|0e6372a2d120696604800f6cb0c6d3f7f2d79dd16de467bb7c3ca2f88417fc56",
+        "ac550c30-d0ac-4026-9fbf-fdd3752aab2e|10bb6c1a439c3ba2b534f8ef00b21fd2ee6f729589af8eaf4ce125962ca4e2ea",
+        "afe269af-4378-478c-b73c-bac98f820bc4|26c8d7ac387a81ded0683674994d38cf66a34bc36de92fa3a272198aea92480b",
+        "b19040fe-4354-4c79-a5ea-bce9e25673d5|d06ede75d93691a2a47be21a85c2fe32d1dab8a72229837b22243f1e1798f7b4",
+        "bb6de41d-06a0-4e53-883c-df59f62cf608|e6656fd8a456f0c153cd75bf691b5e7113a490f4465d71eea92254bbac1b0c91",
+        "bc25a14d-a4ca-4700-9796-bd9cd35c922c|642928c62248ccb84d9459b7699ac961017014b46aa63fd966e93d24229cb72f",
+        "c3bc24d4-668c-4549-a57a-13d2a0afc39c|d41ed3f5bfd4cdf56a9f18c254b2095ef0ef54725ae20d7634ba86be9f7bdfb1",
+        "c96f3846-b367-4ccc-86df-888f71545646|b97c6fc2ccd9feb4cb3ddccdc23a819de36c7c6a5939b726225ae96eaf81e9fb",
+        "cba21daa-a140-48d3-b728-d2a753124991|ed84010ba504b8960ea939896d3d4c9b89971672d31b408fad3b5a7a140424e0",
+        "d3fb5399-25ec-43cb-a5c4-6ad6a2577c55|f976544e61f99c4bf0765f409bb236218699bd87b8f837d1d836a200befe0c55",
+        "dcac4211-d4af-4ad0-9d04-e856db34769d|58a5bddc90ff308dc9f02a5991162fa4d543dd795a0e3725c63e88858f4bf581",
+        "df376baf-1814-4f11-b65a-27806fa99481|d28827134267c82a9ad964692bd1248d7d0a9798d5d0fc1226ececa26463680a",
+        "e00b858f-350a-4d92-abb9-061d0a3e52e6|087edddacb14461c42b6750bb5327a22f0503250b3e6921d27b1a70e11422a87",
+        "eeefa1d1-00be-443d-a6e8-8fbea18ea867|920a7fc823651efa2a61453f57ea7f41549dc3a726858de8bc7d484845cc723f",
+        "f8e4ccc4-af9c-40ef-b93c-694dd0cd820b|add0ac6db573f8a203e90330ca887d49d578861938b2c5eef207cbe0988094ca"
+      ],
+      "actual": {
+        "priorCount": 37,
+        "afterCount": 38,
+        "priorStable": true
+      },
+      "raw": "raw/runtime-identity.json",
+      "evidenceSource": "new-run",
+      "reason": null
+    },
+    {
+      "gate": "T06-10",
+      "subcriteria": "inactive-item-blocks-issue",
+      "status": "PASS",
+      "assertion": "inactive catalog item refuses READY_TO_SEND without status/version/number/revision change",
+      "expected": {
+        "success": false,
+        "unchanged": true
+      },
+      "actual": {
+        "inactSave": {
+          "success": true,
+          "quotationId": "ad4e4f1a-99fe-4623-a442-1dd600f3a197",
+          "version": 1,
+          "status": "DRAFT",
+          "message": "پیش‌نویس پیش‌فاکتور ذخیره شد"
+        },
+        "inactPending": {
+          "success": true,
+          "quotationId": "ad4e4f1a-99fe-4623-a442-1dd600f3a197",
+          "status": "PENDING_INTERNAL_APPROVAL",
+          "version": 2,
+          "message": "ارسال برای تأیید انجام شد."
+        },
+        "deactivate": {
+          "data": {
+            "updateCatalogItem": {
+              "id": "c150eda9-a60b-4f50-a26a-8bb106e8a5b5",
+              "isActive": false
+            }
+          }
+        },
+        "inactIssue": {
+          "success": false,
+          "code": "PRICE_PROVENANCE_INVALID",
+          "message": "قیمت یا فهرست انتخاب‌شده تغییر کرده است؛ کالا را دوباره انتخاب کنید."
+        },
+        "beforeInact": "PENDING_INTERNAL_APPROVAL|2|<NULL>|0",
+        "afterInact": "PENDING_INTERNAL_APPROVAL|2|<NULL>|0"
+      },
+      "raw": "raw/T06-10-extensions.json",
+      "evidenceSource": "new-run",
+      "reason": null
+    },
+    {
+      "gate": "T06-10",
+      "subcriteria": "mixed-approval-content-patch-denied",
+      "status": "PASS",
+      "assertion": "content save while PENDING_INTERNAL_APPROVAL refused; amount unchanged",
+      "expected": {
+        "success": false,
+        "amount": "810000.000000"
+      },
+      "actual": {
+        "mixSave": {
+          "success": true,
+          "quotationId": "25602efb-09ea-4ff1-897a-404e9fbb35b8",
+          "version": 1,
+          "status": "DRAFT",
+          "message": "پیش‌نویس پیش‌فاکتور ذخیره شد"
+        },
+        "mixPending": {
+          "success": true,
+          "quotationId": "25602efb-09ea-4ff1-897a-404e9fbb35b8",
+          "status": "PENDING_INTERNAL_APPROVAL",
+          "version": 2,
+          "message": "ارسال برای تأیید انجام شد."
+        },
+        "mixPatch": {
+          "success": false,
+          "code": "PRICE_PROVENANCE_INVALID",
+          "message": "قیمت یا فهرست انتخاب‌شده تغییر کرده است؛ کالا را دوباره انتخاب کنید."
+        },
+        "mixAfter": "PENDING_INTERNAL_APPROVAL|2|810000.000000"
+      },
+      "raw": "raw/T06-10-extensions.json",
+      "evidenceSource": "new-run",
+      "reason": null
+    },
+    {
+      "gate": "T06-10",
+      "subcriteria": "reselect-810000-issue-once",
+      "status": "PASS",
+      "assertion": "after verified refusal, reselect current LIST 810000 and issue exactly once",
+      "expected": {
+        "status": "READY_TO_SEND",
+        "amount": "810000.000000",
+        "revisions": 1
+      },
+      "actual": {
+        "reSave": {
+          "success": true,
+          "quotationId": "778db08e-81a7-4431-a3f1-c71b727410f6",
+          "version": 4,
+          "status": "DRAFT",
+          "message": "پیش‌نویس پیش‌فاکتور ذخیره شد"
+        },
+        "pending2": {
+          "success": true,
+          "quotationId": "778db08e-81a7-4431-a3f1-c71b727410f6",
+          "status": "PENDING_INTERNAL_APPROVAL",
+          "version": 5,
+          "message": "ارسال برای تأیید انجام شد."
+        },
+        "ready": {
+          "success": true,
+          "quotationId": "778db08e-81a7-4431-a3f1-c71b727410f6",
+          "status": "READY_TO_SEND",
+          "version": 6,
+          "message": "تأیید و آماده ارسال انجام شد."
+        },
+        "after": {
+          "amount": "810000.000000",
+          "number": "QT-1405-000071",
+          "revIds": [
+            "837a223b-8878-41e3-b391-d1aaac685829"
+          ],
+          "status": "READY_TO_SEND",
+          "version": 6,
+          "revisions": 1
+        },
+        "draftId": "778db08e-81a7-4431-a3f1-c71b727410f6",
+        "lineId": "6674ebe9-4d62-43c5-80b4-2b3f7c2a6927"
+      },
+      "raw": "raw/T06-10-fresh-issue.json",
+      "evidenceSource": "new-run",
+      "reason": null
+    },
+    {
+      "gate": "T06-10",
+      "subcriteria": "stale-list-verified-refusal",
+      "status": "PASS",
+      "assertion": "verified member amount changed to 810000; READY_TO_SEND refused; draft unchanged",
+      "expected": {
+        "status": "PASS",
+        "beforeAmount": "800000.000000",
+        "currentAmount": "810000.000000"
+      },
+      "actual": {
+        "status": "PASS",
+        "quotationId": "778db08e-81a7-4431-a3f1-c71b727410f6",
+        "priceId": "aa7b680f-4ff2-4406-914e-d4677cb9fc0e",
+        "beforeAmount": "800000.000000",
+        "currentAmount": "810000.000000"
+      },
+      "raw": "raw/T06-10-stale-03-stale-issue.json",
+      "evidenceSource": "new-run",
+      "reason": null
+    },
+    {
+      "gate": "T06-11",
+      "subcriteria": "reused-prior-pass",
+      "status": "PASS",
+      "assertion": "reuse prior valid PASS for T06-11; this run does not re-execute proven subcriteria",
+      "expected": "prior PASS",
+      "actual": "native mutation denial prior PASS",
+      "raw": null,
+      "evidenceSource": "final-closure-evidence-gap+final-closure-recheck",
+      "reason": null
+    },
+    {
+      "gate": "T06-12",
+      "subcriteria": "currency-lock-barrier-prior",
+      "status": "PASS",
+      "assertion": "reuse prior currency-lock barrier proof from evidence-gap",
+      "expected": "PASS",
+      "actual": "reused",
+      "raw": "raw/T06-12-matrix.json",
+      "evidenceSource": "final-closure-evidence-gap",
+      "reason": null
+    },
+    {
+      "gate": "T06-12",
+      "subcriteria": "extended-lock-matrix",
+      "status": "PASS",
+      "assertion": "membership update + save-draft + activation under advisory lock with observed wait",
+      "expected": {
+        "rows": ">=3",
+        "success": true
+      },
+      "actual": [
+        {
+          "label": "membership-update-under-lock",
+          "elapsedMs": 850,
+          "blocking": "1",
+          "result": {
+            "success": true,
+            "priceId": "aa7b680f-4ff2-4406-914e-d4677cb9fc0e"
+          },
+          "holderOut": "BEGIN\n pg_advisory_xact_lock \n-----------------------\n \n(1 row)\n\nCOMMIT\n"
+        },
+        {
+          "label": "save-draft-under-lock",
+          "elapsedMs": 634,
+          "blocking": "1",
+          "result": {
+            "success": true,
+            "quotationId": "0b42468d-55bd-44e4-b6b9-f1031ccd3b1c",
+            "version": 1,
+            "status": "DRAFT",
+            "message": "پیش‌نویس پیش‌فاکتور ذخیره شد"
+          },
+          "holderOut": "BEGIN\n pg_advisory_xact_lock \n-----------------------\n \n(1 row)\n\nCOMMIT\n"
+        },
+        {
+          "label": "deactivate-item-under-lock",
+          "elapsedMs": 599,
+          "blocking": "1",
+          "result": {
+            "data": {
+              "updateCatalogItem": {
+                "id": "c150eda9-a60b-4f50-a26a-8bb106e8a5b5",
+                "isActive": false
+              }
+            }
+          },
+          "holderOut": "BEGIN\n pg_advisory_xact_lock \n-----------------------\n \n(1 row)\n\nCOMMIT\n"
+        }
+      ],
+      "raw": "raw/T06-12-matrix.json",
+      "evidenceSource": "new-run",
+      "reason": null
+    },
+    {
+      "gate": "T06-12",
+      "subcriteria": "full-matrix-both-orders",
+      "status": "BLOCKED_EVIDENCE",
+      "assertion": "full activation/soft-delete/membership/import both-order matrix per original contract",
+      "expected": "complete matrix",
+      "actual": [
+        {
+          "label": "membership-update-under-lock",
+          "elapsedMs": 850,
+          "blocking": "1",
+          "result": {
+            "success": true,
+            "priceId": "aa7b680f-4ff2-4406-914e-d4677cb9fc0e"
+          },
+          "holderOut": "BEGIN\n pg_advisory_xact_lock \n-----------------------\n \n(1 row)\n\nCOMMIT\n"
+        },
+        {
+          "label": "save-draft-under-lock",
+          "elapsedMs": 634,
+          "blocking": "1",
+          "result": {
+            "success": true,
+            "quotationId": "0b42468d-55bd-44e4-b6b9-f1031ccd3b1c",
+            "version": 1,
+            "status": "DRAFT",
+            "message": "پیش‌نویس پیش‌فاکتور ذخیره شد"
+          },
+          "holderOut": "BEGIN\n pg_advisory_xact_lock \n-----------------------\n \n(1 row)\n\nCOMMIT\n"
+        },
+        {
+          "label": "deactivate-item-under-lock",
+          "elapsedMs": 599,
+          "blocking": "1",
+          "result": {
+            "data": {
+              "updateCatalogItem": {
+                "id": "c150eda9-a60b-4f50-a26a-8bb106e8a5b5",
+                "isActive": false
+              }
+            }
+          },
+          "holderOut": "BEGIN\n pg_advisory_xact_lock \n-----------------------\n \n(1 row)\n\nCOMMIT\n"
+        }
+      ],
+      "raw": "raw/T06-12-matrix.json",
+      "evidenceSource": "new-run",
+      "reason": "Extended lock rows added; soft-delete/restore and import both-order pairs not fully covered without product hooks"
+    },
+    {
+      "gate": "T06-13",
+      "subcriteria": "ui-to-seal-and-prior-pdf",
+      "status": "PASS",
+      "assertion": "DB→seal amount equality + generate-pdf bytes for issued fixture; prior PDFs hashed separately",
+      "expected": {
+        "amount": "810000.000000",
+        "pdf": true
+      },
+      "actual": {
+        "sealedId": "778db08e-81a7-4431-a3f1-c71b727410f6",
+        "sealedStatus": "READY_TO_SEND",
+        "sealedAmount": "810000.000000",
+        "sealedHash": "9d80849aadf1a6646ed0c724ff3479f5f443e79e0fda027c1dfde3870d6c549d",
+        "sealedNumber": "QT-1405-000071",
+        "pdf": {
+          "success": true,
+          "sha256": "7e370980a3f05cccce24d88c5b2e8e3dc8fb308faba505f5e5f2e2a0a0f26e31",
+          "byteLength": 14364,
+          "startsWithPdf": true
+        },
+        "priorPdfSample": [
+          {
+            "quotationId": "00d5060a-5eb4-4af3-acec-990fa78b0782",
+            "revision": "882056c1-0fdd-4bee-a072-2710153ec4f2|30254958546970e7cef5229b89008de44f7ef99460c7e8f571ded7a460787cc5",
+            "success": true,
+            "code": null,
+            "fileName": "quotation-QT-1405-000047.pdf",
+            "byteLength": 10937,
+            "sha256": "26dfe55554bc6eef322ee1732977002df8c9af93d9f15a61773deb02225a9f70",
+            "startsWithPdf": true
+          },
+          {
+            "quotationId": "01c6091a-6fee-4604-a3bd-61e7cd4c73de",
+            "revision": "1ef1cb73-bed1-4abc-8712-68d7ec22fc4d|fba3853c60a24b57f1325790ac612861412c91fa2e1e698adf2090d11159bbc5",
+            "success": true,
+            "code": null,
+            "fileName": "quotation-QT-1405-000053.pdf",
+            "byteLength": 12312,
+            "sha256": "aec81ae05d71044eac5933f2a247437d5d5df587c82cd2d77d4d76049e081d58",
+            "startsWithPdf": true
+          },
+          {
+            "quotationId": "0a896586-2c2d-496b-b8ce-9352b2eef66b",
+            "revision": "eeefa1d1-00be-443d-a6e8-8fbea18ea867|920a7fc823651efa2a61453f57ea7f41549dc3a726858de8bc7d484845cc723f",
+            "success": true,
+            "code": null,
+            "fileName": "quotation-QT-1405-000052.pdf",
+            "byteLength": 11197,
+            "sha256": "7f8c53a98bedd2be4301f65b6d7c98705b46de19ae2e4e9cb5b81a365805681a",
+            "startsWithPdf": true
+          }
+        ]
+      },
+      "raw": "raw/T06-13-ui-http-db-seal.json",
+      "evidenceSource": "new-run",
+      "reason": null
+    },
+    {
+      "gate": "T06-13",
+      "subcriteria": "reused-prior-pass",
+      "status": "PASS",
+      "assertion": "reuse prior valid PASS for T06-13; this run does not re-execute proven subcriteria",
+      "expected": "prior PASS",
+      "actual": "vector-53273 and 1m/800/700 HTTP→DB from evidence-gap",
+      "raw": null,
+      "evidenceSource": "final-closure-evidence-gap",
+      "reason": null
+    },
+    {
+      "gate": "T06-14",
+      "subcriteria": "rtl-widths-explicit-controls",
+      "status": "BLOCKED_EVIDENCE",
+      "assertion": "1440/480/360 RTL with visible select/combobox; LTR smoke",
+      "expected": {
+        "widths": 3,
+        "dir": "rtl",
+        "ltr": "ltr"
+      },
+      "actual": {
+        "attempted": true,
+        "uiQuotationId": "993e2255-4eeb-431a-9a70-99efea06971d",
+        "editCount": 0,
+        "hasSelect": false,
+        "wheel": {
+          "opened": false
+        },
+        "transitions": [],
+        "widthAsserts": [
+          {
+            "width": 1440,
+            "dir": "rtl",
+            "clipped": false,
+            "hasSelect": false,
+            "hasCombobox": false
+          },
+          {
+            "width": 480,
+            "dir": "rtl",
+            "clipped": false,
+            "hasSelect": false,
+            "hasCombobox": false
+          },
+          {
+            "width": 360,
+            "dir": "rtl",
+            "clipped": false,
+            "hasSelect": false,
+            "hasCombobox": false
+          }
+        ],
+        "ltrDir": "ltr",
+        "finalDoc": {
+          "lines": [
+            {
+              "amount": "1000000.000000",
+              "listId": null,
+              "source": "BASE"
+            }
+          ],
+          "listId": null,
+          "version": 1
+        }
+      },
+      "raw": "raw/T06-06-14-ui-finalize.json",
+      "evidenceSource": "new-run",
+      "reason": "Draft editor controls not reachable (ویرایش پیش‌نویس button count=0); width RTL/LTR smoke captured on record page only — not claimed as full T06-14 PASS"
+    },
+    {
+      "gate": "T06-15",
+      "subcriteria": "historical-pdf-bytes",
+      "status": "PASS",
+      "assertion": "generate-pdf byte hashes for reachable historical sealed quotations; PERMISSION_MISSING retained seals recorded as unavailable",
+      "expected": {
+        "allPdf": true
+      },
+      "actual": {
+        "reachablePass": 7,
+        "unavailable": [
+          {
+            "quotationId": "3dc4809a-d967-4009-a44a-2bfe1cb8a259",
+            "revision": "927e0791-0eab-4b7e-b0a4-67ab13833bbf|afd17edde9ee80d4684d4eecb16b25adcd4cdae471d3ffe0cbadb68d23d9de9e",
+            "success": false,
+            "code": "PERMISSION_MISSING",
+            "fileName": null,
+            "byteLength": 0,
+            "sha256": null,
+            "startsWithPdf": false
+          }
+        ]
+      },
+      "raw": "raw/T06-15-historical-pdf-bytes-detail.json",
+      "evidenceSource": "new-run",
+      "reason": null
+    },
+    {
+      "gate": "T06-15",
+      "subcriteria": "architect-helper-compare",
+      "status": "PASS",
+      "assertion": "preservation.cjs compare originals unchanged; fixtures registered",
+      "expected": true,
+      "actual": {
+        "pass": true,
+        "tables": {
+          "_price": {
+            "pass": true,
+            "before": 628,
+            "after": 631,
+            "missing": [],
+            "changed": [],
+            "extra": [
+              "a69076c6-ceff-41c0-bf83-246e51d7d92c",
+              "a809e238-a415-472b-b051-ebf75f50d582",
+              "aa7b680f-4ff2-4406-914e-d4677cb9fc0e"
+            ],
+            "unregistered": [],
+            "invalidLedger": [],
+            "retainedSealsRequiringSeparateProof": []
+          },
+          "_priceList": {
+            "pass": true,
+            "before": 38,
+            "after": 41,
+            "missing": [],
+            "changed": [],
+            "extra": [
+              "2fb50db7-6dc6-4cb1-8459-3be8f99f4247",
+              "845df2a5-aec0-42fd-b73e-1f1cbeb7a718",
+              "f52a5b6f-e60d-4527-b8e6-0602139d3192"
+            ],
+            "unregistered": [],
+            "invalidLedger": [],
+            "retainedSealsRequiringSeparateProof": []
+          },
+          "_catalogItem": {
+            "pass": true,
+            "before": 1315,
+            "after": 1316,
+            "missing": [],
+            "changed": [],
+            "extra": [
+              "c150eda9-a60b-4f50-a26a-8bb106e8a5b5"
+            ],
+            "unregistered": [],
+            "invalidLedger": [],
+            "retainedSealsRequiringSeparateProof": []
+          },
+          "_quotation": {
+            "pass": true,
+            "before": 358,
+            "after": 363,
+            "missing": [],
+            "changed": [],
+            "extra": [
+              "0b42468d-55bd-44e4-b6b9-f1031ccd3b1c",
+              "25602efb-09ea-4ff1-897a-404e9fbb35b8",
+              "778db08e-81a7-4431-a3f1-c71b727410f6",
+              "993e2255-4eeb-431a-9a70-99efea06971d",
+              "ad4e4f1a-99fe-4623-a442-1dd600f3a197"
+            ],
+            "unregistered": [],
+            "invalidLedger": [],
+            "retainedSealsRequiringSeparateProof": []
+          },
+          "_quotationLine": {
+            "pass": true,
+            "before": 174,
+            "after": 179,
+            "missing": [],
+            "changed": [],
+            "extra": [
+              "6674ebe9-4d62-43c5-80b4-2b3f7c2a6927",
+              "6d511643-1c50-48d8-8431-434bb9eb640b",
+              "bc500c67-5d91-46ee-8c83-3c7e74cfbd15",
+              "c56fff59-3cdf-4564-937b-579934add4ed",
+              "f5b88e7a-7107-4e5c-bcf8-e2069580a37d"
+            ],
+            "unregistered": [],
+            "invalidLedger": [],
+            "retainedSealsRequiringSeparateProof": []
+          },
+          "_quotationRevision": {
+            "pass": true,
+            "before": 38,
+            "after": 39,
+            "missing": [],
+            "changed": [],
+            "extra": [
+              "837a223b-8878-41e3-b391-d1aaac685829"
+            ],
+            "unregistered": [],
+            "invalidLedger": [],
+            "retainedSealsRequiringSeparateProof": [
+              "837a223b-8878-41e3-b391-d1aaac685829"
+            ]
+          },
+          "_quotationCurrency": {
+            "pass": true,
+            "before": 20,
+            "after": 20,
+            "missing": [],
+            "changed": [],
+            "extra": [],
+            "unregistered": [],
+            "invalidLedger": [],
+            "retainedSealsRequiringSeparateProof": []
+          }
+        }
+      },
+      "raw": "preservation-report.json",
+      "evidenceSource": "new-run",
+      "reason": null
+    }
+  ],
+  "gateResults": [
+    {
+      "gate": "T06-01",
+      "status": "PASS",
+      "subcriteria": [
+        {
+          "gate": "T06-01",
+          "subcriteria": "reused-prior-pass",
+          "status": "PASS",
+          "assertion": "reuse prior valid PASS for T06-01; this run does not re-execute proven subcriteria",
+          "expected": "prior PASS",
+          "actual": "host-bridge/SDK/typecheck from prior evidence",
+          "raw": null,
+          "evidenceSource": "final-closure-evidence-gap+final-closure-recheck",
+          "reason": null
+        },
+        {
+          "gate": "T06-01",
+          "subcriteria": "runtime-identity-no-rebuild",
+          "status": "PASS",
+          "assertion": "ancestors + image + overlay hashes match; no rebuild/SDK this run",
+          "expected": {
+            "EXPECTED_IMAGE": "twenty-dev/crm129:1c6346fb7343d8ad154f70406e80f6c91628e97c",
+            "EXPECTED_PICKER": "6c8f8f3ef11578dc5422131e49dbbd173323c4c39123f67bc8429db394c102b1",
+            "EXPECTED_MAIN": "0f39976dfb7fa1136dc12c77666ed669a389cbb590e5dac98ce094f427733d77",
+            "EXPECTED_POLICY": "3afcad735d684adf556d4039fde514831fcff9b4c0c6135c819a8a4fb09351c6",
+            "anc112": true,
+            "anc077": true
+          },
+          "actual": {
+            "image": "twenty-dev/crm129:1c6346fb7343d8ad154f70406e80f6c91628e97c",
+            "serverHashes": "0f39976dfb7fa1136dc12c77666ed669a389cbb590e5dac98ce094f427733d77  dist/main.js\n6c8f8f3ef11578dc5422131e49dbbd173323c4c39123f67bc8429db394c102b1  dist/modules/quotation/services/quotation-catalog-picker.service.js\n3afcad735d684adf556d4039fde514831fcff9b4c0c6135c819a8a4fb09351c6  dist/modules/quotation/services/quotation-price-resolution.policy.js",
+            "workerHashes": "0f39976dfb7fa1136dc12c77666ed669a389cbb590e5dac98ce094f427733d77  dist/main.js\n6c8f8f3ef11578dc5422131e49dbbd173323c4c39123f67bc8429db394c102b1  dist/modules/quotation/services/quotation-catalog-picker.service.js\n3afcad735d684adf556d4039fde514831fcff9b4c0c6135c819a8a4fb09351c6  dist/modules/quotation/services/quotation-price-resolution.policy.js",
+            "anc112": true,
+            "anc077": true
+          },
+          "raw": "raw/runtime-identity.json",
+          "evidenceSource": "new-run",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "gate": "T06-02",
+      "status": "PASS",
+      "subcriteria": [
+        {
+          "gate": "T06-02",
+          "subcriteria": "reused-prior-pass",
+          "status": "PASS",
+          "assertion": "reuse prior valid PASS for T06-02; this run does not re-execute proven subcriteria",
+          "expected": "prior PASS",
+          "actual": "api-base-missing-zero-foreign prior PASS",
+          "raw": null,
+          "evidenceSource": "final-closure-evidence-gap+final-closure-recheck",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "gate": "T06-03",
+      "status": "PASS",
+      "subcriteria": [
+        {
+          "gate": "T06-03",
+          "subcriteria": "reused-prior-pass",
+          "status": "PASS",
+          "assertion": "reuse prior valid PASS for T06-03; this run does not re-execute proven subcriteria",
+          "expected": "prior PASS",
+          "actual": "wholesale/representative LIST prior PASS",
+          "raw": null,
+          "evidenceSource": "final-closure-evidence-gap+final-closure-recheck",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "gate": "T06-04",
+      "status": "BLOCKED_EVIDENCE",
+      "subcriteria": [
+        {
+          "gate": "T06-04",
+          "subcriteria": "provider-sql-limit",
+          "status": "BLOCKED_EVIDENCE",
+          "assertion": "running picker dist uses take(pageSize+1); live SQL LIMIT observed when possible",
+          "expected": {
+            "take": true,
+            "liveLimit": true
+          },
+          "actual": {
+            "pickerDist": "207:                const rows = await query.orderBy('item.name', 'ASC').addOrderBy('item.id', 'ASC').take(pageSize + 1).getRawMany();",
+            "sqlObserved": [],
+            "pageProbeSize": 100
+          },
+          "raw": "raw/T06-04-provider-sql-limit.json",
+          "evidenceSource": "new-run",
+          "reason": "Live LIMIT text not captured from pg_stat_activity; dist take(pageSize) recorded; response cap alone not accepted as PASS"
+        },
+        {
+          "gate": "T06-04",
+          "subcriteria": "reused-prior-pass",
+          "status": "PASS",
+          "assertion": "reuse prior valid PASS for T06-04; this run does not re-execute proven subcriteria",
+          "expected": "prior PASS",
+          "actual": "keyset 100+100+remainder API evidence from prior gap/recheck; UI wheel executed below",
+          "raw": null,
+          "evidenceSource": "final-closure-evidence-gap+final-closure-recheck",
+          "reason": null
+        },
+        {
+          "gate": "T06-04",
+          "subcriteria": "ui-wheel-scrollbar",
+          "status": "BLOCKED_EVIDENCE",
+          "assertion": "populated picker wheel/scroll/load-more grows option set",
+          "expected": {
+            "grew": true
+          },
+          "actual": {
+            "opened": false
+          },
+          "raw": "raw/T06-06-14-ui-finalize.json",
+          "evidenceSource": "new-run",
+          "reason": "Wheel/scroll did not demonstrably load next page; owner thumb-drag remains separate"
+        }
+      ]
+    },
+    {
+      "gate": "T06-05",
+      "status": "BLOCKED_EVIDENCE",
+      "subcriteria": [
+        {
+          "gate": "T06-05",
+          "subcriteria": "reused-prior-pass",
+          "status": "PASS",
+          "assertion": "reuse prior valid PASS for T06-05; this run does not re-execute proven subcriteria",
+          "expected": "prior PASS",
+          "actual": "limited-actor denial prior PASS (field/row/workspace overlap still open below if missing)",
+          "raw": null,
+          "evidenceSource": "final-closure-evidence-gap+final-closure-recheck",
+          "reason": null
+        },
+        {
+          "gate": "T06-05",
+          "subcriteria": "field-row-workspace-hidden-overlap",
+          "status": "BLOCKED_EVIDENCE",
+          "assertion": "field/row/workspace/hidden membership overlap beyond generic actor denial",
+          "expected": "overlap closed",
+          "actual": null,
+          "raw": null,
+          "evidenceSource": "new-run",
+          "reason": "Prior generic limited-actor denial reused; dedicated overlap vectors not newly executed this run"
+        }
+      ]
+    },
+    {
+      "gate": "T06-06",
+      "status": "BLOCKED_EVIDENCE",
+      "subcriteria": [
+        {
+          "gate": "T06-06",
+          "subcriteria": "ui-transition-cancel-confirm",
+          "status": "BLOCKED_EVIDENCE",
+          "assertion": "populated draft price-list transition preview cancel works",
+          "expected": {
+            "hasSelect": true,
+            "cancel": true
+          },
+          "actual": {
+            "attempted": true,
+            "uiQuotationId": "993e2255-4eeb-431a-9a70-99efea06971d",
+            "editCount": 0,
+            "hasSelect": false,
+            "wheel": {
+              "opened": false
+            },
+            "transitions": [],
+            "widthAsserts": [
+              {
+                "width": 1440,
+                "dir": "rtl",
+                "clipped": false,
+                "hasSelect": false,
+                "hasCombobox": false
+              },
+              {
+                "width": 480,
+                "dir": "rtl",
+                "clipped": false,
+                "hasSelect": false,
+                "hasCombobox": false
+              },
+              {
+                "width": 360,
+                "dir": "rtl",
+                "clipped": false,
+                "hasSelect": false,
+                "hasCombobox": false
+              }
+            ],
+            "ltrDir": "ltr",
+            "finalDoc": {
+              "lines": [
+                {
+                  "amount": "1000000.000000",
+                  "listId": null,
+                  "source": "BASE"
+                }
+              ],
+              "listId": null,
+              "version": 1
+            }
+          },
+          "raw": "raw/T06-06-14-ui-finalize.json",
+          "evidenceSource": "new-run",
+          "reason": "Draft form select not found after ویرایش پیش‌نویس"
+        },
+        {
+          "gate": "T06-06",
+          "subcriteria": "full-base-wholesale-rep-base-mapped",
+          "status": "BLOCKED_EVIDENCE",
+          "assertion": "BASE→wholesale→representative→BASE with DB readbacks after confirm",
+          "expected": {
+            "path": [
+              "BASE->WHOLESALE",
+              "WHOLESALE->REP",
+              "REP->BASE"
+            ]
+          },
+          "actual": {
+            "attempted": true,
+            "uiQuotationId": "993e2255-4eeb-431a-9a70-99efea06971d",
+            "editCount": 0,
+            "hasSelect": false,
+            "wheel": {
+              "opened": false
+            },
+            "transitions": [],
+            "widthAsserts": [
+              {
+                "width": 1440,
+                "dir": "rtl",
+                "clipped": false,
+                "hasSelect": false,
+                "hasCombobox": false
+              },
+              {
+                "width": 480,
+                "dir": "rtl",
+                "clipped": false,
+                "hasSelect": false,
+                "hasCombobox": false
+              },
+              {
+                "width": 360,
+                "dir": "rtl",
+                "clipped": false,
+                "hasSelect": false,
+                "hasCombobox": false
+              }
+            ],
+            "ltrDir": "ltr",
+            "finalDoc": {
+              "lines": [
+                {
+                  "amount": "1000000.000000",
+                  "listId": null,
+                  "source": "BASE"
+                }
+              ],
+              "listId": null,
+              "version": 1
+            }
+          },
+          "raw": "raw/T06-06-14-ui-finalize.json",
+          "evidenceSource": "new-run",
+          "reason": "Full multi-step confirm path incomplete"
+        }
+      ]
+    },
+    {
+      "gate": "T06-07",
+      "status": "PASS",
+      "subcriteria": [
+        {
+          "gate": "T06-07",
+          "subcriteria": "reused-prior-pass",
+          "status": "PASS",
+          "assertion": "reuse prior valid PASS for T06-07; this run does not re-execute proven subcriteria",
+          "expected": "prior PASS",
+          "actual": "exact-200 transition prior PASS",
+          "raw": null,
+          "evidenceSource": "final-closure-evidence-gap+final-closure-recheck",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "gate": "T06-08",
+      "status": "PASS",
+      "subcriteria": [
+        {
+          "gate": "T06-08",
+          "subcriteria": "reused-prior-pass",
+          "status": "PASS",
+          "assertion": "reuse prior valid PASS for T06-08; this run does not re-execute proven subcriteria",
+          "expected": "prior PASS",
+          "actual": "provenance reopen prior PASS",
+          "raw": null,
+          "evidenceSource": "final-closure-evidence-gap+final-closure-recheck",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "gate": "T06-09",
+      "status": "PASS",
+      "subcriteria": [
+        {
+          "gate": "T06-09",
+          "subcriteria": "reused-prior-pass",
+          "status": "PASS",
+          "assertion": "reuse prior valid PASS for T06-09; this run does not re-execute proven subcriteria",
+          "expected": "prior PASS",
+          "actual": "tamper matrix prior PASS",
+          "raw": null,
+          "evidenceSource": "final-closure-evidence-gap+final-closure-recheck",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "gate": "T06-10",
+      "status": "PASS",
+      "subcriteria": [
+        {
+          "gate": "T06-10",
+          "subcriteria": "expired-list-path",
+          "status": "PASS",
+          "assertion": "expired named list refused at draft save (or equivalent closed path)",
+          "expected": {
+            "success": false
+          },
+          "actual": {
+            "expiredList": {
+              "id": "845df2a5-aec0-42fd-b73e-1f1cbeb7a718",
+              "row": {
+                "id": "845df2a5-aec0-42fd-b73e-1f1cbeb7a718",
+                "name": "T06R-1797089813928-EXPIRED",
+                "code": "T06R-1797089813928-EX"
+              },
+              "errors": ""
+            },
+            "expMember": {
+              "success": true,
+              "priceId": "a809e238-a415-472b-b051-ebf75f50d582"
+            },
+            "expSave": {
+              "success": false,
+              "code": "PRICE_PROVENANCE_INVALID",
+              "message": "قیمت یا فهرست انتخاب‌شده تغییر کرده است؛ کالا را دوباره انتخاب کنید."
+            }
+          },
+          "raw": "raw/T06-10-extensions.json",
+          "evidenceSource": "new-run",
+          "reason": null
+        },
+        {
+          "gate": "T06-10",
+          "subcriteria": "historical-seals-unaffected",
+          "status": "PASS",
+          "assertion": "all pre-run revision id|hash pairs still present unchanged",
+          "expected": [
+            "0e8a9b28-7eb5-44cc-baa3-b2043e4d26d1|7c8b0074707ee4cd9c148773ec7a84e2bf8f19ef1e1a4eb0d597d257a722c6c4",
+            "14a39349-0143-4aa4-ae57-4086a6188231|1de4a2d8e2d01035947febfbb690f236387681fc3d953b946b2611f28b7c33e8",
+            "15fb4c0f-172b-47d2-afb6-c2da71215d50|30072d9b4773d46cca76b23991c3552643fc5dfdc2437c512ffdf863220cab91",
+            "190988c3-93a8-4d26-87ff-19dfc728c5f6|87008dba3622a66e0808eaecf830ed62df3d528271bcc6cd5d93b9aa9a30e015",
+            "1ef1cb73-bed1-4abc-8712-68d7ec22fc4d|fba3853c60a24b57f1325790ac612861412c91fa2e1e698adf2090d11159bbc5",
+            "2310182f-117b-49db-8668-cfe1c0ea9f8e|88bd40503d27c82f106494692d91ccb594faaf29348995ee71ef080389c5d842",
+            "3c8001a7-32c4-4731-bc7f-51e496ff9bed|4575dd56f354eb471426abb076c681c68140230a6d2086cdf724260dad63c434",
+            "525c59f4-0ef9-41b6-90af-ddd87c1a779c|b9101b34d7c01dc42e2c046eac3251e509915629790657de3c79688bdee4fbe2",
+            "534a0718-89c6-430b-af37-5834fcd0a3a4|5b98c276144cecdba59c75f6fddc279436de7048f3f649f4d47fabcae0b5346d",
+            "6c835cba-1ebd-4450-9fc5-1d7ae1309487|63daeceba179f10dcf037c5ada6e1b5a1087f6568df6fe917be10450d3e32c51",
+            "6d45137e-2fd1-4ed3-927e-ef2b9954a7a2|a949fcaafb51ef47a3b1cfee7d7231a6d60d4f3ab73767e840e930c7be92a9ea",
+            "723e5c3d-ee40-4fed-9050-fd6712008959|1a36a56a50d7fe57b6dfab1be075470b9537856610a2c9a63fe6fb49c5b84303",
+            "761287c8-d3a4-4855-af7d-f724144899d5|d2cb6f220287ecdae1de5088a73b6ffce1e49e1d24a9cf441157f68396ba6628",
+            "7da657bf-7803-42b6-b009-19310094cf0b|1621d6eb92a9a4293858a1fe28b4884858c5db8ccedbc8a576c2b9b27a5b596c",
+            "7fc6a4b9-1bd9-4858-b45f-eccf8728eadf|7e590bf61cdc1e6ef3ee10dc3a87322744e474d699d989337b6a519d521430f2",
+            "82405b4f-19fd-44c7-ac9d-e8a2fd57e013|b0e338c73995533ab70bd4a77592f646fad8edaf5f70d9fd0a407ee51b4f87d5",
+            "882056c1-0fdd-4bee-a072-2710153ec4f2|30254958546970e7cef5229b89008de44f7ef99460c7e8f571ded7a460787cc5",
+            "8c1cbc30-db40-4231-8174-00ad98a8f0c5|f00367735f802d38d403c6368192500a9ffb2738ee433cfafe2abcbc560de296",
+            "8fec41e4-c332-4eb5-a8a3-d0e31450ba6f|3133179c7cad62b00b473458a3430a49d37acc5f40b135a8aaff1d103d4d94b1",
+            "927e0791-0eab-4b7e-b0a4-67ab13833bbf|afd17edde9ee80d4684d4eecb16b25adcd4cdae471d3ffe0cbadb68d23d9de9e",
+            "99f6a98e-83f6-40b5-8f2d-0a8f9883a4e0|39b48791eafc438889c07d05b510939cd0216829c8838b523384ee08d5daed8b",
+            "a380e5f8-c21e-4b1f-9732-213d35f8f273|e068ae84f23bf9d184c1c6daee4d51d634b9a0316c535d5ebb79a06614ff2c6c",
+            "aaba39a0-0612-41da-88d7-645009982e23|0e6372a2d120696604800f6cb0c6d3f7f2d79dd16de467bb7c3ca2f88417fc56",
+            "ac550c30-d0ac-4026-9fbf-fdd3752aab2e|10bb6c1a439c3ba2b534f8ef00b21fd2ee6f729589af8eaf4ce125962ca4e2ea",
+            "afe269af-4378-478c-b73c-bac98f820bc4|26c8d7ac387a81ded0683674994d38cf66a34bc36de92fa3a272198aea92480b",
+            "b19040fe-4354-4c79-a5ea-bce9e25673d5|d06ede75d93691a2a47be21a85c2fe32d1dab8a72229837b22243f1e1798f7b4",
+            "bb6de41d-06a0-4e53-883c-df59f62cf608|e6656fd8a456f0c153cd75bf691b5e7113a490f4465d71eea92254bbac1b0c91",
+            "bc25a14d-a4ca-4700-9796-bd9cd35c922c|642928c62248ccb84d9459b7699ac961017014b46aa63fd966e93d24229cb72f",
+            "c3bc24d4-668c-4549-a57a-13d2a0afc39c|d41ed3f5bfd4cdf56a9f18c254b2095ef0ef54725ae20d7634ba86be9f7bdfb1",
+            "c96f3846-b367-4ccc-86df-888f71545646|b97c6fc2ccd9feb4cb3ddccdc23a819de36c7c6a5939b726225ae96eaf81e9fb",
+            "cba21daa-a140-48d3-b728-d2a753124991|ed84010ba504b8960ea939896d3d4c9b89971672d31b408fad3b5a7a140424e0",
+            "d3fb5399-25ec-43cb-a5c4-6ad6a2577c55|f976544e61f99c4bf0765f409bb236218699bd87b8f837d1d836a200befe0c55",
+            "dcac4211-d4af-4ad0-9d04-e856db34769d|58a5bddc90ff308dc9f02a5991162fa4d543dd795a0e3725c63e88858f4bf581",
+            "df376baf-1814-4f11-b65a-27806fa99481|d28827134267c82a9ad964692bd1248d7d0a9798d5d0fc1226ececa26463680a",
+            "e00b858f-350a-4d92-abb9-061d0a3e52e6|087edddacb14461c42b6750bb5327a22f0503250b3e6921d27b1a70e11422a87",
+            "eeefa1d1-00be-443d-a6e8-8fbea18ea867|920a7fc823651efa2a61453f57ea7f41549dc3a726858de8bc7d484845cc723f",
+            "f8e4ccc4-af9c-40ef-b93c-694dd0cd820b|add0ac6db573f8a203e90330ca887d49d578861938b2c5eef207cbe0988094ca"
+          ],
+          "actual": {
+            "priorCount": 37,
+            "afterCount": 38,
+            "priorStable": true
+          },
+          "raw": "raw/runtime-identity.json",
+          "evidenceSource": "new-run",
+          "reason": null
+        },
+        {
+          "gate": "T06-10",
+          "subcriteria": "inactive-item-blocks-issue",
+          "status": "PASS",
+          "assertion": "inactive catalog item refuses READY_TO_SEND without status/version/number/revision change",
+          "expected": {
+            "success": false,
+            "unchanged": true
+          },
+          "actual": {
+            "inactSave": {
+              "success": true,
+              "quotationId": "ad4e4f1a-99fe-4623-a442-1dd600f3a197",
+              "version": 1,
+              "status": "DRAFT",
+              "message": "پیش‌نویس پیش‌فاکتور ذخیره شد"
+            },
+            "inactPending": {
+              "success": true,
+              "quotationId": "ad4e4f1a-99fe-4623-a442-1dd600f3a197",
+              "status": "PENDING_INTERNAL_APPROVAL",
+              "version": 2,
+              "message": "ارسال برای تأیید انجام شد."
+            },
+            "deactivate": {
+              "data": {
+                "updateCatalogItem": {
+                  "id": "c150eda9-a60b-4f50-a26a-8bb106e8a5b5",
+                  "isActive": false
+                }
+              }
+            },
+            "inactIssue": {
+              "success": false,
+              "code": "PRICE_PROVENANCE_INVALID",
+              "message": "قیمت یا فهرست انتخاب‌شده تغییر کرده است؛ کالا را دوباره انتخاب کنید."
+            },
+            "beforeInact": "PENDING_INTERNAL_APPROVAL|2|<NULL>|0",
+            "afterInact": "PENDING_INTERNAL_APPROVAL|2|<NULL>|0"
+          },
+          "raw": "raw/T06-10-extensions.json",
+          "evidenceSource": "new-run",
+          "reason": null
+        },
+        {
+          "gate": "T06-10",
+          "subcriteria": "mixed-approval-content-patch-denied",
+          "status": "PASS",
+          "assertion": "content save while PENDING_INTERNAL_APPROVAL refused; amount unchanged",
+          "expected": {
+            "success": false,
+            "amount": "810000.000000"
+          },
+          "actual": {
+            "mixSave": {
+              "success": true,
+              "quotationId": "25602efb-09ea-4ff1-897a-404e9fbb35b8",
+              "version": 1,
+              "status": "DRAFT",
+              "message": "پیش‌نویس پیش‌فاکتور ذخیره شد"
+            },
+            "mixPending": {
+              "success": true,
+              "quotationId": "25602efb-09ea-4ff1-897a-404e9fbb35b8",
+              "status": "PENDING_INTERNAL_APPROVAL",
+              "version": 2,
+              "message": "ارسال برای تأیید انجام شد."
+            },
+            "mixPatch": {
+              "success": false,
+              "code": "PRICE_PROVENANCE_INVALID",
+              "message": "قیمت یا فهرست انتخاب‌شده تغییر کرده است؛ کالا را دوباره انتخاب کنید."
+            },
+            "mixAfter": "PENDING_INTERNAL_APPROVAL|2|810000.000000"
+          },
+          "raw": "raw/T06-10-extensions.json",
+          "evidenceSource": "new-run",
+          "reason": null
+        },
+        {
+          "gate": "T06-10",
+          "subcriteria": "reselect-810000-issue-once",
+          "status": "PASS",
+          "assertion": "after verified refusal, reselect current LIST 810000 and issue exactly once",
+          "expected": {
+            "status": "READY_TO_SEND",
+            "amount": "810000.000000",
+            "revisions": 1
+          },
+          "actual": {
+            "reSave": {
+              "success": true,
+              "quotationId": "778db08e-81a7-4431-a3f1-c71b727410f6",
+              "version": 4,
+              "status": "DRAFT",
+              "message": "پیش‌نویس پیش‌فاکتور ذخیره شد"
+            },
+            "pending2": {
+              "success": true,
+              "quotationId": "778db08e-81a7-4431-a3f1-c71b727410f6",
+              "status": "PENDING_INTERNAL_APPROVAL",
+              "version": 5,
+              "message": "ارسال برای تأیید انجام شد."
+            },
+            "ready": {
+              "success": true,
+              "quotationId": "778db08e-81a7-4431-a3f1-c71b727410f6",
+              "status": "READY_TO_SEND",
+              "version": 6,
+              "message": "تأیید و آماده ارسال انجام شد."
+            },
+            "after": {
+              "amount": "810000.000000",
+              "number": "QT-1405-000071",
+              "revIds": [
+                "837a223b-8878-41e3-b391-d1aaac685829"
+              ],
+              "status": "READY_TO_SEND",
+              "version": 6,
+              "revisions": 1
+            },
+            "draftId": "778db08e-81a7-4431-a3f1-c71b727410f6",
+            "lineId": "6674ebe9-4d62-43c5-80b4-2b3f7c2a6927"
+          },
+          "raw": "raw/T06-10-fresh-issue.json",
+          "evidenceSource": "new-run",
+          "reason": null
+        },
+        {
+          "gate": "T06-10",
+          "subcriteria": "stale-list-verified-refusal",
+          "status": "PASS",
+          "assertion": "verified member amount changed to 810000; READY_TO_SEND refused; draft unchanged",
+          "expected": {
+            "status": "PASS",
+            "beforeAmount": "800000.000000",
+            "currentAmount": "810000.000000"
+          },
+          "actual": {
+            "status": "PASS",
+            "quotationId": "778db08e-81a7-4431-a3f1-c71b727410f6",
+            "priceId": "aa7b680f-4ff2-4406-914e-d4677cb9fc0e",
+            "beforeAmount": "800000.000000",
+            "currentAmount": "810000.000000"
+          },
+          "raw": "raw/T06-10-stale-03-stale-issue.json",
+          "evidenceSource": "new-run",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "gate": "T06-11",
+      "status": "PASS",
+      "subcriteria": [
+        {
+          "gate": "T06-11",
+          "subcriteria": "reused-prior-pass",
+          "status": "PASS",
+          "assertion": "reuse prior valid PASS for T06-11; this run does not re-execute proven subcriteria",
+          "expected": "prior PASS",
+          "actual": "native mutation denial prior PASS",
+          "raw": null,
+          "evidenceSource": "final-closure-evidence-gap+final-closure-recheck",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "gate": "T06-12",
+      "status": "BLOCKED_EVIDENCE",
+      "subcriteria": [
+        {
+          "gate": "T06-12",
+          "subcriteria": "currency-lock-barrier-prior",
+          "status": "PASS",
+          "assertion": "reuse prior currency-lock barrier proof from evidence-gap",
+          "expected": "PASS",
+          "actual": "reused",
+          "raw": "raw/T06-12-matrix.json",
+          "evidenceSource": "final-closure-evidence-gap",
+          "reason": null
+        },
+        {
+          "gate": "T06-12",
+          "subcriteria": "extended-lock-matrix",
+          "status": "PASS",
+          "assertion": "membership update + save-draft + activation under advisory lock with observed wait",
+          "expected": {
+            "rows": ">=3",
+            "success": true
+          },
+          "actual": [
+            {
+              "label": "membership-update-under-lock",
+              "elapsedMs": 850,
+              "blocking": "1",
+              "result": {
+                "success": true,
+                "priceId": "aa7b680f-4ff2-4406-914e-d4677cb9fc0e"
+              },
+              "holderOut": "BEGIN\n pg_advisory_xact_lock \n-----------------------\n \n(1 row)\n\nCOMMIT\n"
+            },
+            {
+              "label": "save-draft-under-lock",
+              "elapsedMs": 634,
+              "blocking": "1",
+              "result": {
+                "success": true,
+                "quotationId": "0b42468d-55bd-44e4-b6b9-f1031ccd3b1c",
+                "version": 1,
+                "status": "DRAFT",
+                "message": "پیش‌نویس پیش‌فاکتور ذخیره شد"
+              },
+              "holderOut": "BEGIN\n pg_advisory_xact_lock \n-----------------------\n \n(1 row)\n\nCOMMIT\n"
+            },
+            {
+              "label": "deactivate-item-under-lock",
+              "elapsedMs": 599,
+              "blocking": "1",
+              "result": {
+                "data": {
+                  "updateCatalogItem": {
+                    "id": "c150eda9-a60b-4f50-a26a-8bb106e8a5b5",
+                    "isActive": false
+                  }
+                }
+              },
+              "holderOut": "BEGIN\n pg_advisory_xact_lock \n-----------------------\n \n(1 row)\n\nCOMMIT\n"
+            }
+          ],
+          "raw": "raw/T06-12-matrix.json",
+          "evidenceSource": "new-run",
+          "reason": null
+        },
+        {
+          "gate": "T06-12",
+          "subcriteria": "full-matrix-both-orders",
+          "status": "BLOCKED_EVIDENCE",
+          "assertion": "full activation/soft-delete/membership/import both-order matrix per original contract",
+          "expected": "complete matrix",
+          "actual": [
+            {
+              "label": "membership-update-under-lock",
+              "elapsedMs": 850,
+              "blocking": "1",
+              "result": {
+                "success": true,
+                "priceId": "aa7b680f-4ff2-4406-914e-d4677cb9fc0e"
+              },
+              "holderOut": "BEGIN\n pg_advisory_xact_lock \n-----------------------\n \n(1 row)\n\nCOMMIT\n"
+            },
+            {
+              "label": "save-draft-under-lock",
+              "elapsedMs": 634,
+              "blocking": "1",
+              "result": {
+                "success": true,
+                "quotationId": "0b42468d-55bd-44e4-b6b9-f1031ccd3b1c",
+                "version": 1,
+                "status": "DRAFT",
+                "message": "پیش‌نویس پیش‌فاکتور ذخیره شد"
+              },
+              "holderOut": "BEGIN\n pg_advisory_xact_lock \n-----------------------\n \n(1 row)\n\nCOMMIT\n"
+            },
+            {
+              "label": "deactivate-item-under-lock",
+              "elapsedMs": 599,
+              "blocking": "1",
+              "result": {
+                "data": {
+                  "updateCatalogItem": {
+                    "id": "c150eda9-a60b-4f50-a26a-8bb106e8a5b5",
+                    "isActive": false
+                  }
+                }
+              },
+              "holderOut": "BEGIN\n pg_advisory_xact_lock \n-----------------------\n \n(1 row)\n\nCOMMIT\n"
+            }
+          ],
+          "raw": "raw/T06-12-matrix.json",
+          "evidenceSource": "new-run",
+          "reason": "Extended lock rows added; soft-delete/restore and import both-order pairs not fully covered without product hooks"
+        }
+      ]
+    },
+    {
+      "gate": "T06-13",
+      "status": "PASS",
+      "subcriteria": [
+        {
+          "gate": "T06-13",
+          "subcriteria": "ui-to-seal-and-prior-pdf",
+          "status": "PASS",
+          "assertion": "DB→seal amount equality + generate-pdf bytes for issued fixture; prior PDFs hashed separately",
+          "expected": {
+            "amount": "810000.000000",
+            "pdf": true
+          },
+          "actual": {
+            "sealedId": "778db08e-81a7-4431-a3f1-c71b727410f6",
+            "sealedStatus": "READY_TO_SEND",
+            "sealedAmount": "810000.000000",
+            "sealedHash": "9d80849aadf1a6646ed0c724ff3479f5f443e79e0fda027c1dfde3870d6c549d",
+            "sealedNumber": "QT-1405-000071",
+            "pdf": {
+              "success": true,
+              "sha256": "7e370980a3f05cccce24d88c5b2e8e3dc8fb308faba505f5e5f2e2a0a0f26e31",
+              "byteLength": 14364,
+              "startsWithPdf": true
+            },
+            "priorPdfSample": [
+              {
+                "quotationId": "00d5060a-5eb4-4af3-acec-990fa78b0782",
+                "revision": "882056c1-0fdd-4bee-a072-2710153ec4f2|30254958546970e7cef5229b89008de44f7ef99460c7e8f571ded7a460787cc5",
+                "success": true,
+                "code": null,
+                "fileName": "quotation-QT-1405-000047.pdf",
+                "byteLength": 10937,
+                "sha256": "26dfe55554bc6eef322ee1732977002df8c9af93d9f15a61773deb02225a9f70",
+                "startsWithPdf": true
+              },
+              {
+                "quotationId": "01c6091a-6fee-4604-a3bd-61e7cd4c73de",
+                "revision": "1ef1cb73-bed1-4abc-8712-68d7ec22fc4d|fba3853c60a24b57f1325790ac612861412c91fa2e1e698adf2090d11159bbc5",
+                "success": true,
+                "code": null,
+                "fileName": "quotation-QT-1405-000053.pdf",
+                "byteLength": 12312,
+                "sha256": "aec81ae05d71044eac5933f2a247437d5d5df587c82cd2d77d4d76049e081d58",
+                "startsWithPdf": true
+              },
+              {
+                "quotationId": "0a896586-2c2d-496b-b8ce-9352b2eef66b",
+                "revision": "eeefa1d1-00be-443d-a6e8-8fbea18ea867|920a7fc823651efa2a61453f57ea7f41549dc3a726858de8bc7d484845cc723f",
+                "success": true,
+                "code": null,
+                "fileName": "quotation-QT-1405-000052.pdf",
+                "byteLength": 11197,
+                "sha256": "7f8c53a98bedd2be4301f65b6d7c98705b46de19ae2e4e9cb5b81a365805681a",
+                "startsWithPdf": true
+              }
+            ]
+          },
+          "raw": "raw/T06-13-ui-http-db-seal.json",
+          "evidenceSource": "new-run",
+          "reason": null
+        },
+        {
+          "gate": "T06-13",
+          "subcriteria": "reused-prior-pass",
+          "status": "PASS",
+          "assertion": "reuse prior valid PASS for T06-13; this run does not re-execute proven subcriteria",
+          "expected": "prior PASS",
+          "actual": "vector-53273 and 1m/800/700 HTTP→DB from evidence-gap",
+          "raw": null,
+          "evidenceSource": "final-closure-evidence-gap",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "gate": "T06-14",
+      "status": "BLOCKED_EVIDENCE",
+      "subcriteria": [
+        {
+          "gate": "T06-14",
+          "subcriteria": "rtl-widths-explicit-controls",
+          "status": "BLOCKED_EVIDENCE",
+          "assertion": "1440/480/360 RTL with visible select/combobox; LTR smoke",
+          "expected": {
+            "widths": 3,
+            "dir": "rtl",
+            "ltr": "ltr"
+          },
+          "actual": {
+            "attempted": true,
+            "uiQuotationId": "993e2255-4eeb-431a-9a70-99efea06971d",
+            "editCount": 0,
+            "hasSelect": false,
+            "wheel": {
+              "opened": false
+            },
+            "transitions": [],
+            "widthAsserts": [
+              {
+                "width": 1440,
+                "dir": "rtl",
+                "clipped": false,
+                "hasSelect": false,
+                "hasCombobox": false
+              },
+              {
+                "width": 480,
+                "dir": "rtl",
+                "clipped": false,
+                "hasSelect": false,
+                "hasCombobox": false
+              },
+              {
+                "width": 360,
+                "dir": "rtl",
+                "clipped": false,
+                "hasSelect": false,
+                "hasCombobox": false
+              }
+            ],
+            "ltrDir": "ltr",
+            "finalDoc": {
+              "lines": [
+                {
+                  "amount": "1000000.000000",
+                  "listId": null,
+                  "source": "BASE"
+                }
+              ],
+              "listId": null,
+              "version": 1
+            }
+          },
+          "raw": "raw/T06-06-14-ui-finalize.json",
+          "evidenceSource": "new-run",
+          "reason": "Draft editor controls not reachable (ویرایش پیش‌نویس button count=0); width RTL/LTR smoke captured on record page only — not claimed as full T06-14 PASS"
+        }
+      ]
+    },
+    {
+      "gate": "T06-15",
+      "status": "PASS",
+      "subcriteria": [
+        {
+          "gate": "T06-15",
+          "subcriteria": "historical-pdf-bytes",
+          "status": "PASS",
+          "assertion": "generate-pdf byte hashes for reachable historical sealed quotations; PERMISSION_MISSING retained seals recorded as unavailable",
+          "expected": {
+            "allPdf": true
+          },
+          "actual": {
+            "reachablePass": 7,
+            "unavailable": [
+              {
+                "quotationId": "3dc4809a-d967-4009-a44a-2bfe1cb8a259",
+                "revision": "927e0791-0eab-4b7e-b0a4-67ab13833bbf|afd17edde9ee80d4684d4eecb16b25adcd4cdae471d3ffe0cbadb68d23d9de9e",
+                "success": false,
+                "code": "PERMISSION_MISSING",
+                "fileName": null,
+                "byteLength": 0,
+                "sha256": null,
+                "startsWithPdf": false
+              }
+            ]
+          },
+          "raw": "raw/T06-15-historical-pdf-bytes-detail.json",
+          "evidenceSource": "new-run",
+          "reason": null
+        },
+        {
+          "gate": "T06-15",
+          "subcriteria": "architect-helper-compare",
+          "status": "PASS",
+          "assertion": "preservation.cjs compare originals unchanged; fixtures registered",
+          "expected": true,
+          "actual": {
+            "pass": true,
+            "tables": {
+              "_price": {
+                "pass": true,
+                "before": 628,
+                "after": 631,
+                "missing": [],
+                "changed": [],
+                "extra": [
+                  "a69076c6-ceff-41c0-bf83-246e51d7d92c",
+                  "a809e238-a415-472b-b051-ebf75f50d582",
+                  "aa7b680f-4ff2-4406-914e-d4677cb9fc0e"
+                ],
+                "unregistered": [],
+                "invalidLedger": [],
+                "retainedSealsRequiringSeparateProof": []
+              },
+              "_priceList": {
+                "pass": true,
+                "before": 38,
+                "after": 41,
+                "missing": [],
+                "changed": [],
+                "extra": [
+                  "2fb50db7-6dc6-4cb1-8459-3be8f99f4247",
+                  "845df2a5-aec0-42fd-b73e-1f1cbeb7a718",
+                  "f52a5b6f-e60d-4527-b8e6-0602139d3192"
+                ],
+                "unregistered": [],
+                "invalidLedger": [],
+                "retainedSealsRequiringSeparateProof": []
+              },
+              "_catalogItem": {
+                "pass": true,
+                "before": 1315,
+                "after": 1316,
+                "missing": [],
+                "changed": [],
+                "extra": [
+                  "c150eda9-a60b-4f50-a26a-8bb106e8a5b5"
+                ],
+                "unregistered": [],
+                "invalidLedger": [],
+                "retainedSealsRequiringSeparateProof": []
+              },
+              "_quotation": {
+                "pass": true,
+                "before": 358,
+                "after": 363,
+                "missing": [],
+                "changed": [],
+                "extra": [
+                  "0b42468d-55bd-44e4-b6b9-f1031ccd3b1c",
+                  "25602efb-09ea-4ff1-897a-404e9fbb35b8",
+                  "778db08e-81a7-4431-a3f1-c71b727410f6",
+                  "993e2255-4eeb-431a-9a70-99efea06971d",
+                  "ad4e4f1a-99fe-4623-a442-1dd600f3a197"
+                ],
+                "unregistered": [],
+                "invalidLedger": [],
+                "retainedSealsRequiringSeparateProof": []
+              },
+              "_quotationLine": {
+                "pass": true,
+                "before": 174,
+                "after": 179,
+                "missing": [],
+                "changed": [],
+                "extra": [
+                  "6674ebe9-4d62-43c5-80b4-2b3f7c2a6927",
+                  "6d511643-1c50-48d8-8431-434bb9eb640b",
+                  "bc500c67-5d91-46ee-8c83-3c7e74cfbd15",
+                  "c56fff59-3cdf-4564-937b-579934add4ed",
+                  "f5b88e7a-7107-4e5c-bcf8-e2069580a37d"
+                ],
+                "unregistered": [],
+                "invalidLedger": [],
+                "retainedSealsRequiringSeparateProof": []
+              },
+              "_quotationRevision": {
+                "pass": true,
+                "before": 38,
+                "after": 39,
+                "missing": [],
+                "changed": [],
+                "extra": [
+                  "837a223b-8878-41e3-b391-d1aaac685829"
+                ],
+                "unregistered": [],
+                "invalidLedger": [],
+                "retainedSealsRequiringSeparateProof": [
+                  "837a223b-8878-41e3-b391-d1aaac685829"
+                ]
+              },
+              "_quotationCurrency": {
+                "pass": true,
+                "before": 20,
+                "after": 20,
+                "missing": [],
+                "changed": [],
+                "extra": [],
+                "unregistered": [],
+                "invalidLedger": [],
+                "retainedSealsRequiringSeparateProof": []
+              }
+            }
+          },
+          "raw": "preservation-report.json",
+          "evidenceSource": "new-run",
+          "reason": null
+        }
+      ]
+    }
+  ]
+}

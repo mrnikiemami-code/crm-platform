@@ -1,0 +1,27 @@
+{
+  "gate": "T06-15",
+  "subcriteria": "historical-pdf-bytes",
+  "status": "PASS",
+  "assertion": "generate-pdf byte hashes for reachable historical sealed quotations; PERMISSION_MISSING retained seals recorded as unavailable",
+  "expected": {
+    "allPdf": true
+  },
+  "actual": {
+    "reachablePass": 7,
+    "unavailable": [
+      {
+        "quotationId": "3dc4809a-d967-4009-a44a-2bfe1cb8a259",
+        "revision": "927e0791-0eab-4b7e-b0a4-67ab13833bbf|afd17edde9ee80d4684d4eecb16b25adcd4cdae471d3ffe0cbadb68d23d9de9e",
+        "success": false,
+        "code": "PERMISSION_MISSING",
+        "fileName": null,
+        "byteLength": 0,
+        "sha256": null,
+        "startsWithPdf": false
+      }
+    ]
+  },
+  "raw": "raw/T06-15-historical-pdf-bytes-detail.json",
+  "evidenceSource": "new-run",
+  "reason": null
+}
