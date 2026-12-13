@@ -80,7 +80,13 @@ async function previewTransition({form,select,targetId,decision,timeout=30000,re
     await confirm.click();
   }else await cancel.click();
   await preview.waitFor({state:'hidden',timeout});
-  assert.equal(await select.inputValue(),decision==='confirm'?value:before);
+  const expected=decision==='confirm'?value:before;
+  const started=Date.now();
+  while(await select.inputValue()!==expected){
+    if(Date.now()-started>=timeout)throw Error('Remote select did not restore committed value after '+decision+': '+JSON.stringify({expected,actual:await select.inputValue()}));
+    await new Promise(resolve=>setTimeout(resolve,100));
+  }
+  assert.equal(await select.inputValue(),expected);
   // Confirmation changes local form only. Caller must explicitly click save,
   // observe save-draft response, and independently read DB before claiming persisted.
   return {before,after:await select.inputValue(),text,decision};

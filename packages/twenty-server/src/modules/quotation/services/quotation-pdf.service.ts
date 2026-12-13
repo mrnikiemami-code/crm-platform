@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { isNonEmptyString } from '@sniptt/guards';
 import { isDefined } from 'twenty-shared/utils';
 
@@ -97,6 +97,8 @@ const LINE_DESCRIPTION_FALLBACK = '—';
 
 @Injectable()
 export class QuotationPdfService {
+  private readonly logger = new Logger(QuotationPdfService.name);
+
   constructor(
     private readonly workspaceOrmManager: WorkspaceOrmManager,
     private readonly quotationPermissionService: QuotationPermissionService,
@@ -109,11 +111,14 @@ export class QuotationPdfService {
     authContext: WorkspaceAuthContext;
     quotationId: string;
   }): Promise<QuotationPdfResult> {
+    let stage = 'load';
+    try {
     const { quotation, lines, customerName } = await this.loadQuotationContext(
       authContext,
       quotationId,
     );
 
+    stage = 'format';
     const currencyLabel = resolveCurrencyLabel(quotation.currencyCode);
     const pdfInput = this.buildPdfInput({
       quotation,
@@ -121,10 +126,19 @@ export class QuotationPdfService {
       customerName,
       currencyLabel,
     });
+    stage = 'render';
     const buffer = await renderQuotationPdf(pdfInput);
     const fileName = this.buildFileName(quotation);
 
     return { buffer, fileName };
+    } catch (error) {
+      // No document content, customer data, credentials, messages or raw stack.
+      const kind = error instanceof QuotationQueryValidationException ? 'Validation' :
+        error instanceof TypeError ? 'TypeError' : error instanceof RangeError ? 'RangeError' :
+        error instanceof Error ? 'Error' : 'Unknown';
+      this.logger.warn('Quotation PDF failed at ' + stage + ' (' + kind + ')');
+      throw error;
+    }
   }
 
   private async loadQuotationContext(

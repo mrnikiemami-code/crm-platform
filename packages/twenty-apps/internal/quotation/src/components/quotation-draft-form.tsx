@@ -626,6 +626,10 @@ export const QuotationDraftForm = () => {
     dutyRateBasisPoints: bigint;
   } | null>(null);
   const [priceTransition, setPriceTransition] = useState<PriceTransition | null>(null);
+  // The remote DOM host applies changed props, rather than restoring a native
+  // controlled select after each input event. Track the proposed choice separately
+  // from the committed list so cancel/error sends an explicit value change.
+  const [pendingPriceListChoice, setPendingPriceListChoice] = useState<string | null>(null);
   const [transitionBusy, setTransitionBusy] = useState(false);
   const transitionPending = useRef(false);
   const transitionContext = useRef({ lines, selectedPriceListId, moneyUnit, loadingDraft, draftLocked });
@@ -1402,6 +1406,7 @@ export const QuotationDraftForm = () => {
       return;
     }
     transitionPending.current = true;
+    setPendingPriceListChoice(targetId ?? '');
     setTransitionBusy(true);
     setError(null);
     try {
@@ -1409,6 +1414,7 @@ export const QuotationDraftForm = () => {
       if (!transitionIsCurrent(candidate)) throw new Error('ردیف‌ها تغییر کرده‌اند؛ پیش‌نمایش را دوباره دریافت کنید.');
       setPriceTransition(candidate);
     } catch (failure) {
+      setPendingPriceListChoice(null);
       setError(failure instanceof Error ? failure.message : 'پیش‌نمایش قیمت دریافت نشد.');
     } finally {
       transitionPending.current = false;
@@ -1426,6 +1432,7 @@ export const QuotationDraftForm = () => {
       const fresh = await readPriceTransition(candidate.targetId, candidate.targetName);
       if (!transitionIsCurrent(candidate) || fresh.signature !== candidate.signature) {
         setPriceTransition(null);
+        setPendingPriceListChoice(null);
         throw new Error('ردیف‌ها یا قیمت‌ها تغییر کرده‌اند؛ پیش‌نمایش جدید دریافت کنید.');
       }
       const byLine = new Map(candidate.rows.map(row => [row.lineId, row]));
@@ -1438,6 +1445,7 @@ export const QuotationDraftForm = () => {
       setSelectedPriceListId(candidate.targetId);
       setSelectedPriceListName(candidate.targetName);
       setPriceTransition(null);
+      setPendingPriceListChoice(null);
       setError(null);
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'تأیید تغییر قیمت انجام نشد.');
@@ -1727,7 +1735,7 @@ export const QuotationDraftForm = () => {
               فهرست قیمت
               <select
                 style={styles.input}
-                value={selectedPriceListId ?? ''}
+                value={pendingPriceListChoice ?? selectedPriceListId ?? ''}
                 disabled={isFormLocked || saving || transitionBusy || priceTransition !== null || priceListOptionsLoading || priceListOptionsError !== null}
                 onChange={(event) => {
                   const nextId = event.target.value.trim();
@@ -1786,7 +1794,7 @@ export const QuotationDraftForm = () => {
               {priceTransition.rows.some(row => row.next === null) ? <p role="alert" style={styles.warning}>تا تعیین قیمت معتبر همه کالاها، تغییر فهرست ممکن نیست. هیچ ردیفی حذف نمی‌شود.</p> : null}
               {!transitionIsCurrent(priceTransition) ? <p role="alert" style={styles.warning}>اطلاعات فرم تغییر کرده است؛ لغو و دوباره پیش‌نمایش کنید.</p> : null}
               <div style={styles.row}>
-                <button type="button" style={styles.secondaryButton} disabled={transitionBusy} onClick={() => setPriceTransition(null)}>لغو</button>
+                <button type="button" style={styles.secondaryButton} disabled={transitionBusy} onClick={() => { setPriceTransition(null); setPendingPriceListChoice(null); }}>لغو</button>
                 <button type="button" style={styles.primaryButton} disabled={transitionBusy || !transitionIsCurrent(priceTransition) || priceTransition.rows.some(row => row.next === null)} onClick={() => void confirmPriceListChange()}>تأیید تغییر قیمت‌ها</button>
               </div>
             </section>
