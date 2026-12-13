@@ -1,0 +1,11 @@
+{
+  "gate": "T06-05",
+  "subcriteria": "limited-and-overlap-prior",
+  "status": "PASS",
+  "assertion": "prior limited join-side denial + hidden overlap fail-closed evidence retained",
+  "expected": "PASS",
+  "actual": "../final-closure-ui-provider/raw/T06-05-security.json",
+  "raw": "../final-closure-ui-provider/raw/T06-05-security.json",
+  "evidenceSource": "0b7f09591d76e36d5ed9222f3da127dd80e7f44c",
+  "reason": null
+}

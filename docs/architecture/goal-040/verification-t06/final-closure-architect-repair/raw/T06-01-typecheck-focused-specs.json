@@ -1,0 +1,15 @@
+{
+  "gate": "T06-01",
+  "subcriteria": "typecheck-focused-specs",
+  "status": "PASS",
+  "assertion": "server typecheck + quotation-pdf.service.spec + workspace-select-query-builder-joins.spec",
+  "expected": "PASS",
+  "actual": {
+    "typecheck": "logs/typecheck-server.log",
+    "pdfSpec": "logs/quotation-pdf.service.spec.log",
+    "joinsSpec": "logs/workspace-select-query-builder-joins.spec.log"
+  },
+  "raw": "logs/typecheck-server.log",
+  "evidenceSource": "new-run",
+  "reason": null
+}

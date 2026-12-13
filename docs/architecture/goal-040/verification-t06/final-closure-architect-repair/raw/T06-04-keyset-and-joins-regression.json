@@ -1,0 +1,14 @@
+{
+  "gate": "T06-04",
+  "subcriteria": "keyset-and-joins-regression",
+  "status": "PASS",
+  "assertion": "210 keyset prior + workspace-select-query-builder-joins.spec bound 101",
+  "expected": "PASS",
+  "actual": {
+    "joinsSpec": "logs/workspace-select-query-builder-joins.spec.log",
+    "keyset": "../final-closure-ui-provider/raw/T06-04-keyset-pages.json"
+  },
+  "raw": "logs/workspace-select-query-builder-joins.spec.log",
+  "evidenceSource": "new-run",
+  "reason": null
+}

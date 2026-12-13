@@ -1,0 +1,56 @@
+{
+  "product": {
+    "id": "9caabb5d-3f42-4d95-991d-87d7f2e64626",
+    "row": {
+      "id": "9caabb5d-3f42-4d95-991d-87d7f2e64626",
+      "name": "T06A-1797158591238-PROD",
+      "sku": "T06A-1797158591238-P"
+    },
+    "errors": ""
+  },
+  "missing": {
+    "id": "366e04e8-0b33-4a13-bb35-7abcc1eba267",
+    "row": {
+      "id": "366e04e8-0b33-4a13-bb35-7abcc1eba267",
+      "name": "T06A-1797158591238-MISS",
+      "sku": "T06A-1797158591238-M"
+    },
+    "errors": ""
+  },
+  "wholesale": {
+    "id": "658ac8c1-85d0-4939-ac9e-fa3f2ffe062b",
+    "row": {
+      "id": "658ac8c1-85d0-4939-ac9e-fa3f2ffe062b",
+      "name": "T06A-1797158591238-WHOLESALE",
+      "code": "T06A-1797158591238-WH"
+    },
+    "errors": ""
+  },
+  "representative": {
+    "id": "4e837344-c6ec-444b-baa7-fcddd2de583f",
+    "row": {
+      "id": "4e837344-c6ec-444b-baa7-fcddd2de583f",
+      "name": "T06A-1797158591238-REP",
+      "code": "T06A-1797158591238-RP"
+    },
+    "errors": ""
+  },
+  "pageList": {
+    "id": "9934b590-f9ac-4293-b956-45aaf313ae9e",
+    "row": {
+      "id": "9934b590-f9ac-4293-b956-45aaf313ae9e",
+      "name": "T06A-1797158591238-PAGE",
+      "code": "T06A-1797158591238-PG"
+    },
+    "errors": ""
+  },
+  "whMember": {
+    "success": true,
+    "priceId": "aa3f2e06-3aac-401a-8220-c825337bb4ef"
+  },
+  "repMember": {
+    "success": true,
+    "priceId": "bad99c27-3387-4f7b-9b95-0a14c849fdd2"
+  },
+  "pageOk": 210
+}

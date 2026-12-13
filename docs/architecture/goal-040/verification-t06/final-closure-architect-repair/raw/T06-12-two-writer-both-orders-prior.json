@@ -1,0 +1,11 @@
+{
+  "gate": "T06-12",
+  "subcriteria": "two-writer-both-orders-prior",
+  "status": "PASS",
+  "assertion": "prior membership/save both-order lock barrier evidence retained",
+  "expected": "PASS",
+  "actual": "../final-closure-ui-provider/raw/T06-12-matrix.json",
+  "raw": "../final-closure-ui-provider/raw/T06-12-matrix.json",
+  "evidenceSource": "0b7f09591d76e36d5ed9222f3da127dd80e7f44c",
+  "reason": null
+}

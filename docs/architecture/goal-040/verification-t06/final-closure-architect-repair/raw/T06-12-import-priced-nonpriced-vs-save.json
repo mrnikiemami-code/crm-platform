@@ -1,0 +1,20 @@
+{
+  "gate": "T06-12",
+  "subcriteria": "import-priced-nonpriced-vs-save",
+  "status": "BLOCKED_EVIDENCE",
+  "assertion": "mock import apply priced/nonpriced competing with save-draft under currency lock",
+  "expected": {
+    "both": true
+  },
+  "actual": {
+    "attempted": true,
+    "blocker": "preview returned no selectable externalItemId",
+    "previewKeys": [
+      "success",
+      "page"
+    ]
+  },
+  "raw": "raw/T06-12-import-matrix.json",
+  "evidenceSource": "new-run",
+  "reason": "preview returned no selectable externalItemId"
+}

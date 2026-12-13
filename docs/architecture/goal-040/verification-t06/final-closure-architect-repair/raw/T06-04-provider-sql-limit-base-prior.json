@@ -1,0 +1,11 @@
+{
+  "gate": "T06-04",
+  "subcriteria": "provider-sql-limit-base-prior",
+  "status": "PASS",
+  "assertion": "prior base-mode LIMIT $3 live capture retained",
+  "expected": "PASS",
+  "actual": "../final-closure-ui-provider/raw/T06-04-provider-sql-limit.json",
+  "raw": "../final-closure-ui-provider/raw/T06-04-provider-sql-limit.json",
+  "evidenceSource": "0b7f09591d76e36d5ed9222f3da127dd80e7f44c",
+  "reason": null
+}

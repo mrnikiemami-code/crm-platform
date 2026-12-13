@@ -1,0 +1,11 @@
+{
+  "gate": "T06-10",
+  "subcriteria": "accepted-no-rerun",
+  "status": "PASS",
+  "assertion": "architect-accepted stale LIST case; not re-executed",
+  "expected": "PASS",
+  "actual": "../final-closure-targeted-recheck/raw/T06-10-stale-03-stale-issue.json",
+  "raw": "../final-closure-targeted-recheck/raw/T06-10-stale-03-stale-issue.json",
+  "evidenceSource": "e06b8e650d3fcc32531804bb37c5057fb077fcb1",
+  "reason": null
+}

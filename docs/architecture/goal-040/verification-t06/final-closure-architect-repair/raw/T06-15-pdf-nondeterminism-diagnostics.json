@@ -1,0 +1,103 @@
+{
+  "changedCount": 35,
+  "unchangedCount": 0,
+  "unavailableCount": 1,
+  "sample": [
+    {
+      "revisionId": "0e8a9b28-7eb5-44cc-baa3-b2043e4d26d1",
+      "quotationId": "5619834d-a67e-4099-b5b7-deeea503951f",
+      "snapshotHash": "7c8b0074707ee4cd9c148773ec7a84e2bf8f19ef1e1a4eb0d597d257a722c6c4",
+      "before": {
+        "sha": "0c1fe8cfc64af636b3ddbc493ea0b5df375bf252801aac33ce7a495024149d78",
+        "len": 10918,
+        "success": true,
+        "code": null
+      },
+      "after": {
+        "sha": "830bca91ed5d99b94eaeb2eb6704251075166f294f4d72c7adcfb1fa1a20ca27",
+        "len": 10918,
+        "success": true,
+        "code": null
+      },
+      "lengthEqual": true,
+      "shaEqual": false
+    },
+    {
+      "revisionId": "14a39349-0143-4aa4-ae57-4086a6188231",
+      "quotationId": "50fbbbc3-8f6e-4334-95b7-3ba6df496eee",
+      "snapshotHash": "1de4a2d8e2d01035947febfbb690f236387681fc3d953b946b2611f28b7c33e8",
+      "before": {
+        "sha": "f553ccec02e602064f080814b21d2151635fffeeb5d5bd7cbe406f9e974999cc",
+        "len": 10751,
+        "success": true,
+        "code": null
+      },
+      "after": {
+        "sha": "63a2f1ba75149ff7261fdfb2e4a171c71a3c82ad82ba25b68bc70a94aee164ce",
+        "len": 10751,
+        "success": true,
+        "code": null
+      },
+      "lengthEqual": true,
+      "shaEqual": false
+    },
+    {
+      "revisionId": "15fb4c0f-172b-47d2-afb6-c2da71215d50",
+      "quotationId": "f10a0d23-4ffc-4efe-b24d-ba89e7488c9a",
+      "snapshotHash": "30072d9b4773d46cca76b23991c3552643fc5dfdc2437c512ffdf863220cab91",
+      "before": {
+        "sha": "51ba2aa18a0d7c2894d939c47ee8527ad10a5368b5364cf752aa53544faba364",
+        "len": 10632,
+        "success": true,
+        "code": null
+      },
+      "after": {
+        "sha": "f01c93db5aa9ecedc040f225e99f46ba48872f9ceed18bd0e2f6c03e34442ceb",
+        "len": 10632,
+        "success": true,
+        "code": null
+      },
+      "lengthEqual": true,
+      "shaEqual": false
+    },
+    {
+      "revisionId": "190988c3-93a8-4d26-87ff-19dfc728c5f6",
+      "quotationId": "4b471e0a-c8fe-4c8c-a615-23531e045ad1",
+      "snapshotHash": "87008dba3622a66e0808eaecf830ed62df3d528271bcc6cd5d93b9aa9a30e015",
+      "before": {
+        "sha": "c331d8cf436d5511a548183b1e5371f2c9211e834ed1c0cfe2fce315ee75b69b",
+        "len": 13103,
+        "success": true,
+        "code": null
+      },
+      "after": {
+        "sha": "82e695f1bb131ab1e0ac604c273e0d34c1f6037bc73cbb5053d07bcf1016137f",
+        "len": 13103,
+        "success": true,
+        "code": null
+      },
+      "lengthEqual": true,
+      "shaEqual": false
+    },
+    {
+      "revisionId": "1ef1cb73-bed1-4abc-8712-68d7ec22fc4d",
+      "quotationId": "01c6091a-6fee-4604-a3bd-61e7cd4c73de",
+      "snapshotHash": "fba3853c60a24b57f1325790ac612861412c91fa2e1e698adf2090d11159bbc5",
+      "before": {
+        "sha": "f3c181c93d9072a753724324071172e62ac511d03e392a1ee6d4555a7efd8bb2",
+        "len": 12393,
+        "success": true,
+        "code": null
+      },
+      "after": {
+        "sha": "6c7d0221789ae2f984fba6a58a9080f323ee973dbb12291c0f1f9757469df798",
+        "len": 12393,
+        "success": true,
+        "code": null
+      },
+      "lengthEqual": true,
+      "shaEqual": false
+    }
+  ],
+  "note": "Same refreshed build, two captures >1s apart; lengths/sha compared exactly. No product repair by runner."
+}

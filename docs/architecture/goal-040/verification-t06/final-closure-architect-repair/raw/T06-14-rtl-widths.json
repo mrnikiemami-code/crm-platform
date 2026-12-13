@@ -1,0 +1,220 @@
+{
+  "gate": "T06-14",
+  "subcriteria": "rtl-widths",
+  "status": "BLOCKED_EVIDENCE",
+  "assertion": "widths",
+  "expected": true,
+  "actual": {
+    "attempted": true,
+    "error": "Price-list control found but disabled",
+    "url": "http://glorious-aqua-whale.localhost:3001/object/quotation/e9b26acd-d1d3-49a4-ad58-7f50ddb6ea66",
+    "tabs": [],
+    "accessible": {
+      "forms": 1,
+      "selects": [
+        {
+          "disabled": false,
+          "optionCount": 2,
+          "options": [
+            {
+              "value": "PERSON",
+              "text": "حقیقی"
+            },
+            {
+              "value": "COMPANY",
+              "text": "حقوقی"
+            }
+          ]
+        },
+        {
+          "disabled": false,
+          "optionCount": 4,
+          "options": [
+            {
+              "value": "",
+              "text": "قیمت پایه — بدون فهرست"
+            },
+            {
+              "value": "9934b590-f9ac-4293-b956-45aaf313ae9e",
+              "text": "T06A-1797158591238-PAGE"
+            },
+            {
+              "value": "4e837344-c6ec-444b-baa7-fcddd2de583f",
+              "text": "T06A-1797158591238-REP"
+            },
+            {
+              "value": "658ac8c1-85d0-4939-ac9e-fa3f2ffe062b",
+              "text": "T06A-1797158591238-WHOLESALE"
+            }
+          ]
+        },
+        {
+          "disabled": false,
+          "optionCount": 1,
+          "options": [
+            {
+              "value": "IRR",
+              "text": "ریال ایران (IRR) — پیش‌فرض"
+            }
+          ]
+        },
+        {
+          "disabled": false,
+          "optionCount": 2,
+          "options": [
+            {
+              "value": "TOMAN",
+              "text": "تومان"
+            },
+            {
+              "value": "IRR",
+              "text": "ریال"
+            }
+          ]
+        },
+        {
+          "disabled": false,
+          "optionCount": 5,
+          "options": [
+            {
+              "value": "STEP_1",
+              "text": "ریال صحیح (۱ ریال)"
+            },
+            {
+              "value": "STEP_10",
+              "text": "مبنای ۱۰ ریال (۱۰ ریال)"
+            },
+            {
+              "value": "STEP_1000",
+              "text": "مبنای ۱۰۰۰ ریال (۱٬۰۰۰ ریال)"
+            },
+            {
+              "value": "STEP_100",
+              "text": "مبنای ۱۰۰ ریال (۱۰۰ ریال)"
+            },
+            {
+              "value": "STEP_99",
+              "text": "رُند ۹۹ ریال (۹۹ ریال)"
+            }
+          ]
+        },
+        {
+          "disabled": false,
+          "optionCount": 3,
+          "options": [
+            {
+              "value": "NONE",
+              "text": "بدون تخفیف"
+            },
+            {
+              "value": "RATE",
+              "text": "درصدی"
+            },
+            {
+              "value": "AMOUNT",
+              "text": "مبلغی"
+            }
+          ]
+        },
+        {
+          "disabled": false,
+          "optionCount": 3,
+          "options": [
+            {
+              "value": "NONE",
+              "text": "بدون تخفیف"
+            },
+            {
+              "value": "RATE",
+              "text": "درصدی"
+            },
+            {
+              "value": "AMOUNT",
+              "text": "مبلغی"
+            }
+          ]
+        },
+        {
+          "disabled": false,
+          "optionCount": 3,
+          "options": [
+            {
+              "value": "IR_VAT_9",
+              "text": "مالیات بر ارزش افزوده ۹٪"
+            },
+            {
+              "value": "TAX_1000",
+              "text": "مالیات ۱۰٪ 007"
+            },
+            {
+              "value": "TAX_1050",
+              "text": "مالیات 9.4"
+            }
+          ]
+        },
+        {
+          "disabled": false,
+          "optionCount": 3,
+          "options": [
+            {
+              "value": "NONE",
+              "text": "بدون تخفیف"
+            },
+            {
+              "value": "RATE",
+              "text": "درصدی"
+            },
+            {
+              "value": "AMOUNT",
+              "text": "مبلغی"
+            }
+          ]
+        },
+        {
+          "disabled": false,
+          "optionCount": 3,
+          "options": [
+            {
+              "value": "IR_VAT_9",
+              "text": "مالیات بر ارزش افزوده ۹٪"
+            },
+            {
+              "value": "TAX_1000",
+              "text": "مالیات ۱۰٪ 007"
+            },
+            {
+              "value": "TAX_1050",
+              "text": "مالیات 9.4"
+            }
+          ]
+        }
+      ],
+      "buttons": [
+        "خانه",
+        "هوش مصنوعی",
+        "تنظیمات",
+        "ویرایش",
+        "پیش‌فاکتور جدید",
+        "ویرایش",
+        "پیش‌فاکتور جدید",
+        "خط زمانی",
+        "اقدامات",
+        "حسابداری",
+        "+3 بیشتر",
+        "علی مهران نژادتغییر ▾",
+        "انتخاب تاریخ…",
+        "انتخاب تاریخ…",
+        "T06A-1797158591238-PROD▾",
+        "حذف ردیف",
+        "+ افزودن ردیف",
+        "ردیف دستی بدون کالا▾",
+        "حذف ردیف",
+        "+ افزودن ردیف",
+        "ذخیره تغییرات"
+      ]
+    }
+  },
+  "raw": "raw/T06-06-14-ui.json",
+  "evidenceSource": "new-run",
+  "reason": "UI unreachable"
+}

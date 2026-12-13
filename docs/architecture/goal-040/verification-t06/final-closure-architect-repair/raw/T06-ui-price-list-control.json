@@ -1,0 +1,22 @@
+{
+  "tag": "SELECT",
+  "options": [
+    {
+      "value": "",
+      "text": "قیمت پایه — بدون فهرست"
+    },
+    {
+      "value": "9934b590-f9ac-4293-b956-45aaf313ae9e",
+      "text": "T06A-1797158591238-PAGE"
+    },
+    {
+      "value": "4e837344-c6ec-444b-baa7-fcddd2de583f",
+      "text": "T06A-1797158591238-REP"
+    },
+    {
+      "value": "658ac8c1-85d0-4939-ac9e-fa3f2ffe062b",
+      "text": "T06A-1797158591238-WHOLESALE"
+    }
+  ],
+  "enabled": false
+}

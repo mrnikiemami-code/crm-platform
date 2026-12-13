@@ -1,0 +1,11 @@
+{
+  "gate": "T06-11",
+  "subcriteria": "prior-raw-retained",
+  "status": "PASS",
+  "assertion": "prior T06-11 raw evidence retained; not re-executed",
+  "expected": "PASS",
+  "actual": "../final-closure-evidence-gap/raw/T06-11-real-line-native-mutations-denied-no-version-bump.json",
+  "raw": "../final-closure-evidence-gap/raw/T06-11-real-line-native-mutations-denied-no-version-bump.json",
+  "evidenceSource": "11254091ea2dcea8cf66f7055bc48708587a1f04",
+  "reason": null
+}
