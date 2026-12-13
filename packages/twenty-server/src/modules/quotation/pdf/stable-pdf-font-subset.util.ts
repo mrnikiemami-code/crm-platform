@@ -15,7 +15,7 @@ export type EmbeddedFontForStability = {
 };
 
 export const stableSubsetTag = (id: string): string => {
-  const match = /^F([1-9]\\d*)$/.exec(id);
+  const match = /^F([1-9][0-9]*)$/.exec(id);
   let ordinal = match ? Number(match[1]) : NaN;
   if (!Number.isSafeInteger(ordinal) || ordinal >= 26 ** 6) {
     throw new Error('Unexpected PDFKit font identifier');
@@ -49,7 +49,7 @@ export const embedWithStableSubset = (font: EmbeddedFontForStability, original: 
     if (!data) return;
     for (const key of ['FontName', 'BaseFont']) {
       const old = data[key];
-      if (typeof old === 'string' && /^[A-Z]{6}\\+/.test(old) && old.slice(7) === postscript) {
+      if (typeof old === 'string' && /^[A-Z]{6}[+]/.test(old) && old.slice(7) === postscript) {
         data[key] = name;
         rewritten++;
       }
