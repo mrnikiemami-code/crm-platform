@@ -30,6 +30,16 @@ async function main() {
     assert.equal(bytes.subarray(0, 5).toString('ascii'), '%PDF-');
   }
   assert.notEqual(sha(first), sha(other), 'Distinct documents must not share bytes');
+  if (!first.equals(second)) {
+    const offsets: number[] = [];
+    for (let i = 0; i < Math.min(first.length, second.length) && offsets.length < 32; i++) {
+      if (first[i] !== second[i]) offsets.push(i);
+    }
+    // Synthetic input only: font names, not customer data or full PDF bytes.
+    const fontNames = (b: Buffer) => [...b.toString('latin1').matchAll(/\/(?:BaseFont|FontName) \/([A-Z]{6}\+[^\s<>]+)/g)].map(m => m[1]);
+    console.error(JSON.stringify({ first: sha(first), second: sha(second), firstLength: first.length,
+      secondLength: second.length, offsets, firstFonts: fontNames(first), secondFonts: fontNames(second) }));
+  }
   assert.equal(sha(first), sha(second), 'Same sealed input must render identical bytes');
   assert.ok(first.equals(second));
   console.log(JSON.stringify({ first: sha(first), second: sha(second),

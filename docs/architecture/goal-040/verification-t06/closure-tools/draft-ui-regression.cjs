@@ -10,8 +10,8 @@ async function main(){
     const page=await browser.newPage();
     const base='http://quotation.test';
     const id='00000000-0000-4000-8000-000000000001';
-    await page.route(base+'/**',route=>route.fulfill({contentType:'text/html',
-      body:`<div class="qd-form">
+    await page.route(base+'/**',route=>route.fulfill({contentType:'text/html; charset=utf-8',
+      body:`<!doctype html><meta charset="utf-8"><div class="qd-form">
         <label>نوع مشتری<select><option value="">انتخاب</option></select></label>
         <label>فهرست قیمت<select><option value="">قیمت پایه — بدون فهرست</option>
         <option value="wh">عمده فروشی</option></select><span role="status">گزینه‌های قیمت</span></label>

@@ -1,5 +1,7 @@
 import { renderToBuffer } from '@react-pdf/renderer';
 
+import { renderWithStableFontSubsets } from 'src/modules/quotation/pdf/stable-pdf-font-subsets';
+
 import {
   buildQuotationPdfDocument,
   type QuotationPdfInput,
@@ -7,4 +9,8 @@ import {
 
 export const renderQuotationPdf = (
   input: QuotationPdfInput,
-): Promise<Buffer> => renderToBuffer(buildQuotationPdfDocument(input));
+): Promise<Buffer> => {
+  const render = () => renderToBuffer(buildQuotationPdfDocument(input));
+
+  return input.documentTimestamp ? renderWithStableFontSubsets(render) : render();
+};

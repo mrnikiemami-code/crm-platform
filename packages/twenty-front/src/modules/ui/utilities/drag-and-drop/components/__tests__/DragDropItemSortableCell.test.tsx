@@ -18,7 +18,14 @@ const renderSortableCell = ({ disabled }: { disabled: boolean }) =>
         group="tab-id"
         disabled={disabled}
       >
-        <div data-testid="widget-content">Emails</div>
+        <div data-testid="widget-content">
+          Emails
+          <label>
+            Price list
+            <select defaultValue="base"><option value="base">Base</option></select>
+          </label>
+          <button type="button">Save draft</button>
+        </div>
       </DragDropItemSortableCell>
     </DragDropProvider>,
   );
@@ -31,7 +38,7 @@ describe('DragDropItemSortableCell', () => {
     renderSortableCell({ disabled: true });
 
     await waitFor(() => {
-      expect(getSortableRoot()).toHaveAttribute('aria-disabled', 'true');
+      expect(getSortableRoot()).not.toHaveAttribute('aria-disabled', 'true');
     });
 
     expect(
@@ -40,6 +47,10 @@ describe('DragDropItemSortableCell', () => {
         .closest(CLICK_TARGET_ANCESTOR_SELECTOR),
     ).toBeNull();
     expect(getSortableRoot()).not.toHaveAttribute('tabindex', '0');
+    for (const control of [screen.getByRole('combobox'), screen.getByRole('button', { name: 'Save draft' })]) {
+      expect(control).toBeEnabled();
+      expect(control.closest('[aria-disabled="true"]')).toBeNull();
+    }
   });
 
   it('exposes the sortable root as a button when dragging is enabled', async () => {
@@ -54,7 +65,7 @@ describe('DragDropItemSortableCell', () => {
     const { rerender } = renderSortableCell({ disabled: true });
 
     await waitFor(() => {
-      expect(getSortableRoot()).toHaveAttribute('aria-disabled', 'true');
+      expect(getSortableRoot()).not.toHaveAttribute('aria-disabled', 'true');
     });
 
     rerender(
@@ -65,7 +76,14 @@ describe('DragDropItemSortableCell', () => {
           group="tab-id"
           disabled={false}
         >
-          <div data-testid="widget-content">Emails</div>
+          <div data-testid="widget-content">
+          Emails
+          <label>
+            Price list
+            <select defaultValue="base"><option value="base">Base</option></select>
+          </label>
+          <button type="button">Save draft</button>
+        </div>
         </DragDropItemSortableCell>
       </DragDropProvider>,
     );
@@ -75,5 +93,18 @@ describe('DragDropItemSortableCell', () => {
     });
     expect(getSortableRoot()).toHaveAttribute('tabindex', '0');
     expect(getSortableRoot()).toHaveAttribute('aria-disabled', 'false');
+
+    rerender(
+      <DragDropProvider>
+        <DragDropItemSortableCell id="widget-id" index={0} group="tab-id" disabled>
+          <div data-testid="widget-content"><button type="button">Save draft</button></div>
+        </DragDropItemSortableCell>
+      </DragDropProvider>,
+    );
+    await waitFor(() => {
+      expect(getSortableRoot()).not.toHaveAttribute('aria-disabled', 'true');
+      expect(screen.getByRole('button', { name: 'Save draft' }).closest('[aria-disabled="true"]')).toBeNull();
+      expect(getSortableRoot()).not.toHaveAttribute('tabindex', '0');
+    });
   });
 });

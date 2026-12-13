@@ -21,10 +21,11 @@ async function openDraft({page,base,quotationId,timeout=30000,record=()=>{}}){
   const select=form.locator('select').filter({has:baseOption,visible:true});
   await select.waitFor({state:'visible',timeout});
   assert.equal(await select.locator('option[value=""]').count(),1);
-  await record('price-list-control',{tag:await select.evaluate(e=>e.tagName),options:await select.locator('option').evaluateAll(es=>es.map(e=>({value:e.value,text:e.textContent}))),enabled:await select.isEnabled()});
+  const controlState=async()=>({tag:await select.evaluate(e=>e.tagName),options:await select.locator('option').evaluateAll(es=>es.map(e=>({value:e.value,text:e.textContent}))),enabled:await select.isEnabled(),dom:await select.evaluate(e=>({nativeDisabled:e.disabled,cssDisabled:e.matches(':disabled'),disabledAncestor:e.closest('[aria-disabled="true"]')?.outerHTML.split('>')[0]??null,inertAncestor:!!e.closest('[inert]')}))});
+  await record('price-list-control',await controlState());
   const readyStart=Date.now();
   while(!await select.isEnabled()){
-    if(Date.now()-readyStart>timeout)throw new Error('Price-list control found but disabled');
+    if(Date.now()-readyStart>timeout){const state=await controlState();await record('price-list-control-final',state);throw new Error('Price-list control found but disabled: '+JSON.stringify(state.dom));}
     await page.waitForTimeout(100);
   }
   const save=form.getByRole('button',{name:'ذخیره تغییرات',exact:true});

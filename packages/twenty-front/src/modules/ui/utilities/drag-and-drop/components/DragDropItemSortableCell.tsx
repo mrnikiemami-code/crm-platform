@@ -122,17 +122,20 @@ export const DragDropItemSortableCell = ({
   });
 
   return (
-    <DragDropItemSortableHandleRefContext.Provider value={handleRef}>
+    <DragDropItemSortableHandleRefContext.Provider
+      value={disabled ? undefined : handleRef}
+    >
       <StyledSortableRoot
-        ref={ref}
+        // A disabled drag operation is not a disabled widget. Do not give the
+        // DnD accessibility plugin a content-bearing element to mark disabled.
+        ref={disabled ? undefined : ref}
+        aria-disabled={disabled ? false : undefined}
         $disabled={disabled}
         $fill={fill}
         $isDragSourceFaded={fadeSourceWhileDragging && isDragSource}
         $isDraggingHighlighted={highlightWhileDragging && isDragging}
-        // dnd-kit's accessibility plugin stamps role="button" and tabindex on
-        // any registered draggable that declares neither, so a disabled cell
-        // would join the tab order and make pointer automation resolve clicks
-        // on its content to a disabled button. Declaring both opts out.
+        // The static cell must not advertise drag affordances or disable its
+        // descendants. The enabled cell retains the plugin's keyboard handling.
         role={disabled ? 'none' : undefined}
         tabIndex={disabled ? -1 : undefined}
         onDragStart={
