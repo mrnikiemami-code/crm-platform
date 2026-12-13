@@ -1,0 +1,27 @@
+{
+  "gate": "T06-05",
+  "subcriteria": "limited-post-refresh",
+  "status": "PASS",
+  "assertion": "limited actor still denied after overlay refresh",
+  "expected": false,
+  "actual": {
+    "page": {
+      "success": false,
+      "code": "UNEXPECTED",
+      "message": "Entity performing the request does not have permission"
+    },
+    "lists": {
+      "success": false,
+      "code": "UNEXPECTED",
+      "message": "Entity performing the request does not have permission"
+    },
+    "listPage": {
+      "success": false,
+      "code": "UNEXPECTED",
+      "message": "Entity performing the request does not have permission"
+    }
+  },
+  "raw": "raw/T06-05-limited-post-refresh.json",
+  "evidenceSource": "new-run",
+  "reason": null
+}

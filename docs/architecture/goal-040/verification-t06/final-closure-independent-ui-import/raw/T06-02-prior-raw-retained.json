@@ -1,0 +1,11 @@
+{
+  "gate": "T06-02",
+  "subcriteria": "prior-raw-retained",
+  "status": "PASS",
+  "assertion": "prior T06-02 raw evidence retained; not re-executed",
+  "expected": "PASS",
+  "actual": "../final-closure-evidence-gap/raw/T06-02-api-base-missing-zero-foreign.json",
+  "raw": "../final-closure-evidence-gap/raw/T06-02-api-base-missing-zero-foreign.json",
+  "evidenceSource": "11254091ea2dcea8cf66f7055bc48708587a1f04",
+  "reason": null
+}

@@ -1,0 +1,5 @@
+EXIT=1
+AssertionError [ERR_ASSERTION]: Render history must not alter bytes
+actual:   55396ba1655c8bb8c2d8ee6bd6278aaa4a13ca5704b000c7cc880d0d41cd00ca
+expected: e8ba26add9317c7e93fcebbf34ba0eb49a0107116a01e1dfd8409f0c01871dd6
+at verify-sealed-pdf-stability.ts:33

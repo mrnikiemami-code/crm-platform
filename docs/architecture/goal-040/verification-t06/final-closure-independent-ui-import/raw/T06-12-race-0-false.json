@@ -1,0 +1,54 @@
+{
+  "applyPrices": true,
+  "importFirst": false,
+  "selection": {
+    "externalItemId": "1018",
+    "expectedRemoteVersion": "mock-dvr-v1",
+    "internalItemId": "aee0e764-617c-46e8-a7a5-e890a98bd8c1",
+    "unitRecordId": "bc3ed603-47f8-4765-aeeb-b71619a29ee1"
+  },
+  "queue": [
+    {
+      "pid": 156001,
+      "mode": "ExclusiveLock",
+      "blockers": [
+        157691
+      ],
+      "waitstart": "2026-12-13T15:10:07.29437+00:00"
+    },
+    {
+      "pid": 156002,
+      "mode": "ExclusiveLock",
+      "blockers": [
+        157691,
+        156001
+      ],
+      "waitstart": "2026-12-13T15:10:07.748244+00:00"
+    }
+  ],
+  "importResult": {
+    "success": false,
+    "code": "CATALOG_IDENTITY_CONFLICT",
+    "message": "انتقال این دسته انجام نشد؛ هیچ ثبت ناقصی نباید باقی بماند."
+  },
+  "nativeResult": {
+    "data": {
+      "updateCatalogItem": {
+        "id": "aee0e764-617c-46e8-a7a5-e890a98bd8c1",
+        "isActive": false
+      }
+    }
+  },
+  "after": {
+    "item": {
+      "id": "aee0e764-617c-46e8-a7a5-e890a98bd8c1",
+      "sku": "1018",
+      "isActive": false,
+      "deletedAt": null,
+      "unitRecordId": "bc3ed603-47f8-4765-aeeb-b71619a29ee1"
+    },
+    "links": [],
+    "prices": []
+  },
+  "expectedPrice": "7300000.000000"
+}

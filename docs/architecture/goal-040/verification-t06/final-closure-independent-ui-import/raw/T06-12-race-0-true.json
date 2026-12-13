@@ -1,0 +1,72 @@
+{
+  "applyPrices": true,
+  "importFirst": true,
+  "selection": {
+    "externalItemId": "1018",
+    "expectedRemoteVersion": "mock-dvr-v1",
+    "internalItemId": "aee0e764-617c-46e8-a7a5-e890a98bd8c1",
+    "unitRecordId": "bc3ed603-47f8-4765-aeeb-b71619a29ee1"
+  },
+  "queue": [
+    {
+      "pid": 156002,
+      "mode": "ExclusiveLock",
+      "blockers": [
+        157740
+      ],
+      "waitstart": "2026-12-13T15:10:08.335307+00:00"
+    },
+    {
+      "pid": 156001,
+      "mode": "ExclusiveLock",
+      "blockers": [
+        157740,
+        156002
+      ],
+      "waitstart": "2026-12-13T15:10:08.453312+00:00"
+    }
+  ],
+  "importResult": {
+    "success": true,
+    "outcome": {
+      "createdItems": 0,
+      "createdLinks": 1,
+      "updatedLinks": 0,
+      "createdPrices": 1,
+      "refused": []
+    }
+  },
+  "nativeResult": {
+    "data": {
+      "updateCatalogItem": {
+        "id": "aee0e764-617c-46e8-a7a5-e890a98bd8c1",
+        "isActive": false
+      }
+    }
+  },
+  "after": {
+    "item": {
+      "id": "aee0e764-617c-46e8-a7a5-e890a98bd8c1",
+      "sku": "1018",
+      "isActive": false,
+      "deletedAt": null,
+      "unitRecordId": "bc3ed603-47f8-4765-aeeb-b71619a29ee1"
+    },
+    "links": [
+      {
+        "id": "86573338-b7eb-5106-8215-9a3823dc1dc6",
+        "itemId": "aee0e764-617c-46e8-a7a5-e890a98bd8c1",
+        "remoteVersion": "mock-dvr-v1",
+        "externalItemId": "1018"
+      }
+    ],
+    "prices": [
+      {
+        "id": "431ddb5f-5998-5502-8245-25b4d7e4e7ab",
+        "priceListId": "b2ab658c-7972-4a81-9ae8-3e38cbd93ff2",
+        "unitPriceExact": "7300000.000000"
+      }
+    ]
+  },
+  "expectedPrice": "7300000.000000"
+}

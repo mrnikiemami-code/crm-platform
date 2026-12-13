@@ -1,0 +1,75 @@
+{
+  "stamp": "T06A-1797174546372",
+  "head": "eafd6bd74278d973ede3d0e9a4150633d34687a1",
+  "productTip": "3301754de010653dcb46ce10085ff4e1f2437c06",
+  "image": "twenty-dev/crm129:1c6346fb7343d8ad154f70406e80f6c91628e97c",
+  "previewUrl": "http://glorious-aqua-whale.localhost:3001",
+  "gateResults": [
+    {
+      "id": "T06-01",
+      "status": "PASS"
+    },
+    {
+      "id": "T06-02",
+      "status": "PASS"
+    },
+    {
+      "id": "T06-03",
+      "status": "PASS"
+    },
+    {
+      "id": "T06-04",
+      "status": "BLOCKED_EVIDENCE"
+    },
+    {
+      "id": "T06-05",
+      "status": "PASS"
+    },
+    {
+      "id": "T06-06",
+      "status": "BLOCKED_EVIDENCE"
+    },
+    {
+      "id": "T06-07",
+      "status": "PASS"
+    },
+    {
+      "id": "T06-08",
+      "status": "PASS"
+    },
+    {
+      "id": "T06-09",
+      "status": "PASS"
+    },
+    {
+      "id": "T06-10",
+      "status": "PASS"
+    },
+    {
+      "id": "T06-11",
+      "status": "PASS"
+    },
+    {
+      "id": "T06-12",
+      "status": "BLOCKED_EVIDENCE"
+    },
+    {
+      "id": "T06-13",
+      "status": "BLOCKED_EVIDENCE"
+    },
+    {
+      "id": "T06-14",
+      "status": "BLOCKED_EVIDENCE"
+    },
+    {
+      "id": "T06-15",
+      "status": "FAIL"
+    }
+  ],
+  "counts": {
+    "pass": 9,
+    "fail": 1,
+    "blocked": 5,
+    "notRun": 0
+  }
+}

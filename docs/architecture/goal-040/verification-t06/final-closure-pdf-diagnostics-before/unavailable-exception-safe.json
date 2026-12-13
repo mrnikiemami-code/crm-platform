@@ -1,0 +1,9 @@
+{
+    "serverLogExceptionClass":  null,
+    "actionCode":  "UNEXPECTED",
+    "revisionId":  "bc25a14d-a4ca-4700-9796-bd9cd35c922c",
+    "note":  "Signed generate-pdf returned UNEXPECTED with HTTP 201; docker logs (tail 500 / since 10m) contained no printable exception class/location for this revision. No snapshot or customer payload captured.",
+    "serverLogLocation":  null,
+    "quotationId":  "b1696e40-18ca-4170-a38a-a020cd240113",
+    "httpStatus":  201
+}

@@ -1,0 +1,11 @@
+{
+  "gate": "T06-04",
+  "subcriteria": "provider-sql-limit-prior",
+  "status": "PASS",
+  "assertion": "Base and named-list provider LIMIT previously captured",
+  "expected": "PASS",
+  "actual": "../final-closure-architect-repair/raw/T06-04-provider-sql-named-list.json",
+  "raw": "../final-closure-architect-repair/raw/T06-04-provider-sql-named-list.json",
+  "evidenceSource": "bc54b1b0bdd63c589ada586fe9f05671a61e4af9",
+  "reason": null
+}

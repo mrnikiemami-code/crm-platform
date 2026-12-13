@@ -1,0 +1,11 @@
+{
+  "gate": "T06-12",
+  "subcriteria": "original-full-matrix-review",
+  "status": "BLOCKED_EVIDENCE",
+  "assertion": "Architect must compare prior and current individual lock outcomes against original gate",
+  "expected": null,
+  "actual": null,
+  "raw": "raw/T06-12-import-matrix.json",
+  "evidenceSource": "review-required",
+  "reason": null
+}

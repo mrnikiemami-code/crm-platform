@@ -1,0 +1,54 @@
+{
+  "applyPrices": false,
+  "importFirst": false,
+  "selection": {
+    "externalItemId": "1019",
+    "expectedRemoteVersion": "mock-power-v1",
+    "internalItemId": "c5abed3b-1da6-44e0-9525-d1456b1eb7ff",
+    "unitRecordId": "bc3ed603-47f8-4765-aeeb-b71619a29ee1"
+  },
+  "queue": [
+    {
+      "pid": 156001,
+      "mode": "ExclusiveLock",
+      "blockers": [
+        157810
+      ],
+      "waitstart": "2026-12-13T15:10:09.620068+00:00"
+    },
+    {
+      "pid": 155963,
+      "mode": "ShareLock",
+      "blockers": [
+        157810,
+        156001
+      ],
+      "waitstart": "2026-12-13T15:10:10.070075+00:00"
+    }
+  ],
+  "importResult": {
+    "success": false,
+    "code": "CATALOG_IDENTITY_CONFLICT",
+    "message": "انتقال این دسته انجام نشد؛ هیچ ثبت ناقصی نباید باقی بماند."
+  },
+  "nativeResult": {
+    "data": {
+      "updateCatalogItem": {
+        "id": "c5abed3b-1da6-44e0-9525-d1456b1eb7ff",
+        "isActive": false
+      }
+    }
+  },
+  "after": {
+    "item": {
+      "id": "c5abed3b-1da6-44e0-9525-d1456b1eb7ff",
+      "sku": "1019",
+      "isActive": false,
+      "deletedAt": null,
+      "unitRecordId": "bc3ed603-47f8-4765-aeeb-b71619a29ee1"
+    },
+    "links": [],
+    "prices": []
+  },
+  "expectedPrice": null
+}

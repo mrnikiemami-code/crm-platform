@@ -1,0 +1,257 @@
+{
+  "gate": "T06-06",
+  "subcriteria": "ui-transition-path",
+  "status": "BLOCKED_EVIDENCE",
+  "assertion": "UI path via corrected draft-ui.cjs",
+  "expected": true,
+  "actual": {
+    "attempted": true,
+    "opened": true,
+    "control": {
+      "tag": "SELECT",
+      "options": [
+        {
+          "value": "",
+          "text": "قیمت پایه — بدون فهرست"
+        },
+        {
+          "value": "0146c9d0-a0b0-4b98-978c-858f49e9a938",
+          "text": "T06A-1797174546372-PAGE"
+        },
+        {
+          "value": "91833812-0cab-4b28-bf52-048c534ccfc4",
+          "text": "T06A-1797174546372-REP"
+        },
+        {
+          "value": "98288a8b-5faa-4c3d-8009-006fcddb4dec",
+          "text": "T06A-1797174546372-WHOLESALE"
+        },
+        {
+          "value": "b2ab658c-7972-4a81-9ae8-3e38cbd93ff2",
+          "text": "نرخ فروش پیش‌فرض — پیش‌فرض"
+        }
+      ],
+      "enabled": true,
+      "dom": {
+        "nativeDisabled": false,
+        "cssDisabled": false,
+        "disabledAncestor": null,
+        "inertAncestor": false
+      }
+    },
+    "error": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '98288a8b-5faa-4c3d-8009-006fcddb4dec'\n- ''\n",
+    "url": "http://glorious-aqua-whale.localhost:3001/object/quotation/b865caf0-e08d-4586-90f1-3477b76393f7",
+    "tabs": [],
+    "accessible": {
+      "forms": 1,
+      "selects": [
+        {
+          "disabled": false,
+          "optionCount": 2,
+          "options": [
+            {
+              "value": "PERSON",
+              "text": "حقیقی"
+            },
+            {
+              "value": "COMPANY",
+              "text": "حقوقی"
+            }
+          ]
+        },
+        {
+          "disabled": false,
+          "optionCount": 5,
+          "options": [
+            {
+              "value": "",
+              "text": "قیمت پایه — بدون فهرست"
+            },
+            {
+              "value": "0146c9d0-a0b0-4b98-978c-858f49e9a938",
+              "text": "T06A-1797174546372-PAGE"
+            },
+            {
+              "value": "91833812-0cab-4b28-bf52-048c534ccfc4",
+              "text": "T06A-1797174546372-REP"
+            },
+            {
+              "value": "98288a8b-5faa-4c3d-8009-006fcddb4dec",
+              "text": "T06A-1797174546372-WHOLESALE"
+            },
+            {
+              "value": "b2ab658c-7972-4a81-9ae8-3e38cbd93ff2",
+              "text": "نرخ فروش پیش‌فرض — پیش‌فرض"
+            }
+          ]
+        },
+        {
+          "disabled": false,
+          "optionCount": 1,
+          "options": [
+            {
+              "value": "IRR",
+              "text": "ریال ایران (IRR) — پیش‌فرض"
+            }
+          ]
+        },
+        {
+          "disabled": false,
+          "optionCount": 2,
+          "options": [
+            {
+              "value": "TOMAN",
+              "text": "تومان"
+            },
+            {
+              "value": "IRR",
+              "text": "ریال"
+            }
+          ]
+        },
+        {
+          "disabled": false,
+          "optionCount": 5,
+          "options": [
+            {
+              "value": "STEP_1",
+              "text": "ریال صحیح (۱ ریال)"
+            },
+            {
+              "value": "STEP_10",
+              "text": "مبنای ۱۰ ریال (۱۰ ریال)"
+            },
+            {
+              "value": "STEP_1000",
+              "text": "مبنای ۱۰۰۰ ریال (۱٬۰۰۰ ریال)"
+            },
+            {
+              "value": "STEP_100",
+              "text": "مبنای ۱۰۰ ریال (۱۰۰ ریال)"
+            },
+            {
+              "value": "STEP_99",
+              "text": "رُند ۹۹ ریال (۹۹ ریال)"
+            }
+          ]
+        },
+        {
+          "disabled": false,
+          "optionCount": 3,
+          "options": [
+            {
+              "value": "NONE",
+              "text": "بدون تخفیف"
+            },
+            {
+              "value": "RATE",
+              "text": "درصدی"
+            },
+            {
+              "value": "AMOUNT",
+              "text": "مبلغی"
+            }
+          ]
+        },
+        {
+          "disabled": false,
+          "optionCount": 3,
+          "options": [
+            {
+              "value": "NONE",
+              "text": "بدون تخفیف"
+            },
+            {
+              "value": "RATE",
+              "text": "درصدی"
+            },
+            {
+              "value": "AMOUNT",
+              "text": "مبلغی"
+            }
+          ]
+        },
+        {
+          "disabled": false,
+          "optionCount": 3,
+          "options": [
+            {
+              "value": "IR_VAT_9",
+              "text": "مالیات بر ارزش افزوده ۹٪"
+            },
+            {
+              "value": "TAX_1000",
+              "text": "مالیات ۱۰٪ 007"
+            },
+            {
+              "value": "TAX_1050",
+              "text": "مالیات 9.4"
+            }
+          ]
+        },
+        {
+          "disabled": false,
+          "optionCount": 3,
+          "options": [
+            {
+              "value": "NONE",
+              "text": "بدون تخفیف"
+            },
+            {
+              "value": "RATE",
+              "text": "درصدی"
+            },
+            {
+              "value": "AMOUNT",
+              "text": "مبلغی"
+            }
+          ]
+        },
+        {
+          "disabled": false,
+          "optionCount": 3,
+          "options": [
+            {
+              "value": "IR_VAT_9",
+              "text": "مالیات بر ارزش افزوده ۹٪"
+            },
+            {
+              "value": "TAX_1000",
+              "text": "مالیات ۱۰٪ 007"
+            },
+            {
+              "value": "TAX_1050",
+              "text": "مالیات 9.4"
+            }
+          ]
+        }
+      ],
+      "buttons": [
+        "خانه",
+        "هوش مصنوعی",
+        "تنظیمات",
+        "ویرایش",
+        "پیش‌فاکتور جدید",
+        "ویرایش",
+        "پیش‌فاکتور جدید",
+        "خط زمانی",
+        "اقدامات",
+        "حسابداری",
+        "+3 بیشتر",
+        "علی مهران نژادتغییر ▾",
+        "انتخاب تاریخ…",
+        "انتخاب تاریخ…",
+        "T06A-1797174546372-PROD▾",
+        "حذف ردیف",
+        "+ افزودن ردیف",
+        "ردیف دستی بدون کالا▾",
+        "حذف ردیف",
+        "+ افزودن ردیف",
+        "ذخیره تغییرات"
+      ]
+    }
+  },
+  "raw": "raw/T06-06-14-ui.json",
+  "evidenceSource": "new-run",
+  "reason": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '98288a8b-5faa-4c3d-8009-006fcddb4dec'\n- ''\n"
+}

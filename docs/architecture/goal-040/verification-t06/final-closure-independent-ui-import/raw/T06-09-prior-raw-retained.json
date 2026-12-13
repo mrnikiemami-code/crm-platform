@@ -1,0 +1,11 @@
+{
+  "gate": "T06-09",
+  "subcriteria": "prior-raw-retained",
+  "status": "PASS",
+  "assertion": "prior T06-09 raw evidence retained; not re-executed",
+  "expected": "PASS",
+  "actual": "../final-closure-evidence-gap/raw/T06-09-signed-tamper-matrix-no-partial.json",
+  "raw": "../final-closure-evidence-gap/raw/T06-09-signed-tamper-matrix-no-partial.json",
+  "evidenceSource": "11254091ea2dcea8cf66f7055bc48708587a1f04",
+  "reason": null
+}
