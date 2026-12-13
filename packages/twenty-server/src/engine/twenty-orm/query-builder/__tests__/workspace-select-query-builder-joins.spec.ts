@@ -29,6 +29,25 @@ describe('WorkspaceSelectQueryBuilder joins', () => {
     );
   });
 
+  it('bounds joined raw reads in the executed SQL with a bound limit', async () => {
+    const { queryBuilder, executedStatements } = buildQueryBuilder();
+    queryBuilder.select([]);
+    queryBuilder.addSelect('person.id', 'id');
+    queryBuilder.innerJoin('person.company', 'company');
+    queryBuilder.where('company.name = :name', { name: 'Acme' });
+    queryBuilder.orderBy('company.name', 'ASC').addOrderBy('person.id', 'ASC').take(101);
+
+    await queryBuilder.getRawMany();
+
+    expect(executedStatements).toHaveLength(1);
+    const { text, values } = executedStatements[0];
+    expect(text).toContain('INNER JOIN');
+    expect(text).toContain('WHERE');
+    expect(text).toMatch(/ORDER BY .* LIMIT \$\d+$/);
+    expect(values).toContain('Acme');
+    expect(values[Number(text.match(/LIMIT \$(\d+)$/)?.[1]) - 1]).toBe(101);
+  });
+
   it('should resolve a join path rooted on a joined alias', () => {
     const { queryBuilder } = buildQueryBuilder();
 

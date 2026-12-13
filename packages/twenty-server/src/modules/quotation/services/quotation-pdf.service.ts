@@ -392,6 +392,9 @@ export class QuotationPdfService {
 
     return {
       title,
+      // For a sealed document sentAt is populated exclusively from sealed.issuedAt.
+      // Supplying both PDF dates prevents the renderer's default wall-clock metadata.
+      documentTimestamp: sentAt && Number.isFinite(Date.parse(sentAt)) ? sentAt : undefined,
       quotationNumber,
       customerName,
       jalaliDate,

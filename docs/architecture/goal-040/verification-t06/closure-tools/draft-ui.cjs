@@ -14,8 +14,19 @@ async function openDraft({page,base,quotationId,timeout=30000,record=()=>{}}){
   const tab=page.getByRole('tab',{name:'پیش‌فاکتور',exact:true});
   if(await tab.isVisible())await tab.click();
   await form.waitFor({state:'visible',timeout});
-  const select=form.getByLabel('فهرست قیمت',{exact:true});
+  // The implicit wrapping label also contains option and conditional error text.
+  // Identify the actual native control by its unique BASE option contract instead
+  // of requiring an exact accessible name that may include descendant text.
+  const baseOption=page.locator('option[value=""]').filter({hasText:'قیمت پایه — بدون فهرست'});
+  const select=form.locator('select').filter({has:baseOption,visible:true});
   await select.waitFor({state:'visible',timeout});
+  assert.equal(await select.locator('option[value=""]').count(),1);
+  await record('price-list-control',{tag:await select.evaluate(e=>e.tagName),options:await select.locator('option').evaluateAll(es=>es.map(e=>({value:e.value,text:e.textContent}))),enabled:await select.isEnabled()});
+  const readyStart=Date.now();
+  while(!await select.isEnabled()){
+    if(Date.now()-readyStart>timeout)throw new Error('Price-list control found but disabled');
+    await page.waitForTimeout(100);
+  }
   const save=form.getByRole('button',{name:'ذخیره تغییرات',exact:true});
   await save.waitFor({state:'visible',timeout});
   assert.equal(await form.count(),1);
@@ -57,7 +68,7 @@ async function previewTransition({form,select,targetId,decision,timeout=30000,re
   const value=targetId??'';
   assert.notEqual(before,value);
   await select.selectOption({value});
-  const preview=form.getByLabel('پیش‌نمایش تغییر فهرست قیمت',{exact:true});
+  const preview=form.locator('section[aria-label="پیش‌نمایش تغییر فهرست قیمت"]');
   await preview.waitFor({state:'visible',timeout});
   const text=await preview.innerText();
   const confirm=preview.getByRole('button',{name:'تأیید تغییر قیمت‌ها',exact:true});

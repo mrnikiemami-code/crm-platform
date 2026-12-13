@@ -127,6 +127,8 @@ export type QuotationPdfSubtotals = {
 
 export type QuotationPdfInput = {
   title: string;
+  // Sealed documents use their immutable issue instant, never the render clock.
+  documentTimestamp?: string;
   quotationNumber: string;
   customerName: string;
   jalaliDate?: string;
@@ -398,6 +400,12 @@ export const buildQuotationPdfDocument = (
       title: input.title,
       author: 'Twenty',
       subject: input.quotationNumber,
+      ...(input.documentTimestamp
+        ? {
+            creationDate: new Date(input.documentTimestamp),
+            modificationDate: new Date(input.documentTimestamp),
+          }
+        : {}),
     },
     createElement(
       Page,

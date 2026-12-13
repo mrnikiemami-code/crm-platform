@@ -75,7 +75,7 @@ describe('QuotationPdfService original actor authority', () => {
 
   it('renders a valid legacy seal without consulting mutable customer or catalog records', async () => {
     const { generate, quote, party, revisionCount, revisions, getRepository } = setup();
-    quote.mockResolvedValue({ id: 'quotation-1', status: 'READY_TO_SEND', companyId: 'company-1', personId: null });
+    quote.mockResolvedValue({ id: 'quotation-1', status: 'READY_TO_SEND', companyId: 'company-1', personId: null, sentAt: '2026-12-12T00:00:00.000Z' });
     party.mockRejectedValue(new Error('live customer unavailable'));
     const snapshot: QuotationRevisionSnapshot = {
       quotationId: 'quotation-1', version: 2, quotationNumber: 'QT-1',
@@ -96,6 +96,7 @@ describe('QuotationPdfService original actor authority', () => {
     expect(getRepository).not.toHaveBeenCalledWith('company', expect.anything());
     expect(renderQuotationPdf).toHaveBeenCalledWith(expect.objectContaining({
       customerName: '—', identityNote: expect.stringContaining('نسخه قدیمی'),
+      documentTimestamp: '2026-12-06T00:00:00.000Z',
     }));
   });
 
