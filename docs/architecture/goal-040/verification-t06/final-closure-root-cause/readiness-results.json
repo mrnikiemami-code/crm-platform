@@ -1,0 +1,83 @@
+{
+  "task": "CRM-G040-T06-FINAL-EXECUTION",
+  "docsHead": "03f5653160611b4edc98620ee01b68beea6e105f",
+  "command": "node docs/architecture/goal-040/verification-t06/closure-tools/readiness.cjs",
+  "exitCode": 1,
+  "status": "NOT_READY",
+  "acceptanceStarted": false,
+  "reason": "Readiness gate requires all prerequisites PASS before acceptance; three checks failed.",
+  "checks": [
+    {
+      "id": "branch-and-source",
+      "ok": true
+    },
+    {
+      "id": "isolated-import-contract",
+      "ok": true
+    },
+    {
+      "id": "isolated-browser-locator",
+      "ok": true
+    },
+    {
+      "id": "actual-pdf-renderer",
+      "ok": true,
+      "note": "verify-sealed-pdf-stability.ts PASS; same-build hash match"
+    },
+    {
+      "id": "server-source-typecheck",
+      "ok": false,
+      "readinessDetail": "typescript failed: 134 (OOM under readiness default heap)",
+      "followUpClassification": "With NODE_OPTIONS=--max-old-space-size=8192, tsc exits 2 with moduleResolution/@file-type/pdf/@lingui declaration errors (see logs/server-typecheck-retry-oom.log). Prior tsgo passes are not a substitute for this readiness check. No product edit by runner."
+    },
+    {
+      "id": "front-source-typecheck",
+      "ok": true
+    },
+    {
+      "id": "server-focused-tests",
+      "ok": true,
+      "note": "stable-pdf-font-subset.util.spec + quotation-pdf.service.spec: 9 passed"
+    },
+    {
+      "id": "front-drag-regression",
+      "ok": false,
+      "detail": "vitest failed: 1 — No test files found for filter DragDropItemSortableCell.test.tsx under default Storybook vitest project",
+      "testFileExists": true,
+      "path": "packages/twenty-front/src/modules/ui/utilities/drag-and-drop/components/__tests__/DragDropItemSortableCell.test.tsx",
+      "note": "File exists on disk; readiness invokes vitest without unit project selector. No product/tool edit by runner."
+    },
+    {
+      "id": "existing-infrastructure",
+      "ok": true
+    },
+    {
+      "id": "fixture-authority",
+      "ok": false,
+      "detail": "assert.ok(typeof list.code==='string'&&list.code.trim()) failed",
+      "defaultIrrList": {
+        "id": "b2ab658c-7972-4a81-9ae8-3e38cbd93ff2",
+        "name": "نرخ فروش پیش‌فرض",
+        "code": "",
+        "isDefault": true,
+        "isActive": true,
+        "currencyCode": "IRR"
+      },
+      "note": "Exactly one active default IRR list exists but code is empty; priced import readiness requires a non-empty code. No mutation of original lists by runner."
+    },
+    {
+      "id": "signed-preview-and-free-fixtures",
+      "ok": true,
+      "eligibleCount": 4
+    }
+  ],
+  "blockedAcceptanceSections": [
+    "backend fast build + server/worker refresh",
+    "frontend Vite refresh verification",
+    "historical PDF post-fix acceptance matrix",
+    "live CRM UI/form/picker/RTL/wheel harness",
+    "owned-fixture import race harness"
+  ],
+  "previewUrl": "http://glorious-aqua-whale.localhost:3001",
+  "createdAt": "2026-12-13T14:11:30.038Z"
+}
