@@ -1,0 +1,6 @@
+8ef4b47cdd7b9f75c3b6b768ee24103d7b102a4cee03dfce93a7f7c2b6e4bd8e  packages/twenty-server/dist/modules/quotation/services/quotation-pdf.service.js
+555d3b80e55856f052c50cf0bc85e7ae0a9b9dac6767df7410dceeaab1154550  packages/twenty-server/dist/modules/quotation/pdf/render-quotation-pdf.js
+bbcf54f31a674fb7a900531f2722a679edb44c361fb32b437ba572fddcfab950  packages/twenty-server/dist/modules/quotation/pdf/stable-pdf-compression.js
+0d849b47a939bfbad93cbad2892c0dec1f3ff0052672edcf0440984ef05ded89  packages/twenty-server/dist/modules/quotation/pdf/stable-pdf-compression.util.js
+0696f59edbba861aac27baccb07e67c4b9362694b867d6470e172edb67711cb0  packages/twenty-server/dist/modules/quotation/pdf/isolated-quotation-font.js
+3ba04a4fdae862eb4bdc1a96415c9548305fb7ebe5ee3ea3aaa89a39dbbef369  packages/twenty-server/dist/modules/quotation/pdf/stable-pdf-font-subsets.js

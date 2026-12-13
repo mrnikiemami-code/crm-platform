@@ -1,0 +1,17 @@
+{
+  "targets": 36,
+  "exact": 36,
+  "unavailable": 0,
+  "nonExact": [],
+  "previouslyUnavailable": {
+    "revisionId": "bc25a14d-a4ca-4700-9796-bd9cd35c922c",
+    "quotationId": "b1696e40-18ca-4170-a38a-a020cd240113",
+    "exact": true,
+    "beforeOk": true,
+    "afterOk": true,
+    "beforeCode": null,
+    "afterCode": null,
+    "shaEqual": true,
+    "length": 14706
+  }
+}
