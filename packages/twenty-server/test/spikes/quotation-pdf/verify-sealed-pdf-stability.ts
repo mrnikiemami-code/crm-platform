@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { setTimeout } from 'node:timers/promises';
+
+import { renderQuotationPdf } from 'src/modules/quotation/pdf/render-quotation-pdf';
+import { type QuotationPdfInput } from 'src/modules/quotation/pdf/quotation-pdf-document';
+
+// Real production renderer, not the spike renderer or a mocked Jest call.
+// Run with tsx and the twenty-server tsconfig (ESM renderer is not Jest CJS).
+const input: QuotationPdfInput = {
+  title: 'پیش‌فاکتور آزمایشی',
+  documentTimestamp: '2026-12-06T00:00:00.000Z',
+  quotationNumber: 'QT-1405-000001',
+  customerName: 'مشتری آزمایشی',
+  currencyLabel: 'ریال',
+  lines: [{ description: 'کالا SKU-01', quantity: '۱ عدد',
+    unitPrice: '۸۱۰٬۰۰۰ ریال', lineTotal: '۸۱۰٬۰۰۰ ریال' }],
+  total: '۸۱۰٬۰۰۰ ریال',
+};
+const sha = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex');
+
+async function main() {
+  const first = await renderQuotationPdf(input);
+  // Interleave a different document, so global renderer/font state is exercised.
+  const other = await renderQuotationPdf({ ...input, quotationNumber: 'QT-1405-000002',
+    total: '۷۰۰٬۰۰۰ ریال' });
+  await setTimeout(1200);
+  const second = await renderQuotationPdf(input);
+  for (const bytes of [first, other, second]) {
+    assert.equal(bytes.subarray(0, 5).toString('ascii'), '%PDF-');
+  }
+  assert.notEqual(sha(first), sha(other), 'Distinct documents must not share bytes');
+  assert.equal(sha(first), sha(second), 'Same sealed input must render identical bytes');
+  assert.ok(first.equals(second));
+  console.log(JSON.stringify({ first: sha(first), second: sha(second),
+    other: sha(other), bytes: first.length, status: 'PASS' }));
+}
+main().catch((error: unknown) => {
+  console.error(error);
+  process.exitCode = 1;
+});
