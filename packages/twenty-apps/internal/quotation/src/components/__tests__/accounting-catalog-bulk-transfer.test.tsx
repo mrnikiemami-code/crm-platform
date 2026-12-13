@@ -78,7 +78,7 @@ describe('catalog bulk transfer', () => {
     const original = route.getMockImplementation()!;
     route.mockImplementation(async (path, body) => body.action === 'apply-items' ? reply({}) : original(path, body));
     fireEvent.click(await renderReady());
-    await screen.findByText('نتیجه انتقال قابل تأیید نیست؛ قبل از تکرار، فهرست را بازخوانی کنید.');
+    await screen.findByText('نتیجه انتقال قابل تأیید نیست؛ قبل از تکرار، فهرست را بارگزاری مجدد کنید.');
     expect(writes()).toHaveLength(1);
     expect(snackbar.mock.calls.some(([arg]) => arg.variant === 'success')).toBe(false);
   });

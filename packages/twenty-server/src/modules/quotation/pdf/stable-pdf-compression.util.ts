@@ -22,7 +22,7 @@ export const installSynchronousReferenceCompression = (reference: PdfReference):
     const pending: Buffer[] = [];
     target.data.Filter = 'FlateDecode';
     target.deflate = {
-      write(chunk) {
+      write(chunk: Uint8Array) {
         pending.push(Buffer.from(chunk));
       },
       end() {
