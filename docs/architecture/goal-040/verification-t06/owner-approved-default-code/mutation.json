@@ -1,0 +1,12 @@
+{
+  "httpStatus": 200,
+  "data": {
+    "id": "b2ab658c-7972-4a81-9ae8-3e38cbd93ff2",
+    "code": "IRR-DEFAULT",
+    "name": "نرخ فروش پیش‌فرض",
+    "isActive": true,
+    "isDefault": true,
+    "currencyCode": "IRR"
+  },
+  "errors": []
+}

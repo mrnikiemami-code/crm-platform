@@ -1,0 +1,13 @@
+{
+  "task": "CRM-G040-T06-FINAL-EXECUTION-ONLY",
+  "runId": "T06A-1797172343625",
+  "docsHead": "4c4bc56d21420f334153fbf998842304512ee094",
+  "sourceCorrection": "83173e1e3084e126e602b7aca2db1ad3c414b78c",
+  "baselineEvidence": "0b7f09591d76e36d5ed9222f3da127dd80e7f44c",
+  "productOverlayTip": "3301754de010653dcb46ce10085ff4e1f2437c06",
+  "image": "twenty-dev/crm129:1c6346fb7343d8ad154f70406e80f6c91628e97c",
+  "previewUrl": "http://glorious-aqua-whale.localhost:3001",
+  "schema": "workspace_aemygqnvl0yhlv0fg3qwjt525",
+  "workspaceId": "afc7afb6-94ef-4142-872b-52a81b3e91dd",
+  "createdAt": "2026-12-13T14:32:24.092Z"
+}

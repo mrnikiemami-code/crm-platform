@@ -1,0 +1,9 @@
+﻿5eb97f04ce3e757449caa9f8b0d0048a848573773f4c7709a1d4c64daafe2e13  dist/modules/quotation/services/quotation-pdf.service.js
+4a0f21fe9f3861bba630de86806e08e5f8c2de470101f319c34b3cb847719150  dist/modules/quotation/pdf/quotation-pdf-document.js
+docker : sha256sum: can't open 'dist/modules/quotation/pdf/stable-pdf-font-subset.util.js': No such file or directory
+At line:4 char:1
++ docker exec twenty-worker-1 sha256sum dist/modules/quotation/services ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (sha256sum: can'...le or directory:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 

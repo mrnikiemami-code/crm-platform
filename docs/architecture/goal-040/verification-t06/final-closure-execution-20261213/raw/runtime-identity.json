@@ -1,0 +1,9 @@
+{
+  "head": "4c4bc56d21420f334153fbf998842304512ee094",
+  "image": "twenty-dev/crm129:1c6346fb7343d8ad154f70406e80f6c91628e97c",
+  "serverHashes": "0f39976dfb7fa1136dc12c77666ed669a389cbb590e5dac98ce094f427733d77  dist/main.js\n5eb97f04ce3e757449caa9f8b0d0048a848573773f4c7709a1d4c64daafe2e13  dist/modules/quotation/services/quotation-pdf.service.js\n4a0f21fe9f3861bba630de86806e08e5f8c2de470101f319c34b3cb847719150  dist/modules/quotation/pdf/quotation-pdf-document.js\n6c8f8f3ef11578dc5422131e49dbbd173323c4c39123f67bc8429db394c102b1  dist/modules/quotation/services/quotation-catalog-picker.service.js\n3afcad735d684adf556d4039fde514831fcff9b4c0c6135c819a8a4fb09351c6  dist/modules/quotation/services/quotation-price-resolution.policy.js",
+  "workerHashes": "5eb97f04ce3e757449caa9f8b0d0048a848573773f4c7709a1d4c64daafe2e13  dist/modules/quotation/services/quotation-pdf.service.js\n4a0f21fe9f3861bba630de86806e08e5f8c2de470101f319c34b3cb847719150  dist/modules/quotation/pdf/quotation-pdf-document.js",
+  "hostPdf": "5eb97f04ce3e757449caa9f8b0d0048a848573773f4c7709a1d4c64daafe2e13",
+  "stamp": "T06A-1797172343625",
+  "preview": "http://glorious-aqua-whale.localhost:3001"
+}

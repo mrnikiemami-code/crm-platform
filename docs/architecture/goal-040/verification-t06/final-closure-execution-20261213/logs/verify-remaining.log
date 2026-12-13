@@ -1,0 +1,13 @@
+PASS T06-01/post-refresh-runtime-match :: server/worker PDF artifacts match host dist after fast refresh; image unchanged
+PASS T06-01/typecheck-focused-specs :: server typecheck + quotation-pdf.service.spec + workspace-select-query-builder-joins.spec
+PASS T06-10/accepted-no-rerun :: architect-accepted stale LIST case; not re-executed
+FAIL T06-15/same-build-pdf-byte-stability :: Same-build PDF bytes differ — stop criterion for architect
+node : ARCHITECT_REPAIR_FATAL Error: Historical PDF stability or availability failed before fixture writes
+At line:1 char:1
++ node docs/architecture/goal-040/verification-t06/closure-tools/verify ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (ARCHITECT_REPAI... fixture writes:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+    at main 
+(D:\CrmSource\twenty-g040-phase1\docs\architecture\goal-040\verification-t06\closure-tools\verify-remaining.cjs:187:11)

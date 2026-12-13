@@ -1,0 +1,105 @@
+{
+  "status": "PREFLIGHT_PASS_NOT_ACCEPTANCE",
+  "exitCode": 0,
+  "docsHead": "4c4bc56d21420f334153fbf998842304512ee094",
+  "command": "node docs/architecture/goal-040/verification-t06/closure-tools/readiness.cjs",
+  "checks": [
+    {
+      "id": "branch-and-source",
+      "ok": true,
+      "detail": {
+        "branch": "feat/crm129-g040-fast-dev",
+        "head": "4c4bc56d21420f334153fbf998842304512ee094"
+      }
+    },
+    {
+      "id": "isolated-import-contract",
+      "ok": true,
+      "detail": "PASS"
+    },
+    {
+      "id": "isolated-browser-locator",
+      "ok": true,
+      "detail": "PASS"
+    },
+    {
+      "id": "actual-pdf-renderer",
+      "ok": true,
+      "detail": {
+        "package": "tsx",
+        "exit": 0
+      }
+    },
+    {
+      "id": "server-source-typecheck",
+      "ok": true,
+      "detail": {
+        "package": "nx",
+        "exit": 0
+      }
+    },
+    {
+      "id": "front-source-typecheck",
+      "ok": true,
+      "detail": {
+        "package": "typescript",
+        "exit": 0
+      }
+    },
+    {
+      "id": "server-focused-tests",
+      "ok": true,
+      "detail": {
+        "package": "jest",
+        "exit": 0
+      }
+    },
+    {
+      "id": "front-drag-regression",
+      "ok": true,
+      "detail": {
+        "package": "jest",
+        "exit": 0
+      }
+    },
+    {
+      "id": "existing-infrastructure",
+      "ok": true,
+      "detail": {
+        "image": "twenty-dev/crm129:1c6346fb7343d8ad154f70406e80f6c91628e97c",
+        "containers": 3
+      }
+    },
+    {
+      "id": "fixture-authority",
+      "ok": true,
+      "detail": {
+        "mock": true,
+        "unit": true,
+        "defaultList": "b2ab658c-7972-4a81-9ae8-3e38cbd93ff2"
+      }
+    },
+    {
+      "id": "signed-preview-and-free-fixtures",
+      "ok": true,
+      "detail": {
+        "remoteCount": 33,
+        "eligible": [
+          {
+            "code": "1018",
+            "externalItemId": "1018",
+            "remoteVersion": "mock-dvr-v1",
+            "expectedPrice": "7300000.000000"
+          },
+          {
+            "code": "1019",
+            "externalItemId": "1019",
+            "remoteVersion": "mock-power-v1",
+            "expectedPrice": "210000.000000"
+          }
+        ]
+      }
+    }
+  ],
+  "createdAt": "2026-12-13T14:29:18.9020349Z"
+}

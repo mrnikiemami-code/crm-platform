@@ -1,0 +1,8 @@
+5eb97f04ce3e757449caa9f8b0d0048a848573773f4c7709a1d4c64daafe2e13  packages/twenty-server/dist/modules/quotation/services/quotation-pdf.service.js
+4a0f21fe9f3861bba630de86806e08e5f8c2de470101f319c34b3cb847719150  packages/twenty-server/dist/modules/quotation/pdf/quotation-pdf-document.js
+e747cccf33fdbd625e6c2ccb2231cef88bf8f131afa7522041b5f37e6f4e9f4e  D:\CrmSource\twenty-g040-phase1\packages\twenty-server\dist\modules\quotation\pdf\stable-pdf-font-subset.util.js
+130bfedb7d50c73869ad810687b9a71c4555e8493f5ab38669608bd7584045c4  D:\CrmSource\twenty-g040-phase1\packages\twenty-server\dist\modules\quotation\pdf\stable-pdf-font-subset.util.js.map
+3ba04a4fdae862eb4bdc1a96415c9548305fb7ebe5ee3ea3aaa89a39dbbef369  D:\CrmSource\twenty-g040-phase1\packages\twenty-server\dist\modules\quotation\pdf\stable-pdf-font-subsets.js
+b2b8204219020198cbb13fa797c68687c0fc2d384eb540fb0b166d1790a10d78  D:\CrmSource\twenty-g040-phase1\packages\twenty-server\dist\modules\quotation\pdf\stable-pdf-font-subsets.js.map
+f3484829953e149dc88c1378b08fc2864303055defc1fbaa54a4c2cf46b0c042  D:\CrmSource\twenty-g040-phase1\packages\twenty-server\dist\modules\quotation\pdf\__tests__\stable-pdf-font-subset.util.spec.js
+3c89681a770443599841ee7c6c742a6e0d9a8acc32e0bc30c0725150ac50dc79  D:\CrmSource\twenty-g040-phase1\packages\twenty-server\dist\modules\quotation\pdf\__tests__\stable-pdf-font-subset.util.spec.js.map
