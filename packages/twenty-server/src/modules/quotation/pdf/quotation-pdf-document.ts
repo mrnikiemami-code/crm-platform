@@ -294,8 +294,9 @@ const buildSubtotalRows = (
 
 export const buildQuotationPdfDocument = (
   input: QuotationPdfInput,
+  fontFamily = QUOTATION_PDF_FONT_FAMILY,
 ): ReactElement<DocumentProps> => {
-  registerQuotationPdfFont();
+  if (fontFamily === QUOTATION_PDF_FONT_FAMILY) registerQuotationPdfFont();
 
   const layout = resolveTableLayout(input.lines);
   const descriptionStyle = {
@@ -409,7 +410,7 @@ export const buildQuotationPdfDocument = (
     },
     createElement(
       Page,
-      { size: 'A4', style: styles.page, wrap: true },
+      { size: 'A4', style: { ...styles.page, fontFamily }, wrap: true },
       createElement(
         Text,
         { style: [styles.heading, RTL_TEXT_STYLE] },
