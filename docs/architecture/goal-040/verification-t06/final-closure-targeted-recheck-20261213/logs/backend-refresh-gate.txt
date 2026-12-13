@@ -1,0 +1,9 @@
+serverTypecheck=FAIL
+error=TS7006 stable-pdf-compression.util.ts(25,13) Parameter chunk implicitly has an any type
+spike=PASS
+jestCompressionAndPdfService=PASS (7)
+quotationAppTypecheck=PASS
+quotationAppTest=FAIL (1 unrelated accounting-catalog-bulk-transfer)
+backendRefresh=NOT_PERFORMED
+diagnosePdfFull=NOT_PERFORMED
+reason=Architect gate requires spike AND typecheck PASS before backend refresh

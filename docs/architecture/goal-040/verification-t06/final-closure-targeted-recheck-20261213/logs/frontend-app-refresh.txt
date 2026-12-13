@@ -1,0 +1,12 @@
+quotationAppBuild=PASS
+builtMarker=pendingPriceListChoice
+localStorageBefore=0fe3ad0afca688e8eba944d5b61c82aa95489c1e74379fb7a82d444b661d2ab4
+localStorageAfter=83d5ba8a2e5b87ce5a377beec4db1c74536db6132c5ad67982033fd1dbd7d5e6
+hostBuilt=83d5ba8a2e5b87ce5a377beec4db1c74536db6132c5ad67982033fd1dbd7d5e6
+workspace=afc7afb6-94ef-4142-872b-52a81b3e91dd
+method=twenty-dev-build + copy built-front-component into existing local-storage (not SDK apply)
+vite=touch+probe
+servedHttp=200
+servedHash=29b4b3a401263ad54d703e7e34e4c01ab47fe680b4bf41e8d0978b1ddf48fc39
+servedHasPendingPriceListChoice=False
+

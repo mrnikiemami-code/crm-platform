@@ -1,0 +1,13 @@
+{
+  "task": "CRM-G040-T06-INDEPENDENT-UI-IMPORT",
+  "runId": "T06A-1797176291920",
+  "docsHead": "8d829fcbb3d630f2384b0282bb249d087d111442",
+  "deployedSourceEvidence": "524d2294f40b7dad64806e421d61cf347cd5d707",
+  "baselineEvidence": "524d2294f40b7dad64806e421d61cf347cd5d707",
+  "productOverlayTip": "3301754de010653dcb46ce10085ff4e1f2437c06",
+  "image": "twenty-dev/crm129:1c6346fb7343d8ad154f70406e80f6c91628e97c",
+  "previewUrl": "http://glorious-aqua-whale.localhost:3001",
+  "schema": "workspace_aemygqnvl0yhlv0fg3qwjt525",
+  "workspaceId": "afc7afb6-94ef-4142-872b-52a81b3e91dd",
+  "createdAt": "2026-12-13T15:38:12.361Z"
+}

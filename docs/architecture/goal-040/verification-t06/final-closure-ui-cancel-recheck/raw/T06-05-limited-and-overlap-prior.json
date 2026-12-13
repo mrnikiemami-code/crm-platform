@@ -1,0 +1,11 @@
+{
+  "gate": "T06-05",
+  "subcriteria": "limited-and-overlap-prior",
+  "status": "PASS",
+  "assertion": "Prior signed limited/overlap proof retained",
+  "expected": true,
+  "actual": true,
+  "raw": "../final-closure-independent-ui-import/raw/T06-05-limited-post-refresh.json",
+  "evidenceSource": "6f1d195b1ce51133a9fedccd066d66c3605fbbd3",
+  "reason": null
+}

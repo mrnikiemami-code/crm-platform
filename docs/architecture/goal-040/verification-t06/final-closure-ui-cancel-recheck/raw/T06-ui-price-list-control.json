@@ -1,0 +1,32 @@
+{
+  "tag": "SELECT",
+  "options": [
+    {
+      "value": "",
+      "text": "قیمت پایه — بدون فهرست"
+    },
+    {
+      "value": "f1a23d0c-18d8-4035-b22c-c48ddf1cd92e",
+      "text": "T06A-1797176291920-PAGE"
+    },
+    {
+      "value": "45f346a7-f9f1-4fe4-a007-b2a48c894c52",
+      "text": "T06A-1797176291920-REP"
+    },
+    {
+      "value": "f5444354-4e2b-4549-9d57-b13881ebac4f",
+      "text": "T06A-1797176291920-WHOLESALE"
+    },
+    {
+      "value": "b2ab658c-7972-4a81-9ae8-3e38cbd93ff2",
+      "text": "نرخ فروش پیش‌فرض — پیش‌فرض"
+    }
+  ],
+  "enabled": true,
+  "dom": {
+    "nativeDisabled": false,
+    "cssDisabled": false,
+    "disabledAncestor": null,
+    "inertAncestor": false
+  }
+}

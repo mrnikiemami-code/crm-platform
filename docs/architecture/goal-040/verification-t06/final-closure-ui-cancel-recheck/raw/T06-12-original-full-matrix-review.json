@@ -1,0 +1,11 @@
+{
+  "gate": "T06-12",
+  "subcriteria": "original-full-matrix-review",
+  "status": "BLOCKED_EVIDENCE",
+  "assertion": "Full original matrix not waived by successful import subcriterion",
+  "expected": null,
+  "actual": null,
+  "raw": null,
+  "evidenceSource": "review-required",
+  "reason": null
+}

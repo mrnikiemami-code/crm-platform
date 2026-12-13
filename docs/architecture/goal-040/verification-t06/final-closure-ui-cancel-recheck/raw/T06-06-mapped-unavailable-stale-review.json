@@ -1,0 +1,11 @@
+{
+  "gate": "T06-06",
+  "subcriteria": "mapped-unavailable-stale-review",
+  "status": "BLOCKED_EVIDENCE",
+  "assertion": "Full mapped suggestion and unavailable/stale path must be independently reviewed; transition proof alone is insufficient",
+  "expected": null,
+  "actual": null,
+  "raw": null,
+  "evidenceSource": "review-required",
+  "reason": null
+}
