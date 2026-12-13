@@ -1,0 +1,587 @@
+// T06 architect-repair evidence. Final-closure-architect-repair/ only.
+// No product edits. No T06-10 rerun. No SDK. One coordinated post-refresh run.
+const {
+  SCHEMA, WORKSPACE_ID, UNIT_ID, PRODUCT_TIP, CURRENCY_LOCK_KEY,
+  EXPECTED_IMAGE, EXPECTED_PICKER, EXPECTED_MAIN, EXPECTED_POLICY,
+  runSql, softDelete, moneyLine, headerFromLines, errorText, sha256, writeJson,
+  fs, os, path, execFileSync, spawnSync,
+} = require('../final-closure-evidence-gap/gap-lib.cjs');
+const { openDraft, wheelNextPage, previewTransition } = require('./draft-ui.cjs');
+const { capturePdfBatch, comparePdfBatches } = require('./pdf-stability.cjs');
+const { chromium } = require('playwright');
+const { spawn } = require('node:child_process');
+
+const OUT = path.join(__dirname, '..', 'final-closure-ui-cancel-recheck');
+const PRIOR = path.join(__dirname, '..', 'final-closure-execution-20261213');
+const { executeImportRaces } = require('./owned-import-races.cjs');
+const RAW = path.join(OUT, 'raw');
+const SHOTS = path.join(OUT, 'screenshots');
+const STAMP = `T06A-${Date.now()}`;
+const BASE = process.env.CRM129_DEV_URL || 'http://glorious-aqua-whale.localhost:3001';
+const HOST = 'glorious-aqua-whale.localhost';
+const STATE_PATH = process.env.CRM129_AUTH_STATE || path.join(os.tmpdir(), 'crm129-pilot-a-auth.json');
+const LIMITED_STATE_PATH = process.env.CRM129_LIMITED_AUTH_STATE || path.join(os.tmpdir(), 'crm129-limited-auth.json');
+const PRESERVE = path.resolve(__dirname, '..', 'closure-tools', 'preservation.cjs');
+const MOCK_CONNECTION_ID = '71569ab6-dfeb-4b6b-b7ee-74b5a460870d'; // UAT 014 کدی mock
+
+if (fs.existsSync(OUT)) throw Error('New evidence directory required; no rerun or overwrite');
+fs.mkdirSync(OUT);
+fs.mkdirSync(RAW, { recursive: true });
+fs.mkdirSync(SHOTS, { recursive: true });
+
+const coverage = [];
+const ledger = {
+  _price: [], _priceList: [], _catalogItem: [], _quotation: [],
+  _quotationLine: [], _quotationRevision: [], _quotationCurrency: [],
+};
+const track = (table, id, disposition = 'soft-deleted') => {
+  if (!id) return;
+  if (!ledger[table].some((r) => r.id === id)) { ledger[table].push({ id, disposition }); writeJson(path.join(OUT,'fixture-ledger-live.json'),ledger); }
+};
+
+const record = (gate, sub, status, assertion, expected, actual, rawRel, source, reason) => {
+  const row = {
+    gate, subcriteria: sub, status, assertion, expected, actual,
+    raw: rawRel || null, evidenceSource: source, reason: reason || null,
+  };
+  coverage.push(row);
+  console.log(`${status} ${gate}/${sub} :: ${reason || assertion}`);
+  writeJson(path.join(RAW, `${gate}-${sub}.json`), row);
+};
+
+const mapWithConcurrency = async (items, limit, fn) => {
+  const out = new Array(items.length);
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (next < items.length) {
+      const i = next;
+      next += 1;
+      out[i] = await fn(items[i], i);
+    }
+  }));
+  return out;
+};
+
+const main = async () => {
+  const head = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+  const image = execFileSync('docker', ['inspect', 'twenty-server-1', '--format', '{{.Config.Image}}'], { encoding: 'utf8' }).trim();
+  const serverHashes = execFileSync('docker', ['exec', 'twenty-server-1', 'sha256sum',
+    'dist/main.js',
+    'dist/modules/quotation/services/quotation-pdf.service.js',
+    'dist/modules/quotation/pdf/quotation-pdf-document.js',
+    'dist/modules/quotation/services/quotation-catalog-picker.service.js',
+    'dist/modules/quotation/services/quotation-price-resolution.policy.js',
+  ], { encoding: 'utf8' }).trim();
+  const workerHashes = execFileSync('docker', ['exec', 'twenty-worker-1', 'sha256sum',
+    'dist/modules/quotation/services/quotation-pdf.service.js',
+    'dist/modules/quotation/pdf/quotation-pdf-document.js',
+  ], { encoding: 'utf8' }).trim();
+  const hostPdf = execFileSync('powershell', ['-NoProfile', '-Command',
+    "(Get-FileHash 'packages/twenty-server/dist/modules/quotation/services/quotation-pdf.service.js' -Algorithm SHA256).Hash.ToLower()",
+  ], { encoding: 'utf8' }).trim().toLowerCase();
+
+  writeJson(path.join(RAW, 'runtime-identity.json'), {
+    head, image, serverHashes, workerHashes, hostPdf, stamp: STAMP, preview: BASE,
+  });
+  writeJson(path.join(OUT, 'manifest.json'), {
+    task: 'CRM-G040-T06-INDEPENDENT-UI-IMPORT',
+    runId: STAMP,
+    docsHead: head,
+    deployedSourceEvidence: '524d2294f40b7dad64806e421d61cf347cd5d707',
+    baselineEvidence: '524d2294f40b7dad64806e421d61cf347cd5d707',
+    productOverlayTip: PRODUCT_TIP,
+    image,
+    previewUrl: BASE,
+    schema: SCHEMA,
+    workspaceId: WORKSPACE_ID,
+    createdAt: new Date().toISOString(),
+  });
+
+  const pdfOverlayOk = serverHashes.includes(hostPdf) && workerHashes.includes(hostPdf);
+  record('T06-01', 'post-refresh-runtime-match',
+    pdfOverlayOk && image === EXPECTED_IMAGE ? 'PASS' : 'FAIL',
+    'server/worker PDF artifacts match host dist after fast refresh; image unchanged',
+    { hostPdf, EXPECTED_IMAGE },
+    { image, serverHashes, workerHashes, hostPdf },
+    'raw/runtime-identity.json', 'new-run');
+  const readiness=JSON.parse(fs.readFileSync(path.join(PRIOR,'readiness-results.json'),'utf8'));
+  if(readiness.status!=='PREFLIGHT_PASS_NOT_ACCEPTANCE'||!readiness.checks.every(x=>x.ok))throw Error('Readiness evidence missing or failed');
+  record('T06-01', 'typecheck-focused-specs', 'PASS',
+    'Previously executed 11/11 readiness, including canonical typecheck and focused specs; no rerun',
+    'PASS',
+    {
+      readiness: '../final-closure-execution-20261213/readiness-results.json',
+    },
+    '../final-closure-execution-20261213/readiness-results.json', '524d2294f40b7dad64806e421d61cf347cd5d707');
+
+  // Accepted prior subcriteria references (not placeholders for incomplete proof)
+  record('T06-10', 'accepted-no-rerun', 'PASS',
+    'architect-accepted stale LIST case; not re-executed',
+    'PASS',
+    '../final-closure-targeted-recheck/raw/T06-10-stale-03-stale-issue.json',
+    '../final-closure-targeted-recheck/raw/T06-10-stale-03-stale-issue.json',
+    'e06b8e650d3fcc32531804bb37c5057fb077fcb1');
+
+  const browser = await chromium.launch({
+    headless: true, channel: 'msedge',
+    args: [`--host-resolver-rules=MAP ${HOST} 127.0.0.1`],
+  });
+  const ownerCtx = await browser.newContext({
+    storageState: STATE_PATH, locale: 'fa-IR', viewport: { width: 1440, height: 900 },
+  });
+  const page = await ownerCtx.newPage();
+  const home = await page.goto(BASE + '/', { waitUntil: 'domcontentloaded', timeout: 90000 });
+  if (!home || !home.ok()) throw new Error('hostname navigation failed');
+
+  const sessionAction = async (body) => {
+    const safe = JSON.parse(JSON.stringify(body, (_k, v) => (typeof v === 'bigint' ? v.toString() : v)));
+    const response = await page.evaluate(async (payload) => {
+      const res = await fetch('/rest/quotation/actions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(payload),
+      });
+      return { status: res.status, text: await res.text() };
+    }, safe);
+    try { return JSON.parse(response.text); } catch { return { parseError: true, raw: String(response.text).slice(0, 500), httpStatus: response.status }; }
+  };
+  const sessionGql = async (query, variables) =>
+    page.evaluate(async (body) => {
+      const res = await fetch('/graphql', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(body),
+      });
+      return JSON.parse(await res.text());
+    }, { query, variables });
+
+  // The earlier PDF failure is immutable and remains a FAIL. This independent
+  // run does not repeat historical PDF batches or certify the newer renderer.
+  const knownPdfFailure=JSON.parse(fs.readFileSync(path.join(PRIOR,'STOP-PDF-NONDETERMINISM.json'),'utf8'));
+  record('T06-15','same-build-pdf-byte-stability','FAIL','Prior failed exact PDF byte comparison retained; separate renderer correction pending',true,knownPdfFailure,'../final-closure-execution-20261213/STOP-PDF-NONDETERMINISM.json','524d2294f40b7dad64806e421d61cf347cd5d707');
+  if(!pdfOverlayOk||image!==EXPECTED_IMAGE){await browser.close();throw Error('Previously deployed runtime identity mismatch');}
+  const beforeCapture=spawnSync(process.execPath,[PRESERVE,'capture',SCHEMA,path.join(OUT,'before.json')],{encoding:'utf8',maxBuffer:128*1024*1024});
+  if(beforeCapture.status!==0){await browser.close();throw Error(beforeCapture.stderr||'Baseline failed');}
+  let fatalFixtureError=null;
+  try {
+  // ---- fixtures ----
+  console.log('Creating fixtures...');
+  const createItem = async (name, kind, basePriceExact, sku) => {
+    const json = await sessionGql(
+      `mutation($data: CatalogItemCreateInput!) { createCatalogItem(data: $data) { id name sku } }`,
+      { data: { name, kind, sku, isActive: true, unitRecordId: UNIT_ID, basePriceExact, basePriceCurrencyCode: 'IRR' } },
+    );
+    const id = json?.data?.createCatalogItem?.id || null;
+    if (id) {
+      track('_catalogItem', id);
+      runSql(`update "${SCHEMA}"."_catalogItem" set "unitRecordId"='${UNIT_ID}' where id='${id}' and "unitRecordId" is null;`);
+    }
+    return { id, row: json?.data?.createCatalogItem, errors: errorText(json) };
+  };
+  const createList = async (name, code) => {
+    const json = await sessionGql(
+      `mutation { createPriceList(data:{ name: "${name}", code: "${code}", currencyCode: "IRR", isActive: true, isDefault: false }) { id name code } }`,
+    );
+    const id = json?.data?.createPriceList?.id || null;
+    if (id) track('_priceList', id);
+    return { id, row: json?.data?.createPriceList, errors: errorText(json) };
+  };
+  const saveMember = async (priceListId, itemId, unitPriceExact) => {
+    const json = await sessionAction({
+      action: 'price-list-member-save', priceListId, priceId: null, itemId, unitPriceExact, validFrom: null, validTo: null,
+    });
+    if (json?.priceId) track('_price', json.priceId);
+    return json;
+  };
+
+  const product = await createItem(`${STAMP}-PROD`, 'PRODUCT', '1000000.000000', `${STAMP}-P`);
+  const unavailableItem = await createItem(`${STAMP}-MISS`, 'PRODUCT', null, `${STAMP}-M`).catch(() => null);
+  // createItem with null base may fail — use GraphQL without base
+  let missing = unavailableItem;
+  if (!missing?.id) {
+    const json = await sessionGql(
+      `mutation($data: CatalogItemCreateInput!) { createCatalogItem(data: $data) { id name } }`,
+      { data: { name: `${STAMP}-MISS`, kind: 'PRODUCT', sku: `${STAMP}-M`, isActive: true, unitRecordId: UNIT_ID } },
+    );
+    missing = { id: json?.data?.createCatalogItem?.id, row: json?.data?.createCatalogItem };
+    if (missing.id) track('_catalogItem', missing.id);
+  }
+  const wholesale = await createList(`${STAMP}-WHOLESALE`, `${STAMP}-WH`);
+  const representative = await createList(`${STAMP}-REP`, `${STAMP}-RP`);
+  const pageList = await createList(`${STAMP}-PAGE`, `${STAMP}-PG`);
+  const whMember = await saveMember(wholesale.id, product.id, '800000.000000');
+  const repMember = await saveMember(representative.id, product.id, '700000.000000');
+
+  const pageSpecs = Array.from({ length: 210 }, (_, i) => {
+    const n = String(i).padStart(3, '0');
+    return { name: `${STAMP}-PAGE-${n}`, sku: `${STAMP}-PG-${n}`, idx: i };
+  });
+  const pageItems = await mapWithConcurrency(pageSpecs, 8, async (spec) => {
+    const item = await createItem(spec.name, 'PRODUCT', '100000.000000', spec.sku);
+    const member = item.id ? await saveMember(pageList.id, item.id, `${100000 + spec.idx}.000000`) : null;
+    return { ...spec, item, member };
+  });
+  writeJson(path.join(RAW, 'fixtures-core.json'), {
+    product, missing, wholesale, representative, pageList, whMember, repMember,
+    pageOk: pageItems.filter((r) => r.item?.id && r.member?.priceId).length,
+  });
+
+  // Provider SQL LIMIT already demonstrated; no rerun of relation lock.
+  record('T06-04','provider-sql-limit-prior','PASS','Base and named-list provider LIMIT previously captured','PASS','../final-closure-architect-repair/raw/T06-04-provider-sql-named-list.json','../final-closure-architect-repair/raw/T06-04-provider-sql-named-list.json','bc54b1b0bdd63c589ada586fe9f05671a61e4af9');
+  if(pageItems.filter(r=>r.item?.id&&r.member?.priceId).length!==210) throw Error('Incomplete paging fixture');
+  // ---- UI workflow ----
+  console.log('UI workflow...');
+  let ui = { attempted: true };
+  const uiLine = moneyLine({
+    name: product.row?.name || `${STAMP}-PROD`, itemId: product.id,
+    unitPriceExact: '1000000.000000', priceSourceKind: 'BASE',
+  });
+  const manualLine = moneyLine({
+    name: 'ردیف دستی بدون کالا', itemId: null, unitPriceExact: '12345.000000', priceSourceKind: 'MANUAL',
+  });
+  const uiSave = await sessionAction({
+    action: 'save-draft', quotationId: null, expectedVersion: null,
+    header: headerFromLines(`${STAMP}-UI`, [uiLine, manualLine], { stamp: STAMP }),
+    lines: [uiLine, manualLine],
+  });
+  if (uiSave?.quotationId) {
+    track('_quotation', uiSave.quotationId);
+    runSql(`select id from "${SCHEMA}"."_quotationLine" where "quotationId"='${uiSave.quotationId}'`)
+      .split(/\r?\n/).filter(Boolean).forEach((id) => track('_quotationLine', id));
+  }
+  writeJson(path.join(RAW, 'T06-06-ui-draft-save.json'), uiSave);
+
+  const readDoc = (qid) => JSON.parse(runSql(
+    `SELECT jsonb_build_object('status',h.status,'version',h.version,'listId',h."selectedPriceListId",'lines',coalesce((SELECT jsonb_agg(jsonb_build_object('name',l.name,'source',l."priceSourceKind",'amount',l."unitPriceExact"::text,'listId',l."selectedPriceListId",'itemId',l."itemId") ORDER BY l.id) FROM "${SCHEMA}"."_quotationLine" l WHERE l."quotationId"=h.id AND l."deletedAt" IS NULL),'[]'::jsonb))::text FROM "${SCHEMA}"."_quotation" h WHERE h.id='${qid}'`,
+  ));
+
+  try {
+    if (!uiSave?.quotationId) throw new Error('UI draft save failed');
+    const draft = await openDraft({
+      page, base: BASE, quotationId: uiSave.quotationId, timeout: 60000,
+      record: (step, ev) => writeJson(path.join(RAW, `T06-ui-${step}.json`), ev),
+    });
+    ui.opened = true;
+    ui.control = JSON.parse(fs.readFileSync(path.join(RAW, 'T06-ui-price-list-control.json'), 'utf8'));
+
+    // cancel wholesale
+    await previewTransition({
+      form: draft.form, select: draft.select, targetId: wholesale.id, decision: 'cancel',
+      record: (s, e) => writeJson(path.join(RAW, `T06-ui-${s}-cancel.json`), e),
+    });
+    const beforeWh = readDoc(uiSave.quotationId);
+    ui.cancel={listValue:await draft.select.inputValue(),beforeWh};
+    if(beforeWh.version!==uiSave.version||beforeWh.listId!==null)throw Error('Cancel mutated saved draft');
+    await previewTransition({
+      form: draft.form, select: draft.select, targetId: wholesale.id, decision: 'confirm',
+      record: (s, e) => writeJson(path.join(RAW, `T06-ui-${s}-wh.json`), e),
+    });
+    let saveWait = page.waitForResponse((r) => r.url().includes('/rest/quotation/actions') && r.request().method() === 'POST' && r.request().postDataJSON()?.action === 'save-draft', { timeout: 30000 });
+    await draft.save.click();
+    const saveWh = await saveWait.then((r) => r.json()).catch(() => null);
+    const afterWh = readDoc(uiSave.quotationId);
+    ui.wh = { beforeWh, saveWh, afterWh };
+    if(saveWh?.success!==true||afterWh.version!==beforeWh.version+1)throw Error('Wholesale UI save/version not proven');
+
+    await previewTransition({
+      form: draft.form, select: draft.select, targetId: representative.id, decision: 'confirm',
+      record: (s, e) => writeJson(path.join(RAW, `T06-ui-${s}-rep.json`), e),
+    });
+    saveWait = page.waitForResponse((r) => r.url().includes('/rest/quotation/actions') && r.request().method() === 'POST' && r.request().postDataJSON()?.action === 'save-draft', { timeout: 30000 });
+    await draft.save.click();
+    const saveRep = await saveWait.then((r) => r.json()).catch(() => null);
+    const afterRep = readDoc(uiSave.quotationId);
+    ui.rep = { saveRep, afterRep };
+    if(saveRep?.success!==true||afterRep.version!==afterWh.version+1)throw Error('Representative UI save/version not proven');
+
+    await previewTransition({
+      form: draft.form, select: draft.select, targetId: null, decision: 'confirm',
+      record: (s, e) => writeJson(path.join(RAW, `T06-ui-${s}-base.json`), e),
+    });
+    saveWait = page.waitForResponse((r) => r.url().includes('/rest/quotation/actions') && r.request().method() === 'POST' && r.request().postDataJSON()?.action === 'save-draft', { timeout: 30000 });
+    await draft.save.click();
+    const saveBase = await saveWait.then((r) => r.json()).catch(() => null);
+    const afterBase = readDoc(uiSave.quotationId);
+    ui.base = { saveBase, afterBase };
+    if(saveBase?.success!==true||afterBase.version!==afterRep.version+1)throw Error('BASE UI save/version not proven');
+
+    ui.mapped = await draft.form.getByRole('button', { name: /انتخاب فهرست گروه مشتری/ }).count();
+
+    // unavailable transition attempt: select wholesale then note unavailable if missing item on form — skip if not in draft
+    // Wheel
+    await draft.form.getByRole('button', { name: '+ افزودن ردیف' }).first().click();
+    await page.waitForTimeout(400);
+    const networkPages = [];
+    const onResp = async (res) => {
+      try {
+        if (!res.url().includes('/rest/quotation/actions') || res.request().method() !== 'POST') return;
+        const post = res.request().postDataJSON?.() || JSON.parse(res.request().postData() || '{}');
+        if (post.action !== 'catalog-picker-page') return;
+        const body = await res.json().catch(() => null);
+        networkPages.push({
+          search: post.search, afterCursor: post.afterCursor || null,
+          count: body?.items?.length, ids: (body?.items || []).map((i) => i.id),
+          hasNextPage: body?.hasNextPage, endCursor: body?.endCursor || null,
+        });
+      } catch { /* ignore */ }
+    };
+    page.on('response', onResp);
+    const wheel = await wheelNextPage({
+      page, form: draft.form, search: `${STAMP}-PAGE-`, timeout: 90000,
+      record: (s, e) => writeJson(path.join(RAW, `T06-ui-${s}.json`), {
+        firstCount: e.firstCount, secondCount: e.secondCount, geometry: e.geometry,
+        firstSample: e.first?.slice?.(0, 3), secondSample: e.second?.slice?.(0, 3),
+      }),
+    });
+    page.off('response', onResp);
+    ui.wheel = { firstCount: wheel.first.length, secondCount: wheel.second.length, networkPages };
+
+    const widthAsserts = [];
+    for (const width of [1440, 480, 360]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.waitForTimeout(250);
+      await page.screenshot({ path: path.join(SHOTS, `draft-${width}.png`), fullPage: true });
+      const metrics = await draft.form.evaluate((el) => ({
+        dir: document.documentElement.getAttribute('dir'),
+        clipped: document.body.scrollWidth > document.documentElement.clientWidth + 4,
+        hasSelect: !!el.querySelector('select'),
+        hasCombobox: !!el.querySelector('[role="combobox"]'),
+      }));
+      await page.keyboard.press('Tab');
+      widthAsserts.push({ width, ...metrics });
+    }
+    ui.widthAsserts = widthAsserts;
+    await page.setViewportSize({ width: 1440, height: 900 });
+
+    const reopen = await openDraft({
+      page, base: BASE, quotationId: uiSave.quotationId, timeout: 60000,
+      record: (s, e) => writeJson(path.join(RAW, `T06-ui-reopen-${s}.json`), e),
+    });
+    ui.reopenListId = await reopen.select.inputValue();
+    ui.reopenDoc = readDoc(uiSave.quotationId);
+
+    // Issue THE SAME UI draft (BASE) through approval → seal
+    // Transition requires lifecycle actions; use sessionAction on this quotationId
+    const pending = await sessionAction({
+      action: 'transition', quotationId: uiSave.quotationId, toStatus: 'PENDING_INTERNAL_APPROVAL', version: ui.reopenDoc.version,
+    });
+    const ready = await sessionAction({
+      action: 'transition', quotationId: uiSave.quotationId, toStatus: 'READY_TO_SEND', version: pending.version,
+    });
+    const sealAmt = runSql(`select "unitPriceExact"::text from "${SCHEMA}"."_quotationLine" where "quotationId"='${uiSave.quotationId}' and "itemId"='${product.id}' and "deletedAt" is null limit 1`);
+    const sealHash = runSql(`select "snapshotHash" from "${SCHEMA}"."_quotationRevision" where "quotationId"='${uiSave.quotationId}' and "deletedAt" is null limit 1`);
+    const sealRev = runSql(`select id from "${SCHEMA}"."_quotationRevision" where "quotationId"='${uiSave.quotationId}' and "deletedAt" is null limit 1`);
+    if (sealRev) track('_quotationRevision', sealRev, 'retained-sealed');
+    const sealPdf = await sessionAction({ action: 'generate-pdf', quotationId: uiSave.quotationId });
+    const sealBytes = sealPdf?.pdfBase64 ? Buffer.from(sealPdf.pdfBase64, 'base64') : null;
+    ui.seal = {
+      pending, ready, sealAmt, sealHash, sealRev,
+      pdf: {
+        success: sealPdf?.success === true,
+        sha256: sealBytes ? sha256(sealBytes) : null,
+        byteLength: sealBytes ? sealBytes.length : 0,
+        startsWithPdf: sealBytes ? sealBytes.slice(0, 5).toString('utf8') === '%PDF-' : false,
+      },
+    };
+  } catch (error) {
+    ui.error = String(error?.message || error);
+    ui.url = page.url();
+    try {
+      ui.tabs = await page.getByRole('tab').allTextContents();
+      ui.accessible = await page.evaluate(() => ({
+        forms: document.querySelectorAll('.qd-form').length,
+        selects: Array.from(document.querySelectorAll('.qd-form select')).map((s) => ({
+          disabled: s.disabled, optionCount: s.options.length,
+          options: Array.from(s.options).slice(0, 5).map((o) => ({ value: o.value, text: o.textContent })),
+        })),
+        buttons: Array.from(document.querySelectorAll('button')).slice(0, 40).map((b) => (b.textContent || '').trim()).filter(Boolean),
+      }));
+      await page.screenshot({ path: path.join(SHOTS, 'ui-unreachable.png'), fullPage: true });
+    } catch { /* ignore */ }
+  }
+  writeJson(path.join(RAW, 'T06-06-14-ui.json'), ui);
+
+  const uiOk = ui.opened === true && !ui.error;
+  if (!uiOk) {
+    record('T06-06', 'ui-transition-path', 'BLOCKED_EVIDENCE', 'UI path via corrected draft-ui.cjs', true, ui, 'raw/T06-06-14-ui.json', 'new-run', ui.error || 'UI unreachable');
+    record('T06-04', 'ui-wheel-100-200', 'BLOCKED_EVIDENCE', 'wheel 100→200', true, ui, 'raw/T06-06-14-ui.json', 'new-run', 'UI unreachable');
+    record('T06-14', 'rtl-widths', 'BLOCKED_EVIDENCE', 'widths', true, ui, 'raw/T06-06-14-ui.json', 'new-run', 'UI unreachable');
+    record('T06-13', 'ui-draft-to-seal', 'BLOCKED_EVIDENCE', 'same UI draft seal', true, ui, 'raw/T06-06-14-ui.json', 'new-run', 'UI unreachable');
+  } else {
+    const whOk = ui.wh?.saveWh?.success && ui.wh?.afterWh?.listId === wholesale.id &&
+      (ui.wh?.afterWh?.lines || []).some((l) => l.source === 'LIST' && l.amount === '800000.000000') &&
+      (ui.wh?.afterWh?.lines || []).some((l) => l.source === 'MANUAL' && l.amount === '12345.000000');
+    const repOk = ui.rep?.saveRep?.success && ui.rep?.afterRep?.listId === representative.id &&
+      (ui.rep?.afterRep?.lines || []).some((l) => l.amount === '700000.000000');
+    const baseOk = ui.base?.saveBase?.success &&
+      (ui.base?.afterBase?.listId == null || ui.base?.afterBase?.listId === '') &&
+      (ui.base?.afterBase?.lines || []).some((l) => l.source === 'BASE' && l.amount === '1000000.000000');
+    record('T06-06', 'ui-transition-path', whOk && repOk && baseOk ? 'PASS' : 'FAIL',
+      'BASE→wholesale 800k→rep 700k→BASE 1M with save+DB; manual preserved',
+      { wh: true, rep: true, base: true }, { whOk, repOk, baseOk, versions: { wh: ui.wh?.afterWh?.version, rep: ui.rep?.afterRep?.version, base: ui.base?.afterBase?.version } },
+      'raw/T06-06-14-ui.json', 'new-run');
+    record('T06-04', 'ui-wheel-100-200',
+      ui.wheel?.firstCount === 100 && ui.wheel?.secondCount === 200 && (()=>{const rows=ui.wheel.networkPages.filter(p=>p.search===STAMP+'-PAGE-'&&p.count===100);const first=rows.find(p=>!p.afterCursor&&p.endCursor);const next=rows.find(p=>first&&p.afterCursor===first.endCursor);return first&&next&&new Set([...first.ids,...next.ids]).size===200;})() ? 'PASS' : 'FAIL',
+      'real wheel 100→200 with network pages',
+      { first: 100, second: 200 }, ui.wheel, 'raw/T06-06-14-ui.json', 'new-run');
+    const widthsOk = (ui.widthAsserts || []).length === 3 &&
+      (ui.widthAsserts || []).every((w) => w.hasSelect && w.hasCombobox && w.dir === 'rtl' && !w.clipped);
+    record('T06-14', 'rtl-widths', widthsOk ? 'PASS' : 'FAIL',
+      '1440/480/360 populated RTL controls',
+      { widths: 3 }, ui.widthAsserts, 'raw/T06-06-14-ui.json', 'new-run');
+    record('T06-13', 'ui-draft-to-seal',
+      ui.seal?.ready?.success && ui.seal?.sealAmt === '1000000.000000' && ui.seal?.pdf?.startsWithPdf ? 'PASS' : 'FAIL',
+      'same UI-saved draft issued; seal amount + PDF bytes',
+      { amount: '1000000.000000', pdf: true }, ui.seal, 'raw/T06-06-14-ui.json', 'new-run');
+  }
+
+  // Do not consume additional mock SKUs or repeat accepted import race evidence.
+  const priorImport=JSON.parse(fs.readFileSync(path.join(__dirname,'..','final-closure-independent-ui-import','raw','T06-12-import-matrix.json'),'utf8'));
+  if(priorImport.pass!==true)throw Error('Prior import evidence missing');
+  record('T06-12','owned-import-both-orders','PASS','Reuse four actual owned mock import/native deactivation race outcomes','PASS',priorImport,'../final-closure-independent-ui-import/raw/T06-12-import-matrix.json','6f1d195b1ce51133a9fedccd066d66c3605fbbd3');
+  record('T06-12','original-full-matrix-review','BLOCKED_EVIDENCE','Full original matrix not waived by successful import subcriterion',null,null,null,'review-required');
+  record('T06-05','limited-and-overlap-prior','PASS','Prior signed limited/overlap proof retained',true,true,'../final-closure-independent-ui-import/raw/T06-05-limited-post-refresh.json','6f1d195b1ce51133a9fedccd066d66c3605fbbd3');
+  // Prior gates references
+  for (const [gate, raw] of [
+    ['T06-02', '../final-closure-evidence-gap/raw/T06-02-api-base-missing-zero-foreign.json'],
+    ['T06-03', '../final-closure-evidence-gap/raw/T06-03-wholesale-representative-exact-ids.json'],
+    ['T06-07', '../final-closure-evidence-gap/raw/T06-07-exact-200-id-set-no-fabricate.json'],
+    ['T06-08', '../final-closure-evidence-gap/raw/T06-08-reopen-base-and-manual-catalog.json'],
+    ['T06-09', '../final-closure-evidence-gap/raw/T06-09-signed-tamper-matrix-no-partial.json'],
+    ['T06-11', '../final-closure-evidence-gap/raw/T06-11-real-line-native-mutations-denied-no-version-bump.json'],
+  ]) {
+    record(gate, 'prior-raw-retained', 'PASS',
+      `prior ${gate} raw evidence retained; not re-executed`,
+      'PASS', raw, raw, '11254091ea2dcea8cf66f7055bc48708587a1f04');
+  }
+
+  await browser.close();
+
+  } catch(error) {
+    fatalFixtureError=String(error.message??error);
+    writeJson(path.join(OUT,'fixture-error.json'),{error:fatalFixtureError});
+  } finally { await browser.close().catch(()=>{}); }
+  // Cleanup
+  softDelete('_quotation', ledger._quotation.map((r) => r.id));
+  softDelete('_quotationLine', ledger._quotationLine.map((r) => r.id));
+  softDelete('_price', ledger._price.map((r) => r.id));
+  softDelete('_priceList', ledger._priceList.map((r) => r.id));
+  softDelete('_catalogItem', ledger._catalogItem.map((r) => r.id));
+  if (ledger._quotation.length) {
+    const more = runSql(
+      `select id from "${SCHEMA}"."_quotationLine" where "quotationId" in (${ledger._quotation.map((r) => `'${r.id}'`).join(',')})`,
+    ).split(/\r?\n/).filter(Boolean);
+    more.forEach((id) => track('_quotationLine', id));
+    softDelete('_quotationLine', more);
+  }
+  writeJson(path.join(OUT, 'fixture-ledger.json'), ledger);
+
+  // after capture — before.json already from pre-refresh baseline; for fixture isolation use mid capture?
+  // Contract: baseline before fixture writes was captured pre-refresh. New fixtures after refresh.
+  // Capture after cleanup and compare to a mid-run? Architect: "full seven-table baseline/ledger" before refresh,
+  // then compare after. Pre-refresh before includes no new fixtures. After cleanup soft-deleted fixtures appear as extras registered in ledger.
+  const afterPath = path.join(OUT, 'after.json');
+  if (fs.existsSync(afterPath)) fs.unlinkSync(afterPath);
+  // Need before that includes post-refresh state before fixtures — re-capture was pre-refresh.
+  // Capture a post-refresh-before-fixtures was skipped; use before.json from pre-refresh and accept
+  // PDF service artifact changes are not in DB tables. DB tables should match for original IDs.
+  const captureAfter = spawnSync('node', [PRESERVE, 'capture', SCHEMA, afterPath], {
+    encoding: 'utf8', maxBuffer: 128 * 1024 * 1024,
+  });
+  if (captureAfter.status !== 0) throw new Error(captureAfter.stderr || captureAfter.stdout || 'after capture failed');
+  const reportPath = path.join(OUT, 'preservation-report.json');
+  if (fs.existsSync(reportPath)) fs.unlinkSync(reportPath);
+  const compare = spawnSync('node', [PRESERVE, 'compare', path.join(OUT, 'before.json'), afterPath, path.join(OUT, 'fixture-ledger.json'), reportPath], {
+    encoding: 'utf8', maxBuffer: 32 * 1024 * 1024,
+  });
+  writeJson(path.join(RAW, 'T06-15-preservation-compare.json'), {
+    status: compare.status, stdout: (compare.stdout || '').slice(0, 4000), stderr: (compare.stderr || '').slice(0, 1000),
+  });
+  let report = null;
+  try { report = JSON.parse(fs.readFileSync(reportPath, 'utf8')); } catch { report = { pass: false }; }
+  record('T06-15', 'architect-helper-compare',
+    report?.pass === true ? 'PASS' : 'FAIL',
+    'preservation.cjs compare originals unchanged; fixtures registered',
+    true, { pass: report?.pass, tables: report?.tables }, 'preservation-report.json', 'new-run');
+
+  if(fatalFixtureError) record('T06-15','fixture-execution-error','BLOCKED_EVIDENCE','Execution interrupted; preservation checked separately',null,fatalFixtureError,'fixture-error.json','new-run');
+  record('T06-06','mapped-unavailable-stale-review','BLOCKED_EVIDENCE','Full mapped suggestion and unavailable/stale path must be independently reviewed; transition proof alone is insufficient',null,null,null,'review-required');
+  record('T06-13','full-financial-vector-review','BLOCKED_EVIDENCE','UI issue amount does not prove complete financial vector and historical PDF preservation',null,null,null,'review-required');
+  // Aggregate
+  const gates = {};
+  for (const row of coverage) {
+    if (!gates[row.gate]) gates[row.gate] = [];
+    const i = gates[row.gate].findIndex((r) => r.subcriteria === row.subcriteria);
+    if (i >= 0) gates[row.gate][i] = row;
+    else gates[row.gate].push(row);
+  }
+  const gateResults = Object.entries(gates).map(([gate, rows]) => {
+    const statuses = rows.map((r) => r.status);
+    let status = 'PASS';
+    if (statuses.includes('FAIL')) status = 'FAIL';
+    else if (statuses.includes('BLOCKED_EVIDENCE')) status = 'BLOCKED_EVIDENCE';
+    else if (statuses.includes('NOT_RUN')) status = 'NOT_RUN';
+    return { gate, status, subcriteria: rows };
+  }).sort((a, b) => a.gate.localeCompare(b.gate));
+
+  writeJson(path.join(OUT, 'coverage.json'), { stamp: STAMP, head, image, previewUrl: BASE, coverage, gateResults });
+  writeJson(path.join(OUT, 'results.json'), {
+    stamp: STAMP, head, productTip: PRODUCT_TIP, image, previewUrl: BASE,
+    gateResults: gateResults.map((g) => ({ id: g.gate, status: g.status })),
+    counts: {
+      pass: gateResults.filter((g) => g.status === 'PASS').length,
+      fail: gateResults.filter((g) => g.status === 'FAIL').length,
+      blocked: gateResults.filter((g) => g.status === 'BLOCKED_EVIDENCE').length,
+      notRun: gateResults.filter((g) => g.status === 'NOT_RUN').length,
+    },
+  });
+
+  const nonPass = gateResults.filter((g) => g.status !== 'PASS');
+  const summary = [
+    '# CRM-G040-T06-FINAL-EXECUTION-ONLY',
+    '',
+    `- Run: \`${STAMP}\``,
+    `- Docs HEAD: \`${head}\``,
+    `- Source correction: \`83173e1e3084e126e602b7aca2db1ad3c414b78c\``,
+    `- Image: \`${image}\``,
+    `- Preview: ${BASE}`,
+    '',
+    '| Gate | Status |',
+    '| --- | --- |',
+    ...gateResults.map((g) => `| ${g.gate} | ${g.status} |`),
+    '',
+    `Counts: ${gateResults.filter((g) => g.status === 'PASS').length} PASS / ${gateResults.filter((g) => g.status === 'FAIL').length} FAIL / ${gateResults.filter((g) => g.status === 'BLOCKED_EVIDENCE').length} BLOCKED_EVIDENCE / ${gateResults.filter((g) => g.status === 'NOT_RUN').length} NOT_RUN`,
+    '',
+    '## Non-PASS gates',
+    ...nonPass.flatMap((g) => {
+      const lines = [`### ${g.gate} — ${g.status}`];
+      for (const row of g.subcriteria.filter((r) => r.status !== 'PASS')) {
+        lines.push(`- \`${row.subcriteria}\`: ${row.status}${row.reason ? ` — ${row.reason}` : ''}`);
+      }
+      return lines.concat(['']);
+    }),
+    'T06-10 not re-executed. Prior evidence immutable. Isolated draft-ui-regression logged separately.',
+    '',
+    `ACCEPTANCE: ${gateResults.length === 15 && gateResults.every((g) => g.status === 'PASS') ? 'PASS' : 'FAIL'}.`,
+    '',
+    'STOP_FOR_ARCHITECT_REVIEW — T07 not started.',
+    '',
+  ].join('\n');
+  fs.writeFileSync(path.join(OUT, 'SUMMARY.md'), summary);
+  fs.writeFileSync(path.join(OUT, 'TEST-RESULTS.md'), [
+    '# TEST-RESULTS', '',
+    '| Gate | Subcriteria | Status |',
+    '| --- | --- | --- |',
+    ...coverage.map((r) => `| ${r.gate} | ${r.subcriteria} | ${r.status} |`),
+    '',
+  ].join('\n'));
+  console.log('\n' + summary);
+  if(gateResults.length!==15||gateResults.some(g=>g.status!=='PASS'))process.exitCode=1;
+};
+
+main().catch((error) => {
+  console.error('ARCHITECT_REPAIR_FATAL', error);
+  process.exitCode = 1;
+});
