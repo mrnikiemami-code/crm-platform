@@ -1,0 +1,8 @@
+CRM129_DEV_IMAGE=twenty-dev/crm129:1c6346fb7343d8ad154f70406e80f6c91628e97c
+compose_project=twenty
+working_dir=D:\crm setup\twenty
+overlay_last=docker-compose.crm129-dev-single-workspace.yml
+FRONTEND_URL=http://localhost:3001
+IS_MULTIWORKSPACE_ENABLED=false
+DEFAULT_SUBDOMAIN=glorious-aqua-whale
+recreated_at=12/13/2026 20:42:52.ToUniversalTime().ToString('o')

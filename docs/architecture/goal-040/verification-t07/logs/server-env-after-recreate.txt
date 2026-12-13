@@ -1,0 +1,7 @@
+
+SERVER_URL=http://localhost:3002
+DEFAULT_SUBDOMAIN=glorious-aqua-whale
+IS_MULTIWORKSPACE_ENABLED=false
+FRONTEND_URL=http://localhost:3001
+
+

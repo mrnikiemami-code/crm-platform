@@ -1,0 +1,77 @@
+import {
+  collectObservedTierAmounts,
+  mergeFinancialSettingsWithPriceTierMapping,
+  parsePriceTierMappingDocument,
+  readPriceTierMappingFromFinancialSettings,
+} from 'src/modules/quotation/utils/price-tier-mapping.util';
+
+describe('price-tier-mapping.util', () => {
+  it('parses valid mappings and refuses destination conflicts', () => {
+    const ok = parsePriceTierMappingDocument({
+      entries: [
+        {
+          id: '11111111-1111-4111-8111-111111111111',
+          sourceKind: 'SellPrice',
+          sourcePosition: null,
+          destinationKind: 'BASE',
+          priceListId: null,
+        },
+        {
+          id: '22222222-2222-4222-8222-222222222222',
+          sourceKind: 'SalesPrice',
+          sourcePosition: 1,
+          destinationKind: 'PRICE_LIST',
+          priceListId: '33333333-3333-4333-8333-333333333333',
+        },
+      ],
+    });
+
+    expect(ok.ok).toBe(true);
+
+    const conflict = parsePriceTierMappingDocument({
+      entries: [
+        {
+          id: '11111111-1111-4111-8111-111111111111',
+          sourceKind: 'SellPrice',
+          sourcePosition: null,
+          destinationKind: 'BASE',
+          priceListId: null,
+        },
+        {
+          id: '22222222-2222-4222-8222-222222222222',
+          sourceKind: 'SalesPrice',
+          sourcePosition: 1,
+          destinationKind: 'BASE',
+          priceListId: null,
+        },
+      ],
+    });
+
+    expect(conflict.ok).toBe(false);
+  });
+
+  it('preserves zero versus missing and merges financial settings without dropping mappings', () => {
+    const observed = collectObservedTierAmounts({
+      sellPriceUnits: [0],
+      salesPriceUnits: [100],
+      priceUnitsByPosition: ['0', undefined as unknown as string],
+    });
+
+    expect(observed[0].isExplicitZero).toBe(true);
+    expect(observed[0].isMissing).toBe(false);
+    expect(observed[2].isExplicitZero).toBe(true);
+    expect(observed[3].isMissing).toBe(true);
+
+    const merged = mergeFinancialSettingsWithPriceTierMapping(
+      { baseCurrency: 'IRR', mockProfile: 'SIMPLE' },
+      {
+        baseCurrency: 'IRR',
+        priceTierMappings: { entries: [], datasetBindingId: null },
+      },
+    );
+
+    expect(
+      readPriceTierMappingFromFinancialSettings(merged),
+    ).toMatchObject({ entries: [] });
+  });
+});

@@ -232,7 +232,7 @@ A01–A20 مطابق ledger 038 باقی می‌مانند؛ T17/T18 disposition
 | T04 | قیمت پایه | ARCHITECT_ACCEPTED (internal functional scope) | 2e907d35bf7 | combined runtime evidence; full Price/PriceList row digest carried to T05; see final-closure/ARCHITECT-ACCEPTANCE.md |
 | T05 | فهرست قیمت | ARCHITECT_ACCEPTED | ad9cc6cebe8 | functional runtime and targeted RTL closure; qualifications in verification-t05/ARCHITECT-ACCEPTANCE.md |
 | T06 | انتخاب قیمت | NOT_STARTED | — | — |
-| T07 | نگاشت سطوح | NOT_STARTED | — | — |
+| T07 | نگاشت سطوح | DEVELOPMENT_COMPLETE_STOP_FOR_ARCHITECT | (see verification-t07) | evidence under verification-t07/; not architect/owner accepted |
 | T08 | مشاهده کالا/انبار | NOT_STARTED | — | — |
 | T09 | انتقال کالا/تراکنش | NOT_STARTED | — | — |
 | T10 | مشتری دوطرفه | NOT_STARTED | — | — |

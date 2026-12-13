@@ -39,6 +39,7 @@ import { resolveSecondaryUnitRatio } from 'src/domain/unit/secondary-unit-ratio'
 import { assertCrmUnitCompatibleWithVendorObservation } from 'src/domain/unit/vendor-unit-equivalence';
 import { toPersianUiMessage } from 'src/domain/quotation/ui-message';
 import { isProformaVendorFieldSupported } from 'src/domain/quotation/proforma-commercial-wire';
+import { AccountingPriceTierMappingSection } from 'src/components/accounting/accounting-price-tier-mapping-section';
 
 const PAGE_SIZE = 25;
 const APPLY_BATCH_SIZE = 25;
@@ -598,6 +599,10 @@ export const AccountingCatalogSection = ({
 
   return (
     <div className="acct-list-section" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--t-spacing-3)' }}>
+      <AccountingPriceTierMappingSection
+        connectionId={connectionId}
+        canManage={canManage}
+      />
       <div
         style={{
           display: 'flex',

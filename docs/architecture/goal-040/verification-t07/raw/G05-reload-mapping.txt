@@ -1,0 +1,4 @@
+G05_reload_selects=SellPrice->IRR-DEFAULT; SalesPrice[1]->T07-UAT-WHOLESALE
+origin=http://localhost:3001
+path=/page/20c28688-fc16-42f8-a231-9d5735d1b2c2
+verified_at=12/13/2026 20:50:47.ToUniversalTime().ToString('o')

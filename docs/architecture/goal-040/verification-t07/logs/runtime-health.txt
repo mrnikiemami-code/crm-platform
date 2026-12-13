@@ -1,0 +1,3 @@
+health={"status":"ok","info":{},"error":{},"details":{}}
+server_env=http://localhost:3001|false|glorious-aqua-whale
+worker_env=http://localhost:3001|false|glorious-aqua-whale

@@ -77,6 +77,9 @@ type QuotationUiActionBody = {
   expectedBaseUrl?: unknown;
   expectedRemoteUserId?: unknown;
   confirmed?: unknown;
+  mapping?: unknown;
+  expectedAdapterVersion?: unknown;
+  sampleItem?: unknown;
 };
 
 const ALLOWED_ACTIONS = new Set([
@@ -118,6 +121,9 @@ const ALLOWED_ACTIONS = new Set([
   'accounting-connection-bind-dataset',
   'accounting-connection-customer-price-list',
   'accounting-connection-map-customer-price-group',
+  'accounting-connection-price-tier-mappings-get',
+  'accounting-connection-price-tier-mappings-save',
+  'accounting-connection-price-tier-mappings-preview',
   'accounting-connection-test',
   'accounting-connection-set-default',
   'accounting-connection-deactivate',
@@ -961,6 +967,42 @@ export class QuotationUiController {
         return this.accountingConnectionAuthorityService.mapCustomerPriceGroup({
           connectionId: readText(body.connectionId), partyType: readText(body.partyType), internalPartyId: readText(body.internalPartyId),
           priceListId: readText(body.priceListId), expectedGroupId: readText(body.expectedGroupId),
+        }, authContext);
+      }
+
+      if (action === 'accounting-connection-price-tier-mappings-get') {
+        return this.accountingConnectionAuthorityService.getPriceTierMappings({
+          connectionId: readText(body.connectionId),
+        }, authContext);
+      }
+
+      if (action === 'accounting-connection-price-tier-mappings-save') {
+        return this.accountingConnectionAuthorityService.savePriceTierMappings({
+          connectionId: readText(body.connectionId),
+          mapping: body.mapping,
+          expectedAdapterVersion:
+            typeof body.expectedAdapterVersion === 'string'
+              ? body.expectedAdapterVersion
+              : null,
+        }, authContext);
+      }
+
+      if (action === 'accounting-connection-price-tier-mappings-preview') {
+        return this.accountingConnectionAuthorityService.previewPriceTierMappings({
+          connectionId: readText(body.connectionId),
+          mapping: body.mapping,
+          sampleItem:
+            body.sampleItem !== null &&
+            typeof body.sampleItem === 'object' &&
+            !Array.isArray(body.sampleItem)
+              ? (body.sampleItem as {
+                  sellPriceUnits?: Array<number | string | null>;
+                  salesPriceUnits?: Array<number | string | null>;
+                  priceUnitsByPosition?: Array<string | null>;
+                  currencyCode?: string | null;
+                  catalogItemId?: string | null;
+                })
+              : undefined,
         }, authContext);
       }
 

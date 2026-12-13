@@ -1,0 +1,9 @@
+﻿
+ RUN  v4.1.11 D:/CrmSource/twenty-g040-phase1/packages/twenty-apps/internal/quotation
+
+
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+   Start at  20:50:16
+   Duration  465ms (transform 34ms, setup 0ms, import 49ms, tests 2ms, environment 0ms)
+

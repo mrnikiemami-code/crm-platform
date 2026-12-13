@@ -30,6 +30,15 @@ import { AccountingDestinationProbeService } from 'src/modules/quotation/service
 import { type TaxSettingsAuthority } from 'src/modules/quotation/types/tax-policy.type';
 import { acquireAccountingConnectionExclusiveLock } from 'src/modules/quotation/utils/accounting-connection-lock.util';
 import { isValidWorkspaceDefaultConnection } from 'src/modules/quotation/utils/resolve-accounting-destination.util';
+import {
+  collectObservedTierAmounts,
+  documentedSourceStatus,
+  mergeFinancialSettingsWithPriceTierMapping,
+  parsePriceTierMappingDocument,
+  readPriceTierMappingFromFinancialSettings,
+  sourceTierKey,
+  type PriceTierMappingDocument,
+} from 'src/modules/quotation/utils/price-tier-mapping.util';
 
 const CONNECTION_COLUMNS = {
   id: true,
@@ -340,12 +349,19 @@ export class AccountingConnectionAuthorityService {
         }
 
         const affectedRecordId = existing?.id ?? randomUUID();
+        const columns = accountingConnectionColumnsFromSettings(settings.value);
+        // Price-tier mappings live under financialSettings and must survive a connection
+        // settings save that only rewrites currency/mock fields.
+        columns.financialSettings = mergeFinancialSettingsWithPriceTierMapping(
+          settings.value.financial as unknown as Record<string, unknown>,
+          existing?.financialSettings ?? null,
+        );
         const values = {
           name,
           adapterId,
           adapterVersion: contract.contractVersion,
           capabilities: contract.capabilities,
-          ...accountingConnectionColumnsFromSettings(settings.value),
+          ...columns,
           // A live adapter has still not answered: only a real read from the vendor
           // turns "unverified" into "verified", never a save.
           verificationState: contract.isLive ? 'LIVE_UNVERIFIED' : 'MOCK',
@@ -459,6 +475,398 @@ export class AccountingConnectionAuthorityService {
       const changed = await repository.update({ id: connection.id }, { priceGroupMappings: { ...mappings, [groupId]: list.id }, updatedBy: this.actorFor(authContext) } as never);
       return changed.affected === 1 ? { success: true, groupId, priceListId: list.id, priceListName: list.name } : { success: false, code: 'ACCOUNTING_CONNECTION_CHANGED' };
     }));
+  }
+
+  async getPriceTierMappings(
+    input: { connectionId: string },
+    authContext: WorkspaceAuthContext,
+  ) {
+    if (authContext.type !== 'user' && authContext.type !== 'apiKey') {
+      return { success: false, code: 'FORBIDDEN' };
+    }
+
+    const role = await this.quotationPermissionService.resolveRoleId(authContext);
+
+    if (!role || !input.connectionId) {
+      return { success: false, code: 'INVALID_INPUT' };
+    }
+
+    return this.inWorkspace(authContext, () =>
+      this.workspaceOrmManager.runInWorkspaceTransaction(async (scope) => {
+        const connection = await scope
+          .getRepository<WorkspaceAccountingConnectionRow>(
+            'accountingConnection',
+            { shouldBypassPermissionChecks: true },
+          )
+          .findOne({
+            where: { id: input.connectionId, isActive: true },
+            select: CONNECTION_COLUMNS,
+          });
+
+        if (!connection) {
+          return { success: false, code: 'CONNECTION_INACTIVE' };
+        }
+
+        const parsed = parsePriceTierMappingDocument(
+          readPriceTierMappingFromFinancialSettings(
+            connection.financialSettings,
+          ),
+        );
+
+        if (!parsed.ok) {
+          return { success: false, code: parsed.code, message: parsed.message };
+        }
+
+        const lists = await scope
+          .getRepository<{ id: string; name: string; code: string | null; currencyCode: string; isActive: boolean | null }>(
+            'priceList',
+            { unionOf: [role] },
+          )
+          .find({
+            where: { currencyCode: 'IRR', isActive: true },
+            select: { id: true, name: true, code: true, currencyCode: true },
+            take: 500,
+          });
+
+        return {
+          success: true,
+          connectionId: connection.id,
+          adapterId: readText(connection.adapterId),
+          adapterVersion: readText(connection.adapterVersion) || null,
+          datasetBindingId: readText(connection.datasetBindingId) || null,
+          documentedSourceKinds: ['SellPrice', 'SalesPrice', 'SalesPrice10'],
+          mapping: parsed.value,
+          priceLists: lists.map((row) => ({
+            id: row.id,
+            name: row.name,
+            code: row.code,
+            currencyCode: row.currencyCode,
+          })),
+        };
+      }),
+    );
+  }
+
+  async savePriceTierMappings(
+    input: { connectionId: string; mapping: unknown; expectedAdapterVersion?: string | null },
+    authContext: WorkspaceAuthContext,
+  ) {
+    if (
+      authContext.type !== 'user' ||
+      (await this.resolveAuthority(authContext)) !== 'SETTINGS_ROLE'
+    ) {
+      return { success: false, code: 'FORBIDDEN' };
+    }
+
+    const role = await this.quotationPermissionService.resolveRoleId(authContext);
+
+    if (!role || !input.connectionId) {
+      return { success: false, code: 'INVALID_INPUT' };
+    }
+
+    const parsed = parsePriceTierMappingDocument(input.mapping);
+
+    if (!parsed.ok) {
+      return { success: false, code: parsed.code, message: parsed.message };
+    }
+
+    return this.inWorkspace(authContext, () =>
+      this.runLocked(async (scope) => {
+        const repository = scope.getRepository<WorkspaceAccountingConnectionRow>(
+          'accountingConnection',
+          { shouldBypassPermissionChecks: true },
+        );
+        const connection = await repository.findOne({
+          where: { id: input.connectionId, isActive: true },
+          select: CONNECTION_COLUMNS,
+        });
+
+        if (!connection) {
+          return { success: false, code: 'CONNECTION_INACTIVE' };
+        }
+
+        const adapterVersion = readText(connection.adapterVersion) || null;
+        const datasetBindingId = readText(connection.datasetBindingId) || null;
+
+        if (
+          typeof input.expectedAdapterVersion === 'string' &&
+          input.expectedAdapterVersion.trim() !== '' &&
+          input.expectedAdapterVersion.trim() !== (adapterVersion ?? '')
+        ) {
+          return { success: false, code: 'ACCOUNTING_CONNECTION_CHANGED' };
+        }
+
+        for (const entry of parsed.value.entries) {
+          if (entry.destinationKind === 'PRICE_LIST' && entry.priceListId) {
+            const list = await scope
+              .getRepository<{ id: string }>(
+                'priceList',
+                { unionOf: [role] },
+              )
+              .findOne({
+                where: {
+                  id: entry.priceListId,
+                  currencyCode: 'IRR',
+                  isActive: true,
+                },
+                select: { id: true },
+              });
+
+            if (!list) {
+              return {
+                success: false,
+                code: 'PRICE_LIST_UNAVAILABLE',
+                message: 'فهرست قیمت مقصد در دسترس نیست',
+              };
+            }
+          }
+        }
+
+        const nextDocument: PriceTierMappingDocument = {
+          ...parsed.value,
+          datasetBindingId,
+          adapterVersion,
+          updatedAt: new Date().toISOString(),
+        };
+        const financial = mergeFinancialSettingsWithPriceTierMapping(
+          asRecord(connection.financialSettings) ?? {},
+          connection.financialSettings,
+          nextDocument,
+        );
+        const changed = await repository.update(
+          { id: connection.id },
+          {
+            financialSettings: financial,
+            updatedBy: this.actorFor(authContext),
+          } as never,
+        );
+
+        if (changed.affected !== 1) {
+          return { success: false, code: 'ACCOUNTING_CONNECTION_CHANGED' };
+        }
+
+        return {
+          success: true,
+          connectionId: connection.id,
+          mapping: nextDocument,
+          wrotePrices: false,
+        };
+      }),
+    );
+  }
+
+  async previewPriceTierMappings(
+    input: {
+      connectionId: string;
+      mapping?: unknown;
+      sampleItem?: {
+        sellPriceUnits?: Array<number | string | null>;
+        salesPriceUnits?: Array<number | string | null>;
+        priceUnitsByPosition?: Array<string | null>;
+        currencyCode?: string | null;
+        catalogItemId?: string | null;
+      };
+    },
+    authContext: WorkspaceAuthContext,
+  ) {
+    if (authContext.type !== 'user' && authContext.type !== 'apiKey') {
+      return { success: false, code: 'FORBIDDEN' };
+    }
+
+    const role = await this.quotationPermissionService.resolveRoleId(authContext);
+
+    if (!role || !input.connectionId) {
+      return { success: false, code: 'INVALID_INPUT' };
+    }
+
+    return this.inWorkspace(authContext, () =>
+      this.workspaceOrmManager.runInWorkspaceTransaction(async (scope) => {
+        const connection = await scope
+          .getRepository<WorkspaceAccountingConnectionRow>(
+            'accountingConnection',
+            { shouldBypassPermissionChecks: true },
+          )
+          .findOne({
+            where: { id: input.connectionId, isActive: true },
+            select: CONNECTION_COLUMNS,
+          });
+
+        if (!connection) {
+          return { success: false, code: 'CONNECTION_INACTIVE' };
+        }
+
+        const stored = parsePriceTierMappingDocument(
+          readPriceTierMappingFromFinancialSettings(
+            connection.financialSettings,
+          ),
+        );
+
+        if (!stored.ok) {
+          return { success: false, code: stored.code, message: stored.message };
+        }
+
+        const mappingParse =
+          input.mapping === undefined
+            ? stored
+            : parsePriceTierMappingDocument(input.mapping);
+
+        if (!mappingParse.ok) {
+          return {
+            success: false,
+            code: mappingParse.code,
+            message: mappingParse.message,
+          };
+        }
+
+        const lists = await scope
+          .getRepository<{ id: string; name: string }>(
+            'priceList',
+            { unionOf: [role] },
+          )
+          .find({
+            where: { currencyCode: 'IRR', isActive: true },
+            select: { id: true, name: true },
+            take: 500,
+          });
+
+        const sample = input.sampleItem ?? {};
+        const observed = collectObservedTierAmounts({
+          sellPriceUnits: sample.sellPriceUnits ?? [1_250_000],
+          salesPriceUnits: sample.salesPriceUnits ?? [1_100_000, 980_000],
+          priceUnitsByPosition:
+            sample.priceUnitsByPosition ?? ['1250000', '1100000', '980000', '0'],
+          currencyCode: sample.currencyCode ?? 'IRR',
+        });
+
+        let currentBaseAmountUnitsText: string | null = null;
+        const currentListAmounts = new Map<string, string | null>();
+
+        if (
+          typeof sample.catalogItemId === 'string' &&
+          /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+            sample.catalogItemId,
+          )
+        ) {
+          const item = await scope
+            .getRepository<{ id: string; basePriceExact: string | null }>(
+              'catalogItem',
+              { unionOf: [role] },
+            )
+            .findOne({
+              where: { id: sample.catalogItemId },
+              select: { id: true, basePriceExact: true },
+            });
+
+          currentBaseAmountUnitsText =
+            typeof item?.basePriceExact === 'string'
+              ? item.basePriceExact
+              : null;
+
+          for (const entry of mappingParse.value.entries) {
+            if (entry.destinationKind !== 'PRICE_LIST' || !entry.priceListId) {
+              continue;
+            }
+
+            const prices = await scope
+              .getRepository<{
+                id: string;
+                unitPriceExact: string | null;
+              }>('price', { unionOf: [role] })
+              .find({
+                where: {
+                  priceListId: entry.priceListId,
+                  itemId: sample.catalogItemId,
+                },
+                select: { id: true, unitPriceExact: true },
+                take: 1,
+              });
+
+            currentListAmounts.set(
+              entry.priceListId,
+              typeof prices[0]?.unitPriceExact === 'string'
+                ? prices[0].unitPriceExact
+                : null,
+            );
+          }
+        }
+
+        const listNameById = new Map(lists.map((row) => [row.id, row.name]));
+        const observedByKey = new Map(
+          observed.map((row) => [
+            sourceTierKey(row.sourceKind, row.sourcePosition),
+            row,
+          ]),
+        );
+
+        const rows = mappingParse.value.entries.map((entry) => {
+          const observedRow = observedByKey.get(
+            sourceTierKey(entry.sourceKind, entry.sourcePosition),
+          );
+          const sourceStatus = documentedSourceStatus(entry.sourceKind);
+          let validation:
+            | 'OK'
+            | 'REVIEW_REQUIRED'
+            | 'MISSING_SOURCE'
+            | 'UNMAPPED'
+            | 'CONFLICT' = 'OK';
+
+          if (sourceStatus === 'review-required') {
+            validation = 'REVIEW_REQUIRED';
+          } else if (!observedRow || observedRow.isMissing) {
+            validation = 'MISSING_SOURCE';
+          }
+
+          return {
+            mappingId: entry.id,
+            sourceKind: entry.sourceKind,
+            sourcePosition: entry.sourcePosition,
+            sourceStatus,
+            sourceAmountUnitsText: observedRow?.amountUnitsText ?? null,
+            sourceIsExplicitZero: observedRow?.isExplicitZero === true,
+            sourceIsMissing: observedRow?.isMissing !== false,
+            sourceCurrencyCode: observedRow?.currencyCode ?? null,
+            destinationKind: entry.destinationKind,
+            priceListId: entry.priceListId,
+            priceListName: entry.priceListId
+              ? (listNameById.get(entry.priceListId) ?? null)
+              : null,
+            currentCrmAmountUnitsText:
+              entry.destinationKind === 'BASE'
+                ? currentBaseAmountUnitsText
+                : entry.priceListId
+                  ? (currentListAmounts.get(entry.priceListId) ?? null)
+                  : null,
+            proposedAmountUnitsText: observedRow?.amountUnitsText ?? null,
+            validation,
+          };
+        });
+
+        return {
+          success: true,
+          connectionId: connection.id,
+          wrotePrices: false,
+          wroteCatalog: false,
+          vendorMutations: false,
+          mapping: mappingParse.value,
+          rows,
+          unmappedObserved: observed
+            .filter(
+              (row) =>
+                !mappingParse.value.entries.some(
+                  (entry) =>
+                    sourceTierKey(entry.sourceKind, entry.sourcePosition) ===
+                    sourceTierKey(row.sourceKind, row.sourcePosition),
+                ),
+            )
+            .map((row) => ({
+              sourceKind: row.sourceKind,
+              sourcePosition: row.sourcePosition,
+              amountUnitsText: row.amountUnitsText,
+              status: 'review-required' as const,
+            })),
+        };
+      }),
+    );
   }
 
   async bindDataset(input: { recordId: string; datasetId: string; expectedBaseUrl: string; expectedRemoteUserId: string; confirmed: boolean }, authContext: WorkspaceAuthContext): Promise<AccountingConnectionOutcome> {

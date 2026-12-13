@@ -1,0 +1,14 @@
+﻿npx : PASS twenty-server packages/twenty-server/src/modules/quotation/utils/__tests__/price-tier-mapping.util.spec.ts
+At line:8 char:1
++ npx jest packages/twenty-server/src/modules/quotation/utils/__tests__ ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (PASS twenty-ser...ng.util.spec.ts:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+Test Suites: 1 passed, 1 total
+Tests:       2 passed, 2 total
+Snapshots:   0 total
+Time:        0.181 s, estimated 1 s
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after 
+all tests finished?

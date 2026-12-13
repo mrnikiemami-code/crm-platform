@@ -1,0 +1,7 @@
+﻿
+      FRONTEND_URL: http://localhost:3001
+      IS_MULTIWORKSPACE_ENABLED: "false"
+      FRONTEND_URL: http://localhost:3001
+      IS_MULTIWORKSPACE_ENABLED: "false"
+
+

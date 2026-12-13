@@ -45,8 +45,25 @@ const item = ({
 });
 
 export const MOCK_CATALOG_ITEMS: RemoteCatalogItem[] = [
-  item({ externalItemId: '1001', code: '1001', name: 'کابل شبکه CAT6', sellPriceUnits: 450_000, stock: 12, remoteVersion: 'mock-cat6-v1' }),
-  item({ externalItemId: '1002', code: '1002', name: 'خدمت نصب و راه‌اندازی', sellPriceUnits: 2_000_000, stock: null, remoteVersion: 'mock-install-v1' }),
+  // Multi-tier demo rows for T07 price-tier mapping UAT (SellPrice + SalesPrice slots).
+  item({
+    externalItemId: '1001',
+    code: '1001',
+    name: 'کابل شبکه CAT6',
+    sellPriceUnits: 450_000,
+    salesPriceUnits: [420_000, 390_000],
+    stock: 12,
+    remoteVersion: 'mock-cat6-v1',
+  }),
+  item({
+    externalItemId: '1002',
+    code: '1002',
+    name: 'خدمت نصب و راه‌اندازی',
+    sellPriceUnits: 2_000_000,
+    salesPriceUnits: [1_850_000, 1_700_000],
+    stock: null,
+    remoteVersion: 'mock-install-v1',
+  }),
   // Same name, different code and price: the duplicate-name warning exists for this pair.
   item({ externalItemId: '1003', code: '1003', name: 'کابل شبکه CAT6', sellPriceUnits: 470_000, stock: 4, remoteVersion: 'mock-cat6-v2' }),
   item({ externalItemId: '1004', code: '1004', name: 'سوکت شبکه RJ45', sellPriceUnits: 90_000, stock: 240, remoteVersion: 'mock-rj45-v1' }),

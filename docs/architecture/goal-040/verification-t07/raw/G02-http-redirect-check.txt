@@ -1,0 +1,4 @@
+url=http://localhost:3001/ final=http://localhost:3001/ http=200 redirects=0
+url=http://localhost:3001/objects/people final=http://localhost:3001/objects/people http=200 redirects=0
+url=http://localhost:3001/objects/quotations final=http://localhost:3001/objects/quotations http=200 redirects=0
+url=http://localhost:3001/page/20c28688-fc16-42f8-a231-9d5735d1b2c2 final=http://localhost:3001/page/20c28688-fc16-42f8-a231-9d5735d1b2c2 http=200 redirects=0

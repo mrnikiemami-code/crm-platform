@@ -1,0 +1,4 @@
+1656048cc2236e35fdd9e5f2c59e35d2982b78225ec380b210f82c52090df758  packages/twenty-server/dist/modules/quotation/utils/price-tier-mapping.util.js
+87ee7a58358bac944d5b8d30eae04eccf1c2dbd5c5fa9c02604ccf6938dfc765  packages/twenty-apps/internal/quotation/.twenty/output/src/components/accounting-settings-panel.front-component.mjs
+server_container: 1656048cc2236e35fdd9e5f2c59e35d2982b78225ec380b210f82c52090df758  /app/packages/twenty-server/dist/modules/quotation/utils/price-tier-mapping.util.js
+worker_container: 1656048cc2236e35fdd9e5f2c59e35d2982b78225ec380b210f82c52090df758  /app/packages/twenty-server/dist/modules/quotation/utils/price-tier-mapping.util.js

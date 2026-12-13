@@ -186,6 +186,10 @@ const ACCOUNTING_CONNECTION_APP_ACTION_TO_NEST: Record<string, string> = {
   reactivate: 'accounting-connection-reactivate',
   'customer-price-list': 'accounting-connection-customer-price-list',
   'map-customer-price-group': 'accounting-connection-map-customer-price-group',
+  'price-tier-mappings-get': 'accounting-connection-price-tier-mappings-get',
+  'price-tier-mappings-save': 'accounting-connection-price-tier-mappings-save',
+  'price-tier-mappings-preview':
+    'accounting-connection-price-tier-mappings-preview',
 };
 
 export const callAccountingConnectionNestAction = (

@@ -1,0 +1,8 @@
+﻿0f547f61-30fb-4c76-8814-1e0980c0b71d|NATIVE_TABLE 085 805670|HAS|[{"id": "00000000-0000-4000-8000-797182251373", "label": null, "sourceKind": "SellPrice", "priceListId": "b2ab658c-7972-4a81-9ae8-3e38cbd93ff2", "sourcePosition": null, "destinationKind": "PRICE_LIST"}, {"id": "00000000-0000-4000-8000-797182251374", "label": null, "sourceKind": "SalesPrice", "priceListId": "a7e07107-0007-4000-8000-000000000071", "sourcePosition": 1, "destinationKind": "PRICE_LIST"}]
+986dee10-4d5a-441a-b655-6a5107410042|NATIVE_TABLE 085 586494|NONE|null
+9b8e954c-6421-4fc5-887e-852c0f1b20ec|PARTY_UAT 080 421063|NONE|null
+b48a99c4-ae35-49d0-84b8-8de7762e8650|PARTY_UAT 081 595010|NONE|null
+b7da1829-34e6-43d2-a965-e44164a324fd|PARTY_UAT 082 083115|NONE|null
+59037524-4cc6-40ce-a8c7-1ab23e08d6d2|UAT 014 بدون مالیات|NONE|null
+69a090db-85f3-4841-af1c-30a4ee2a70cf|UAT 014 ساده|NONE|null
+71569ab6-dfeb-4b6b-b7ee-74b5a460870d|UAT 014 کدی|NONE|null
