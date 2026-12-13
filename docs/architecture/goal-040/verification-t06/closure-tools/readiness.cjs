@@ -39,10 +39,13 @@ async function main(){
     return 'PASS';
   });
   await check('actual-pdf-renderer',()=>cli('tsx','tsx','packages/twenty-server',['--tsconfig','tsconfig.json','test/spikes/quotation-pdf/verify-sealed-pdf-stability.ts']));
-  await check('server-source-typecheck',()=>cli('typescript','tsc','packages/twenty-server',['--noEmit','--incremental','false','-p','tsconfig.json']));
+  // nx.json defines tsgo, not tsc, as the repository-wide authoritative typecheck.
+  // Use the installed Nx target without rebuilding dependencies or accepting cached results.
+  await check('server-source-typecheck',()=>cli('nx','nx','.', ['run','twenty-server:typecheck','--excludeTaskDependencies','--skip-nx-cache']));
   await check('front-source-typecheck',()=>cli('typescript','tsc','packages/twenty-front',['--noEmit','--incremental','false','-p','tsconfig.json']));
   await check('server-focused-tests',()=>cli('jest','jest','packages/twenty-server',['--config','jest.config.mjs','--runInBand','--runTestsByPath','src/modules/quotation/pdf/__tests__/stable-pdf-font-subset.util.spec.ts','src/modules/quotation/services/__tests__/quotation-pdf.service.spec.ts']));
-  await check('front-drag-regression',()=>cli('vitest','vitest','packages/twenty-front',['run','src/modules/ui/utilities/drag-and-drop/components/__tests__/DragDropItemSortableCell.test.tsx']));
+  // Front unit tests use Jest; Vitest here runs only Storybook stories.
+  await check('front-drag-regression',()=>cli('jest','jest','packages/twenty-front',['--config','jest.config.mjs','--runInBand','--runTestsByPath','src/modules/ui/utilities/drag-and-drop/components/__tests__/DragDropItemSortableCell.test.tsx']));
   await check('existing-infrastructure',()=>{
     const image=execFileSync('docker',['inspect','twenty-server-1','--format','{{.Config.Image}}'],{encoding:'utf8'}).trim();
     assert.equal(image,EXPECTED_IMAGE);
@@ -61,7 +64,7 @@ async function main(){
     assert.equal(Number(info.unit),1,'Existing fixture unit unavailable');
     assert.equal(info.defaultLists.length,1,'Exactly one active default IRR list required');
     const list=info.defaultLists[0],day=new Date().toISOString().slice(0,10);
-    assert.ok(typeof list.code==='string'&&list.code.trim());
+    assert.ok(typeof list.code==='string'&&/^[A-Z0-9][A-Z0-9._-]{0,63}$/.test(list.code),'Legacy default list '+list.id+' requires owner-approved permanent code assignment before priced import; do not modify silently');
     assert.ok(!list.validFrom||list.validFrom.slice(0,10)<=day);
     assert.ok(!list.validTo||list.validTo.slice(0,10)>=day);
     return {mock:true,unit:true,defaultList:list.id};
@@ -89,8 +92,12 @@ async function main(){
       const existing=new Set(jsonSql('SELECT coalesce(jsonb_agg(sku),\'[]\')::text FROM "'+SCHEMA+'"."_catalogItem" WHERE sku IS NOT NULL;'));
       const links=new Set(jsonSql('SELECT coalesce(jsonb_agg("externalItemId"),\'[]\')::text FROM "'+SCHEMA+'"."_accountingItemLink" WHERE "connectionId"=\''+connectionId+'\' AND "deletedAt" IS NULL;'));
       const eligible=remote.filter(r=>r.decision==='CREATE'&&typeof r.code==='string'&&/^[0-9]+$/.test(r.code)&&Number(r.code)>0&&remote.filter(x=>x.code===r.code).length===1&&!existing.has(r.code)&&!links.has(r.externalItemId)&&r.existingLinkId===null&&typeof r.remoteVersion==='string'&&r.remoteVersion&&typeof r.priceMicros==='string'&&/^[0-9]+[.][0-9]{6}$/.test(r.priceMicros)&&!r.vendorUnitId&&!r.vendorUnitName);
-      assert.ok(eligible.length>=4,'Need four distinct unused priced mock SKUs including tombstone check; found '+eligible.length);
-      return {remoteCount:remote.length,eligible:eligible.slice(0,4).map(r=>({code:r.code,externalItemId:r.externalItemId,remoteVersion:r.remoteVersion,expectedPrice:r.priceMicros}))};
+      const activeEligible=eligible.filter(r=>Array.isArray(r.warnings)&&!r.warnings.includes('REMOTE_ITEM_INACTIVE'));
+      // Each priced/nonpriced fixture can execute the refusal-first order, then
+      // be reactivated via the native API and execute the successful order.
+      // No reuse after successful import, no original record is touched.
+      assert.ok(activeEligible.length>=2,'Need two active unused priced mock SKUs including tombstone check; found '+activeEligible.length);
+      return {remoteCount:remote.length,eligible:activeEligible.slice(0,2).map(r=>({code:r.code,externalItemId:r.externalItemId,remoteVersion:r.remoteVersion,expectedPrice:r.priceMicros}))};
     }finally{await browser.close();}
   });
   const ready=rows.every(r=>r.ok);
