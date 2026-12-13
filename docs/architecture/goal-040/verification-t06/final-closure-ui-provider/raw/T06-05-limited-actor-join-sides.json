@@ -1,0 +1,38 @@
+{
+  "gate": "T06-05",
+  "subcriteria": "limited-actor-join-sides",
+  "status": "PASS",
+  "assertion": "limited actor denied page/lists/transition on both catalog and list join entry points",
+  "expected": {
+    "denied": true
+  },
+  "actual": {
+    "limPageRes": {
+      "success": false,
+      "code": "UNEXPECTED",
+      "message": "Entity performing the request does not have permission",
+      "httpStatus": 201
+    },
+    "limLists": {
+      "success": false,
+      "code": "UNEXPECTED",
+      "message": "Entity performing the request does not have permission",
+      "httpStatus": 201
+    },
+    "limPreview": {
+      "success": false,
+      "code": "UNEXPECTED",
+      "message": "Entity performing the request does not have permission",
+      "httpStatus": 201
+    },
+    "limListPage": {
+      "success": false,
+      "code": "UNEXPECTED",
+      "message": "Entity performing the request does not have permission",
+      "httpStatus": 201
+    }
+  },
+  "raw": "raw/T06-05-security.json",
+  "evidenceSource": "new-run",
+  "reason": null
+}

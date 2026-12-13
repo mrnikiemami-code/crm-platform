@@ -1,0 +1,8 @@
+{
+  "track_activity_query_size": "1024",
+  "namedListQueryLength": 1023,
+  "truncatedMidOrder": true,
+  "baseHasLimit": true,
+  "namedListHasLimitInCapturedText": false,
+  "note": "pg_stat_activity truncates query text; named-list joined SQL longer than base and ends mid-ORDER BY in capture"
+}

@@ -1,0 +1,34 @@
+{
+  "gate": "T06-05",
+  "subcriteria": "hidden-overlap-fails-closed",
+  "status": "PASS",
+  "assertion": "overlapping hidden/extra membership fails closed without amount leakage",
+  "expected": {
+    "leak": false,
+    "closed": true
+  },
+  "actual": {
+    "attempted": true,
+    "hiddenPriceId": "452a7ab9-8c57-4e14-9dd5-b1750778a9d8",
+    "ownerOverlapSuccess": false,
+    "ownerCode": "PRICE_LIST_UNAVAILABLE",
+    "ownerLeak": false,
+    "limOverlapSuccess": false,
+    "limCode": "UNEXPECTED",
+    "limLeak": false,
+    "ownerOverlap": {
+      "success": false,
+      "code": "PRICE_LIST_UNAVAILABLE",
+      "message": "فهرست یا قیمت معتبر نیست؛ فهرست را دوباره انتخاب کنید."
+    },
+    "limOverlap": {
+      "success": false,
+      "code": "UNEXPECTED",
+      "message": "Entity performing the request does not have permission",
+      "httpStatus": 201
+    }
+  },
+  "raw": "raw/T06-05-security.json",
+  "evidenceSource": "new-run",
+  "reason": null
+}

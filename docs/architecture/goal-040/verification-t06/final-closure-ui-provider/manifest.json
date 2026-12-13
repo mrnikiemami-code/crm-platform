@@ -1,0 +1,12 @@
+{
+  "task": "CRM-G040-T06-UI-PROVIDER-FINAL-CLOSURE",
+  "runId": "T06U-1797152198292",
+  "docsHead": "46432bb4f62a69e097d36ac682db6003c5ac0ed9",
+  "productOverlay": "3301754de010653dcb46ce10085ff4e1f2437c06",
+  "baselineReport": "e06b8e650d3fcc32531804bb37c5057fb077fcb1",
+  "image": "twenty-dev/crm129:1c6346fb7343d8ad154f70406e80f6c91628e97c",
+  "previewUrl": "http://glorious-aqua-whale.localhost:3001",
+  "schema": "workspace_aemygqnvl0yhlv0fg3qwjt525",
+  "workspaceId": "afc7afb6-94ef-4142-872b-52a81b3e91dd",
+  "createdAt": "2026-12-13T08:56:38.606Z"
+}

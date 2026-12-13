@@ -1,0 +1,47 @@
+{
+  "limPageRes": {
+    "success": false,
+    "code": "UNEXPECTED",
+    "message": "Entity performing the request does not have permission",
+    "httpStatus": 201
+  },
+  "limLists": {
+    "success": false,
+    "code": "UNEXPECTED",
+    "message": "Entity performing the request does not have permission",
+    "httpStatus": 201
+  },
+  "limPreview": {
+    "success": false,
+    "code": "UNEXPECTED",
+    "message": "Entity performing the request does not have permission",
+    "httpStatus": 201
+  },
+  "limListPage": {
+    "success": false,
+    "code": "UNEXPECTED",
+    "message": "Entity performing the request does not have permission",
+    "httpStatus": 201
+  },
+  "overlap": {
+    "attempted": true,
+    "hiddenPriceId": "452a7ab9-8c57-4e14-9dd5-b1750778a9d8",
+    "ownerOverlapSuccess": false,
+    "ownerCode": "PRICE_LIST_UNAVAILABLE",
+    "ownerLeak": false,
+    "limOverlapSuccess": false,
+    "limCode": "UNEXPECTED",
+    "limLeak": false,
+    "ownerOverlap": {
+      "success": false,
+      "code": "PRICE_LIST_UNAVAILABLE",
+      "message": "فهرست یا قیمت معتبر نیست؛ فهرست را دوباره انتخاب کنید."
+    },
+    "limOverlap": {
+      "success": false,
+      "code": "UNEXPECTED",
+      "message": "Entity performing the request does not have permission",
+      "httpStatus": 201
+    }
+  }
+}

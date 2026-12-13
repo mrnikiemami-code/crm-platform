@@ -1,0 +1,95 @@
+{
+  "gate": "T06-15",
+  "subcriteria": "historical-pdf-before-after",
+  "status": "FAIL",
+  "assertion": "before/after generate-pdf byte hashes unchanged for accessible historical seals",
+  "expected": {
+    "unchanged": true
+  },
+  "actual": {
+    "sealIdsStable": true,
+    "changedCount": 11,
+    "changed": [
+      {
+        "quotationId": "f06aab96-f5ed-4948-988b-03b96b7be316",
+        "revisionId": "8fec41e4-c332-4eb5-a8a3-d0e31450ba6f",
+        "snapshotHash": "3133179c7cad62b00b473458a3430a49d37acc5f40b135a8aaff1d103d4d94b1",
+        "beforeSha": "bb8a291653aa1d6c2cac6f070582420caac504a08059f117ca2f8101be1e4fae",
+        "afterSha": "c89eae7836c87773e2d3c5cc812b7cad87cda2f0da61090af72269ada6a0a399"
+      },
+      {
+        "quotationId": "a8294cbf-7d96-48a6-8d84-fc2a8f615fcf",
+        "revisionId": "ac550c30-d0ac-4026-9fbf-fdd3752aab2e",
+        "snapshotHash": "10bb6c1a439c3ba2b534f8ef00b21fd2ee6f729589af8eaf4ce125962ca4e2ea",
+        "beforeSha": "ca8d370eac4653b3b29884f5ba6360c03adef54a9e5be6acb8f257ab064e842c",
+        "afterSha": "3480cca0233c85609d4912088591ba9b8637ffcbc879d0c09964a60dfc7f4d14"
+      },
+      {
+        "quotationId": "7e2f587a-a216-4eb4-9266-48e9af9e08b6",
+        "revisionId": "df376baf-1814-4f11-b65a-27806fa99481",
+        "snapshotHash": "d28827134267c82a9ad964692bd1248d7d0a9798d5d0fc1226ececa26463680a",
+        "beforeSha": "fdca23ec8aa7ae7a2b45e5c48ce789b4cc0b14de37907de3eba4cffd763d747c",
+        "afterSha": "66488466dd52834fca6fc70b90fb3b654934d9a59507ae40edc83972c73a1b54"
+      },
+      {
+        "quotationId": "4edb496b-b9ec-4cac-bde8-a9f0427e32db",
+        "revisionId": "99f6a98e-83f6-40b5-8f2d-0a8f9883a4e0",
+        "snapshotHash": "39b48791eafc438889c07d05b510939cd0216829c8838b523384ee08d5daed8b",
+        "beforeSha": "470e9b26ed7e528ad0bdf65e79c57d1e194ef5e0d6c707fd915211d2c902b378",
+        "afterSha": "b84cbc4b4e4b05deb555ba732528b7dfdf6cfc630102b57c8d4e399008f526d0"
+      },
+      {
+        "quotationId": "fb367c81-b38f-4a0f-a28d-11507039a4d8",
+        "revisionId": "f8e4ccc4-af9c-40ef-b93c-694dd0cd820b",
+        "snapshotHash": "add0ac6db573f8a203e90330ca887d49d578861938b2c5eef207cbe0988094ca",
+        "beforeSha": "b7bc05f2ef73da4da93836687dde110081f42a324f084535a74e0b529333b1ce",
+        "afterSha": "8c499e0cd113bd692d97bedcf60ae21741c2d6854f66fa7234e7aa754570a1f4"
+      },
+      {
+        "quotationId": "1f38efbd-ab25-4382-a7a0-cedbe6e4569a",
+        "revisionId": "3c8001a7-32c4-4731-bc7f-51e496ff9bed",
+        "snapshotHash": "4575dd56f354eb471426abb076c681c68140230a6d2086cdf724260dad63c434",
+        "beforeSha": "bb0a2ab5842ba475141f919d3d37e68126fc39af097d2e9e56f2d7a95610300c",
+        "afterSha": "0066af86a13e173b882401219f8ad65d20e444ea1d3f96883cb1aedb6ba0c3bb"
+      },
+      {
+        "quotationId": "5c963b84-d6e9-4615-8a1e-ab89838e7fa5",
+        "revisionId": "6c835cba-1ebd-4450-9fc5-1d7ae1309487",
+        "snapshotHash": "63daeceba179f10dcf037c5ada6e1b5a1087f6568df6fe917be10450d3e32c51",
+        "beforeSha": "40ffc659035539c7dd2fd7847738db2a8fdb51bb9701babcacbd66d0d0af0499",
+        "afterSha": "1499d50b86070c315972a08c61bbe2cf50d6e7e244fc4d9e3673c7d2fb98396f"
+      },
+      {
+        "quotationId": "b59a5af6-fec5-4a7b-98b8-26f8de1c2711",
+        "revisionId": "7da657bf-7803-42b6-b009-19310094cf0b",
+        "snapshotHash": "1621d6eb92a9a4293858a1fe28b4884858c5db8ccedbc8a576c2b9b27a5b596c",
+        "beforeSha": "57005edd58a6996a66d1a33c5db71a0eabaa7c28ad2f314434eadec10102035d",
+        "afterSha": "d0f6941b5b41c97c6e5629f665f04f048936fa198baaba37258bcef79ebc52ad"
+      },
+      {
+        "quotationId": "3e22b645-ef14-4a29-8939-1fb8da06c26f",
+        "revisionId": "d3fb5399-25ec-43cb-a5c4-6ad6a2577c55",
+        "snapshotHash": "f976544e61f99c4bf0765f409bb236218699bd87b8f837d1d836a200befe0c55",
+        "beforeSha": "418d8bb5b5ea385119cac707abc39bfef5ef6f358ea80b1b63727069c0c5d764",
+        "afterSha": "83bac95cfce509d2eb17f935440d0416f72ca26bd321fc9effb07129959a5974"
+      },
+      {
+        "quotationId": "4b471e0a-c8fe-4c8c-a615-23531e045ad1",
+        "revisionId": "190988c3-93a8-4d26-87ff-19dfc728c5f6",
+        "snapshotHash": "87008dba3622a66e0808eaecf830ed62df3d528271bcc6cd5d93b9aa9a30e015",
+        "beforeSha": "04822a21b455ea064eb695799949f764833caab7b76dcfdd8b1e9654ed65cdb7",
+        "afterSha": "a1346002e2abcbdc2ab80c265f9640865bb4e89de5467f07ac9e1a504d44a4d9"
+      },
+      {
+        "quotationId": "114a0b01-f697-41e3-90d7-410528a7ec91",
+        "revisionId": "c3bc24d4-668c-4549-a57a-13d2a0afc39c",
+        "snapshotHash": "d41ed3f5bfd4cdf56a9f18c254b2095ef0ef54725ae20d7634ba86be9f7bdfb1",
+        "beforeSha": "21b7e400f6b3a1d98b91bf59bb506b0570a6b186a9cfa62827608e4a1e161ea3",
+        "afterSha": "b6672f91fb9d2ae14923581e486d59a7c603582eab13027a8e9f75871831caa4"
+      }
+    ]
+  },
+  "raw": "raw/T06-15-pdf-after.json",
+  "evidenceSource": "new-run",
+  "reason": "Accessible generate-pdf byte hashes changed for 11 seals while revision snapshotHash IDs unchanged (renderer non-determinism or mutable render inputs). Seal identity preserved; PDF byte stability FAIL per contract."
+}

@@ -1,0 +1,11 @@
+{
+  "gate": "T06-13",
+  "subcriteria": "ui-to-http-db-seal",
+  "status": "BLOCKED_EVIDENCE",
+  "assertion": "UI→HTTP→DB→seal chain from this populated draft flow",
+  "expected": true,
+  "actual": null,
+  "raw": "raw/T06-06-14-ui.json",
+  "evidenceSource": "new-run",
+  "reason": "UI unreachable — prior HTTP/PDF not claimed as UI PASS"
+}

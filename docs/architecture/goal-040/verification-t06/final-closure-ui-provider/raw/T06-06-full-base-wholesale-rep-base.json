@@ -1,0 +1,36 @@
+{
+  "gate": "T06-06",
+  "subcriteria": "full-base-wholesale-rep-base",
+  "status": "BLOCKED_EVIDENCE",
+  "assertion": "BASE→wholesale→representative→BASE with save-draft + DB readback",
+  "expected": true,
+  "actual": {
+    "attempted": true,
+    "error": "locator.waitFor: Timeout 45000ms exceeded.\nCall log:\n  - waiting for locator('.qd-form').filter({ visible: true }).getByLabel('فهرست قیمت', { exact: true }) to be visible\n",
+    "url": "http://glorious-aqua-whale.localhost:3001/object/quotation/6f4a3003-2f87-4be0-80a3-a14472566db7",
+    "tabs": [],
+    "accessible": {
+      "forms": 1,
+      "buttons": [
+        "خانه",
+        "هوش مصنوعی",
+        "تنظیمات",
+        "ویرایش",
+        "پیش‌فاکتور جدید",
+        "ویرایش",
+        "پیش‌فاکتور جدید",
+        "خط زمانی",
+        "اقدامات",
+        "حسابداری",
+        "+3 بیشتر",
+        "علی مهران نژادتغییر ▾",
+        "انتخاب تاریخ…",
+        "انتخاب تاریخ…",
+        "T06U-1797152198292-PROD▾"
+      ]
+    }
+  },
+  "raw": "raw/T06-06-14-ui.json",
+  "evidenceSource": "new-run",
+  "reason": "UI unreachable — not relabeled from HTTP"
+}

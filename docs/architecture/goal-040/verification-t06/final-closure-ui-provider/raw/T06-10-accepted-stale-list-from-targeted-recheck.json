@@ -1,0 +1,14 @@
+{
+  "gate": "T06-10",
+  "subcriteria": "accepted-stale-list-from-targeted-recheck",
+  "status": "PASS",
+  "assertion": "architect-accepted verified stale LIST refusal + reselect/issue; not re-executed",
+  "expected": "PASS at e06b8e65",
+  "actual": {
+    "evidence": "final-closure-targeted-recheck/raw/T06-10-stale-03-stale-issue.json",
+    "freshIssue": "final-closure-targeted-recheck/raw/T06-10-fresh-issue.json"
+  },
+  "raw": "../final-closure-targeted-recheck/raw/T06-10-stale-03-stale-issue.json",
+  "evidenceSource": "e06b8e650d3fcc32531804bb37c5057fb077fcb1",
+  "reason": null
+}

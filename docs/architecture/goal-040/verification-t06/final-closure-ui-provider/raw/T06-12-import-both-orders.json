@@ -1,0 +1,11 @@
+{
+  "gate": "T06-12",
+  "subcriteria": "import-both-orders",
+  "status": "BLOCKED_EVIDENCE",
+  "assertion": "priced/nonpriced mock import vs native ops both orders",
+  "expected": "complete",
+  "actual": null,
+  "raw": "raw/T06-12-matrix.json",
+  "evidenceSource": "new-run",
+  "reason": "Import competing matrix not executed in this run without inventing product hooks"
+}

@@ -1,0 +1,11 @@
+{
+  "gate": "T06-03",
+  "subcriteria": "prior-raw-reference",
+  "status": "PASS",
+  "assertion": "prior wholesale/representative LIST evidence retained; not re-executed",
+  "expected": "PASS",
+  "actual": "final-closure-evidence-gap/raw/T06-03-wholesale-representative-exact-ids.json",
+  "raw": "../final-closure-evidence-gap/coverage.json",
+  "evidenceSource": "11254091ea2dcea8cf66f7055bc48708587a1f04",
+  "reason": null
+}

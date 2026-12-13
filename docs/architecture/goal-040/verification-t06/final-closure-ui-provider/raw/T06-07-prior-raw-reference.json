@@ -1,0 +1,11 @@
+{
+  "gate": "T06-07",
+  "subcriteria": "prior-raw-reference",
+  "status": "PASS",
+  "assertion": "prior exact-200 transition evidence retained",
+  "expected": "PASS",
+  "actual": "final-closure-evidence-gap/raw/T06-07-exact-200-id-set-no-fabricate.json",
+  "raw": "../final-closure-evidence-gap/raw/T06-07-exact-200-id-set-no-fabricate.json",
+  "evidenceSource": "11254091ea2dcea8cf66f7055bc48708587a1f04",
+  "reason": null
+}

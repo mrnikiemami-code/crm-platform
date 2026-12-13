@@ -1,0 +1,11 @@
+{
+  "gate": "T06-08",
+  "subcriteria": "prior-raw-reference",
+  "status": "PASS",
+  "assertion": "prior provenance reopen evidence retained",
+  "expected": "PASS",
+  "actual": "final-closure-evidence-gap/raw/T06-08-reopen-base-and-manual-catalog.json",
+  "raw": "../final-closure-evidence-gap/raw/T06-08-reopen-base-and-manual-catalog.json",
+  "evidenceSource": "11254091ea2dcea8cf66f7055bc48708587a1f04",
+  "reason": null
+}

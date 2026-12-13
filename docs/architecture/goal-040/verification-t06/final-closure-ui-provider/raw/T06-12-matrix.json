@@ -1,0 +1,59 @@
+{
+  "lockKey": "quotation-currency-catalog:afc7afb6-94ef-4142-872b-52a81b3e91dd",
+  "matrix": [
+    {
+      "label": "membership-vs-save-A",
+      "elapsedMs": 927,
+      "blocking": "116160:{117896,117770},117770:{117896}",
+      "a": {
+        "success": true,
+        "priceId": "55f304f5-dade-4eeb-8e11-0da9c1305559"
+      },
+      "b": {
+        "success": true,
+        "quotationId": "e00c99b2-b82f-441d-8eb7-b8fc86a32106",
+        "version": 1,
+        "status": "DRAFT",
+        "message": "پیش‌نویس پیش‌فاکتور ذخیره شد"
+      },
+      "holderOut": "BEGIN\n pg_advisory_xact_lock \n-----------------------\n \n(1 row)\n\nCOMMIT\n"
+    },
+    {
+      "label": "save-vs-membership-B",
+      "elapsedMs": 897,
+      "blocking": "116160:{117917,117770},117770:{117917}",
+      "a": {
+        "success": true,
+        "quotationId": "03f4bf38-16ce-4a45-bb5a-8a25571e76b7",
+        "version": 1,
+        "status": "DRAFT",
+        "message": "پیش‌نویس پیش‌فاکتور ذخیره شد"
+      },
+      "b": {
+        "success": true,
+        "priceId": "55f304f5-dade-4eeb-8e11-0da9c1305559"
+      },
+      "holderOut": "BEGIN\n pg_advisory_xact_lock \n-----------------------\n \n(1 row)\n\nCOMMIT\n"
+    },
+    {
+      "label": "softdelete-item-vs-save",
+      "elapsedMs": 903,
+      "blocking": "116159:{117938,116160},116160:{117938}",
+      "a": {
+        "data": {
+          "deleteCatalogItem": {
+            "id": "5d7c817f-289a-4975-867d-d175481e217c"
+          }
+        }
+      },
+      "b": {
+        "success": true,
+        "quotationId": "d9fdd09e-04f8-480b-82c9-dcefbb31a052",
+        "version": 1,
+        "status": "DRAFT",
+        "message": "پیش‌نویس پیش‌فاکتور ذخیره شد"
+      },
+      "holderOut": "BEGIN\n pg_advisory_xact_lock \n-----------------------\n \n(1 row)\n\nCOMMIT\n"
+    }
+  ]
+}

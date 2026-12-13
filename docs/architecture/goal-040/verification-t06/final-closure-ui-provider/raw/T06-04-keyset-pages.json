@@ -1,0 +1,10 @@
+{
+  "c1": 100,
+  "c2": 100,
+  "c3": 10,
+  "total": 210,
+  "unique": 210,
+  "hasNext1": true,
+  "hasNext2": true,
+  "hasNext3": false
+}

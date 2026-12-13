@@ -1,0 +1,11 @@
+{
+  "gate": "T06-04",
+  "subcriteria": "fixture-210-eligible",
+  "status": "PASS",
+  "assertion": "210 uniquely named eligible catalog items + named-list members created",
+  "expected": 210,
+  "actual": 210,
+  "raw": "raw/fixtures-core.json",
+  "evidenceSource": "new-run",
+  "reason": null
+}

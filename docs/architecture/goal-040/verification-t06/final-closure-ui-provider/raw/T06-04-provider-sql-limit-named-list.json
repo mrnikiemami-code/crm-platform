@@ -1,0 +1,18 @@
+{
+  "gate": "T06-04",
+  "subcriteria": "provider-sql-limit-named-list",
+  "status": "BLOCKED_EVIDENCE",
+  "assertion": "actual named-list joined picker SQL includes LIMIT 101 (or bound 101)",
+  "expected": {
+    "limit": 101
+  },
+  "actual": {
+    "truncatedMidOrder": true,
+    "track_activity_query_size": "1024",
+    "queryLength": 1023,
+    "baseLimitProven": true
+  },
+  "raw": "raw/T06-04-provider-sql-limit.json",
+  "evidenceSource": "new-run",
+  "reason": "Named-list SQL capture truncated at track_activity_query_size=1024 mid-ORDER BY; LIMIT presence not provable from live text. Base-mode LIMIT $3 proven. Dist still uses take(pageSize+1). Not classified as product FAIL without untruncated SQL."
+}
