@@ -77,9 +77,9 @@ export default defineObject({
       universalIdentifier: PRICE_LIST_FIELDS.currencyCode,
       type: FieldType.TEXT,
       name: 'currencyCode',
-      label: 'کد ارز',
+      label: 'ارز',
       description:
-        'کد ISO 4217 همهٔ قیمت‌های این فهرست، مثلاً IRR. متن است چون مجموعهٔ ارزهای فضای کاری کوچک و پایدار است.',
+        'ارز فعال فضای کاری برای همهٔ قیمت‌های این فهرست؛ کد پایدار آن در رکورد نگه‌داری می‌شود.',
       icon: 'IconCurrencyIranianRial',
       isNullable: false,
       defaultValue: "''",

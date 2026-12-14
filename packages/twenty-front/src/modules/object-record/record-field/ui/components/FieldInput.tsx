@@ -44,11 +44,14 @@ import { CurrencyFieldInput } from '@/object-record/record-field/ui/meta-types/i
 import { DateTimeFieldInput } from '@/object-record/record-field/ui/meta-types/input/components/DateTimeFieldInput';
 import { NumberFieldInput } from '@/object-record/record-field/ui/meta-types/input/components/NumberFieldInput';
 import { RatingFieldInput } from '@/object-record/record-field/ui/meta-types/input/components/RatingFieldInput';
+import { FinancialTextFieldInput } from '@/object-record/record-field/ui/meta-types/input/components/FinancialTextFieldInput';
+import { getFinancialTextFieldKind } from '@/object-record/record-field/ui/utils/financialTextField';
 import { TextFieldInput } from '@/object-record/record-field/ui/meta-types/input/components/TextFieldInput';
 import { isFieldText } from '@/object-record/record-field/ui/types/guards/isFieldText';
 
 export const FieldInput = () => {
   const { fieldDefinition } = useContext(FieldContext);
+  const financialKind = getFinancialTextFieldKind(fieldDefinition.metadata);
 
   return (
     <>
@@ -63,7 +66,7 @@ export const FieldInput = () => {
       ) : isFieldPhones(fieldDefinition) ? (
         <PhonesFieldInput />
       ) : isFieldText(fieldDefinition) ? (
-        <TextFieldInput />
+        financialKind ? <FinancialTextFieldInput kind={financialKind} /> : <TextFieldInput />
       ) : isFieldEmails(fieldDefinition) ? (
         <EmailsFieldInput />
       ) : isFieldFiles(fieldDefinition) ? (

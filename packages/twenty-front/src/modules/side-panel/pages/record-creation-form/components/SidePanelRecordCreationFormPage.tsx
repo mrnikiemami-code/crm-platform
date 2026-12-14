@@ -93,6 +93,7 @@ export const SidePanelRecordCreationFormPage = () => {
 
   return (
     <SidePanelRecordCreationForm
+      key={recordCreationFormRequest.requestId}
       requestId={recordCreationFormRequest.requestId}
       objectMetadataId={recordCreationFormRequest.objectMetadataId}
       initialDraftRecord={recordCreationFormRequest.initialDraftRecord}
@@ -123,6 +124,10 @@ const SidePanelRecordCreationForm = ({
     useAtomComponentState(recordCreationFormDraftComponentState);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string | undefined>>({});
+  const handleFieldError = (fieldName: string, error: string | undefined) => {
+    setFieldErrors((previous) => previous[fieldName] === error ? previous : { ...previous, [fieldName]: error });
+  };
   const currentFocusId = useAtomStateValue(currentFocusIdSelector);
 
   const draftRecord = recordCreationFormDraft ?? initialDraftRecord;
@@ -147,6 +152,11 @@ const SidePanelRecordCreationForm = ({
 
   const handleCreateClick = async () => {
     if (submittingRef.current) {
+      return;
+    }
+
+    if (Object.values(fieldErrors).some(Boolean)) {
+      enqueueToast({ variant: 'error', children: t`لطفاً خطاهای فرم را پیش از ذخیره برطرف کنید.` });
       return;
     }
 
@@ -196,6 +206,7 @@ const SidePanelRecordCreationForm = ({
           draftRecord={draftRecord}
           onFieldValueChange={handleFieldValueChange}
           onFieldValueClear={handleFieldValueClear}
+          onFieldError={handleFieldError}
         />
       </StyledContent>
       <SidePanelFooter

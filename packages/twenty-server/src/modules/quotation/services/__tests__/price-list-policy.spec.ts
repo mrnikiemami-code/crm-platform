@@ -4,6 +4,8 @@ describe('T05 price list policy', () => {
   it('normalizes workspace codes and currency', () => {
     expect(normalizePriceListCode(' wholesale-01 ')).toBe('WHOLESALE-01');
     expect(normalizePriceListCode('ｗｈｏｌｅｓａｌｅ')).toBe('WHOLESALE');
+    expect(normalizePriceListCode('۱۲۵۴۴')).toBe('12544');
+    expect(normalizePriceListCode('١٢٥٤٤')).toBe('12544');
     expect(normalizePriceListCurrency(' usd ')).toBe('USD');
   });
   it.each(['', 'a b', '/bad', 'A'.repeat(65), null])('refuses invalid code %s', (code) => {

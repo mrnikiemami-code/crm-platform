@@ -3,7 +3,9 @@
 export type PriceValidity = { validFrom: string | null; validTo: string | null };
 
 export const normalizePriceListCode = (value: unknown): string => {
-  const code = typeof value === 'string' ? value.trim().normalize('NFKC').toUpperCase() : '';
+  const code = typeof value === 'string' ? value.trim().normalize('NFKC').toUpperCase()
+    .replace(/[۰-۹]/g, (digit) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)))
+    .replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit))) : '';
   if (!/^[A-Z0-9][A-Z0-9._-]{0,63}$/.test(code)) {
     throw new Error('PRICE_LIST_CODE_INVALID');
   }
