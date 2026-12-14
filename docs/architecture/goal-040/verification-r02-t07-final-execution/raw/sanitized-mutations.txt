@@ -1,0 +1,14 @@
+# Sanitized mutation evidence (no secrets)
+
+POST /rest/quotation/actions accounting-connection-price-tier-mappings-get ? success, mappingRevision present
+POST save missing expectedMappingRevision ? INVALID_INPUT
+POST save stale revision ? PRICE_TIER_MAPPING_CHANGED
+POST concurrent saves same revision ? one success, one PRICE_TIER_MAPPING_CHANGED
+POST preview with observed sample 1001/450000 ? success wrotePrices=false
+POST preview currency USD ? PRICE_COMMERCIAL_CURRENCY_MISMATCH
+POST /graphql createPerson ? 200 id fe610326-…
+POST /graphql createCompany ? 200 id c9ceec14-…
+POST /graphql createPrice ? 200 id 180f78ed-… unitPriceExact 310000.123456
+POST /graphql updatePrice ? 320000.654321
+POST /graphql createPrice NOT_A_NUMBER ? BASE_PRICE_INVALID Persian message
+POST /rest/quotation/actions without cookie ? 403

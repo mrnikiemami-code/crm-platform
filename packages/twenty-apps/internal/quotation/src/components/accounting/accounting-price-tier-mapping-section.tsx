@@ -99,9 +99,8 @@ export const AccountingPriceTierMappingSection = ({
       if (!response.ok || data?.success !== true) {
         setError(
           toPersianUiMessage(
-            readString(data?.message) ||
-              readString(data?.code) ||
-              'خواندن نگاشت سطوح قیمت ممکن نشد',
+            data?.message,
+            'خواندن نگاشت سطوح قیمت ممکن نشد',
           ),
         );
         return;
@@ -208,6 +207,7 @@ export const AccountingPriceTierMappingSection = ({
     if (!hasPriceTierPreviewSample(previewSample)) {
       setError(
         toPersianUiMessage(
+          null,
           'برای پیش‌نمایش، یک کالا با مشاهدهٔ سطح قیمت از فهرست انتخاب کنید',
         ),
       );
@@ -232,9 +232,8 @@ export const AccountingPriceTierMappingSection = ({
     if (!response.ok || data?.success !== true) {
       setError(
         toPersianUiMessage(
-          readString(data?.message) ||
-            readString(data?.code) ||
-            'پیش‌نمایش نگاشت ممکن نشد',
+          data?.message,
+          'پیش‌نمایش نگاشت ممکن نشد',
         ),
       );
       return;
@@ -311,9 +310,8 @@ export const AccountingPriceTierMappingSection = ({
       if (!response.ok || data?.success !== true) {
         setError(
           toPersianUiMessage(
-            readString(data?.message) ||
-              readString(data?.code) ||
-              'ذخیره نگاشت ممکن نشد',
+            data?.message,
+            'ذخیره نگاشت ممکن نشد',
           ),
         );
         return;

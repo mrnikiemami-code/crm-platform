@@ -1,0 +1,27 @@
+{
+  "missingRevision": {"success": false, "code": "INVALID_INPUT"},
+  "staleRevision": {"success": false, "code": "PRICE_TIER_MAPPING_CHANGED"},
+  "concurrent": {"winners": 1, "loserCode": "PRICE_TIER_MAPPING_CHANGED"},
+  "sequentialRevisionChanged": true,
+  "preview": {
+    "observedExternalItemId": "1001",
+    "observedPriceUnits": 450000,
+    "remoteVersion": "mock-cat6-v1",
+    "wrotePrices": false,
+    "wroteCatalog": false,
+    "vendorMutations": false,
+    "mappingUnchanged": true
+  },
+  "fingerprints": {
+    "catalog": "544856009f361a47fc6d37c61221a2f8",
+    "price": "d8c6432256d35b223e815b0eef39afd9",
+    "priceList": "13c634efb58696666ffdb586f4bb5331",
+    "identicalBeforeAfterPreview": true
+  },
+  "invalidation": {
+    "badList": "PRICE_LIST_UNAVAILABLE",
+    "wrongDataset": "ACCOUNTING_CONNECTION_CHANGED",
+    "wrongAdapter": "ACCOUNTING_CONNECTION_CHANGED",
+    "currencyMismatch": "PRICE_COMMERCIAL_CURRENCY_MISMATCH"
+  }
+}

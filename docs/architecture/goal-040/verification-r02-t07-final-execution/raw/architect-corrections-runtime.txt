@@ -1,0 +1,10 @@
+missingRevision=INVALID_INPUT
+staleRevision=PRICE_TIER_MAPPING_CHANGED
+concurrentWinners=1
+sequentialRevisionChanged=true
+previewObservedExternalItemId=1001
+previewObservedPriceUnits=450000
+previewWrotePrices=false
+catalogFp=544856009f361a47fc6d37c61221a2f8
+priceFp=d8c6432256d35b223e815b0eef39afd9
+priceListFp=13c634efb58696666ffdb586f4bb5331

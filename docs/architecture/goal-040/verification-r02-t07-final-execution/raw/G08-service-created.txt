@@ -1,0 +1,4 @@
+serviceId=33e000f4-323c-4278-9e0e-32fb326a21bb
+sku=R02S-1797256542955
+kind=SERVICE
+basePriceExact=150000.000000

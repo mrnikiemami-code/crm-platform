@@ -1,0 +1,6 @@
+catalogId=2a237045-c683-4036-83a3-8f835274913f
+sku=R02F-1797256542955
+createPrice=250000.000000
+editedPrice=275000.000000
+currency=IRR
+kind=PRODUCT
