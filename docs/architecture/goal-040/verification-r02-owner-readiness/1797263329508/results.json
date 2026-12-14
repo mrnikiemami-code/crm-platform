@@ -1,0 +1,118 @@
+{
+  "head": "898f81a7e7d7845699ed3f64ceb36df89d6a05c3",
+  "stamp": "1797263329508",
+  "origin": "http://localhost:3001",
+  "passed": 11,
+  "total": 13,
+  "results": {
+    "preflight": {
+      "status": "PASS",
+      "detail": {
+        "head": "898f81a7e7d7845699ed3f64ceb36df89d6a05c3",
+        "origin": "http://localhost:3001",
+        "fixtureIds": [
+          "2a237045-c683-4036-83a3-8f835274913f",
+          "33e000f4-323c-4278-9e0e-32fb326a21bb"
+        ]
+      }
+    },
+    "G14-list-edit": {
+      "status": "FAIL",
+      "detail": "page.reload: Timeout 30000ms exceeded.\nCall log:\n  - waiting for navigation until \"domcontentloaded\"\n    - navigated to \"http://localhost:3001/object/priceList/24d5e9c5-90c9-479e-8ed6-1bdb17fa7edd\"\n"
+    },
+    "G15-member-create": {
+      "status": "PASS",
+      "detail": {
+        "id": "e99675e2-ac11-4475-b381-a0348bfec705",
+        "itemId": "2a237045-c683-4036-83a3-8f835274913f",
+        "priceListId": "24d5e9c5-90c9-479e-8ed6-1bdb17fa7edd",
+        "unitPriceExact": "310000.123456"
+      }
+    },
+    "G16-member-edit-reload": {
+      "status": "PASS",
+      "detail": {
+        "id": "e99675e2-ac11-4475-b381-a0348bfec705",
+        "itemId": "2a237045-c683-4036-83a3-8f835274913f",
+        "priceListId": "24d5e9c5-90c9-479e-8ed6-1bdb17fa7edd",
+        "unitPriceExact": "320000.654321"
+      }
+    },
+    "G17-zero": {
+      "status": "PASS",
+      "detail": {
+        "id": "1ef4d224-5dbe-4839-b96a-74439fb6a56f",
+        "itemId": "33e000f4-323c-4278-9e0e-32fb326a21bb",
+        "priceListId": "24d5e9c5-90c9-479e-8ed6-1bdb17fa7edd",
+        "unitPriceExact": "0.000000"
+      }
+    },
+    "G18-exact": {
+      "status": "PASS",
+      "detail": {
+        "id": "e99675e2-ac11-4475-b381-a0348bfec705",
+        "itemId": "2a237045-c683-4036-83a3-8f835274913f",
+        "priceListId": "24d5e9c5-90c9-479e-8ed6-1bdb17fa7edd",
+        "unitPriceExact": "123456789012345.123456"
+      }
+    },
+    "G19-G22-rejection-retry": {
+      "status": "PASS",
+      "detail": {
+        "rejected": true,
+        "retained": true,
+        "unlocked": true,
+        "retried": "e70fd608-3ddc-459f-b35c-f983370a2547"
+      }
+    },
+    "G23-double-click": {
+      "status": "PASS",
+      "detail": {
+        "id": "24d5e9c5-90c9-479e-8ed6-1bdb17fa7edd",
+        "name": "R02-GATE-1797263329508",
+        "code": "1797263329508",
+        "currencyCode": "IRR",
+        "isActive": true
+      }
+    },
+    "G24-keyboard": {
+      "status": "PASS",
+      "detail": {
+        "id": "da851410-b67a-47ed-9ebf-9140c5e49a88",
+        "name": "R02-GATE-1797263329508-keyboard",
+        "code": "17972633295083",
+        "currencyCode": "IRR",
+        "isActive": true
+      }
+    },
+    "N02-company-create": {
+      "status": "PASS",
+      "detail": {
+        "id": "d74825cf-5a6e-45bf-8ad3-37ecd72a4ad3",
+        "name": "R02-COMPANY-1797263329508"
+      }
+    },
+    "N03-native-edit": {
+      "status": "PASS",
+      "detail": {
+        "id": "d74825cf-5a6e-45bf-8ad3-37ecd72a4ad3",
+        "name": "R02-COMPANY-1797263329508-edited"
+      }
+    },
+    "G26-currency": {
+      "status": "PASS",
+      "detail": {
+        "selectorOpened": true,
+        "currency": "IRR"
+      }
+    },
+    "G27-limited-actor": {
+      "status": "NOT_RUN"
+    }
+  },
+  "fixtureIds": {
+    "list": "24d5e9c5-90c9-479e-8ed6-1bdb17fa7edd",
+    "retryList": "e70fd608-3ddc-459f-b35c-f983370a2547",
+    "company": "d74825cf-5a6e-45bf-8ad3-37ecd72a4ad3"
+  }
+}

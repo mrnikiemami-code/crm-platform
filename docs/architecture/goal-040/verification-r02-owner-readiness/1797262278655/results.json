@@ -1,0 +1,84 @@
+{
+  "head": "898f81a7e7d7845699ed3f64ceb36df89d6a05c3",
+  "stamp": "1797262278655",
+  "origin": "http://localhost:3001",
+  "passed": 5,
+  "total": 13,
+  "results": {
+    "preflight": {
+      "status": "PASS",
+      "detail": {
+        "head": "898f81a7e7d7845699ed3f64ceb36df89d6a05c3",
+        "origin": "http://localhost:3001",
+        "fixtureIds": [
+          "2a237045-c683-4036-83a3-8f835274913f",
+          "33e000f4-323c-4278-9e0e-32fb326a21bb"
+        ]
+      }
+    },
+    "G14-list-edit": {
+      "status": "NOT_RUN"
+    },
+    "G15-member-create": {
+      "status": "PASS",
+      "detail": {
+        "id": "68bc455c-1d6c-4dd6-af16-b55557f22711",
+        "itemId": "2a237045-c683-4036-83a3-8f835274913f",
+        "priceListId": "ac4f70de-6085-4684-bab0-66755411671d",
+        "unitPriceExact": "310000.123456"
+      }
+    },
+    "G16-member-edit-reload": {
+      "status": "FAIL",
+      "detail": "locator.waitFor: Timeout 30000ms exceeded.\nCall log:\n  - waiting for getByTestId('price-list-members-panel').getByTestId('price-list-member-editor') to be hidden\n    62 × locator resolved to visible <div class=\"plm-box\" aria-hidden=\"false\" data-testid=\"price-list-member-editor\">…</div>\n"
+    },
+    "G17-zero": {
+      "status": "NOT_RUN"
+    },
+    "G18-exact": {
+      "status": "NOT_RUN"
+    },
+    "G19-G22-rejection-retry": {
+      "status": "PASS",
+      "detail": {
+        "rejected": true,
+        "retained": true,
+        "unlocked": true,
+        "retried": "3d181145-270f-4426-998f-8e9f7407a2d8"
+      }
+    },
+    "G23-double-click": {
+      "status": "PASS",
+      "detail": {
+        "id": "ac4f70de-6085-4684-bab0-66755411671d",
+        "name": "R02-GATE-1797262278655",
+        "code": "1797262278655",
+        "currencyCode": "IRR",
+        "isActive": true
+      }
+    },
+    "G24-keyboard": {
+      "status": "NOT_RUN"
+    },
+    "N02-company-create": {
+      "status": "NOT_RUN"
+    },
+    "N03-native-edit": {
+      "status": "NOT_RUN"
+    },
+    "G26-currency": {
+      "status": "PASS",
+      "detail": {
+        "selectorOpened": true,
+        "currency": "IRR"
+      }
+    },
+    "G27-limited-actor": {
+      "status": "NOT_RUN"
+    }
+  },
+  "fixtureIds": {
+    "list": "ac4f70de-6085-4684-bab0-66755411671d",
+    "retryList": "3d181145-270f-4426-998f-8e9f7407a2d8"
+  }
+}

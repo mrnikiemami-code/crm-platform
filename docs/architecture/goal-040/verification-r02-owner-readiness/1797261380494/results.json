@@ -1,0 +1,78 @@
+{
+  "head": "898f81a7e7d7845699ed3f64ceb36df89d6a05c3",
+  "stamp": "1797261380494",
+  "origin": "http://localhost:3001",
+  "passed": 4,
+  "total": 13,
+  "results": {
+    "preflight": {
+      "status": "PASS",
+      "detail": {
+        "head": "898f81a7e7d7845699ed3f64ceb36df89d6a05c3",
+        "origin": "http://localhost:3001",
+        "fixtureIds": [
+          "2a237045-c683-4036-83a3-8f835274913f",
+          "33e000f4-323c-4278-9e0e-32fb326a21bb"
+        ]
+      }
+    },
+    "G14-list-edit": {
+      "status": "NOT_RUN"
+    },
+    "G15-member-create": {
+      "status": "FAIL",
+      "detail": "native membership panel not mounted"
+    },
+    "G16-member-edit-reload": {
+      "status": "NOT_RUN"
+    },
+    "G17-zero": {
+      "status": "NOT_RUN"
+    },
+    "G18-exact": {
+      "status": "NOT_RUN"
+    },
+    "G19-G22-rejection-retry": {
+      "status": "PASS",
+      "detail": {
+        "rejected": true,
+        "retained": true,
+        "unlocked": true,
+        "retried": "e1b8c151-8891-4979-9dd9-76b04a7d3ea4"
+      }
+    },
+    "G23-double-click": {
+      "status": "PASS",
+      "detail": {
+        "id": "00f4a2ba-f8c8-49a4-ab62-da8f7df7e086",
+        "name": "R02-GATE-1797261380494",
+        "code": "1797261380494",
+        "currencyCode": "IRR",
+        "isActive": true
+      }
+    },
+    "G24-keyboard": {
+      "status": "NOT_RUN"
+    },
+    "N02-company-create": {
+      "status": "NOT_RUN"
+    },
+    "N03-native-edit": {
+      "status": "NOT_RUN"
+    },
+    "G26-currency": {
+      "status": "PASS",
+      "detail": {
+        "selectorOpened": true,
+        "currency": "IRR"
+      }
+    },
+    "G27-limited-actor": {
+      "status": "NOT_RUN"
+    }
+  },
+  "fixtureIds": {
+    "list": "00f4a2ba-f8c8-49a4-ab62-da8f7df7e086",
+    "retryList": "e1b8c151-8891-4979-9dd9-76b04a7d3ea4"
+  }
+}

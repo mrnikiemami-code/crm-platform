@@ -961,25 +961,25 @@ export class QuotationUiController {
       }
 
       if (action === 'accounting-connection-customer-price-list') {
-        return this.accountingConnectionAuthorityService.resolveCustomerPriceList({
+        return await this.accountingConnectionAuthorityService.resolveCustomerPriceList({
           partyType: readText(body.partyType), internalPartyId: readText(body.internalPartyId), connectionId: readText(body.connectionId) || undefined,
         }, authContext);
       }
       if (action === 'accounting-connection-map-customer-price-group') {
-        return this.accountingConnectionAuthorityService.mapCustomerPriceGroup({
+        return await this.accountingConnectionAuthorityService.mapCustomerPriceGroup({
           connectionId: readText(body.connectionId), partyType: readText(body.partyType), internalPartyId: readText(body.internalPartyId),
           priceListId: readText(body.priceListId), expectedGroupId: readText(body.expectedGroupId),
         }, authContext);
       }
 
       if (action === 'accounting-connection-price-tier-mappings-get') {
-        return this.accountingConnectionAuthorityService.getPriceTierMappings({
+        return await this.accountingConnectionAuthorityService.getPriceTierMappings({
           connectionId: readText(body.connectionId),
         }, authContext);
       }
 
       if (action === 'accounting-connection-price-tier-mappings-save') {
-        return this.accountingConnectionAuthorityService.savePriceTierMappings({
+        return await this.accountingConnectionAuthorityService.savePriceTierMappings({
           connectionId: readText(body.connectionId),
           mapping: body.mapping,
           expectedAdapterVersion:
@@ -1001,7 +1001,7 @@ export class QuotationUiController {
       }
 
       if (action === 'accounting-connection-price-tier-mappings-preview') {
-        return this.accountingConnectionAuthorityService.previewPriceTierMappings({
+        return await this.accountingConnectionAuthorityService.previewPriceTierMappings({
           connectionId: readText(body.connectionId),
           mapping: body.mapping,
           sampleItem:

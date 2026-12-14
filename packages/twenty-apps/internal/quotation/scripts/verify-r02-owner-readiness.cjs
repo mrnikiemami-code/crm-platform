@@ -34,8 +34,18 @@ const select = query => {
   assert(!query.includes(';'), 'single read-only statement required');
   return execFileSync('docker',['exec','-i','twenty-db-1','psql','-U','postgres','-d','default','-v','ON_ERROR_STOP=1','-t','-A'],{input:query,encoding:'utf8'}).trim();
 };
+// Live DB 2026-12-14: custom objects are "_nameSingular"; standard objects
+// (company, person, …) keep the bare table name in the workspace schema.
+const physicalTable = table => {
+  const bare = select(
+    'select tablename from pg_tables where schemaname='+literal(schema)+
+    ' and tablename in ('+literal(table)+','+literal('_'+table)+') order by case when tablename='+literal('_'+table)+' then 0 else 1 end limit 1'
+  );
+  assert(bare, 'workspace table missing for '+table);
+  return bare;
+};
 const db = (table, columns, where) => JSON.parse(select(
-  'select coalesce(json_agg(x),'+literal('[]')+'::json)::text from (select '+columns+' from "'+schema+'"."_'+table+'" where "deletedAt" is null and '+where+') x'
+  'select coalesce(json_agg(x),'+literal('[]')+'::json)::text from (select '+columns+' from "'+schema+'"."'+physicalTable(table)+'" where "deletedAt" is null and '+where+') x'
 ));
 const wait = async (fn, message, timeout=30000) => {
   const end = Date.now()+timeout;
@@ -49,7 +59,11 @@ const oneRow = async (table, columns, where, predicate=()=>true) => wait(()=>{
 },'persisted '+table+' record not found or mismatch');
 const sameOrigin = p => assert.equal(new URL(p.url()).origin,BASE,'origin changed');
 const go = async route => {
-  await page.goto(BASE+route,{waitUntil:'domcontentloaded',timeout:90000});
+  // Live runs: an open inline title editor after N03 can stall the next
+  // document navigation past the timeout; dismiss then commit early.
+  await page.keyboard.press('Escape').catch(()=>{});
+  await page.goto(BASE+route,{waitUntil:'commit',timeout:120000});
+  await page.waitForLoadState('domcontentloaded',{timeout:120000});
   sameOrigin(page);
   assert(!/\/welcome|\/sign-in/.test(page.url()),'authenticated state required');
 };
@@ -80,7 +94,20 @@ const textOf = async locator => locator.evaluate(e=>e.isContentEditable?e.innerT
 const fill = async (label,value) => { const el=await field(label); await el.fill(value); return el; };
 const openNew = async route => {
   await go(route);
-  const newButton=await visibleUnique(page.getByRole('button',{name:/^(جدید|ایجاد|افزودن|New)( .*)?$/i}));
+  // Live DOM 2026-12-14 on localhost:3001: the primary create control is the object
+  // title button (e.g. «فهرست قیمت جدید», «ایجاد شرکت جدید»). The previous
+  // /^(جدید|ایجاد|...)/ role match also hit empty icon buttons (3 visible).
+  const byRoute = [
+    ['/objects/priceLists', /فهرست قیمت جدید/],
+    ['/objects/companies', /(?:ایجاد )?شرکت جدید/],
+    ['/objects/catalogItems', /(?:ایجاد )?کالا\s*\/\s*خدمت جدید/],
+    ['/objects/people', /(?:ایجاد )?فرد جدید/],
+  ];
+  const pattern = byRoute.find(([prefix]) => route.startsWith(prefix))?.[1]
+    || /(?:^|\s)(?:جدید|ایجاد|افزودن|New|Create)(?:\s|$)/i;
+  const newButton = await visibleUnique(
+    page.getByRole('button', { name: pattern }).filter({ hasText: /\S/ }),
+  );
   await newButton.click();
   await create().waitFor({state:'visible'});
 };
@@ -102,13 +129,25 @@ const panel = async () => {
     return null;
   };
   if(!await find()){
-    const tab=page.getByText('مدیریت قیمت‌ها',{exact:true}).filter({visible:true});
-    if(await tab.count()===1) await tab.click();
+    // Live DOM 2026-12-14: pinned command is the header <button> whose visible
+    // label is «مدیریت قیمت‌ها». getByText alone also matches breadcrumb and
+    // off-screen measurement clones (y=-9999), so count≠1 and never opens.
+    const manage=page.locator('button').filter({hasText:'مدیریت قیمت‌ها'}).filter({visible:true});
+    await manage.first().waitFor({state:'visible',timeout:60000});
+    await visibleUnique(manage).then(btn=>btn.click());
   }
   return wait(find,'native membership panel not mounted');
 };
 const memberWhere = item => '"priceListId"='+literal(ids.list)+' and "itemId"='+literal(item);
 const memberCols='id,"itemId","priceListId","unitPriceExact"';
+const fillMoney = async (editor,amount) => {
+  // Live DOM: controlled MoneyAmountInput formats on blur; a bare fill can leave
+  // React state incomplete so ذخیره قیمت validates and keeps the editor open.
+  const input=editor.getByLabel('مبلغ قیمت');
+  await input.click();
+  await input.fill(amount);
+  await input.blur();
+};
 const addMember = async (sku,amount) => {
   const p=await panel();
   await button(p,'افزودن کالا / خدمت').click();
@@ -118,7 +157,7 @@ const addMember = async (sku,amount) => {
   const row=picker.locator('.plm-row').filter({hasText:sku});
   await button(row,'انتخاب').click();
   const editor=p.getByTestId('price-list-member-editor');
-  await editor.getByLabel('مبلغ قیمت').fill(amount);
+  await fillMoney(editor,amount);
   await button(editor,'ذخیره قیمت').click();
   await editor.waitFor({state:'hidden'});
   await p.getByTestId('price-list-member-rows').locator('.plm-member').filter({hasText:sku}).waitFor({state:'visible'});
@@ -128,7 +167,7 @@ const editMember = async (sku,amount) => {
   const row=p.getByTestId('price-list-member-rows').locator('.plm-member').filter({hasText:sku});
   await button(row,'ویرایش').click();
   const editor=p.getByTestId('price-list-member-editor');
-  await editor.getByLabel('مبلغ قیمت').fill(amount);
+  await fillMoney(editor,amount);
   await button(editor,'ذخیره قیمت').click();
   await editor.waitFor({state:'hidden'});
 };
@@ -169,12 +208,17 @@ const editMember = async (sku,amount) => {
     const response=await request;
     const payload=await response.json();
     assert(Array.isArray(payload.errors)&&payload.errors.length>0,'expected genuine duplicate server rejection');
-    await page.getByText('ذخیره انجام نشد. اطلاعات فرم حفظ شده است؛ خطا را بررسی و دوباره تلاش کنید.',{exact:true}).waitFor({state:'visible'});
+    const toast=page.getByRole('status').filter({hasText:'ذخیره انجام نشد. اطلاعات فرم حفظ شده است؛ خطا را بررسی و دوباره تلاش کنید.'});
+    await toast.waitFor({state:'visible'});
     await wait(async()=>await create().isEnabled(),'create did not unlock');
     assert.equal(await textOf(await field('نام')),duplicateName);
     assert.equal(await textOf(await field('کد فهرست')),fa(code));
     assert.equal(db('priceList',listCols,listWhere(duplicateName)).length,0);
     await fill('کد فهرست',fa(retryCode));
+    // Live DOM: error toast sits over the Create footer and intercepts the retry click.
+    const toastClose=toast.getByRole('button',{name:/^(Close|بستن)$/i});
+    if(await toastClose.count()) await toastClose.first().click();
+    await toast.waitFor({state:'hidden'});
     await create().click();
     const row=await oneRow('priceList',listCols,listWhere(duplicateName),v=>v.code===retryCode);
     await create().waitFor({state:'hidden'});
@@ -200,7 +244,7 @@ const editMember = async (sku,amount) => {
     await editMember(productSku,'۳۲۰۰۰۰٫۶۵۴۳۲۱');
     const after=await oneRow('price',memberCols,memberWhere(product),v=>v.unitPriceExact==='320000.654321');
     assert.equal(after.id,before.id);
-    await page.reload({waitUntil:'domcontentloaded'});
+    await page.reload({waitUntil:'domcontentloaded',timeout:90000});
     const p=await panel();
     const row=p.getByTestId('price-list-member-rows').locator('.plm-member').filter({hasText:productSku});
     await button(row,'ویرایش').click();
@@ -239,14 +283,21 @@ const editMember = async (sku,amount) => {
   // Native record/list editing uses the actual detail field, not an API write.
   const editName=async (route,oldName,newName,table,id)=>{
     await go(route);
-    const label=await visibleUnique(page.getByText(oldName,{exact:true}));
-    await label.click();
+    // Live DOM: the editable show-page title is a data-testid=tooltip chip under
+    // the breadcrumb. Plain-text name in the timeline is not editable.
+    const title=page.getByTestId('tooltip').filter({hasText:oldName}).filter({visible:true});
+    await title.last().waitFor({state:'visible',timeout:60000});
+    await title.last().click();
     const input=await visibleUnique(page.locator('input:focus,[contenteditable=true]:focus'));
     await input.fill(newName);
     await input.press('Enter');
+    await input.waitFor({state:'hidden',timeout:30000}).catch(()=>{});
+    await page.keyboard.press('Escape').catch(()=>{});
     const row=await oneRow(table,'id,name','id='+literal(id),v=>v.name===newName);
-    await page.reload({waitUntil:'domcontentloaded'});
-    await page.getByText(newName,{exact:true}).filter({visible:true}).first().waitFor({state:'visible'});
+    // Fresh navigation is more reliable than reload after inline title edit
+    // (live runs: reload can hang past domcontentloaded under Vite cold compile).
+    await go(route);
+    await page.getByText(newName,{exact:true}).filter({visible:true}).first().waitFor({state:'visible',timeout:60000});
     return row;
   };
   await run('N03-native-edit',()=>editName('/object/company/'+ids.company,companyName,companyName+'-edited','company',ids.company));

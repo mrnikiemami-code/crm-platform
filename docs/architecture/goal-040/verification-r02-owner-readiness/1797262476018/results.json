@@ -1,0 +1,109 @@
+{
+  "head": "898f81a7e7d7845699ed3f64ceb36df89d6a05c3",
+  "stamp": "1797262476018",
+  "origin": "http://localhost:3001",
+  "passed": 9,
+  "total": 13,
+  "results": {
+    "preflight": {
+      "status": "PASS",
+      "detail": {
+        "head": "898f81a7e7d7845699ed3f64ceb36df89d6a05c3",
+        "origin": "http://localhost:3001",
+        "fixtureIds": [
+          "2a237045-c683-4036-83a3-8f835274913f",
+          "33e000f4-323c-4278-9e0e-32fb326a21bb"
+        ]
+      }
+    },
+    "G14-list-edit": {
+      "status": "NOT_RUN"
+    },
+    "G15-member-create": {
+      "status": "PASS",
+      "detail": {
+        "id": "4c600014-b560-4f65-a2b0-dfc3e928de38",
+        "itemId": "2a237045-c683-4036-83a3-8f835274913f",
+        "priceListId": "7381dc68-0c4f-4189-82c7-8d854797d46b",
+        "unitPriceExact": "310000.123456"
+      }
+    },
+    "G16-member-edit-reload": {
+      "status": "PASS",
+      "detail": {
+        "id": "4c600014-b560-4f65-a2b0-dfc3e928de38",
+        "itemId": "2a237045-c683-4036-83a3-8f835274913f",
+        "priceListId": "7381dc68-0c4f-4189-82c7-8d854797d46b",
+        "unitPriceExact": "320000.654321"
+      }
+    },
+    "G17-zero": {
+      "status": "PASS",
+      "detail": {
+        "id": "eda9624f-073e-46c7-a47c-77c01e183fa5",
+        "itemId": "33e000f4-323c-4278-9e0e-32fb326a21bb",
+        "priceListId": "7381dc68-0c4f-4189-82c7-8d854797d46b",
+        "unitPriceExact": "0.000000"
+      }
+    },
+    "G18-exact": {
+      "status": "PASS",
+      "detail": {
+        "id": "4c600014-b560-4f65-a2b0-dfc3e928de38",
+        "itemId": "2a237045-c683-4036-83a3-8f835274913f",
+        "priceListId": "7381dc68-0c4f-4189-82c7-8d854797d46b",
+        "unitPriceExact": "123456789012345.123456"
+      }
+    },
+    "G19-G22-rejection-retry": {
+      "status": "PASS",
+      "detail": {
+        "rejected": true,
+        "retained": true,
+        "unlocked": true,
+        "retried": "87f26852-a801-4fa7-8dbd-4149d4471197"
+      }
+    },
+    "G23-double-click": {
+      "status": "PASS",
+      "detail": {
+        "id": "7381dc68-0c4f-4189-82c7-8d854797d46b",
+        "name": "R02-GATE-1797262476018",
+        "code": "1797262476018",
+        "currencyCode": "IRR",
+        "isActive": true
+      }
+    },
+    "G24-keyboard": {
+      "status": "PASS",
+      "detail": {
+        "id": "2d679134-62d7-4c39-901f-b708e1ff3850",
+        "name": "R02-GATE-1797262476018-keyboard",
+        "code": "17972624760183",
+        "currencyCode": "IRR",
+        "isActive": true
+      }
+    },
+    "N02-company-create": {
+      "status": "FAIL",
+      "detail": "Command failed: docker exec -i twenty-db-1 psql -U postgres -d default -v ON_ERROR_STOP=1 -t -A\nERROR:  relation \"workspace_aemygqnvl0yhlv0fg3qwjt525._company\" does not exist\nLINE 1: ...gg(x),'[]'::json)::text from (select id,name from \"workspace...\n                                                             ^\n"
+    },
+    "N03-native-edit": {
+      "status": "NOT_RUN"
+    },
+    "G26-currency": {
+      "status": "PASS",
+      "detail": {
+        "selectorOpened": true,
+        "currency": "IRR"
+      }
+    },
+    "G27-limited-actor": {
+      "status": "NOT_RUN"
+    }
+  },
+  "fixtureIds": {
+    "list": "7381dc68-0c4f-4189-82c7-8d854797d46b",
+    "retryList": "87f26852-a801-4fa7-8dbd-4149d4471197"
+  }
+}

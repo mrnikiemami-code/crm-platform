@@ -20,4 +20,12 @@ describe('quotation-ui-messages', () => {
       ),
     ).toBe('QUOTATION_VERSION_CONFLICT');
   });
+
+  it('maps workspace ORM RLS denial to PERMISSION_DENIED', () => {
+    expect(
+      extractQuotationErrorCode(
+        'Entity performing the request does not have permission',
+      ),
+    ).toBe('PERMISSION_DENIED');
+  });
 });

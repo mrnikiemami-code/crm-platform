@@ -597,10 +597,22 @@ export class AccountingConnectionAuthorityService {
           authContext,
           role,
         );
-        const connection = await connectionRepository.findOne({
-          where: { id: input.connectionId, isActive: true },
-          select: CONNECTION_COLUMNS,
-        });
+        let connection;
+        try {
+          connection = await connectionRepository.findOne({
+            where: { id: input.connectionId, isActive: true },
+            select: CONNECTION_COLUMNS,
+          });
+        } catch (error) {
+          // Limited roles hit workspace ORM RLS here — refuse, do not 500.
+          if (
+            error instanceof Error &&
+            error.message.includes('does not have permission')
+          ) {
+            return { success: false, code: 'PERMISSION_DENIED' };
+          }
+          throw error;
+        }
 
         if (!connection) {
           return { success: false, code: 'CONNECTION_INACTIVE' };

@@ -1,0 +1,58 @@
+{
+  "head": "898f81a7e7d7845699ed3f64ceb36df89d6a05c3",
+  "stamp": "1797261287125",
+  "origin": "http://localhost:3001",
+  "passed": 1,
+  "total": 13,
+  "results": {
+    "preflight": {
+      "status": "PASS",
+      "detail": {
+        "head": "898f81a7e7d7845699ed3f64ceb36df89d6a05c3",
+        "origin": "http://localhost:3001",
+        "fixtureIds": [
+          "2a237045-c683-4036-83a3-8f835274913f",
+          "33e000f4-323c-4278-9e0e-32fb326a21bb"
+        ]
+      }
+    },
+    "G14-list-edit": {
+      "status": "NOT_RUN"
+    },
+    "G15-member-create": {
+      "status": "NOT_RUN"
+    },
+    "G16-member-edit-reload": {
+      "status": "NOT_RUN"
+    },
+    "G17-zero": {
+      "status": "NOT_RUN"
+    },
+    "G18-exact": {
+      "status": "NOT_RUN"
+    },
+    "G19-G22-rejection-retry": {
+      "status": "NOT_RUN"
+    },
+    "G23-double-click": {
+      "status": "FAIL",
+      "detail": "ambiguous UI locator\n\n3 !== 1\n"
+    },
+    "G24-keyboard": {
+      "status": "NOT_RUN"
+    },
+    "N02-company-create": {
+      "status": "NOT_RUN"
+    },
+    "N03-native-edit": {
+      "status": "NOT_RUN"
+    },
+    "G26-currency": {
+      "status": "NOT_RUN"
+    },
+    "G27-limited-actor": {
+      "status": "NOT_RUN"
+    }
+  },
+  "fixtureIds": {}
+}

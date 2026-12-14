@@ -1,0 +1,67 @@
+{
+  "head": "898f81a7e7d7845699ed3f64ceb36df89d6a05c3",
+  "stamp": "1797262700599",
+  "origin": "http://localhost:3001",
+  "passed": 2,
+  "total": 13,
+  "results": {
+    "preflight": {
+      "status": "PASS",
+      "detail": {
+        "head": "898f81a7e7d7845699ed3f64ceb36df89d6a05c3",
+        "origin": "http://localhost:3001",
+        "fixtureIds": [
+          "2a237045-c683-4036-83a3-8f835274913f",
+          "33e000f4-323c-4278-9e0e-32fb326a21bb"
+        ]
+      }
+    },
+    "G14-list-edit": {
+      "status": "NOT_RUN"
+    },
+    "G15-member-create": {
+      "status": "NOT_RUN"
+    },
+    "G16-member-edit-reload": {
+      "status": "NOT_RUN"
+    },
+    "G17-zero": {
+      "status": "NOT_RUN"
+    },
+    "G18-exact": {
+      "status": "NOT_RUN"
+    },
+    "G19-G22-rejection-retry": {
+      "status": "FAIL",
+      "detail": "locator.click: Timeout 30000ms exceeded.\nCall log:\n  - waiting for getByTestId('record-creation-form-create-button')\n    - locator resolved to <button tabindex=\"0\" type=\"button\" data-size=\"sm\" data-color=\"accent\" data-variant=\"solid\" class=\"_button_1kjmt_1\" data-testid=\"record-creation-form-create-button\">…</button>\n  - attempting click action\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      -"
+    },
+    "G23-double-click": {
+      "status": "PASS",
+      "detail": {
+        "id": "9c25643a-0d49-4b99-83e7-5a552d832e25",
+        "name": "R02-GATE-1797262700599",
+        "code": "1797262700599",
+        "currencyCode": "IRR",
+        "isActive": true
+      }
+    },
+    "G24-keyboard": {
+      "status": "NOT_RUN"
+    },
+    "N02-company-create": {
+      "status": "NOT_RUN"
+    },
+    "N03-native-edit": {
+      "status": "NOT_RUN"
+    },
+    "G26-currency": {
+      "status": "NOT_RUN"
+    },
+    "G27-limited-actor": {
+      "status": "NOT_RUN"
+    }
+  },
+  "fixtureIds": {
+    "list": "9c25643a-0d49-4b99-83e7-5a552d832e25"
+  }
+}

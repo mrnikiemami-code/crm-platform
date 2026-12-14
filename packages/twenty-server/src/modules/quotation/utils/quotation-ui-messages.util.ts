@@ -124,6 +124,11 @@ export const extractQuotationErrorCode = (message: string): string | null => {
     return 'QUOTATION_VERSION_REQUIRED';
   }
 
+  // Workspace ORM RLS denial (limited role reading accountingConnection).
+  if (message.includes('does not have permission')) {
+    return 'PERMISSION_DENIED';
+  }
+
   if (message.includes('PERMISSION_MISSING') || message.includes('requires')) {
     return 'PERMISSION_MISSING';
   }

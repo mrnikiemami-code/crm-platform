@@ -1,0 +1,22 @@
+{
+  "head": "898f81a7e7d7845699ed3f64ceb36df89d6a05c3",
+  "catalog": [
+    {
+      "code": "IRR",
+      "name": "ریال ایران",
+      "isActive": true,
+      "isDefault": true
+    }
+  ],
+  "activeCodes": [
+    "IRR"
+  ],
+  "inactiveCodes": [],
+  "selectorVisibleActive": "ریال ایران",
+  "dropdownOptions": [],
+  "assertion": {
+    "activeSelectable": true,
+    "catalogHasNoInactive": true,
+    "dropdownOnlyActiveCatalog": true
+  }
+}
