@@ -62,5 +62,11 @@ export const useRecordFormFieldMetadataItems = ({
     }
   }
 
-  return { recordFormFieldMetadataItems };
+  // Price is identified by its catalog item, list and amount; the SDK's
+  // implicit technical name is not an operator-entered commercial field.
+  return {
+    recordFormFieldMetadataItems: objectMetadataItem.nameSingular === 'price'
+      ? recordFormFieldMetadataItems.filter((field) => field.name !== 'name')
+      : recordFormFieldMetadataItems,
+  };
 };

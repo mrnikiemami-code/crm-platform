@@ -7,6 +7,7 @@ import { type WorkspaceTransactionScope } from 'src/engine/twenty-orm/types/work
 import { QuotationQueryValidationException, QuotationQueryValidationExceptionCode } from 'src/modules/quotation/exceptions/quotation-query-validation.exception';
 import { QuotationPermissionService } from 'src/modules/quotation/services/quotation-permission.service';
 import { canonicalBasePrice } from 'src/modules/quotation/services/catalog-base-price-write-guard.service';
+import { persianMessageForQuotationCode } from 'src/modules/quotation/utils/quotation-ui-messages.util';
 import { hasConflictingPriceMembership, normalizePriceListCode, normalizePriceListCurrency, normalizePriceValidity } from 'src/modules/quotation/services/price-list-policy';
 
 type Patch = Record<string, unknown>;
@@ -34,7 +35,8 @@ const checked = <T>(work: () => T): T => {
   try {
     return work();
   } catch (error) {
-    return refuse(error instanceof Error ? error.message : 'PRICE_VALIDATION_FAILED', 'کد، ارز یا بازه اعتبار قیمت معتبر نیست.');
+    const code = error instanceof Error ? error.message : 'PRICE_VALIDATION_FAILED';
+    return refuse(code, persianMessageForQuotationCode(code, 'اطلاعات قیمت معتبر نیست.'));
   }
 };
 
@@ -126,7 +128,11 @@ export class PriceListWriteGuardService {
       if (id) await this.requireReadable(auth, scope, 'priceList', id);
       const current = id ? await this.lists(scope).findOne({ where: { id } }) : null;
       if (id && !current) return refuse('PRICE_LIST_NOT_FOUND', 'فهرست قیمت پیدا نشد.');
-      const code = checked(() => normalizePriceListCode(next(patch, 'code', current?.code)));
+      const rawCode = next(patch, 'code', current?.code);
+      if (rawCode == null || (typeof rawCode === 'string' && rawCode.trim() === '')) {
+        return refuse('PRICE_LIST_CODE_REQUIRED', 'کد فهرست قیمت را وارد کنید.');
+      }
+      const code = checked(() => normalizePriceListCode(rawCode));
       if (current?.code && code !== current.code) return refuse('PRICE_LIST_CODE_IMMUTABLE', 'کد فهرست پس از تخصیص قابل تغییر نیست.');
       const name = next(patch, 'name', current?.name);
       if (typeof name !== 'string' || !name.trim() || name.length > 255) return refuse('PRICE_LIST_NAME_REQUIRED', 'نام معتبر فهرست قیمت را وارد کنید.');

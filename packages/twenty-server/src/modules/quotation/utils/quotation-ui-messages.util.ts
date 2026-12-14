@@ -9,6 +9,8 @@ const MESSAGE_BY_CODE: Record<string, string> = {
   PRICE_LIST_UNAVAILABLE: 'فهرست قیمت باید فعال و دارای کد باشد.',
   PRICE_ITEM_UNAVAILABLE: 'کالا یا خدمت باید فعال باشد.',
   PRICE_LIST_CURRENCY_INVALID: 'ارز فعال و معتبر را انتخاب کنید.',
+  PRICE_LIST_CODE_REQUIRED: 'کد فهرست قیمت را وارد کنید.',
+  PRICE_LIST_CODE_INVALID: 'کد فهرست قیمت باید با حرف انگلیسی یا رقم شروع شود و حداکثر ۶۴ نویسه مجاز (حرف انگلیسی، رقم، نقطه، خط تیره یا زیرخط) داشته باشد.',
   PRICE_LIST_CODE_DUPLICATE: 'کد فهرست قیمت تکراری است.',
   PRICE_AMOUNT_REQUIRED: 'مبلغ قیمت را وارد کنید؛ صفر مجاز است.',
   PRICE_MEMBER_STALE: 'قیمت تغییر کرده است؛ فهرست را دوباره بارگذاری کنید.',

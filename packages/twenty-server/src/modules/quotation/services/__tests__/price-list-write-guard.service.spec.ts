@@ -53,6 +53,16 @@ describe('T05 workspace invariant validation', () => {
     expect(currency.find).toHaveBeenCalledWith({ where: { code: 'IRR', isActive: true }, select: { id: true }, take: 2 });
     expect(orm.executeInWorkspaceContext).toHaveBeenCalledWith(expect.any(Function), auth);
   });
+  it.each([undefined, null, '', '   '])('refuses missing list code %s distinctly', async (code) => {
+    const { guard, lists } = setup();
+    await expect(guard.normalizeList(auth, { ...listInput(), code })).rejects.toThrow('PRICE_LIST_CODE_REQUIRED');
+    expect(lists.find).not.toHaveBeenCalled();
+  });
+  it('distinguishes malformed code and reversed dates from duplicate code', async () => {
+    const { guard } = setup();
+    await expect(guard.normalizeList(auth, { ...listInput(), code: 'bad code' })).rejects.toThrow('PRICE_LIST_CODE_INVALID');
+    await expect(guard.normalizeList(auth, { ...listInput(), validFrom: '2026-12-20', validTo: '2026-12-19' })).rejects.toThrow('PRICE_VALIDITY_RANGE_INVALID');
+  });
   it('rejects reused code including removed lists', async () => {
     const { guard, lists } = setup();
     lists.find.mockResolvedValue([{ id: listId }]);

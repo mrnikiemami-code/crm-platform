@@ -181,8 +181,8 @@ const SidePanelRecordCreationForm = ({
       enqueueToast({
         ...details,
         variant: 'error',
-        children: t`ذخیره انجام نشد. اطلاعات فرم حفظ شده است؛ خطا را بررسی و دوباره تلاش کنید.`,
-        description: details?.children,
+        children: details?.children ?? t`ذخیره انجام نشد.`,
+        description: t`ذخیره انجام نشد. اطلاعات فرم حفظ شده است؛ خطا را بررسی و دوباره تلاش کنید.`,
       });
     } finally {
       submittingRef.current = false;

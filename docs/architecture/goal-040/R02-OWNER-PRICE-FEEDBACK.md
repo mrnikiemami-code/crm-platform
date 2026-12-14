@@ -1,0 +1,7 @@
+# R02 owner feedback — 2026-12-14
+
+Status: OWNER_UAT_REJECTED / SOURCE_CORRECTION_PENDING_RUNTIME. Owner screenshots show the empty list code receiving an ambiguous code/currency/date message; duplicate code must also display its precise cause, not a generic headline. Source separates missing, malformed and duplicate code and maps invalid currency/date/range separately; native creation toast leads with the actual localized error while preserving draft/retry guidance. Hide the generic SDK name from Price record forms without deleting existing metadata/data. No change to financial guards or current validity semantics.
+
+Runtime gate: use the actual native list create form with blank code, malformed code, duplicate existing code, invalid date range and valid corrected retry. Verify exact visible Persian primary error, no inserted row on rejection, retained draft, unlocked submit and persisted successful retry. Also use the standalone native Price create form with valid relations and amount and no manual name, reload and verify exact persisted row. Preserve prior tests and records. Bulk product selection and version-level pricing are mandatory in T08-A, not a temporary second pricing engine. T08 remains stopped pending owner approval. Existing test fixture clutter should be inventoried by exact IDs and removed only with explicit authorization; do not delete operator records or prior evidence.
+
+Source changes only; no claim of runtime PASS.
