@@ -79,6 +79,7 @@ type QuotationUiActionBody = {
   confirmed?: unknown;
   mapping?: unknown;
   expectedAdapterVersion?: unknown;
+  expectedDatasetBindingId?: unknown;
   sampleItem?: unknown;
 };
 
@@ -981,9 +982,17 @@ export class QuotationUiController {
           connectionId: readText(body.connectionId),
           mapping: body.mapping,
           expectedAdapterVersion:
-            typeof body.expectedAdapterVersion === 'string'
-              ? body.expectedAdapterVersion
-              : null,
+            body.expectedAdapterVersion === undefined
+              ? undefined
+              : typeof body.expectedAdapterVersion === 'string'
+                ? body.expectedAdapterVersion
+                : null,
+          expectedDatasetBindingId:
+            body.expectedDatasetBindingId === undefined
+              ? undefined
+              : typeof body.expectedDatasetBindingId === 'string'
+                ? body.expectedDatasetBindingId
+                : null,
         }, authContext);
       }
 

@@ -368,3 +368,70 @@ export const documentedSourceStatus = (
   (DOCUMENTED_SOURCE_TIER_KINDS as readonly string[]).includes(sourceKind)
     ? 'documented'
     : 'review-required';
+
+export type PriceTierConnectionBinding = {
+  adapterVersion: string | null;
+  datasetBindingId: string | null;
+};
+
+export const readConnectionCommercialCurrency = (
+  financialSettings: unknown,
+): string | null => {
+  const raw = asRecord(financialSettings);
+  const baseCurrency = readString(raw?.baseCurrency).toUpperCase();
+
+  return /^[A-Z]{3}$/.test(baseCurrency) ? baseCurrency : null;
+};
+
+export const isPriceTierMappingBindingStale = (
+  document: PriceTierMappingDocument,
+  connection: PriceTierConnectionBinding,
+): boolean => {
+  if (document.entries.length === 0) {
+    return false;
+  }
+
+  const connAdapter = readString(connection.adapterVersion) || null;
+  const connDataset = readString(connection.datasetBindingId) || null;
+  const docAdapter = readString(document.adapterVersion) || null;
+  const docDataset = readString(document.datasetBindingId) || null;
+
+  return docAdapter !== connAdapter || docDataset !== connDataset;
+};
+
+export type TierSampleObservationInput = {
+  sellPriceUnits?: ReadonlyArray<number | string | null | undefined> | null;
+  salesPriceUnits?: ReadonlyArray<number | string | null | undefined> | null;
+  priceUnitsByPosition?: ReadonlyArray<string | null | undefined> | null;
+};
+
+export const hasObservedTierSampleInput = (
+  sample: TierSampleObservationInput | null | undefined,
+): boolean => {
+  if (sample === null || sample === undefined) {
+    return false;
+  }
+
+  if (
+    Array.isArray(sample.sellPriceUnits) &&
+    sample.sellPriceUnits.length > 0
+  ) {
+    return true;
+  }
+
+  if (
+    Array.isArray(sample.salesPriceUnits) &&
+    sample.salesPriceUnits.length > 0
+  ) {
+    return true;
+  }
+
+  if (
+    Array.isArray(sample.priceUnitsByPosition) &&
+    sample.priceUnitsByPosition.length > 0
+  ) {
+    return true;
+  }
+
+  return false;
+};

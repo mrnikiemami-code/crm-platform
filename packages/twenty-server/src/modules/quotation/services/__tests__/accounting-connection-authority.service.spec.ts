@@ -599,6 +599,212 @@ describe('AccountingConnectionAuthorityService', () => {
     );
   });
 
+  it('refuses price-tier preview without observed sample data', async () => {
+    const connection = storedRow({
+      financialSettings: {
+        baseCurrency: 'IRR',
+        priceTierMappings: {
+          adapterVersion: '2026-11-1',
+          datasetBindingId: null,
+          updatedAt: null,
+          entries: [
+            {
+              id: '11111111-1111-4111-8111-111111111111',
+              sourceKind: 'SellPrice',
+              sourcePosition: null,
+              destinationKind: 'BASE',
+              priceListId: null,
+              label: null,
+            },
+          ],
+        },
+      },
+    });
+    const catalogUpdate = jest.fn();
+    const priceUpdate = jest.fn();
+    const connectionRepository = {
+      findOne: jest.fn(async () => connection),
+      update: jest.fn(),
+      insert: jest.fn(),
+      find: jest.fn(async () => [connection]),
+    };
+    const service = new AccountingConnectionAuthorityService(
+      {
+        executeInWorkspaceContext: async (work: () => Promise<unknown>) => work(),
+        getRepository: () => connectionRepository,
+        runInWorkspaceTransaction: jest.fn(
+          async (work: (scope: unknown) => Promise<unknown>) =>
+            work({
+              getRepository: (name: string) => {
+                if (name === 'accountingConnection') {
+                  return connectionRepository;
+                }
+                if (name === 'catalogItem') {
+                  return { findOne: jest.fn(), update: catalogUpdate };
+                }
+                if (name === 'price') {
+                  return { find: jest.fn(), update: priceUpdate };
+                }
+                if (name === 'priceList') {
+                  return { find: jest.fn(async () => []) };
+                }
+                return { findOne: jest.fn(), find: jest.fn() };
+              },
+              executeRawQuery: jest.fn(),
+              workspaceId: 'workspace-1',
+            }),
+        ),
+      } as unknown as WorkspaceOrmManager,
+      {
+        resolveSettingsAuthority: async () => null,
+        resolveRoleId: async () => 'role-1',
+      } as unknown as QuotationPermissionService,
+      { probe: jest.fn() } as unknown as AccountingDestinationProbeService,
+    );
+
+    const outcome = await service.previewPriceTierMappings(
+      { connectionId: 'connection-1' },
+      userAuthContext,
+    );
+
+    expect(outcome).toMatchObject({ success: false, code: 'SAMPLE_REQUIRED' });
+    expect(catalogUpdate).not.toHaveBeenCalled();
+    expect(priceUpdate).not.toHaveBeenCalled();
+    expect(connectionRepository.update).not.toHaveBeenCalled();
+  });
+
+  it('returns read-only price-tier preview without writing catalog or price rows', async () => {
+    const itemId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    const listId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+    const connection = storedRow({
+      financialSettings: {
+        baseCurrency: 'IRR',
+        priceTierMappings: {
+          adapterVersion: '2026-11-1',
+          datasetBindingId: null,
+          updatedAt: null,
+          entries: [
+            {
+              id: '11111111-1111-4111-8111-111111111111',
+              sourceKind: 'SellPrice',
+              sourcePosition: null,
+              destinationKind: 'BASE',
+              priceListId: null,
+              label: null,
+            },
+            {
+              id: '22222222-2222-4222-8222-222222222222',
+              sourceKind: 'SalesPrice',
+              sourcePosition: 1,
+              destinationKind: 'PRICE_LIST',
+              priceListId: listId,
+              label: null,
+            },
+          ],
+        },
+      },
+    });
+    const catalogUpdate = jest.fn();
+    const priceUpdate = jest.fn();
+    const connectionRepository = {
+      findOne: jest.fn(async () => connection),
+      update: jest.fn(),
+      insert: jest.fn(),
+      find: jest.fn(async () => [connection]),
+    };
+    const service = new AccountingConnectionAuthorityService(
+      {
+        executeInWorkspaceContext: async (work: () => Promise<unknown>) => work(),
+        getRepository: () => connectionRepository,
+        runInWorkspaceTransaction: jest.fn(
+          async (work: (scope: unknown) => Promise<unknown>) =>
+            work({
+              getRepository: (_name: string, options?: { unionOf?: string[] }) => {
+                expect(options?.unionOf).toEqual(['role-1']);
+                if (_name === 'accountingConnection') {
+                  return connectionRepository;
+                }
+                if (_name === 'catalogItem') {
+                  return {
+                    findOne: jest.fn(async () => ({
+                      id: itemId,
+                      isActive: true,
+                      basePriceExact: '1000000.000000',
+                      basePriceCurrencyCode: 'IRR',
+                    })),
+                    update: catalogUpdate,
+                  };
+                }
+                if (_name === 'price') {
+                  return {
+                    find: jest.fn(async () => [
+                      {
+                        id: 'price-1',
+                        itemId,
+                        priceListId: listId,
+                        unitPriceExact: '800000.000000',
+                        validFrom: null,
+                        validTo: null,
+                      },
+                    ]),
+                    update: priceUpdate,
+                  };
+                }
+                if (_name === 'priceList') {
+                  return {
+                    find: jest.fn(async () => [
+                      {
+                        id: listId,
+                        name: 'عمده',
+                        code: 'WHOLE',
+                        currencyCode: 'IRR',
+                        isActive: true,
+                        validFrom: null,
+                        validTo: null,
+                      },
+                    ]),
+                  };
+                }
+                return { findOne: jest.fn(), find: jest.fn(), update: jest.fn() };
+              },
+              executeRawQuery: jest.fn(),
+              workspaceId: 'workspace-1',
+            }),
+        ),
+      } as unknown as WorkspaceOrmManager,
+      {
+        resolveSettingsAuthority: async () => null,
+        resolveRoleId: async () => 'role-1',
+      } as unknown as QuotationPermissionService,
+      { probe: jest.fn() } as unknown as AccountingDestinationProbeService,
+    );
+
+    const outcome = await service.previewPriceTierMappings(
+      {
+        connectionId: 'connection-1',
+        sampleItem: {
+          sellPriceUnits: [1_250_000],
+          salesPriceUnits: [1_100_000],
+          catalogItemId: itemId,
+        },
+      },
+      userAuthContext,
+    );
+
+    expect(outcome).toMatchObject({
+      success: true,
+      wrotePrices: false,
+      wroteCatalog: false,
+    });
+    expect(catalogUpdate).not.toHaveBeenCalled();
+    expect(priceUpdate).not.toHaveBeenCalled();
+    expect(connectionRepository.update).not.toHaveBeenCalled();
+    if ('rows' in outcome && Array.isArray(outcome.rows)) {
+      expect(outcome.rows[0]?.currentCrmAmountUnitsText).toBe('1000000.000000');
+      expect(outcome.rows[1]?.currentCrmAmountUnitsText).toBe('800000.000000');
+    }
+  });
+
   it('serializes deactivate under the same advisory lock as set-default', async () => {
     const { service, executeRawQuery } = buildService({
       authority: 'SETTINGS_ROLE',

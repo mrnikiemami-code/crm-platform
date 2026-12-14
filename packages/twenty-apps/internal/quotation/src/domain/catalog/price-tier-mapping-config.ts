@@ -444,3 +444,62 @@ export const writePriceTierMappingIntoFinancialSettings = (
     priceTierMappings: document,
   };
 };
+
+export type PriceTierPreviewSample = {
+  catalogItemId: string | null;
+  sellPriceUnits?: Array<number | string | null>;
+  salesPriceUnits?: Array<number | string | null>;
+  priceUnitsByPosition?: Array<string | null>;
+};
+
+export const hasPriceTierPreviewSample = (
+  sample: PriceTierPreviewSample | null | undefined,
+): boolean => {
+  if (sample === null || sample === undefined) {
+    return false;
+  }
+
+  if (Array.isArray(sample.sellPriceUnits) && sample.sellPriceUnits.length > 0) {
+    return true;
+  }
+
+  if (
+    Array.isArray(sample.salesPriceUnits) &&
+    sample.salesPriceUnits.length > 0
+  ) {
+    return true;
+  }
+
+  if (
+    Array.isArray(sample.priceUnitsByPosition) &&
+    sample.priceUnitsByPosition.length > 0
+  ) {
+    return true;
+  }
+
+  return false;
+};
+
+export const buildPriceTierPreviewSampleFromItemRow = (input: {
+  vendorPriceUnits: number | null;
+  observation: {
+    priceUnitsByPosition: string[];
+  } | null;
+  catalogItemId: string | null;
+}): PriceTierPreviewSample | null => {
+  const hasSell =
+    typeof input.vendorPriceUnits === 'number' &&
+    Number.isFinite(input.vendorPriceUnits);
+  const priceUnitsByPosition = input.observation?.priceUnitsByPosition ?? [];
+  const hasTiers = priceUnitsByPosition.length > 0;
+
+  if (!hasSell && !hasTiers) {
+    return null;
+  }
+
+  return {
+    catalogItemId: input.catalogItemId,
+    ...(hasSell ? { sellPriceUnits: [input.vendorPriceUnits] } : {}),
+    ...(hasTiers ? { priceUnitsByPosition } : {}),
+  };
+};

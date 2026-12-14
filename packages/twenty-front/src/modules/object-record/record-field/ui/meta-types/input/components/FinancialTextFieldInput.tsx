@@ -5,8 +5,10 @@ import {
   WorkspaceCurrencySelect,
 } from '@/object-record/record-field/ui/form-types/components/FinancialRecordFieldInputs';
 import {
+  asciiAmountText,
   type FinancialTextFieldKind,
   formatExactAmountInput,
+  localizeAmountDigits,
   parseExactAmountInput,
 } from '@/object-record/record-field/ui/utils/financialTextField';
 import { RecordFieldComponentInstanceContext } from '@/object-record/record-field/ui/states/contexts/RecordFieldComponentInstanceContext';
@@ -23,12 +25,12 @@ const ExactAmountInlineInput = ({ required }: { required: boolean }) => {
   const { enqueueToast } = useToast();
   const locale = useFinancialInputLocale();
   const instanceId = useAvailableComponentInstanceIdOrThrow(RecordFieldComponentInstanceContext);
-  const [initialText] = useState(() =>
+  const [text, setText] = useState(() =>
     formatExactAmountInput(String(draftValue ?? fieldValue ?? ''), locale),
   );
 
-  const argsFor = (text: string) => {
-    const parsed = parseExactAmountInput(text, required);
+  const argsFor = (raw: string) => {
+    const parsed = parseExactAmountInput(raw, required);
     if (!parsed.valid) {
       enqueueToast({ variant: 'error', children: t`مبلغ معتبر با حداکثر شش رقم اعشار وارد کنید.` });
       return { skipPersist: true };
@@ -43,8 +45,12 @@ const ExactAmountInlineInput = ({ required }: { required: boolean }) => {
         placeholder={fieldDefinition.metadata.placeHolder}
         autoFocus
         copyButton={false}
-        value={initialText}
-        onChange={(value) => setDraftValue(value)}
+        value={text}
+        onChange={(value) => {
+          const next = localizeAmountDigits(asciiAmountText(value), locale);
+          setText(next);
+          setDraftValue(next);
+        }}
         onEnter={(value) => onEnter?.(argsFor(value))}
         onEscape={() => onEscape?.({ skipPersist: true })}
         onTab={(value) => onTab?.(argsFor(value))}

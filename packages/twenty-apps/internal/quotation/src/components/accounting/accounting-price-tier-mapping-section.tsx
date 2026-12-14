@@ -5,8 +5,10 @@ import { callAccountingConnectionNestAction } from 'src/components/quotation-api
 import { asRecord, readString, sharedStyles as styles } from 'src/components/accounting/accounting-shared';
 import {
   DOCUMENTED_SOURCE_TIER_KINDS,
+  hasPriceTierPreviewSample,
   type PriceTierMappingDocument,
   type PriceTierMappingEntry,
+  type PriceTierPreviewSample,
 } from 'src/domain/catalog/price-tier-mapping-config';
 import { toPersianUiMessage } from 'src/domain/quotation/ui-message';
 
@@ -34,6 +36,7 @@ type PreviewRow = {
 type Props = {
   connectionId: string;
   canManage: boolean;
+  previewSample?: PriceTierPreviewSample | null;
 };
 
 const newId = (): string => {
@@ -59,12 +62,16 @@ const sourceLabel = (kind: string, position: number | null): string =>
 export const AccountingPriceTierMappingSection = ({
   connectionId,
   canManage,
+  previewSample = null,
 }: Props) => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [adapterVersion, setAdapterVersion] = useState<string | null>(null);
   const [datasetBindingId, setDatasetBindingId] = useState<string | null>(null);
+  const [commercialCurrencyCode, setCommercialCurrencyCode] = useState<
+    string | null
+  >(null);
   const [entries, setEntries] = useState<PriceTierMappingEntry[]>([]);
   const [priceLists, setPriceLists] = useState<PriceListOption[]>([]);
   const [previewRows, setPreviewRows] = useState<PreviewRow[]>([]);
@@ -104,6 +111,11 @@ export const AccountingPriceTierMappingSection = ({
       );
       setDatasetBindingId(
         typeof data.datasetBindingId === 'string' ? data.datasetBindingId : null,
+      );
+      setCommercialCurrencyCode(
+        typeof data.commercialCurrencyCode === 'string'
+          ? data.commercialCurrencyCode
+          : null,
       );
       setPriceLists(
         listRows.flatMap((row) => {
@@ -182,15 +194,23 @@ export const AccountingPriceTierMappingSection = ({
 
   const runPreview = async () => {
     setError(null);
+
+    if (!hasPriceTierPreviewSample(previewSample)) {
+      setError(
+        toPersianUiMessage(
+          'برای پیش‌نمایش، یک کالا با مشاهدهٔ سطح قیمت از فهرست انتخاب کنید',
+        ),
+      );
+      return;
+    }
+
     const response = await callAccountingConnectionNestAction({
       action: 'price-tier-mappings-preview',
       connectionId,
       mapping: mappingDocument(),
       sampleItem: {
-        sellPriceUnits: [1_250_000],
-        salesPriceUnits: [1_100_000, 980_000],
-        priceUnitsByPosition: ['1250000', '1100000', '980000', '0'],
-        currencyCode: 'IRR',
+        ...previewSample,
+        currencyCode: commercialCurrencyCode,
       },
     });
     const data = asRecord(response.data);
@@ -266,7 +286,8 @@ export const AccountingPriceTierMappingSection = ({
       const response = await callAccountingConnectionNestAction({
         action: 'price-tier-mappings-save',
         connectionId,
-        expectedAdapterVersion: adapterVersion,
+        expectedAdapterVersion: adapterVersion ?? '',
+        expectedDatasetBindingId: datasetBindingId ?? '',
         mapping: mappingDocument(),
       });
       const data = asRecord(response.data);
@@ -316,6 +337,14 @@ export const AccountingPriceTierMappingSection = ({
           هویت مجموعه داده هنوز تأیید نشده؛ نگاشت به اتصال فعلی محدود می‌ماند.
         </p>
       )}
+      {commercialCurrencyCode ? (
+        <p style={styles.muted}>ارز عملیاتی اتصال: {commercialCurrencyCode}</p>
+      ) : null}
+      {!hasPriceTierPreviewSample(previewSample) ? (
+        <p style={styles.muted}>
+          برای پیش‌نمایش، دقیقاً یک کالا با مشاهدهٔ قیمت از فهرست کالا انتخاب کنید.
+        </p>
+      ) : null}
       {error ? (
         <p role="alert" style={{ color: 'var(--t-color-text-danger, #b42318)' }}>
           {error}

@@ -40,6 +40,7 @@ import { assertCrmUnitCompatibleWithVendorObservation } from 'src/domain/unit/ve
 import { toPersianUiMessage } from 'src/domain/quotation/ui-message';
 import { isProformaVendorFieldSupported } from 'src/domain/quotation/proforma-commercial-wire';
 import { AccountingPriceTierMappingSection } from 'src/components/accounting/accounting-price-tier-mapping-section';
+import { buildPriceTierPreviewSampleFromItemRow } from 'src/domain/catalog/price-tier-mapping-config';
 
 const PAGE_SIZE = 25;
 const APPLY_BATCH_SIZE = 25;
@@ -220,6 +221,24 @@ export const AccountingCatalogSection = ({
   const [mappingRow, setMappingRow] = useState<ItemMappingRow | null>(null);
   const [unitChoices, setUnitChoices] = useState<Map<string, UnitChoice>>(new Map());
   const [selected, setSelected] = useState<Map<string, Selection>>(new Map());
+  const priceTierPreviewSample = useMemo(() => {
+    if (selected.size !== 1 || page === null) {
+      return null;
+    }
+
+    const externalItemId = [...selected.keys()][0];
+    const row = page.rows.find((entry) => entry.externalItemId === externalItemId);
+
+    if (!row) {
+      return null;
+    }
+
+    return buildPriceTierPreviewSampleFromItemRow({
+      vendorPriceUnits: row.vendorPriceUnits,
+      observation: row.observation ?? null,
+      catalogItemId: row.suggestedInternalItemId,
+    });
+  }, [page, selected]);
   const [applying, setApplying] = useState(false);
   // One synchronous owner spans collection, confirmation and all write batches.
   // React state is presentation only and must not be used as a re-entrant lock.
@@ -602,6 +621,7 @@ export const AccountingCatalogSection = ({
       <AccountingPriceTierMappingSection
         connectionId={connectionId}
         canManage={canManage}
+        previewSample={priceTierPreviewSample}
       />
       <div
         style={{

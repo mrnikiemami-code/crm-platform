@@ -1,7 +1,10 @@
 import {
   collectObservedTierAmounts,
+  hasObservedTierSampleInput,
+  isPriceTierMappingBindingStale,
   mergeFinancialSettingsWithPriceTierMapping,
   parsePriceTierMappingDocument,
+  readConnectionCommercialCurrency,
   readPriceTierMappingFromFinancialSettings,
 } from 'src/modules/quotation/utils/price-tier-mapping.util';
 
@@ -73,5 +76,44 @@ describe('price-tier-mapping.util', () => {
     expect(
       readPriceTierMappingFromFinancialSettings(merged),
     ).toMatchObject({ entries: [] });
+  });
+
+  it('detects missing sample observation and stale binding metadata', () => {
+    expect(hasObservedTierSampleInput(undefined)).toBe(false);
+    expect(hasObservedTierSampleInput({})).toBe(false);
+    expect(hasObservedTierSampleInput({ sellPriceUnits: [1] })).toBe(true);
+
+    expect(readConnectionCommercialCurrency({ baseCurrency: 'IRR' })).toBe('IRR');
+    expect(readConnectionCommercialCurrency({})).toBeNull();
+
+    const document = parsePriceTierMappingDocument({
+      adapterVersion: 'v1',
+      datasetBindingId: 'dataset-a',
+      entries: [
+        {
+          id: '11111111-1111-4111-8111-111111111111',
+          sourceKind: 'SellPrice',
+          sourcePosition: null,
+          destinationKind: 'BASE',
+          priceListId: null,
+        },
+      ],
+    });
+
+    expect(document.ok).toBe(true);
+    if (document.ok) {
+      expect(
+        isPriceTierMappingBindingStale(document.value, {
+          adapterVersion: 'v1',
+          datasetBindingId: 'dataset-a',
+        }),
+      ).toBe(false);
+      expect(
+        isPriceTierMappingBindingStale(document.value, {
+          adapterVersion: 'v2',
+          datasetBindingId: 'dataset-a',
+        }),
+      ).toBe(true);
+    }
   });
 });

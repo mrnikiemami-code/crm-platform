@@ -58,6 +58,7 @@ export type ItemMappingRow = {
   suggestedInternalItemName: string | null;
   suggestedUnitRecordId?: string | null;
   priceMicros: string | null;
+  vendorPriceUnits: number | null;
   planPrice: string;
   crmPriceMicros: string | null;
   priceDifferenceMicros: string | null;
@@ -292,6 +293,7 @@ export const parseItemMappingPage = (value: unknown): MappingPage<ItemMappingRow
             row.suggestedInternalItemName,
           ),
           priceMicros: readNullableString(row.priceMicros),
+          vendorPriceUnits: readNullableNumber(row.priceUnits),
           planPrice: readString(row.planPrice),
           crmPriceMicros: readNullableString(row.crmPriceMicros),
           priceDifferenceMicros: readNullableString(row.priceDifferenceMicros),
