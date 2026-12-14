@@ -69,6 +69,8 @@ export const AccountingPriceTierMappingSection = ({
   const [error, setError] = useState<string | null>(null);
   const [adapterVersion, setAdapterVersion] = useState<string | null>(null);
   const [datasetBindingId, setDatasetBindingId] = useState<string | null>(null);
+  const [mappingRevision, setMappingRevision] = useState<string | null>(null);
+  const [mappingStale, setMappingStale] = useState(false);
   const [commercialCurrencyCode, setCommercialCurrencyCode] = useState<
     string | null
   >(null);
@@ -83,6 +85,7 @@ export const AccountingPriceTierMappingSection = ({
 
   const load = useCallback(async () => {
     setLoading(true);
+    setMappingRevision(null);
     setError(null);
 
     try {
@@ -103,6 +106,8 @@ export const AccountingPriceTierMappingSection = ({
         return;
       }
 
+      setMappingRevision(typeof data.mappingRevision === 'string' ? data.mappingRevision : null);
+      setMappingStale(data.mappingStale === true);
       const mapping = asRecord(data.mapping);
       const listRows = Array.isArray(data.priceLists) ? data.priceLists : [];
 
@@ -275,7 +280,7 @@ export const AccountingPriceTierMappingSection = ({
   };
 
   const save = async () => {
-    if (!canManage) {
+    if (!canManage || !mappingRevision || saving) {
       return;
     }
 
@@ -288,6 +293,7 @@ export const AccountingPriceTierMappingSection = ({
         connectionId,
         expectedAdapterVersion: adapterVersion ?? '',
         expectedDatasetBindingId: datasetBindingId ?? '',
+        expectedMappingRevision: mappingRevision,
         mapping: mappingDocument(),
       });
       const data = asRecord(response.data);
@@ -330,6 +336,9 @@ export const AccountingPriceTierMappingSection = ({
         نگاشت صریح SellPrice / SalesPrice / SalesPrice10 به قیمت پایه یا فهرست قیمت.
         ذخیرهٔ نگاشت قیمت‌های موجود CRM را تغییر نمی‌دهد. انتقال واقعی کالا در T09 است.
       </p>
+      {mappingStale ? (
+        <p role="alert">نگاشت قبلی با مجموعه داده یا نسخه فعلی سازگار نیست. نگاشت را دوباره تعریف و ذخیره کنید.</p>
+      ) : null}
       {datasetBindingId ? (
         <p style={styles.muted}>مجموعه داده: {datasetBindingId}</p>
       ) : (
@@ -504,7 +513,7 @@ export const AccountingPriceTierMappingSection = ({
           پیش‌نمایش قیمت‌ها (بدون ذخیره قیمت)
         </button>
         {canManage ? (
-          <button type="button" disabled={saving} onClick={() => void save()}>
+          <button type="button" disabled={saving || !mappingRevision || !adapterVersion || !commercialCurrencyCode} onClick={() => void save()}>
             ذخیره نگاشت
           </button>
         ) : null}

@@ -80,6 +80,7 @@ type QuotationUiActionBody = {
   mapping?: unknown;
   expectedAdapterVersion?: unknown;
   expectedDatasetBindingId?: unknown;
+  expectedMappingRevision?: unknown;
   sampleItem?: unknown;
 };
 
@@ -993,6 +994,9 @@ export class QuotationUiController {
               : typeof body.expectedDatasetBindingId === 'string'
                 ? body.expectedDatasetBindingId
                 : null,
+          expectedMappingRevision: typeof body.expectedMappingRevision === 'string'
+            ? body.expectedMappingRevision
+            : null,
         }, authContext);
       }
 

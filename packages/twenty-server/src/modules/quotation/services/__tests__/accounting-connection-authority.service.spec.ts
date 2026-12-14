@@ -805,6 +805,56 @@ describe('AccountingConnectionAuthorityService', () => {
     }
   });
 
+  it('rejects a stale mapping revision after a successful save with unchanged adapter and dataset', async () => {
+    const connection = storedRow({
+      datasetBindingId: 'dataset-1',
+      financialSettings: { baseCurrency: 'USD' },
+    });
+    const repository = {
+      findOne: jest.fn(async () => connection),
+      update: jest.fn(async (_where: unknown, patch: Record<string, unknown>) => {
+        Object.assign(connection, patch);
+        return { affected: 1 };
+      }),
+    };
+    const service = new AccountingConnectionAuthorityService(
+      {
+        executeInWorkspaceContext: async (work: () => Promise<unknown>) => work(),
+        runInWorkspaceTransaction: async (work: (scope: unknown) => Promise<unknown>) =>
+          work({
+            getRepository: (name: string) => name === 'accountingConnection'
+              ? repository : { find: jest.fn(async () => []) },
+            executeRawQuery: jest.fn(),
+            workspaceId: 'workspace-1',
+          }),
+      } as unknown as WorkspaceOrmManager,
+      {
+        resolveSettingsAuthority: async () => 'SETTINGS_ROLE',
+        resolveRoleId: async () => 'role-1',
+      } as unknown as QuotationPermissionService,
+      { probe: jest.fn() } as unknown as AccountingDestinationProbeService,
+    );
+    const initial = await service.getPriceTierMappings({ connectionId: 'connection-1' }, userAuthContext);
+    if (!('mappingRevision' in initial) || !initial.mappingRevision) throw new Error('No mapping revision');
+    const request = {
+      connectionId: 'connection-1',
+      expectedAdapterVersion: '2026-11-1',
+      expectedDatasetBindingId: 'dataset-1',
+      expectedMappingRevision: initial.mappingRevision,
+      mapping: { adapterVersion: '2026-11-1', datasetBindingId: 'dataset-1', entries: [], updatedAt: null },
+    };
+    expect(await service.savePriceTierMappings({ ...request, expectedMappingRevision: undefined }, userAuthContext))
+      .toMatchObject({ success: false, code: 'INVALID_INPUT' });
+    const first = await service.savePriceTierMappings(request, userAuthContext);
+    expect(first).toMatchObject({ success: true });
+    expect(await service.savePriceTierMappings(request, userAuthContext))
+      .toMatchObject({ success: false, code: 'PRICE_TIER_MAPPING_CHANGED' });
+    expect(repository.update).toHaveBeenCalledTimes(1);
+    const next = await service.getPriceTierMappings({ connectionId: 'connection-1' }, userAuthContext);
+    expect(next).toMatchObject({ success: true });
+    expect('mappingRevision' in next && next.mappingRevision).not.toEqual(initial.mappingRevision);
+  });
+
   it('serializes deactivate under the same advisory lock as set-default', async () => {
     const { service, executeRawQuery } = buildService({
       authority: 'SETTINGS_ROLE',

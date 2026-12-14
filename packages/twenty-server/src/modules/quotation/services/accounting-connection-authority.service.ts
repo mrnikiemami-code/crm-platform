@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { In } from 'typeorm';
 
@@ -126,6 +126,16 @@ const asRecord = (value: unknown): Record<string, unknown> | null =>
   value !== null && typeof value === 'object' && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : null;
+
+// A mapping revision is independent of the adapter/dataset version. Include
+// the stored document for legacy rows; a fresh nonce makes every save distinct.
+const priceTierMappingRevision = (settings: unknown): string =>
+  createHash('sha256')
+    .update(JSON.stringify([
+      asRecord(settings)?.priceTierMappingRevision ?? null,
+      readPriceTierMappingFromFinancialSettings(settings),
+    ]))
+    .digest('hex');
 
 const readSpecialCodes = (
   value: unknown,
@@ -522,9 +532,11 @@ export class AccountingConnectionAuthorityService {
       if (!mappings) return { success: false, code: 'PRICE_PROVENANCE_INVALID' };
       const listId = groupId === null ? null : mappings[groupId] ?? null;
       if (!listId) return { success: true, groupId, priceListId: null, priceListName: null };
-      const list = await scope.getRepository<{ id: string; name: string; currencyCode: string }>('priceList', { unionOf: [role] })
-        .findOne({ where: { id: listId, currencyCode: 'IRR' }, select: { id: true, name: true } });
-      if (!list) return { success: false, code: 'PRICE_PROVENANCE_INVALID' };
+      const currencyCode = readConnectionCommercialCurrency(destination.financialSettings);
+      if (!currencyCode) return { success: false, code: 'PRICE_COMMERCIAL_CURRENCY_MISSING' };
+      const list = await scope.getRepository<QuotationPricingList & { name: string }>('priceList', { unionOf: [role] })
+        .findOne({ where: { id: listId, currencyCode, isActive: true }, select: { id: true, name: true, code: true, currencyCode: true, isActive: true, validFrom: true, validTo: true } });
+      if (!list || !isActiveCommercialList(list, currencyCode, new Date().toISOString().slice(0, 10))) return { success: false, code: 'PRICE_PROVENANCE_INVALID' };
       return { success: true, groupId, priceListId: list.id, priceListName: list.name };
     }));
   }
@@ -544,10 +556,12 @@ export class AccountingConnectionAuthorityService {
         .find({ where: { connectionId: connection.id, internalPartyId: input.internalPartyId, partyType: input.partyType }, withDeleted: true, take: 2 });
       const groupId = this.observedPriceGroup(links[0]?.sourceProfile);
       if (links.length !== 1 || links[0].deletedAt || links[0].syncStatus !== 'LINKED' || !links[0].remoteVersion || groupId === null || groupId !== input.expectedGroupId) return { success: false, code: 'RECONCILIATION_REQUIRED' };
-      const list = await scope.getRepository<{ id: string; name: string }>('priceList', { unionOf: [role] })
-        .findOne({ where: { id: input.priceListId, currencyCode: 'IRR' }, select: { id: true, name: true } });
+      const currencyCode = readConnectionCommercialCurrency(connection.financialSettings);
+      if (!currencyCode) return { success: false, code: 'PRICE_COMMERCIAL_CURRENCY_MISSING' };
+      const list = await scope.getRepository<QuotationPricingList & { name: string }>('priceList', { unionOf: [role] })
+        .findOne({ where: { id: input.priceListId, currencyCode, isActive: true }, select: { id: true, name: true, code: true, currencyCode: true, isActive: true, validFrom: true, validTo: true } });
       const mappings = this.parseGroupMappings(connection.priceGroupMappings);
-      if (!list || !mappings || (Object.keys(mappings).length >= 1000 && !mappings[groupId])) return { success: false, code: 'PRICE_PROVENANCE_INVALID' };
+      if (!list || !isActiveCommercialList(list, currencyCode, new Date().toISOString().slice(0, 10)) || !mappings || (Object.keys(mappings).length >= 1000 && !mappings[groupId])) return { success: false, code: 'PRICE_PROVENANCE_INVALID' };
       const changed = await repository.update({ id: connection.id }, { priceGroupMappings: { ...mappings, [groupId]: list.id }, updatedBy: this.actorFor(authContext) } as never);
       return changed.affected === 1 ? { success: true, groupId, priceListId: list.id, priceListName: list.name } : { success: false, code: 'ACCOUNTING_CONNECTION_CHANGED' };
     }));
@@ -598,14 +612,9 @@ export class AccountingConnectionAuthorityService {
           return { success: false, code: parsed.code, message: parsed.message };
         }
 
-        if (isPriceTierMappingBindingStale(parsed.value, connectionBinding)) {
-          return {
-            success: false,
-            code: 'PRICE_TIER_MAPPING_STALE',
-            message:
-              'نگاشت سطوح قیمت با نسخهٔ آداپتور یا هویت مجموعهٔ دادهٔ فعلی هم‌خوان نیست؛ دوباره بارگذاری کنید',
-          };
-        }
+        // Never reuse stale positional mappings. Return a fresh, empty draft
+        // with the current revision so the operator can explicitly rebuild it.
+        const mappingStale = isPriceTierMappingBindingStale(parsed.value, connectionBinding);
 
         const pricingDay = new Date().toISOString().slice(0, 10);
         const listRows =
@@ -648,7 +657,11 @@ export class AccountingConnectionAuthorityService {
           datasetBindingId,
           commercialCurrencyCode,
           documentedSourceKinds: ['SellPrice', 'SalesPrice', 'SalesPrice10'],
-          mapping: parsed.value,
+          mappingRevision: priceTierMappingRevision(connection.financialSettings),
+          mappingStale,
+          mapping: mappingStale
+            ? { ...EMPTY_PRICE_TIER_MAPPING_DOCUMENT, ...connectionBinding }
+            : parsed.value,
           priceLists: lists.map((row) => ({
             id: row.id,
             name: row.name,
@@ -666,6 +679,7 @@ export class AccountingConnectionAuthorityService {
       mapping: unknown;
       expectedAdapterVersion?: string | null;
       expectedDatasetBindingId?: string | null;
+      expectedMappingRevision?: string | null;
     },
     authContext: WorkspaceAuthContext,
   ) {
@@ -684,7 +698,8 @@ export class AccountingConnectionAuthorityService {
 
     if (
       input.expectedAdapterVersion === undefined ||
-      input.expectedDatasetBindingId === undefined
+      input.expectedDatasetBindingId === undefined ||
+      !/^[a-f0-9]{64}$/.test(readText(input.expectedMappingRevision))
     ) {
       return { success: false, code: 'INVALID_INPUT' };
     }
@@ -743,11 +758,17 @@ export class AccountingConnectionAuthorityService {
           ),
         );
 
-        if (
-          storedMapping.ok &&
-          isPriceTierMappingBindingStale(storedMapping.value, connectionBinding)
-        ) {
-          return { success: false, code: 'PRICE_TIER_MAPPING_STALE' };
+        if (!storedMapping.ok) {
+          return { success: false, code: storedMapping.code, message: storedMapping.message };
+        }
+
+        // This compare is inside the same exclusive transaction as the write.
+        if (input.expectedMappingRevision !== priceTierMappingRevision(connection.financialSettings)) {
+          return {
+            success: false,
+            code: 'PRICE_TIER_MAPPING_CHANGED',
+            message: 'نگاشت توسط کاربر دیگری تغییر کرده است؛ آن را دوباره بارگذاری کنید',
+          };
         }
 
         if (isPriceTierMappingBindingStale(parsed.value, connectionBinding)) {
@@ -803,11 +824,14 @@ export class AccountingConnectionAuthorityService {
           adapterVersion,
           updatedAt: new Date().toISOString(),
         };
-        const financial = mergeFinancialSettingsWithPriceTierMapping(
-          asRecord(connection.financialSettings) ?? {},
-          connection.financialSettings,
-          nextDocument,
-        );
+        const financial = {
+          ...mergeFinancialSettingsWithPriceTierMapping(
+            asRecord(connection.financialSettings) ?? {},
+            connection.financialSettings,
+            nextDocument,
+          ),
+          priceTierMappingRevision: randomUUID(),
+        };
         const changed = await repository.update(
           { id: connection.id },
           {
@@ -824,6 +848,7 @@ export class AccountingConnectionAuthorityService {
           success: true,
           connectionId: connection.id,
           mapping: nextDocument,
+          mappingRevision: priceTierMappingRevision(financial),
           wrotePrices: false,
         };
       }),
@@ -890,7 +915,7 @@ export class AccountingConnectionAuthorityService {
           return { success: false, code: stored.code, message: stored.message };
         }
 
-        if (isPriceTierMappingBindingStale(stored.value, connectionBinding)) {
+        if (input.mapping === undefined && isPriceTierMappingBindingStale(stored.value, connectionBinding)) {
           return { success: false, code: 'PRICE_TIER_MAPPING_STALE' };
         }
 
@@ -912,6 +937,9 @@ export class AccountingConnectionAuthorityService {
         }
 
         const sample = input.sampleItem;
+        if (sample?.currencyCode != null && readText(sample.currencyCode).toUpperCase() !== commercialCurrencyCode) {
+          return { success: false, code: 'PRICE_COMMERCIAL_CURRENCY_MISMATCH', message: 'ارز نمونه با ارز عملیاتی اتصال هم‌خوان نیست' };
+        }
 
         if (!hasObservedTierSampleInput(sample)) {
           return {
@@ -1088,6 +1116,8 @@ export class AccountingConnectionAuthorityService {
             validation = 'REVIEW_REQUIRED';
           } else if (!observedRow || observedRow.isMissing) {
             validation = 'MISSING_SOURCE';
+          } else if (entry.destinationKind === 'PRICE_LIST' && (!entry.priceListId || !listNameById.has(entry.priceListId))) {
+            validation = 'CONFLICT';
           }
 
           return {
