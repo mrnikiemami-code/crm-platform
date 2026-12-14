@@ -97,19 +97,21 @@
 - پذیرش: نگاشت پایدار، دو اتصال ایزوله، چند سطح و تکراری/نامعلوم، پیش‌نمایش بدون write، no implicit defaults؛ حفظ قیمت‌های قبلی و عدم overwrite منبع CRM بدون مجوز.
 - تست مالک: دو سطح نمونه آسان را به فهرست‌های مختلف وصل و پیش‌نمایش را بررسی کند. معنای واقعی سطح در T19 تعیین می‌شود.
 
-#### T08 — مشاهده اطلاعات کالا/انبار
-- وابستگی: T07. کار: مشاهده typed و versioned داده مبدأ بر روی link موجود: واحد اصلی/دوم و ضریب دقیق، سریال، گروه، کارتن، اندازه، TaxID، انبار و موجودی خواندنی با source/time/freshness؛ کد واحد و UUID متفاوت، انبار از فهرست معتبر نه index فرضی. در صورت عدم پشتیبانی vendor، منع انتخاب غیرقابل تبدیل و پیام روشن؛ موجودی CRM ledger ندارد؛ قیمت خرید/سریال حساس با policy مناسب.
+#### T08 — نسخه‌بندی فهرست قیمت + مشاهده اطلاعات کالا/انبار
+- وابستگی: T07، پذیرش صریح مالک R02 و مجوز معمار. تصمیم مالک 2026-12-14: [AD-G040-001](ARCHITECTURE-DEBT.md) باید در همین ۲۰ تسک اجرا شود؛ بدون T21. دو زیرمحدوده داخلی T08-A و T08-B در یک تسک، بدون تغییر شماره‌گذاری.
+- **T08-A (اول، الزامی):** اصلاح قراردادهای T05/T06/T07 در محدوده بدهی AD-G040-001: هویت دائمی فهرست، نسخه دارای اعتبار، حذف اعتبار مستقل قیمت، حفظ روابط مشتری و حسابداری، کپی/ویرایش پیش‌نویس، انتشار اتمیک و مهاجرت غیرتخریبی. معمار ابتدا تعارض‌های داده قدیمی و طراحی migration را تعیین تکلیف کند. همه ۷ gate سند بدهی، UI واقعی، DB، همزمانی، حفظ اسناد صادرشده و رگرسیون انتخاب/ذخیره/صدور و نگاشت الزامی است. هیچ نسخه منتشرشده بازنویسی نشود.
+- **T08-B (دامنه اصلی، پس از تثبیت A):** کار: مشاهده typed و versioned داده مبدأ بر روی link موجود: واحد اصلی/دوم و ضریب دقیق، سریال، گروه، کارتن، اندازه، TaxID، انبار و موجودی خواندنی با source/time/freshness؛ کد واحد و UUID متفاوت، انبار از فهرست معتبر نه index فرضی. در صورت عدم پشتیبانی vendor، منع انتخاب غیرقابل تبدیل و پیام روشن؛ موجودی CRM ledger ندارد؛ قیمت خرید/سریال حساس با policy مناسب.
 - پذیرش: fixture کالا و خدمت، دو انبار، stale/unavailable، zero vs unknown، واحد ناسازگار و ضریب غیرقابل نمایش؛ هیچ ثبت موجودی محلی به عنوان مرجع، بدون حدس store ID.
 - تست مالک: کارت کالای نگاشت‌شده و وضعیت موجودی هر انبار را از Mock ببیند.
 - شواهد: U01/U02/U05، P08/P09؛ حفظ تست‌های معتبر قبلی واحد.
 
 #### T09 — گردش دوطرفه کالا و تراکنش
-- وابستگی: T07/T08. کار: reuse Nest authority و Adapter، ثبت اتمیک کالا/چند قیمت/نگاشت/مشاهده در bounded batch؛ outbound create و price-only update مطابق guide؛ جلوگیری از overwrite نام/کد/واحد، version و binding stale، duplicate/reverse conflict؛ حفظ tombstone و rollback.
+- وابستگی: T07/T08؛ T08-A و همه gateهای AD-G040-001 باید بسته باشند. مقصد نگاشت شناسه ثابت فهرست است؛ انتقال قیمت فقط در نسخه پیش‌نویس صریح و قابل‌نوشتن، نه نسخه منتشرشده؛ انتشار طبق قرارداد T08-A. کار: reuse Nest authority و Adapter، ثبت اتمیک کالا/چند قیمت/نگاشت/مشاهده در bounded batch؛ outbound create و price-only update مطابق guide؛ جلوگیری از overwrite نام/کد/واحد، version و binding stale، duplicate/reverse conflict؛ حفظ tombstone و rollback.
 - پذیرش: UI و DB واقعی روی fixture Mock؛ ایجاد/نگاشت موجود/تغییر قیمت/لغو/خطا؛ شکست عمدی وسط transaction و دو writer همزمان روی Workspace ORM (نه فقط جدول disposable)، هیچ orphan/partial/duplicate؛ preserve unrelated records. شواهد تغییر فقط وابستگی‌های T04–T09 را تکرار کند.
 - تست مالک: انتقال انتخابی و گروهی، رفع نگاشت واحد/قیمت، لغو و مشاهده گزارش موفق/ناموفق؛ ارسال قیمت مجاز به Mock.
 - شواهد: P05/P08/P09 و A15/A16.
 
-**R03 / STOP_FOR_OWNER_REVIEW — پایان T09:** کالا، قیمت‌های چندسطحی، واحد، انبار و گردش انتقال در Mock؛ هیچ تماس با آسان واقعی.
+**R03 / STOP_FOR_OWNER_REVIEW — پایان T09:** کالا، قیمت‌های چندسطحی، نسخه‌بندی فهرست و انتشار بدون قطع روابط مشتری/حسابداری، حفظ تاریخچه، واحد، انبار و گردش انتقال در Mock؛ هیچ تماس با آسان واقعی.
 
 ### بسته ۴ — مشتری و اطلاعات تجاری
 
@@ -233,7 +235,7 @@ A01–A20 مطابق ledger 038 باقی می‌مانند؛ T17/T18 disposition
 | T05 | فهرست قیمت | ARCHITECT_ACCEPTED | ad9cc6cebe8 | functional runtime and targeted RTL closure; qualifications in verification-t05/ARCHITECT-ACCEPTANCE.md |
 | T06 | انتخاب قیمت | NOT_STARTED | — | — |
 | T07 | نگاشت سطوح | DEVELOPMENT_COMPLETE_STOP_FOR_ARCHITECT | (see verification-t07) | evidence under verification-t07/; not architect/owner accepted |
-| T08 | مشاهده کالا/انبار | NOT_STARTED | — | — |
+| T08 | نسخه‌بندی فهرست (AD-G040-001) + مشاهده کالا/انبار | NOT_STARTED | — | T08-A mandatory before T08-B/T09; owner R02 pending |
 | T09 | انتقال کالا/تراکنش | NOT_STARTED | — | — |
 | T10 | مشتری دوطرفه | NOT_STARTED | — | — |
 | T11 | فروشنده/صادرکننده | NOT_STARTED | — | — |
@@ -308,4 +310,4 @@ A01–A20 مطابق ledger 038 باقی می‌مانند؛ T17/T18 disposition
 
 ## Owner architecture amendment — 2026-12-14 (open debt)
 
-[AD-G040-001 — Stable price-list identity and effective-dated versions](ARCHITECTURE-DEBT.md) records the owner decision that validity is a property of the price-list version only, not individual prices, and that publishing new prices must preserve all existing stable list references. P0 / OPEN / architect-owned; not implemented or accepted. Architect to review dependencies before T08 authorization and resolve before T09 price transfer or production pricing acceptance. Current R02/T07 verification is not proof of this new contract. No additional execution task is authorized by this registration.
+[AD-G040-001 — Stable price-list identity and effective-dated versions](ARCHITECTURE-DEBT.md) records the owner decision that validity is a property of the price-list version only, not individual prices, and that publishing new prices must preserve all existing stable list references. P0 / OPEN / architect-owned; not implemented or accepted. Owner subsequently required completion within the original 20 tasks. Assigned to mandatory T08-A before original T08-B; T09 blocked until all debt gates close. R03 includes owner review of versioning. Current R02/T07 verification is not proof of this new contract. No T21, no renumbering, and no authorization to start T08 before owner R02 acceptance and architect authorization.

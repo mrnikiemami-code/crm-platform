@@ -8,7 +8,7 @@
 - Status: OPEN — OWNER DESIGN DECISION RECORDED / IMPLEMENTATION NOT_STARTED.
 - Baseline: `46a446f4d5bf6bd36943656d30192954dbf3393e`.
 - Scope: T04–T07 pricing contracts and downstream T09/T10 commercial integration, historical quotation provenance.
-- Scheduling recommendation (architect, not a new owner-approved task): finish the current bounded R02/T07 execution without silently changing its baseline; resolve this debt before dependent T09 price transfer and production pricing acceptance. Review impact before authorizing T08. Do not mark the debt closed by the current R02 closure or start T08 implicitly.
+- Scheduling decision (owner requires delivery within the original 20 tasks, 2026-12-14): incorporate the complete debt into existing T08 as its first mandatory workstream, T08-A, followed by the original inventory/item-observation scope T08-B. These are internal workstreams, not additional numbered tasks. No T21. T08 remains stopped until explicit owner R02 acceptance and architect authorization. T08 cannot be accepted and T09 cannot begin until every AD-G040-001 closure gate passes. T09 transfer must use stable list IDs and explicitly selected writable draft versions; it must never mutate a published version. R03 owner review includes version publication and stable association proof.
 
 ### Owner decision
 
