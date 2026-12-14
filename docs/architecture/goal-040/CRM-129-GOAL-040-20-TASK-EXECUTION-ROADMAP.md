@@ -304,3 +304,8 @@ A01–A20 مطابق ledger 038 باقی می‌مانند؛ T17/T18 disposition
 **T05 runtime architect review (2026-12-08):** evidence `0b62055cf8c`, UI fix `f0ebfd8e0c`; see verification-t05/ARCHITECT-RUNTIME-REVIEW.md. Core accepted in observed scope, full T05 not accepted. No T06/R02.
 
 **T05 acceptance (2026-12-08):** functional scope accepted, T06 authorized, remaining exhaustive concurrency/rollback/RLS/fixture audit tracked T09/T17–T18; R02 after T06.
+
+
+## Owner architecture amendment — 2026-12-14 (open debt)
+
+[AD-G040-001 — Stable price-list identity and effective-dated versions](ARCHITECTURE-DEBT.md) records the owner decision that validity is a property of the price-list version only, not individual prices, and that publishing new prices must preserve all existing stable list references. P0 / OPEN / architect-owned; not implemented or accepted. Architect to review dependencies before T08 authorization and resolve before T09 price transfer or production pricing acceptance. Current R02/T07 verification is not proof of this new contract. No additional execution task is authorized by this registration.
