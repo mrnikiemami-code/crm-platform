@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { enqueueSnackbar } from 'twenty-sdk/front-component';
 
 import { callAccountingConnectionNestAction } from 'src/components/quotation-api';
@@ -66,6 +66,7 @@ export const AccountingPriceTierMappingSection = ({
 }: Props) => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [adapterVersion, setAdapterVersion] = useState<string | null>(null);
   const [datasetBindingId, setDatasetBindingId] = useState<string | null>(null);
@@ -181,6 +182,8 @@ export const AccountingPriceTierMappingSection = ({
           ];
         }),
       );
+    } catch {
+      setError('خواندن نگاشت ممکن نشد. اتصال را بررسی و دوباره تلاش کنید.');
     } finally {
       setLoading(false);
     }
@@ -199,6 +202,8 @@ export const AccountingPriceTierMappingSection = ({
 
   const runPreview = async () => {
     setError(null);
+    setPreviewRows([]);
+    setPreviewMeta(null);
 
     if (!hasPriceTierPreviewSample(previewSample)) {
       setError(
@@ -217,7 +222,11 @@ export const AccountingPriceTierMappingSection = ({
         ...previewSample,
         currencyCode: commercialCurrencyCode,
       },
-    });
+    }).catch(() => null);
+    if (response === null) {
+      setError('پیش‌نمایش نگاشت ممکن نشد. دوباره تلاش کنید.');
+      return;
+    }
     const data = asRecord(response.data);
 
     if (!response.ok || data?.success !== true) {
@@ -280,10 +289,11 @@ export const AccountingPriceTierMappingSection = ({
   };
 
   const save = async () => {
-    if (!canManage || !mappingRevision || saving) {
+    if (!canManage || !mappingRevision || savingRef.current) {
       return;
     }
 
+    savingRef.current = true;
     setSaving(true);
     setError(null);
 
@@ -318,9 +328,13 @@ export const AccountingPriceTierMappingSection = ({
         message: 'نگاشت سطوح قیمت ذخیره شد (بدون تغییر قیمت‌های CRM)',
         variant: 'success',
       });
+      setPreviewRows([]);
+      setPreviewMeta(null);
       await load();
-      await runPreview();
+    } catch {
+      setError('نتیجه ذخیره نگاشت تأیید نشد. پیش از تلاش مجدد، نگاشت را دوباره بارگذاری کنید.');
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   };

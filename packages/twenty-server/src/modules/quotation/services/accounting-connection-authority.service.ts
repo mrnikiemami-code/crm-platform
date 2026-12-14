@@ -129,13 +129,18 @@ const asRecord = (value: unknown): Record<string, unknown> | null =>
 
 // A mapping revision is independent of the adapter/dataset version. Include
 // the stored document for legacy rows; a fresh nonce makes every save distinct.
-const priceTierMappingRevision = (settings: unknown): string =>
-  createHash('sha256')
+const priceTierMappingRevision = (settings: unknown): string => {
+  const raw = readPriceTierMappingFromFinancialSettings(settings);
+  const parsed = parsePriceTierMappingDocument(raw);
+
+  return createHash('sha256')
     .update(JSON.stringify([
       asRecord(settings)?.priceTierMappingRevision ?? null,
-      readPriceTierMappingFromFinancialSettings(settings),
+      readConnectionCommercialCurrency(settings),
+      parsed.ok ? parsed.value : raw,
     ]))
     .digest('hex');
+};
 
 const readSpecialCodes = (
   value: unknown,
@@ -275,33 +280,29 @@ export class AccountingConnectionAuthorityService {
 
   private connectionRepositoryForActor(
     scope: WorkspaceTransactionScope,
-    authContext: WorkspaceAuthContext,
+    _authContext: WorkspaceAuthContext,
     role: string,
   ) {
-    if (authContext.type === 'user') {
-      return scope.getRepository<WorkspaceAccountingConnectionRow>(
-        'accountingConnection',
-        { unionOf: [role] },
-      );
-    }
-
     return scope.getRepository<WorkspaceAccountingConnectionRow>(
       'accountingConnection',
-      { shouldBypassPermissionChecks: true },
+      { unionOf: [role] },
     );
   }
 
   private clearedPriceTierFinancialSettings(
     financialSettings: unknown,
   ): Record<string, unknown> {
-    return mergeFinancialSettingsWithPriceTierMapping(
-      asRecord(financialSettings) ?? {},
-      financialSettings,
-      {
-        ...EMPTY_PRICE_TIER_MAPPING_DOCUMENT,
-        updatedAt: new Date().toISOString(),
-      },
-    );
+    return {
+      ...mergeFinancialSettingsWithPriceTierMapping(
+        asRecord(financialSettings) ?? {},
+        financialSettings,
+        {
+          ...EMPTY_PRICE_TIER_MAPPING_DOCUMENT,
+          updatedAt: new Date().toISOString(),
+        },
+      ),
+      priceTierMappingRevision: randomUUID(),
+    };
   }
 
   // `null` means "this caller did not prove settings authority". Nothing here falls
@@ -431,17 +432,25 @@ export class AccountingConnectionAuthorityService {
 
         const affectedRecordId = existing?.id ?? randomUUID();
         const columns = accountingConnectionColumnsFromSettings(settings.value);
-        const adapterVersionUnchanged =
+        const mappingIdentityUnchanged =
           existing === null ||
-          readText(existing.adapterVersion) === contract.contractVersion;
-        // Price-tier mappings live under financialSettings and must survive a connection
-        // settings save that only rewrites currency/mock fields.
-        columns.financialSettings = adapterVersionUnchanged
-          ? mergeFinancialSettingsWithPriceTierMapping(
-              settings.value.financial as unknown as Record<string, unknown>,
-              existing?.financialSettings ?? null,
-            )
-          : this.clearedPriceTierFinancialSettings(existing?.financialSettings);
+          (readText(existing.adapterVersion) === contract.contractVersion &&
+            readText(existing.adapterId) === adapterId &&
+            readText(existing.baseUrl).replace(/\/+$/, '') === settings.value.baseUrl &&
+            (adapterId !== 'asan' || readText(existing.remoteUserId) === settings.value.remoteUserId) &&
+            (adapterId !== 'mock' || readFinancialSettings(existing.financialSettings).mockProfile === settings.value.financial.mockProfile) &&
+            readMoneyUnit(existing.moneyUnit) === settings.value.moneyUnit &&
+            readConnectionCommercialCurrency(existing.financialSettings) ===
+              readConnectionCommercialCurrency(settings.value.financial));
+        const nextFinancialSettings = mergeFinancialSettingsWithPriceTierMapping(
+          settings.value.financial as unknown as Record<string, unknown>,
+          existing?.financialSettings ?? null,
+        );
+        // An identity or currency change invalidates old mappings without
+        // discarding newly submitted settings or reinterpreting old amounts.
+        columns.financialSettings = mappingIdentityUnchanged
+          ? nextFinancialSettings
+          : this.clearedPriceTierFinancialSettings(nextFinancialSettings);
         const values = {
           name,
           adapterId,
@@ -549,7 +558,7 @@ export class AccountingConnectionAuthorityService {
       const visible = await scope.getRepository<{ id: string }>(input.partyType === 'PERSON' ? 'person' : 'company', { unionOf: [role] })
         .findOne({ where: { id: input.internalPartyId }, select: { id: true } });
       if (!visible) return { success: false, code: 'FORBIDDEN' };
-      const repository = scope.getRepository<WorkspaceAccountingConnectionRow>('accountingConnection', { shouldBypassPermissionChecks: true });
+      const repository = this.connectionRepositoryForActor(scope, authContext, role);
       const connection = await repository.findOne({ where: { id: input.connectionId, isActive: true }, select: CONNECTION_COLUMNS });
       if (!connection) return { success: false, code: 'CONNECTION_INACTIVE' };
       const links = await scope.getRepository<{ id: string; sourceProfile: string; syncStatus: string; remoteVersion: string; deletedAt?: string | Date | null }>('accountingPartyLink', { shouldBypassPermissionChecks: true })

@@ -26,7 +26,9 @@ const ExactAmountInlineInput = ({ required }: { required: boolean }) => {
   const locale = useFinancialInputLocale();
   const instanceId = useAvailableComponentInstanceIdOrThrow(RecordFieldComponentInstanceContext);
   const [text, setText] = useState(() =>
-    formatExactAmountInput(String(draftValue ?? fieldValue ?? ''), locale),
+    // The focused editor starts ungrouped so inserting/deleting a digit
+    // cannot leave stale group separators; the native display stays grouped.
+    formatExactAmountInput(String(draftValue ?? fieldValue ?? ''), locale, false),
   );
 
   const argsFor = (raw: string) => {

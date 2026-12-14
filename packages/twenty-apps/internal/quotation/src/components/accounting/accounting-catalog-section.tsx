@@ -619,6 +619,7 @@ export const AccountingCatalogSection = ({
   return (
     <div className="acct-list-section" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--t-spacing-3)' }}>
       <AccountingPriceTierMappingSection
+        key={connectionId}
         connectionId={connectionId}
         canManage={canManage}
         previewSample={priceTierPreviewSample}

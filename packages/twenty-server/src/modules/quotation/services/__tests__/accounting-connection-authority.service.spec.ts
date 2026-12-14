@@ -796,6 +796,10 @@ describe('AccountingConnectionAuthorityService', () => {
       wrotePrices: false,
       wroteCatalog: false,
     });
+    expect(await service.previewPriceTierMappings({
+      connectionId: 'connection-1',
+      sampleItem: { sellPriceUnits: [100], currencyCode: 'USD' },
+    }, userAuthContext)).toMatchObject({ success: false, code: 'PRICE_COMMERCIAL_CURRENCY_MISMATCH' });
     expect(catalogUpdate).not.toHaveBeenCalled();
     expect(priceUpdate).not.toHaveBeenCalled();
     expect(connectionRepository.update).not.toHaveBeenCalled();
