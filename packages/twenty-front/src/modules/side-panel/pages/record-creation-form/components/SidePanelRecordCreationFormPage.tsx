@@ -198,7 +198,7 @@ const SidePanelRecordCreationForm = ({
   });
 
   return (
-    <StyledContainer ref={containerRef}>
+    <StyledContainer ref={containerRef} data-testid="record-creation-form">
       <StyledContent>
         <RecordFormFieldInputs
           objectMetadataItem={objectMetadataItem}
