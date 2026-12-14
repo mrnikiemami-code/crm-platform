@@ -83,139 +83,145 @@ export const useCreateOneRecord = <
 
   const createOneRecord = async (recordInput: Partial<CreatedObjectRecord>) => {
     setLoading(true);
+    try {
+      const idForCreation = recordInput.id ?? v4();
 
-    const idForCreation = recordInput.id ?? v4();
+      const sanitizedInput = {
+        ...sanitizeRecordInput({
+          objectMetadataItem,
+          recordInput,
+        }),
+        id: idForCreation,
+      };
 
-    const sanitizedInput = {
-      ...sanitizeRecordInput({
-        objectMetadataItem,
-        recordInput,
-      }),
-      id: idForCreation,
-    };
-
-    const optimisticRecordInput = computeOptimisticRecordFromInput({
-      cache: apolloCoreClient.cache,
-      currentWorkspaceMember: currentWorkspaceMember,
-      objectMetadataItem,
-      objectMetadataItems,
-      recordInput: {
-        ...computeOptimisticCreateRecordBaseRecordInput(objectMetadataItem),
-        ...sanitizedInput,
-      },
-      objectPermissionsByObjectMetadataId,
-    });
-    const recordCreatedInCache = createOneRecordInCache({
-      ...optimisticRecordInput,
-      id: idForCreation,
-      __typename: getObjectTypename(objectMetadataItem.nameSingular),
-    });
-
-    if (isDefined(recordCreatedInCache)) {
-      const optimisticRecordNode = getRecordNodeFromRecord({
+      const optimisticRecordInput = computeOptimisticRecordFromInput({
+        cache: apolloCoreClient.cache,
+        currentWorkspaceMember: currentWorkspaceMember,
         objectMetadataItem,
         objectMetadataItems,
-        record: recordCreatedInCache,
-        recordGqlFields: computedRecordGqlFields,
-        computeReferences: false,
+        recordInput: {
+          ...computeOptimisticCreateRecordBaseRecordInput(objectMetadataItem),
+          ...sanitizedInput,
+        },
+        objectPermissionsByObjectMetadataId,
+      });
+      const recordCreatedInCache = createOneRecordInCache({
+        ...optimisticRecordInput,
+        id: idForCreation,
+        __typename: getObjectTypename(objectMetadataItem.nameSingular),
       });
 
-      if (skipPostOptimisticEffect === false && optimisticRecordNode !== null) {
-        triggerCreateRecordsOptimisticEffect({
-          cache: apolloCoreClient.cache,
+      if (isDefined(recordCreatedInCache)) {
+        const optimisticRecordNode = getRecordNodeFromRecord({
           objectMetadataItem,
-          recordsToCreate: [optimisticRecordNode],
           objectMetadataItems,
-          shouldMatchRootQueryFilter,
-          objectPermissionsByObjectMetadataId,
-          upsertRecordsInStore,
+          record: recordCreatedInCache,
+          recordGqlFields: computedRecordGqlFields,
+          computeReferences: false,
         });
+
+        if (skipPostOptimisticEffect === false && optimisticRecordNode !== null) {
+          triggerCreateRecordsOptimisticEffect({
+            cache: apolloCoreClient.cache,
+            objectMetadataItem,
+            recordsToCreate: [optimisticRecordNode],
+            objectMetadataItems,
+            shouldMatchRootQueryFilter,
+            objectPermissionsByObjectMetadataId,
+            upsertRecordsInStore,
+          });
+        }
       }
-    }
 
-    const mutationResponseField =
-      getCreateOneRecordMutationResponseField(objectNameSingular);
+      const mutationResponseField =
+        getCreateOneRecordMutationResponseField(objectNameSingular);
 
-    const createdObject = await apolloCoreClient
-      .mutate<ObjectRecord>({
-        mutation: createOneRecordMutation,
-        variables: {
-          input: sanitizedInput,
-        },
-        update: (cache, { data }) => {
-          const record = data?.[mutationResponseField];
-          if (skipPostOptimisticEffect === false && isDefined(record)) {
-            triggerCreateRecordsOptimisticEffect({
-              cache,
-              objectMetadataItem,
-              recordsToCreate: [record],
-              objectMetadataItems,
-              shouldMatchRootQueryFilter,
-              checkForRecordInCache: true,
-              objectPermissionsByObjectMetadataId,
-              upsertRecordsInStore,
-            });
+      const createdObject = await apolloCoreClient
+        .mutate<ObjectRecord>({
+          mutation: createOneRecordMutation,
+          variables: {
+            input: sanitizedInput,
+          },
+          update: (cache, { data }) => {
+            const record = data?.[mutationResponseField];
+            if (skipPostOptimisticEffect === false && isDefined(record)) {
+              triggerCreateRecordsOptimisticEffect({
+                cache,
+                objectMetadataItem,
+                recordsToCreate: [record],
+                objectMetadataItems,
+                shouldMatchRootQueryFilter,
+                checkForRecordInCache: true,
+                objectPermissionsByObjectMetadataId,
+                upsertRecordsInStore,
+              });
+            }
+
+          },
+        })
+        .catch((error: Error) => {
+          if (!isDefined(recordCreatedInCache)) {
+            throw error;
           }
 
-          setLoading(false);
-        },
-      })
-      .catch((error: Error) => {
-        if (!isDefined(recordCreatedInCache)) {
+          deleteRecordFromCache({
+            objectMetadataItems,
+            objectMetadataItem,
+            cache: apolloCoreClient.cache,
+            recordToDestroy: recordCreatedInCache,
+            upsertRecordsInStore,
+            objectPermissionsByObjectMetadataId,
+          });
+
+          triggerDestroyRecordsOptimisticEffect({
+            cache: apolloCoreClient.cache,
+            objectMetadataItem,
+            recordsToDestroy: [recordCreatedInCache],
+            objectMetadataItems,
+            upsertRecordsInStore,
+            objectPermissionsByObjectMetadataId,
+          });
+
           throw error;
-        }
-
-        deleteRecordFromCache({
-          objectMetadataItems,
-          objectMetadataItem,
-          cache: apolloCoreClient.cache,
-          recordToDestroy: recordCreatedInCache,
-          upsertRecordsInStore,
-          objectPermissionsByObjectMetadataId,
         });
 
-        triggerDestroyRecordsOptimisticEffect({
-          cache: apolloCoreClient.cache,
-          objectMetadataItem,
-          recordsToDestroy: [recordCreatedInCache],
-          objectMetadataItems,
-          upsertRecordsInStore,
-          objectPermissionsByObjectMetadataId,
-        });
+      const createdRecord = createdObject.data?.[
+        mutationResponseField
+      ] as ObjectRecordShared & BaseObjectRecord;
 
-        throw error;
+      if (!isDefined(createdRecord)) {
+        throw new CustomError('Failed to create record');
+      }
+
+      // A committed create must not become a retryable write failure solely
+      // because a subsequent aggregate read failed.
+      await refetchAggregateQueries({
+        objectMetadataNamePlural: objectMetadataItem.namePlural,
+      }).catch((error: unknown) => {
+        console.error('Failed to refresh aggregates after record creation', error);
       });
 
-    await refetchAggregateQueries({
-      objectMetadataNamePlural: objectMetadataItem.namePlural,
-    });
+      const positionToUse =
+        recordInput.position === 'first'
+          ? 'first'
+          : recordInput.position === 'last'
+            ? 'last'
+            : null;
 
-    const positionToUse =
-      recordInput.position === 'first'
-        ? 'first'
-        : recordInput.position === 'last'
-          ? 'last'
-          : null;
+      dispatchObjectRecordOperationBrowserEvent({
+        objectMetadataItem,
+        operation: {
+          type: 'create-one',
+          createdRecord: { ...createdRecord, position: positionToUse },
+        },
+      });
 
-    const createdRecord = createdObject.data?.[
-      mutationResponseField
-    ] as ObjectRecordShared & BaseObjectRecord;
-
-    dispatchObjectRecordOperationBrowserEvent({
-      objectMetadataItem,
-      operation: {
-        type: 'create-one',
-        createdRecord: { ...createdRecord, position: positionToUse },
-      },
-    });
-
-    if (!isDefined(createdRecord)) {
-      throw new CustomError('Failed to create record');
+      return getRecordFromRecordNode({
+        recordNode: createdRecord,
+      });
+    } finally {
+      setLoading(false);
     }
-
-    return getRecordFromRecordNode({
-      recordNode: createdRecord,
-    });
   };
 
   return {

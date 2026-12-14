@@ -14,13 +14,14 @@ import { useRecordCreationFormSettle } from '@/object-record/record-form/hooks/u
 import { useRecordFormFieldMetadataItems } from '@/object-record/record-form/hooks/useRecordFormFieldMetadataItems';
 import { computeRecordFormCreateRecordInput } from '@/object-record/record-form/utils/computeRecordFormCreateRecordInput';
 import { type ObjectRecord } from '@/object-record/types/ObjectRecord';
-import { useSidePanelHistory } from '@/side-panel/hooks/useSidePanelHistory';
 import { recordCreationFormDraftComponentState } from '@/side-panel/pages/record-creation-form/states/recordCreationFormDraftComponentState';
 import { recordCreationFormRequestComponentState } from '@/side-panel/pages/record-creation-form/states/recordCreationFormRequestComponentState';
 import { SidePanelFooter } from '@/ui/layout/side-panel/components/SidePanelFooter';
 import { useAtomComponentState } from '@/ui/utilities/state/jotai/hooks/useAtomComponentState';
 import { useAtomComponentStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomComponentStateValue';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { useToast } from 'twenty-ui/primitives/feedback';
+import { getToastOptionsFromError } from '@/error-handler/utils/getToastOptionsFromError';
 import { styled } from '@linaria/react';
 import { t } from '@lingui/core/macro';
 import { Key } from 'ts-key-enum';
@@ -115,7 +116,8 @@ const SidePanelRecordCreationForm = ({
   const { objectMetadataItems } = useObjectMetadataItems();
 
   const { settleRecordCreationDraft } = useRecordCreationFormSettle();
-  const { goBackFromSidePanel } = useSidePanelHistory();
+  const { enqueueToast } = useToast();
+  const submittingRef = useRef(false);
 
   const [recordCreationFormDraft, setRecordCreationFormDraft] =
     useAtomComponentState(recordCreationFormDraftComponentState);
@@ -143,21 +145,39 @@ const SidePanelRecordCreationForm = ({
     }));
   };
 
-  const handleCreateClick = () => {
-    if (isSubmitting) {
+  const handleCreateClick = async () => {
+    if (submittingRef.current) {
       return;
     }
 
+    submittingRef.current = true;
     setIsSubmitting(true);
-    settleRecordCreationDraft({
-      requestId,
-      draftRecord: computeRecordFormCreateRecordInput({
-        draftRecord,
-        fieldMetadataItems: recordFormFieldMetadataItems,
-        objectMetadataItems,
-      }),
-    });
-    goBackFromSidePanel();
+    try {
+      const saved = await settleRecordCreationDraft({
+        requestId,
+        draftRecord: computeRecordFormCreateRecordInput({
+          draftRecord,
+          fieldMetadataItems: recordFormFieldMetadataItems,
+          objectMetadataItems,
+        }),
+      });
+      if (saved) {
+        enqueueToast({ variant: 'success', children: t`رکورد با موفقیت ذخیره شد.` });
+      }
+    } catch (error) {
+      const details = error instanceof Error
+        ? getToastOptionsFromError({ error })
+        : undefined;
+      enqueueToast({
+        ...details,
+        variant: 'error',
+        children: t`ذخیره انجام نشد. اطلاعات فرم حفظ شده است؛ خطا را بررسی و دوباره تلاش کنید.`,
+        description: details?.children,
+      });
+    } finally {
+      submittingRef.current = false;
+      setIsSubmitting(false);
+    }
   };
 
   const containerRef = useHotkeysOnFocusedElement({
@@ -190,7 +210,7 @@ const SidePanelRecordCreationForm = ({
             data-testid="record-creation-form-create-button"
             variant="solid"
             color="accent"
-          >{t`Create`}</Button>,
+          >{isSubmitting ? t`در حال ذخیره‌سازی…` : t`Create`}</Button>,
         ]}
       />
     </StyledContainer>

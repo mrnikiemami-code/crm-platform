@@ -5,11 +5,14 @@ import {
   type RecordCreationFormContextValue,
 } from '@/object-record/record-form/contexts/RecordCreationFormContext';
 import { type ObjectRecord } from '@/object-record/types/ObjectRecord';
+import { useSidePanelHistory } from '@/side-panel/hooks/useSidePanelHistory';
+import { isSidePanelOpenedState } from '@/side-panel/states/isSidePanelOpenedState';
+import { sidePanelNavigationStackState } from '@/side-panel/states/sidePanelNavigationStackState';
 import { useSidePanelMenu } from '@/side-panel/hooks/useSidePanelMenu';
 import { recordCreationFormRequestComponentState } from '@/side-panel/pages/record-creation-form/states/recordCreationFormRequestComponentState';
 import { t } from '@lingui/core/macro';
 import { useStore } from 'jotai';
-import { type ReactNode, useCallback, useMemo, useState } from 'react';
+import { type ReactNode, useCallback, useMemo, useRef, useState } from 'react';
 import { SidePanelPages } from 'twenty-shared/types';
 import { isDefined } from 'twenty-shared/utils';
 import { IconPlus } from 'twenty-ui/icon';
@@ -20,7 +23,6 @@ type PendingRecordCreation = {
   objectMetadataLabelSingular: string;
   createRecord: (draftRecord: Partial<ObjectRecord>) => Promise<ObjectRecord>;
   resolve: (createdRecord: ObjectRecord | null) => void;
-  isSettling: boolean;
 };
 
 type RecordCreationFormProviderProps = {
@@ -32,6 +34,8 @@ export const RecordCreationFormProvider = ({
 }: RecordCreationFormProviderProps) => {
   const store = useStore();
   const { navigateSidePanelMenu } = useSidePanelMenu();
+  const { goBackFromSidePanel } = useSidePanelHistory();
+  const settlingRequests = useRef(new Set<string>());
 
   const [pendingRecordCreations, setPendingRecordCreations] = useState<
     PendingRecordCreation[]
@@ -51,60 +55,56 @@ export const RecordCreationFormProvider = ({
 
       if (
         !isDefined(pendingRecordCreation) ||
-        pendingRecordCreation.isSettling
+        settlingRequests.current.has(requestId)
       ) {
-        return;
+        return false;
       }
+
+      const removePending = () => {
+        setPendingRecordCreations((previous) =>
+          previous.filter((candidate) => candidate.requestId !== requestId),
+        );
+      };
 
       if (draftRecord === null) {
         pendingRecordCreation.resolve(null);
-
-        setPendingRecordCreations((previousPendingRecordCreations) =>
-          previousPendingRecordCreations.filter(
-            (candidate) => candidate.requestId !== requestId,
-          ),
-        );
-
-        return;
+        removePending();
+        return false;
       }
 
-      setPendingRecordCreations((previousPendingRecordCreations) =>
-        previousPendingRecordCreations.map((candidate) =>
-          candidate.requestId === requestId
-            ? { ...candidate, isSettling: true }
-            : candidate,
-        ),
-      );
+      settlingRequests.current.add(requestId);
+      let createdRecord: ObjectRecord;
 
       try {
-        const createdRecord =
-          await pendingRecordCreation.createRecord(draftRecord);
-
-        pendingRecordCreation.resolve(createdRecord);
-
-        setPendingRecordCreations((previousPendingRecordCreations) =>
-          previousPendingRecordCreations.filter(
-            (candidate) => candidate.requestId !== requestId,
-          ),
-        );
-      } catch {
-        setPendingRecordCreations((previousPendingRecordCreations) =>
-          previousPendingRecordCreations.map((candidate) =>
-            candidate.requestId === requestId
-              ? { ...candidate, isSettling: false }
-              : candidate,
-          ),
-        );
-
-        navigateSidePanelMenu({
-          page: SidePanelPages.RecordCreationForm,
-          pageTitle: t`New ${pendingRecordCreation.objectMetadataLabelSingular}`,
-          pageIcon: IconPlus,
-          pageId: requestId,
-        });
+        createdRecord = await pendingRecordCreation.createRecord(draftRecord);
+      } catch (error) {
+        // Never reopen a cancelled form or clear an open draft on a failed write.
+        const isStillOpen =
+          store.get(isSidePanelOpenedState.atom) &&
+          store.get(sidePanelNavigationStackState.atom).some(
+            (page) => page.pageId === requestId,
+          );
+        if (!isStillOpen) {
+          pendingRecordCreation.resolve(null);
+          removePending();
+        }
+        throw error;
+      } finally {
+        settlingRequests.current.delete(requestId);
       }
+
+      removePending();
+      // Pop only this form, never a page the user or a custom caller opened.
+      if (
+        store.get(isSidePanelOpenedState.atom) &&
+        store.get(sidePanelNavigationStackState.atom).at(-1)?.pageId === requestId
+      ) {
+        goBackFromSidePanel();
+      }
+      pendingRecordCreation.resolve(createdRecord);
+      return true;
     },
-    [navigateSidePanelMenu, pendingRecordCreations],
+    [goBackFromSidePanel, pendingRecordCreations, store],
   );
 
   const requestRecordCreation = useCallback(
@@ -140,7 +140,6 @@ export const RecordCreationFormProvider = ({
             objectMetadataLabelSingular: objectMetadataItem.labelSingular,
             createRecord,
             resolve,
-            isSettling: false,
           },
         ]);
 
@@ -157,7 +156,7 @@ export const RecordCreationFormProvider = ({
 
   const cancelPendingRecordCreation = useCallback(
     ({ requestId }: { requestId: string }) => {
-      settleRecordCreationDraft({ requestId, draftRecord: null });
+      void settleRecordCreationDraft({ requestId, draftRecord: null });
     },
     [settleRecordCreationDraft],
   );

@@ -69,11 +69,17 @@ export const useCreateNewRecord = ({
         ...recordInput,
       };
 
-      const createdRecord = await createOneRecord({
+      return createOneRecord({
         id: recordId,
         ...mergedRecordInput,
       });
+    },
+    [buildRecordInputFromRLSPredicates, buildRecordInput, createOneRecord],
+  );
 
+  const openCreatedRecord = useCallback(
+    (createdRecord: ObjectRecord, recordInput?: Partial<ObjectRecord>) => {
+      const recordId = createdRecord.id;
       const labelIdentifierFieldMetadataItem =
         getLabelIdentifierFieldMetadataItem(objectMetadataItem);
 
@@ -124,10 +130,7 @@ export const useCreateNewRecord = ({
     },
     [
       store,
-      buildRecordInputFromRLSPredicates,
-      buildRecordInput,
       onRecordCreated,
-      createOneRecord,
       navigate,
       objectMetadataItem,
       openRecordInSidePanel,
@@ -140,22 +143,29 @@ export const useCreateNewRecord = ({
 
   const createNewRecord = useCallback(
     async (recordInput?: Partial<ObjectRecord>) => {
+      let submittedRecordInput: Partial<ObjectRecord> | undefined;
       const createdRecord = await requestRecordCreation({
         initialDraftRecord: {
           ...buildRecordInputFromRLSPredicates(),
           ...buildRecordInput?.(),
           ...recordInput,
         },
-        createRecord: (draftRecord) =>
-          createRecord({ ...recordInput, ...draftRecord }),
+        createRecord: (draftRecord) => {
+          submittedRecordInput = { ...recordInput, ...draftRecord };
+          return createRecord(submittedRecordInput);
+        },
       });
 
+      if (isDefined(createdRecord)) {
+        openCreatedRecord(createdRecord, submittedRecordInput);
+      }
       return createdRecord ?? undefined;
     },
     [
       buildRecordInputFromRLSPredicates,
       buildRecordInput,
       createRecord,
+      openCreatedRecord,
       requestRecordCreation,
     ],
   );

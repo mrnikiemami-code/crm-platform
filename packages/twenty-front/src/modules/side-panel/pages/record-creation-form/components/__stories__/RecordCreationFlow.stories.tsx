@@ -432,3 +432,47 @@ export const IgnoreNonSubmitKeys: Story = {
     await expect(createCompanyRequest).not.toHaveBeenCalled();
   },
 };
+
+export const FailedWriteKeepsDraftAndAllowsRetry: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        graphql.mutation('CreateOneCompany', ({ variables }) => {
+          createCompanyRequest(variables.input);
+          if (createCompanyRequest.mock.calls.length === 1) {
+            return HttpResponse.json({
+              errors: [{ message: 'Rejected test write' }],
+            });
+          }
+          return HttpResponse.json({
+            data: {
+              createCompany: {
+                ...mockedCompanyRecords[0],
+                ...variables.input,
+                createdBy: { ...mockedCompanyRecords[0].createdBy, provider: null },
+                updatedBy: { ...mockedCompanyRecords[0].updatedBy, provider: null },
+              },
+            },
+          });
+        }),
+        ...graphqlMocks.handlers,
+      ],
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole('button', { name: /Create company/ }));
+    const input = await canvas.findByRole('textbox');
+    await userEvent.clear(input);
+    await userEvent.type(input, 'Retry Acme');
+    await userEvent.click(canvas.getByTestId('record-creation-form-create-button'));
+    await waitFor(() => expect(createCompanyRequest).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(canvas.getByTestId('record-creation-form-create-button')).toBeEnabled());
+    await expect(canvas.getByRole('textbox')).toHaveTextContent('Retry Acme');
+    await expect(onRecordCreated).not.toHaveBeenCalled();
+    await userEvent.click(canvas.getByTestId('record-creation-form-create-button'));
+    await expect(await canvas.findByRole('status')).toHaveTextContent('Created Retry Acme');
+    await expect(createCompanyRequest).toHaveBeenCalledTimes(2);
+    await expect(onRecordCreated).toHaveBeenCalledTimes(1);
+  },
+};
