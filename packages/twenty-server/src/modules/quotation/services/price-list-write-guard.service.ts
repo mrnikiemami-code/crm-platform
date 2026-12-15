@@ -21,7 +21,8 @@ type ListRow = StoredValidity & {
   isActive: boolean;
   isDefault: boolean;
 };
-type PriceRow = StoredValidity & { id: string; itemId: string; priceListId: string; unitPriceExact: string };
+type PriceRow = StoredValidity & { id: string; itemId: string; priceListId: string; unitPriceExact: string; priceListVersionId?: string | null };
+type VersionRow = { id: string; priceListId: string; state: string };
 const owns = (patch: Patch, key: string) => Object.prototype.hasOwnProperty.call(patch, key) && patch[key] !== undefined;
 const next = (patch: Patch, key: string, previous: unknown) => owns(patch, key) ? patch[key] : previous;
 
@@ -107,6 +108,38 @@ export class PriceListWriteGuardService {
     return this.invariantRepository<PriceRow>('price', scope);
   }
 
+  private async loadVersions(scope: WorkspaceTransactionScope | undefined, priceListId: string): Promise<VersionRow[] | null> {
+    try {
+      const repository = this.invariantRepository<VersionRow>('priceListVersion', scope);
+      if (!repository || typeof repository.find !== 'function') return null;
+      const rows = await repository.find({ where: { priceListId }, select: { id: true, priceListId: true, state: true }, take: 101 });
+      return Array.isArray(rows) ? rows : null;
+    } catch {
+      return null;
+    }
+  }
+
+  async refusePublishedPriceDelete(auth: WorkspaceAuthContext, id: string, scope?: WorkspaceTransactionScope): Promise<void> {
+    this.assertAuthorizedActor(auth);
+    const transaction = this.assertScope(auth, scope);
+    let row: PriceRow | null;
+    try {
+      row = await this.prices(transaction).findOne({ where: { id }, select: { id: true, priceListId: true, priceListVersionId: true } });
+    } catch {
+      return;
+    }
+    if (!row?.priceListVersionId) return;
+    const versions = await this.loadVersions(transaction, row.priceListId);
+    const version = versions?.find((item) => item.id === row?.priceListVersionId);
+    if (version && version.state.toUpperCase() === 'PUBLISHED') {
+      refuse('PRICE_VERSION_LOCKED', 'نسخهٔ منتشرشده قابل ویرایش نیست.');
+    }
+  }
+
+  refuseDirectVersionWrite(): never {
+    return refuse('PRICE_VERSION_DIRECT_WRITE', 'نسخه فهرست قیمت فقط از فضای قیمت‌گذاری تغییر می‌کند.');
+  }
+
   private async inWorkspace(auth: WorkspaceAuthContext, scope: WorkspaceTransactionScope | undefined, work: () => Promise<void>): Promise<void> {
     if (scope) {
       this.assertScope(auth, scope);
@@ -185,6 +218,38 @@ export class PriceListWriteGuardService {
       await this.requireActiveCurrency(checked(() => normalizePriceListCurrency(list.currencyCode)), scope);
       const amount = canonicalBasePrice(next(patch, 'unitPriceExact', current?.unitPriceExact));
       if (amount === null) return refuse('PRICE_AMOUNT_REQUIRED', 'مبلغ قیمت را وارد کنید؛ صفر با قیمت خالی متفاوت است.');
+      const versions = await this.loadVersions(scope, priceListId);
+      const versionIdValue = next(patch, 'priceListVersionId', current?.priceListVersionId ?? null);
+      const versionId = typeof versionIdValue === 'string' ? versionIdValue.toLowerCase() : null;
+      if (versions && versions.length > 0) {
+        if (!versionId) return refuse('PRICE_VERSION_REQUIRED', 'قیمت باید به یک پیش‌نویس نسخه وصل باشد.');
+        if (current?.priceListVersionId && current.priceListVersionId.toLowerCase() !== versionId) {
+          return refuse('PRICE_VERSION_LOCKED', 'نسخهٔ منتشرشده قابل ویرایش نیست.');
+        }
+        const version = versions.find((row) => row.id.toLowerCase() === versionId);
+        if (!version || version.state.toUpperCase() !== 'DRAFT') {
+          return refuse('PRICE_VERSION_LOCKED', 'نسخهٔ منتشرشده قابل ویرایش نیست.');
+        }
+        const siblings = await this.prices(scope).find({
+          where: { itemId, priceListVersionId: versionId },
+          select: { id: true },
+          take: 3,
+        });
+        if (siblings.some((row) => row.id !== id)) return refuse('PRICE_VERSION_ITEM_DUPLICATE', 'این کالا در همین نسخه قبلاً قیمت دارد.');
+        // Per-price dates are not the authority once the row belongs to a version.
+        if (!current || owns(patch, 'unitPriceExact')) patch.unitPriceExact = amount;
+        if (!current) {
+          patch.validFrom = null;
+          patch.validTo = null;
+          patch.priceListVersionId = versionId;
+        } else {
+          delete patch.validFrom;
+          delete patch.validTo;
+        }
+        if (owns(patch, 'itemId')) patch.itemId = itemId;
+        if (owns(patch, 'priceListId')) patch.priceListId = priceListId;
+        return;
+      }
       const validity = checked(() => normalizePriceValidity(next(patch, 'validFrom', storedDay(current?.validFrom)), next(patch, 'validTo', storedDay(current?.validTo))));
       const existing = await this.prices(scope).find({
         where: { itemId, priceListId },

@@ -9,11 +9,13 @@ import {
   CATALOG_ITEM_OBJECT_UNIVERSAL_IDENTIFIER,
   PRICE_FIELDS,
   PRICE_LIST_OBJECT_UNIVERSAL_IDENTIFIER,
+  PRICE_LIST_VERSION_OBJECT_UNIVERSAL_IDENTIFIER,
   PRICE_OBJECT_UNIVERSAL_IDENTIFIER,
   RELATION_FIELDS,
 } from 'src/constants/universal-identifiers';
 
-// The price of one item in one price list for one period.
+// The price of one item on one price-list version.
+// validFrom/validTo stay as legacy evidence. New writes take their dates from the version.
 //
 // ONE AMOUNT COLUMN, AND IT IS TEXT. The exact decimal is the amount; there is no second
 // copy in a numeric column. A numeric column would go through Twenty's GraphQL `BigFloat`
@@ -26,8 +28,9 @@ export default defineObject({
   namePlural: 'prices',
   labelSingular: 'قیمت',
   labelPlural: 'قیمت‌ها',
-  description: 'قیمت یک کالا/خدمت در یک فهرست قیمت در یک بازهٔ زمانی.',
+  description: 'قیمت یک کالا یا خدمت در یک نسخهٔ فهرست قیمت.',
   icon: 'IconPercentage',
+  isUICreatable: false,
   labelIdentifierFieldMetadataUniversalIdentifier: PRICE_FIELDS.unitPriceExact,
   fields: [
     {
@@ -42,22 +45,25 @@ export default defineObject({
       defaultValue: "'0.000000'",
     },
     {
+      // Legacy evidence only. The version interval is authoritative for new writes.
       universalIdentifier: PRICE_FIELDS.validFrom,
       type: FieldType.DATE,
       name: 'validFrom',
       label: 'معتبر از',
-      description: 'اولین روز اعمال این قیمت. خالی یعنی از ابتدا.',
+      description: 'سابقهٔ قدیمی. اعتبار قیمت‌های جدید روی نسخهٔ فهرست است.',
       icon: 'IconCalendarStats',
       isNullable: true,
+      isUIEditable: false,
     },
     {
       universalIdentifier: PRICE_FIELDS.validTo,
       type: FieldType.DATE,
       name: 'validTo',
       label: 'معتبر تا',
-      description: 'آخرین روز اعمال این قیمت. خالی یعنی تا جایگزینی.',
+      description: 'سابقهٔ قدیمی. اعتبار قیمت‌های جدید روی نسخهٔ فهرست است.',
       icon: 'IconCalendarStats',
       isNullable: true,
+      isUIEditable: false,
     },
     {
       universalIdentifier: PRICE_FIELDS.item,
@@ -93,6 +99,24 @@ export default defineObject({
         relationType: RelationType.MANY_TO_ONE,
         onDelete: OnDeleteAction.CASCADE,
         joinColumnName: 'priceListId',
+      },
+    },
+    {
+      universalIdentifier: PRICE_FIELDS.priceListVersion,
+      type: FieldType.RELATION,
+      name: 'priceListVersion',
+      label: 'نسخه فهرست قیمت',
+      description: 'نسخه‌ای که این مبلغ به آن تعلق دارد. خالی فقط برای ردیف‌های قبل از انتقال است.',
+      icon: 'IconVersions',
+      isNullable: true,
+      relationTargetObjectMetadataUniversalIdentifier:
+        PRICE_LIST_VERSION_OBJECT_UNIVERSAL_IDENTIFIER,
+      relationTargetFieldMetadataUniversalIdentifier:
+        RELATION_FIELDS.priceListVersionPrices,
+      universalSettings: {
+        relationType: RelationType.MANY_TO_ONE,
+        onDelete: OnDeleteAction.SET_NULL,
+        joinColumnName: 'priceListVersionId',
       },
     },
   ],

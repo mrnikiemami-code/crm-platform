@@ -22,6 +22,7 @@ import { QuotationDraftPersistenceService } from 'src/modules/quotation/services
 import { QuotationPdfService } from 'src/modules/quotation/services/quotation-pdf.service';
 import { QuotationShareService } from 'src/modules/quotation/services/quotation-share.service';
 import { PriceListMembershipService, PRICE_LIST_MEMBERSHIP_ACTIONS } from 'src/modules/quotation/services/price-list-membership.service';
+import { PriceListVersionService, PRICE_LIST_VERSION_ACTIONS } from 'src/modules/quotation/services/price-list-version.service';
 import { QuotationCatalogPickerService } from 'src/modules/quotation/services/quotation-catalog-picker.service';
 import { QuotationUiService } from 'src/modules/quotation/services/quotation-ui.service';
 import { QuotationPermissionService } from 'src/modules/quotation/services/quotation-permission.service';
@@ -87,6 +88,7 @@ type QuotationUiActionBody = {
 const ALLOWED_ACTIONS = new Set([
   ...ACCOUNTING_OPERATION_ACTIONS,
   ...PRICE_LIST_MEMBERSHIP_ACTIONS,
+  ...PRICE_LIST_VERSION_ACTIONS,
   'catalog-picker-page',
   'catalog-picker-lists',
   'catalog-picker-transition-preview',
@@ -183,6 +185,7 @@ export class QuotationUiController {
     private readonly accountingConnectionAuthorityService: AccountingConnectionAuthorityService,
     private readonly accountingOperationDispatchService: AccountingOperationDispatchService,
     private readonly priceListMembershipService: PriceListMembershipService,
+    private readonly priceListVersionService: PriceListVersionService,
     private readonly quotationCatalogPickerService: QuotationCatalogPickerService,
   ) {}
 
@@ -222,6 +225,14 @@ export class QuotationUiController {
     if (action === 'catalog-picker-page') {
       try {
         return await this.quotationCatalogPickerService.page(body, authContext);
+      } catch (error) {
+        return this.quotationUiService.toPersianFailure(error);
+      }
+    }
+
+    if ((PRICE_LIST_VERSION_ACTIONS as readonly string[]).includes(action)) {
+      try {
+        return await this.priceListVersionService.dispatch(action, body, authContext);
       } catch (error) {
         return this.quotationUiService.toPersianFailure(error);
       }

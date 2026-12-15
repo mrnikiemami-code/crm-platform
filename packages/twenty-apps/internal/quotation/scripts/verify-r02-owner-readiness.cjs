@@ -122,9 +122,17 @@ const listWhere = name => 'name='+literal(name);
 const listCols = 'id,name,code,"currencyCode","isActive"';
 const panel = async () => {
   const find=async()=> {
-    for(const frame of page.frames()){
-      const loc=frame.getByTestId('price-list-members-panel');
-      if(await loc.isVisible()) return loc;
+    // Prefer the editable host when layout + command menu both mount the panel.
+    const all=page.getByTestId('price-list-members-panel');
+    const count=await all.count();
+    for(let i=0;i<count;i++){
+      const loc=all.nth(i);
+      if(!(await loc.isVisible().catch(()=>false))) continue;
+      if(await loc.getByRole('button',{name:/افزودن کالاها و خدمات/}).isVisible().catch(()=>false)) return loc;
+    }
+    for(let i=0;i<count;i++){
+      const loc=all.nth(i);
+      if(await loc.isVisible().catch(()=>false)) return loc;
     }
     return null;
   };
@@ -136,40 +144,70 @@ const panel = async () => {
     await manage.first().waitFor({state:'visible',timeout:60000});
     await visibleUnique(manage).then(btn=>btn.click());
   }
-  return wait(find,'native membership panel not mounted');
+  return wait(find,'native membership panel not mounted',60000);
 };
 const memberWhere = item => '"priceListId"='+literal(ids.list)+' and "itemId"='+literal(item);
 const memberCols='id,"itemId","priceListId","unitPriceExact"';
-const fillMoney = async (editor,amount) => {
-  // Live DOM: controlled MoneyAmountInput formats on blur; a bare fill can leave
-  // React state incomplete so ذخیره قیمت validates and keeps the editor open.
-  const input=editor.getByLabel('مبلغ قیمت');
+const fillRowMoney = async (row,amount) => {
+  // Grid MoneyAmountInput formats on blur; incomplete React state fails save.
+  const input=row.getByRole('textbox').first();
   await input.click();
   await input.fill(amount);
   await input.blur();
 };
+const ensureDraftWorkspace = async (p) => {
+  const add=p.getByRole('button',{name:/افزودن کالاها و خدمات/});
+  if(await add.isVisible().catch(()=>false)) return add;
+  const create=p.getByRole('button',{name:'＋ نسخه جدید'});
+  // A disabled create button means a draft already exists; wait for its toolbar.
+  if(await create.isDisabled().catch(()=>false)){
+    await add.waitFor({state:'visible',timeout:60000});
+    return add;
+  }
+  await create.click();
+  await button(p,'ایجاد پیش‌نویس').click();
+  await add.waitFor({state:'visible',timeout:60000});
+  return add;
+};
+const waitVersionSave = async (p) => {
+  // Status text can already say «ذخیره شد» from a prior save; wait on the POST.
+  const pending=page.waitForResponse(async (res)=>{
+    if(!/\/rest\/quotation\/actions/.test(res.url()) || res.request().method()!=='POST') return false;
+    try {
+      const body=res.request().postDataJSON();
+      return body?.action==='price-list-version-save';
+    } catch { return false; }
+  },{timeout:60000});
+  await button(p,'ذخیره قیمت‌ها').click();
+  const response=await pending;
+  assert.equal(response.ok(),true,'version save HTTP failed');
+  const payload=await response.json();
+  assert.equal(payload.success,true,payload.message||payload.code||'version save rejected');
+  await p.getByText('قیمت‌ها ذخیره شد').waitFor({state:'visible'});
+};
 const addMember = async (sku,amount) => {
   const p=await panel();
-  await button(p,'افزودن کالا / خدمت').click();
+  const add=await ensureDraftWorkspace(p);
+  await add.click();
   const picker=p.getByTestId('price-list-candidate-picker');
-  await picker.getByLabel('جستجوی کالا یا کد').fill(sku);
-  await button(picker,'جستجو').click();
-  const row=picker.locator('.plm-row').filter({hasText:sku});
-  await button(row,'انتخاب').click();
-  const editor=p.getByTestId('price-list-member-editor');
-  await fillMoney(editor,amount);
-  await button(editor,'ذخیره قیمت').click();
-  await editor.waitFor({state:'hidden'});
-  await p.getByTestId('price-list-member-rows').locator('.plm-member').filter({hasText:sku}).waitFor({state:'visible'});
+  await picker.getByLabel(/جستجوی/).fill(sku);
+  const choice=picker.locator('label.choice').filter({hasText:sku});
+  await wait(async()=>await choice.count()>0,'candidate row not listed for '+sku);
+  // Custom host checkboxes ignore Playwright's input.check() state assertion.
+  await choice.click();
+  await button(picker,/افزودن/).click();
+  const row=p.getByTestId('price-list-member-rows').locator('.plm-member').filter({hasText:sku});
+  await row.waitFor({state:'visible'});
+  await fillRowMoney(row,amount);
+  await waitVersionSave(p);
 };
 const editMember = async (sku,amount) => {
   const p=await panel();
+  await ensureDraftWorkspace(p);
   const row=p.getByTestId('price-list-member-rows').locator('.plm-member').filter({hasText:sku});
-  await button(row,'ویرایش').click();
-  const editor=p.getByTestId('price-list-member-editor');
-  await fillMoney(editor,amount);
-  await button(editor,'ذخیره قیمت').click();
-  await editor.waitFor({state:'hidden'});
+  await row.waitFor({state:'visible'});
+  await fillRowMoney(row,amount);
+  await waitVersionSave(p);
 };
 (async()=>{
   fs.mkdirSync(out,{recursive:true});
@@ -246,12 +284,12 @@ const editMember = async (sku,amount) => {
     assert.equal(after.id,before.id);
     await page.reload({waitUntil:'domcontentloaded',timeout:90000});
     const p=await panel();
+    await ensureDraftWorkspace(p);
     const row=p.getByTestId('price-list-member-rows').locator('.plm-member').filter({hasText:productSku});
-    await button(row,'ویرایش').click();
-    const value=await p.getByTestId('price-list-member-editor').getByLabel('مبلغ قیمت').inputValue();
+    await row.waitFor({state:'visible'});
+    const value=await row.getByRole('textbox').first().inputValue();
     const normalized=value.replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/٬|,/g,'').replace(/٫/g,'.');
     assert.equal(normalized,'320000.654321');
-    await button(p.getByTestId('price-list-member-editor'),'انصراف').click();
     return after;
   });
   await run('G18-exact',async()=>{

@@ -30,6 +30,17 @@ describe('T06 authoritative catalog price policy', () => {
     expect(resolveQuotationCatalogPrice(selected, { ...item, isActive: false }, list, [row])).toEqual({ kind: 'UNAVAILABLE', reason: 'ITEM_INACTIVE' });
     expect(resolveQuotationCatalogPrice(selected, item, { ...list, currencyCode: 'USD' }, [row])).toEqual({ kind: 'UNAVAILABLE', reason: 'CURRENCY_MISMATCH' });
   });
+  it('sells the one published version that covers the day and ignores drafts and list dates', () => {
+    const version = { id: 'v1', priceListId: list.id, state: 'PUBLISHED', effectiveFrom: '2026-12-01', effectiveTo: null };
+    const draft = { id: 'v2', priceListId: list.id, state: 'DRAFT', effectiveFrom: null, effectiveTo: null };
+    const member = { ...row, validFrom: null, validTo: null, priceListVersionId: 'v1', unitPriceExact: '0.000000' };
+    expect(resolveQuotationCatalogPrice(selected, item, { ...list, validTo: '2000-01-01' }, [member], [version, draft])).toMatchObject({
+      kind: 'LIST', unitPriceExact: '0.000000', priceId: 'p1', priceListVersionId: 'v1', validFrom: null,
+    });
+    expect(resolveQuotationCatalogPrice({ ...selected, pricingDay: '2026-11-01' }, item, list, [member], [version])).toEqual({ kind: 'UNAVAILABLE', reason: 'MEMBERSHIP_MISSING' });
+    expect(resolveQuotationCatalogPrice(selected, item, list, [member], [version, { ...version, id: 'v3' }])).toEqual({ kind: 'UNAVAILABLE', reason: 'MEMBERSHIP_AMBIGUOUS' });
+    expect(resolveQuotationCatalogPrice(selected, item, list, [row])).toMatchObject({ kind: 'LIST', priceId: 'p1' });
+  });
   it('preserves exact large amounts and rejects malformed data', () => {
     expect(canonicalQuotationPrice('00012345678901234567890.123456')).toBe('12345678901234567890.123456');
     for (const invalid of ['', '-1', '1e3', '1.0000001', '1,000', '123456789012345678901']) expect(canonicalQuotationPrice(invalid)).toBeNull();

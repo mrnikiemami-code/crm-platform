@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { QuotationCatalogPickerService } from 'src/modules/quotation/services/quotation-catalog-picker.service';
 import { PriceListMembershipService } from 'src/modules/quotation/services/price-list-membership.service';
+import { PriceListVersionService } from 'src/modules/quotation/services/price-list-version.service';
 import { CoreCommonApiModule } from 'src/engine/api/common/core-common-api.module';
 import { AccountingItemApplyService } from 'src/modules/quotation/services/accounting-item-apply.service';
 import { AccountingCustomerFinanceService } from 'src/modules/quotation/services/accounting-customer-finance.service';
@@ -38,6 +39,7 @@ import { AccountingDestinationProbeService } from 'src/modules/quotation/service
   ],
   controllers: [QuotationUiController],
   providers: [
+    PriceListVersionService,
     PriceListMembershipService,
     QuotationCatalogPickerService,
     QuotationUiService,

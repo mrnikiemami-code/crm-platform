@@ -133,6 +133,7 @@ export class PriceDeleteOneHook implements WorkspacePreQueryHookInstance {
   async execute(auth: WorkspaceAuthContext, _object: string, payload: DeleteOneResolverArgs, scope?: WorkspaceTransactionScope): Promise<DeleteOneResolverArgs> {
     this.guard.assertScope(auth, scope);
     this.guard.assertAuthorizedActor(auth);
+    await this.guard.refusePublishedPriceDelete(auth, payload.id, scope);
     return payload;
   }
 }

@@ -18,6 +18,11 @@ describe('quotationRouteAllowList', () => {
     expect(isAllowedQuotationAction('price-list-candidates-page')).toBe(true);
     expect(isAllowedQuotationAction('price-list-member-save')).toBe(true);
     expect(isAllowedQuotationAction('price-list-member-remove')).toBe(true);
+    expect(isAllowedQuotationAction('price-list-workspace')).toBe(true);
+    expect(isAllowedQuotationAction('price-list-version-create')).toBe(true);
+    expect(isAllowedQuotationAction('price-list-version-save')).toBe(true);
+    expect(isAllowedQuotationAction('price-list-version-publish')).toBe(true);
+    expect(isAllowedQuotationAction('price-list-version-destroy')).toBe(false);
     expect(isAllowedQuotationAction('price-list-member-destroy')).toBe(false);
     expect(isAllowedQuotationAction('delete-everything')).toBe(false);
   });

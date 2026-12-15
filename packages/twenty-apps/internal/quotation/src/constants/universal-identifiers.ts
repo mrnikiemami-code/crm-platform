@@ -13,6 +13,8 @@ export const PRICE_LIST_OBJECT_UNIVERSAL_IDENTIFIER =
   'a60d3be8-9e7b-556c-9129-960671a95d89';
 export const PRICE_OBJECT_UNIVERSAL_IDENTIFIER =
   '4a0a3ab4-4740-5b2f-a7b8-ee5fc2ce5cfc';
+export const PRICE_LIST_VERSION_OBJECT_UNIVERSAL_IDENTIFIER =
+  '5bb4cf08-67ef-4da8-b5bb-6bcd22e82a28';
 export const QUOTATION_OBJECT_UNIVERSAL_IDENTIFIER =
   'afaa9a02-5e61-5ba8-8d78-902a057ef187';
 export const QUOTATION_LINE_OBJECT_UNIVERSAL_IDENTIFIER =
@@ -62,9 +64,19 @@ export const PRICE_LIST_FIELDS = {
 export const PRICE_FIELDS = {
   item: '61bafa6b-8e95-5738-a7ca-4831a71f8d38',
   priceList: '10288e27-e44a-53e1-9c19-1390ec6234aa',
+  priceListVersion: 'bc24cde5-b675-4122-b1cd-1d1189d24744',
   unitPriceExact: '2f0d1e01-38f4-5c70-aee5-c971c648508d',
   validFrom: '78c48b86-927b-57e8-b6bb-850e4df92cdf',
   validTo: '135ca101-e5db-535b-81e6-f5be7f8d1262',
+} as const;
+
+export const PRICE_LIST_VERSION_FIELDS = {
+  name: 'f4b5bfae-b158-471e-8554-dbf08942731b',
+  versionNumber: '584eb139-3a49-4211-96d2-1069a94b964e',
+  state: '72850299-e456-4297-b791-a726f8b86708',
+  effectiveFrom: '3fb64e94-ffb0-4c80-8eef-81ca7a3bd82c',
+  effectiveTo: 'a7aaa61a-fb7b-4b8d-9bb3-18f391d07ff0',
+  priceList: '08aed8f1-a034-408a-ae71-85ec830a7d58',
 } as const;
 
 export const QUOTATION_FIELDS = {
@@ -295,6 +307,8 @@ export const RELATION_FIELDS = {
   catalogItemUnit: 'cfbd0316-7d6e-5169-8e1c-323b0ba18674',
   quotationUnitCatalogItems: '0d5b3a2d-fdac-58d9-9861-c11eea3e9116',
   priceListPrices: '6f799474-1cc7-5be0-aaac-0e836cea03b3',
+  priceListVersions: 'ea48052c-b16a-4243-bf13-3abc153f97be',
+  priceListVersionPrices: '0a187226-a22b-4ec6-a440-bf6751b87270',
   accountingConnectionItemLinks: '08d76d75-1026-5e01-864c-6e643cff85dc',
   accountingConnectionSyncOperations: '2b9e64a2-8aa6-5471-9431-6a2217658d8d',
   accountingConnectionPartyLinks: '4d072b1f-05c9-50e2-9bba-e382c47f60db',
@@ -363,7 +377,16 @@ export const SELECT_OPTION_IDS = {
   accountingVerificationLiveVerified: 'd690b4a8-9e52-59bb-8443-7c1b5d08f964',
   accountingPartyTypePerson: 'e7a1c5ba-af63-5acc-9554-8d2c6e190a75',
   accountingPartyTypeCompany: 'f8b2d6cb-b074-5bdd-a665-9e3d7f201b86',
+  priceListVersionStateDraft: '5be1631a-0d1d-4173-92d1-65aaeccd0810',
+  priceListVersionStatePublished: '878e6812-cedf-4031-af97-04c333462dd0',
 } as const;
+
+export const PRICE_LIST_RECORD_PAGE_LAYOUT_UNIVERSAL_IDENTIFIER =
+  '93dba4b4-b9c9-4f60-a761-c3f8993e51d3';
+export const PRICE_LIST_RECORD_PAGE_LAYOUT_TAB_UNIVERSAL_IDENTIFIER =
+  '15d8fe47-3930-4713-a50d-77b64c06782d';
+export const PRICE_LIST_RECORD_PAGE_LAYOUT_WIDGET_UNIVERSAL_IDENTIFIER =
+  '9c0e7a21-6b54-4d3e-8f10-2a7c6b5d4e3f';
 
 // S2 UI / runtime entry points. Stable once installed. Variant nibble is 8|9|a|b.
 export const QUOTATION_APP_ROLE_UNIVERSAL_IDENTIFIER =

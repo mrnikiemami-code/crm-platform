@@ -7,6 +7,7 @@ import accountingSyncOperation from 'src/objects/accounting-sync-operation.objec
 import catalogItem from 'src/objects/catalog-item.object';
 import price from 'src/objects/price.object';
 import priceList from 'src/objects/price-list.object';
+import priceListVersion from 'src/objects/price-list-version.object';
 import quotation from 'src/objects/quotation.object';
 import quotationCustomerLink from 'src/objects/quotation-customer-link.object';
 import quotationLine from 'src/objects/quotation-line.object';
@@ -37,6 +38,7 @@ type Manifest = ValidationResult<{ universalIdentifier: string; fields?: { unive
 const allManifests: { name: string; manifest: Manifest }[] = [
   { name: 'catalogItem', manifest: catalogItem as Manifest },
   { name: 'priceList', manifest: priceList as Manifest },
+  { name: 'priceListVersion', manifest: priceListVersion as Manifest },
   { name: 'price', manifest: price as Manifest },
   { name: 'quotation', manifest: quotation as Manifest },
   { name: 'quotationCustomerLink', manifest: quotationCustomerLink as Manifest },

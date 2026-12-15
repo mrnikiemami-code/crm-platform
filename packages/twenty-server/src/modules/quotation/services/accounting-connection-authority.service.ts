@@ -32,6 +32,7 @@ import { type TaxSettingsAuthority } from 'src/modules/quotation/types/tax-polic
 import { acquireAccountingConnectionExclusiveLock } from 'src/modules/quotation/utils/accounting-connection-lock.util';
 import { isValidWorkspaceDefaultConnection } from 'src/modules/quotation/utils/resolve-accounting-destination.util';
 import { normalizePriceValidity } from 'src/modules/quotation/services/price-list-policy';
+import { readPriceListVersions } from 'src/modules/quotation/utils/price-list-version-read.util';
 import {
   resolveQuotationCatalogPrice,
   type QuotationPricingItem,
@@ -1038,28 +1039,28 @@ export class AccountingConnectionAuthorityService {
               ),
             ),
           ];
-          const members =
-            listIds.length === 0
-              ? []
-              : await scope
-                  .getRepository<QuotationPricingMember>('price', {
-                    unionOf: [role],
-                  })
-                  .find({
-                    where: {
-                      itemId: catalogItemId,
-                      priceListId: In(listIds),
-                    },
-                    select: {
-                      id: true,
-                      itemId: true,
-                      priceListId: true,
-                      unitPriceExact: true,
-                      validFrom: true,
-                      validTo: true,
-                    },
-                    take: 500,
-                  });
+          const priceRepository = scope.getRepository<QuotationPricingMember>('price', { unionOf: [role] });
+          const memberQuery = {
+            where: { itemId: catalogItemId, priceListId: In(listIds) },
+            take: 500,
+          };
+          let members: QuotationPricingMember[] = [];
+          let versions: Awaited<ReturnType<typeof readPriceListVersions>> = null;
+          if (listIds.length > 0) {
+            try {
+              members = await priceRepository.find({
+                ...memberQuery,
+                select: { id: true, itemId: true, priceListId: true, unitPriceExact: true, validFrom: true, validTo: true, priceListVersionId: true },
+              });
+              versions = await readPriceListVersions(scope, listIds);
+            } catch {
+              members = await priceRepository.find({
+                ...memberQuery,
+                select: { id: true, itemId: true, priceListId: true, unitPriceExact: true, validFrom: true, validTo: true },
+              });
+              versions = null;
+            }
+          }
           const listById = new Map(
             lists.map((row) => [row.id, row as QuotationPricingList]),
           );
@@ -1104,6 +1105,7 @@ export class AccountingConnectionAuthorityService {
               item,
               list,
               history,
+              versions,
             );
 
             currentListAmounts.set(

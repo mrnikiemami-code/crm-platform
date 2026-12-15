@@ -114,6 +114,7 @@ const buildController = ({
     {} as never,
     {} as never,
     {} as never,
+    { dispatch: jest.fn(async () => ({ success: true })) } as never,
     { page: catalogPage, listOptions: catalogLists } as never,
   );
 

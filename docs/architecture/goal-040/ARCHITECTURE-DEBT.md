@@ -5,7 +5,7 @@
 - Recorded: 2026-12-14, owner R02 feedback.
 - Priority: P0 architectural / financial integrity.
 - Owner: Architect.
-- Status: OPEN — OWNER DESIGN DECISION RECORDED / IMPLEMENTATION NOT_STARTED.
+- Status: IMPLEMENTED_PENDING_OWNER_UAT — T08-A native workspace + version APIs on `feat/crm129-g040-fast-dev`; owner real-UAT gate open.
 - Baseline: `46a446f4d5bf6bd36943656d30192954dbf3393e`.
 - Scope: T04–T07 pricing contracts and downstream T09/T10 commercial integration, historical quotation provenance.
 - Scheduling decision (owner requires delivery within the original 20 tasks, 2026-12-14): incorporate the complete debt into existing T08 as its first mandatory workstream, T08-A, followed by the original inventory/item-observation scope T08-B. These are internal workstreams, not additional numbered tasks. No T21. T08 remains stopped until explicit owner R02 acceptance and architect authorization. T08 cannot be accepted and T09 cannot begin until every AD-G040-001 closure gate passes. T09 transfer must use stable list IDs and explicitly selected writable draft versions; it must never mutate a published version. R03 owner review includes version publication and stable association proof.

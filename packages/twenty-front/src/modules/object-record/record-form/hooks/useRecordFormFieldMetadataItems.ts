@@ -38,7 +38,7 @@ export const useRecordFormFieldMetadataItems = ({
       : objectMetadataItem.nameSingular === 'priceList'
         ? ['code', 'currencyCode', 'isActive', 'validFrom', 'validTo']
         : objectMetadataItem.nameSingular === 'price'
-          ? ['item', 'priceList', 'unitPriceExact', 'validFrom', 'validTo']
+          ? ['item', 'priceList', 'unitPriceExact']
           : [];
   if (extraFieldNames.length > 0) {
     for (const fieldName of extraFieldNames) {
@@ -62,11 +62,11 @@ export const useRecordFormFieldMetadataItems = ({
     }
   }
 
-  // Price is identified by its catalog item, list and amount; the SDK's
-  // implicit technical name is not an operator-entered commercial field.
+  // Price is identified by its catalog item, list and amount. Per-price dates are
+  // legacy evidence; the version workspace owns validity, so the form must not edit them.
   return {
     recordFormFieldMetadataItems: objectMetadataItem.nameSingular === 'price'
-      ? recordFormFieldMetadataItems.filter((field) => field.name !== 'name')
+      ? recordFormFieldMetadataItems.filter((field) => field.name !== 'name' && field.name !== 'validFrom' && field.name !== 'validTo')
       : recordFormFieldMetadataItems,
   };
 };

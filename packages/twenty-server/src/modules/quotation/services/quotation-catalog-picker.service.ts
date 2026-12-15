@@ -6,12 +6,14 @@ import { WorkspaceOrmManager } from 'src/engine/twenty-orm/workspace-orm.manager
 import { QuotationPermissionService } from 'src/modules/quotation/services/quotation-permission.service';
 import {
   resolveQuotationCatalogPrice,
+  selectPublishedPriceListVersion,
   type QuotationPricingItem,
   type QuotationPricingList,
   type QuotationPricingMember,
 } from 'src/modules/quotation/services/quotation-price-resolution.policy';
 import { normalizePriceValidity } from 'src/modules/quotation/services/price-list-policy';
 import { acquireCurrencyCatalogReadLock } from 'src/modules/quotation/utils/quotation-currency-lock.util';
+import { readPriceListVersions } from 'src/modules/quotation/utils/price-list-version-read.util';
 
 import { QUOTATION_DRAFT_MAX_LINES } from 'src/modules/quotation/types/quotation-draft-save.type';
 
@@ -28,6 +30,7 @@ type Row = Record<string, unknown> & {
   id: string; name: string; kind: string; sku: string | null; unit: string;
   unitRecordId: string | null; description: string | null; isActive: boolean;
   basePriceExact: string | null; basePriceCurrencyCode: string | null; priceId?: string;
+  memberVersionId?: string;
 };
 type Unit = { id: string; name: string; isActive: boolean };
 const day = (value: string | Date | null) => value instanceof Date ? value.toISOString().slice(0, 10) : value;
@@ -78,8 +81,16 @@ export class QuotationCatalogPickerService {
         take: MAX_LIST_OPTIONS + 1,
       });
       if (rows.length > MAX_LIST_OPTIONS) return failure('PRICE_LIST_LIMIT', 'تعداد فهرست‌های قیمت بیش از ظرفیت انتخابگر است.');
-      const options = rows.filter(row => isValidIrrList(row, pricingDay) && row.name?.trim())
-        .map(row => ({ id: row.id, name: row.name.trim(), isDefault: row.isDefault === true }));
+      const versionRows = await readPriceListVersions(scope, rows.map((row) => row.id));
+      const options = rows.filter((row) => {
+        if (!row.isActive || !row.code?.trim() || row.currencyCode !== 'IRR' || !row.name?.trim()) return false;
+        if (versionRows) {
+          const decision = selectPublishedPriceListVersion(versionRows, row.id, pricingDay);
+          if (decision.mode === 'VERSION') return true;
+          if (decision.mode !== 'LEGACY') return false;
+        }
+        return isValidIrrList(row, pricingDay);
+      }).map(row => ({ id: row.id, name: row.name.trim(), isDefault: row.isDefault === true }));
       return { success: true as const, options, pricingDay };
     }), auth);
   }
@@ -117,15 +128,27 @@ export class QuotationCatalogPickerService {
           where: { id: listId },
           select: { id: true, code: true, currencyCode: true, isActive: true, validFrom: true, validTo: true },
         });
-      if (listId !== null && !isValidIrrList(list, pricingDay)) return unavailable();
+      const versionRows = listId === null ? null : await readPriceListVersions(scope, [listId]);
+      const decision = listId === null || !versionRows
+        ? { mode: 'LEGACY' as const }
+        : selectPublishedPriceListVersion(versionRows, listId, pricingDay);
+      if (listId !== null) {
+        if (!list || !list.isActive || !list.code?.trim() || list.currencyCode !== 'IRR') return unavailable();
+        if (decision.mode === 'LEGACY' && !isValidIrrList(list, pricingDay)) return unavailable();
+        if (decision.mode !== 'LEGACY' && decision.mode !== 'VERSION') return unavailable();
+      }
 
       const query = listId === null
         ? scope.getRepository('catalogItem', role).createQueryBuilder('item')
         : scope.getRepository('price', role).createQueryBuilder('member')
             .innerJoin('member.item', 'item')
-            .where('member.priceListId = :listId', { listId })
-            .andWhere('(member.validFrom IS NULL OR member.validFrom <= :pricingDay)', { pricingDay })
-            .andWhere('(member.validTo IS NULL OR member.validTo >= :pricingDay)', { pricingDay });
+            .where('member.priceListId = :listId', { listId });
+      if (listId !== null && decision.mode === 'VERSION') {
+        query.andWhere('member.priceListVersionId = :versionId', { versionId: decision.version.id });
+      } else if (listId !== null) {
+        query.andWhere('(member.validFrom IS NULL OR member.validFrom <= :pricingDay)', { pricingDay });
+        query.andWhere('(member.validTo IS NULL OR member.validTo >= :pricingDay)', { pricingDay });
+      }
       query.select([]);
       for (const field of ['id', 'name', 'kind', 'sku', 'unit', 'unitRecordId', 'description', 'isActive']) {
         query.addSelect('item.' + field, field);
@@ -141,6 +164,7 @@ export class QuotationCatalogPickerService {
         query.addSelect('member.validTo', 'memberTo');
         query.addSelect('member.priceListId', 'memberList');
         query.addSelect('member.itemId', 'memberItem');
+        if (decision.mode === 'VERSION') query.addSelect('member.priceListVersionId', 'memberVersionId');
       }
       query.andWhere('item.isActive = :active', { active: true });
       if (exactIds) query.andWhere('item.id IN (:...exactIds)', { exactIds });
@@ -162,7 +186,10 @@ export class QuotationCatalogPickerService {
       const members = listId !== null && ids.length
         ? await scope.getRepository<QuotationPricingMember>('price', { shouldBypassPermissionChecks: true })
             .find({ where: { priceListId: listId, itemId: In(ids) },
-              select: { id: true, itemId: true, priceListId: true, unitPriceExact: true, validFrom: true, validTo: true }, take: 10001 })
+              select: {
+                id: true, itemId: true, priceListId: true, unitPriceExact: true, validFrom: true, validTo: true,
+                ...(versionRows ? { priceListVersionId: true } : {}),
+              }, take: 10001 })
         : [];
       if (members.length > 10000 || ids.length !== rows.length) return unavailable();
       const unitIds = [...new Set(rows.flatMap(row => row.unitRecordId ? [row.unitRecordId] : []))];
@@ -176,7 +203,8 @@ export class QuotationCatalogPickerService {
           id: row.id, isActive: row.isActive,
           basePriceExact: row.basePriceExact ?? null, basePriceCurrencyCode: row.basePriceCurrencyCode ?? null,
         };
-        const resolved = resolveQuotationCatalogPrice(pricing, item, list, members);
+        const pricingVersions = decision.mode === 'VERSION' ? versionRows : null;
+        const resolved = resolveQuotationCatalogPrice(pricing, item, list, members, pricingVersions);
         if (listId !== null) {
           if (resolved.kind !== 'LIST' || resolved.priceId !== row.priceId) return unavailable();
           // Never expose invariant-only data without actor-visible agreement.
@@ -185,7 +213,8 @@ export class QuotationCatalogPickerService {
             unitPriceExact: row.memberAmount as string,
             validFrom: row.memberFrom as string | Date | null,
             validTo: row.memberTo as string | Date | null,
-          }]);
+            ...(decision.mode === 'VERSION' ? { priceListVersionId: String(row.memberVersionId ?? '') } : {}),
+          }], pricingVersions);
           if (visible.kind !== 'LIST' || visible.unitPriceExact !== resolved.unitPriceExact ||
               visible.validFrom !== resolved.validFrom) return unavailable();
         }

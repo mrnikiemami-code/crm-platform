@@ -14,6 +14,8 @@ export type DecimalFieldInputProps = {
   value: string;
   onValueChange: (next: string) => void;
   style?: CSSProperties;
+  className?: string;
+  readOnly?: boolean;
   'aria-label'?: string;
 };
 
@@ -21,7 +23,7 @@ export type DecimalFieldInputProps = {
 // raw text is the state and the exact plan refuses malformed figures. Only a
 // complete value may be formatted, on blur, without changing its meaning.
 export const DecimalFieldInput = ({
-  kind, value, onValueChange, style, 'aria-label': ariaLabel,
+  kind, value, onValueChange, style, className, readOnly = false, 'aria-label': ariaLabel,
 }: DecimalFieldInputProps) => {
   const invalid = value.trim() !== '' && !completeDecimalFieldText(value, kind).ok;
 
@@ -48,8 +50,10 @@ export const DecimalFieldInput = ({
         borderColor: invalid ? 'var(--t-color-red9, #dc2626)' : 'var(--qd-border, #d0d0d0)',
       }}
       value={value}
+      className={className}
       aria-label={ariaLabel}
       aria-invalid={invalid}
+      readOnly={readOnly}
       inputMode="decimal"
       autoComplete="off"
       onKeyDown={onKeyDown}

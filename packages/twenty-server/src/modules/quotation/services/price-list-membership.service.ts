@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { In, Raw } from 'typeorm';
 import { randomUUID } from 'node:crypto';
 
@@ -6,6 +6,7 @@ import { buildCreatedByFromFullNameMetadata } from 'src/engine/core-modules/acto
 import { type WorkspaceAuthContext } from 'src/engine/core-modules/auth/types/workspace-auth-context.type';
 import { WorkspaceOrmManager } from 'src/engine/twenty-orm/workspace-orm.manager';
 import { PriceListWriteGuardService } from 'src/modules/quotation/services/price-list-write-guard.service';
+import { PriceListVersionService } from 'src/modules/quotation/services/price-list-version.service';
 import { QuotationPermissionService } from 'src/modules/quotation/services/quotation-permission.service';
 import { QuotationQueryValidationException, QuotationQueryValidationExceptionCode } from 'src/modules/quotation/exceptions/quotation-query-validation.exception';
 import { acquireCurrencyCatalogExclusiveLock } from 'src/modules/quotation/utils/quotation-currency-lock.util';
@@ -31,7 +32,12 @@ const invalid = () => failure('INVALID_INPUT', 'اطلاعات عضویت قیم
 
 @Injectable()
 export class PriceListMembershipService {
-  constructor(private readonly orm: WorkspaceOrmManager, private readonly permissions: QuotationPermissionService, private readonly guard: PriceListWriteGuardService) {}
+  constructor(
+    private readonly orm: WorkspaceOrmManager,
+    private readonly permissions: QuotationPermissionService,
+    private readonly guard: PriceListWriteGuardService,
+    @Optional() private readonly versions?: PriceListVersionService,
+  ) {}
 
   async dispatch(action: string, body: Body, auth: WorkspaceAuthContext) {
     if (auth.type !== 'user') return forbidden();
@@ -57,10 +63,12 @@ export class PriceListMembershipService {
           const total = await items.count({ where, select });
           const actualPage = Math.min(page, Math.max(1, Math.ceil(total / PAGE_SIZE)));
           const rows = await items.find({ where, select, order: { name: 'ASC', id: 'ASC' }, skip: (actualPage - 1) * PAGE_SIZE, take: PAGE_SIZE });
-          return { success: true as const, list, rows, total, page: actualPage, pageSize: PAGE_SIZE };
+          const presentItemIds = this.versions ? await this.versions.presentItemIds(this.orm, listId) : [];
+          return { success: true as const, list, rows, total, page: actualPage, pageSize: PAGE_SIZE, presentItemIds };
         }
         const prices = this.orm.getRepository<Price>('price', permission);
-        const where = { priceListId: listId };
+        const versionId = this.versions ? await this.versions.currentReadableVersionId(this.orm, listId) : null;
+        const where = versionId ? { priceListId: listId, priceListVersionId: versionId } : { priceListId: listId };
         const select = { id: true, itemId: true, priceListId: true, unitPriceExact: true, validFrom: true, validTo: true, updatedAt: true };
         const total = await prices.count({ where, select });
         const actualPage = Math.min(page, Math.max(1, Math.ceil(total / PAGE_SIZE)));
@@ -84,6 +92,10 @@ export class PriceListMembershipService {
       await scope.executeRawQuery('SELECT pg_advisory_xact_lock(hashtext($1))', [`quotation-price-list-catalog:${scope.workspaceId}`]);
       const list = await scope.getRepository<List>('priceList', permission).findOne({ where: { id: listId }, select: { id: true } });
       if (!list) return forbidden();
+      if (this.versions) {
+        const routed = await this.versions.routeLegacyMemberWrite({ scope, auth, permission, actor, action, body, listId });
+        if (routed.handled) return routed.result;
+      }
       const prices = scope.getRepository<Price>('price', permission);
       const current = editing ? await prices.findOne({ where: { id: priceId as string, priceListId: listId }, select: { id: true, itemId: true, priceListId: true, updatedAt: true } }) : null;
       if (editing && (!current || version(current.updatedAt) !== body.expectedVersion)) return stale();

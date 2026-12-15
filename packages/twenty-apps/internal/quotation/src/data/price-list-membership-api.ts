@@ -21,7 +21,9 @@ export const isMember = (x: unknown): x is Member => {
   const row = record(x);
   return !!row && text(row.id) && text(row.itemId) && (row.item === null || (isCandidate(row.item) && row.item.id === row.itemId)) && text(row.unitPriceExact) && /^\d{1,24}\.\d{6}$/.test(row.unitPriceExact) && nullableText(row.validFrom) && nullableText(row.validTo) && text(row.version) && Number.isFinite(Date.parse(row.version));
 };
-export const parsePricePage = <T>(body: unknown, listId: string, rowGuard: (value: unknown) => value is T): PricePage<T> => {
+// The trailing comma keeps this generic from being read as a JSX tag when the
+// pricing workspace bundle parses the module.
+export const parsePricePage = <T,>(body: unknown, listId: string, rowGuard: (value: unknown) => value is T): PricePage<T> => {
   const row = record(body);
   if (!row || row.success !== true || !isList(row.list) || row.list.id !== listId ||
       !Array.isArray(row.rows) || !row.rows.every(rowGuard) ||
@@ -45,9 +47,10 @@ export const loadPriceCandidates = async (listId: string, page: number, search: 
   parsePricePage(await request('price-list-candidates-page', { priceListId: listId, page, search }), listId, isCandidate);
 export const savePriceMember = async (payload: { priceListId: string; priceId: string | null; expectedVersion?: string; itemId: string; unitPriceExact: string; validFrom: string | null; validTo: string | null }) => {
   const body = await request('price-list-member-save', payload);
-  if (!text(body.priceId) || (payload.priceId && body.priceId !== payload.priceId)) throw new Error('ثبت قیمت تأیید نشد.');
+  // A published row is immutable, so the server may open a draft and return its new price id.
+  if (!text(body.priceId) || (payload.priceId && body.priceId !== payload.priceId && body.openedDraft !== true)) throw new Error('ثبت قیمت تأیید نشد.');
 };
 export const removePriceMember = async (priceListId: string, priceId: string, expectedVersion: string) => {
   const body = await request('price-list-member-remove', { priceListId, priceId, expectedVersion });
-  if (body.priceId !== priceId) throw new Error('حذف قیمت تأیید نشد.');
+  if (body.priceId !== priceId && body.openedDraft !== true) throw new Error('حذف قیمت تأیید نشد.');
 };

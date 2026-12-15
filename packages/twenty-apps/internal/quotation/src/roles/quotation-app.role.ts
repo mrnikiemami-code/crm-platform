@@ -7,6 +7,7 @@ import {
   ACCOUNTING_SYNC_OPERATION_OBJECT_UNIVERSAL_IDENTIFIER,
   CATALOG_ITEM_OBJECT_UNIVERSAL_IDENTIFIER,
   PRICE_LIST_OBJECT_UNIVERSAL_IDENTIFIER,
+  PRICE_LIST_VERSION_OBJECT_UNIVERSAL_IDENTIFIER,
   PRICE_OBJECT_UNIVERSAL_IDENTIFIER,
   QUOTATION_APP_ROLE_UNIVERSAL_IDENTIFIER,
   QUOTATION_CUSTOMER_LINK_OBJECT_UNIVERSAL_IDENTIFIER,
@@ -68,6 +69,13 @@ export default defineApplicationRole({
       objectUniversalIdentifier: PRICE_OBJECT_UNIVERSAL_IDENTIFIER,
       canReadObjectRecords: true,
       canUpdateObjectRecords: true,
+    },
+    {
+      objectUniversalIdentifier: PRICE_LIST_VERSION_OBJECT_UNIVERSAL_IDENTIFIER,
+      canReadObjectRecords: true,
+      canUpdateObjectRecords: true,
+      canSoftDeleteObjectRecords: false,
+      canDestroyObjectRecords: false,
     },
     {
       objectUniversalIdentifier: QUOTATION_OBJECT_UNIVERSAL_IDENTIFIER,

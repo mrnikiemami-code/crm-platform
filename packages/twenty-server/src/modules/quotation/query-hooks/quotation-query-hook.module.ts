@@ -112,6 +112,7 @@ import { AccountingCompanyRestoreOnePreQueryHook } from 'src/modules/quotation/q
 import { AccountingCompanyRestoreManyPreQueryHook } from 'src/modules/quotation/query-hooks/accounting-company-restore-many.pre-query.hook';
 
 import { PriceListWriteGuardService } from 'src/modules/quotation/services/price-list-write-guard.service';
+import { PriceListVersionCreateOneHook, PriceListVersionCreateManyHook, PriceListVersionUpdateOneHook, PriceListVersionUpdateManyHook, PriceListVersionDeleteOneHook, PriceListVersionDeleteManyHook, PriceListVersionDestroyOneHook, PriceListVersionDestroyManyHook, PriceListVersionRestoreOneHook, PriceListVersionRestoreManyHook, PriceListVersionMergeManyHook } from 'src/modules/quotation/query-hooks/price-list-version-write.pre-query.hook';
 import { PriceListCreateOneHook, PriceListUpdateOneHook, PriceListCreateManyHook, PriceListUpdateManyHook, PriceListDeleteManyHook, PriceListDestroyOneHook, PriceListDestroyManyHook, PriceListRestoreOneHook, PriceListRestoreManyHook, PriceListMergeManyHook, PriceListDeleteOneHook, PriceCreateOneHook, PriceUpdateOneHook, PriceDeleteOneHook, PriceCreateManyHook, PriceUpdateManyHook, PriceDeleteManyHook, PriceDestroyOneHook, PriceDestroyManyHook, PriceRestoreOneHook, PriceRestoreManyHook, PriceMergeManyHook, CatalogPriceInverseCreateOneHook, CatalogPriceInverseCreateManyHook, CatalogPriceInverseUpdateOneHook, CatalogPriceInverseUpdateManyHook, CatalogPriceHistoryDestroyOneHook, CatalogPriceHistoryMergeManyHook, CatalogPriceHistoryDestroyManyHook } from 'src/modules/quotation/query-hooks/price-list-write.pre-query.hook';
 import { CatalogBasePriceWriteGuardService } from 'src/modules/quotation/services/catalog-base-price-write-guard.service';
 import { CatalogBasePriceCreateOneHook, CatalogBasePriceCreateManyHook, CatalogBasePriceUpdateOneHook, CatalogBasePriceUpdateManyHook, CatalogBasePriceMergeManyHook, CatalogAvailabilityDeleteOneHook, CatalogAvailabilityDeleteManyHook, CatalogAvailabilityRestoreOneHook, CatalogAvailabilityRestoreManyHook } from 'src/modules/quotation/query-hooks/catalog-base-price-write.pre-query.hook';
@@ -132,6 +133,17 @@ import { CatalogBasePriceCreateOneHook, CatalogBasePriceCreateManyHook, CatalogB
     PriceListMergeManyHook,
     PriceListDeleteOneHook,
     PriceCreateOneHook,
+    PriceListVersionCreateOneHook,
+    PriceListVersionCreateManyHook,
+    PriceListVersionUpdateOneHook,
+    PriceListVersionUpdateManyHook,
+    PriceListVersionDeleteOneHook,
+    PriceListVersionDeleteManyHook,
+    PriceListVersionDestroyOneHook,
+    PriceListVersionDestroyManyHook,
+    PriceListVersionRestoreOneHook,
+    PriceListVersionRestoreManyHook,
+    PriceListVersionMergeManyHook,
     PriceUpdateOneHook,
     PriceDeleteOneHook,
     PriceCreateManyHook,

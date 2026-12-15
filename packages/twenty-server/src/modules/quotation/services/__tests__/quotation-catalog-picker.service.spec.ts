@@ -88,8 +88,8 @@ describe('T06 native list options', () => {
     expect(await service.listOptions({ currencyCode: 'IRR' }, actor)).toMatchObject({
       success: true, options: [{ id: listId, name: 'Wholesale', isDefault: true }],
     });
-    expect(scope.getRepository).toHaveBeenCalledTimes(1);
     expect(scope.getRepository).toHaveBeenCalledWith('priceList', { unionOf: ['role'] });
+    expect(scope.getRepository).toHaveBeenCalledWith('priceListVersion', { shouldBypassPermissionChecks: true });
   });
 
   it('refuses application actors, missing roles, unsupported currency and overflow', async () => {

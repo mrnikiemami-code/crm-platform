@@ -8,6 +8,8 @@ import {
   PRICE_FIELDS,
   PRICE_LIST_FIELDS,
   PRICE_LIST_OBJECT_UNIVERSAL_IDENTIFIER,
+  PRICE_LIST_VERSION_FIELDS,
+  PRICE_LIST_VERSION_OBJECT_UNIVERSAL_IDENTIFIER,
   PRICE_OBJECT_UNIVERSAL_IDENTIFIER,
   RELATION_FIELDS,
 } from 'src/constants/universal-identifiers';
@@ -106,6 +108,22 @@ export default defineObject({
       relationTargetObjectMetadataUniversalIdentifier:
         PRICE_OBJECT_UNIVERSAL_IDENTIFIER,
       relationTargetFieldMetadataUniversalIdentifier: PRICE_FIELDS.priceList,
+      universalSettings: {
+        relationType: RelationType.ONE_TO_MANY,
+      },
+    },
+    {
+      universalIdentifier: RELATION_FIELDS.priceListVersions,
+      type: FieldType.RELATION,
+      name: 'versions',
+      label: 'نسخه‌ها',
+      description: 'نسخه‌های مؤثر این فهرست. شناسهٔ فهرست با نسخه عوض نمی‌شود.',
+      icon: 'IconVersions',
+      isNullable: true,
+      relationTargetObjectMetadataUniversalIdentifier:
+        PRICE_LIST_VERSION_OBJECT_UNIVERSAL_IDENTIFIER,
+      relationTargetFieldMetadataUniversalIdentifier:
+        PRICE_LIST_VERSION_FIELDS.priceList,
       universalSettings: {
         relationType: RelationType.ONE_TO_MANY,
       },

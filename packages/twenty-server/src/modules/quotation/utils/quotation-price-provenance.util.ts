@@ -8,6 +8,7 @@ import {
   type QuotationPricingList,
   type QuotationPricingMember,
 } from 'src/modules/quotation/services/quotation-price-resolution.policy';
+import { readPriceListVersions } from 'src/modules/quotation/utils/price-list-version-read.util';
 
 type PriceHeader = {
   currencyCode: string | null;
@@ -99,9 +100,13 @@ export const validateQuotationPriceProvenance = async (
       const items = await scope.getRepository<QuotationPricingItem>('catalogItem', role).find({
         where: { id: In(ids), isActive: true }, select: { id: true, isActive: true },
       });
+      const versions = await readPriceListVersions(scope, [listId]);
       const options = {
         where: { itemId: In(ids), priceListId: listId },
-        select: { id: true, itemId: true, priceListId: true, unitPriceExact: true, validFrom: true, validTo: true } as const,
+        select: {
+          id: true, itemId: true, priceListId: true, unitPriceExact: true, validFrom: true, validTo: true,
+          ...(versions ? { priceListVersionId: true } : {}),
+        },
         take: 10001,
       };
       const visible = await scope.getRepository<QuotationPricingMember>('price', role).find(options);
@@ -111,8 +116,8 @@ export const validateQuotationPriceProvenance = async (
       for (const line of selected) {
         const item = itemById.get(line.itemId!);
         if (!item) return refuse();
-        const resolved = resolveQuotationCatalogPrice(context, item, list, history);
-        const actorPrice = resolveQuotationCatalogPrice(context, item, list, visible);
+        const resolved = resolveQuotationCatalogPrice(context, item, list, history, versions);
+        const actorPrice = resolveQuotationCatalogPrice(context, item, list, visible, versions);
         if (resolved.kind !== 'LIST' || actorPrice.kind !== 'LIST' ||
             resolved.priceId !== actorPrice.priceId || resolved.unitPriceExact !== actorPrice.unitPriceExact ||
             resolved.validFrom !== actorPrice.validFrom ||

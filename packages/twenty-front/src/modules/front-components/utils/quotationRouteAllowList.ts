@@ -20,6 +20,10 @@ export const ALLOWED_QUOTATION_ACTIONS = [
   'price-list-candidates-page',
   'price-list-member-save',
   'price-list-member-remove',
+  'price-list-workspace',
+  'price-list-version-create',
+  'price-list-version-save',
+  'price-list-version-publish',
 ] as const;
 
 export type AllowedQuotationAction = (typeof ALLOWED_QUOTATION_ACTIONS)[number];
