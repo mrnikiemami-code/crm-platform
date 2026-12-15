@@ -36,7 +36,7 @@ export const useRecordFormFieldMetadataItems = ({
     objectMetadataItem.nameSingular === 'catalogItem'
       ? ['kind', 'basePriceExact', 'basePriceCurrencyCode']
       : objectMetadataItem.nameSingular === 'priceList'
-        ? ['code', 'currencyCode', 'isActive', 'validFrom', 'validTo']
+        ? ['code', 'currencyCode', 'isActive']
         : objectMetadataItem.nameSingular === 'price'
           ? ['item', 'priceList', 'unitPriceExact']
           : [];
@@ -67,6 +67,8 @@ export const useRecordFormFieldMetadataItems = ({
   return {
     recordFormFieldMetadataItems: objectMetadataItem.nameSingular === 'price'
       ? recordFormFieldMetadataItems.filter((field) => field.name !== 'name' && field.name !== 'validFrom' && field.name !== 'validTo')
-      : recordFormFieldMetadataItems,
+      : objectMetadataItem.nameSingular === 'priceList'
+        ? recordFormFieldMetadataItems.filter((field) => ['name', 'code', 'currencyCode', 'isActive'].includes(field.name))
+        : recordFormFieldMetadataItems,
   };
 };

@@ -63,6 +63,12 @@ describe('T05 workspace invariant validation', () => {
     await expect(guard.normalizeList(auth, { ...listInput(), code: 'bad code' })).rejects.toThrow('PRICE_LIST_CODE_INVALID');
     await expect(guard.normalizeList(auth, { ...listInput(), validFrom: '2026-12-20', validTo: '2026-12-19' })).rejects.toThrow('PRICE_VALIDITY_RANGE_INVALID');
   });
+  it('refuses direct price management and independent list validity changes', async () => {
+    const { guard } = setup();
+    expect(() => guard.refuseDirectPriceWrite()).toThrow('PRICE_WORKSPACE_REQUIRED');
+    await expect(guard.normalizeList(auth, { ...listInput(), validFrom: '2026-12-20' })).rejects.toThrow('PRICE_WORKSPACE_REQUIRED');
+    await expect(guard.normalizeList(auth, { validTo: '2026-12-20' }, listId)).rejects.toThrow('PRICE_WORKSPACE_REQUIRED');
+  });
   it('rejects reused code including removed lists', async () => {
     const { guard, lists } = setup();
     lists.find.mockResolvedValue([{ id: listId }]);

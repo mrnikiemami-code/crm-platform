@@ -136,6 +136,10 @@ export class PriceListWriteGuardService {
     }
   }
 
+  refuseDirectPriceWrite(): never {
+    return refuse('PRICE_WORKSPACE_REQUIRED', 'قیمت‌ها فقط از داخل پیش‌نویس فهرست قیمت قابل تغییر هستند.');
+  }
+
   refuseDirectVersionWrite(): never {
     return refuse('PRICE_VERSION_DIRECT_WRITE', 'نسخه فهرست قیمت فقط از فضای قیمت‌گذاری تغییر می‌کند.');
   }
@@ -173,6 +177,10 @@ export class PriceListWriteGuardService {
       const isActive = next(patch, 'isActive', current?.isActive ?? true);
       if (typeof isActive !== 'boolean') return refuse('PRICE_LIST_ACTIVE_INVALID', 'وضعیت فهرست معتبر نیست.');
       const validity = checked(() => normalizePriceValidity(next(patch, 'validFrom', storedDay(current?.validFrom)), next(patch, 'validTo', storedDay(current?.validTo))));
+      if ((owns(patch, 'validFrom') && validity.validFrom !== (storedDay(current?.validFrom) ?? null)) ||
+          (owns(patch, 'validTo') && validity.validTo !== (storedDay(current?.validTo) ?? null))) {
+        return refuse('PRICE_WORKSPACE_REQUIRED', 'تاریخ اعتبار فقط هنگام انتشار نسخه فهرست قیمت تعیین می‌شود.');
+      }
       if (owns(patch, 'isDefault') && patch.isDefault !== (current?.isDefault ?? false)) {
         return refuse('PRICE_LIST_DEFAULT_IMMUTABLE', 'تغییر پیش‌فرض در این مرحله مجاز نیست.');
       }

@@ -31,6 +31,7 @@ export default defineObject({
   description: 'قیمت یک کالا یا خدمت در یک نسخهٔ فهرست قیمت.',
   icon: 'IconPercentage',
   isUICreatable: false,
+  isUIEditable: false,
   labelIdentifierFieldMetadataUniversalIdentifier: PRICE_FIELDS.unitPriceExact,
   fields: [
     {

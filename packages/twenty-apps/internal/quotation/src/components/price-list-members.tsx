@@ -116,6 +116,7 @@ const MESSAGES = {
   newTitle: msg('ایجاد نسخه جدید'),
   copy: msg('کپی کالاها و قیمت‌های نسخه انتخاب‌شده'),
   emptyStart: msg('شروع با فهرست خالی'),
+  publishedNote: msg('این نسخه فقط قابل مشاهده است. برای افزودن، تغییر یا حذف قیمت، نسخه جدید بسازید.'),
   draftNote: msg('نسخه جدید پیش‌نویس است و تا زمان انتشار بر قیمت فروش اثر نمی‌گذارد.'),
   createDraft: msg('ایجاد پیش‌نویس'),
   publishTitle: msg('انتشار نسخه'),
@@ -410,8 +411,9 @@ const PriceListWorkspacePanel = ({ listId }: { listId: string }) => {
           <div className="metric"><span>{t(MESSAGES.priced)}</span><b>{priced.toLocaleString(locale)}</b></div>
           <div className="metric"><span>{t(MESSAGES.incomplete)}</span><b>{missing.toLocaleString(locale)}</b></div>
         </div>
+        {!editable ? <p className="notice">{t(MESSAGES.publishedNote)}</p> : null}
         {editable ? <div className="toolbar">
-          <button type="button" onClick={() => { setPicked([]); setDialog('picker'); }}>{t(MESSAGES.add)}</button>
+          <button type="button" className="primary" onClick={() => { setPicked([]); setDialog('picker'); }}>{t(MESSAGES.add)}</button>
           <button type="button" disabled={!selected.length} onClick={() => { setBulkAmount(''); setOverwrite(false); setDialog('bulk'); }}>{t(MESSAGES.bulk)}</button>
           <button type="button" className="danger" disabled={!selected.length} onClick={() => void removeSelected()}>{t(MESSAGES.removeSelected)}</button>
         </div> : null}

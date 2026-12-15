@@ -109,10 +109,8 @@ export class PriceListDeleteOneHook implements WorkspacePreQueryHookInstance {
 export class PriceCreateOneHook implements WorkspacePreQueryHookInstance {
   readonly transactionLockKeys = PRICE_LOCK_KEYS;
   constructor(private readonly guard: PriceListWriteGuardService) {}
-  async execute(auth: WorkspaceAuthContext, _object: string, payload: CreateOneResolverArgs<Patch>, scope?: WorkspaceTransactionScope): Promise<CreateOneResolverArgs<Patch>> {
-    if (payload.upsert) return this.guard.refuseUnsafeOperation();
-    await this.guard.normalizePrice(auth, payload.data, undefined, this.guard.assertScope(auth, scope));
-    return payload;
+  async execute(_auth: WorkspaceAuthContext, _object: string, _payload: CreateOneResolverArgs<Patch>, _scope?: WorkspaceTransactionScope): Promise<CreateOneResolverArgs<Patch>> {
+    return this.guard.refuseDirectPriceWrite();
   }
 }
 @Injectable()
@@ -120,9 +118,8 @@ export class PriceCreateOneHook implements WorkspacePreQueryHookInstance {
 export class PriceUpdateOneHook implements WorkspacePreQueryHookInstance {
   readonly transactionLockKeys = PRICE_LOCK_KEYS;
   constructor(private readonly guard: PriceListWriteGuardService) {}
-  async execute(auth: WorkspaceAuthContext, _object: string, payload: UpdateOneResolverArgs<Patch>, scope?: WorkspaceTransactionScope): Promise<UpdateOneResolverArgs<Patch>> {
-    await this.guard.normalizePrice(auth, payload.data, payload.id, this.guard.assertScope(auth, scope));
-    return payload;
+  async execute(_auth: WorkspaceAuthContext, _object: string, _payload: UpdateOneResolverArgs<Patch>, _scope?: WorkspaceTransactionScope): Promise<UpdateOneResolverArgs<Patch>> {
+    return this.guard.refuseDirectPriceWrite();
   }
 }
 @Injectable()
@@ -130,11 +127,8 @@ export class PriceUpdateOneHook implements WorkspacePreQueryHookInstance {
 export class PriceDeleteOneHook implements WorkspacePreQueryHookInstance {
   readonly transactionLockKeys = PRICE_LOCK_KEYS;
   constructor(private readonly guard: PriceListWriteGuardService) {}
-  async execute(auth: WorkspaceAuthContext, _object: string, payload: DeleteOneResolverArgs, scope?: WorkspaceTransactionScope): Promise<DeleteOneResolverArgs> {
-    this.guard.assertScope(auth, scope);
-    this.guard.assertAuthorizedActor(auth);
-    await this.guard.refusePublishedPriceDelete(auth, payload.id, scope);
-    return payload;
+  async execute(_auth: WorkspaceAuthContext, _object: string, _payload: DeleteOneResolverArgs, _scope?: WorkspaceTransactionScope): Promise<DeleteOneResolverArgs> {
+    return this.guard.refuseDirectPriceWrite();
   }
 }
 @Injectable()
