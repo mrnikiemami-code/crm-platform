@@ -1,0 +1,94 @@
+{
+  "sha": "63c9bc1c03939e92c1570ac33c56bbd495b2a3fa",
+  "stamp": "1797345257125",
+  "appVersion": "0.1.107",
+  "results": {
+    "sql-nav-destroyed": {
+      "status": "PASS",
+      "detail": {
+        "remaining": "0"
+      }
+    },
+    "sql-index-legacy-hidden": {
+      "status": "PASS",
+      "detail": {
+        "still": "0"
+      }
+    },
+    "nav-no-standalone-prices": {
+      "status": "PASS",
+      "detail": {
+        "sidebarSample": [
+          {
+            "t": "مدیریت کالاها و قیمت‌ها",
+            "h": ""
+          },
+          {
+            "t": "رفتن به فهرست قیمت بعدی",
+            "h": ""
+          },
+          {
+            "t": "رفتن به فهرست قیمت قبلی",
+            "h": ""
+          },
+          {
+            "t": "رفتن به فهرست قیمت بعدی",
+            "h": ""
+          },
+          {
+            "t": "رفتن به فهرست قیمت قبلی",
+            "h": ""
+          },
+          {
+            "t": "مدیریت قیمت‌ها",
+            "h": ""
+          }
+        ]
+      }
+    },
+    "list-index-no-legacy-columns": {
+      "status": "PASS",
+      "detail": {
+        "headers": [
+          "نام",
+          "ارز",
+          "تاریخ ایجاد",
+          "ایجادشده توسط",
+          "آخرین به‌روزرسانی",
+          "به‌روزرسانی توسط",
+          "کد فهرست",
+          "فعال"
+        ],
+        "joined": "نام | ارز | تاریخ ایجاد | ایجادشده توسط | آخرین به‌روزرسانی | به‌روزرسانی توسط | کد فهرست | فعال"
+      }
+    },
+    "list-create-no-legacy-date-inputs": {
+      "status": "PASS",
+      "detail": {
+        "dateInputs": 0,
+        "excerpt": "4\n4d\nخانه\nهوش مصنوعی\nتنظیمات\nعلاقه‌مندی‌ها\nع\nعلی مهران نژاد · فرد\nفضای کاری\nاطلاعات مشترک\nاکادمی\nفرصت‌ها\nوظایف\nیادداشت‌ها\nداشبوردها\nگردش‌کارها\nاسناد حسابداری\nکالا و خدمات\nکالا و خدمات\nفهرست‌های قیمت\nحسابداری\nارتباطات\nالگوهای پیامک\nفهرست‌های"
+      }
+    },
+    "index-row-opens-versioned-workspace": {
+      "status": "PASS",
+      "detail": {
+        "excerpt": "نرخ فروش پیش‌فرض\n\nکد: IRR-DEFAULT · ریال ایران\n\nفعال\nنسخه قیمت‌ها\nنسخه ۲ · فعال\nنسخه ۱ · پایان‌یافته\n۱۴۰۵/۰۹/۲۴ تا بدون پایان\nتاریخچه نسخه‌ها\n＋ نسخه جدید\nکالا و خدمت\n۳۷۸\nقیمت‌گذاری شده\n۳۷۸\nنیازمند تکمیل\n۰\n\nاین نسخه فقط قابل مشاهده است. برای"
+      }
+    },
+    "ui-no-price-delete-action": {
+      "status": "PASS",
+      "detail": {
+        "deleteItems": 0
+      }
+    },
+    "graphql-admin-delete-rejected": {
+      "status": "PASS",
+      "detail": {
+        "priceId": "c2b14fed-7773-49f9-a09c-c5ee2ccdc574",
+        "deleteOne": "PRICE_WORKSPACE_REQUIRED",
+        "deleteMany": "PRICE_UNSAFE_OPERATION",
+        "create": "PRICE_WORKSPACE_REQUIRED"
+      }
+    }
+  }
+}
