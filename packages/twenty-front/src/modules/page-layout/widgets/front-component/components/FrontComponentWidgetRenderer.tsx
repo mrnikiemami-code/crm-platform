@@ -3,6 +3,9 @@ import { Suspense, lazy } from 'react';
 
 import { isDefined } from 'twenty-shared/utils';
 
+import { frontComponentsSelector } from '@/front-components/states/frontComponentsSelector';
+import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
+
 import { FrontComponentSkeletonLoader } from '@/front-components/components/FrontComponentSkeletonLoader';
 import { usePageLayoutContentContext } from '@/page-layout/contexts/PageLayoutContentContext';
 import { useIsPageLayoutInEditMode } from '@/page-layout/hooks/useIsPageLayoutInEditMode';
@@ -55,6 +58,7 @@ export const FrontComponentWidgetRenderer = ({
   const { presentation } = usePageLayoutContentContext();
   const { targetRecordIdentifier } = useLayoutRenderingContext();
 
+  const frontComponents = useAtomStateValue(frontComponentsSelector);
   const configuration = widget.configuration;
 
   if (
@@ -71,11 +75,20 @@ export const FrontComponentWidgetRenderer = ({
   // A widget can sit on any record page, so the component cannot infer which
   // object it is showing from an id alone.
   const objectNameSingular = targetRecordIdentifier?.targetObjectNameSingular;
-  // Solo record tabs are full-bleed; the shared front-component frame is the
-  // remaining outer border on the pricing workspace only.
+  // Match the installed pricing component's stable identity, never its
+  // translated/editable widget title or all widgets on a price list record.
+  const pricingComponentIdentifier = 'f7c3ee40-cf9e-4c05-bfd4-073229272285';
+  const isPricingComponent =
+    frontComponentId === pricingComponentIdentifier ||
+    frontComponents.some(
+      (component) =>
+        component.id === frontComponentId &&
+        component.universalIdentifier === pricingComponentIdentifier,
+    );
   const unframedPricingWorkspace =
     presentation === 'solo' &&
-    (objectNameSingular === 'priceList' || widget.title === 'کالاها و قیمت‌ها');
+    objectNameSingular === 'priceList' &&
+    isPricingComponent;
   const Container = unframedPricingWorkspace
     ? StyledUnframedContainer
     : StyledContainer;
