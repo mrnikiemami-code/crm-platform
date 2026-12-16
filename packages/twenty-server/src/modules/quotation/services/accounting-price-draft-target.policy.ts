@@ -1,0 +1,119 @@
+import {
+  documentedSourceStatus,
+  isPriceTierMappingBindingStale,
+  parsePriceTierMappingDocument,
+  priceTierMappingRevision,
+  readConnectionCommercialCurrency,
+  readPriceTierMappingFromFinancialSettings,
+  type PriceTierMappingEntry,
+} from 'src/modules/quotation/utils/price-tier-mapping.util';
+
+export type DraftPriceTarget = {
+  mappingId: string;
+  priceListId: string;
+  versionId: string;
+  expectedUpdatedAt: string;
+};
+
+export type DraftPriceTransferRequest = {
+  expectedMappingRevision: string;
+  expectedAdapterVersion: string;
+  expectedDatasetBindingId: string | null;
+  targets: DraftPriceTarget[];
+};
+
+const record = (value: unknown): Record<string, unknown> | null =>
+  value !== null && typeof value === 'object' && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : null;
+const uuid = (value: unknown): value is string =>
+  typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(value);
+const nonempty = (value: unknown): value is string =>
+  typeof value === 'string' && value.length > 0 && value.length <= 128 && value === value.trim();
+const stamp = (value: unknown): string | null => {
+  if (!(value instanceof Date) && typeof value !== 'string') return null;
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) ? date.toISOString() : null;
+};
+
+// The client confirms identities and revisions only. It never supplies price
+// amounts, source tier positions, a default-list fallback or a publication date.
+export const parseDraftPriceTransferRequest = (value: unknown): DraftPriceTransferRequest | null => {
+  const raw = record(value);
+  if (!raw || typeof raw.expectedMappingRevision !== 'string' ||
+    !/^[a-f0-9]{64}$/.test(raw.expectedMappingRevision) ||
+    !nonempty(raw.expectedAdapterVersion) ||
+    !(raw.expectedDatasetBindingId === null || nonempty(raw.expectedDatasetBindingId)) ||
+    !Array.isArray(raw.targets) || raw.targets.length < 1 || raw.targets.length > 64) return null;
+  const targets: DraftPriceTarget[] = [];
+  const mappings = new Set<string>();
+  const lists = new Set<string>();
+  const versions = new Set<string>();
+  for (const entry of raw.targets) {
+    const row = record(entry);
+    if (!row || !uuid(row.mappingId) || !uuid(row.priceListId) || !uuid(row.versionId) ||
+      typeof row.expectedUpdatedAt !== 'string' || stamp(row.expectedUpdatedAt) !== row.expectedUpdatedAt ||
+      mappings.has(row.mappingId) || lists.has(row.priceListId) || versions.has(row.versionId)) return null;
+    mappings.add(row.mappingId);
+    lists.add(row.priceListId);
+    versions.add(row.versionId);
+    targets.push({ mappingId: row.mappingId, priceListId: row.priceListId,
+      versionId: row.versionId, expectedUpdatedAt: row.expectedUpdatedAt });
+  }
+  return { expectedMappingRevision: raw.expectedMappingRevision,
+    expectedAdapterVersion: raw.expectedAdapterVersion,
+    expectedDatasetBindingId: raw.expectedDatasetBindingId, targets };
+};
+
+type Connection = {
+  isActive: boolean;
+  adapterId: string;
+  adapterVersion: string | null;
+  datasetBindingId: string | null;
+  financialSettings: unknown;
+};
+type List = { id: string; code: string | null; isActive: boolean; currencyCode: string };
+type Version = { id: string; priceListId: string; state: string; updatedAt: string | Date };
+type ResolvedTarget = DraftPriceTarget & { sourceKind: string; sourcePosition: number | null };
+type Refusal = { ok: false; code: string };
+const refused = (code: string): Refusal => ({ ok: false, code });
+
+// Call only with authoritative connection, list and version snapshots read
+// under the same transaction locks as T07 mapping writes and T08 draft writes.
+// The request selects PRICE_LIST destinations explicitly; BASE is not an
+// implicit list and has no draft version. No writes or migration occur here.
+export const resolveDraftPriceTargets = (
+  request: DraftPriceTransferRequest,
+  connection: Connection,
+  lists: readonly List[],
+  versions: readonly Version[],
+): Refusal | { ok: true; targets: ResolvedTarget[]; currencyCode: string } => {
+  if (!connection.isActive || connection.adapterId !== 'mock') return refused('ASAN_LIVE_IMPORT_NOT_APPROVED');
+  if (!connection.adapterVersion || request.expectedAdapterVersion !== connection.adapterVersion ||
+    request.expectedDatasetBindingId !== connection.datasetBindingId) return refused('ACCOUNTING_CONNECTION_CHANGED');
+  if (priceTierMappingRevision(connection.financialSettings) !== request.expectedMappingRevision) return refused('PRICE_TIER_MAPPING_CHANGED');
+  const parsed = parsePriceTierMappingDocument(readPriceTierMappingFromFinancialSettings(connection.financialSettings));
+  if (!parsed.ok) return refused(parsed.code);
+  if (isPriceTierMappingBindingStale(parsed.value, connection)) return refused('PRICE_TIER_MAPPING_STALE');
+  const currencyCode = readConnectionCommercialCurrency(connection.financialSettings);
+  if (!currencyCode) return refused('PRICE_COMMERCIAL_CURRENCY_MISSING');
+  const resolved: ResolvedTarget[] = [];
+  for (const target of request.targets) {
+    const entries = parsed.value.entries.filter((entry: PriceTierMappingEntry) => entry.id === target.mappingId);
+    const mapping = entries[0];
+    if (entries.length !== 1 || !mapping || mapping.destinationKind !== 'PRICE_LIST' ||
+      mapping.priceListId !== target.priceListId) return refused('PRICE_TIER_DESTINATION_CHANGED');
+    if (documentedSourceStatus(mapping.sourceKind) !== 'documented') return refused('PRICE_TIER_SOURCE_REVIEW_REQUIRED');
+    const matchingLists = lists.filter(list => list.id === target.priceListId);
+    const list = matchingLists[0];
+    if (matchingLists.length !== 1 || !list?.isActive || !list.code?.trim()) return refused('PRICE_LIST_UNAVAILABLE');
+    if (list.currencyCode !== currencyCode) return refused('PRICE_COMMERCIAL_CURRENCY_MISMATCH');
+    const matchingVersions = versions.filter(version => version.id === target.versionId);
+    const version = matchingVersions[0];
+    if (matchingVersions.length !== 1 || !version || version.priceListId !== list.id) return refused('PRICE_VERSION_NOT_FOUND');
+    if (version.state !== 'DRAFT') return refused('PRICE_VERSION_LOCKED');
+    if (stamp(version.updatedAt) !== target.expectedUpdatedAt) return refused('PRICE_VERSION_STALE');
+    resolved.push({ ...target, sourceKind: mapping.sourceKind, sourcePosition: mapping.sourcePosition });
+  }
+  return { ok: true, targets: resolved, currencyCode };
+};
