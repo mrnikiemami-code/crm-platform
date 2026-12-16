@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { In } from 'typeorm';
 
@@ -47,6 +47,7 @@ import {
   isPriceTierMappingBindingStale,
   mergeFinancialSettingsWithPriceTierMapping,
   parsePriceTierMappingDocument,
+  priceTierMappingRevision,
   readConnectionCommercialCurrency,
   readPriceTierMappingFromFinancialSettings,
   sourceTierKey,
@@ -127,21 +128,6 @@ const asRecord = (value: unknown): Record<string, unknown> | null =>
   value !== null && typeof value === 'object' && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : null;
-
-// A mapping revision is independent of the adapter/dataset version. Include
-// the stored document for legacy rows; a fresh nonce makes every save distinct.
-const priceTierMappingRevision = (settings: unknown): string => {
-  const raw = readPriceTierMappingFromFinancialSettings(settings);
-  const parsed = parsePriceTierMappingDocument(raw);
-
-  return createHash('sha256')
-    .update(JSON.stringify([
-      asRecord(settings)?.priceTierMappingRevision ?? null,
-      readConnectionCommercialCurrency(settings),
-      parsed.ok ? parsed.value : raw,
-    ]))
-    .digest('hex');
-};
 
 const readSpecialCodes = (
   value: unknown,
