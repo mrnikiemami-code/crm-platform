@@ -1,0 +1,308 @@
+{
+  "sha": "e63f1ae6d6e4c0aa32a6ec062e28cab994f58c69",
+  "stamp": "1797392487347",
+  "appVersion": "0.1.108",
+  "listName": "T08A-PARITY-1797392487347",
+  "listCode": "P7392487347",
+  "results": {
+    "create-isolated-list": {
+      "status": "PASS",
+      "detail": {
+        "id": "bf2aadb6-7ee2-432e-aa33-df3a7bb38c7f",
+        "name": "T08A-PARITY-1797392487347"
+      }
+    },
+    "main-workspace-parity": {
+      "status": "PASS",
+      "detail": {
+        "excerpt": "T08A-PARITY-1797392487347\n\nکد: P7392487347 · ریال ایران\n\nپیش‌نویس\nنسخه قیمت‌ها\nنسخه ۱ · پیش‌نویس\nتاریخ اعتبار هنگام انتشار تعیین می‌شود\nتاریخچه نسخه‌ها\n＋ نسخه جدید\nکالا و خدمت\n۰\nقیمت‌گذاری شده\n۰\nنیازمند تکمیل\n۰\n＋ افزودن کالاها و خدمات\nتعیین"
+      }
+    },
+    "picker-open-geometry-1440": {
+      "status": "PASS",
+      "detail": {
+        "panel": {
+          "x": 230.5,
+          "y": 102,
+          "w": 760,
+          "h": 680,
+          "top": 102,
+          "bottom": 782,
+          "left": 230.5,
+          "right": 990.5
+        },
+        "head": {
+          "x": 231.5,
+          "y": 103,
+          "w": 758,
+          "h": 69,
+          "top": 103,
+          "bottom": 172,
+          "left": 231.5,
+          "right": 989.5
+        },
+        "foot": {
+          "x": 231.5,
+          "y": 705.5,
+          "w": 758,
+          "h": 75.5,
+          "top": 705.5,
+          "bottom": 781,
+          "left": 231.5,
+          "right": 989.5
+        },
+        "overflow": {
+          "bodyOverflow": "auto",
+          "tableOverflow": "auto",
+          "panelOverflow": "hidden"
+        }
+      }
+    },
+    "picker-stable-0-1-20": {
+      "status": "PASS",
+      "detail": {
+        "zero": {
+          "x": 230.5,
+          "y": 102,
+          "w": 760,
+          "h": 680,
+          "top": 102,
+          "bottom": 782,
+          "left": 230.5,
+          "right": 990.5
+        },
+        "one": {
+          "x": 230.5,
+          "y": 102,
+          "w": 760,
+          "h": 680,
+          "top": 102,
+          "bottom": 782,
+          "left": 230.5,
+          "right": 990.5
+        },
+        "twenty": {
+          "x": 230.5,
+          "y": 102,
+          "w": 760,
+          "h": 680,
+          "top": 102,
+          "bottom": 782,
+          "left": 230.5,
+          "right": 990.5
+        }
+      }
+    },
+    "search-pagination-selection-retained": {
+      "status": "PASS",
+      "detail": {
+        "kept": "R7-خدمت-1795056731844"
+      }
+    },
+    "cancel-close-escape": {
+      "status": "PASS",
+      "detail": {
+        "cancel": true,
+        "close": true,
+        "escape": true
+      }
+    },
+    "other-dialogs-compact": {
+      "status": "PASS",
+      "detail": {
+        "history": {
+          "x": 230.5,
+          "y": 235.046875,
+          "w": 760,
+          "h": 348.25,
+          "top": 235.046875,
+          "bottom": 583.296875,
+          "left": 230.5,
+          "right": 990.5
+        }
+      }
+    },
+    "add-and-save-isolated": {
+      "status": "PASS",
+      "detail": {
+        "listId": "bf2aadb6-7ee2-432e-aa33-df3a7bb38c7f",
+        "saved": "1000.000000"
+      }
+    },
+    "picker-geometry-1280": {
+      "status": "PASS",
+      "detail": {
+        "panel": {
+          "x": 150.5,
+          "y": 113.671875,
+          "w": 760,
+          "h": 612,
+          "top": 113.671875,
+          "bottom": 725.671875,
+          "left": 150.5,
+          "right": 910.5
+        },
+        "head": {
+          "x": 151.5,
+          "y": 114.671875,
+          "w": 758,
+          "h": 69,
+          "top": 114.671875,
+          "bottom": 183.671875,
+          "left": 151.5,
+          "right": 909.5
+        },
+        "foot": {
+          "x": 151.5,
+          "y": 649.171875,
+          "w": 758,
+          "h": 75.5,
+          "top": 649.171875,
+          "bottom": 724.671875,
+          "left": 151.5,
+          "right": 909.5
+        },
+        "overflow": {
+          "bodyOverflow": "auto",
+          "tableOverflow": "auto",
+          "panelOverflow": "hidden"
+        }
+      }
+    },
+    "irr-default-untouched": {
+      "status": "PASS",
+      "detail": {
+        "irrBefore": "1134",
+        "irrAfter": "1134"
+      }
+    }
+  },
+  "rects": {
+    "ref-picker-1440x900": {
+      "x": 340,
+      "y": 67.5,
+      "w": 760,
+      "h": 765,
+      "top": 67.5,
+      "bottom": 832.5,
+      "left": 340,
+      "right": 1100
+    },
+    "ref-picker-1280x720": {
+      "x": 260,
+      "y": 54,
+      "w": 760,
+      "h": 612,
+      "top": 54,
+      "bottom": 666,
+      "left": 260,
+      "right": 1020
+    },
+    "op-picker-1440": {
+      "panel": {
+        "x": 230.5,
+        "y": 102,
+        "w": 760,
+        "h": 680,
+        "top": 102,
+        "bottom": 782,
+        "left": 230.5,
+        "right": 990.5
+      },
+      "head": {
+        "x": 231.5,
+        "y": 103,
+        "w": 758,
+        "h": 69,
+        "top": 103,
+        "bottom": 172,
+        "left": 231.5,
+        "right": 989.5
+      },
+      "foot": {
+        "x": 231.5,
+        "y": 705.5,
+        "w": 758,
+        "h": 75.5,
+        "top": 705.5,
+        "bottom": 781,
+        "left": 231.5,
+        "right": 989.5
+      },
+      "overflow": {
+        "bodyOverflow": "auto",
+        "tableOverflow": "auto",
+        "panelOverflow": "hidden"
+      }
+    },
+    "stable": {
+      "zero": {
+        "x": 230.5,
+        "y": 102,
+        "w": 760,
+        "h": 680,
+        "top": 102,
+        "bottom": 782,
+        "left": 230.5,
+        "right": 990.5
+      },
+      "one": {
+        "x": 230.5,
+        "y": 102,
+        "w": 760,
+        "h": 680,
+        "top": 102,
+        "bottom": 782,
+        "left": 230.5,
+        "right": 990.5
+      },
+      "twenty": {
+        "x": 230.5,
+        "y": 102,
+        "w": 760,
+        "h": 680,
+        "top": 102,
+        "bottom": 782,
+        "left": 230.5,
+        "right": 990.5
+      }
+    },
+    "op-picker-1280": {
+      "panel": {
+        "x": 150.5,
+        "y": 113.671875,
+        "w": 760,
+        "h": 612,
+        "top": 113.671875,
+        "bottom": 725.671875,
+        "left": 150.5,
+        "right": 910.5
+      },
+      "head": {
+        "x": 151.5,
+        "y": 114.671875,
+        "w": 758,
+        "h": 69,
+        "top": 114.671875,
+        "bottom": 183.671875,
+        "left": 151.5,
+        "right": 909.5
+      },
+      "foot": {
+        "x": 151.5,
+        "y": 649.171875,
+        "w": 758,
+        "h": 75.5,
+        "top": 649.171875,
+        "bottom": 724.671875,
+        "left": 151.5,
+        "right": 909.5
+      },
+      "overflow": {
+        "bodyOverflow": "auto",
+        "tableOverflow": "auto",
+        "panelOverflow": "hidden"
+      }
+    }
+  }
+}
