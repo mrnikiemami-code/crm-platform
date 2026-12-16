@@ -191,7 +191,7 @@ const addMember = async (sku,amount) => {
   await add.click();
   const picker=p.getByTestId('price-list-candidate-picker');
   await picker.getByLabel(/جستجوی/).fill(sku);
-  const choice=picker.locator('label.choice').filter({hasText:sku});
+  const choice=picker.locator('tbody tr').filter({hasText:sku});
   await wait(async()=>await choice.count()>0,'candidate row not listed for '+sku);
   // Custom host checkboxes ignore Playwright's input.check() state assertion.
   await choice.click();

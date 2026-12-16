@@ -3,6 +3,7 @@ import { msg, useLocale, useRecordId, useTranslate } from 'twenty-sdk/front-comp
 
 import { MoneyAmountInput } from 'src/components/money-amount-input';
 import { QuotationDateField } from 'src/components/quotation-date-field';
+import { SettingsDialog } from 'src/components/shared/settings-dialog';
 import { confirmDestructiveAction } from 'src/components/shared/confirm-destructive-action';
 import { loadPriceCandidates, type Candidate } from 'src/data/price-list-membership-api';
 import {
@@ -24,14 +25,14 @@ import { formatAsciiCompactForPeopleInput } from 'src/domain/money/money-input-t
 import { useObjectNameSingular } from 'src/utils/use-object-name-singular';
 
 const css = `
-.plw{display:flex;flex-direction:column;gap:12px;color:#20242b;font:14px Tahoma,Arial,sans-serif;line-height:1.75;text-align:start;inline-size:100%;min-inline-size:0;padding:12px;container-type:inline-size}
+.plw{display:flex;flex-direction:column;gap:12px;color:#20242b;font:14px Tahoma,Arial,sans-serif;line-height:1.75;text-align:start;inline-size:100%;min-inline-size:0;padding:12px}
 .plw *,.plw *::before,.plw *::after{box-sizing:border-box}
 .plw button,.plw input,.plw select{font:inherit}
 .plw button{cursor:pointer;border:1px solid #d5d9df;background:#fff;color:#252a34;border-radius:7px;padding:8px 13px}
 .plw button:disabled{opacity:.42;cursor:not-allowed}
 .plw button.primary{background:#242932;color:#fff;border-color:#242932}
 .plw button.danger{color:#a52c36}
-.plw .panel{background:#fff;border:1px solid #e0e3e8;border-radius:12px;padding:16px}
+.plw .panel{background:#fff;border:1px solid #e0e3e8;border-radius:12px;padding:24px;width:100%;max-width:940px;align-self:center}
 .plw .head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
 .plw h1{margin:0;font-size:20px;line-height:1.4}
 .plw .muted{color:#686e78;font-size:13px}
@@ -42,9 +43,9 @@ const css = `
 .plw .versionbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px;padding:12px;background:#f8f9fb;border:1px solid #e8eaee;border-radius:8px}
 .plw .versionmeta{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .plw select{border:1px solid #d4d8df;background:#fff;border-radius:6px;padding:8px;color:#20242b;max-width:100%}
-.plw .metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
-.plw .metric{border:1px solid #e8eaee;border-radius:8px;padding:10px}
-.plw .metric b{display:block;font-size:18px}
+.plw .metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:20px 0;border-block:1px solid #e8eaee;padding:15px 0}
+.plw .metric{padding:0 12px;border-inline-end:1px solid #eceef1}.plw .metric:last-child{border:0}
+.plw .metric b{display:block;font-size:22px}
 .plw .toolbar,.plw .footer{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
 .plw table{width:100%;border-collapse:collapse;margin-top:8px}
 .plw th,.plw td{border-bottom:1px solid #eceff3;padding:8px;text-align:start;vertical-align:middle}
@@ -52,8 +53,41 @@ const css = `
 .plw .readonly input{background:#f5f6f8;color:#555d69}
 .plw .status{min-height:1.4em}
 .plw .error{color:#a52c36}
-.plw .backdrop{position:fixed;inset:0;background:rgba(20,24,31,.35);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
-.plw .dialog{background:#fff;border-radius:12px;width:min(640px,100%);max-height:min(80vh,720px);overflow:auto;padding:16px;display:flex;flex-direction:column;gap:10px}
+.plw .fs-dialog-root{position:fixed;inset:0;z-index:10000;padding:14px}
+.plw .fs-dialog-backdrop{border:0;border-radius:0;background:#17202b70;padding:0}
+.plw .fs-dialog-panel{border-radius:12px;border:1px solid #dce0e6;max-height:85dvh;min-height:0}
+.plw .fs-dialog-panel-xl[data-testid="price-list-candidate-picker"]{height:min(680px,85dvh)}
+.plw .fs-dialog-head,.plw .fs-dialog-foot{flex:0 0 auto;padding:16px 20px;border-color:#e8eaee}
+.plw .fs-dialog-head h3{font-size:17px;margin:0}
+.plw .fs-dialog-body{display:flex;flex:1 1 auto;flex-direction:column;gap:12px;min-height:0;overflow:auto;padding:16px 20px}
+.plw .fs-dialog-foot{justify-content:space-between;align-items:center}
+.plw .fs-dialog-close{border:0;background:transparent;padding:0}
+.plw .actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.plw .picker-body{display:flex;flex:1 1 auto;flex-direction:column;gap:12px;min-height:0}
+.plw .picker-search{flex:0 0 auto;width:100%;min-width:0;border:1px solid #d4d8df;background:transparent;border-radius:6px;padding:8px 10px}
+.plw .picker-tablewrap{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}
+.plw .catalog{table-layout:fixed;margin:0;text-align:start}
+.plw .catalog th{position:sticky;top:0;z-index:1;background:var(--t-color-gray3,#f8f9fb);color:inherit;font-size:12px;font-weight:normal}
+.plw .catalog td,.plw .catalog th{padding:10px 8px}
+.plw .catalog td:first-child,.plw .catalog th:first-child{width:44px;text-align:center}
+.plw .catalog td:last-child,.plw .catalog th:last-child{width:95px}
+.plw .catalog input[type=checkbox]{width:17px;height:17px;accent-color:#252a34;margin:0;cursor:pointer}
+.plw .catalog tr[data-existing="true"]{opacity:.65}
+.plw .itemname{font-weight:700;overflow-wrap:anywhere}
+.plw .itemcode{display:block;font-size:12px;color:var(--t-color-gray11,#69717d);overflow-wrap:anywhere}
+.plw .picker-paging{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.plw .picker-empty{text-align:center;padding:28px 8px}
+.plw .tablewrap{overflow:auto}
+.plw .mainprices{table-layout:fixed}
+.plw .mainprices th:first-child,.plw .mainprices td:first-child{width:44px;text-align:center}
+.plw .mainprices th{background:#f8f9fb;font-size:12px;font-weight:normal}
+.plw .mainprices td{padding:10px 8px}
+.plw .mainprices input[type=checkbox]{width:17px;height:17px;accent-color:#252a34}
+.plw .head p{margin:0}
+.plw .footer{border-top:1px solid #e8eaee;padding-top:16px;margin-top:22px}
+.plw .versionbar .toolbar,.plw .footer .toolbar{margin-top:0}
+.plw .toolbar.price-actions{justify-content:flex-start;gap:8px}
+
 .plw .choice{display:flex;align-items:center;gap:10px;padding:9px 0;cursor:pointer;text-align:right}
 .plw .choice input[type=radio],.plw .choice input[type=checkbox]{flex:0 0 17px;width:17px;height:17px;margin:0;padding:0;accent-color:#252a34;cursor:pointer}
 .plw .choice input:focus{outline:none}
@@ -61,7 +95,7 @@ const css = `
 .plw .dategrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .plw .notice{padding:10px 12px;background:#f5f6f8;border-radius:7px;font-size:13px}
 .plw :is(button,input,select):focus-visible{outline:2px solid #537bc0;outline-offset:2px}
-@media(max-width:600px){.plw .metrics,.plw .dategrid{grid-template-columns:1fr}.plw .versionbar,.plw .versionmeta{align-items:stretch}.plw .versionmeta{width:100%}}
+@media(max-width:600px){.plw .dategrid{grid-template-columns:1fr}.plw .versionbar,.plw .versionmeta{align-items:stretch}.plw .versionmeta{width:100%}.plw .panel{padding:14px}.plw .metric{padding:0 6px}.plw .metric b{font-size:18px}.plw .fs-dialog-head,.plw .fs-dialog-foot,.plw .fs-dialog-body{padding:12px}.plw .catalog{min-width:320px}.plw .catalog th:last-child,.plw .catalog td:last-child{width:64px}}
 `;
 
 const MESSAGES = {
@@ -96,6 +130,12 @@ const MESSAGES = {
   removed: msg('ردیف‌های انتخاب‌شده از پیش‌نویس حذف شدند.'),
   kept: msg('تغییرات ذخیره‌نشده در این پیش‌نویس باقی مانده‌اند.'),
   amountRequired: msg('صفر با مبلغ خالی متفاوت است.'),
+  nameAndCode: msg('نام و کد'),
+  kind: msg('نوع'),
+  selectedCount: msg('مورد انتخاب شده'),
+  resultCount: msg('نتیجه'),
+  pageLabel: msg('صفحه'),
+  of: msg('از'),
   pickerTitle: msg('افزودن کالاها و خدمات'),
   search: msg('جستجوی نام یا کد'),
   selectEligible: msg('انتخاب همه موارد مجاز این صفحه'),
@@ -183,6 +223,8 @@ const PriceListWorkspacePanel = ({ listId }: { listId: string }) => {
   const [candidatePage, setCandidatePage] = useState(1);
   const [candidates, setCandidates] = useState<Candidate[]>([]);
   const [candidateTotal, setCandidateTotal] = useState(0);
+  const [candidateLoading, setCandidateLoading] = useState(false);
+  const [candidateError, setCandidateError] = useState('');
   const [picked, setPicked] = useState<Candidate[]>([]);
   const [bulkAmount, setBulkAmount] = useState('');
   const [overwrite, setOverwrite] = useState(false);
@@ -223,11 +265,13 @@ const PriceListWorkspacePanel = ({ listId }: { listId: string }) => {
   useEffect(() => {
     if (dialog !== 'picker') return;
     let cancelled = false;
+    setCandidateLoading(true);
+    setCandidateError('');
     void loadPriceCandidates(listId, candidatePage, search).then((result) => {
       if (cancelled) return;
       setCandidates(result.rows);
       setCandidateTotal(result.total);
-    }).catch((caught: unknown) => { if (!cancelled) setError(errorMessage(caught)); });
+    }).catch((caught: unknown) => { if (!cancelled) { setCandidateError(errorMessage(caught)); setCandidates([]); setCandidateTotal(0); } }).finally(() => { if (!cancelled) setCandidateLoading(false); });
     return () => { cancelled = true; };
   }, [dialog, listId, candidatePage, search]);
 
@@ -412,12 +456,12 @@ const PriceListWorkspacePanel = ({ listId }: { listId: string }) => {
           <div className="metric"><span>{t(MESSAGES.incomplete)}</span><b>{missing.toLocaleString(locale)}</b></div>
         </div>
         {!editable ? <p className="notice">{t(MESSAGES.publishedNote)}</p> : null}
-        {editable ? <div className="toolbar">
-          <button type="button" className="primary" onClick={() => { setPicked([]); setDialog('picker'); }}>{t(MESSAGES.add)}</button>
+        {editable ? <div className="toolbar price-actions">
+          <button type="button" className="primary" onClick={() => { if (searchTimer.current) clearTimeout(searchTimer.current); setPicked([]); setCandidates([]); setCandidateTotal(0); setCandidateLoading(true); setCandidateError(''); setSearchInput(''); setSearch(''); setCandidatePage(1); setDialog('picker'); }}>{t(MESSAGES.add)}</button>
           <button type="button" disabled={!selected.length} onClick={() => { setBulkAmount(''); setOverwrite(false); setDialog('bulk'); }}>{t(MESSAGES.bulk)}</button>
           <button type="button" className="danger" disabled={!selected.length} onClick={() => void removeSelected()}>{t(MESSAGES.removeSelected)}</button>
         </div> : null}
-        <table aria-label={t(MESSAGES.table)} data-testid="price-list-member-rows">
+        <div className="tablewrap"><table className="mainprices" aria-label={t(MESSAGES.table)} data-testid="price-list-member-rows">
           <thead>
             <tr>
               <th>{editable ? <input type="checkbox" aria-label={t(MESSAGES.selectPage)} checked={pageRows.length > 0 && pageRows.every((row) => selected.includes(row.key))} onChange={(event) => {
@@ -432,12 +476,12 @@ const PriceListWorkspacePanel = ({ listId }: { listId: string }) => {
             {pageRows.length === 0 ? <tr><td colSpan={3}>{t(MESSAGES.empty)}</td></tr> : pageRows.map((row) => (
               <tr key={row.key} className="plm-member" data-testid="price-list-member-row">
                 <td>{editable ? <input type="checkbox" aria-label={rowName(row)} checked={selected.includes(row.key)} onChange={(event) => setSelected((currentKeys) => event.target.checked ? [...currentKeys, row.key] : currentKeys.filter((key) => key !== row.key))} /> : null}</td>
-                <td>{rowName(row)}{row.item?.sku ? <span className="muted code"> {row.item.sku}</span> : null}</td>
+                <td><div className="itemname">{rowName(row)}</div>{row.item?.sku ? <span className="itemcode code">{row.item.sku}</span> : null}</td>
                 <td className={editable ? 'amount' : 'amount readonly'}><MoneyAmountInput aria-label={`${t(MESSAGES.unitPrice)} ${rowName(row)}`} value={row.amountText} readOnly={!editable} onValueChange={(value) => changeAmount(row.key, value)} /></td>
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
         <div className="footer">
           <span>{rows.length.toLocaleString(locale)} {t(MESSAGES.rowCount)}</span>
           <div className="toolbar">
@@ -455,61 +499,69 @@ const PriceListWorkspacePanel = ({ listId }: { listId: string }) => {
         <p className="status" role="status">{message}</p>
         {error ? <p className="error" role="alert">{error}</p> : null}
       </div>
-      {dialog ? <div className="backdrop"><div className="dialog" role="dialog" aria-modal="true">
-        {dialog === 'picker' ? <div data-testid="price-list-candidate-picker">
-          <h2>{t(MESSAGES.pickerTitle)}</h2>
-          <input aria-label={t(MESSAGES.search)} placeholder={t(MESSAGES.search)} value={searchInput} onChange={(event) => {
+      {dialog ? <SettingsDialog
+        title={t(dialog === 'picker' ? MESSAGES.pickerTitle : dialog === 'bulk' ? MESSAGES.bulkTitle : dialog === 'history' ? MESSAGES.historyTitle : dialog === 'create' ? MESSAGES.newTitle : MESSAGES.publishTitle)}
+        direction={direction}
+        size={dialog === 'picker' || dialog === 'history' ? 'xl' : 'md'}
+        testId={dialog === 'picker' ? 'price-list-candidate-picker' : undefined}
+        busy={busy}
+        onClose={() => { if (searchTimer.current) clearTimeout(searchTimer.current); setDialog(null); }}
+        footer={dialog === 'picker' ? <>
+          <span className="muted" aria-live="polite">{picked.length.toLocaleString(locale)} {t(MESSAGES.selectedCount)}</span>
+          <div className="actions"><button type="button" onClick={() => setDialog(null)}>{t(MESSAGES.cancel)}</button><button type="button" className="primary" disabled={!picked.length} onClick={addPicked}>{t(MESSAGES.addCount)}</button></div>
+        </> : dialog === 'history' ? <>
+          <span className="muted">{t(MESSAGES.basis)}: {workspace.today}</span><button type="button" onClick={() => setDialog(null)}>{t(MESSAGES.close)}</button>
+        </> : <>
+          <button type="button" disabled={busy} onClick={() => setDialog(null)}>{t(MESSAGES.cancel)}</button>
+          {dialog === 'bulk' ? <button type="button" className="primary" onClick={applyBulk}>{t(MESSAGES.applyBulk)}</button> : dialog === 'create' ? <button type="button" className="primary" disabled={busy} onClick={() => void createVersion()}>{t(MESSAGES.createDraft)}</button> : <button type="button" className="primary" disabled={!plan.ok || (plan.ok && plan.notes.length > 0 && !confirmTransition) || busy} onClick={() => void publish()}>{t(MESSAGES.confirmPublish)}</button>}
+        </>}
+      >
+        {dialog === 'picker' ? <div className="picker-body">
+          <input className="picker-search" aria-label={t(MESSAGES.search)} placeholder={t(MESSAGES.search)} value={searchInput} onChange={(event) => {
             const value = event.target.value;
             setSearchInput(value);
+            setCandidateLoading(true);
             if (searchTimer.current) clearTimeout(searchTimer.current);
-            searchTimer.current = setTimeout(() => { setSearch(value); setCandidatePage(1); }, 250);
+            searchTimer.current = setTimeout(() => { setSearch(value); setCandidatePage(1); if (value === search && candidatePage === 1) setCandidateLoading(false); }, 250);
           }} />
-          <label className="choice"><input type="checkbox" aria-label={t(MESSAGES.selectEligible)} checked={eligible.length > 0 && eligible.every((item) => picked.some((chosen) => chosen.id === item.id))} onChange={(event) => {
-            setPicked((currentItems) => event.target.checked
-              ? [...currentItems, ...eligible.filter((item) => !currentItems.some((chosen) => chosen.id === item.id))]
-              : currentItems.filter((item) => !eligible.some((candidate) => candidate.id === item.id)));
-          }} />{t(MESSAGES.selectEligible)}</label>
-          {candidates.length === 0 ? <p>{t(MESSAGES.noCandidate)}</p> : candidates.map((item) => (
-            <label className="choice" key={item.id}><input type="checkbox" disabled={presentIds.has(item.id)} checked={picked.some((chosen) => chosen.id === item.id)} onChange={(event) => setPicked((currentItems) => event.target.checked ? [...currentItems, item] : currentItems.filter((chosen) => chosen.id !== item.id))} />{item.name} <span className="code">{item.sku}</span> <span className="muted">{item.kind === 'SERVICE' ? t(MESSAGES.service) : t(MESSAGES.product)}{presentIds.has(item.id) ? ` · ${t(MESSAGES.already)}` : ''}</span></label>
-          ))}
-          <div className="toolbar"><span>{candidateTotal.toLocaleString(locale)} · {candidatePage.toLocaleString(locale)} / {candidatePages.toLocaleString(locale)}</span><button type="button" disabled={candidatePage <= 1} onClick={() => setCandidatePage(candidatePage - 1)}>{t(MESSAGES.previous)}</button><button type="button" disabled={candidatePage >= candidatePages} onClick={() => setCandidatePage(candidatePage + 1)}>{t(MESSAGES.next)}</button></div>
-          <div className="toolbar"><button type="button" onClick={() => setDialog(null)}>{t(MESSAGES.cancel)}</button><button type="button" className="primary" disabled={!picked.length} onClick={addPicked}>{t(MESSAGES.addCount)}</button></div>
+          <div className="picker-tablewrap" aria-busy={candidateLoading}>
+            <table className="catalog" aria-label={t(MESSAGES.pickerTitle)}>
+              <thead><tr><th><input type="checkbox" aria-label={t(MESSAGES.selectEligible)} disabled={candidateLoading || !eligible.length} checked={eligible.length > 0 && eligible.every((item) => picked.some((chosen) => chosen.id === item.id))} onChange={(event) => {
+                setPicked((currentItems) => event.target.checked
+                  ? [...currentItems, ...eligible.filter((item) => !currentItems.some((chosen) => chosen.id === item.id))]
+                  : currentItems.filter((item) => !eligible.some((candidate) => candidate.id === item.id)));
+              }} /></th><th>{t(MESSAGES.nameAndCode)}</th><th>{t(MESSAGES.kind)}</th></tr></thead>
+              <tbody>{candidateLoading || candidateError || candidates.length === 0 ? <tr><td colSpan={3} className="picker-empty" role={candidateError ? 'alert' : 'status'}>{candidateLoading ? t(MESSAGES.loading) : candidateError || t(MESSAGES.noCandidate)}</td></tr> : candidates.map((item) => (
+                <tr key={item.id} data-existing={presentIds.has(item.id)}><td><input type="checkbox" aria-label={item.name + (item.sku ? ' ' + item.sku : '')} disabled={presentIds.has(item.id)} checked={presentIds.has(item.id) || picked.some((chosen) => chosen.id === item.id)} onChange={(event) => setPicked((currentItems) => event.target.checked ? [...currentItems.filter((chosen) => chosen.id !== item.id), item] : currentItems.filter((chosen) => chosen.id !== item.id))} /></td><td><div className="itemname">{item.name}</div>{item.sku ? <span className="itemcode code">{item.sku}</span> : null}{presentIds.has(item.id) ? <div className="muted">{t(MESSAGES.already)}</div> : null}</td><td>{item.kind === 'SERVICE' ? t(MESSAGES.service) : t(MESSAGES.product)}</td></tr>
+              ))}</tbody>
+            </table>
+          </div>
+          <div className="picker-paging"><span className="muted">{candidateTotal.toLocaleString(locale)} {t(MESSAGES.resultCount)} · {t(MESSAGES.pageLabel)} {candidatePage.toLocaleString(locale)} {t(MESSAGES.of)} {candidatePages.toLocaleString(locale)}</span><div className="actions"><button type="button" disabled={candidateLoading || candidatePage <= 1} onClick={() => { setCandidateLoading(true); setCandidatePage(candidatePage - 1); }}>{t(MESSAGES.previous)}</button><button type="button" disabled={candidateLoading || candidatePage >= candidatePages} onClick={() => { setCandidateLoading(true); setCandidatePage(candidatePage + 1); }}>{t(MESSAGES.next)}</button></div></div>
         </div> : null}
         {dialog === 'bulk' ? <>
-          <h2>{t(MESSAGES.bulkTitle)}</h2>
           <label>{t(MESSAGES.sharedPrice)}<MoneyAmountInput aria-label={t(MESSAGES.sharedPrice)} value={bulkAmount} onValueChange={setBulkAmount} /></label>
           <p className="muted">{t(MESSAGES.zeroValid)}</p>
           {selectedHaveAmounts ? <label className="choice"><input type="checkbox" checked={overwrite} onChange={(event) => setOverwrite(event.target.checked)} />{t(MESSAGES.overwrite)}</label> : null}
-          <div className="toolbar"><button type="button" onClick={() => setDialog(null)}>{t(MESSAGES.cancel)}</button><button type="button" className="primary" onClick={applyBulk}>{t(MESSAGES.applyBulk)}</button></div>
         </> : null}
         {dialog === 'history' ? <>
-          <h2>{t(MESSAGES.historyTitle)}</h2>
-          <p>{t(MESSAGES.identity)} <span className="code">{workspace.list.code}</span></p>
-          <table>
-            <thead><tr><th>{t(MESSAGES.versionLabel)}</th><th>{t(MESSAGES.status)}</th><th>{t(MESSAGES.start)}</th><th></th></tr></thead>
-            <tbody>{workspace.versions.map((version: PriceListVersion) => <tr key={version.id}><td>{version.name}</td><td>{visualLabel(priceVersionVisual(version, workspace.today), labels)}</td><td>{priceVersionPeriodText(version, locale)}</td><td><button type="button" onClick={() => showVersion(version.id)}>{t(MESSAGES.view)}</button></td></tr>)}</tbody>
-          </table>
-          <p className="muted">{t(MESSAGES.basis)}: {workspace.today}</p>
-          <button type="button" onClick={() => setDialog(null)}>{t(MESSAGES.close)}</button>
+          <p className="muted">{t(MESSAGES.identity)} <span className="code">{workspace.list.code}</span></p>
+          <div className="tablewrap"><table><thead><tr><th>{t(MESSAGES.versionLabel)}</th><th>{t(MESSAGES.status)}</th><th>{t(MESSAGES.start)}</th><th></th></tr></thead><tbody>{workspace.versions.map((version: PriceListVersion) => <tr key={version.id}><td>{version.name}</td><td>{visualLabel(priceVersionVisual(version, workspace.today), labels)}</td><td>{priceVersionPeriodText(version, locale)}</td><td><button type="button" onClick={() => showVersion(version.id)}>{t(MESSAGES.view)}</button></td></tr>)}</tbody></table></div>
         </> : null}
         {dialog === 'create' ? <>
-          <h2>{t(MESSAGES.newTitle)}</h2>
           <label className="choice"><input type="radio" name="price-version-mode" checked={copyMode === 'copy'} onChange={() => setCopyMode('copy')} />{t(MESSAGES.copy)}</label>
           <label className="choice"><input type="radio" name="price-version-mode" checked={copyMode === 'empty'} onChange={() => setCopyMode('empty')} />{t(MESSAGES.emptyStart)}</label>
           <p className="muted">{t(MESSAGES.draftNote)}</p>
-          <div className="toolbar"><button type="button" onClick={() => setDialog(null)}>{t(MESSAGES.cancel)}</button><button type="button" className="primary" disabled={busy} onClick={() => void createVersion()}>{t(MESSAGES.createDraft)}</button></div>
         </> : null}
         {dialog === 'publish' ? <>
-          <h2>{t(MESSAGES.publishTitle)}</h2>
           <div className="dategrid">
             <QuotationDateField label={t(MESSAGES.start)} value={effectiveFrom} disabled={busy} onValueChange={(value) => { setEffectiveFrom(value); setConfirmTransition(false); }} />
             <QuotationDateField label={`${t(MESSAGES.end)} (${t(MESSAGES.endOptional)})`} value={effectiveTo} disabled={busy} onValueChange={(value) => { setEffectiveTo(value); setConfirmTransition(false); }} />
           </div>
           {plan.ok && plan.notes.length ? <div className="notice">{plan.notes.join(' ')}<label className="choice"><input type="checkbox" checked={confirmTransition} onChange={(event) => setConfirmTransition(event.target.checked)} />{t(MESSAGES.confirmChange)}</label></div> : null}
           {planError ? <p className="error">{planError}</p> : null}
-          <div className="toolbar"><button type="button" onClick={() => setDialog(null)}>{t(MESSAGES.cancel)}</button><button type="button" className="primary" disabled={!plan.ok || (plan.ok && plan.notes.length > 0 && !confirmTransition) || busy} onClick={() => void publish()}>{t(MESSAGES.confirmPublish)}</button></div>
         </> : null}
-      </div></div> : null}
+        {dialog !== 'picker' && error ? <p className="error" role="alert">{error}</p> : null}
+      </SettingsDialog> : null}
     </section>
   );
 };

@@ -12,7 +12,9 @@ type SettingsDialogProps = {
   children: ReactNode;
   footer?: ReactNode;
   busy?: boolean;
-  size?: 'md' | 'lg';
+  size?: 'md' | 'lg' | 'xl';
+  testId?: string;
+  direction?: 'rtl' | 'ltr';
 };
 
 const FOCUSABLE_SELECTOR =
@@ -29,6 +31,8 @@ export const SettingsDialog = ({
   footer,
   busy = false,
   size = 'md',
+  testId,
+  direction = 'rtl',
 }: SettingsDialogProps) => {
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement | null>(null);
@@ -103,7 +107,7 @@ export const SettingsDialog = ({
 
   return (
     <div className="twenty-native-action-boundary">
-    <div className="fs-dialog-root" dir="rtl">
+    <div className="fs-dialog-root" dir={direction}>
       <style>{DIALOG_CSS}</style>
       {/* The full-bleed backdrop button owns outside dismissal. A root-level
           mousedown target comparison cannot work across the Front Component
@@ -128,8 +132,9 @@ export const SettingsDialog = ({
       <div
         ref={panelRef}
         className={
-          size === 'lg' ? 'fs-dialog-panel fs-dialog-panel-lg' : 'fs-dialog-panel'
+          size === 'xl' ? 'fs-dialog-panel fs-dialog-panel-xl' : size === 'lg' ? 'fs-dialog-panel fs-dialog-panel-lg' : 'fs-dialog-panel'
         }
+        data-testid={testId}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
@@ -200,6 +205,9 @@ const DIALOG_CSS = `
 .fs-dialog-panel-lg {
   width: min(520px, 100%);
 }
+.fs-dialog-panel-xl {
+  width: min(760px, 100%);
+}
 .fs-dialog-head {
   display: flex;
   align-items: center;
@@ -247,7 +255,8 @@ const DIALOG_CSS = `
 @media (max-width: 430px) {
   .fs-dialog-root { padding: 0; align-items: end; }
   .fs-dialog-panel,
-  .fs-dialog-panel-lg {
+  .fs-dialog-panel-lg,
+  .fs-dialog-panel-xl {
     width: 100%;
     max-height: 92vh;
     border-radius: 12px 12px 0 0;
