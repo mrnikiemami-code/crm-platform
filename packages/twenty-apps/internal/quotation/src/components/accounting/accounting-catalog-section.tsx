@@ -428,7 +428,9 @@ export const AccountingCatalogSection = ({
           action: 'apply-items',
           connectionId,
           allowRemoteVersionUpdate: true,
-          applyPrices: true,
+          // T09: price import requires an explicit mapped writable version.
+          // This action is explicitly confirmed as catalog-only.
+          applyPrices: false,
           selections: batch.map(([externalItemId, selection]) => ({
             externalItemId,
             expectedRemoteVersion: selection.expectedRemoteVersion,
@@ -503,7 +505,7 @@ export const AccountingCatalogSection = ({
     const confirmedSelection = new Map(selected);
     try {
       if (!await confirmAccountingAction(
-        `انتقال ${confirmedSelection.size.toLocaleString('fa-IR')} کالای انتخاب‌شده انجام شود؟`,
+        `انتقال ${confirmedSelection.size.toLocaleString('fa-IR')} کالای انتخاب‌شده بدون انتقال قیمت انجام شود؟ قیمت‌های CRM تغییر نمی‌کنند.`,
       )) return;
       await applySelections(confirmedSelection);
     } catch {
@@ -579,7 +581,7 @@ export const AccountingCatalogSection = ({
 
       if (
         !await confirmAccountingAction(
-          `انتقال همه: ${collected.size.toLocaleString('fa-IR')} کالا (جست‌وجوی فعال نادیده گرفته می‌شود). موارد دارای تعارض: ${blocked.toLocaleString('fa-IR')}. ادامه؟`,
+          `انتقال همه بدون قیمت: ${collected.size.toLocaleString('fa-IR')} کالا (جست‌وجوی فعال نادیده گرفته می‌شود). موارد دارای تعارض: ${blocked.toLocaleString('fa-IR')}. قیمت‌های CRM تغییر نمی‌کنند. ادامه؟`,
         )
       ) {
         return;
@@ -680,7 +682,7 @@ export const AccountingCatalogSection = ({
       <div role="group" aria-label="عملیات گروهی" style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--t-spacing-2)' }}>
         {selected.size === 0 ? (
           <PrimaryButton
-          label={applying ? 'در حال انتقال…' : 'انتقال همه'}
+          label={applying ? 'در حال انتقال…' : 'انتقال همه بدون قیمت'}
           onClick={() => void transferAllEligible()}
           disabled={!canManage || applying || loading || unitsState !== 'ready' || units.length === 0}
           />
@@ -690,7 +692,7 @@ export const AccountingCatalogSection = ({
             label={
               applying
                 ? 'در حال انتقال…'
-                : `انتقال انتخاب‌شده‌ها (${selected.size.toLocaleString('fa-IR')})`
+                : `انتقال بدون قیمت (${selected.size.toLocaleString('fa-IR')})`
             }
             onClick={transferSelected}
             disabled={!canManage || applying}
