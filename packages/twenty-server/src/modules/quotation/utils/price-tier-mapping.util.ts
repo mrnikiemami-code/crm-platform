@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 // Connection-scoped vendor price-tier → CRM destination bindings (T07).
 // Stored under financialSettings.priceTierMappings to avoid a metadata migration.
 
@@ -434,4 +436,17 @@ export const hasObservedTierSampleInput = (
   }
 
   return false;
+};
+
+// Shared optimistic revision for the mapping settings and the T09 writer.
+export const priceTierMappingRevision = (settings: unknown): string => {
+  const raw = readPriceTierMappingFromFinancialSettings(settings);
+  const parsed = parsePriceTierMappingDocument(raw);
+  return createHash('sha256')
+    .update(JSON.stringify([
+      asRecord(settings)?.priceTierMappingRevision ?? null,
+      readConnectionCommercialCurrency(settings),
+      parsed.ok ? parsed.value : raw,
+    ]))
+    .digest('hex');
 };
