@@ -98,6 +98,20 @@ export class MockAccountingAdapter implements AccountingAdapter {
     return accepted([...this.items]);
   }
 
+  // Explicit synthetic warehouse fixture; no positional inference from stock.
+  async listStores() {
+    return accepted([{ externalStorageId: '90', name: 'انبار مرکزی (آزمایشی)' },
+      { externalStorageId: '7', name: 'انبار دوم (آزمایشی)' }]);
+  }
+
+  async readStockByStore(externalItemId: string, externalStorageId: string): Promise<Result<number>> {
+    if (this.items.filter(item => item.externalItemId === externalItemId && item.isActive).length !== 1) return refused('UNAVAILABLE', 'unknown mock item');
+    if (externalItemId === '1001' && externalStorageId === '90') return accepted(0);
+    if (externalItemId === '1001' && externalStorageId === '7') return accepted(12);
+    if (externalItemId === '1003' && externalStorageId === '7') return accepted(4);
+    return refused('UNAVAILABLE', 'no explicit mock warehouse balance');
+  }
+
   async listParties(): Promise<Result<RemoteParty[]>> {
     return accepted([...this.parties]);
   }

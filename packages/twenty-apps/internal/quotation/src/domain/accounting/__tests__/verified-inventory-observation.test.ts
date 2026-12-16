@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { observeVerifiedInventory } from 'src/domain/accounting/verified-inventory-observation';
 import { accepted, refused } from 'src/domain/shared/result';
+import { MockAccountingAdapter } from 'src/domain/accounting/adapters/mock/mock-adapter';
 
 describe('T08-B verified store observation', () => {
   const now = () => new Date('2026-12-16T00:00:00Z');
@@ -13,6 +14,15 @@ describe('T08-B verified store observation', () => {
       { externalStorageId: '90', quantity: 0, state: 'OBSERVED' },
       { externalStorageId: '7', quantity: null, state: 'UNAVAILABLE' },
     ] });
+  });
+  it('reads the explicit nonsequential Mock fixture without deriving store amounts from total', async () => {
+    const adapter = new MockAccountingAdapter();
+    const complete = await observeVerifiedInventory(adapter, '1001', now);
+    expect(complete.state).toBe('OBSERVED');
+    expect(complete.stores.map(store => [store.externalStorageId, store.quantity])).toEqual([['90', 0], ['7', 12]]);
+    const partial = await observeVerifiedInventory(adapter, '1003', now);
+    expect(partial.state).toBe('PARTIAL');
+    expect(partial.stores.map(store => store.quantity)).toEqual([null, 4]);
   });
   it('refuses duplicate stores before any stock read', async () => {
     const readStockByStore = vi.fn(async () => accepted(1));

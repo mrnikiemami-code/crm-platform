@@ -1,6 +1,7 @@
 import { type AccountingAdapter } from 'src/domain/accounting/adapter-contract';
 
 export const MAX_OBSERVED_STORES = 100;
+export const INVENTORY_READ_BUDGET_MS = 25_000;
 export type InventoryStoreObservation = {
   externalStorageId: string;
   storeName: string;
@@ -27,6 +28,7 @@ export async function observeVerifiedInventory(
     ({ version: '1', externalItemId, capturedAt: now().toISOString(), state, stores });
   if (!adapter.listStores || !adapter.readStockByStore) return result('UNSUPPORTED');
   if (!externalItemId.trim()) return result('UNAVAILABLE');
+  const deadline = Date.now() + INVENTORY_READ_BUDGET_MS;
   try {
     const listed = await adapter.listStores();
     if (!listed.ok || !Array.isArray(listed.value) || listed.value.length === 0 || listed.value.length > MAX_OBSERVED_STORES) return result('UNAVAILABLE');
@@ -41,8 +43,10 @@ export async function observeVerifiedInventory(
     for (const store of listed.value) {
       let quantity: number | null = null;
       try {
-        const read = await adapter.readStockByStore(externalItemId, store.externalStorageId);
-        if (read.ok && typeof read.value === 'number' && Number.isFinite(read.value)) quantity = read.value;
+        if (Date.now() < deadline) {
+          const read = await adapter.readStockByStore(externalItemId, store.externalStorageId);
+          if (read.ok && typeof read.value === 'number' && Number.isFinite(read.value)) quantity = read.value;
+        }
       } catch { /* unknown must stay unknown, never zero */ }
       stores.push({ externalStorageId: store.externalStorageId, storeName: store.name, quantity, state: quantity === null ? 'UNAVAILABLE' : 'OBSERVED' });
     }
