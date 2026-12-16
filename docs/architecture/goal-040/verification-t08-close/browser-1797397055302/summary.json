@@ -1,0 +1,98 @@
+{
+  "sha": "79c162a70247c681d522452fce3f81a50d2bfbb8",
+  "stamp": "1797397055302",
+  "results": {
+    "accounting-tab-1001": {
+      "status": "PASS",
+      "detail": {
+        "capturedAt": "2026-12-16T04:56:29.531Z"
+      }
+    },
+    "accounting-tab-1003-unavailable": {
+      "status": "PASS",
+      "detail": {
+        "excerpt": "موجودی به تفکیک انبار\nدریافت ناقص\nزمان دریافت: ۱۴۰۵/۹/۲۵, ۸:۲۷:۵۱ · تازه\nانبار\tموجودی\tوضعیت\nانبار مرکزی (آزمایشی)\tنامشخص\tنامشخص\nانبار دوم (آزمایشی)\t۴\tمشاهده‌شده"
+      }
+    },
+    "accounting-tab-service": {
+      "status": "PASS",
+      "detail": {
+        "stockButton": 0
+      }
+    },
+    "stale-observation": {
+      "status": "PASS",
+      "detail": {
+        "staleAt": "2026-12-16T04:41:59.278Z"
+      }
+    },
+    "limited-browser-denied": {
+      "status": "PASS",
+      "detail": {
+        "excerpt": "4\n4d\nHome\nSettings\nWorkspace\nاطلاعات مشترک\nاکادمی\nحسابداری\nکالا و خدمات\n/\nUntitled\n(0/0)\n-\nUntitled\nTimeline\nTasks\nNotes\nFiles\nاطلاعات حسابداری\nFields\nNot shared\nاطلاعات حسابداری کالا\nفقط خواندنی؛ موجودی و مشخصات مبدأ در نرم‌افزار حسابداری "
+      }
+    },
+    "isolated-create-publish": {
+      "status": "PASS",
+      "detail": {
+        "listId": "43f8af37-2e07-4c76-b30b-24538ea9b632",
+        "identity": "43f8af37-2e07-4c76-b30b-24538ea9b632|7397055302"
+      }
+    },
+    "copy-edit-second-publish": {
+      "status": "PASS",
+      "detail": {
+        "versions": "1|PUBLISHED|2026-12-16|2026-12-16\n2|PUBLISHED|2026-12-17|",
+        "prices": "2500.000000|f5fc40f5-d4cb-4f08-a671-2aa0a2daef14\n2600.000000|94a71864-5f0b-4f11-abbc-747e8e530ee9",
+        "tomorrow": "2026-12-17",
+        "native": true
+      }
+    },
+    "picker-today-and-overlap-duplicate": {
+      "status": "PASS",
+      "detail": {
+        "todayPick": true,
+        "overlap": {
+          "success": false,
+          "code": "PRICE_VERSION_OVERLAP",
+          "message": "بازه اعتبار با نسخه منتشرشده دیگری تداخل دارد."
+        }
+      }
+    },
+    "no-version-refusal": {
+      "status": "PASS",
+      "detail": {
+        "futureId": "2771ce05-2b24-4744-9750-4149f0289c7b",
+        "pick": {
+          "success": false,
+          "code": "PRICE_LIST_UNAVAILABLE",
+          "message": "فهرست یا قیمت معتبر نیست؛ فهرست را دوباره انتخاب کنید."
+        }
+      }
+    },
+    "duplicate-price-refused": {
+      "status": "PASS",
+      "detail": {
+        "code": "PRICE_VERSION_ITEM_DUPLICATE"
+      }
+    },
+    "irr-default-untouched": {
+      "status": "PASS",
+      "detail": {
+        "irrHashAfter": "3c29625b04955d8e2a7702c9d79743e3"
+      }
+    },
+    "mapping-preserved": {
+      "status": "PASS",
+      "detail": {
+        "mappingAfter": "5c864ad707c085663fa8b1bd77be9532"
+      }
+    },
+    "historical-sent-unchanged": {
+      "status": "PASS",
+      "detail": {
+        "sentSealAfter": "b3c9cefd4b419b59813e6ef35d9402ca"
+      }
+    }
+  }
+}

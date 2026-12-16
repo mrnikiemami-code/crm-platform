@@ -55,6 +55,8 @@ const setup = (seed?: { versions?: Row[]; prices?: Row[] }) => {
         hits.forEach((row) => { row.deletedAt = stamp; });
         return { affected: hits.length };
       }),
+      count: jest.fn(async (options?: { where?: Record<string, unknown> }) =>
+        table.filter((row) => !row.deletedAt && (!options?.where || matches(row, options.where))).length),
     };
   };
   const scope = { workspaceId: 'ws', getRepository: jest.fn((name: string) => name === 'quotationCurrency' ? { find: jest.fn(async () => [{ name: 'ریال' }]) } : repository(name)), executeRawQuery: jest.fn(async () => []) };

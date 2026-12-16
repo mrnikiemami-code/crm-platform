@@ -1,0 +1,200 @@
+{
+  "stamp": "1797396621485",
+  "results": {
+    "sources-1001": {
+      "status": "PASS",
+      "detail": {
+        "count": 1,
+        "externalItemId": "1001"
+      }
+    },
+    "read-1001-raw": {
+      "status": 201,
+      "data": {
+        "success": true,
+        "itemId": "50f21a87-9a59-47be-9b48-2da9a47cce8f",
+        "connectionId": "8343ab54-eb2a-4fe2-bef9-403691f1135b",
+        "state": "OBSERVED",
+        "inventory": {
+          "version": "1",
+          "externalItemId": "1001",
+          "capturedAt": "2026-12-16T04:50:22.252Z",
+          "state": "OBSERVED",
+          "stores": [
+            {
+              "externalStorageId": "90",
+              "storeName": "انبار مرکزی (آزمایشی)",
+              "quantity": 0,
+              "state": "OBSERVED"
+            },
+            {
+              "externalStorageId": "7",
+              "storeName": "انبار دوم (آزمایشی)",
+              "quantity": 12,
+              "state": "OBSERVED"
+            }
+          ]
+        }
+      }
+    },
+    "read-1001-zero-and-positive": {
+      "status": "PASS",
+      "detail": {
+        "stores": [
+          [
+            "90",
+            0,
+            "انبار مرکزی (آزمایشی)"
+          ],
+          [
+            "7",
+            12,
+            "انبار دوم (آزمایشی)"
+          ]
+        ],
+        "capturedAt": "2026-12-16T04:50:22.252Z"
+      }
+    },
+    "persist-1001": {
+      "status": "PASS",
+      "detail": {
+        "remoteVersion": "mock-cat6-v1",
+        "capturedAt": "2026-12-16T04:50:22.252Z"
+      }
+    },
+    "read-1003-raw": {
+      "status": 201,
+      "data": {
+        "success": true,
+        "itemId": "44fb2db9-c19a-55e9-8420-0c67ce8b2b22",
+        "connectionId": "8343ab54-eb2a-4fe2-bef9-403691f1135b",
+        "state": "PARTIAL",
+        "inventory": {
+          "version": "1",
+          "externalItemId": "1003",
+          "capturedAt": "2026-12-16T04:50:22.522Z",
+          "state": "PARTIAL",
+          "stores": [
+            {
+              "externalStorageId": "90",
+              "storeName": "انبار مرکزی (آزمایشی)",
+              "quantity": null,
+              "state": "UNAVAILABLE"
+            },
+            {
+              "externalStorageId": "7",
+              "storeName": "انبار دوم (آزمایشی)",
+              "quantity": 4,
+              "state": "OBSERVED"
+            }
+          ]
+        }
+      }
+    },
+    "read-1003-unavailable-and-positive": {
+      "status": "PASS",
+      "detail": {
+        "stores": [
+          {
+            "externalStorageId": "90",
+            "storeName": "انبار مرکزی (آزمایشی)",
+            "quantity": null,
+            "state": "UNAVAILABLE"
+          },
+          {
+            "externalStorageId": "7",
+            "storeName": "انبار دوم (آزمایشی)",
+            "quantity": 4,
+            "state": "OBSERVED"
+          }
+        ]
+      }
+    },
+    "partial-1003-no-fake-observed-cache": {
+      "status": "PASS",
+      "detail": {
+        "observationJson": ""
+      }
+    },
+    "service-1020-not-applicable": {
+      "status": "PASS",
+      "detail": {
+        "sources": 1,
+        "state": "NOT_APPLICABLE"
+      }
+    },
+    "limited-user-inventory-denied": {
+      "status": "PASS",
+      "detail": {
+        "sources": {
+          "success": false,
+          "code": "FORBIDDEN",
+          "message": "برای این عملیات حسابداری دسترسی کافی ندارید."
+        },
+        "read": {
+          "success": false,
+          "code": "FORBIDDEN",
+          "message": "برای این عملیات حسابداری دسترسی کافی ندارید."
+        }
+      }
+    },
+    "graphql-admin": {
+      "data": {
+        "accountingItemLinks": {
+          "edges": [
+            {
+              "node": {
+                "id": "25442eca-23a8-404c-8c57-bac36f05e1ee",
+                "externalItemId": "1001",
+                "observationJson": "{\"externalItemId\":\"1001\",\"verifiedInventory\":{\"connectionId\":\"8343ab54-eb2a-4fe2-bef9-403691f1135b\",\"externalItemId\":\"1001\",\"remoteVersion\":\"mock-cat6-v1\",\"inventory\":{\"version\":\"1\",\"externalItemId\":\"1001\",\"capturedAt\":\"2026-12-16T04:50:22.252Z\",\"state\":\"OBSERVED\",\"stores\":[{\"externalStorageId\":\"90\",\"storeName\":\"انبار مرکزی (آزمایشی)\",\"quantity\":0,\"state\":\"OBSERVED\"},{\"externalStorageId\":\"7\",\"storeName\":\"انبار دوم (آزمایشی)\",\"quantity\":12,\"state\":\"OBSERVED\"}]}}}",
+                "observationVersion": "",
+                "remoteVersion": "mock-cat6-v1"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "graphql-limited": {
+      "data": {
+        "accountingItemLinks": null
+      },
+      "errors": [
+        {
+          "message": "Entity performing the request does not have permission",
+          "extensions": {
+            "userFriendlyMessage": "User does not have permission.",
+            "subCode": "PERMISSION_DENIED",
+            "code": "FORBIDDEN"
+          }
+        }
+      ]
+    },
+    "graphql-observation": {
+      "status": "PASS",
+      "detail": {
+        "adminHasObservation": true,
+        "adminExternalItemId": "1001",
+        "limitedEdges": null,
+        "limitedErrors": [
+          "Entity performing the request does not have permission"
+        ],
+        "limitedObservationPresent": false
+      }
+    },
+    "cross-workspace-identity": {
+      "status": "PASS",
+      "detail": {
+        "otherSchema": "workspace_cdf5hcf9jhvle5ny43t2hpkxx",
+        "otherCount": "0",
+        "injectedWorkspaceIgnored": true
+      }
+    },
+    "irr-default-untouched": {
+      "status": "PASS",
+      "detail": {
+        "hash": "3c29625b04955d8e2a7702c9d79743e3"
+      }
+    }
+  }
+}

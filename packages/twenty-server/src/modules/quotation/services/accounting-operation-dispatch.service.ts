@@ -351,8 +351,15 @@ export class AccountingOperationDispatchService {
             // source fields. A partial/failed read never erases last-known facts
             // or updates their timestamp. This is a cache, not an inventory ledger.
             if (inventory.state === 'OBSERVED') {
-              let previous: Record<string, unknown> | null = null;
-              try { previous = asRecord(JSON.parse(current.observationJson ?? 'null')); } catch { /* preserve malformed legacy data */ }
+              const rawObservation = current.observationJson;
+              // Linked Mock rows can have a null snapshot; persist still needs source identity.
+              const emptyObservation = rawObservation == null || rawObservation.trim() === '';
+              let previous: Record<string, unknown> | null = emptyObservation
+                ? { externalItemId: link.externalItemId }
+                : null;
+              if (!emptyObservation) {
+                try { previous = asRecord(JSON.parse(rawObservation)); } catch { /* preserve malformed legacy data */ }
+              }
               if (previous?.externalItemId === link.externalItemId) {
                 const older = asRecord(previous.verifiedInventory);
                 const prior = projectVerifiedInventory(older?.inventory, link.externalItemId);
@@ -362,7 +369,10 @@ export class AccountingOperationDispatchService {
                   } });
                   if (observationJson.length > 200000) return unavailable();
                   const writer = scope.getRepository<{ id: string; observationJson: string | null }>('accountingItemLink', { shouldBypassPermissionChecks: true });
-                  const updated = await writer.update({ id: link.id, observationJson: current.observationJson }, { observationJson });
+                  // Equality on SQL NULL does not match; the source advisory lock already serializes this row.
+                  const updated = emptyObservation
+                    ? await writer.update({ id: link.id }, { observationJson })
+                    : await writer.update({ id: link.id, observationJson: rawObservation }, { observationJson });
                   if (updated.affected !== 1) return unavailable();
                 }
               }
