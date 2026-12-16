@@ -1,4 +1,4 @@
-import { parseDraftPriceTransferRequest, resolveDraftPriceTargets } from 'src/modules/quotation/services/accounting-price-draft-target.policy';
+import { parseDraftPriceTransferRequest, resolveDraftPriceTargets, planDraftPricePatches } from 'src/modules/quotation/services/accounting-price-draft-target.policy';
 import { priceTierMappingRevision } from 'src/modules/quotation/utils/price-tier-mapping.util';
 
 const mappingId = '11111111-1111-4111-8111-111111111111';
@@ -60,5 +60,29 @@ describe('T09 explicit draft price destination policy', () => {
       entries: [{ ...settings.priceTierMappings.entries[0], destinationKind: 'BASE', priceListId: null }] } };
     expect(resolveDraftPriceTargets({ ...request, expectedMappingRevision: priceTierMappingRevision(baseSettings) },
       { ...connection, financialSettings: baseSettings }, lists, versions)).toEqual({ ok: false, code: 'PRICE_TIER_DESTINATION_CHANGED' });
+  });
+});
+
+describe('T09 exact mapped tier patches', () => {
+  const sell = { ...target, sourceKind: 'SellPrice', sourcePosition: null };
+  const tier = { sourceKind: 'SellPrice', sourcePosition: null, unitPriceExact: '0', currencyCode: 'IRR' };
+  const itemId = '55555555-5555-4555-8555-555555555555';
+  const second = { ...sell, mappingId: '66666666-6666-4666-8666-666666666666',
+    priceListId: otherId, versionId: '77777777-7777-4777-8777-777777777777',
+    sourceKind: 'SalesPrice', sourcePosition: 1 };
+  it('plans each mapped tier independently and preserves explicit zero', () => {
+    expect(planDraftPricePatches([sell, second], 'IRR', [{ itemId, tiers: [
+      tier, { ...tier, sourceKind: 'SalesPrice', sourcePosition: 1, unitPriceExact: '420000.125' },
+    ] }])).toEqual({ ok: true, patches: [
+      { priceListId, versionId, itemId, unitPriceExact: '0.000000' },
+      { priceListId: otherId, versionId: second.versionId, itemId, unitPriceExact: '420000.125000' },
+    ] });
+  });
+  it('refuses the whole plan when a selected tier is missing, invalid or ambiguous', () => {
+    expect(planDraftPricePatches([sell, second], 'IRR', [{ itemId, tiers: [tier] }])).toEqual({ ok: false, code: 'PRICE_TIER_AMOUNT_MISSING' });
+    expect(planDraftPricePatches([sell], 'IRR', [{ itemId, tiers: [{ ...tier, unitPriceExact: null }] }])).toEqual({ ok: false, code: 'PRICE_TIER_AMOUNT_MISSING' });
+    expect(planDraftPricePatches([sell], 'IRR', [{ itemId, tiers: [tier, tier] }])).toEqual({ ok: false, code: 'PRICE_TIER_BINDING_DUPLICATE' });
+    expect(planDraftPricePatches([sell], 'IRR', [{ itemId, tiers: [{ ...tier, unitPriceExact: '1e6' }] }])).toEqual({ ok: false, code: 'INVALID_EXACT_AMOUNT' });
+    expect(planDraftPricePatches([sell], 'IRR', [{ itemId, tiers: [{ ...tier, currencyCode: 'USD' }] }])).toEqual({ ok: false, code: 'PRICE_COMMERCIAL_CURRENCY_MISMATCH' });
   });
 });
