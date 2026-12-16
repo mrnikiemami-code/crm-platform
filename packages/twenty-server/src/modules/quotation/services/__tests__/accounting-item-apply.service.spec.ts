@@ -9,13 +9,15 @@ const row = { externalItemId: '100', remoteVersion: 'v1', action: 'CREATE_CATALO
   secondaryName: null, priceMicros: '100.000000', unitRecordId: 'unit-1', kind: 'PRODUCT',
   vendorUnitId: '004', vendorUnitName: 'عدد', observation: { version: '1', serial: 'abc' } };
 const plan = { connectionId: 'c-1', applyPrices: true, rows: [row], refused: [] };
-const setup = (priceFails = false) => {
+const setup = (linkFails = false) => {
   const insert = jest.fn(async (data: { id: string }) => ({ identifiers: [{ id: data.id }] }));
   const priceInsert = jest.fn(async (data: { id: string }) => {
-    if (priceFails) throw new Error('fixture price failure');
     return { identifiers: [{ id: data.id }] };
   });
-  const linkInsert = jest.fn(async (data: { id: string }) => ({ identifiers: [{ id: data.id }] }));
+  const linkInsert = jest.fn(async (data: { id: string }) => {
+    if (linkFails) throw new Error('fixture link failure');
+    return { identifiers: [{ id: data.id }] };
+  });
   const linkFind = jest.fn(async (_options: unknown): Promise<unknown[]> => []);
   const linkFindOne = jest.fn(async (_options: unknown): Promise<unknown | null> => null);
   const itemFindOne = jest.fn(async (_options: unknown) => ({ id: 'item-1', sku: '100', isActive: true, unitRecordId: 'unit-1', deletedAt: null as string | null }));
@@ -35,7 +37,7 @@ const setup = (priceFails = false) => {
   const service = new AccountingItemApplyService(orm as never, { resolveSettingsAuthority: jest.fn(async () => 'SETTINGS_ROLE') } as never);
   return { service, transaction, insert, priceInsert, linkInsert, linkFind, linkFindOne, itemFindOne, linkUpdate };
 };
-const input = { connectionId: 'c-1', selections, applyPrices: true, allowUpdate: false, plan, authContext };
+const input = { connectionId: 'c-1', selections, applyPrices: false, allowUpdate: false, plan: { ...plan, applyPrices: false }, authContext };
 
 describe('Goal 040 atomic item apply source boundary', () => {
   it('rejects duplicate selections, stale versions and unconfirmed kind', () => {
@@ -44,39 +46,49 @@ describe('Goal 040 atomic item apply source boundary', () => {
     expect(parseAccountingItemPlan(plan, 'c-1', [{ ...selection, kind: 'SERVICE' }], true, false)).toBeNull();
   });
 
-  it('executes item, price and link in one transaction and preserves observation', async () => {
+  it('refuses legacy price imports before any transaction or write', async () => {
     const { service, transaction, insert, priceInsert, linkInsert } = setup();
-    expect(await service.apply(input)).toMatchObject({ success: true, outcome: { createdItems: 1, createdPrices: 1, createdLinks: 1 } });
-    expect(transaction).toHaveBeenCalledTimes(1);
-    expect(insert).toHaveBeenCalledWith(expect.objectContaining({ unitRecordId: 'unit-1', kind: 'PRODUCT' }));
-    expect(priceInsert).toHaveBeenCalledWith(expect.objectContaining({ unitPriceExact: '100.000000' }));
-    expect(linkInsert).toHaveBeenCalledWith(expect.objectContaining({ observationJson: expect.stringContaining('"serial":"abc"') }));
-  });
-
-  it('rejects an observed incompatible primary unit before writing any item, price or link', async () => {
-    const { service, insert, priceInsert, linkInsert } = setup();
-    expect(await service.apply({ ...input, plan: { ...plan, rows: [{ ...row, vendorUnitName: 'کیلوگرم' }] } })).toMatchObject({ success: false, code: 'UNIT_MAPPING_REQUIRED' });
+    expect(await service.apply({ ...input, applyPrices: true, plan })).toMatchObject({ success: false, code: 'PRICE_VERSION_TARGET_REQUIRED' });
+    expect(transaction).not.toHaveBeenCalled();
     expect(insert).not.toHaveBeenCalled();
     expect(priceInsert).not.toHaveBeenCalled();
     expect(linkInsert).not.toHaveBeenCalled();
   });
 
-  it('reports failure without advancing the link on price error (real PG rollback remains a separate gate)', async () => {
-    const { service, transaction, linkInsert } = setup(true);
+  it('executes item and link in one transaction without writing prices and preserves observation', async () => {
+    const { service, transaction, insert, priceInsert, linkInsert } = setup();
+    expect(await service.apply(input)).toMatchObject({ success: true, outcome: { createdItems: 1, createdPrices: 0, createdLinks: 1 } });
+    expect(transaction).toHaveBeenCalledTimes(1);
+    expect(insert).toHaveBeenCalledWith(expect.objectContaining({ unitRecordId: 'unit-1', kind: 'PRODUCT' }));
+    expect(priceInsert).not.toHaveBeenCalled();
+    expect(linkInsert).toHaveBeenCalledWith(expect.objectContaining({ observationJson: expect.stringContaining('"serial":"abc"') }));
+  });
+
+  it('rejects an observed incompatible primary unit before writing any item, price or link', async () => {
+    const { service, insert, priceInsert, linkInsert } = setup();
+    expect(await service.apply({ ...input, plan: { ...input.plan, rows: [{ ...row, vendorUnitName: 'کیلوگرم' }] } })).toMatchObject({ success: false, code: 'UNIT_MAPPING_REQUIRED' });
+    expect(insert).not.toHaveBeenCalled();
+    expect(priceInsert).not.toHaveBeenCalled();
+    expect(linkInsert).not.toHaveBeenCalled();
+  });
+
+  it('reports failure on link insert error (real PG rollback remains a separate gate)', async () => {
+    const { service, transaction, linkInsert, priceInsert } = setup(true);
     expect(await service.apply(input)).toMatchObject({ success: false, code: 'PERSISTENCE_FAILED' });
     expect(transaction).toHaveBeenCalledTimes(1);
-    expect(linkInsert).not.toHaveBeenCalled();
+    expect(linkInsert).toHaveBeenCalledTimes(1);
+    expect(priceInsert).not.toHaveBeenCalled();
   });
 
   const existingSelection = { externalItemId: '100', expectedRemoteVersion: 'v1', internalItemId: 'item-1', unitRecordId: 'unit-1' };
   const linkRow = { ...row, action: 'CREATE_LINK', internalItemId: 'item-1', kind: null };
-  const linkInput = { ...input, selections: [existingSelection], plan: { ...plan, rows: [linkRow] } };
+  const linkInput = { ...input, selections: [existingSelection], plan: { ...input.plan, rows: [linkRow] } };
   const retired = { id: 'retired-id', connectionId: 'c-1', externalItemId: '100', itemId: 'item-1', deletedAt: '2026-11-28T00:00:00.000Z' };
 
   it('relinks a confirmed active item without touching its retired mapping or reusing its primary key', async () => {
     const { service, linkFind, linkFindOne, linkInsert, linkUpdate, insert, priceInsert } = setup();
     linkFindOne.mockResolvedValue(retired);
-    expect(await service.apply(linkInput)).toMatchObject({ success: true, outcome: { createdItems: 0, createdLinks: 1, createdPrices: 1 } });
+    expect(await service.apply(linkInput)).toMatchObject({ success: true, outcome: { createdItems: 0, createdLinks: 1, createdPrices: 0 } });
     expect(linkFind).toHaveBeenNthCalledWith(1, { where: { connectionId: 'c-1', externalItemId: '100' }, withDeleted: false, take: 2 });
     expect(linkFind).toHaveBeenNthCalledWith(2, { where: { connectionId: 'c-1', itemId: 'item-1' }, withDeleted: false, take: 2 });
     const firstId = (linkFindOne.mock.calls[0][0] as { where: { id: string } }).where.id;
@@ -84,7 +96,7 @@ describe('Goal 040 atomic item apply source boundary', () => {
     expect(linkInsert.mock.calls[0][0].id).not.toBe(firstId);
     expect(linkUpdate).not.toHaveBeenCalled();
     expect(insert).not.toHaveBeenCalled();
-    expect(priceInsert).toHaveBeenCalledWith(expect.objectContaining({ itemId: 'item-1', unitPriceExact: '100.000000' }));
+    expect(priceInsert).not.toHaveBeenCalled();
   });
 
   it('refuses a live source or live reverse mapping before changing price or link', async () => {
@@ -119,7 +131,7 @@ describe('Goal 040 atomic item apply source boundary', () => {
     const live = { ...retired, id: 'live-link', deletedAt: null, remoteVersion: 'old', syncStatus: 'LINKED' };
     linkFind.mockResolvedValueOnce([live]).mockResolvedValueOnce([live]);
     const updateRow = { ...linkRow, action: 'UPDATE_LINK_VERSION', expectedLinkId: 'live-link', expectedLinkVersion: 'old' };
-    expect(await service.apply({ ...linkInput, allowUpdate: true, plan: { ...plan, rows: [updateRow] } }))
+    expect(await service.apply({ ...linkInput, allowUpdate: true, plan: { ...input.plan, rows: [updateRow] } }))
       .toMatchObject({ success: true, outcome: { updatedLinks: 1, createdLinks: 0 } });
     expect(linkUpdate).toHaveBeenCalledWith({ id: 'live-link', remoteVersion: 'old' }, expect.objectContaining({ remoteVersion: 'v1' }));
     expect(linkInsert).not.toHaveBeenCalled();
