@@ -146,6 +146,21 @@ describe('accounting operation boundary', () => {
     }));
   });
 
+  it.each([
+    ['accounting-import-preview-items-page', 'page'],
+    ['accounting-import-preview-items', 'preview'],
+  ] as const)('does not disclose raw vendor observations through %s', async (action, key) => {
+    const { service, execute } = setup('SETTINGS_ROLE');
+    const observation = { version: '1', unitId: '7', unitName: 'عدد', unitCount: 12,
+      stock: 0, stockByPosition: [0, 5], serial: 'secret-1', serials: ['secret-2'], purchasePrice: 100 };
+    const row = { externalItemId: '123', observation };
+    execute.mockResolvedValueOnce({ status: 'SUCCESS', data: { success: true, [key]: { rows: [row], summary: {} } } } as never);
+    const response = await service.dispatch(action, { connectionId: 'c' }, auth);
+    expect(response).toEqual({ success: true, [key]: { rows: [{ externalItemId: '123',
+      observation: { version: '1', unitId: '7', unitName: 'عدد', unitCount: 12, stock: 0 } }], summary: {} } });
+    expect(row.observation.serial).toBe('secret-1');
+  });
+
   it('refuses old public route installations and hidden quotations', async () => {
     const old = setup('SETTINGS_ROLE', true);
     expect(await old.service.dispatch('accounting-import-preview-items-page', { connectionId: 'c' }, auth)).toMatchObject({ success: false, code: 'ACCOUNTING_RUNTIME_UNAVAILABLE' });

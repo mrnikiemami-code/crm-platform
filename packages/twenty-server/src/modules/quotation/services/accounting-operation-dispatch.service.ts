@@ -64,6 +64,36 @@ const asRecord = (value: unknown): Record<string, unknown> | null =>
     ? (value as Record<string, unknown>)
     : null;
 
+// The mapping preview is a browser response, not the trusted apply plan.
+// Allowlist source attributes so serials, positional warehouse amounts and future
+// sensitive vendor fields cannot escape through the general mapping surface.
+const previewObservationFields = [
+  'version', 'parentId', 'primarySize', 'secondarySize', 'priceUnitsByPosition',
+  'thirdSellPriceUnits', 'fourthSellPriceUnits', 'unitsPerCarton',
+  'unitId', 'unitName', 'secondaryUnitName', 'unitCount', 'taxCode', 'stock',
+] as const;
+
+const projectItemPreview = (data: Record<string, unknown>, key: 'page' | 'preview') => {
+  const payload = asRecord(data[key]);
+  if (!payload || !Array.isArray(payload.rows)) return data;
+  return {
+    ...data,
+    [key]: {
+      ...payload,
+      rows: payload.rows.map((entry: unknown) => {
+        const row = asRecord(entry);
+        if (!row) return entry;
+        const source = asRecord(row.observation);
+        if (!source) return row;
+        const observation = Object.fromEntries(previewObservationFields
+          .filter((field) => Object.prototype.hasOwnProperty.call(source, field))
+          .map((field) => [field, source[field]]));
+        return { ...row, observation };
+      }),
+    },
+  };
+};
+
 @Injectable()
 export class AccountingOperationDispatchService {
   constructor(
@@ -278,6 +308,8 @@ export class AccountingOperationDispatchService {
         return this.itemApply.apply({ connectionId: readText(input.connectionId), selections: itemSelections, applyPrices: input.applyPrices === true,
           allowUpdate: input.allowRemoteVersionUpdate === true, plan: data.plan, authContext });
       }
+      if (data.success === true && operation.action === 'preview-items-page') return projectItemPreview(data, 'page');
+      if (data.success === true && operation.action === 'preview-items') return projectItemPreview(data, 'preview');
       return data;
       };
 
