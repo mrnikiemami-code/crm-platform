@@ -194,7 +194,7 @@ const addMember = async (sku,amount) => {
   const choice=picker.locator('tbody tr').filter({hasText:sku});
   await wait(async()=>await choice.count()>0,'candidate row not listed for '+sku);
   // Custom host checkboxes ignore Playwright's input.check() state assertion.
-  await choice.click();
+  await choice.getByRole('checkbox').click();
   await button(picker,/افزودن/).click();
   const row=p.getByTestId('price-list-member-rows').locator('.plm-member').filter({hasText:sku});
   await row.waitFor({state:'visible'});
