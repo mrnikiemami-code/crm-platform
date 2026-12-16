@@ -1,3 +1,4 @@
+import { canonicalQuotationPrice } from 'src/modules/quotation/services/quotation-price-resolution.policy';
 import {
   documentedSourceStatus,
   isPriceTierMappingBindingStale,
@@ -74,7 +75,7 @@ type Connection = {
 };
 type List = { id: string; code: string | null; isActive: boolean; currencyCode: string };
 type Version = { id: string; priceListId: string; state: string; updatedAt: string | Date };
-type ResolvedTarget = DraftPriceTarget & { sourceKind: string; sourcePosition: number | null };
+export type ResolvedTarget = DraftPriceTarget & { sourceKind: string; sourcePosition: number | null };
 type Refusal = { ok: false; code: string };
 const refused = (code: string): Refusal => ({ ok: false, code });
 
@@ -116,4 +117,46 @@ export const resolveDraftPriceTargets = (
     resolved.push({ ...target, sourceKind: mapping.sourceKind, sourcePosition: mapping.sourcePosition });
   }
   return { ok: true, targets: resolved, currencyCode };
+};
+
+// Exact values must be normalized by the private adapter/worker according to
+// the connection's money unit before reaching this policy. Never use client
+// amounts, floating point conversion, a default tier, or an inferred zero.
+export type PreparedTierPrice = {
+  sourceKind: string;
+  sourcePosition: number | null;
+  unitPriceExact: string | null;
+  currencyCode: string;
+};
+
+export type DraftPricePatch = {
+  priceListId: string;
+  versionId: string;
+  itemId: string;
+  unitPriceExact: string;
+};
+
+export const planDraftPricePatches = (
+  targets: readonly ResolvedTarget[],
+  currencyCode: string,
+  items: readonly { itemId: string; tiers: readonly PreparedTierPrice[] }[],
+): Refusal | { ok: true; patches: DraftPricePatch[] } => {
+  if (!targets.length || targets.length > 64 || !items.length || items.length > 25) return refused('PRICE_VERSION_ROWS_INVALID');
+  const seenItems = new Set<string>();
+  const patches: DraftPricePatch[] = [];
+  for (const item of items) {
+    if (!uuid(item.itemId) || seenItems.has(item.itemId)) return refused('PRICE_VERSION_ITEM_DUPLICATE');
+    seenItems.add(item.itemId);
+    for (const target of targets) {
+      const matches = item.tiers.filter(tier => tier.sourceKind === target.sourceKind && tier.sourcePosition === target.sourcePosition);
+      if (matches.length > 1) return refused('PRICE_TIER_BINDING_DUPLICATE');
+      const tier = matches[0];
+      if (!tier || tier.unitPriceExact === null) return refused('PRICE_TIER_AMOUNT_MISSING');
+      if (tier.currencyCode !== currencyCode) return refused('PRICE_COMMERCIAL_CURRENCY_MISMATCH');
+      const unitPriceExact = canonicalQuotationPrice(tier.unitPriceExact);
+      if (unitPriceExact === null) return refused('INVALID_EXACT_AMOUNT');
+      patches.push({ priceListId: target.priceListId, versionId: target.versionId, itemId: item.itemId, unitPriceExact });
+    }
+  }
+  return { ok: true, patches };
 };
