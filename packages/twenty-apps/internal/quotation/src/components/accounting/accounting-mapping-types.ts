@@ -40,7 +40,7 @@ export type ItemObservationView = {
   secondaryUnitName: string | null;
   unitCount: number | null;
   priceUnitsByPosition: string[];
-  stockByPosition: number[];
+  stockByPosition: (number | null)[];
   totalStock: number | null;
   serials: string[];
 };
@@ -129,11 +129,10 @@ const readStringArray = (value: unknown): string[] =>
     ? value.flatMap((entry) => (typeof entry === 'string' ? [entry] : []))
     : [];
 
-const readNumberArray = (value: unknown): number[] =>
+// Preserve positional holes; filtering would relabel the following warehouse.
+const readNumberArray = (value: unknown): (number | null)[] =>
   Array.isArray(value)
-    ? value.flatMap((entry) =>
-        typeof entry === 'number' && Number.isFinite(entry) ? [entry] : [],
-      )
+    ? Array.from(value, (entry) => typeof entry === 'number' && Number.isFinite(entry) ? entry : null)
     : [];
 
 const readNullableNumber = (value: unknown): number | null =>

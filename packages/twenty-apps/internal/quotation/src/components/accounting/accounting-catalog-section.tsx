@@ -34,7 +34,6 @@ import {
   readString,
   sharedStyles as styles,
 } from 'src/components/accounting/accounting-shared';
-import { observeVendorSerials } from 'src/domain/catalog/vendor-stock-observation';
 import { resolveSecondaryUnitRatio } from 'src/domain/unit/secondary-unit-ratio';
 import { assertCrmUnitCompatibleWithVendorObservation } from 'src/domain/unit/vendor-unit-equivalence';
 import { toPersianUiMessage } from 'src/domain/quotation/ui-message';
@@ -168,19 +167,15 @@ const formatObservationSummary = (row: ItemMappingRow): string[] => {
     bits.push(
       `موجودی کل: ${observation.totalStock === 0 ? '۰ (صریح)' : observation.totalStock.toLocaleString('fa-IR')}`,
     );
-  } else if (observation.stockByPosition.length > 0) {
-    bits.push(
-      `موجودی موقعیتی: ${observation.stockByPosition
-        .map((qty, index) => `P${index + 1}=${qty === 0 ? '۰' : qty}`)
-        .join(' · ')} (نام انبار بدون فهرست تأییدشده نسبت داده نمی‌شود)`,
-    );
+  } else {
+    bits.push('موجودی کل: نامشخص');
   }
 
-  const serials = observeVendorSerials(observation).serials;
-
-  if (serials.length > 0) {
-    bits.push(`سریال مشاهده‌شده: ${serials.join('، ')} (در پیش‌فاکتور ثبت نمی‌شود)`);
+  if (observation.stockByPosition.length > 0) {
+    bits.push('موجودی هر انبار: نیازمند دریافت با شناسه تأییدشده انبار');
   }
+  // Raw serial identifiers are not rendered on the general mapping surface.
+  // A dedicated authorized observation view must own sensitive serial disclosure.
 
   void isProformaVendorFieldSupported('Serial');
 

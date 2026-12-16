@@ -32,7 +32,7 @@ export const resolveSecondaryUnitRatio = (
   if (
     typeof count !== 'number' ||
     !Number.isFinite(count) ||
-    !Number.isInteger(count) ||
+    !Number.isSafeInteger(count) ||
     count <= 0
   ) {
     return refused(
