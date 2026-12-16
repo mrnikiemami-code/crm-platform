@@ -1,0 +1,845 @@
+{
+  "stamp": "1797398514291",
+  "listId": "bf2aadb6-7ee2-432e-aa33-df3a7bb38c7f",
+  "viewports": {
+    "1440x900": {
+      "layout": {
+        "plw": {
+          "x": 18,
+          "y": 97,
+          "w": 1185,
+          "h": 553.34375,
+          "left": 18,
+          "right": 1203,
+          "top": 97,
+          "bottom": 650.34375
+        },
+        "panel": {
+          "x": 18,
+          "y": 97,
+          "w": 1185,
+          "h": 553.34375,
+          "left": 18,
+          "right": 1203,
+          "top": 97,
+          "bottom": 650.34375
+        },
+        "host": {
+          "x": 18,
+          "y": 97,
+          "w": 1185,
+          "h": 553.34375,
+          "left": 18,
+          "right": 1203,
+          "top": 97,
+          "bottom": 650.34375
+        },
+        "content": {
+          "x": 18,
+          "y": 97,
+          "w": 1185,
+          "h": 553.34375,
+          "left": 18,
+          "right": 1203,
+          "top": 97,
+          "bottom": 650.34375
+        },
+        "versionbar": {
+          "x": 42,
+          "y": 183.75,
+          "w": 1137,
+          "h": 66.5,
+          "left": 42,
+          "right": 1179,
+          "top": 183.75,
+          "bottom": 250.25
+        },
+        "metrics": {
+          "x": 42,
+          "y": 266.25,
+          "w": 1137,
+          "h": 86,
+          "left": 42,
+          "right": 1179,
+          "top": 266.25,
+          "bottom": 352.25
+        },
+        "table": {
+          "x": 42,
+          "y": 414.75,
+          "w": 1137,
+          "h": 109.5,
+          "left": 42,
+          "right": 1179,
+          "top": 414.75,
+          "bottom": 524.25
+        },
+        "plwStyle": {
+          "borderTop": "0px",
+          "borderRight": "0px",
+          "borderBottom": "0px",
+          "borderLeft": "0px",
+          "borderRadius": "0px",
+          "background": "rgba(0, 0, 0, 0)",
+          "maxWidth": "none",
+          "width": "1185px",
+          "overflowX": "visible"
+        },
+        "panelStyle": {
+          "borderTop": "0px",
+          "borderRight": "0px",
+          "borderBottom": "0px",
+          "borderLeft": "0px",
+          "borderRadius": "0px",
+          "background": "rgba(0, 0, 0, 0)",
+          "maxWidth": "none",
+          "width": "1185px",
+          "overflowX": "visible"
+        },
+        "versionbarStyle": {
+          "borderTop": "0px",
+          "borderRight": "0px",
+          "borderBottom": "0px",
+          "borderLeft": "0px",
+          "borderRadius": "6px",
+          "background": "rgb(248, 249, 251)",
+          "maxWidth": "none",
+          "width": "1137px",
+          "overflowX": "visible"
+        },
+        "metricsStyle": {
+          "borderTop": "0px",
+          "borderRight": "0px",
+          "borderBottom": "1px",
+          "borderLeft": "0px",
+          "borderRadius": "0px",
+          "background": "rgba(0, 0, 0, 0)",
+          "maxWidth": "none",
+          "width": "1137px",
+          "overflowX": "visible"
+        },
+        "metricBorders": [
+          {
+            "borderLeft": "0px",
+            "borderRight": "0px",
+            "borderTop": "0px",
+            "borderBottom": "0px"
+          },
+          {
+            "borderLeft": "0px",
+            "borderRight": "0px",
+            "borderTop": "0px",
+            "borderBottom": "0px"
+          },
+          {
+            "borderLeft": "0px",
+            "borderRight": "0px",
+            "borderTop": "0px",
+            "borderBottom": "0px"
+          }
+        ],
+        "inputs": [
+          {
+            "cell": {
+              "x": 42,
+              "y": 457.25,
+              "w": 432.046875,
+              "h": 66.5,
+              "left": 42,
+              "right": 474.046875,
+              "top": 457.25,
+              "bottom": 523.75
+            },
+            "input": {
+              "x": 50,
+              "y": 472,
+              "w": 416.046875,
+              "h": 37,
+              "left": 50,
+              "right": 466.046875,
+              "top": 472,
+              "bottom": 509
+            },
+            "leftInset": 8,
+            "rightInset": 8,
+            "topInset": 14.75,
+            "bottomInset": 14.75,
+            "display": "block",
+            "width": "416.047px",
+            "maxWidth": "100%",
+            "textAlign": "right",
+            "cellPaddingLeft": "8px",
+            "cellPaddingRight": "8px"
+          }
+        ],
+        "chain": [
+          {
+            "tag": "SECTION",
+            "className": "plw",
+            "id": "",
+            "clientWidth": 1185,
+            "scrollWidth": 1185,
+            "rect": {
+              "x": 18,
+              "y": 97,
+              "w": 1185,
+              "h": 553.34375,
+              "left": 18,
+              "right": 1203,
+              "top": 97,
+              "bottom": 650.34375
+            }
+          },
+          {
+            "tag": "DIV",
+            "className": "",
+            "id": "",
+            "clientWidth": 1185,
+            "scrollWidth": 1185,
+            "rect": {
+              "x": 18,
+              "y": 97,
+              "w": 1185,
+              "h": 553.34375,
+              "left": 18,
+              "right": 1203,
+              "top": 97,
+              "bottom": 650.34375
+            }
+          },
+          {
+            "tag": "DIV",
+            "className": "srzo3vg sh5niup",
+            "id": "",
+            "clientWidth": 1185,
+            "scrollWidth": 1185,
+            "rect": {
+              "x": 17,
+              "y": 96,
+              "w": 1187,
+              "h": 555.34375,
+              "left": 17,
+              "right": 1204,
+              "top": 96,
+              "bottom": 651.34375
+            }
+          },
+          {
+            "tag": "DIV",
+            "className": "s1lz3x08",
+            "id": "",
+            "clientWidth": 1219,
+            "scrollWidth": 1219,
+            "rect": {
+              "x": 1,
+              "y": 88,
+              "w": 1219,
+              "h": 571.34375,
+              "left": 1,
+              "right": 1220,
+              "top": 88,
+              "bottom": 659.34375
+            }
+          },
+          {
+            "tag": "DIV",
+            "className": "widget s1shd566",
+            "id": "",
+            "clientWidth": 1219,
+            "scrollWidth": 1219,
+            "rect": {
+              "x": 1,
+              "y": 88,
+              "w": 1219,
+              "h": 571.34375,
+              "left": 1,
+              "right": 1220,
+              "top": 88,
+              "bottom": 659.34375
+            }
+          },
+          {
+            "tag": "DIV",
+            "className": "sxbvnqg",
+            "id": "",
+            "clientWidth": 1219,
+            "scrollWidth": 1219,
+            "rect": {
+              "x": 1,
+              "y": 88,
+              "w": 1219,
+              "h": 571.34375,
+              "left": 1,
+              "right": 1220,
+              "top": 88,
+              "bottom": 659.34375
+            }
+          },
+          {
+            "tag": "DIV",
+            "className": "sv07c0w",
+            "id": "",
+            "clientWidth": 1219,
+            "scrollWidth": 1219,
+            "rect": {
+              "x": 1,
+              "y": 88,
+              "w": 1219,
+              "h": 571.34375,
+              "left": 1,
+              "right": 1220,
+              "top": 88,
+              "bottom": 659.34375
+            }
+          },
+          {
+            "tag": "DIV",
+            "className": "s1i6jmpj",
+            "id": "",
+            "clientWidth": 1219,
+            "scrollWidth": 1219,
+            "rect": {
+              "x": 1,
+              "y": 88,
+              "w": 1219,
+              "h": 812,
+              "left": 1,
+              "right": 1220,
+              "top": 88,
+              "bottom": 900
+            }
+          },
+          {
+            "tag": "DIV",
+            "className": "sjp55h1",
+            "id": "",
+            "clientWidth": 0,
+            "scrollWidth": 0,
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "w": 0,
+              "h": 0,
+              "left": 0,
+              "right": 0,
+              "top": 0,
+              "bottom": 0
+            }
+          },
+          {
+            "tag": "DIV",
+            "className": "page-layout-scroll-wrapper stmhj9q scroll-wrapper-y-enabled",
+            "id": "scroll-wrapper-scroll-wrapper-page-layout-8c3f1b58-a970-496e-8499-52efbcdb426d-bf2aadb6-7ee2-432e-aa33-df3a7bb38c7f-tab-content",
+            "clientWidth": 1219,
+            "scrollWidth": 1219,
+            "rect": {
+              "x": 1,
+              "y": 88,
+              "w": 1219,
+              "h": 812,
+              "left": 1,
+              "right": 1220,
+              "top": 88,
+              "bottom": 900
+            }
+          },
+          {
+            "tag": "DIV",
+            "className": "s2822ks",
+            "id": "",
+            "clientWidth": 1219,
+            "scrollWidth": 1219,
+            "rect": {
+              "x": 1,
+              "y": 88,
+              "w": 1219,
+              "h": 812,
+              "left": 1,
+              "right": 1220,
+              "top": 88,
+              "bottom": 900
+            }
+          },
+          {
+            "tag": "DIV",
+            "className": "sswmq34",
+            "id": "",
+            "clientWidth": 1219,
+            "scrollWidth": 1219,
+            "rect": {
+              "x": 1,
+              "y": 88,
+              "w": 1219,
+              "h": 812,
+              "left": 1,
+              "right": 1220,
+              "top": 88,
+              "bottom": 900
+            }
+          }
+        ],
+        "overflow": {
+          "docScroll": 1440,
+          "docClient": 1440,
+          "bodyScroll": 1440,
+          "bodyClient": 1440,
+          "plwScroll": 1185,
+          "plwClient": 1185,
+          "panelScroll": 1185,
+          "panelClient": 1185,
+          "tableScroll": 1137,
+          "tableClient": 1137
+        }
+      },
+      "hostOverflow": {
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "bodyScroll": 1440,
+        "bodyClient": 1440
+      },
+      "picker": {
+        "w": 760,
+        "h": 680,
+        "left": 230.5,
+        "right": 990.5,
+        "top": 102,
+        "bottom": 782,
+        "width": "760px",
+        "maxWidth": "none"
+      }
+    },
+    "1280x720": {
+      "layout": {
+        "plw": {
+          "x": 18,
+          "y": 97,
+          "w": 1025,
+          "h": 553.34375,
+          "left": 18,
+          "right": 1043,
+          "top": 97,
+          "bottom": 650.34375
+        },
+        "panel": {
+          "x": 18,
+          "y": 97,
+          "w": 1025,
+          "h": 553.34375,
+          "left": 18,
+          "right": 1043,
+          "top": 97,
+          "bottom": 650.34375
+        },
+        "host": {
+          "x": 18,
+          "y": 97,
+          "w": 1025,
+          "h": 553.34375,
+          "left": 18,
+          "right": 1043,
+          "top": 97,
+          "bottom": 650.34375
+        },
+        "content": {
+          "x": 18,
+          "y": 97,
+          "w": 1025,
+          "h": 553.34375,
+          "left": 18,
+          "right": 1043,
+          "top": 97,
+          "bottom": 650.34375
+        },
+        "versionbar": {
+          "x": 42,
+          "y": 183.75,
+          "w": 977,
+          "h": 66.5,
+          "left": 42,
+          "right": 1019,
+          "top": 183.75,
+          "bottom": 250.25
+        },
+        "metrics": {
+          "x": 42,
+          "y": 266.25,
+          "w": 977,
+          "h": 86,
+          "left": 42,
+          "right": 1019,
+          "top": 266.25,
+          "bottom": 352.25
+        },
+        "table": {
+          "x": 42,
+          "y": 414.75,
+          "w": 977,
+          "h": 109.5,
+          "left": 42,
+          "right": 1019,
+          "top": 414.75,
+          "bottom": 524.25
+        },
+        "plwStyle": {
+          "borderTop": "0px",
+          "borderRight": "0px",
+          "borderBottom": "0px",
+          "borderLeft": "0px",
+          "borderRadius": "0px",
+          "background": "rgba(0, 0, 0, 0)",
+          "maxWidth": "none",
+          "width": "1025px",
+          "overflowX": "visible"
+        },
+        "panelStyle": {
+          "borderTop": "0px",
+          "borderRight": "0px",
+          "borderBottom": "0px",
+          "borderLeft": "0px",
+          "borderRadius": "0px",
+          "background": "rgba(0, 0, 0, 0)",
+          "maxWidth": "none",
+          "width": "1025px",
+          "overflowX": "visible"
+        },
+        "versionbarStyle": {
+          "borderTop": "0px",
+          "borderRight": "0px",
+          "borderBottom": "0px",
+          "borderLeft": "0px",
+          "borderRadius": "6px",
+          "background": "rgb(248, 249, 251)",
+          "maxWidth": "none",
+          "width": "977px",
+          "overflowX": "visible"
+        },
+        "metricsStyle": {
+          "borderTop": "0px",
+          "borderRight": "0px",
+          "borderBottom": "1px",
+          "borderLeft": "0px",
+          "borderRadius": "0px",
+          "background": "rgba(0, 0, 0, 0)",
+          "maxWidth": "none",
+          "width": "977px",
+          "overflowX": "visible"
+        },
+        "metricBorders": [
+          {
+            "borderLeft": "0px",
+            "borderRight": "0px",
+            "borderTop": "0px",
+            "borderBottom": "0px"
+          },
+          {
+            "borderLeft": "0px",
+            "borderRight": "0px",
+            "borderTop": "0px",
+            "borderBottom": "0px"
+          },
+          {
+            "borderLeft": "0px",
+            "borderRight": "0px",
+            "borderTop": "0px",
+            "borderBottom": "0px"
+          }
+        ],
+        "inputs": [
+          {
+            "cell": {
+              "x": 42,
+              "y": 457.25,
+              "w": 371.25,
+              "h": 66.5,
+              "left": 42,
+              "right": 413.25,
+              "top": 457.25,
+              "bottom": 523.75
+            },
+            "input": {
+              "x": 50,
+              "y": 472,
+              "w": 355.25,
+              "h": 37,
+              "left": 50,
+              "right": 405.25,
+              "top": 472,
+              "bottom": 509
+            },
+            "leftInset": 8,
+            "rightInset": 8,
+            "topInset": 14.75,
+            "bottomInset": 14.75,
+            "display": "block",
+            "width": "355.25px",
+            "maxWidth": "100%",
+            "textAlign": "right",
+            "cellPaddingLeft": "8px",
+            "cellPaddingRight": "8px"
+          }
+        ],
+        "chain": [
+          {
+            "tag": "SECTION",
+            "className": "plw",
+            "id": "",
+            "clientWidth": 1025,
+            "scrollWidth": 1025,
+            "rect": {
+              "x": 18,
+              "y": 97,
+              "w": 1025,
+              "h": 553.34375,
+              "left": 18,
+              "right": 1043,
+              "top": 97,
+              "bottom": 650.34375
+            }
+          },
+          {
+            "tag": "DIV",
+            "className": "",
+            "id": "",
+            "clientWidth": 1025,
+            "scrollWidth": 1025,
+            "rect": {
+              "x": 18,
+              "y": 97,
+              "w": 1025,
+              "h": 553.34375,
+              "left": 18,
+              "right": 1043,
+              "top": 97,
+              "bottom": 650.34375
+            }
+          },
+          {
+            "tag": "DIV",
+            "className": "srzo3vg sh5niup",
+            "id": "",
+            "clientWidth": 1025,
+            "scrollWidth": 1025,
+            "rect": {
+              "x": 17,
+              "y": 96,
+              "w": 1027,
+              "h": 555.34375,
+              "left": 17,
+              "right": 1044,
+              "top": 96,
+              "bottom": 651.34375
+            }
+          },
+          {
+            "tag": "DIV",
+            "className": "s1lz3x08",
+            "id": "",
+            "clientWidth": 1059,
+            "scrollWidth": 1059,
+            "rect": {
+              "x": 1,
+              "y": 88,
+              "w": 1059,
+              "h": 571.34375,
+              "left": 1,
+              "right": 1060,
+              "top": 88,
+              "bottom": 659.34375
+            }
+          },
+          {
+            "tag": "DIV",
+            "className": "widget s1shd566",
+            "id": "",
+            "clientWidth": 1059,
+            "scrollWidth": 1059,
+            "rect": {
+              "x": 1,
+              "y": 88,
+              "w": 1059,
+              "h": 571.34375,
+              "left": 1,
+              "right": 1060,
+              "top": 88,
+              "bottom": 659.34375
+            }
+          },
+          {
+            "tag": "DIV",
+            "className": "sxbvnqg",
+            "id": "",
+            "clientWidth": 1059,
+            "scrollWidth": 1059,
+            "rect": {
+              "x": 1,
+              "y": 88,
+              "w": 1059,
+              "h": 571.34375,
+              "left": 1,
+              "right": 1060,
+              "top": 88,
+              "bottom": 659.34375
+            }
+          },
+          {
+            "tag": "DIV",
+            "className": "sv07c0w",
+            "id": "",
+            "clientWidth": 1059,
+            "scrollWidth": 1059,
+            "rect": {
+              "x": 1,
+              "y": 88,
+              "w": 1059,
+              "h": 571.34375,
+              "left": 1,
+              "right": 1060,
+              "top": 88,
+              "bottom": 659.34375
+            }
+          },
+          {
+            "tag": "DIV",
+            "className": "s1i6jmpj",
+            "id": "",
+            "clientWidth": 1059,
+            "scrollWidth": 1059,
+            "rect": {
+              "x": 1,
+              "y": 88,
+              "w": 1059,
+              "h": 632,
+              "left": 1,
+              "right": 1060,
+              "top": 88,
+              "bottom": 720
+            }
+          },
+          {
+            "tag": "DIV",
+            "className": "sjp55h1",
+            "id": "",
+            "clientWidth": 0,
+            "scrollWidth": 0,
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "w": 0,
+              "h": 0,
+              "left": 0,
+              "right": 0,
+              "top": 0,
+              "bottom": 0
+            }
+          },
+          {
+            "tag": "DIV",
+            "className": "page-layout-scroll-wrapper stmhj9q scroll-wrapper-y-enabled",
+            "id": "scroll-wrapper-scroll-wrapper-page-layout-8c3f1b58-a970-496e-8499-52efbcdb426d-bf2aadb6-7ee2-432e-aa33-df3a7bb38c7f-tab-content",
+            "clientWidth": 1059,
+            "scrollWidth": 1059,
+            "rect": {
+              "x": 1,
+              "y": 88,
+              "w": 1059,
+              "h": 632,
+              "left": 1,
+              "right": 1060,
+              "top": 88,
+              "bottom": 720
+            }
+          },
+          {
+            "tag": "DIV",
+            "className": "s2822ks",
+            "id": "",
+            "clientWidth": 1059,
+            "scrollWidth": 1059,
+            "rect": {
+              "x": 1,
+              "y": 88,
+              "w": 1059,
+              "h": 632,
+              "left": 1,
+              "right": 1060,
+              "top": 88,
+              "bottom": 720
+            }
+          },
+          {
+            "tag": "DIV",
+            "className": "sswmq34",
+            "id": "",
+            "clientWidth": 1059,
+            "scrollWidth": 1059,
+            "rect": {
+              "x": 1,
+              "y": 88,
+              "w": 1059,
+              "h": 632,
+              "left": 1,
+              "right": 1060,
+              "top": 88,
+              "bottom": 720
+            }
+          }
+        ],
+        "overflow": {
+          "docScroll": 1280,
+          "docClient": 1280,
+          "bodyScroll": 1280,
+          "bodyClient": 1280,
+          "plwScroll": 1025,
+          "plwClient": 1025,
+          "panelScroll": 1025,
+          "panelClient": 1025,
+          "tableScroll": 977,
+          "tableClient": 977
+        }
+      },
+      "hostOverflow": {
+        "scrollWidth": 1280,
+        "clientWidth": 1280,
+        "bodyScroll": 1280,
+        "bodyClient": 1280
+      },
+      "picker": {
+        "w": 760,
+        "h": 612,
+        "left": 150.5,
+        "right": 910.5,
+        "top": 102,
+        "bottom": 714,
+        "width": "760px",
+        "maxWidth": "none"
+      }
+    }
+  },
+  "picker": {
+    "1440x900": {
+      "w": 760,
+      "h": 680,
+      "left": 230.5,
+      "right": 990.5,
+      "top": 102,
+      "bottom": 782,
+      "width": "760px",
+      "maxWidth": "none"
+    },
+    "1280x720": {
+      "w": 760,
+      "h": 612,
+      "left": 150.5,
+      "right": 910.5,
+      "top": 102,
+      "bottom": 714,
+      "width": "760px",
+      "maxWidth": "none"
+    }
+  },
+  "irrDefault": {
+    "before": "1134",
+    "after": "1134"
+  },
+  "status": "PASS"
+}
