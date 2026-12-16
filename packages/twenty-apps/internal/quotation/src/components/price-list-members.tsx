@@ -32,7 +32,7 @@ const css = `
 .plw button:disabled{opacity:.42;cursor:not-allowed}
 .plw button.primary{background:#242932;color:#fff;border-color:#242932}
 .plw button.danger{color:#a52c36}
-.plw > .panel{background:transparent;border:0;border-radius:0;padding:20px 24px;inline-size:100%;min-inline-size:0;align-self:stretch}
+.plw > .panel{background:transparent;border:0;border-radius:0;padding:12px 16px;inline-size:100%;min-inline-size:0;align-self:stretch}
 .plw .head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
 .plw h1{margin:0;font-size:20px;line-height:1.4}
 .plw .muted{color:#686e78;font-size:13px}
@@ -40,18 +40,18 @@ const css = `
 .plw .pill{border-radius:999px;padding:2px 10px;font-size:12px;background:#f1f2f4;color:#3c4250}
 .plw .pill.current{background:#e6f1e9;color:#295d3e}
 .plw .pill.scheduled{background:#e9edf7;color:#395483}
-.plw .versionbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px;padding:12px;background:#f8f9fb;border:0;border-radius:6px}
+.plw > .panel > .versionbar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;padding:6px 0;background:transparent;border:0;border-radius:0}
 .plw .versionmeta{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .plw select{border:1px solid #d4d8df;background:#fff;border-radius:6px;padding:8px;color:#20242b;max-width:100%}
-.plw .metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:16px 0 12px;border-bottom:1px solid #e8eaee;padding:8px 0 14px}
-.plw .metric{padding:0 12px}
-.plw .metric b{display:block;font-size:22px}
+.plw .metrics{display:flex;align-items:center;flex-wrap:wrap;gap:20px;margin:4px 0 8px;border-bottom:1px solid #e8eaee;padding:6px 0 10px}
+.plw .metric{display:flex;align-items:baseline;gap:6px;padding:0;font-size:13px}
+.plw .metric b{font-size:14px;font-variant-numeric:tabular-nums}
 .plw .toolbar,.plw .footer{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
 .plw table{width:100%;border-collapse:collapse;margin-top:8px}
 .plw th,.plw td{border-bottom:1px solid #eceff3;padding:8px;text-align:start;vertical-align:middle}
 .plw .amount{min-inline-size:140px}
 .plw .readonly input{background:#f5f6f8;color:#555d69}
-.plw .status{min-height:1.4em}
+.plw .status{margin:6px 0;font-size:13px}
 .plw .error{color:#a52c36}
 .plw .fs-dialog-root{position:fixed;inset:0;z-index:10000;padding:14px}
 .plw .fs-dialog-backdrop{border:0;border-radius:0;background:#17202b70;padding:0}
@@ -81,13 +81,21 @@ const css = `
 .plw .mainprices{table-layout:fixed}
 .plw .mainprices th:first-child,.plw .mainprices td:first-child{width:44px;text-align:center}
 .plw .mainprices th{background:#f8f9fb;font-size:12px;font-weight:normal}
-.plw .mainprices td{padding:10px 8px}
-.plw .mainprices th:last-child{width:38%}
+.plw .mainprices td{padding:6px 8px}
+.plw .mainprices th:last-child{width:clamp(140px,32%,236px)}
+.plw .mainprices tbody td:first-child,.plw .mainprices tbody td:nth-child(2){vertical-align:top}
+.plw .mainprices .itemname{line-height:21px}
+.plw .mainprices .itemcode{line-height:17px;text-align:start}
+.plw .mainprices .amount{min-inline-size:0}
+.plw > .panel > .head{align-items:center}
+.plw > .panel > .versionbar button,.plw > .panel > .toolbar button,.plw > .panel > .footer button{padding:5px 10px}
+.plw > .panel > .versionbar select{padding:4px 8px}
 .plw .mainprices .amount input{display:block;width:100%;min-width:0;max-width:100%;border:1px solid #d0d0d0;border-radius:6px;background:#fff;padding:7px 10px;line-height:1.5;font-variant-numeric:tabular-nums}
 .plw .mainprices .readonly input{background:#f5f6f8}
-.plw .mainprices input[type=checkbox]{width:17px;height:17px;accent-color:#252a34}
+.plw .mainprices input[type=checkbox]{display:block;width:17px;height:17px;margin:0 auto;accent-color:#252a34}
+.plw .mainprices tbody input[type=checkbox]{margin-block-start:2px}
 .plw .head p{margin:0}
-.plw .footer{padding-top:8px;margin-top:8px}
+.plw .footer{padding-top:4px;margin-top:4px;gap:8px}
 .plw .versionbar .toolbar,.plw .footer .toolbar{margin-top:0}
 .plw .toolbar.price-actions{justify-content:flex-start;gap:8px}
 
@@ -435,7 +443,6 @@ const PriceListWorkspacePanel = ({ listId }: { listId: string }) => {
       <div className="panel">
         <header className="head">
           <div>
-            <h1>{workspace.list.name}</h1>
             <p className="muted">{t(MESSAGES.code)}: <span className="code">{workspace.list.code}</span> · {workspace.list.currencyName}</p>
           </div>
           <span className={`pill ${visual === 'current' ? 'current' : ''} ${visual === 'scheduled' ? 'scheduled' : ''}`}>{visualLabel(visual, labels)}</span>
@@ -479,7 +486,7 @@ const PriceListWorkspacePanel = ({ listId }: { listId: string }) => {
             {pageRows.length === 0 ? <tr><td colSpan={3}>{t(MESSAGES.empty)}</td></tr> : pageRows.map((row) => (
               <tr key={row.key} className="plm-member" data-testid="price-list-member-row">
                 <td>{editable ? <input type="checkbox" aria-label={rowName(row)} checked={selected.includes(row.key)} onChange={(event) => setSelected((currentKeys) => event.target.checked ? [...currentKeys, row.key] : currentKeys.filter((key) => key !== row.key))} /> : null}</td>
-                <td><div className="itemname">{rowName(row)}</div>{row.item?.sku ? <span className="itemcode code">{row.item.sku}</span> : null}</td>
+                <td><div className="itemname">{rowName(row)}</div>{row.item?.sku ? <span className="itemcode"><bdi dir="ltr">{row.item.sku}</bdi></span> : null}</td>
                 <td className={editable ? 'amount' : 'amount readonly'}><MoneyAmountInput aria-label={`${t(MESSAGES.unitPrice)} ${rowName(row)}`} value={row.amountText} readOnly={!editable} onValueChange={(value) => changeAmount(row.key, value)} /></td>
               </tr>
             ))}
@@ -499,7 +506,7 @@ const PriceListWorkspacePanel = ({ listId }: { listId: string }) => {
             </> : null}
           </div>
         </div>
-        <p className="status" role="status">{message}</p>
+        {message ? <p className="status" role="status">{message}</p> : null}
         {error ? <p className="error" role="alert">{error}</p> : null}
       </div>
       {dialog ? <SettingsDialog
