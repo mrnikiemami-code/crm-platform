@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { msg, useLocale, useRecordId, useTranslate } from 'twenty-sdk/front-component';
+import { enqueueSnackbar, msg, useLocale, useRecordId, useTranslate } from 'twenty-sdk/front-component';
 
 import { MoneyAmountInput } from 'src/components/money-amount-input';
 import { QuotationDateField } from 'src/components/quotation-date-field';
@@ -82,7 +82,7 @@ const css = `
 .plw .mainprices th:first-child,.plw .mainprices td:first-child{width:44px;text-align:center}
 .plw .mainprices th{background:#f8f9fb;font-size:12px;font-weight:normal}
 .plw .mainprices td{padding:6px 8px}
-.plw .mainprices th:last-child{width:clamp(140px,32%,236px)}
+.plw .mainprices th:last-child,.plw .mainprices td:last-child{width:236px}
 .plw .mainprices tbody td:first-child,.plw .mainprices tbody td:nth-child(2){vertical-align:top}
 .plw .mainprices .itemname{line-height:21px}
 .plw .mainprices .itemcode{line-height:17px;text-align:start}
@@ -226,8 +226,10 @@ const PriceListWorkspacePanel = ({ listId }: { listId: string }) => {
   const [selected, setSelected] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const notify = (message: string, variant: 'success' | 'info' = 'success') => {
+    void enqueueSnackbar({ message, variant });
+  };
   const [dialog, setDialog] = useState<'picker' | 'bulk' | 'history' | 'create' | 'publish' | null>(null);
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
@@ -324,7 +326,7 @@ const PriceListWorkspacePanel = ({ listId }: { listId: string }) => {
       setRows(kept);
       setDirty(true);
       setPage(1);
-      setMessage(t(MESSAGES.kept));
+      notify(t(MESSAGES.kept), 'info');
       return;
     }
     void load(versionId);
@@ -332,7 +334,6 @@ const PriceListWorkspacePanel = ({ listId }: { listId: string }) => {
   const changeAmount = (key: string, amountText: string) => {
     setRows((currentRows) => currentRows.map((row) => row.key === key ? { ...row, amountText } : row));
     setDirty(true);
-    setMessage('');
   };
   const save = async () => {
     const payload = [];
@@ -349,7 +350,7 @@ const PriceListWorkspacePanel = ({ listId }: { listId: string }) => {
     try {
       await savePriceListVersion({ priceListId: listId, versionId: current.id, expectedUpdatedAt: current.updatedAt, rows: payload });
       stash.current.delete(current.id);
-      setMessage(t(MESSAGES.saved));
+      notify(t(MESSAGES.saved));
       setDirty(false);
       await load(current.id);
     } catch (caught) {
@@ -372,7 +373,7 @@ const PriceListWorkspacePanel = ({ listId }: { listId: string }) => {
       });
       stash.current.delete(current.id);
       setDialog(null);
-      setMessage(t(MESSAGES.published));
+      notify(t(MESSAGES.published));
       await load(current.id);
     } catch (caught) {
       setError(errorMessage(caught));
@@ -388,7 +389,7 @@ const PriceListWorkspacePanel = ({ listId }: { listId: string }) => {
       stash.current.delete(next.currentVersionId);
       applyWorkspace(next);
       setDialog(null);
-      setMessage(t(MESSAGES.created));
+      notify(t(MESSAGES.created));
     } catch (caught) {
       setError(errorMessage(caught));
     } finally {
@@ -409,7 +410,7 @@ const PriceListWorkspacePanel = ({ listId }: { listId: string }) => {
     setDirty(true);
     setPicked([]);
     setDialog(null);
-    setMessage(t(MESSAGES.added));
+    notify(t(MESSAGES.added));
   };
   const applyBulk = () => {
     const exactAmount = toExactMoney(bulkAmount);
@@ -424,7 +425,7 @@ const PriceListWorkspacePanel = ({ listId }: { listId: string }) => {
     setDialog(null);
     setBulkAmount('');
     setOverwrite(false);
-    setMessage(`قیمت ${count.toLocaleString(locale)} ردیف در پیش‌نویس تغییر کرد.`);
+    notify(`قیمت ${count.toLocaleString(locale)} ردیف در پیش‌نویس تغییر کرد.`);
   };
   const removeSelected = async () => {
     const result = await confirmDestructiveAction({ title: t(MESSAGES.removeTitle), subtitle: t(MESSAGES.removeBody), confirmButtonText: t(MESSAGES.removeButton) });
@@ -432,7 +433,7 @@ const PriceListWorkspacePanel = ({ listId }: { listId: string }) => {
     setRows((currentRows) => currentRows.filter((row) => !selected.includes(row.key)));
     setSelected([]);
     setDirty(true);
-    setMessage(t(MESSAGES.removed));
+    notify(t(MESSAGES.removed));
   };
   const eligible = candidates.filter((item) => !presentIds.has(item.id));
   const candidatePages = Math.max(1, Math.ceil(candidateTotal / 20));
@@ -506,7 +507,6 @@ const PriceListWorkspacePanel = ({ listId }: { listId: string }) => {
             </> : null}
           </div>
         </div>
-        {message ? <p className="status" role="status">{message}</p> : null}
         {error ? <p className="error" role="alert">{error}</p> : null}
       </div>
       {dialog ? <SettingsDialog

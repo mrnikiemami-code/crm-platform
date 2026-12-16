@@ -24,6 +24,20 @@ const StyledContainer = styled(StyledWidgetContentFrame)<{
   pointer-events: ${({ isInEditMode }) => (isInEditMode ? 'none' : 'auto')};
 `;
 
+const StyledUnframedContainer = styled.div<{
+  isInEditMode: boolean;
+  isSoloLayout: boolean;
+}>`
+  box-sizing: border-box;
+  height: var(--widget-height, 100%);
+  overflow: var(
+    --widget-scroll-overflow,
+    ${({ isSoloLayout }) => (isSoloLayout ? 'visible' : 'auto')}
+  );
+  pointer-events: ${({ isInEditMode }) => (isInEditMode ? 'none' : 'auto')};
+  width: 100%;
+`;
+
 const FrontComponentRenderer = lazy(() =>
   import('@/front-components/components/FrontComponentRenderer').then(
     (module) => ({ default: module.FrontComponentRenderer }),
@@ -57,9 +71,17 @@ export const FrontComponentWidgetRenderer = ({
   // A widget can sit on any record page, so the component cannot infer which
   // object it is showing from an id alone.
   const objectNameSingular = targetRecordIdentifier?.targetObjectNameSingular;
+  // Solo record tabs are full-bleed; the shared front-component frame is the
+  // remaining outer border on the pricing workspace only.
+  const unframedPricingWorkspace =
+    presentation === 'solo' &&
+    (objectNameSingular === 'priceList' || widget.title === 'کالاها و قیمت‌ها');
+  const Container = unframedPricingWorkspace
+    ? StyledUnframedContainer
+    : StyledContainer;
 
   return (
-    <StyledContainer
+    <Container
       isInEditMode={isPageLayoutInEditMode}
       isSoloLayout={presentation === 'solo'}
     >
@@ -71,6 +93,6 @@ export const FrontComponentWidgetRenderer = ({
           loadingFallback={<FrontComponentSkeletonLoader />}
         />
       </Suspense>
-    </StyledContainer>
+    </Container>
   );
 };
