@@ -213,6 +213,7 @@ export const callAccountingConnectionNestAction = (
 };
 
 const ACCOUNTING_IMPORT_ACTIONS: Record<string, string> = {
+  'read-linked-inventory': 'accounting-import-read-linked-inventory',
   'preview-items-page': 'accounting-import-preview-items-page',
   'preview-parties-page': 'accounting-import-preview-parties-page',
   'search-party-candidates': 'accounting-import-search-party-candidates',

@@ -128,6 +128,17 @@ describe('accounting operation boundary', () => {
     expect(lock).toHaveBeenNthCalledWith(2, 'SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [JSON.stringify(['accounting-quotation-work', 'ws-1', 'c', 'q-1'])]);
   });
 
+  it('denies linked inventory without settings authority and rejects unattended callers', async () => {
+    const input = { connectionId: 'c', itemId: 'i', externalItemId: 'injected' };
+    const denied = setup(null);
+    expect(await denied.service.dispatch('accounting-import-read-linked-inventory', input, auth)).toMatchObject({ success: false, code: 'FORBIDDEN' });
+    expect(denied.execute).not.toHaveBeenCalled();
+    const granted = setup('SETTINGS_ROLE');
+    const app = { type: 'application', workspace: { id: 'ws-1' }, application: { universalIdentifier: 'e7bcb5ba-01f9-57f2-80df-fb6f596ba1fb' } } as WorkspaceAuthContext;
+    expect(await granted.service.dispatch('accounting-import-read-linked-inventory', input, app)).toMatchObject({ success: false, code: 'FORBIDDEN' });
+    expect(granted.execute).not.toHaveBeenCalled();
+  });
+
   it('rejects unlisted actions and unprivileged global operations before execution', async () => {
     const { service, execute } = setup(null);
     expect(await service.dispatch('invented', {}, auth)).toMatchObject({ success: false, code: 'INVALID_INPUT' });

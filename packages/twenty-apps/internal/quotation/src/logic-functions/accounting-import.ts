@@ -6,6 +6,7 @@ import {
 } from 'src/constants/universal-identifiers';
 import { persianAccountingMessage } from 'src/domain/accounting/errors';
 import { readPageRequest } from 'src/domain/accounting/pagination';
+import { observeVerifiedInventory } from 'src/domain/accounting/verified-inventory-observation';
 import {
   prepareItemImport,
   preparePartyImport,
@@ -141,6 +142,18 @@ const handler = async (event: RoutePayload<unknown>) => {
 
     // Internal Nest-only health request. Use precisely the same workspace-bound
     // transport and schema parser as the catalog read; no independent vendor socket.
+    if (action === 'read-linked-inventory') {
+      // This is a private worker. Nest derives the external identity from the
+      // caller-visible CRM item and its live accounting link under the work lock.
+      const externalItemId = readString(body.externalItemId);
+      if (!externalItemId) return failure('INVALID_INPUT', persianAccountingMessage('INVALID_INPUT'));
+      if (body.kind === 'SERVICE') return { success: true, inventory: null, state: 'NOT_APPLICABLE' };
+      if (body.kind !== 'PRODUCT') return failure('INVALID_INPUT', persianAccountingMessage('INVALID_INPUT'));
+      if (!adapter.value.capabilities.items.readStock) return { success: true, inventory: null, state: 'UNSUPPORTED' };
+      const inventory = await observeVerifiedInventory(adapter.value, externalItemId);
+      return { success: true, inventory, state: inventory.state };
+    }
+
     if (action === 'probe-connection') {
       const health = await adapter.value.testConnection();
       if (!health.ok) return failure(health.refusal.code, persianAccountingMessage(health.refusal.code));

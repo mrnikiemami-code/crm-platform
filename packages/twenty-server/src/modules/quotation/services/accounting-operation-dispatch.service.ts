@@ -22,6 +22,7 @@ const FUNCTIONS = {
 
 const OPERATIONS = {
   'accounting-internal-probe-connection': { function: 'import', action: 'probe-connection' },
+  'accounting-import-read-linked-inventory': { function: 'import', action: 'read-linked-inventory' },
   'accounting-import-preview-items-page': { function: 'import', action: 'preview-items-page' },
   'accounting-import-preview-parties-page': { function: 'import', action: 'preview-parties-page' },
   'accounting-import-search-party-candidates': { function: 'import', action: 'search-party-candidates' },
@@ -139,7 +140,7 @@ export class AccountingOperationDispatchService {
 
     // A customer write must always have a real workspace user. API keys and
     // unattended app tokens have no delegated CRM authority.
-    if (['apply-parties', 'apply-items', 'reconcile-quotation', 'preview-party-push', 'execute-party-push', 'customer-finance'].includes(operation.action) && authContext.type !== 'user') {
+    if (['apply-parties', 'apply-items', 'reconcile-quotation', 'preview-party-push', 'execute-party-push', 'customer-finance', 'read-linked-inventory'].includes(operation.action) && authContext.type !== 'user') {
       return forbidden();
     }
 
@@ -218,6 +219,72 @@ export class AccountingOperationDispatchService {
         app?.universalIdentifier !== QUOTATION_APPLICATION
       ) {
         return unavailable();
+      }
+
+      if (operation.action === 'read-linked-inventory') {
+        const itemId = readText(input.itemId);
+        const connectionId = readText(input.connectionId);
+        if (!itemId) return invalid();
+        const roleId = await this.permissions.resolveRoleId(authContext);
+        if (!roleId) return forbidden();
+        return await this.workspaceOrmManager.executeInWorkspaceContext(
+          () => this.workspaceOrmManager.runInWorkspaceTransaction(async scope => {
+            await acquireAccountingConnectionWorkLock(scope);
+            const item = await scope.getRepository<{ id: string; kind: string }>('catalogItem', { unionOf: [roleId] })
+              .findOne({ where: { id: itemId }, select: { id: true, kind: true } });
+            if (!item) return forbidden();
+            const connection = await scope.getRepository<{ id: string; isActive: boolean }>('accountingConnection', { shouldBypassPermissionChecks: true })
+              .findOne({ where: { id: connectionId, isActive: true }, select: { id: true, isActive: true } });
+            if (!connection?.isActive) return forbidden();
+            const links = scope.getRepository<{ id: string; itemId: string; connectionId: string; externalItemId: string; remoteVersion: string | null; syncStatus: string }>('accountingItemLink', { unionOf: [roleId] });
+            const matches = await links.find({ where: { itemId, connectionId, syncStatus: 'LINKED' }, take: 2 });
+            const link = matches[0];
+            if (matches.length !== 1 || !readText(link?.externalItemId)) return forbidden();
+            if (item.kind !== 'PRODUCT' && item.kind !== 'SERVICE') return invalid();
+            const result = await this.executor.execute({
+              logicFunctionId: fn.id, workspaceId,
+              payload: {
+                body: { action: 'read-linked-inventory', connectionId, externalItemId: link.externalItemId, kind: item.kind },
+                headers: {}, pathParameters: {}, queryStringParameters: {}, isBase64Encoded: false,
+                requestContext: { http: { method: 'POST', path: '/rest/quotation/actions' } },
+                userWorkspaceId: null,
+              },
+            });
+            const data = asRecord(result.data);
+            if (result.status !== LogicFunctionExecutionStatus.SUCCESS || result.error || data?.success !== true) return unavailable();
+            // Recheck the live link identity before returning any source facts.
+            const current = await links.findOne({ where: { id: link.id, itemId, connectionId, syncStatus: 'LINKED' } });
+            if (!current || current.externalItemId !== link.externalItemId || current.remoteVersion !== link.remoteVersion) return unavailable();
+            if (data.state === 'NOT_APPLICABLE' || (data.state === 'UNSUPPORTED' && data.inventory === null)) {
+              return { success: true, itemId, connectionId, state: data.state, inventory: null };
+            }
+            const inventory = asRecord(data.inventory);
+            if (!inventory || inventory.externalItemId !== link.externalItemId || inventory.version !== '1' ||
+                !['OBSERVED', 'PARTIAL', 'UNAVAILABLE', 'UNSUPPORTED'].includes(String(inventory.state)) ||
+                typeof inventory.capturedAt !== 'string' || !Number.isFinite(Date.parse(inventory.capturedAt)) ||
+                !Array.isArray(inventory.stores) || inventory.stores.length > 100) return unavailable();
+            const stores: { externalStorageId: string; storeName: string; quantity: number | null; state: string }[] = [];
+            const seen = new Set<string>();
+            for (const entry of inventory.stores) {
+              const row = asRecord(entry);
+              if (!row || !readText(row.externalStorageId) || !readText(row.storeName) ||
+                  seen.has(readText(row.externalStorageId)) ||
+                  !(row.state === 'OBSERVED' && typeof row.quantity === 'number' && Number.isFinite(row.quantity) ||
+                    row.state === 'UNAVAILABLE' && row.quantity === null)) return unavailable();
+              const externalStorageId = readText(row.externalStorageId);
+              seen.add(externalStorageId);
+              stores.push({ externalStorageId, storeName: readText(row.storeName), quantity: row.quantity as number | null, state: row.state as string });
+            }
+            const known = stores.filter(store => store.state === 'OBSERVED').length;
+            if ((inventory.state === 'OBSERVED' && (!known || known !== stores.length)) ||
+                (inventory.state === 'PARTIAL' && (!known || known === stores.length)) ||
+                (inventory.state === 'UNAVAILABLE' && known !== 0) ||
+                (inventory.state === 'UNSUPPORTED' && stores.length !== 0)) return unavailable();
+            return { success: true, itemId, connectionId, state: inventory.state,
+              inventory: { version: '1', externalItemId: link.externalItemId, capturedAt: inventory.capturedAt, state: inventory.state, stores } };
+          }),
+          authContext,
+        );
       }
 
       if (isCustomerFinance && financeRequest) {
