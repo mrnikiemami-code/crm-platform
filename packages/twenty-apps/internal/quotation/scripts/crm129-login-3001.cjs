@@ -5,7 +5,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { chromium } = require('playwright');
 
-const BASE = process.env.CRM129_DEV_URL || 'http://glorious-aqua-whale.localhost:3001';
+const BASE = process.env.CRM129_DEV_URL || 'http://localhost:3001';
 const EMAIL = process.argv[2] ?? 'pilot.b@local.test';
 const PASSWORD = process.argv[3] ?? 'PilotPass123!';
 const STATE_PATH = process.env.CRM129_AUTH_STATE || path.join(os.tmpdir(), 'crm129-uat3001-auth.json');

@@ -1,0 +1,185 @@
+{
+  "stamp": "1797548526894",
+  "results": {
+    "meta": {
+      "stamp": "1797548526894",
+      "connectionId": "6c7130a7-764e-49d8-9304-9774530bff99",
+      "mockReason": "preferred-active-mock",
+      "unitRecordId": "bc3ed603-47f8-4765-aeeb-b71619a29ee1",
+      "schema": "workspace_aemygqnvl0yhlv0fg3qwjt525",
+      "historicalBefore": {
+        "irr": "3c29625b04955d8e2a7702c9d79743e3",
+        "quotation": "b0bd50647de3131f1e43b775c173ec92",
+        "revisions": "fdddd7639629fbd5ff54ea41e1a4e7e4"
+      },
+      "historicalAfter": {
+        "irr": "3c29625b04955d8e2a7702c9d79743e3",
+        "quotation": "b0bd50647de3131f1e43b775c173ec92",
+        "revisions": "fdddd7639629fbd5ff54ea41e1a4e7e4"
+      }
+    },
+    "mock-connection-active": {
+      "status": "PASS",
+      "detail": {
+        "connectionId": "6c7130a7-764e-49d8-9304-9774530bff99",
+        "reason": "preferred-active-mock",
+        "raw": "6c7130a7-764e-49d8-9304-9774530bff99|true|mock"
+      }
+    },
+    "preview-items-page": {
+      "status": "PASS",
+      "detail": {
+        "rowCount": 33,
+        "totalKnown": 33,
+        "freeCreate": 4,
+        "pages": 2
+      }
+    },
+    "S01-catalog-only-apply-sql": {
+      "status": "PASS",
+      "detail": {
+        "beforeLinks": "0",
+        "after": {
+          "item": {
+            "id": "94763194-d948-5834-8267-6da5e2d32fdd",
+            "sku": "1018",
+            "kind": "PRODUCT",
+            "name": "ضبط‌کنندهٔ ۸ کانال",
+            "isActive": true
+          },
+          "link": {
+            "id": "6c67f737-658f-5bf5-8482-b88ae90ab3d4",
+            "syncStatus": "LINKED",
+            "remoteVersion": "mock-dvr-v1",
+            "externalItemId": "1018",
+            "observationJson": "{\"version\":\"1\",\"capturedAt\":\"2026-12-17T23:02:09.052Z\",\"externalItemId\":\"1018\",\"crmUnitRecordId\":\"bc3ed603-47f8-4765-aeeb-b71619a29ee1\",\"vendorUnitId\":null,\"vendorUnitName\":null,\"vendorSecondaryUnitName\":null,\"observation\":null}"
+          },
+          "prices": 0
+        },
+        "outcome": {
+          "createdItems": 1,
+          "createdLinks": 1,
+          "updatedLinks": 0,
+          "createdPrices": 0,
+          "updatedPrices": 0,
+          "refused": []
+        }
+      }
+    },
+    "S02-forced-batch-rollback": {
+      "status": "PASS",
+      "detail": {
+        "code": "CATALOG_IDENTITY_CONFLICT",
+        "conflict": {
+          "itemId": "18bee946-5857-5d15-8757-76fdcc7bc2ad",
+          "sku": "T09-CONFLICT-1797548526894",
+          "externalItemId": "2002"
+        },
+        "before": {
+          "beforeFirstItem": "0",
+          "beforeFirstLink": "0"
+        },
+        "after": {
+          "afterFirstItem": "0",
+          "afterFirstLink": "0"
+        }
+      }
+    },
+    "S03-concurrent-apply-vs-apply": {
+      "status": "PASS",
+      "detail": {
+        "successes": 1,
+        "failures": [
+          "ACCOUNTING_LINK_CONFLICT"
+        ],
+        "links": "1",
+        "items": "1"
+      }
+    },
+    "S04-concurrent-apply-vs-draft-save": {
+      "status": "PASS",
+      "detail": {
+        "applySuccess": true,
+        "applyCode": null,
+        "saveSuccess": true,
+        "saveCode": null,
+        "links": 1,
+        "note": "catalog-only apply may not contend with draft-save locks; no-duplicate safety is the gate"
+      }
+    },
+    "S05-preview-price-transfer-zero-writes": {
+      "status": "FAIL",
+      "error": "need free row for price preview"
+    },
+    "S06-draft-required-and-published-reject": {
+      "status": "FAIL",
+      "error": "need free row for draft policy"
+    },
+    "S07-limited-role-apply-rejected": {
+      "status": "FAIL",
+      "error": "The expression evaluated to a falsy value:\n\n  assert.ok(rowsNow.length >= 1)\n"
+    },
+    "S08-unauthorized-no-token": {
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "code": null
+      }
+    },
+    "S09-multibatch-preview": {
+      "status": "PASS",
+      "detail": {
+        "totalKnown": 33,
+        "firstPage": 25,
+        "secondPage": 1,
+        "batches": "25+1",
+        "hasNextAfterSecond": true
+      }
+    },
+    "S11-outbound-item-push": {
+      "status": "BLOCKED_EVIDENCE",
+      "reason": "PRICE_NOT_SET",
+      "detail": {
+        "previewDecision": {
+          "kind": "CONFLICT",
+          "code": "CONFLICT_REMOTE_CHANGED",
+          "detail": "the vendor record changed after the last sync; re-read and reconcile before writing",
+          "operationId": "ba5601a8-2987-504c-bc10-d10af7f1389d"
+        },
+        "executeCode": "PRICE_NOT_SET",
+        "note": "HTTP outbound path present but execute refused (often OUTBOUND_DISABLED)"
+      }
+    },
+    "S12-fixture-version-save-publish": {
+      "status": "PASS",
+      "detail": {
+        "listId": "b9e4e153-fbf4-4520-9e4f-1d04e09bd6d4",
+        "versionId": "6ba0790e-e894-440e-8f06-293bd3180505",
+        "staleCode": "PRICE_VERSION_STALE"
+      }
+    },
+    "cleanup": {
+      "prices": "7876435b-b894-4698-a8ba-793f0c26758e\n4586d818-f004-4598-803e-416b9fbddc75\nUPDATE 2",
+      "links": "6c67f737-658f-5bf5-8482-b88ae90ab3d4\n27200594-4304-552a-8832-f2e30fedd8e8\n194d5464-e867-5984-8ae2-47cf31cb8d6c\nUPDATE 3",
+      "linksByExternal": "UPDATE 0",
+      "items": "94763194-d948-5834-8267-6da5e2d32fdd\n18bee946-5857-5d15-8757-76fdcc7bc2ad\n75b59341-db10-5f37-8142-d0285909f4f1\n510d370f-e3c1-5676-8f1f-056dfd5fbaeb\nUPDATE 4",
+      "versions": "4b5ab5c0-59de-4178-8066-84420a3a8b0d\n6ba0790e-e894-440e-8f06-293bd3180505\nUPDATE 2",
+      "lists": "4f4cdf4c-c22c-4b5e-84b4-386942f51c19\nb9e4e153-fbf4-4520-9e4f-1d04e09bd6d4\nUPDATE 2"
+    },
+    "S10-historical-unchanged": {
+      "status": "PASS",
+      "detail": {
+        "before": {
+          "irr": "3c29625b04955d8e2a7702c9d79743e3",
+          "quotation": "b0bd50647de3131f1e43b775c173ec92",
+          "revisions": "fdddd7639629fbd5ff54ea41e1a4e7e4"
+        },
+        "after": {
+          "irr": "3c29625b04955d8e2a7702c9d79743e3",
+          "quotation": "b0bd50647de3131f1e43b775c173ec92",
+          "revisions": "fdddd7639629fbd5ff54ea41e1a4e7e4"
+        }
+      }
+    }
+  }
+}

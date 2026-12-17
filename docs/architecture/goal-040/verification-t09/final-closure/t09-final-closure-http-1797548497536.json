@@ -1,0 +1,128 @@
+{
+  "stamp": "1797548497536",
+  "results": {
+    "meta": {
+      "stamp": "1797548497536",
+      "connectionId": "6c7130a7-764e-49d8-9304-9774530bff99",
+      "mockReason": "preferred-active-mock",
+      "unitRecordId": "bc3ed603-47f8-4765-aeeb-b71619a29ee1",
+      "schema": "workspace_aemygqnvl0yhlv0fg3qwjt525",
+      "historicalBefore": {
+        "irr": "3c29625b04955d8e2a7702c9d79743e3",
+        "quotation": "b0bd50647de3131f1e43b775c173ec92",
+        "revisions": "fdddd7639629fbd5ff54ea41e1a4e7e4"
+      },
+      "historicalAfter": {
+        "irr": "3c29625b04955d8e2a7702c9d79743e3",
+        "quotation": "b0bd50647de3131f1e43b775c173ec92",
+        "revisions": "fdddd7639629fbd5ff54ea41e1a4e7e4"
+      }
+    },
+    "mock-connection-active": {
+      "status": "PASS",
+      "detail": {
+        "connectionId": "6c7130a7-764e-49d8-9304-9774530bff99",
+        "reason": "preferred-active-mock",
+        "raw": "6c7130a7-764e-49d8-9304-9774530bff99|true|mock"
+      }
+    },
+    "preview-items-page": {
+      "status": "PASS",
+      "detail": {
+        "rowCount": 33,
+        "totalKnown": 33,
+        "freeCreate": 0,
+        "pages": 2
+      }
+    },
+    "S01-catalog-only-apply-sql": {
+      "status": "FAIL",
+      "error": "need at least one free CREATE row"
+    },
+    "S02-forced-batch-rollback": {
+      "status": "FAIL",
+      "error": "need two free CREATE rows for rollback batch"
+    },
+    "S03-concurrent-apply-vs-apply": {
+      "status": "FAIL",
+      "error": "need free CREATE for concurrency"
+    },
+    "S04-concurrent-apply-vs-draft-save": {
+      "status": "FAIL",
+      "error": "need free CREATE for apply/save race"
+    },
+    "S05-preview-price-transfer-zero-writes": {
+      "status": "FAIL",
+      "error": "need free row for price preview"
+    },
+    "S06-draft-required-and-published-reject": {
+      "status": "FAIL",
+      "error": "need free row for draft policy"
+    },
+    "S07-limited-role-apply-rejected": {
+      "status": "FAIL",
+      "error": "The expression evaluated to a falsy value:\n\n  assert.ok(rowsNow.length >= 1)\n"
+    },
+    "S08-unauthorized-no-token": {
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "code": null
+      }
+    },
+    "S09-multibatch-preview": {
+      "status": "PASS",
+      "detail": {
+        "totalKnown": 33,
+        "firstPage": 25,
+        "secondPage": 1,
+        "batches": "25+1",
+        "hasNextAfterSecond": true
+      }
+    },
+    "S11-outbound-item-push": {
+      "status": "BLOCKED_EVIDENCE",
+      "reason": "PRICE_NOT_SET",
+      "detail": {
+        "previewDecision": {
+          "kind": "CONFLICT",
+          "code": "CONFLICT_REMOTE_CHANGED",
+          "detail": "the vendor record changed after the last sync; re-read and reconcile before writing",
+          "operationId": "ba5601a8-2987-504c-bc10-d10af7f1389d"
+        },
+        "executeCode": "PRICE_NOT_SET",
+        "note": "HTTP outbound path present but execute refused (often OUTBOUND_DISABLED)"
+      }
+    },
+    "S12-fixture-version-save-publish": {
+      "status": "PASS",
+      "detail": {
+        "listId": "c0ba571f-c4c8-4831-a09d-ac9ed1ad798e",
+        "versionId": "25ed3aa8-cd27-4d25-90cb-d0970b8f0c28",
+        "staleCode": "PRICE_VERSION_STALE"
+      }
+    },
+    "cleanup": {
+      "prices": "cec47462-825e-4df6-9098-69e8f1305552\nUPDATE 1",
+      "links": "0",
+      "items": "0",
+      "versions": "25ed3aa8-cd27-4d25-90cb-d0970b8f0c28\nUPDATE 1",
+      "lists": "c0ba571f-c4c8-4831-a09d-ac9ed1ad798e\nUPDATE 1"
+    },
+    "S10-historical-unchanged": {
+      "status": "PASS",
+      "detail": {
+        "before": {
+          "irr": "3c29625b04955d8e2a7702c9d79743e3",
+          "quotation": "b0bd50647de3131f1e43b775c173ec92",
+          "revisions": "fdddd7639629fbd5ff54ea41e1a4e7e4"
+        },
+        "after": {
+          "irr": "3c29625b04955d8e2a7702c9d79743e3",
+          "quotation": "b0bd50647de3131f1e43b775c173ec92",
+          "revisions": "fdddd7639629fbd5ff54ea41e1a4e7e4"
+        }
+      }
+    }
+  }
+}

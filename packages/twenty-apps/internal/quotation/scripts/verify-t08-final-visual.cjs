@@ -221,7 +221,7 @@ const assertViewport = (label, vw, layout, hostOverflow) => {
   execFileSync('git', ['merge-base', '--is-ancestor', architectHead, 'HEAD'], { cwd: root });
   assert.ok(fs.existsSync(state), 'auth state required');
   const appVersion = sql(`select version from core.application where "universalIdentifier"='e7bcb5ba-01f9-57f2-80df-fb6f596ba1fb' and version like '0.1.%' order by "updatedAt" desc limit 1`);
-  assert.ok(/^0\.1\.(112|113|114|115)$/.test(appVersion), 'unexpected quotation version ' + appVersion);
+  assert.ok(/^0\.1\.(112|113|114|115|116)$/.test(appVersion), 'unexpected quotation version ' + appVersion);
   const irrBefore = sql(`select count(*) from "${schema}"."_price" where "priceListId"='${irrDefaultId}' and "deletedAt" is null`);
   const originalPrice = sql(`select "unitPriceExact" from "${schema}"."_price" where "priceListId"='${listId}' and "deletedAt" is null limit 1`);
 

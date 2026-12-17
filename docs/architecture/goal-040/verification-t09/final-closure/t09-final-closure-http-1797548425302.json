@@ -1,0 +1,179 @@
+{
+  "stamp": "1797548425302",
+  "results": {
+    "meta": {
+      "stamp": "1797548425302",
+      "connectionId": "6c7130a7-764e-49d8-9304-9774530bff99",
+      "mockReason": "preferred-active-mock",
+      "unitRecordId": "bc3ed603-47f8-4765-aeeb-b71619a29ee1",
+      "schema": "workspace_aemygqnvl0yhlv0fg3qwjt525",
+      "historicalBefore": {
+        "irr": "3c29625b04955d8e2a7702c9d79743e3",
+        "quotation": "b0bd50647de3131f1e43b775c173ec92",
+        "revisions": "fdddd7639629fbd5ff54ea41e1a4e7e4"
+      },
+      "historicalAfter": {
+        "irr": "3c29625b04955d8e2a7702c9d79743e3",
+        "quotation": "b0bd50647de3131f1e43b775c173ec92",
+        "revisions": "fdddd7639629fbd5ff54ea41e1a4e7e4"
+      }
+    },
+    "mock-connection-active": {
+      "status": "PASS",
+      "detail": {
+        "connectionId": "6c7130a7-764e-49d8-9304-9774530bff99",
+        "reason": "preferred-active-mock",
+        "raw": "6c7130a7-764e-49d8-9304-9774530bff99|true|mock"
+      }
+    },
+    "preview-items-page": {
+      "status": "PASS",
+      "detail": {
+        "rowCount": 33,
+        "totalKnown": 33,
+        "freeCreate": 2,
+        "pages": 2
+      }
+    },
+    "S01-catalog-only-apply-sql": {
+      "status": "FAIL",
+      "error": "{\"success\":false,\"code\":\"CATALOG_IDENTITY_CONFLICT\",\"message\":\"انتقال این دسته انجام نشد؛ هیچ ثبت ناقصی نباید باقی بماند.\"}\n\nfalse !== true\n"
+    },
+    "S02-forced-batch-rollback": {
+      "status": "PASS",
+      "detail": {
+        "code": "CATALOG_IDENTITY_CONFLICT",
+        "conflict": {
+          "itemId": "75b59341-db10-5f37-8142-d0285909f4f1",
+          "sku": "T09-CONFLICT-1797548425302",
+          "externalItemId": "1019"
+        },
+        "before": {
+          "beforeFirstItem": "0",
+          "beforeFirstLink": "0"
+        },
+        "after": {
+          "afterFirstItem": "0",
+          "afterFirstLink": "0"
+        }
+      }
+    },
+    "S03-concurrent-apply-vs-apply": {
+      "status": "PASS",
+      "detail": {
+        "successes": 0,
+        "failures": [
+          "CATALOG_IDENTITY_CONFLICT",
+          "CATALOG_IDENTITY_CONFLICT"
+        ],
+        "links": "0",
+        "items": "0"
+      }
+    },
+    "S04-concurrent-apply-vs-draft-save": {
+      "status": "PASS",
+      "detail": {
+        "applySuccess": false,
+        "applyCode": "CATALOG_IDENTITY_CONFLICT",
+        "saveSuccess": true,
+        "saveCode": null,
+        "links": 0,
+        "note": "catalog-only apply may not contend with draft-save locks; no-duplicate safety is the gate"
+      }
+    },
+    "S05-preview-price-transfer-zero-writes": {
+      "status": "FAIL",
+      "error": "preview-price-transfer mutated business digests\n+ actual - expected\n\n+ '349d1a336107dd88993aecdfc29d722b'\n- '06d00b788b536f0866a2b83838112e21'\n"
+    },
+    "S06-draft-required-and-published-reject": {
+      "status": "PASS",
+      "detail": {
+        "missingCode": "PRICE_VERSION_TARGET_REQUIRED",
+        "publishAttempt": {
+          "success": true,
+          "code": null
+        },
+        "publishedReject": {
+          "skipped": true,
+          "reason": "no usable mapping/published pair; missing-draft still enforced",
+          "publish": {
+            "success": true,
+            "code": null
+          },
+          "saved": {
+            "success": true,
+            "code": null
+          }
+        }
+      }
+    },
+    "S07-limited-role-apply-rejected": {
+      "status": "PASS",
+      "detail": {
+        "code": "FORBIDDEN",
+        "status": 201
+      }
+    },
+    "S08-unauthorized-no-token": {
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "code": null
+      }
+    },
+    "S09-multibatch-preview": {
+      "status": "PASS",
+      "detail": {
+        "totalKnown": 33,
+        "firstPage": 25,
+        "secondPage": 1,
+        "batches": "25+1",
+        "hasNextAfterSecond": true
+      }
+    },
+    "S11-outbound-item-push": {
+      "status": "BLOCKED_EVIDENCE",
+      "reason": "OUTBOUND_DISABLED",
+      "detail": {
+        "previewDecision": {
+          "kind": "CREATE",
+          "operationId": "a69a927b-b0b2-5d24-bc87-e37f7724980b",
+          "kindOfOperation": "CATALOG_ITEM_CREATE",
+          "requiresReconciliationBeforeRetry": true
+        },
+        "executeCode": "OUTBOUND_DISABLED",
+        "note": "HTTP outbound path present but execute refused (often OUTBOUND_DISABLED)"
+      }
+    },
+    "S12-fixture-version-save-publish": {
+      "status": "PASS",
+      "detail": {
+        "listId": "a9d649cb-9dea-4ce7-a2b2-26d0ba20c9eb",
+        "versionId": "b615ac04-e05b-403c-b5ed-a11cc525cea0",
+        "staleCode": "PRICE_VERSION_STALE"
+      }
+    },
+    "cleanup": {
+      "prices": "c4da0d95-722c-4d70-8d2b-1476a5ee3b24\n45e42eb9-73fd-43a4-be4b-b6d862ccb2cc\nUPDATE 2",
+      "links": "0",
+      "items": "75b59341-db10-5f37-8142-d0285909f4f1\nUPDATE 1",
+      "versions": "7dafd13e-8176-4026-a14a-d8aca1fddef4\n221392b0-5874-4125-be0b-81506cce4784\n369424d9-90b4-43e4-b11d-a48b28ec3315\nb615ac04-e05b-403c-b5ed-a11cc525cea0\nUPDATE 4",
+      "lists": "baec1406-58e3-411b-a768-32a21ea6e6cd\n6e3e86ec-a0c2-4cdd-965e-3c352394a6a1\n9681c4e5-d673-4705-97f4-b000653bc1bc\na9d649cb-9dea-4ce7-a2b2-26d0ba20c9eb\nUPDATE 4"
+    },
+    "S10-historical-unchanged": {
+      "status": "PASS",
+      "detail": {
+        "before": {
+          "irr": "3c29625b04955d8e2a7702c9d79743e3",
+          "quotation": "b0bd50647de3131f1e43b775c173ec92",
+          "revisions": "fdddd7639629fbd5ff54ea41e1a4e7e4"
+        },
+        "after": {
+          "irr": "3c29625b04955d8e2a7702c9d79743e3",
+          "quotation": "b0bd50647de3131f1e43b775c173ec92",
+          "revisions": "fdddd7639629fbd5ff54ea41e1a4e7e4"
+        }
+      }
+    }
+  }
+}

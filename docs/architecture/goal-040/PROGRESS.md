@@ -108,3 +108,7 @@ Baseline architect HEAD `903d3c7cda8b3d1646a2449fb639a9a87b570859` preserved on 
 ## CURRENT — CRM-G040-T09 architect rejection repair / T09_BLOCKED_WITH_EVIDENCE (2026-12-18)
 
 Required HEAD `4a529fb083a82dca787f460d4758796057996688`. Quotation `0.1.115` INSTALLED. Localhost single-workspace overlay confirmed; hardcoded DB credential removed and rotated; shared PriceListVersionService draft patches; explicit draft selection; server draftVersionReceipts; Nest preview-price-transfer. Unconditional G01–G52 PASS withdrawn. Remaining blockers: Nest ORM production-path concurrency/rollback, browser/HTTP acceptance, T08 visual localhost timeout, historical before/after readbacks, SDK client-gen. Evidence: verification-t09/T09-REPAIR-*. T10 not started.
+
+## CURRENT — CRM-G040-T09 final closure / READY_FOR_OWNER_R03_UAT (2026-12-18)
+
+Required architect HEAD `d5e9fbc2613a16c2e6a79bd99ef3421475147dc1` preserved. Quotation `0.1.116` INSTALLED. SDK client-gen PASS via repository CLI introspection. Nest HTTP production-path apply/rollback/concurrency/preview/outbound PASS. T08 visual 12/12 PASS on localhost:3001. Historical digests unchanged. Evidence: `docs/architecture/goal-040/verification-t09/final-closure/`. Owner R03 acceptance NOT claimed. T10 not started.

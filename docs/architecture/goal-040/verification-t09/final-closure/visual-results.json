@@ -1,0 +1,772 @@
+{
+  "stamp": "1797548220595",
+  "listId": "bf2aadb6-7ee2-432e-aa33-df3a7bb38c7f",
+  "viewports": {
+    "1440x900": {
+      "layout": {
+        "dir": "rtl",
+        "plw": {
+          "x": 17,
+          "y": 96,
+          "w": 1187,
+          "h": 341,
+          "left": 17,
+          "right": 1204,
+          "top": 96,
+          "bottom": 437
+        },
+        "panel": {
+          "x": 17,
+          "y": 96,
+          "w": 1187,
+          "h": 341,
+          "left": 17,
+          "right": 1204,
+          "top": 96,
+          "bottom": 437
+        },
+        "host": {
+          "x": 17,
+          "y": 96,
+          "w": 1187,
+          "h": 341,
+          "left": 17,
+          "right": 1204,
+          "top": 96,
+          "bottom": 437
+        },
+        "widget": {
+          "x": 1,
+          "y": 88,
+          "w": 1219,
+          "h": 357,
+          "left": 1,
+          "right": 1220,
+          "top": 88,
+          "bottom": 445
+        },
+        "framedAncestor": null,
+        "panelStyle": {
+          "borderTop": "0px",
+          "borderRight": "0px",
+          "borderBottom": "0px",
+          "borderLeft": "0px",
+          "borderRadius": "0px",
+          "background": "rgba(0, 0, 0, 0)",
+          "textAlign": "start",
+          "direction": "rtl"
+        },
+        "row": {
+          "x": 33,
+          "y": 329,
+          "w": 1155,
+          "h": 51,
+          "left": 33,
+          "right": 1188,
+          "top": 329,
+          "bottom": 380
+        },
+        "checkbox": {
+          "x": 1157.5,
+          "y": 337.5,
+          "w": 17,
+          "h": 17,
+          "left": 1157.5,
+          "right": 1174.5,
+          "top": 337.5,
+          "bottom": 354.5,
+          "mid": 346
+        },
+        "name": {
+          "x": 277,
+          "y": 335.5,
+          "w": 859,
+          "h": 21,
+          "left": 277,
+          "right": 1136,
+          "top": 335.5,
+          "bottom": 356.5,
+          "text": "کالای نهایی آر۰۲-1797256542955",
+          "firstLine": {
+            "top": 337.5,
+            "bottom": 354.5,
+            "height": 17,
+            "mid": 346
+          }
+        },
+        "sku": {
+          "x": 277,
+          "y": 356.5,
+          "w": 859,
+          "h": 17,
+          "left": 277,
+          "right": 1136,
+          "top": 356.5,
+          "bottom": 373.5,
+          "text": "R02F-1797256542955",
+          "align": "start",
+          "direction": "rtl"
+        },
+        "priceColumn": {
+          "x": 33,
+          "y": 291.5,
+          "w": 236,
+          "h": 37.5,
+          "left": 33,
+          "right": 269,
+          "top": 291.5,
+          "bottom": 329
+        },
+        "input": {
+          "input": {
+            "x": 41,
+            "y": 336,
+            "w": 220,
+            "h": 37,
+            "left": 41,
+            "right": 261,
+            "top": 336,
+            "bottom": 373
+          },
+          "cell": {
+            "x": 33,
+            "y": 329,
+            "w": 236,
+            "h": 51,
+            "left": 33,
+            "right": 269,
+            "top": 329,
+            "bottom": 380
+          },
+          "leftInset": 8,
+          "rightInset": 8,
+          "value": "۱٬۰۰۰",
+          "display": "block"
+        },
+        "metrics": [
+          "۱",
+          "۱",
+          "۰"
+        ],
+        "statusText": [],
+        "duplicateTitle": false,
+        "overflow": {
+          "docScroll": 1440,
+          "docClient": 1440,
+          "plwScroll": 1187,
+          "plwClient": 1187
+        }
+      },
+      "hostOverflow": {
+        "scrollWidth": 1440,
+        "clientWidth": 1440
+      },
+      "measured": {
+        "checkboxDelta": 0,
+        "rowHeight": 51,
+        "width": 1187
+      },
+      "picker": {
+        "w": 760,
+        "h": 680,
+        "left": 230.5,
+        "right": 990.5
+      }
+    },
+    "1280x720": {
+      "layout": {
+        "dir": "rtl",
+        "plw": {
+          "x": 17,
+          "y": 96,
+          "w": 1027,
+          "h": 341,
+          "left": 17,
+          "right": 1044,
+          "top": 96,
+          "bottom": 437
+        },
+        "panel": {
+          "x": 17,
+          "y": 96,
+          "w": 1027,
+          "h": 341,
+          "left": 17,
+          "right": 1044,
+          "top": 96,
+          "bottom": 437
+        },
+        "host": {
+          "x": 17,
+          "y": 96,
+          "w": 1027,
+          "h": 341,
+          "left": 17,
+          "right": 1044,
+          "top": 96,
+          "bottom": 437
+        },
+        "widget": {
+          "x": 1,
+          "y": 88,
+          "w": 1059,
+          "h": 357,
+          "left": 1,
+          "right": 1060,
+          "top": 88,
+          "bottom": 445
+        },
+        "framedAncestor": null,
+        "panelStyle": {
+          "borderTop": "0px",
+          "borderRight": "0px",
+          "borderBottom": "0px",
+          "borderLeft": "0px",
+          "borderRadius": "0px",
+          "background": "rgba(0, 0, 0, 0)",
+          "textAlign": "start",
+          "direction": "rtl"
+        },
+        "row": {
+          "x": 33,
+          "y": 329,
+          "w": 995,
+          "h": 51,
+          "left": 33,
+          "right": 1028,
+          "top": 329,
+          "bottom": 380
+        },
+        "checkbox": {
+          "x": 997.5,
+          "y": 337.5,
+          "w": 17,
+          "h": 17,
+          "left": 997.5,
+          "right": 1014.5,
+          "top": 337.5,
+          "bottom": 354.5,
+          "mid": 346
+        },
+        "name": {
+          "x": 277,
+          "y": 335.5,
+          "w": 699,
+          "h": 21,
+          "left": 277,
+          "right": 976,
+          "top": 335.5,
+          "bottom": 356.5,
+          "text": "کالای نهایی آر۰۲-1797256542955",
+          "firstLine": {
+            "top": 337.5,
+            "bottom": 354.5,
+            "height": 17,
+            "mid": 346
+          }
+        },
+        "sku": {
+          "x": 277,
+          "y": 356.5,
+          "w": 699,
+          "h": 17,
+          "left": 277,
+          "right": 976,
+          "top": 356.5,
+          "bottom": 373.5,
+          "text": "R02F-1797256542955",
+          "align": "start",
+          "direction": "rtl"
+        },
+        "priceColumn": {
+          "x": 33,
+          "y": 291.5,
+          "w": 236,
+          "h": 37.5,
+          "left": 33,
+          "right": 269,
+          "top": 291.5,
+          "bottom": 329
+        },
+        "input": {
+          "input": {
+            "x": 41,
+            "y": 336,
+            "w": 220,
+            "h": 37,
+            "left": 41,
+            "right": 261,
+            "top": 336,
+            "bottom": 373
+          },
+          "cell": {
+            "x": 33,
+            "y": 329,
+            "w": 236,
+            "h": 51,
+            "left": 33,
+            "right": 269,
+            "top": 329,
+            "bottom": 380
+          },
+          "leftInset": 8,
+          "rightInset": 8,
+          "value": "۱٬۰۰۰",
+          "display": "block"
+        },
+        "metrics": [
+          "۱",
+          "۱",
+          "۰"
+        ],
+        "statusText": [],
+        "duplicateTitle": false,
+        "overflow": {
+          "docScroll": 1280,
+          "docClient": 1280,
+          "plwScroll": 1027,
+          "plwClient": 1027
+        }
+      },
+      "hostOverflow": {
+        "scrollWidth": 1280,
+        "clientWidth": 1280
+      },
+      "measured": {
+        "checkboxDelta": 0,
+        "rowHeight": 51,
+        "width": 1027
+      },
+      "picker": {
+        "w": 760,
+        "h": 612,
+        "left": 150.5,
+        "right": 910.5
+      }
+    }
+  },
+  "findings": {
+    "F01-full-width": {
+      "status": "PASS",
+      "detail": {
+        "1440x900": {
+          "layout": {
+            "dir": "rtl",
+            "plw": {
+              "x": 17,
+              "y": 96,
+              "w": 1187,
+              "h": 341,
+              "left": 17,
+              "right": 1204,
+              "top": 96,
+              "bottom": 437
+            },
+            "panel": {
+              "x": 17,
+              "y": 96,
+              "w": 1187,
+              "h": 341,
+              "left": 17,
+              "right": 1204,
+              "top": 96,
+              "bottom": 437
+            },
+            "host": {
+              "x": 17,
+              "y": 96,
+              "w": 1187,
+              "h": 341,
+              "left": 17,
+              "right": 1204,
+              "top": 96,
+              "bottom": 437
+            },
+            "widget": {
+              "x": 1,
+              "y": 88,
+              "w": 1219,
+              "h": 357,
+              "left": 1,
+              "right": 1220,
+              "top": 88,
+              "bottom": 445
+            },
+            "framedAncestor": null,
+            "panelStyle": {
+              "borderTop": "0px",
+              "borderRight": "0px",
+              "borderBottom": "0px",
+              "borderLeft": "0px",
+              "borderRadius": "0px",
+              "background": "rgba(0, 0, 0, 0)",
+              "textAlign": "start",
+              "direction": "rtl"
+            },
+            "row": {
+              "x": 33,
+              "y": 329,
+              "w": 1155,
+              "h": 51,
+              "left": 33,
+              "right": 1188,
+              "top": 329,
+              "bottom": 380
+            },
+            "checkbox": {
+              "x": 1157.5,
+              "y": 337.5,
+              "w": 17,
+              "h": 17,
+              "left": 1157.5,
+              "right": 1174.5,
+              "top": 337.5,
+              "bottom": 354.5,
+              "mid": 346
+            },
+            "name": {
+              "x": 277,
+              "y": 335.5,
+              "w": 859,
+              "h": 21,
+              "left": 277,
+              "right": 1136,
+              "top": 335.5,
+              "bottom": 356.5,
+              "text": "کالای نهایی آر۰۲-1797256542955",
+              "firstLine": {
+                "top": 337.5,
+                "bottom": 354.5,
+                "height": 17,
+                "mid": 346
+              }
+            },
+            "sku": {
+              "x": 277,
+              "y": 356.5,
+              "w": 859,
+              "h": 17,
+              "left": 277,
+              "right": 1136,
+              "top": 356.5,
+              "bottom": 373.5,
+              "text": "R02F-1797256542955",
+              "align": "start",
+              "direction": "rtl"
+            },
+            "priceColumn": {
+              "x": 33,
+              "y": 291.5,
+              "w": 236,
+              "h": 37.5,
+              "left": 33,
+              "right": 269,
+              "top": 291.5,
+              "bottom": 329
+            },
+            "input": {
+              "input": {
+                "x": 41,
+                "y": 336,
+                "w": 220,
+                "h": 37,
+                "left": 41,
+                "right": 261,
+                "top": 336,
+                "bottom": 373
+              },
+              "cell": {
+                "x": 33,
+                "y": 329,
+                "w": 236,
+                "h": 51,
+                "left": 33,
+                "right": 269,
+                "top": 329,
+                "bottom": 380
+              },
+              "leftInset": 8,
+              "rightInset": 8,
+              "value": "۱٬۰۰۰",
+              "display": "block"
+            },
+            "metrics": [
+              "۱",
+              "۱",
+              "۰"
+            ],
+            "statusText": [],
+            "duplicateTitle": false,
+            "overflow": {
+              "docScroll": 1440,
+              "docClient": 1440,
+              "plwScroll": 1187,
+              "plwClient": 1187
+            }
+          },
+          "hostOverflow": {
+            "scrollWidth": 1440,
+            "clientWidth": 1440
+          },
+          "measured": {
+            "checkboxDelta": 0,
+            "rowHeight": 51,
+            "width": 1187
+          },
+          "picker": {
+            "w": 760,
+            "h": 680,
+            "left": 230.5,
+            "right": 990.5
+          }
+        },
+        "1280x720": {
+          "layout": {
+            "dir": "rtl",
+            "plw": {
+              "x": 17,
+              "y": 96,
+              "w": 1027,
+              "h": 341,
+              "left": 17,
+              "right": 1044,
+              "top": 96,
+              "bottom": 437
+            },
+            "panel": {
+              "x": 17,
+              "y": 96,
+              "w": 1027,
+              "h": 341,
+              "left": 17,
+              "right": 1044,
+              "top": 96,
+              "bottom": 437
+            },
+            "host": {
+              "x": 17,
+              "y": 96,
+              "w": 1027,
+              "h": 341,
+              "left": 17,
+              "right": 1044,
+              "top": 96,
+              "bottom": 437
+            },
+            "widget": {
+              "x": 1,
+              "y": 88,
+              "w": 1059,
+              "h": 357,
+              "left": 1,
+              "right": 1060,
+              "top": 88,
+              "bottom": 445
+            },
+            "framedAncestor": null,
+            "panelStyle": {
+              "borderTop": "0px",
+              "borderRight": "0px",
+              "borderBottom": "0px",
+              "borderLeft": "0px",
+              "borderRadius": "0px",
+              "background": "rgba(0, 0, 0, 0)",
+              "textAlign": "start",
+              "direction": "rtl"
+            },
+            "row": {
+              "x": 33,
+              "y": 329,
+              "w": 995,
+              "h": 51,
+              "left": 33,
+              "right": 1028,
+              "top": 329,
+              "bottom": 380
+            },
+            "checkbox": {
+              "x": 997.5,
+              "y": 337.5,
+              "w": 17,
+              "h": 17,
+              "left": 997.5,
+              "right": 1014.5,
+              "top": 337.5,
+              "bottom": 354.5,
+              "mid": 346
+            },
+            "name": {
+              "x": 277,
+              "y": 335.5,
+              "w": 699,
+              "h": 21,
+              "left": 277,
+              "right": 976,
+              "top": 335.5,
+              "bottom": 356.5,
+              "text": "کالای نهایی آر۰۲-1797256542955",
+              "firstLine": {
+                "top": 337.5,
+                "bottom": 354.5,
+                "height": 17,
+                "mid": 346
+              }
+            },
+            "sku": {
+              "x": 277,
+              "y": 356.5,
+              "w": 699,
+              "h": 17,
+              "left": 277,
+              "right": 976,
+              "top": 356.5,
+              "bottom": 373.5,
+              "text": "R02F-1797256542955",
+              "align": "start",
+              "direction": "rtl"
+            },
+            "priceColumn": {
+              "x": 33,
+              "y": 291.5,
+              "w": 236,
+              "h": 37.5,
+              "left": 33,
+              "right": 269,
+              "top": 291.5,
+              "bottom": 329
+            },
+            "input": {
+              "input": {
+                "x": 41,
+                "y": 336,
+                "w": 220,
+                "h": 37,
+                "left": 41,
+                "right": 261,
+                "top": 336,
+                "bottom": 373
+              },
+              "cell": {
+                "x": 33,
+                "y": 329,
+                "w": 236,
+                "h": 51,
+                "left": 33,
+                "right": 269,
+                "top": 329,
+                "bottom": 380
+              },
+              "leftInset": 8,
+              "rightInset": 8,
+              "value": "۱٬۰۰۰",
+              "display": "block"
+            },
+            "metrics": [
+              "۱",
+              "۱",
+              "۰"
+            ],
+            "statusText": [],
+            "duplicateTitle": false,
+            "overflow": {
+              "docScroll": 1280,
+              "docClient": 1280,
+              "plwScroll": 1027,
+              "plwClient": 1027
+            }
+          },
+          "hostOverflow": {
+            "scrollWidth": 1280,
+            "clientWidth": 1280
+          },
+          "measured": {
+            "checkboxDelta": 0,
+            "rowHeight": 51,
+            "width": 1027
+          },
+          "picker": {
+            "w": 760,
+            "h": 612,
+            "left": 150.5,
+            "right": 910.5
+          }
+        }
+      }
+    },
+    "F02-no-nested-card": {
+      "status": "PASS",
+      "detail": "panel border 0 / transparent"
+    },
+    "F03-no-outer-widget-border": {
+      "status": "PASS",
+      "detail": "pricing solo frame unbordered"
+    },
+    "F04-compact-rows": {
+      "status": "PASS",
+      "detail": {
+        "1280": 51,
+        "1440": 51
+      }
+    },
+    "F05-checkbox-first-line": {
+      "status": "PASS",
+      "detail": {
+        "1280": 0,
+        "1440": 0
+      }
+    },
+    "F06-sku-alignment": {
+      "status": "PASS",
+      "detail": "sku left matches name left"
+    },
+    "F07-price-inputs": {
+      "status": "PASS",
+      "detail": {
+        "insets": "8px",
+        "compactColumn": {
+          "1280": 236,
+          "1440": 236
+        }
+      }
+    },
+    "F08-rtl": {
+      "status": "PASS",
+      "detail": "dir=rtl"
+    },
+    "F09-persian-numbers": {
+      "status": "PASS",
+      "detail": "metrics and price use Persian digits"
+    },
+    "F11-picker-760": {
+      "status": "PASS",
+      "detail": {
+        "w": 760,
+        "h": 680,
+        "left": 230.5,
+        "right": 990.5
+      }
+    },
+    "F12-no-overflow": {
+      "status": "PASS",
+      "detail": "document scrollWidth equals viewport"
+    },
+    "F10-native-success-notification": {
+      "status": "PASS",
+      "detail": "save used host toast and left no persistent workspace status"
+    }
+  },
+  "irrDefault": {
+    "before": "1134",
+    "after": "1134"
+  },
+  "toast": {
+    "x": 12,
+    "y": 848,
+    "w": 296,
+    "h": 40,
+    "bottom": 888,
+    "viewportH": 900,
+    "viewportW": 1440
+  },
+  "status": "PASS"
+}

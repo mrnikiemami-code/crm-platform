@@ -294,10 +294,12 @@ export class AccountingItemApplyService {
             if (!patchPlan.ok) throw new ItemApplyRefusal(patchPlan.code);
             assert(authContext.type === 'user', 'FORBIDDEN');
             const roleId = await this.permissions.resolveRoleId(authContext);
-            assert(roleId, 'FORBIDDEN');
+            if (!roleId) throw new ItemApplyRefusal('FORBIDDEN');
+            const workspaceMemberId = authContext.workspaceMemberId;
+            if (!workspaceMemberId) throw new ItemApplyRefusal('FORBIDDEN');
             const actor = buildCreatedByFromFullNameMetadata({
               fullNameMetadata: authContext.workspaceMember.name,
-              workspaceMemberId: authContext.workspaceMemberId,
+              workspaceMemberId,
             });
             const priced = await this.priceListVersions.applyAccountingDraftPatchesInScope({
               scope,
@@ -371,6 +373,7 @@ export class AccountingItemApplyService {
             select: { id: true, isActive: true, adapterId: true, adapterVersion: true, datasetBindingId: true, financialSettings: true },
           });
           assert(connection?.isActive === true && connection.adapterId === 'mock', 'ASAN_LIVE_IMPORT_NOT_APPROVED');
+          const activeConnection = connection!;
           const listIds = [...new Set(draftRequest.targets.map((target) => target.priceListId))];
           const versionIds = [...new Set(draftRequest.targets.map((target) => target.versionId))];
           const lists = await scope.getRepository<ListRow>('priceList', permission).find({
@@ -384,11 +387,11 @@ export class AccountingItemApplyService {
             take: versionIds.length,
           });
           const resolved = resolveDraftPriceTargets(draftRequest, {
-            isActive: connection.isActive,
-            adapterId: connection.adapterId,
-            adapterVersion: connection.adapterVersion,
-            datasetBindingId: connection.datasetBindingId,
-            financialSettings: connection.financialSettings,
+            isActive: activeConnection.isActive,
+            adapterId: activeConnection.adapterId,
+            adapterVersion: activeConnection.adapterVersion,
+            datasetBindingId: activeConnection.datasetBindingId,
+            financialSettings: activeConnection.financialSettings,
           }, lists, versions);
           if (!resolved.ok) throw new ItemApplyRefusal(resolved.code);
           const preparedItems = rows.map((row) => ({

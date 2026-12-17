@@ -1,0 +1,21 @@
+{
+  "origin": "http://localhost:3001",
+  "steps": {
+    "login-root": {
+      "status": "PASS",
+      "detail": "http://localhost:3001/"
+    },
+    "people-nav": {
+      "status": "PASS",
+      "detail": "http://localhost:3001/objects/people"
+    },
+    "price-list-reload": {
+      "status": "PASS",
+      "detail": "http://localhost:3001/object/priceList/bf2aadb6-7ee2-432e-aa33-df3a7bb38c7f"
+    },
+    "settings-origin": {
+      "status": "PASS",
+      "detail": "http://localhost:3001/settings"
+    }
+  }
+}

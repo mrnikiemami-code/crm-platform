@@ -13,8 +13,11 @@ services:
       FRONTEND_URL: http://localhost:3001
       IS_MULTIWORKSPACE_ENABLED: 'false'
       DEFAULT_SUBDOMAIN: glorious-aqua-whale
+      # Mock-only Dev outbound for T09 acceptance. Live Asan remains refused by adapter.isLive.
+      ACCOUNTING_OUTBOUND_ENABLED: 'true'
   worker:
     environment:
       FRONTEND_URL: http://localhost:3001
       IS_MULTIWORKSPACE_ENABLED: 'false'
       DEFAULT_SUBDOMAIN: glorious-aqua-whale
+      ACCOUNTING_OUTBOUND_ENABLED: 'true'

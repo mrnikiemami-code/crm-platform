@@ -253,7 +253,7 @@ A01–A20 مطابق ledger 038 باقی می‌مانند؛ T17/T18 disposition
 |---|---|---|---|
 | R01 | T03 | OWNER_ACCEPTED — CLOSED | 2026-12-07T22:56:15Z; owner confirmed manual scrollbar drag works after 1351682e01e; other UAT previously accepted; automation drag incomplete, not PASS |
 | R02 | T06 | PENDING | — |
-| R03 | T09 | READY_FOR_OWNER_R03_UAT | technical pack in verification-t09/; owner decision pending |
+| R03 | T09 | READY_FOR_OWNER_R03_UAT | final-closure evidence in verification-t09/final-closure/; owner decision pending |
 | R04 | T12 | PENDING | — |
 | R05 | T15 | PENDING | — |
 | R06 | T18 | PENDING | — |

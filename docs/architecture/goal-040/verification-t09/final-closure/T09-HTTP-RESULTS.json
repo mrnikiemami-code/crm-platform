@@ -1,0 +1,15 @@
+{
+  "results": {
+    "stamp": "1797548411534",
+    "workspaceId": "afc7afb6-94ef-4142-872b-52a81b3e91dd",
+    "mockConn": "6c7130a7-764e-49d8-9304-9774530bff99",
+    "gates": {},
+    "historicalBefore": {
+      "irrVersions": "3c29625b04955d8e2a7702c9d79743e3",
+      "irrPrices": "7d9e140afbdf4198edbe0cbf5c224a30",
+      "quotationCount": "335",
+      "revisionCount": "1"
+    }
+  },
+  "fatal": "AssertionError [ERR_ASSERTION]: mock connection inactive or missing: mock|true\n+ actual - expected\n\n+ 'mock|true'\n- 'mock|t'\n         ^\n"
+}

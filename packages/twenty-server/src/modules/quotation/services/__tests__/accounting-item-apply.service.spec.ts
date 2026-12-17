@@ -77,7 +77,7 @@ const setup = (linkFails = false, withDraftPricing = false) => {
         validFrom: null,
         validTo: null,
       } as never);
-      await versionUpdate({ id: patch.versionId }, { updatedBy: { source: 'MANUAL' } });
+      await versionUpdate();
     }
     return {
       createdPrices: patches.length,
