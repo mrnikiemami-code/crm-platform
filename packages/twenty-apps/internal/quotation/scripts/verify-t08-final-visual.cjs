@@ -70,10 +70,30 @@ const openWorkspace = async (page) => {
   await page.goto(BASE + '/object/priceList/' + listId, { waitUntil: 'domcontentloaded', timeout: 120000 });
   await page.waitForTimeout(1500);
   await wait(async () => /فهرست/.test(await page.locator('body').innerText()), 'record page');
-  const found = await wait(async () => findWidestPanel(page), 'price list members panel');
-  await found.panel.waitFor({ state: 'visible', timeout: 60000 });
-  await found.panel.getByRole('button', { name: /افزودن کالاها و خدمات/ }).waitFor({ state: 'visible', timeout: 60000 });
-  return found;
+  // Loading and error states expose the same panel test id; wait for the
+  // actual editable fixture rather than pinning a transient locator.
+  try {
+    const found = await wait(async () => {
+      const candidate = await findWidestPanel(page);
+      if (!candidate) return null;
+      const add = candidate.panel.getByRole('button', { name: /افزودن کالاها و خدمات/ });
+      return await add.isVisible().catch(() => false) ? candidate : null;
+    }, 'editable pricing fixture', 60000);
+    assert.equal(new URL(page.url()).origin, 'http://localhost:3001', 'unexpected browser origin');
+    return found;
+  } catch (error) {
+    const panel = await findWidestPanel(page).catch(() => null);
+    results.workspaceFailure = {
+      origin: new URL(page.url()).origin,
+      pathname: new URL(page.url()).pathname,
+      panelVisible: !!panel,
+      // Record only known UI state labels; never dump page text or auth state.
+      loading: !!panel && await panel.panel.getByText('در حال بارگذاری قیمت‌ها…', { exact: true }).isVisible().catch(() => false),
+      alertCount: panel ? await panel.panel.getByRole('alert').count().catch(() => 0) : 0,
+      tableVisible: !!panel && await panel.panel.getByTestId('price-list-member-rows').isVisible().catch(() => false),
+    };
+    throw error;
+  }
 };
 
 const measure = async (panel) =>
