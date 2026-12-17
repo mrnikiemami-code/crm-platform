@@ -599,28 +599,50 @@ export const AccountingCatalogSection = ({
         ...(selection.kind ? { kind: selection.kind } : {}),
         ...(selection.internalItemId === null ? {} : { internalItemId: selection.internalItemId }),
       }));
-      const previewResponse = await callAppRoute(ACCOUNTING_IMPORT_ROUTE, {
-        action: 'preview-price-transfer',
-        connectionId,
-        allowRemoteVersionUpdate: true,
-        draftPriceTransferRequest,
-        selections,
-      });
-      if (!previewResponse.ok || previewResponse.data.success !== true) {
-        const message = toPersianUiMessage(
-          readString(previewResponse.data.message),
-          'پیش‌نمایش انتقال قیمت ممکن نشد.',
-        );
-        setTransferError(message);
-        await enqueueSnackbar({ message, variant: 'error' });
-        return;
+      // Preview uses the same bounded selection contract as apply. Do not
+      // advance the reviewed draft revisions during these read-only requests.
+      let additions = 0;
+      let updates = 0;
+      let missingAmounts = 0;
+      let newCount = 0;
+      let existingCount = 0;
+      for (let offset = 0; offset < selections.length; offset += APPLY_BATCH_SIZE) {
+        const batch = selections.slice(offset, offset + APPLY_BATCH_SIZE);
+        const previewResponse = await callAppRoute(ACCOUNTING_IMPORT_ROUTE, {
+          action: 'preview-price-transfer',
+          connectionId,
+          allowRemoteVersionUpdate: true,
+          draftPriceTransferRequest,
+          selections: batch,
+        });
+        if (!previewResponse.ok || previewResponse.data.success !== true) {
+          const message = toPersianUiMessage(
+            readString(previewResponse.data.message),
+            'پیش‌نمایش انتقال قیمت ممکن نشد.',
+          );
+          setTransferError(message);
+          await enqueueSnackbar({ message, variant: 'error' });
+          return;
+        }
+        const preview = asRecord(previewResponse.data.preview);
+        if (!preview || preview.selectedItems !== batch.length ||
+          typeof preview.newItems !== 'number' || !Number.isSafeInteger(preview.newItems) || preview.newItems < 0 ||
+          typeof preview.existingLinkedItems !== 'number' || !Number.isSafeInteger(preview.existingLinkedItems) || preview.existingLinkedItems < 0 ||
+          preview.newItems + preview.existingLinkedItems !== batch.length ||
+          !Array.isArray(preview.additions) || !Array.isArray(preview.updates) ||
+          !Array.isArray(preview.missingAmounts) || !Array.isArray(preview.refused) ||
+          preview.wrotePrices !== false || preview.wroteCatalog !== false) {
+          throw new Error('پاسخ پیش‌نمایش انتقال قیمت معتبر نیست؛ هیچ انتقالی شروع نشد.');
+        }
+        if (preview.refused.length > 0) {
+          throw new Error('پیش‌نمایش دارای موارد مردود است؛ ابتدا تعارض‌ها را رفع کنید.');
+        }
+        additions += preview.additions.length;
+        updates += preview.updates.length;
+        missingAmounts += preview.missingAmounts.length;
+        newCount += preview.newItems;
+        existingCount += preview.existingLinkedItems;
       }
-      const preview = asRecord(previewResponse.data.preview);
-      const additions = Array.isArray(preview?.additions) ? preview.additions.length : 0;
-      const updates = Array.isArray(preview?.updates) ? preview.updates.length : 0;
-      const missingAmounts = Array.isArray(preview?.missingAmounts) ? preview.missingAmounts.length : 0;
-      const newCount = typeof preview?.newItems === 'number' ? preview.newItems : 0;
-      const existingCount = typeof preview?.existingLinkedItems === 'number' ? preview.existingLinkedItems : 0;
       const destinationSummary = priceDestinations
         .filter((destination) => destination.selectedVersionId)
         .map((destination) => draftDestinationLabel(destination))
