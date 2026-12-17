@@ -138,6 +138,43 @@ export class PriceListVersionService {
     let updatedPrices = 0;
     const prices = scope.getRepository<PriceRow>('price', permission);
     const insertsByVersion = new Map<string, number>();
+    // The shared writer is also a security boundary: never accept a patch
+    // for a version absent from the locked, explicitly reviewed expectations.
+    if (!versionExpectations.length || versionExpectations.length > 64 ||
+      !patches.length || patches.length > 25 * 64) this.rollback('PRICE_VERSION_ROWS_INVALID');
+    const expectedByVersion = new Map<string, string>();
+    const expectedLists = new Set<string>();
+    for (const expectation of versionExpectations) {
+      if (!uuid(expectation.versionId) || !uuid(expectation.priceListId) ||
+        !Number.isFinite(Date.parse(expectation.expectedUpdatedAt)) ||
+        expectedByVersion.has(expectation.versionId) || expectedLists.has(expectation.priceListId)) {
+        this.rollback('PRICE_VERSION_ROWS_INVALID');
+      }
+      expectedByVersion.set(expectation.versionId, expectation.priceListId);
+      expectedLists.add(expectation.priceListId);
+    }
+    const seenPairs = new Set<string>();
+    const touchedVersions = new Set<string>();
+    for (const patch of patches) {
+      if (!uuid(patch.itemId) || expectedByVersion.get(patch.versionId) !== patch.priceListId ||
+        canonicalQuotationPrice(patch.unitPriceExact) !== patch.unitPriceExact) {
+        this.rollback('PRICE_VERSION_ROWS_INVALID');
+      }
+      const pair = JSON.stringify([patch.versionId, patch.itemId]);
+      if (seenPairs.has(pair)) this.rollback('PRICE_VERSION_ITEM_DUPLICATE');
+      seenPairs.add(pair);
+      touchedVersions.add(patch.versionId);
+    }
+    if (touchedVersions.size !== expectedByVersion.size) this.rollback('PRICE_VERSION_ROWS_INVALID');
+    const itemIds = [...new Set(patches.map(patch => patch.itemId))];
+    const visibleItems = await scope.getRepository<ItemRow>('catalogItem', permission).find({
+      where: { id: In(itemIds) },
+      select: { id: true, isActive: true },
+      take: itemIds.length,
+    });
+    if (visibleItems.length !== itemIds.length || visibleItems.some(item => item.isActive !== true)) {
+      this.rollback('PRICE_ITEM_UNAVAILABLE');
+    }
     for (const expectation of versionExpectations) {
       const version = await this.versionById(scope, permission, expectation.priceListId, expectation.versionId);
       if (!version) this.rollback('PRICE_VERSION_NOT_FOUND');
