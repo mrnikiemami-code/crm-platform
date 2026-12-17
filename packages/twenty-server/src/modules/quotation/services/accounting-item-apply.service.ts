@@ -351,6 +351,9 @@ export class AccountingItemApplyService {
     if (authContext.type !== 'user' || await this.permissions.resolveSettingsAuthority(authContext, 'accountingConnection') === null) {
       return failure('FORBIDDEN', 'مجوز پیش‌نمایش انتقال کالا وجود ندارد.');
     }
+    const roleId = await this.permissions.resolveRoleId(authContext);
+    if (!roleId) return failure('FORBIDDEN', 'مجوز مشاهده قیمت‌ها وجود ندارد.');
+    const permission = { unionOf: [roleId] };
     const draftRequest = parseDraftPriceTransferRequest(input.draftPriceTransferRequest);
     if (draftRequest === null) {
       return failure('PRICE_VERSION_TARGET_REQUIRED', 'برای پیش‌نمایش قیمت، فهرست نگاشت‌شده و نسخه پیش‌نویس مشخص لازم است.');
@@ -370,12 +373,12 @@ export class AccountingItemApplyService {
           assert(connection?.isActive === true && connection.adapterId === 'mock', 'ASAN_LIVE_IMPORT_NOT_APPROVED');
           const listIds = [...new Set(draftRequest.targets.map((target) => target.priceListId))];
           const versionIds = [...new Set(draftRequest.targets.map((target) => target.versionId))];
-          const lists = await scope.getRepository<ListRow>('priceList', { shouldBypassPermissionChecks: true }).find({
+          const lists = await scope.getRepository<ListRow>('priceList', permission).find({
             where: { id: In(listIds) },
             select: { id: true, code: true, isActive: true, currencyCode: true },
             take: listIds.length,
           });
-          const versions = await scope.getRepository<VersionRow>('priceListVersion', { shouldBypassPermissionChecks: true }).find({
+          const versions = await scope.getRepository<VersionRow>('priceListVersion', permission).find({
             where: { id: In(versionIds) },
             select: { id: true, priceListId: true, state: true, updatedAt: true },
             take: versionIds.length,
@@ -394,7 +397,7 @@ export class AccountingItemApplyService {
           }));
           const patchPlan = planDraftPricePatches(resolved.targets, resolved.currencyCode, preparedItems);
           if (!patchPlan.ok) throw new ItemApplyRefusal(patchPlan.code);
-          const prices = scope.getRepository<PriceRow>('price', { shouldBypassPermissionChecks: true });
+          const prices = scope.getRepository<PriceRow>('price', permission);
           const additions: { itemId: string; versionId: string; unitPriceExact: string }[] = [];
           const updates: { itemId: string; versionId: string; from: string; to: string }[] = [];
           const missingAmounts: { itemId: string; sourceKind: string; sourcePosition: number | null }[] = [];
