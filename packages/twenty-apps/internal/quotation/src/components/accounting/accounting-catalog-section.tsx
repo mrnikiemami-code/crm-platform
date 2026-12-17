@@ -589,10 +589,12 @@ export const AccountingCatalogSection = ({
       setTransferError('برای هر مقصد قابل‌نوشتن باید نسخه پیش‌نویس را صریحاً انتخاب کنید.');
       return;
     }
+    if (!beginTransfer()) return;
+    const reviewedSelection = new Map(priceTransferSelection.current);
     setPriceTransferBusy(true);
     try {
       const draftPriceTransferRequest = buildDraftPriceTransferRequest(priceTransferContext, priceDestinations);
-      const selections = [...priceTransferSelection.current.entries()].map(([externalItemId, selection]) => ({
+      const selections = [...reviewedSelection.entries()].map(([externalItemId, selection]) => ({
         externalItemId,
         expectedRemoteVersion: selection.expectedRemoteVersion,
         ...(selection.unitRecordId ? { unitRecordId: selection.unitRecordId } : {}),
@@ -652,14 +654,14 @@ export const AccountingCatalogSection = ({
         return;
       }
       if (!await confirmAccountingAction(
-        `پیش‌نمایش انتقال همراه با قیمت — کالا: ${(priceTransferSelection.current.size).toLocaleString('fa-IR')}` +
+        `پیش‌نمایش انتقال همراه با قیمت — کالا: ${reviewedSelection.size.toLocaleString('fa-IR')}` +
         ` (جدید: ${newCount.toLocaleString('fa-IR')}، موجود: ${existingCount.toLocaleString('fa-IR')})` +
         ` · افزودن قیمت: ${additions.toLocaleString('fa-IR')} · به‌روزرسانی قیمت: ${updates.toLocaleString('fa-IR')}` +
         ` · مقاصد: ${destinationSummary}. فقط پیش‌نویس‌های انتخاب‌شده؛ انتشار نمی‌شود. ادامه؟`,
       )) return;
-      if (!beginTransfer()) return;
       setPriceTransferOpen(false);
-      await applySelections(priceTransferSelection.current, {
+      priceTransferSelection.current = null;
+      await applySelections(reviewedSelection, {
         applyPrices: true,
         draftPriceTransferRequest,
       });
@@ -668,7 +670,6 @@ export const AccountingCatalogSection = ({
       setTransferError(message);
       await enqueueSnackbar({ message, variant: 'error' });
     } finally {
-      priceTransferSelection.current = null;
       setPriceTransferBusy(false);
       finishTransfer();
     }
