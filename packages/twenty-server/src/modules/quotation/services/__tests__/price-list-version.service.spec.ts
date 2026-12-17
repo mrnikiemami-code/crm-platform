@@ -119,7 +119,10 @@ describe('price list version service', () => {
       ],
       prices: [{ id: priceA, itemId: itemA, priceListId: listId, priceListVersionId: draftId, unitPriceExact: '1.000000', validFrom: null, validTo: null }],
     });
-    const body = { priceListId: listId, versionId: draftId, effectiveFrom: today, effectiveTo: null };
+    const body = { priceListId: listId, versionId: draftId, expectedUpdatedAt: stamp, effectiveFrom: today, effectiveTo: null };
+    await expect(service.dispatch('price-list-version-publish', { ...body, expectedUpdatedAt: '2026-12-14T00:00:00.000Z', confirmTransition: true }, auth)).resolves.toMatchObject({ success: false, code: 'PRICE_VERSION_STALE' });
+    expect(versions.find((row) => row.id === draftId)?.state).toBe('DRAFT');
+    expect(versions.find((row) => row.id === versionId)?.effectiveTo).toBeNull();
     await expect(service.dispatch('price-list-version-publish', { ...body, confirmTransition: false }, auth)).resolves.toMatchObject({ success: false, code: 'PRICE_VERSION_TRANSITION_CONFIRM' });
     expect(versions.find((row) => row.id === versionId)?.effectiveTo).toBeNull();
     await expect(service.dispatch('price-list-version-publish', { ...body, confirmTransition: true }, auth)).resolves.toMatchObject({ success: true, effectiveFrom: today });
