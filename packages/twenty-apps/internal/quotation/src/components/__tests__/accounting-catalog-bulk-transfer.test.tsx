@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AccountingCatalogSection } from 'src/components/accounting/accounting-catalog-section';
 
@@ -13,6 +13,23 @@ vi.mock('src/components/quotation-api', () => ({
 }));
 vi.mock('src/components/accounting/confirm-accounting-action', () => ({ confirmAccountingAction: confirm }));
 vi.mock('twenty-sdk/front-component', () => ({ enqueueSnackbar: snackbar }));
+vi.mock('src/components/accounting/accounting-draft-price-transfer', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('src/components/accounting/accounting-draft-price-transfer')>();
+  return {
+    ...actual,
+    loadDraftPriceTransferContext: vi.fn(async () => ({
+      mappingRevision: 'revision', adapterVersion: '1', datasetBindingId: 'fixture',
+      commercialCurrencyCode: 'IRR',
+      destinations: [{
+        mappingId: 'mapping-1', sourceKind: 'SellPrice', sourcePosition: null,
+        priceListId: 'list-1', priceListName: 'فهرست تست', priceListCode: 'TEST',
+        versions: [{ id: 'draft-1', name: 'نسخه ۱', state: 'DRAFT', updatedAt: '2026-12-16T00:00:00.000Z' }],
+        selectedVersionId: null, unavailableReason: null,
+      }],
+    })),
+  };
+});
+
 
 const unit = 'unit-master-id';
 const row = (id: string, assigned: string | null) => ({
@@ -95,5 +112,41 @@ describe('catalog bulk transfer', () => {
     await waitFor(() => expect((screen.getByRole('button', { name: 'انتقال همه بدون قیمت' }) as HTMLButtonElement).disabled).toBe(false));
     expect(screen.getByText(message)).toBeTruthy();
     expect(snackbar.mock.calls.some(([arg]) => arg.variant === 'success')).toBe(false);
+  });
+});
+
+describe('bounded price transfer preview', () => {
+  it('previews 26 items as 25 + 1, cancels without writes, and permits a fresh confirmation', async () => {
+    const many = Array.from({ length: 26 }, (_, index) => row('bulk-' + index, unit));
+    const original = route.getMockImplementation()!;
+    route.mockImplementation(async (path, body) => {
+      if (body.action === 'preview-items-page') return reply({ page: {
+        rows: many, hasNextPage: false, pageSize: 100, totalKnown: many.length,
+        snapshot: { snapshotId: 'mock', syncStatus: 'COMPLETE' }, summary: { unlinked: many.length },
+      } });
+      if (body.action === 'preview-price-transfer') return reply({ preview: {
+        selectedItems: body.selections.length, newItems: 0, existingLinkedItems: body.selections.length,
+        additions: body.selections.map(() => ({})), updates: [], missingAmounts: [], refused: [],
+        wrotePrices: false, wroteCatalog: false,
+      } });
+      return original(path, body);
+    });
+    confirm.mockResolvedValue(false);
+    await renderReady();
+    fireEvent.click(screen.getByRole('button', { name: 'انتقال همه همراه با قیمت' }));
+    const dialog = await screen.findByRole('dialog', { name: 'انتقال کالا همراه با قیمت' });
+    const submit = within(dialog).getByRole('button', { name: 'تأیید و انتقال' });
+    expect((submit as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(within(dialog).getByRole('combobox'), { target: { value: 'draft-1' } });
+    fireEvent.click(submit);
+    await waitFor(() => expect(confirm).toHaveBeenCalledTimes(1));
+    const previews = () => route.mock.calls.filter(([, body]) => body.action === 'preview-price-transfer');
+    expect(previews().map(([, body]) => body.selections.length)).toEqual([25, 1]);
+    expect(writes()).toHaveLength(0);
+    await waitFor(() => expect((submit as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(submit);
+    await waitFor(() => expect(confirm).toHaveBeenCalledTimes(2));
+    expect(previews().map(([, body]) => body.selections.length)).toEqual([25, 1, 25, 1]);
+    expect(writes()).toHaveLength(0);
   });
 });
