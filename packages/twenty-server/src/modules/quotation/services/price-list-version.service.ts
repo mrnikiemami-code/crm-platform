@@ -367,7 +367,7 @@ export class PriceListVersionService {
   private async publish(body: Body, auth: WorkspaceAuthContext) {
     const listId = body.priceListId;
     const versionId = body.versionId;
-    if (!uuid(listId) || !uuid(versionId) || typeof body.confirmTransition !== 'boolean' || !Object.prototype.hasOwnProperty.call(body, 'effectiveTo')) return failure('INVALID_INPUT');
+    if (!uuid(listId) || !uuid(versionId) || typeof body.expectedUpdatedAt !== 'string' || !Number.isFinite(Date.parse(body.expectedUpdatedAt)) || typeof body.confirmTransition !== 'boolean' || !Object.prototype.hasOwnProperty.call(body, 'effectiveTo')) return failure('INVALID_INPUT');
     return this.inLock(auth, async (scope, permission) => {
       const actor = this.actor(auth);
       const versions = await this.readVersions(scope, listId);
@@ -375,6 +375,9 @@ export class PriceListVersionService {
       const version = versions.find((row) => row.id === versionId);
       if (!version) return failure('PRICE_VERSION_NOT_FOUND');
       if (stateOf(version.state) !== 'DRAFT') return failure('PRICE_VERSION_LOCKED');
+      if (stamp(version.updatedAt) !== body.expectedUpdatedAt) return failure('PRICE_VERSION_STALE');
+      const list = await this.requireList(scope, permission, listId);
+      if (!list?.isActive || !list.code) return failure('PRICE_LIST_UNAVAILABLE');
       const prices = scope.getRepository<PriceRow>('price', permission);
       const rows = await prices.find({ where: { priceListId: listId, priceListVersionId: versionId }, select: { id: true, unitPriceExact: true }, take: BULK_PRICE_ROW_LIMIT + 1 });
       if (!rows.length) return failure('PRICE_VERSION_EMPTY');
