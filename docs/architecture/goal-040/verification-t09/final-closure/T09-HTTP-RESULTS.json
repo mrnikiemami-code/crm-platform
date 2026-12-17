@@ -1,15 +1,31 @@
 {
-  "results": {
-    "stamp": "1797548411534",
-    "workspaceId": "afc7afb6-94ef-4142-872b-52a81b3e91dd",
-    "mockConn": "6c7130a7-764e-49d8-9304-9774530bff99",
-    "gates": {},
-    "historicalBefore": {
-      "irrVersions": "3c29625b04955d8e2a7702c9d79743e3",
-      "irrPrices": "7d9e140afbdf4198edbe0cbf5c224a30",
-      "quotationCount": "335",
-      "revisionCount": "1"
-    }
-  },
-  "fatal": "AssertionError [ERR_ASSERTION]: mock connection inactive or missing: mock|true\n+ actual - expected\n\n+ 'mock|true'\n- 'mock|t'\n         ^\n"
+    "stamp":  "1797549667577",
+    "status":  "T09_FINAL_CLOSURE_HTTP_OK",
+    "exitCode":  0,
+    "gates":  {
+                  "preview-items-page":  "PASS",
+                  "S06-draft-required-and-published-reject":  "PASS",
+                  "S05-preview-price-transfer-zero-writes":  "PASS",
+                  "S07-limited-role-apply-rejected":  "PASS",
+                  "S02-forced-batch-rollback":  "PASS",
+                  "S11-outbound-item-push":  "PASS",
+                  "S12-fixture-version-save-publish":  "PASS",
+                  "S08-unauthorized-no-token":  "PASS",
+                  "mock-connection-active":  "PASS",
+                  "S04-concurrent-apply-vs-draft-save":  "PASS",
+                  "S09-multibatch-preview":  "PASS",
+                  "S10-historical-unchanged":  "PASS",
+                  "S01-catalog-only-apply-sql":  "PASS",
+                  "S03-concurrent-apply-vs-apply":  "PASS"
+              },
+    "historicalBefore":  {
+                             "irr":  "3c29625b04955d8e2a7702c9d79743e3",
+                             "quotation":  "b0bd50647de3131f1e43b775c173ec92",
+                             "revisions":  "fdddd7639629fbd5ff54ea41e1a4e7e4"
+                         },
+    "historicalAfter":  {
+                            "irr":  "3c29625b04955d8e2a7702c9d79743e3",
+                            "quotation":  "b0bd50647de3131f1e43b775c173ec92",
+                            "revisions":  "fdddd7639629fbd5ff54ea41e1a4e7e4"
+                        }
 }

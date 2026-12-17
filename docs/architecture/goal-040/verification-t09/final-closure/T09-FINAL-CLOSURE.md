@@ -14,7 +14,7 @@ Owner acceptance remains owner-owned. T10 not started.
 | Installed app | `0.1.116` / `INSTALLED` |
 | Runtime origin | `http://localhost:3001` (API `http://localhost:3002`) |
 | Single-workspace | `FRONTEND_URL=http://localhost:3001`, `IS_MULTIWORKSPACE_ENABLED=false` |
-| Apply-service hash | host = server = worker (see `T09-FINAL-BUILD.md`) |
+| Apply-service hash | `d5977dd5a8b5a91d` host = server = worker |
 | SDK client generation | PASS via repository `twenty-sdk/dist/cli.cjs` + Windows path preload |
 
 ## Architect commits preserved

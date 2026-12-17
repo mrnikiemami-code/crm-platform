@@ -1,8 +1,8 @@
 {
-  "stamp": "1797549189194",
+  "stamp": "1797549667577",
   "results": {
     "meta": {
-      "stamp": "1797549189194",
+      "stamp": "1797549667577",
       "connectionId": "6c7130a7-764e-49d8-9304-9774530bff99",
       "mockReason": "preferred-active-mock",
       "unitRecordId": "bc3ed603-47f8-4765-aeeb-b71619a29ee1",
@@ -52,7 +52,7 @@
             "syncStatus": "LINKED",
             "remoteVersion": "mock-dvr-v1",
             "externalItemId": "1018",
-            "observationJson": "{\"version\":\"1\",\"capturedAt\":\"2026-12-17T23:13:11.502Z\",\"externalItemId\":\"1018\",\"crmUnitRecordId\":\"bc3ed603-47f8-4765-aeeb-b71619a29ee1\",\"vendorUnitId\":null,\"vendorUnitName\":null,\"vendorSecondaryUnitName\":null,\"observation\":null}"
+            "observationJson": "{\"version\":\"1\",\"capturedAt\":\"2026-12-17T23:21:09.746Z\",\"externalItemId\":\"1018\",\"crmUnitRecordId\":\"bc3ed603-47f8-4765-aeeb-b71619a29ee1\",\"vendorUnitId\":null,\"vendorUnitName\":null,\"vendorSecondaryUnitName\":null,\"observation\":null}"
           },
           "prices": 0
         },
@@ -72,7 +72,7 @@
         "code": "CATALOG_IDENTITY_CONFLICT",
         "conflict": {
           "itemId": "18bee946-5857-5d15-8757-76fdcc7bc2ad",
-          "sku": "T09-CONFLICT-1797549189194",
+          "sku": "T09-CONFLICT-1797549667577",
           "externalItemId": "2002"
         },
         "before": {
@@ -118,7 +118,7 @@
           "irr": "3c29625b04955d8e2a7702c9d79743e3",
           "quotation": "b0bd50647de3131f1e43b775c173ec92",
           "revisions": "fdddd7639629fbd5ff54ea41e1a4e7e4",
-          "business": "33a29fac132acf9d5e4343ad155ee9a1"
+          "business": "9646462329b9b4184bf4a8a5336e4916"
         }
       }
     },
@@ -175,36 +175,38 @@
       "detail": {
         "preview": {
           "kind": "CREATE",
-          "operationId": "89623796-b7f0-58df-affd-bdb8dc83396d",
+          "operationId": "acd3fa21-bab6-5698-8e43-c26dc19368fe",
           "kindOfOperation": "CATALOG_ITEM_CREATE",
           "requiresReconciliationBeforeRetry": true
         },
         "execute": {
-          "operationId": "89623796-b7f0-58df-affd-bdb8dc83396d",
+          "operationId": "acd3fa21-bab6-5698-8e43-c26dc19368fe",
           "outcome": "SUCCEEDED",
-          "externalItemId": "1019",
+          "externalItemId": "949685552",
           "errorCode": null
         },
-        "ledgerCount": "3",
-        "itemId": "75b59341-db10-5f37-8142-d0285909f4f1",
-        "outboundConnectionId": "8343ab54-eb2a-4fe2-bef9-403691f1135b"
+        "ledgerCount": "4",
+        "itemId": "8cd17b99-2c45-41f9-a20a-79302fc8c5ad",
+        "outboundSku": "949685552",
+        "outboundConnectionId": "8343ab54-eb2a-4fe2-bef9-403691f1135b",
+        "linkId": ""
       }
     },
     "S12-fixture-version-save-publish": {
       "status": "PASS",
       "detail": {
-        "listId": "b2c1db65-8d4f-42fc-82ac-e52af6290718",
-        "versionId": "6f42f6c7-b204-4eb0-8c8f-9e72120d67dd",
+        "listId": "94a3cc89-1876-4b63-bb40-78e3f2c35af7",
+        "versionId": "ec707ef3-e1ab-414b-ba57-bfc85d3a720b",
         "staleCode": "PRICE_VERSION_STALE"
       }
     },
     "cleanup": {
-      "prices": "ccbdd21f-7602-46ad-806a-869a344e8872\n2ce8b1ce-bdf7-4158-a144-f914a2bead66\nUPDATE 2",
+      "prices": "57942096-8b01-4a86-9179-3d508d2ce1bf\n40960a9d-6332-44f1-a58f-80fd9cd62a0f\need16623-ac28-4b46-a83b-4dc3b91f5341\nUPDATE 3",
       "links": "27200594-4304-552a-8832-f2e30fedd8e8\n194d5464-e867-5984-8ae2-47cf31cb8d6c\n6c67f737-658f-5bf5-8482-b88ae90ab3d4\nUPDATE 3",
       "linksByExternal": "UPDATE 0",
-      "items": "510d370f-e3c1-5676-8f1f-056dfd5fbaeb\n94763194-d948-5834-8267-6da5e2d32fdd\n75b59341-db10-5f37-8142-d0285909f4f1\n18bee946-5857-5d15-8757-76fdcc7bc2ad\nUPDATE 4",
-      "versions": "f8fe59a0-c87c-4082-aa00-7d0fb5bc36f3\n610036bb-298d-4b27-9cae-e133a6024281\na692d636-5894-4806-8f5c-137a0eff228c\n6f42f6c7-b204-4eb0-8c8f-9e72120d67dd\nUPDATE 4",
-      "lists": "29b7f9a1-b5e9-47f0-a959-280e324ce8c2\n2dd29628-c871-4748-a07e-b52092e996b5\ne07b7ea5-e23a-4339-9387-99ea1b3fb42c\nb2c1db65-8d4f-42fc-82ac-e52af6290718\nUPDATE 4"
+      "items": "94763194-d948-5834-8267-6da5e2d32fdd\n510d370f-e3c1-5676-8f1f-056dfd5fbaeb\n18bee946-5857-5d15-8757-76fdcc7bc2ad\n75b59341-db10-5f37-8142-d0285909f4f1\n8cd17b99-2c45-41f9-a20a-79302fc8c5ad\nUPDATE 5",
+      "versions": "0a205a4c-63ea-4826-92ab-bb78c2464439\nec707ef3-e1ab-414b-ba57-bfc85d3a720b\n35593c31-f3c6-4688-93bc-2455f6e9880f\n1e11548c-3a1f-485e-996d-a4d75cfd9deb\nUPDATE 4",
+      "lists": "3073ffe0-da5a-410b-8de3-0f71ca7187df\nde642d48-d7b1-49ae-a344-d369cd987fd9\n8a23d6ff-9b0d-4d10-a36e-aa3f76405066\n94a3cc89-1876-4b63-bb40-78e3f2c35af7\nUPDATE 4"
     },
     "S10-historical-unchanged": {
       "status": "PASS",

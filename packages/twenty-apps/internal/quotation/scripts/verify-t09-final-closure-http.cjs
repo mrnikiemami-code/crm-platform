@@ -1052,21 +1052,38 @@ const cleanupFixtures = (connectionId) => {
          limit 1`,
       );
       assert.match(outboundConnectionId, /^[0-9a-f-]{36}$/i, 'no RIAL mock connection for outbound');
-      // Mock outbound validates numeric product codes. Prefer a numeric SKU that
-      // is priced and not already linked on the outbound connection.
-      const itemId = sql(
-        `select i.id from "${schema}"."_catalogItem" i
-         join "${schema}"."_price" p on p."itemId"=i.id and p."deletedAt" is null
-         where i."deletedAt" is null and i."isActive"=true
-           and i.sku ~ '^[0-9]+$'
-           and not exists (
-             select 1 from "${schema}"."_accountingItemLink" l
-             where l."itemId"=i.id and l."connectionId"=${lit(outboundConnectionId)}
-               and l."deletedAt" is null
-           )
-         order by p."updatedAt" desc limit 1`,
+      // Fresh numeric SKU each run so prior SUCCEEDED claims cannot return ALREADY_SUCCEEDED.
+      const outboundSku = String(900000000 + (Number(stamp) % 99999999));
+      const itemId = randomUUID();
+      sql(
+        `insert into "${schema}"."_catalogItem"
+          (id, name, kind, sku, unit, "unitRecordId", "isActive", position, "basePriceCurrencyCode",
+           "createdBySource", "createdByName", "updatedBySource", "updatedByName", "createdAt", "updatedAt")
+         values (${lit(itemId)}::uuid, ${lit('T09 outbound ' + stamp)}, 'PRODUCT', ${lit(outboundSku)}, 'عدد',
+           ${lit(unitRecordId)}::uuid, true, ${Number(stamp)}::float8, 'IRR',
+           'MANUAL', 'T09 Fixture', 'MANUAL', 'T09 Fixture', now(), now())`,
       );
-      assert.match(itemId, /^[0-9a-f-]{36}$/i, 'need unlinked priced numeric-SKU catalog item for outbound');
+      fixtures.itemIds.add(itemId);
+      fixtures.skus.add(outboundSku);
+      const priceId = randomUUID();
+      const publishedPriceTarget = sql(
+        `select v.id||'|'||v."priceListId"
+         from "${schema}"."_priceListVersion" v
+         where v.state='PUBLISHED' and v."deletedAt" is null
+         order by v."updatedAt" desc limit 1`,
+      );
+      const [anyVersionId, anyPriceListId] = String(publishedPriceTarget).split('|');
+      assert.match(anyVersionId, /^[0-9a-f-]{36}$/i, 'need a published version to attach outbound fixture price');
+      assert.match(anyPriceListId, /^[0-9a-f-]{36}$/i, 'need a price list for outbound fixture price');
+      sql(
+        `insert into "${schema}"."_price"
+          (id, "itemId", "priceListId", "priceListVersionId", "unitPriceExact", position,
+           "createdBySource", "createdByName", "updatedBySource", "updatedByName", "createdAt", "updatedAt")
+         values (${lit(priceId)}::uuid, ${lit(itemId)}::uuid, ${lit(anyPriceListId)}::uuid,
+           ${lit(anyVersionId)}::uuid, '1250.000000', ${Number(stamp)}::float8,
+           'MANUAL', 'T09 Fixture', 'MANUAL', 'T09 Fixture', now(), now())`,
+      );
+      fixtures.priceIds.add(priceId);
       const preview = await rest(admin, {
         action: 'accounting-outbound-preview-item-push',
         connectionId: outboundConnectionId,
@@ -1082,6 +1099,13 @@ const cleanupFixtures = (connectionId) => {
         reconciled: true,
       });
       assert.equal(execute.data.success, true, JSON.stringify(execute.data).slice(0, 400));
+      assert.equal(execute.data.outcome?.outcome || execute.data.outcome, 'SUCCEEDED');
+      const linkId = sql(
+        `select id from "${schema}"."_accountingItemLink"
+         where "connectionId"=${lit(outboundConnectionId)} and "itemId"=${lit(itemId)}
+           and "deletedAt" is null limit 1`,
+      );
+      if (/^[0-9a-f-]{36}$/i.test(linkId)) fixtures.linkIds.add(linkId);
       let ledgerCount = null;
       try {
         ledgerCount = sql(
@@ -1096,7 +1120,9 @@ const cleanupFixtures = (connectionId) => {
         execute: execute.data.outcome || Object.keys(execute.data),
         ledgerCount,
         itemId,
+        outboundSku,
         outboundConnectionId,
+        linkId,
       };
     });
 
