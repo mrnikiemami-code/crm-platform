@@ -367,6 +367,7 @@ const PriceListWorkspacePanel = ({ listId }: { listId: string }) => {
       await publishPriceListVersion({
         priceListId: listId,
         versionId: current.id,
+        expectedUpdatedAt: current.updatedAt,
         effectiveFrom: plan.effectiveFrom,
         effectiveTo: plan.effectiveTo,
         confirmTransition: plan.notes.length > 0 ? confirmTransition : false,
