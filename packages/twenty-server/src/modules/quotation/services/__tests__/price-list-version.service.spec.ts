@@ -129,4 +129,39 @@ describe('price list version service', () => {
     expect(versions.find((row) => row.id === draftId)?.state).toBe('PUBLISHED');
     expect(versions.find((row) => row.id === versionId)?.effectiveTo).not.toBeNull();
   });
+
+  it('refuses a patch aimed outside the explicitly reviewed draft before writing', async () => {
+    const { service, prices, scope } = setup({
+      versions: [
+        { id: draftId, priceListId: listId, state: 'DRAFT', updatedAt: stamp },
+        { id: versionId, priceListId: listId, state: 'PUBLISHED', updatedAt: stamp },
+      ],
+      prices: [{ id: priceA, itemId: itemA, priceListId: listId,
+        priceListVersionId: versionId, unitPriceExact: '10.000000' }],
+    });
+    const before = JSON.stringify(prices);
+    await expect(service.applyAccountingDraftPatchesInScope({
+      scope: scope as never, permission: { unionOf: ['role'] }, actor: {} as never,
+      versionExpectations: [{ versionId: draftId, priceListId: listId, expectedUpdatedAt: stamp }],
+      patches: [{ versionId, priceListId: listId, itemId: itemA, unitPriceExact: '99.000000' }],
+    })).rejects.toThrow('PRICE_VERSION_ROWS_INVALID');
+    expect(JSON.stringify(prices)).toBe(before);
+  });
+
+  it('rejects duplicate item patches and invisible catalog targets before writing', async () => {
+    const { service, prices, scope } = setup({
+      versions: [{ id: draftId, priceListId: listId, state: 'DRAFT', updatedAt: stamp }],
+      prices: [],
+    });
+    const patch = { versionId: draftId, priceListId: listId, itemId: itemA, unitPriceExact: '99.000000' };
+    const input = { scope: scope as never, permission: { unionOf: ['role'] }, actor: {} as never,
+      versionExpectations: [{ versionId: draftId, priceListId: listId, expectedUpdatedAt: stamp }] };
+    await expect(service.applyAccountingDraftPatchesInScope({ ...input, patches: [patch, patch] }))
+      .rejects.toThrow('PRICE_VERSION_ITEM_DUPLICATE');
+    await expect(service.applyAccountingDraftPatchesInScope({
+      ...input, patches: [{ ...patch, itemId: '88888888-8888-4888-8888-888888888888' }],
+    })).rejects.toThrow('PRICE_ITEM_UNAVAILABLE');
+    expect(prices).toHaveLength(0);
+  });
+
 });
