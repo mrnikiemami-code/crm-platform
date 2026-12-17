@@ -108,7 +108,7 @@ export const savePriceListVersion = async (payload: { priceListId: string; versi
   return { versionId: payload.versionId, expectedUpdatedAt: body.expectedUpdatedAt };
 };
 
-export const publishPriceListVersion = async (payload: { priceListId: string; versionId: string; effectiveFrom: string; effectiveTo: string | null; confirmTransition: boolean }) => {
+export const publishPriceListVersion = async (payload: { priceListId: string; versionId: string; expectedUpdatedAt: string; effectiveFrom: string; effectiveTo: string | null; confirmTransition: boolean }) => {
   const body = await request('price-list-version-publish', payload);
   const effectiveFrom = body.effectiveFrom;
   const effectiveTo = body.effectiveTo;
