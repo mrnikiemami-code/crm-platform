@@ -236,7 +236,7 @@ A01–A20 مطابق ledger 038 باقی می‌مانند؛ T17/T18 disposition
 | T06 | انتخاب قیمت | NOT_STARTED | — | — |
 | T07 | نگاشت سطوح | DEVELOPMENT_COMPLETE_STOP_FOR_ARCHITECT | (see verification-t07) | evidence under verification-t07/; not architect/owner accepted |
 | T08 | نسخه‌بندی فهرست (AD-G040-001) + مشاهده کالا/انبار | TECH_VERIFIED_OWNER_UAT_OPEN | (see verification-t08-final/) | AD-G040-001 technical gates; owner visual acceptance open |
-| T09 | انتقال کالا/تراکنش | DEVELOPMENT_COMPLETE_READY_FOR_OWNER_R03 | (tip after T09 push) | evidence under verification-t09/; owner R03 not accepted |
+| T09 | انتقال کالا/تراکنش | T09_BLOCKED_WITH_EVIDENCE | (tip after repair push) | architect rejection repair; see verification-t09/T09-REPAIR-*; R03 not ready |
 | T10 | مشتری دوطرفه | NOT_STARTED | — | — |
 | T11 | فروشنده/صادرکننده | NOT_STARTED | — | — |
 | T12 | تجاری/مالی مشتری | NOT_STARTED | — | — |

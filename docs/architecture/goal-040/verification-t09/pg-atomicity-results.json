@@ -1,16 +1,16 @@
 {
-  "stamp": 1797543493872,
+  "stamp": 1797544820333,
   "schema": "workspace_aemygqnvl0yhlv0fg3qwjt525",
   "workspaceId": "afc7afb6-94ef-4142-872b-52a81b3e91dd",
   "fixture": {
     "connectionId": "6c7130a7-764e-49d8-9304-9774530bff99",
-    "externalItemId": "t09-ext-1797543493872",
-    "sku": "T09-SKU-1797543493872",
-    "itemId": "934b9adb-a3fb-4f95-a0de-4d033c727ecd",
-    "linkId": "b820f4a5-08d4-4f1f-b0a2-834f60b2bc75",
-    "priceId": "0da87cba-b49c-4971-ad6e-415b826c9945",
-    "listId": "73a157f7-9101-4ab5-9969-6e40c072f0b5",
-    "versionId": "f198d6e2-465c-4745-9ae9-e7ef499b6dc9"
+    "externalItemId": "t09-ext-1797544820333",
+    "sku": "T09-SKU-1797544820333",
+    "itemId": "6e313d57-8449-4b65-be72-02648ad58971",
+    "linkId": "d8554412-e088-4ca0-8e2d-312dc1af597e",
+    "priceId": "41284233-6853-40bb-840c-a0905d698c86",
+    "listId": "aa8a939e-4882-4053-9b00-c05388eaefa4",
+    "versionId": "acb4ef3e-63e8-4005-a418-03bac2a59f8d"
   },
   "gates": {
     "G32-G33-rollback": {
@@ -25,7 +25,7 @@
       "status": "PASS",
       "detail": {
         "unitPriceExact": "450000.000000",
-        "priceListVersionId": "f198d6e2-465c-4745-9ae9-e7ef499b6dc9",
+        "priceListVersionId": "acb4ef3e-63e8-4005-a418-03bac2a59f8d",
         "validFrom": null,
         "validTo": null
       }

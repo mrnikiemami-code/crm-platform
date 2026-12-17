@@ -220,6 +220,7 @@ const ACCOUNTING_IMPORT_ACTIONS: Record<string, string> = {
   'search-party-candidates': 'accounting-import-search-party-candidates',
   'preview-items': 'accounting-import-preview-items',
   'apply-items': 'accounting-import-apply-items',
+  'preview-price-transfer': 'accounting-import-preview-price-transfer',
   'preview-parties': 'accounting-import-preview-parties',
   'apply-parties': 'accounting-import-apply-parties',
 };

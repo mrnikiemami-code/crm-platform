@@ -65,8 +65,53 @@ const setup = (linkFails = false, withDraftPricing = false) => {
   const scope = { workspaceId: 'ws-1', executeRawQuery: jest.fn(async () => []), getRepository: jest.fn((name: string) => repositories[name]) };
   const transaction = jest.fn(async (work: (scope: unknown) => Promise<unknown>) => work(scope));
   const orm = { executeInWorkspaceContext: jest.fn(async (work: () => Promise<unknown>) => work()), runInWorkspaceTransaction: transaction };
-  const service = new AccountingItemApplyService(orm as never, { resolveSettingsAuthority: jest.fn(async () => 'SETTINGS_ROLE') } as never);
-  return { service, transaction, insert, priceInsert, priceUpdate, priceFind, linkInsert, linkFind, linkFindOne, itemFindOne, linkUpdate, versionUpdate, scope };
+  const applyAccountingDraftPatchesInScope = jest.fn(async ({ patches }: {
+    patches: { versionId: string; priceListId: string; itemId: string; unitPriceExact: string }[];
+  }) => {
+    for (const patch of patches) {
+      await priceInsert({
+        id: 'price-1',
+        priceListId: patch.priceListId,
+        priceListVersionId: patch.versionId,
+        unitPriceExact: patch.unitPriceExact,
+        validFrom: null,
+        validTo: null,
+      } as never);
+      await versionUpdate({ id: patch.versionId }, { updatedBy: { source: 'MANUAL' } });
+    }
+    return {
+      createdPrices: patches.length,
+      updatedPrices: 0,
+      receipts: patches.map((patch) => ({
+        versionId: patch.versionId,
+        expectedUpdatedAt: '2026-12-16T00:00:01.000Z',
+      })),
+    };
+  });
+  const service = new AccountingItemApplyService(
+    orm as never,
+    {
+      resolveSettingsAuthority: jest.fn(async () => 'SETTINGS_ROLE'),
+      resolveRoleId: jest.fn(async () => 'role-1'),
+    } as never,
+    { applyAccountingDraftPatchesInScope } as never,
+  );
+  return {
+    service,
+    transaction,
+    insert,
+    priceInsert,
+    priceUpdate,
+    priceFind,
+    linkInsert,
+    linkFind,
+    linkFindOne,
+    itemFindOne,
+    linkUpdate,
+    versionUpdate,
+    scope,
+    applyAccountingDraftPatchesInScope,
+  };
 };
 const input = { connectionId: 'c-1', selections, applyPrices: false, allowUpdate: false, plan: { ...plan, applyPrices: false }, authContext };
 
@@ -190,7 +235,7 @@ describe('Goal 040 versioned draft price transfer', () => {
   });
 
   it('writes mapped draft prices inside the same transaction when destinations are explicit', async () => {
-    const { service, transaction, insert, priceInsert, linkInsert, versionUpdate, scope } = setup(false, true);
+    const { service, transaction, insert, priceInsert, linkInsert, scope, applyAccountingDraftPatchesInScope } = setup(false, true);
     expect(await service.apply({
       connectionId: 'c-1',
       selections,
@@ -199,7 +244,15 @@ describe('Goal 040 versioned draft price transfer', () => {
       plan: pricedPlan,
       draftPriceTransferRequest: draftRequest,
       authContext,
-    })).toMatchObject({ success: true, outcome: { createdItems: 1, createdLinks: 1, createdPrices: 1 } });
+    })).toMatchObject({
+      success: true,
+      outcome: {
+        createdItems: 1,
+        createdLinks: 1,
+        createdPrices: 1,
+        draftVersionReceipts: [{ versionId, expectedUpdatedAt: '2026-12-16T00:00:01.000Z' }],
+      },
+    });
     expect(transaction).toHaveBeenCalledTimes(1);
     expect(scope.executeRawQuery).toHaveBeenCalledWith(
       expect.stringContaining('pg_advisory_xact_lock'),
@@ -207,6 +260,14 @@ describe('Goal 040 versioned draft price transfer', () => {
     );
     expect(insert).toHaveBeenCalled();
     expect(linkInsert).toHaveBeenCalled();
+    expect(applyAccountingDraftPatchesInScope).toHaveBeenCalledWith(expect.objectContaining({
+      permission: { unionOf: ['role-1'] },
+      patches: [expect.objectContaining({
+        priceListId,
+        versionId,
+        unitPriceExact: '100.000000',
+      })],
+    }));
     expect(priceInsert).toHaveBeenCalledWith(expect.objectContaining({
       priceListId,
       priceListVersionId: versionId,
@@ -214,7 +275,6 @@ describe('Goal 040 versioned draft price transfer', () => {
       validFrom: null,
       validTo: null,
     }));
-    expect(versionUpdate).toHaveBeenCalledWith({ id: versionId }, expect.objectContaining({ updatedBy: expect.anything() }));
   });
 
   it('refuses a published destination with zero price writes', async () => {
@@ -239,7 +299,7 @@ describe('Goal 040 versioned draft price transfer', () => {
       draftPriceTransferRequest: draftRequest,
       authContext,
     })).toMatchObject({ success: false, code: 'PRICE_VERSION_LOCKED' });
+    expect(published.applyAccountingDraftPatchesInScope).not.toHaveBeenCalled();
     expect(published.priceInsert).not.toHaveBeenCalled();
-    expect(published.versionUpdate).not.toHaveBeenCalled();
   });
 });

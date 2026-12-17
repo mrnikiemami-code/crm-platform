@@ -123,6 +123,82 @@ export class PriceListVersionService {
     return failure('INVALID_INPUT');
   }
 
+  // Accounting inbound transfer reuses this authority inside the caller's open
+  // Workspace ORM transaction. It never opens a nested transaction and never
+  // mutates a published/scheduled/historical version.
+  async applyAccountingDraftPatchesInScope(input: {
+    scope: WorkspaceTransactionScope;
+    permission: Permission;
+    actor: Actor;
+    patches: { versionId: string; priceListId: string; itemId: string; unitPriceExact: string }[];
+    versionExpectations: { versionId: string; priceListId: string; expectedUpdatedAt: string }[];
+  }): Promise<{ createdPrices: number; updatedPrices: number; receipts: { versionId: string; expectedUpdatedAt: string }[] }> {
+    const { scope, permission, actor, patches, versionExpectations } = input;
+    let createdPrices = 0;
+    let updatedPrices = 0;
+    const prices = scope.getRepository<PriceRow>('price', permission);
+    const insertsByVersion = new Map<string, number>();
+    for (const expectation of versionExpectations) {
+      const version = await this.versionById(scope, permission, expectation.priceListId, expectation.versionId);
+      if (!version) this.rollback('PRICE_VERSION_NOT_FOUND');
+      if (stateOf(version.state) !== 'DRAFT') this.rollback('PRICE_VERSION_LOCKED');
+      if (stamp(version.updatedAt) !== expectation.expectedUpdatedAt) this.rollback('PRICE_VERSION_STALE');
+      const list = await this.requireList(scope, permission, expectation.priceListId);
+      if (!list?.isActive || !list.code) this.rollback('PRICE_LIST_UNAVAILABLE');
+      const existing = await prices.find({
+        where: { priceListId: expectation.priceListId, priceListVersionId: expectation.versionId },
+        take: BULK_PRICE_ROW_LIMIT + 1,
+      });
+      if (existing.length > BULK_PRICE_ROW_LIMIT) this.rollback('PRICE_VERSION_TOO_LARGE');
+      if (new Set(existing.map((row) => row.itemId)).size !== existing.length) {
+        this.rollback('PRICE_VERSION_ITEM_DUPLICATE');
+      }
+      insertsByVersion.set(expectation.versionId, existing.length);
+    }
+    for (const patch of patches) {
+      const current = await prices.findOne({
+        where: { priceListVersionId: patch.versionId, itemId: patch.itemId },
+      });
+      if (current) {
+        if (current.priceListId !== patch.priceListId) this.rollback('PRICE_VERSION_SAVE_FAILED');
+        if (current.unitPriceExact !== patch.unitPriceExact) {
+          const updated = await prices.update(
+            { id: current.id, priceListVersionId: patch.versionId },
+            { unitPriceExact: patch.unitPriceExact, updatedBy: actor },
+          );
+          if (Number(updated.affected) !== 1) this.rollback('PRICE_VERSION_SAVE_FAILED');
+          updatedPrices += 1;
+        }
+        continue;
+      }
+      const occupied = insertsByVersion.get(patch.versionId) ?? 0;
+      if (occupied >= BULK_PRICE_ROW_LIMIT) this.rollback('PRICE_VERSION_TOO_LARGE');
+      const id = randomUUID();
+      const inserted = await prices.insert({
+        id,
+        itemId: patch.itemId,
+        priceListId: patch.priceListId,
+        priceListVersionId: patch.versionId,
+        unitPriceExact: patch.unitPriceExact,
+        validFrom: null,
+        validTo: null,
+        createdBy: actor,
+        updatedBy: actor,
+      });
+      if (inserted.identifiers[0]?.id !== id) this.rollback('PRICE_VERSION_SAVE_FAILED');
+      insertsByVersion.set(patch.versionId, occupied + 1);
+      createdPrices += 1;
+    }
+    const receipts: { versionId: string; expectedUpdatedAt: string }[] = [];
+    for (const expectation of versionExpectations) {
+      await this.touchVersion(scope, permission, expectation.versionId, actor);
+      const fresh = await this.versionById(scope, permission, expectation.priceListId, expectation.versionId);
+      if (!fresh || stateOf(fresh.state) !== 'DRAFT') this.rollback('PRICE_VERSION_SAVE_FAILED');
+      receipts.push({ versionId: expectation.versionId, expectedUpdatedAt: stamp(fresh.updatedAt) });
+    }
+    return { createdPrices, updatedPrices, receipts };
+  }
+
   // R02 member writes must not change a published version. A draft is opened by
   // copying the latest published rows, and only that draft receives the edit.
   async routeLegacyMemberWrite(input: {

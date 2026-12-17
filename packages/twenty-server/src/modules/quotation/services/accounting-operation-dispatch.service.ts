@@ -29,6 +29,7 @@ const OPERATIONS = {
   'accounting-import-search-party-candidates': { function: 'import', action: 'search-party-candidates' },
   'accounting-import-preview-items': { function: 'import', action: 'preview-items' },
   'accounting-import-apply-items': { function: 'import', action: 'apply-items' },
+  'accounting-import-preview-price-transfer': { function: 'import', action: 'preview-price-transfer' },
   'accounting-import-preview-parties': { function: 'import', action: 'preview-parties' },
   'accounting-import-apply-parties': { function: 'import', action: 'apply-parties' },
   'accounting-outbound-customer-finance': { function: 'outbound', action: 'customer-finance' },
@@ -176,7 +177,7 @@ export class AccountingOperationDispatchService {
 
     // A customer write must always have a real workspace user. API keys and
     // unattended app tokens have no delegated CRM authority.
-    if (['apply-parties', 'apply-items', 'reconcile-quotation', 'preview-party-push', 'execute-party-push', 'customer-finance', 'read-linked-inventory', 'linked-inventory-sources'].includes(operation.action) && authContext.type !== 'user') {
+    if (['apply-parties', 'apply-items', 'preview-price-transfer', 'reconcile-quotation', 'preview-party-push', 'execute-party-push', 'customer-finance', 'read-linked-inventory', 'linked-inventory-sources'].includes(operation.action) && authContext.type !== 'user') {
       return forbidden();
     }
 
@@ -189,8 +190,12 @@ export class AccountingOperationDispatchService {
     if (isPartyOutbound && !partyRequest) return invalid();
     const partySelections = operation.action === 'apply-parties' ? parseAccountingPartySelections(input.selections) : null;
     if (operation.action === 'apply-parties' && partySelections === null) return invalid();
-    const itemSelections = operation.action === 'apply-items' ? parseAccountingItemSelections(input.selections) : null;
-    if (operation.action === 'apply-items' && itemSelections === null) return invalid();
+    const itemSelections = operation.action === 'apply-items' || operation.action === 'preview-price-transfer'
+      ? parseAccountingItemSelections(input.selections)
+      : null;
+    if ((operation.action === 'apply-items' || operation.action === 'preview-price-transfer') && itemSelections === null) {
+      return invalid();
+    }
 
     try {
       const quotationId = readText(input.quotationId);
@@ -445,8 +450,14 @@ export class AccountingOperationDispatchService {
         payload: {
           body: operation.action === 'apply-parties'
             ? { connectionId: readText(input.connectionId), selections: partySelections, allowRemoteVersionUpdate: input.allowRemoteVersionUpdate === true, action: 'prepare-parties' }
-            : operation.action === 'apply-items'
-              ? { connectionId: readText(input.connectionId), selections: itemSelections, applyPrices: input.applyPrices === true, allowRemoteVersionUpdate: input.allowRemoteVersionUpdate === true, action: 'prepare-items' }
+            : operation.action === 'apply-items' || operation.action === 'preview-price-transfer'
+              ? {
+                  connectionId: readText(input.connectionId),
+                  selections: itemSelections,
+                  applyPrices: operation.action === 'preview-price-transfer' ? true : input.applyPrices === true,
+                  allowRemoteVersionUpdate: input.allowRemoteVersionUpdate === true,
+                  action: 'prepare-items',
+                }
               : { ...input, action: operation.action },
           headers: {},
           pathParameters: {},
@@ -472,6 +483,17 @@ export class AccountingOperationDispatchService {
           connectionId: readText(input.connectionId),
           selections: itemSelections,
           applyPrices: input.applyPrices === true,
+          allowUpdate: input.allowRemoteVersionUpdate === true,
+          plan: data.plan,
+          draftPriceTransferRequest: input.draftPriceTransferRequest,
+          authContext,
+        });
+      }
+      if (operation.action === 'preview-price-transfer' && data.success === true) {
+        if (!itemSelections) return invalid();
+        return this.itemApply.previewPriceTransfer({
+          connectionId: readText(input.connectionId),
+          selections: itemSelections,
           allowUpdate: input.allowRemoteVersionUpdate === true,
           plan: data.plan,
           draftPriceTransferRequest: input.draftPriceTransferRequest,

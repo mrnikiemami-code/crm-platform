@@ -40,10 +40,10 @@ import { toPersianUiMessage } from 'src/domain/quotation/ui-message';
 import { isProformaVendorFieldSupported } from 'src/domain/quotation/proforma-commercial-wire';
 import { AccountingPriceTierMappingSection } from 'src/components/accounting/accounting-price-tier-mapping-section';
 import {
+  applyDraftVersionReceipts,
   buildDraftPriceTransferRequest,
   draftDestinationLabel,
   loadDraftPriceTransferContext,
-  refreshDraftPriceTransferReceipts,
   type DraftPriceTargetSelection,
   type DraftPriceTransferContext,
   type DraftPriceTransferRequest,
@@ -450,18 +450,6 @@ export const AccountingCatalogSection = ({
             setTransferError('مقصد نسخه پیش‌نویس برای انتقال قیمت مشخص نیست.');
             return;
           }
-          if (batchIndex > 0) {
-            try {
-              draftRequest = await refreshDraftPriceTransferReceipts(draftRequest);
-            } catch (error) {
-              const reason = error instanceof Error ? error.message : 'بازبینی نسخه پیش‌نویس بین دسته‌ها ممکن نشد.';
-              setTransferError(reason + (committedBatches > 0 ? `؛ ${committedBatches.toLocaleString('fa-IR')} دسته قبلاً ثبت شده است.` : ''));
-              await enqueueSnackbar({ message: reason, variant: 'error' });
-              setSelected(new Map());
-              void loadPage({ atCursor: null, search: submittedSearch, refresh: true });
-              return;
-            }
-          }
         }
         const response = await callAppRoute(ACCOUNTING_IMPORT_ROUTE, {
           action: 'apply-items',
@@ -506,6 +494,19 @@ export const AccountingCatalogSection = ({
         if (typeof outcome?.createdLinks !== 'number' || typeof outcome?.updatedLinks !== 'number' || !Array.isArray(outcome?.refused)) {
           setTransferError('نتیجه انتقال قابل تأیید نیست؛ قبل از تکرار، فهرست را بارگزاری مجدد کنید.');
           return;
+        }
+        if (options.applyPrices && draftRequest) {
+          try {
+            draftRequest = applyDraftVersionReceipts(draftRequest, outcome.draftVersionReceipts);
+          } catch (error) {
+            const reason = error instanceof Error ? error.message : 'رسید نسخه پیش‌نویس پس از دسته معتبر نبود.';
+            const partial = `؛ ${(committedBatches + 1).toLocaleString('fa-IR')} دسته ثبت شده است و ادامه متوقف شد.`;
+            setTransferError(reason + partial);
+            await enqueueSnackbar({ message: reason + partial, variant: 'error' });
+            setSelected(new Map());
+            void loadPage({ atCursor: null, search: submittedSearch, refresh: true });
+            return;
+          }
         }
         createdLinks += typeof outcome?.createdLinks === 'number' ? outcome.createdLinks : 0;
         updatedLinks += typeof outcome?.updatedLinks === 'number' ? outcome.updatedLinks : 0;
@@ -583,20 +584,58 @@ export const AccountingCatalogSection = ({
   };
 
   const confirmPriceTransfer = async () => {
-    if (!priceTransferContext || !priceTransferSelection.current || !beginTransfer()) return;
+    if (!priceTransferContext || !priceTransferSelection.current || connectionId === null) return;
+    if (priceDestinations.some((row) => !row.unavailableReason && !row.selectedVersionId)) {
+      setTransferError('برای هر مقصد قابل‌نوشتن باید نسخه پیش‌نویس را صریحاً انتخاب کنید.');
+      return;
+    }
     setPriceTransferBusy(true);
     try {
       const draftPriceTransferRequest = buildDraftPriceTransferRequest(priceTransferContext, priceDestinations);
-      const newCount = [...priceTransferSelection.current.values()].filter((row) => !row.internalItemId).length;
-      const existingCount = priceTransferSelection.current.size - newCount;
+      const selections = [...priceTransferSelection.current.entries()].map(([externalItemId, selection]) => ({
+        externalItemId,
+        expectedRemoteVersion: selection.expectedRemoteVersion,
+        ...(selection.unitRecordId ? { unitRecordId: selection.unitRecordId } : {}),
+        ...(selection.kind ? { kind: selection.kind } : {}),
+        ...(selection.internalItemId === null ? {} : { internalItemId: selection.internalItemId }),
+      }));
+      const previewResponse = await callAppRoute(ACCOUNTING_IMPORT_ROUTE, {
+        action: 'preview-price-transfer',
+        connectionId,
+        allowRemoteVersionUpdate: true,
+        draftPriceTransferRequest,
+        selections,
+      });
+      if (!previewResponse.ok || previewResponse.data.success !== true) {
+        const message = toPersianUiMessage(
+          readString(previewResponse.data.message),
+          'پیش‌نمایش انتقال قیمت ممکن نشد.',
+        );
+        setTransferError(message);
+        await enqueueSnackbar({ message, variant: 'error' });
+        return;
+      }
+      const preview = asRecord(previewResponse.data.preview);
+      const additions = Array.isArray(preview?.additions) ? preview.additions.length : 0;
+      const updates = Array.isArray(preview?.updates) ? preview.updates.length : 0;
+      const missingAmounts = Array.isArray(preview?.missingAmounts) ? preview.missingAmounts.length : 0;
+      const newCount = typeof preview?.newItems === 'number' ? preview.newItems : 0;
+      const existingCount = typeof preview?.existingLinkedItems === 'number' ? preview.existingLinkedItems : 0;
       const destinationSummary = priceDestinations
+        .filter((destination) => destination.selectedVersionId)
         .map((destination) => draftDestinationLabel(destination))
         .join('؛ ');
+      if (missingAmounts > 0) {
+        setTransferError(`پیش‌نمایش: ${missingAmounts.toLocaleString('fa-IR')} مبلغ ناموجود؛ انتقال قیمت انجام نمی‌شود.`);
+        return;
+      }
       if (!await confirmAccountingAction(
-        `انتقال کالا همراه با قیمت: ${priceTransferSelection.current.size.toLocaleString('fa-IR')} کالا` +
-        ` (جدید: ${newCount.toLocaleString('fa-IR')}، موجود: ${existingCount.toLocaleString('fa-IR')}).` +
-        ` مقاصد: ${destinationSummary}. فقط نسخه‌های پیش‌نویس انتخاب‌شده به‌روز می‌شوند و انتشار انجام نمی‌شود. ادامه؟`,
+        `پیش‌نمایش انتقال همراه با قیمت — کالا: ${(priceTransferSelection.current.size).toLocaleString('fa-IR')}` +
+        ` (جدید: ${newCount.toLocaleString('fa-IR')}، موجود: ${existingCount.toLocaleString('fa-IR')})` +
+        ` · افزودن قیمت: ${additions.toLocaleString('fa-IR')} · به‌روزرسانی قیمت: ${updates.toLocaleString('fa-IR')}` +
+        ` · مقاصد: ${destinationSummary}. فقط پیش‌نویس‌های انتخاب‌شده؛ انتشار نمی‌شود. ادامه؟`,
       )) return;
+      if (!beginTransfer()) return;
       setPriceTransferOpen(false);
       await applySelections(priceTransferSelection.current, {
         applyPrices: true,
@@ -1075,6 +1114,7 @@ export const AccountingCatalogSection = ({
                             : row));
                       }}
                     >
+                      <option value="">انتخاب نسخه پیش‌نویس…</option>
                       {destination.versions.filter((version) => version.state === 'DRAFT').map((version) => (
                         <option key={version.id} value={version.id}>
                           {`${version.name} · ${new Date(version.updatedAt).toLocaleString('fa-IR')}`}

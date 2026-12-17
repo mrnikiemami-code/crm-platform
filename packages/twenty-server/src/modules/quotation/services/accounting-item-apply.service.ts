@@ -11,8 +11,9 @@ import {
   type DraftPriceTransferRequest,
   type PreparedTierPrice,
 } from 'src/modules/quotation/services/accounting-price-draft-target.policy';
-import { BULK_PRICE_ROW_LIMIT } from 'src/modules/quotation/services/price-list-version-policy';
+import { PriceListVersionService } from 'src/modules/quotation/services/price-list-version.service';
 import { QuotationPermissionService } from 'src/modules/quotation/services/quotation-permission.service';
+import { QuotationQueryValidationException } from 'src/modules/quotation/exceptions/quotation-query-validation.exception';
 import { acquireCurrencyCatalogReadLock } from 'src/modules/quotation/utils/quotation-currency-lock.util';
 import { acquireQuotationUnitCatalogReadLock } from 'src/modules/quotation/utils/quotation-unit-lock.util';
 
@@ -134,7 +135,11 @@ export const parseAccountingItemPlan = (value: unknown, connectionId: string, se
 
 @Injectable()
 export class AccountingItemApplyService {
-  constructor(private readonly orm: WorkspaceOrmManager, private readonly permissions: QuotationPermissionService) {}
+  constructor(
+    private readonly orm: WorkspaceOrmManager,
+    private readonly permissions: QuotationPermissionService,
+    private readonly priceListVersions: PriceListVersionService,
+  ) {}
 
   async apply(input: {
     connectionId: string;
@@ -185,6 +190,7 @@ export class AccountingItemApplyService {
           const links = scope.getRepository<Link>('accountingItemLink', { shouldBypassPermissionChecks: true });
           const units = scope.getRepository<Unit>('quotationUnit', { shouldBypassPermissionChecks: true });
           let createdItems = 0, createdLinks = 0, updatedLinks = 0, createdPrices = 0, updatedPrices = 0;
+          let draftVersionReceipts: { versionId: string; expectedUpdatedAt: string }[] | null = null;
           const at = new Date().toISOString();
           const preparedItems: { itemId: string; tiers: PreparedTierPrice[] }[] = [];
           for (const row of rows) {
@@ -287,68 +293,163 @@ export class AccountingItemApplyService {
             const patchPlan = planDraftPricePatches(resolved.targets, resolved.currencyCode, preparedItems);
             if (!patchPlan.ok) throw new ItemApplyRefusal(patchPlan.code);
             assert(authContext.type === 'user', 'FORBIDDEN');
+            const roleId = await this.permissions.resolveRoleId(authContext);
+            assert(roleId, 'FORBIDDEN');
             const actor = buildCreatedByFromFullNameMetadata({
               fullNameMetadata: authContext.workspaceMember.name,
               workspaceMemberId: authContext.workspaceMemberId,
             });
-            const prices = scope.getRepository<PriceRow>('price', { shouldBypassPermissionChecks: true });
-            const versionRepository = scope.getRepository<VersionRow>('priceListVersion', { shouldBypassPermissionChecks: true });
-            const insertsByVersion = new Map<string, number>();
-            for (const versionId of versionIds) {
-              const existing = await prices.find({
-                where: { priceListVersionId: versionId },
-                select: { id: true, itemId: true, priceListId: true, priceListVersionId: true, unitPriceExact: true },
-                take: BULK_PRICE_ROW_LIMIT + 1,
-              });
-              assert(existing.length <= BULK_PRICE_ROW_LIMIT, 'PRICE_VERSION_TOO_LARGE');
-              assert(new Set(existing.map(row => row.itemId)).size === existing.length, 'PRICE_VERSION_ITEM_DUPLICATE');
-              insertsByVersion.set(versionId, existing.length);
-            }
-            for (const patch of patchPlan.patches) {
-              const current = await prices.findOne({
-                where: { priceListVersionId: patch.versionId, itemId: patch.itemId },
-                select: { id: true, itemId: true, priceListId: true, priceListVersionId: true, unitPriceExact: true },
-              });
-              if (current) {
-                if (current.unitPriceExact !== patch.unitPriceExact) {
-                  const updated = await prices.update(
-                    { id: current.id, priceListVersionId: patch.versionId },
-                    { unitPriceExact: patch.unitPriceExact, updatedBy: actor } as never,
-                  );
-                  assert(updated.affected === 1, 'PERSISTENCE_FAILED');
-                  updatedPrices++;
-                }
-                continue;
-              }
-              const occupied = insertsByVersion.get(patch.versionId) ?? 0;
-              assert(occupied < BULK_PRICE_ROW_LIMIT, 'PRICE_VERSION_TOO_LARGE');
-              const priceId = randomUUID();
-              const inserted = await prices.insert({
-                id: priceId,
-                itemId: patch.itemId,
-                priceListId: patch.priceListId,
-                priceListVersionId: patch.versionId,
-                unitPriceExact: patch.unitPriceExact,
-                validFrom: null,
-                validTo: null,
-                createdBy: actor,
-                updatedBy: actor,
-              } as never);
-              assert(inserted.identifiers[0]?.id === priceId, 'PERSISTENCE_FAILED');
-              insertsByVersion.set(patch.versionId, occupied + 1);
-              createdPrices++;
-            }
-            for (const versionId of versionIds) {
-              const touched = await versionRepository.update({ id: versionId }, { updatedBy: actor } as never);
-              assert(touched.affected === 1, 'PRICE_VERSION_STALE');
-            }
+            const priced = await this.priceListVersions.applyAccountingDraftPatchesInScope({
+              scope,
+              permission: { unionOf: [roleId] },
+              actor,
+              patches: patchPlan.patches,
+              versionExpectations: draftRequest.targets.map((target) => ({
+                versionId: target.versionId,
+                priceListId: target.priceListId,
+                expectedUpdatedAt: target.expectedUpdatedAt,
+              })),
+            });
+            createdPrices = priced.createdPrices;
+            updatedPrices = priced.updatedPrices;
+            draftVersionReceipts = priced.receipts;
           }
-          return { createdItems, createdLinks, updatedLinks, createdPrices, updatedPrices, refused: [] };
+          return {
+            createdItems,
+            createdLinks,
+            updatedLinks,
+            createdPrices,
+            updatedPrices,
+            refused: [],
+            ...(draftVersionReceipts ? { draftVersionReceipts } : {}),
+          };
         }), authContext,
       );
       return { success: true, outcome };
     } catch (error) {
-      return failure(error instanceof ItemApplyRefusal ? error.code : 'PERSISTENCE_FAILED', 'انتقال این دسته انجام نشد؛ هیچ ثبت ناقصی نباید باقی بماند.');
+      if (error instanceof ItemApplyRefusal) {
+        return failure(error.code, 'انتقال این دسته انجام نشد؛ هیچ ثبت ناقصی نباید باقی بماند.');
+      }
+      if (error instanceof QuotationQueryValidationException) {
+        const code = error.message.split(':')[0]?.trim() || 'PERSISTENCE_FAILED';
+        return failure(code, 'انتقال این دسته انجام نشد؛ هیچ ثبت ناقصی نباید باقی بماند.');
+      }
+      return failure('PERSISTENCE_FAILED', 'انتقال این دسته انجام نشد؛ هیچ ثبت ناقصی نباید باقی بماند.');
+    }
+  }
+
+  // Read-only transfer preview: same target/tier planning as apply, zero writes.
+  async previewPriceTransfer(input: {
+    connectionId: string;
+    selections: Selection[];
+    allowUpdate: boolean;
+    plan: unknown;
+    draftPriceTransferRequest: unknown;
+    authContext: WorkspaceAuthContext;
+  }) {
+    const { connectionId, selections, allowUpdate, authContext } = input;
+    if (authContext.type !== 'user' || await this.permissions.resolveSettingsAuthority(authContext, 'accountingConnection') === null) {
+      return failure('FORBIDDEN', 'مجوز پیش‌نمایش انتقال کالا وجود ندارد.');
+    }
+    const draftRequest = parseDraftPriceTransferRequest(input.draftPriceTransferRequest);
+    if (draftRequest === null) {
+      return failure('PRICE_VERSION_TARGET_REQUIRED', 'برای پیش‌نمایش قیمت، فهرست نگاشت‌شده و نسخه پیش‌نویس مشخص لازم است.');
+    }
+    const rows = parseAccountingItemPlan(input.plan, connectionId, selections, true, allowUpdate);
+    if (!rows) return failure('ACCOUNTING_ITEM_PLAN_INVALID', 'اطلاعات انتقال تغییر کرده یا نیازمند تعیین واحد، نوع کالا یا رفع تعارض است.');
+    try {
+      const preview = await this.orm.executeInWorkspaceContext(
+        () => this.orm.runInWorkspaceTransaction(async (scope) => {
+          await acquireCurrencyCatalogReadLock(scope);
+          await acquireQuotationUnitCatalogReadLock(scope);
+          await scope.executeRawQuery('SELECT pg_advisory_xact_lock(hashtext($1))', [`quotation-price-list-catalog:${scope.workspaceId}`]);
+          const connection = await scope.getRepository<ConnectionRow>('accountingConnection', { shouldBypassPermissionChecks: true }).findOne({
+            where: { id: connectionId },
+            select: { id: true, isActive: true, adapterId: true, adapterVersion: true, datasetBindingId: true, financialSettings: true },
+          });
+          assert(connection?.isActive === true && connection.adapterId === 'mock', 'ASAN_LIVE_IMPORT_NOT_APPROVED');
+          const listIds = [...new Set(draftRequest.targets.map((target) => target.priceListId))];
+          const versionIds = [...new Set(draftRequest.targets.map((target) => target.versionId))];
+          const lists = await scope.getRepository<ListRow>('priceList', { shouldBypassPermissionChecks: true }).find({
+            where: { id: In(listIds) },
+            select: { id: true, code: true, isActive: true, currencyCode: true },
+            take: listIds.length,
+          });
+          const versions = await scope.getRepository<VersionRow>('priceListVersion', { shouldBypassPermissionChecks: true }).find({
+            where: { id: In(versionIds) },
+            select: { id: true, priceListId: true, state: true, updatedAt: true },
+            take: versionIds.length,
+          });
+          const resolved = resolveDraftPriceTargets(draftRequest, {
+            isActive: connection.isActive,
+            adapterId: connection.adapterId,
+            adapterVersion: connection.adapterVersion,
+            datasetBindingId: connection.datasetBindingId,
+            financialSettings: connection.financialSettings,
+          }, lists, versions);
+          if (!resolved.ok) throw new ItemApplyRefusal(resolved.code);
+          const preparedItems = rows.map((row) => ({
+            itemId: row.internalItemId ?? stableId('item', connectionId, row.externalItemId),
+            tiers: row.tiers,
+          }));
+          const patchPlan = planDraftPricePatches(resolved.targets, resolved.currencyCode, preparedItems);
+          if (!patchPlan.ok) throw new ItemApplyRefusal(patchPlan.code);
+          const prices = scope.getRepository<PriceRow>('price', { shouldBypassPermissionChecks: true });
+          const additions: { itemId: string; versionId: string; unitPriceExact: string }[] = [];
+          const updates: { itemId: string; versionId: string; from: string; to: string }[] = [];
+          const missingAmounts: { itemId: string; sourceKind: string; sourcePosition: number | null }[] = [];
+          for (const item of preparedItems) {
+            for (const tier of item.tiers) {
+              if (tier.unitPriceExact === null) {
+                missingAmounts.push({
+                  itemId: item.itemId,
+                  sourceKind: tier.sourceKind,
+                  sourcePosition: tier.sourcePosition,
+                });
+              }
+            }
+          }
+          for (const patch of patchPlan.patches) {
+            const current = await prices.findOne({
+              where: { priceListVersionId: patch.versionId, itemId: patch.itemId },
+              select: { id: true, unitPriceExact: true },
+            });
+            if (!current) {
+              additions.push({
+                itemId: patch.itemId,
+                versionId: patch.versionId,
+                unitPriceExact: patch.unitPriceExact,
+              });
+            } else if (current.unitPriceExact !== patch.unitPriceExact) {
+              updates.push({
+                itemId: patch.itemId,
+                versionId: patch.versionId,
+                from: current.unitPriceExact,
+                to: patch.unitPriceExact,
+              });
+            }
+          }
+          return {
+            selectedItems: rows.length,
+            newItems: rows.filter((row) => row.action === 'CREATE_CATALOG_ITEM').length,
+            existingLinkedItems: rows.filter((row) => row.action !== 'CREATE_CATALOG_ITEM').length,
+            destinations: draftRequest.targets,
+            additions,
+            updates,
+            missingAmounts,
+            refused: [] as { code: string; detail: string }[],
+            wrotePrices: false,
+            wroteCatalog: false,
+          };
+        }),
+        authContext,
+      );
+      return { success: true as const, preview };
+    } catch (error) {
+      if (error instanceof ItemApplyRefusal) {
+        return failure(error.code, 'پیش‌نمایش انتقال قیمت ممکن نشد.');
+      }
+      return failure('PERSISTENCE_FAILED', 'پیش‌نمایش انتقال قیمت ممکن نشد.');
     }
   }
 

@@ -104,3 +104,7 @@ Baseline `1d4f47367d49d2b561072fffc6325455ad23044e`; T06 acceptance ancestor `3b
 ## CURRENT — CRM-G040-T09 complete execution / READY_FOR_OWNER_R03_UAT (2026-12-18)
 
 Baseline architect HEAD `903d3c7cda8b3d1646a2449fb639a9a87b570859` preserved on `feat/crm129-g040-fast-dev`. Quotation `0.1.114` INSTALLED. Version-aware inbound draft price transfer replaces temporary unversioned ban only when an explicit `draftPriceTransferRequest` is present; catalog-only mode unchanged. Dual UI modes, preview/batch, Mock outbound with KV-durable catalog. Live PG G32–G34 PASS. Evidence: `docs/architecture/goal-040/verification-t09/`. A02 client-gen Query field residual documented (install OK). Live T08 visual harness re-run hosts-blocked; preserved T08-final evidence used. Owner R03 acceptance NOT claimed. T10 not started.
+
+## CURRENT — CRM-G040-T09 architect rejection repair / T09_BLOCKED_WITH_EVIDENCE (2026-12-18)
+
+Required HEAD `4a529fb083a82dca787f460d4758796057996688`. Quotation `0.1.115` INSTALLED. Localhost single-workspace overlay confirmed; hardcoded DB credential removed and rotated; shared PriceListVersionService draft patches; explicit draft selection; server draftVersionReceipts; Nest preview-price-transfer. Unconditional G01–G52 PASS withdrawn. Remaining blockers: Nest ORM production-path concurrency/rollback, browser/HTTP acceptance, T08 visual localhost timeout, historical before/after readbacks, SDK client-gen. Evidence: verification-t09/T09-REPAIR-*. T10 not started.

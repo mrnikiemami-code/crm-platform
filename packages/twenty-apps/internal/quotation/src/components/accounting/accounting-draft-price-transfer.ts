@@ -112,7 +112,8 @@ export const loadDraftPriceTransferContext = async (
       } else if (drafts.length === 0) {
         unavailableReason = 'نسخه پیش‌نویس قابل‌نوشتن وجود ندارد؛ ابتدا در فضای قیمت‌گذاری یک پیش‌نویس بسازید.';
       } else {
-        selectedVersionId = drafts[0]?.id ?? null;
+        // Operator must explicitly choose the writable draft. Never default to first/latest.
+        selectedVersionId = null;
       }
     } catch {
       unavailableReason = 'خواندن نسخه‌های فهرست مقصد ممکن نشد.';
@@ -189,17 +190,35 @@ export const buildDraftPriceTransferRequest = (
   };
 };
 
-export const refreshDraftPriceTransferReceipts = async (
+// Only server-committed receipts may advance expectedUpdatedAt between batches.
+export const applyDraftVersionReceipts = (
   request: DraftPriceTransferRequest,
-): Promise<DraftPriceTransferRequest> => {
-  const refreshed = [];
-  for (const target of request.targets) {
-    const workspace = await loadPriceListWorkspace(target.priceListId, target.versionId);
-    const version = workspace.versions.find((row) => row.id === target.versionId);
-    if (!version || version.state !== 'DRAFT') {
-      throw new Error('نسخه پیش‌نویس پس از دستهٔ قبلی دیگر قابل‌نوشتن نیست.');
-    }
-    refreshed.push({ ...target, expectedUpdatedAt: version.updatedAt });
+  receipts: unknown,
+): DraftPriceTransferRequest => {
+  if (!Array.isArray(receipts) || receipts.length !== request.targets.length) {
+    throw new Error('رسید نسخه پیش‌نویس از سرور ناقص یا نامعتبر است.');
   }
-  return { ...request, targets: refreshed };
+  const byVersion = new Map<string, string>();
+  for (const entry of receipts) {
+    const row = asRecord(entry);
+    const versionId = readString(row?.versionId);
+    const expectedUpdatedAt = readString(row?.expectedUpdatedAt);
+    if (!versionId || !expectedUpdatedAt || !Number.isFinite(Date.parse(expectedUpdatedAt))) {
+      throw new Error('رسید نسخه پیش‌نویس از سرور ناقص یا نامعتبر است.');
+    }
+    if (byVersion.has(versionId)) {
+      throw new Error('رسید نسخه پیش‌نویس تکراری است.');
+    }
+    byVersion.set(versionId, new Date(expectedUpdatedAt).toISOString());
+  }
+  return {
+    ...request,
+    targets: request.targets.map((target) => {
+      const expectedUpdatedAt = byVersion.get(target.versionId);
+      if (!expectedUpdatedAt) {
+        throw new Error('رسید نسخه پیش‌نویس برای یکی از مقاصد برنگشت.');
+      }
+      return { ...target, expectedUpdatedAt };
+    }),
+  };
 };

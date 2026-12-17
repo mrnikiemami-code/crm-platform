@@ -1,4 +1,4 @@
-// Real PostgreSQL proof on the production workspace schema for T09 P05:
+﻿// Real PostgreSQL proof on the production workspace schema for T09 P05:
 // advisory-lock ordering, forced mid-batch failure rollback, and concurrent
 // writers on the same external identity. Isolated fixture IDs only.
 const assert = require('node:assert/strict');
@@ -12,7 +12,7 @@ const root = path.resolve(__dirname, '../../../../..');
 const outDir = path.join(root, 'docs/architecture/goal-040/verification-t09');
 fs.mkdirSync(outDir, { recursive: true });
 
-const password = process.env.CRM129_DB_PASSWORD || process.env.PGPASSWORD || '563162150m8084M';
+const { requireDatabaseUrl } = require('./db-connection.cjs');
 const schema = process.env.CRM129_WORKSPACE_SCHEMA || 'workspace_aemygqnvl0yhlv0fg3qwjt525';
 const workspaceId = process.env.CRM129_WORKSPACE_ID || 'afc7afb6-94ef-4142-872b-52a81b3e91dd';
 const stamp = Date.now();
@@ -90,7 +90,7 @@ const insertLink = (client) => q(client, `insert into "${schema}"."_accountingIt
 [fixture.linkId, 'T09 link', fixture.connectionId, fixture.externalItemId, fixture.itemId, stamp]);
 
 (async () => {
-  const connectionString = `postgres://postgres:${encodeURIComponent(password)}@127.0.0.1:5432/default`;
+  const connectionString = requireDatabaseUrl('verify-t09-pg-atomicity');
   const client = new Client({ connectionString });
   await client.connect();
   try {
@@ -183,3 +183,4 @@ const insertLink = (client) => q(client, `insert into "${schema}"."_accountingIt
   console.error('T09_PG_FAIL', String(error));
   process.exit(1);
 });
+
