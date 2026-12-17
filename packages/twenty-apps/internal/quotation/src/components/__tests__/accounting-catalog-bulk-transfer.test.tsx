@@ -27,7 +27,7 @@ const reply = (data: Record<string, unknown>) => ({ ok: true, status: 200, data:
 const writes = () => route.mock.calls.filter(([, body]) => body.action === 'apply-items');
 const renderReady = async () => {
   render(<AccountingCatalogSection connectionId="mock-connection" canManage moneyUnitLabel="ریال" />);
-  const transfer = await screen.findByRole('button', { name: 'انتقال همه' });
+  const transfer = await screen.findByRole('button', { name: 'انتقال همه بدون قیمت' });
   await waitFor(() => expect((transfer as HTMLButtonElement).disabled).toBe(false));
   return transfer;
 };
@@ -48,7 +48,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('catalog bulk transfer', () => {
-  it('holds a single operation through confirmation, writes the exact eligible records with assigned unit and price intent', async () => {
+  it('holds a single operation through confirmation and writes catalog-only without prices', async () => {
     let resolve!: (value: boolean) => void;
     confirm.mockImplementation(() => new Promise<boolean>(r => { resolve = r; }));
     const transfer = await renderReady();
@@ -58,18 +58,18 @@ describe('catalog bulk transfer', () => {
     expect(writes()).toHaveLength(0);
     resolve(true);
     await waitFor(() => expect(writes()).toHaveLength(1));
-    expect(writes()[0][1]).toMatchObject({ connectionId: 'mock-connection', applyPrices: true, selections: [
+    expect(writes()[0][1]).toMatchObject({ connectionId: 'mock-connection', applyPrices: false, selections: [
       { externalItemId: 'one', internalItemId: 'crm-one', expectedRemoteVersion: 'v1', unitRecordId: unit },
       { externalItemId: 'two', internalItemId: 'crm-two', expectedRemoteVersion: 'v1', unitRecordId: unit },
     ] });
-    await waitFor(() => expect((screen.getByRole('button', { name: 'انتقال همه' }) as HTMLButtonElement).disabled).toBe(false));
+    await waitFor(() => expect((screen.getByRole('button', { name: 'انتقال همه بدون قیمت' }) as HTMLButtonElement).disabled).toBe(false));
   });
 
   it('cancellation does not write and releases the operation', async () => {
     confirm.mockResolvedValue(false);
     fireEvent.click(await renderReady());
     await waitFor(() => expect(confirm).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect((screen.getByRole('button', { name: 'انتقال همه' }) as HTMLButtonElement).disabled).toBe(false));
+    await waitFor(() => expect((screen.getByRole('button', { name: 'انتقال همه بدون قیمت' }) as HTMLButtonElement).disabled).toBe(false));
     expect(writes()).toHaveLength(0);
   });
 
@@ -92,7 +92,7 @@ describe('catalog bulk transfer', () => {
     fireEvent.click(await renderReady());
     const message = 'تعارض اتصال فعال کالا؛ ارتباط کالا با حسابداری را بررسی کنید.';
     await waitFor(() => expect(route.mock.calls.filter(([, body]) => body.action === 'preview-items-page' && body.refresh === true)).toHaveLength(2));
-    await waitFor(() => expect((screen.getByRole('button', { name: 'انتقال همه' }) as HTMLButtonElement).disabled).toBe(false));
+    await waitFor(() => expect((screen.getByRole('button', { name: 'انتقال همه بدون قیمت' }) as HTMLButtonElement).disabled).toBe(false));
     expect(screen.getByText(message)).toBeTruthy();
     expect(snackbar.mock.calls.some(([arg]) => arg.variant === 'success')).toBe(false);
   });

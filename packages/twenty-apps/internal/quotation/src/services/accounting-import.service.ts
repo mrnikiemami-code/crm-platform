@@ -27,6 +27,7 @@ import {
   type AccountingMoneyUnit,
   type RemoteParty,
 } from 'src/domain/accounting/adapter-contract';
+import { asanUnitsToCrmMicros } from 'src/domain/accounting/adapters/asan/asan-money-unit';
 import {
   planItemImport,
   planPartyImport,
@@ -42,13 +43,14 @@ import {
   countItemDecisions,
   enrichItemPage,
 } from 'src/domain/accounting/mapping-page';
+import { collectObservedTierAmounts } from 'src/domain/catalog/price-tier-mapping-config';
 import { loadCrmItemIndex } from 'src/services/accounting-crm-lookup.service';
 import { crmPartyFields, enrichPartyRows, loadCrmPartyIdentities, resolvePartyIdentity, stableCustomerRecordId } from 'src/services/accounting-party-identity.service';
 import { partyDisplayName } from 'src/domain/accounting/party-identity';
 import { mergeSourcePartyProfile } from 'src/domain/accounting/party-profile';
 import { verifyCustomerRecord } from 'src/services/customer-picker.service';
 import { isPriceValidOnDay } from 'src/domain/catalog/price-snapshot';
-import { parseMicrosExact } from 'src/domain/money/micros';
+import { formatMicrosExact, parseMicrosExact } from 'src/domain/money/micros';
 import { accepted, type Result } from 'src/domain/shared/result';
 
 export type ImportDependencies = {
@@ -315,14 +317,70 @@ const syncAccountingItemPrice = async (
   return true;
 };
 
+export type PreparedTierPrice = {
+  sourceKind: string;
+  sourcePosition: number | null;
+  unitPriceExact: string | null;
+  currencyCode: string;
+};
+
+// Exact vendor amounts only. Client-supplied prices never enter this preparation.
+const prepareObservedTiers = (input: {
+  moneyUnit: AccountingMoneyUnit;
+  currencyCode: string;
+  sellPriceUnits: number | null;
+  salesPriceUnits: number[];
+  priceUnitsByPosition: ReadonlyArray<string | null | undefined> | null;
+}): PreparedTierPrice[] => {
+  const observed = collectObservedTierAmounts({
+    sellPriceUnits: input.sellPriceUnits === null ? null : [input.sellPriceUnits],
+    salesPriceUnits: input.salesPriceUnits,
+    priceUnitsByPosition: input.priceUnitsByPosition,
+    currencyCode: input.currencyCode,
+  });
+  const tiers: PreparedTierPrice[] = [];
+  const seen = new Set<string>();
+  for (const row of observed) {
+    const key = row.sourcePosition === null ? row.sourceKind : `${row.sourceKind}#${row.sourcePosition}`;
+    if (seen.has(key)) {
+      tiers.push({ sourceKind: row.sourceKind, sourcePosition: row.sourcePosition, unitPriceExact: null, currencyCode: input.currencyCode });
+      continue;
+    }
+    seen.add(key);
+    if (row.isMissing || row.amountUnitsText === null) {
+      tiers.push({ sourceKind: row.sourceKind, sourcePosition: row.sourcePosition, unitPriceExact: null, currencyCode: input.currencyCode });
+      continue;
+    }
+    if (!/^-?\d+(\.\d+)?$/.test(row.amountUnitsText) || row.amountUnitsText.includes('e') || row.amountUnitsText.includes('E')) {
+      tiers.push({ sourceKind: row.sourceKind, sourcePosition: row.sourcePosition, unitPriceExact: null, currencyCode: input.currencyCode });
+      continue;
+    }
+    const units = Number(row.amountUnitsText);
+    if (!Number.isSafeInteger(units) || units < 0) {
+      tiers.push({ sourceKind: row.sourceKind, sourcePosition: row.sourcePosition, unitPriceExact: null, currencyCode: input.currencyCode });
+      continue;
+    }
+    const converted = asanUnitsToCrmMicros(units, input.moneyUnit);
+    tiers.push({
+      sourceKind: row.sourceKind,
+      sourcePosition: row.sourcePosition,
+      unitPriceExact: converted.ok ? formatMicrosExact(converted.value) : null,
+      currencyCode: input.currencyCode,
+    });
+  }
+  return tiers;
+};
+
 // Worker output is a read-only plan. Nest is the sole production writer.
 export const prepareItemImport = (input: {
   connectionId: string; preview: ItemImportPreview; selections: ItemApplySelection[];
-  allowRemoteVersionUpdate: boolean; applyPrices: boolean;
+  allowRemoteVersionUpdate: boolean; applyPrices: boolean; commercialCurrencyCode?: string | null;
 }) => {
   const plan = resolveItemApplyPlan(input);
   const refused = [...plan.refused];
   const rows = [];
+  const currencyCode = typeof input.commercialCurrencyCode === 'string'
+    ? input.commercialCurrencyCode.trim().toUpperCase() : '';
   for (const row of plan.rows) {
     const preview = input.preview.rows.find(entry => entry.externalItemId === row.externalItemId);
     const selection = input.selections.find(entry => entry.externalItemId === row.externalItemId);
@@ -332,8 +390,18 @@ export const prepareItemImport = (input: {
       refused.push({ externalItemId: row.externalItemId, code: 'REVIEW_REQUIRED', detail: 'remote version, classification or active state needs confirmation' });
       continue;
     }
+    const tiers = input.applyPrices && /^[A-Z]{3}$/.test(currencyCode)
+      ? prepareObservedTiers({
+          moneyUnit: input.preview.moneyUnit,
+          currencyCode,
+          sellPriceUnits: preview.priceUnits,
+          salesPriceUnits: preview.salesPriceUnits ?? [],
+          priceUnitsByPosition: preview.observation?.priceUnitsByPosition ?? null,
+        })
+      : input.applyPrices ? [] : undefined;
     rows.push({ ...row, kind: selection.kind ?? null, expectedLinkId: preview.existingLinkId,
-      expectedLinkVersion: preview.expectedLinkVersion ?? null, observation: preview.observation ?? null });
+      expectedLinkVersion: preview.expectedLinkVersion ?? null, observation: preview.observation ?? null,
+      ...(tiers ? { tiers } : {}) });
   }
   return { connectionId: input.connectionId, applyPrices: input.applyPrices, rows, refused };
 };

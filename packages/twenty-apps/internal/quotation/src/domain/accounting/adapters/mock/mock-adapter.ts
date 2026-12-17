@@ -26,6 +26,11 @@ import {
   encodeRemoteOffsetCursor,
 } from 'src/domain/accounting/pagination';
 import { MOCK_CATALOG_ITEMS, MOCK_PARTIES, MOCK_PARTY_UAT_100 } from 'src/domain/accounting/adapters/mock/mock-dataset';
+import {
+  loadMockDurableCatalog,
+  saveMockDurableCatalog,
+  type MockDurableCatalogClient,
+} from 'src/domain/accounting/adapters/mock/mock-durable-catalog';
 import { accepted, refused, type Result } from 'src/domain/shared/result';
 
 // A deterministic adapter used by tests and by a workspace that wants to exercise the
@@ -47,6 +52,11 @@ export type MockAdapterConfig = {
   // Forces every write to fail so retry and failure paths can be exercised.
   refuseWrites?: boolean;
   now?: () => Date;
+  // Durable workspace KV so outbound writes survive across requests and workers.
+  durable?: {
+    connectionId: string;
+    client: MockDurableCatalogClient;
+  };
 };
 
 const DEFAULT_ITEMS: RemoteCatalogItem[] = MOCK_CATALOG_ITEMS;
@@ -71,6 +81,8 @@ export class MockAccountingAdapter implements AccountingAdapter {
   private parties: RemoteParty[];
   private readonly refuseWrites: boolean;
   private readonly now: () => Date;
+  private readonly durable: MockAdapterConfig['durable'];
+  private hydrated = false;
   private nextDocumentNumber = 500;
 
   constructor(config: MockAdapterConfig = {}) {
@@ -82,6 +94,39 @@ export class MockAccountingAdapter implements AccountingAdapter {
     );
     this.refuseWrites = config.refuseWrites ?? false;
     this.now = config.now ?? (() => new Date());
+    this.durable = config.durable;
+  }
+
+  private async hydrate(): Promise<void> {
+    if (this.hydrated || this.durable === undefined) {
+      this.hydrated = true;
+      return;
+    }
+
+    const stored = await loadMockDurableCatalog(this.durable);
+
+    if (stored !== null) {
+      this.items = stored.items;
+      this.parties = stored.parties;
+      this.nextDocumentNumber = stored.nextDocumentNumber;
+    }
+
+    this.hydrated = true;
+  }
+
+  private async persist(): Promise<void> {
+    if (this.durable === undefined) {
+      return;
+    }
+
+    await saveMockDurableCatalog({
+      ...this.durable,
+      state: {
+        items: this.items,
+        parties: this.parties,
+        nextDocumentNumber: this.nextDocumentNumber,
+      },
+    });
   }
 
   async testConnection(): Promise<Result<AdapterHealth>> {
@@ -95,6 +140,7 @@ export class MockAccountingAdapter implements AccountingAdapter {
   }
 
   async listItems(): Promise<Result<RemoteCatalogItem[]>> {
+    await this.hydrate();
     return accepted([...this.items]);
   }
 
@@ -105,6 +151,7 @@ export class MockAccountingAdapter implements AccountingAdapter {
   }
 
   async readStockByStore(externalItemId: string, externalStorageId: string): Promise<Result<number>> {
+    await this.hydrate();
     if (this.items.filter(item => item.externalItemId === externalItemId && item.isActive).length !== 1) return refused('UNAVAILABLE', 'unknown mock item');
     if (externalItemId === '1001' && externalStorageId === '90') return accepted(0);
     if (externalItemId === '1001' && externalStorageId === '7') return accepted(12);
@@ -113,6 +160,7 @@ export class MockAccountingAdapter implements AccountingAdapter {
   }
 
   async listParties(): Promise<Result<RemoteParty[]>> {
+    await this.hydrate();
     return accepted([...this.parties]);
   }
 
@@ -122,6 +170,7 @@ export class MockAccountingAdapter implements AccountingAdapter {
   async readItemPage(
     request: RemotePageRequest,
   ): Promise<Result<RemotePage<RemoteCatalogItem>>> {
+    await this.hydrate();
     return this.readPage(
       this.items,
       request,
@@ -132,6 +181,7 @@ export class MockAccountingAdapter implements AccountingAdapter {
   async readPartyPage(
     request: RemotePageRequest,
   ): Promise<Result<RemotePage<RemoteParty>>> {
+    await this.hydrate();
     return this.readPage(
       this.parties,
       request,
@@ -182,6 +232,7 @@ export class MockAccountingAdapter implements AccountingAdapter {
   }
 
   async createItem(input: RemoteItemInput): Promise<Result<RemoteCatalogItem>> {
+    await this.hydrate();
     if (this.refuseWrites) {
       return refused('VENDOR_REFUSED', 'the mock adapter is configured to refuse writes');
     }
@@ -203,6 +254,7 @@ export class MockAccountingAdapter implements AccountingAdapter {
     };
 
     this.items.push(created);
+    await this.persist();
 
     return accepted(created);
   }
@@ -210,6 +262,7 @@ export class MockAccountingAdapter implements AccountingAdapter {
   async updateItemPrices(
     input: RemoteItemInput,
   ): Promise<Result<RemoteCatalogItem>> {
+    await this.hydrate();
     if (this.refuseWrites) {
       return refused('VENDOR_REFUSED', 'the mock adapter is configured to refuse writes');
     }
@@ -230,11 +283,13 @@ export class MockAccountingAdapter implements AccountingAdapter {
     };
 
     this.items[index] = updated;
+    await this.persist();
 
     return accepted(updated);
   }
 
   async createParty(input: RemotePartyInput): Promise<Result<RemoteParty>> {
+    await this.hydrate();
     if (this.refuseWrites) {
       return refused('VENDOR_REFUSED', 'the mock adapter is configured to refuse writes');
     }
@@ -253,11 +308,13 @@ export class MockAccountingAdapter implements AccountingAdapter {
     };
 
     this.parties.push(created);
+    await this.persist();
 
     return accepted(created);
   }
 
   async updateParty(input: RemotePartyInput): Promise<Result<RemoteParty>> {
+    await this.hydrate();
     if (this.refuseWrites) {
       return refused('VENDOR_REFUSED', 'the mock adapter is configured to refuse writes');
     }
@@ -282,6 +339,7 @@ export class MockAccountingAdapter implements AccountingAdapter {
     };
 
     this.parties[index] = updated;
+    await this.persist();
 
     return accepted(updated);
   }
@@ -289,12 +347,14 @@ export class MockAccountingAdapter implements AccountingAdapter {
   async registerProforma(
     _input: RemoteProformaInput,
   ): Promise<Result<RemoteDocument>> {
+    await this.hydrate();
     if (this.refuseWrites) {
       return refused('VENDOR_REFUSED', 'the mock adapter is configured to refuse writes');
     }
 
     const documentNumber = String(this.nextDocumentNumber);
     this.nextDocumentNumber += 1;
+    await this.persist();
 
     return accepted({
       externalDocumentId: documentNumber,

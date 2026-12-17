@@ -1,4 +1,5 @@
 import { defineLogicFunction, type RoutePayload } from 'twenty-sdk/define';
+import { kv } from 'twenty-sdk/logic-function';
 
 import {
   ACCOUNTING_CONNECTION_LOGIC_FUNCTION_UNIVERSAL_IDENTIFIER,
@@ -263,7 +264,9 @@ const handler = async (event: RoutePayload<unknown>) => {
         return failure(tested.refusal.code, tested.refusal.detail);
       }
 
-      const adapter = buildAdapter(resolved.value, secrets);
+      const adapter = buildAdapter(resolved.value, secrets, {
+        mockDurableClient: kv,
+      });
       // A legacy approval flag is not encryption and a URL scheme is not
       // successful transport evidence. Only a successful canonical probe counts.
       const transportIsSecure = tested.value.healthState === 'OK' &&

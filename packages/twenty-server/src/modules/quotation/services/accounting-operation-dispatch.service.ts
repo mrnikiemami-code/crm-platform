@@ -468,8 +468,15 @@ export class AccountingOperationDispatchService {
       }
       if (operation.action === 'apply-items' && data.success === true) {
         if (!itemSelections) return invalid();
-        return this.itemApply.apply({ connectionId: readText(input.connectionId), selections: itemSelections, applyPrices: input.applyPrices === true,
-          allowUpdate: input.allowRemoteVersionUpdate === true, plan: data.plan, authContext });
+        return this.itemApply.apply({
+          connectionId: readText(input.connectionId),
+          selections: itemSelections,
+          applyPrices: input.applyPrices === true,
+          allowUpdate: input.allowRemoteVersionUpdate === true,
+          plan: data.plan,
+          draftPriceTransferRequest: input.draftPriceTransferRequest,
+          authContext,
+        });
       }
       if (data.success === true && operation.action === 'preview-items-page') return projectItemPreview(data, 'page');
       if (data.success === true && operation.action === 'preview-items') return projectItemPreview(data, 'preview');

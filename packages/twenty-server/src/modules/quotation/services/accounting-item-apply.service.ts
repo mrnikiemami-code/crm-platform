@@ -1,7 +1,17 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
+import { In } from 'typeorm';
+import { buildCreatedByFromFullNameMetadata } from 'src/engine/core-modules/actor/utils/build-created-by-from-full-name-metadata.util';
 import { type WorkspaceAuthContext } from 'src/engine/core-modules/auth/types/workspace-auth-context.type';
 import { WorkspaceOrmManager } from 'src/engine/twenty-orm/workspace-orm.manager';
+import {
+  parseDraftPriceTransferRequest,
+  planDraftPricePatches,
+  resolveDraftPriceTargets,
+  type DraftPriceTransferRequest,
+  type PreparedTierPrice,
+} from 'src/modules/quotation/services/accounting-price-draft-target.policy';
+import { BULK_PRICE_ROW_LIMIT } from 'src/modules/quotation/services/price-list-version-policy';
 import { QuotationPermissionService } from 'src/modules/quotation/services/quotation-permission.service';
 import { acquireCurrencyCatalogReadLock } from 'src/modules/quotation/utils/quotation-currency-lock.util';
 import { acquireQuotationUnitCatalogReadLock } from 'src/modules/quotation/utils/quotation-unit-lock.util';
@@ -13,14 +23,25 @@ type PlanRow = {
   code: string; name: string; secondaryName: string | null; priceMicros: string | null;
   unitRecordId: string | null; kind: 'PRODUCT' | 'SERVICE' | null;
   vendorUnitId: string | null; vendorUnitName: string | null; observation: Record<string, unknown> | null;
+  tiers: PreparedTierPrice[];
 };
 type Link = { id: string; connectionId: string; externalItemId: string; itemId: string | null; remoteVersion: string | null; syncStatus: string; observationJson: string | null; deletedAt: string | Date | null };
 type Item = { id: string; sku: string | null; name: string; isActive: boolean; unitRecordId: string | null; kind: string; deletedAt: string | Date | null };
 type Unit = { id: string; name: string; isActive: boolean; accountingCode: string | null };
+type ConnectionRow = {
+  id: string; isActive: boolean; adapterId: string; adapterVersion: string | null;
+  datasetBindingId: string | null; financialSettings: unknown;
+};
+type ListRow = { id: string; code: string | null; isActive: boolean; currencyCode: string };
+type VersionRow = { id: string; priceListId: string; state: string; updatedAt: string | Date };
+type PriceRow = { id: string; itemId: string; priceListId: string; priceListVersionId: string | null; unitPriceExact: string };
+
 const object = (value: unknown): Record<string, unknown> | null => value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : null;
 const text = (value: unknown): string => typeof value === 'string' ? value.trim() : '';
 const id = (value: unknown): value is string => typeof value === 'string' && value.length > 0 && value.length <= 128 && value === value.trim();
 const nullableId = (value: unknown): value is string | null => value === null || id(value);
+const uuid = (value: unknown): value is string =>
+  typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 const stableId = (...parts: string[]): string => {
   const hex = createHash('sha256').update('quotation/accounting-import:' + JSON.stringify(parts)).digest('hex');
   return hex.slice(0, 8) + '-' + hex.slice(8, 12) + '-5' + hex.slice(13, 16) + '-8' + hex.slice(17, 20) + '-' + hex.slice(20, 32);
@@ -31,6 +52,27 @@ class ItemApplyRefusal extends Error {
   constructor(readonly code: string) { super(code); }
 }
 const assert = (condition: unknown, code: string): void => { if (!condition) throw new ItemApplyRefusal(code); };
+
+const parsePreparedTiers = (value: unknown): PreparedTierPrice[] | null => {
+  if (!Array.isArray(value) || value.length > 64) return null;
+  const tiers: PreparedTierPrice[] = [];
+  for (const raw of value) {
+    const row = object(raw);
+    if (!row || !id(row.sourceKind) || row.sourceKind.length > 64 ||
+      !(row.sourcePosition === null || (typeof row.sourcePosition === 'number' && Number.isSafeInteger(row.sourcePosition) && row.sourcePosition >= 1 && row.sourcePosition <= 64)) ||
+      !(row.unitPriceExact === null || validPrice(row.unitPriceExact) || (typeof row.unitPriceExact === 'string' && /^\d{1,24}$/.test(row.unitPriceExact))) ||
+      typeof row.currencyCode !== 'string' || !/^[A-Z]{3}$/.test(row.currencyCode)) return null;
+    tiers.push({
+      sourceKind: row.sourceKind,
+      sourcePosition: row.sourcePosition as number | null,
+      unitPriceExact: row.unitPriceExact === null ? null
+        : validPrice(row.unitPriceExact) ? row.unitPriceExact
+          : `${row.unitPriceExact}.000000`,
+      currencyCode: row.currencyCode,
+    });
+  }
+  return tiers;
+};
 
 export const parseAccountingItemSelections = (value: unknown): Selection[] | null => {
   if (!Array.isArray(value) || value.length < 1 || value.length > 25) return null;
@@ -81,8 +123,11 @@ export const parseAccountingItemPlan = (value: unknown, connectionId: string, se
     } else if (row.action === 'UPDATE_LINK_VERSION') {
       if (!allowUpdate || !row.internalItemId || selected.internalItemId !== row.internalItemId || !row.expectedLinkId || !row.expectedLinkVersion || row.unitRecordId !== (selected.unitRecordId ?? null)) return null;
     } else return null;
+    const tiers = applyPrices ? parsePreparedTiers(row.tiers) : [];
+    if (tiers === null) return null;
+    if (applyPrices && tiers.length < 1) return null;
     seen.add(row.externalItemId);
-    rows.push(row as unknown as PlanRow);
+    rows.push({ ...(row as unknown as PlanRow), tiers });
   }
   return rows;
 };
@@ -91,23 +136,38 @@ export const parseAccountingItemPlan = (value: unknown, connectionId: string, se
 export class AccountingItemApplyService {
   constructor(private readonly orm: WorkspaceOrmManager, private readonly permissions: QuotationPermissionService) {}
 
-  async apply(input: { connectionId: string; selections: Selection[]; applyPrices: boolean; allowUpdate: boolean; plan: unknown; authContext: WorkspaceAuthContext }) {
+  async apply(input: {
+    connectionId: string;
+    selections: Selection[];
+    applyPrices: boolean;
+    allowUpdate: boolean;
+    plan: unknown;
+    draftPriceTransferRequest?: unknown;
+    authContext: WorkspaceAuthContext;
+  }) {
     const { connectionId, selections, applyPrices, allowUpdate, authContext } = input;
     if (authContext.type !== 'user' || await this.permissions.resolveSettingsAuthority(authContext, 'accountingConnection') === null) {
       return failure('FORBIDDEN', 'مجوز انتقال کالا وجود ندارد.');
     }
-    // T09: the legacy default-list/day writer cannot prove a writable draft.
-    // Refuse the whole price-bearing batch until the mapped version contract
-    // is installed; do not silently import only the item/link instead.
-    if (applyPrices) return failure('PRICE_VERSION_TARGET_REQUIRED', 'برای انتقال قیمت، فهرست نگاشت‌شده و نسخه پیش‌نویس مشخص لازم است. انتقال قیمت فعلاً انجام نمی‌شود.');
+    // Temporary unversioned prohibition stays effective unless an explicit mapped
+    // draft transfer request is present and valid.
+    const draftRequest: DraftPriceTransferRequest | null = applyPrices
+      ? parseDraftPriceTransferRequest(input.draftPriceTransferRequest)
+      : null;
+    if (applyPrices && draftRequest === null) {
+      return failure('PRICE_VERSION_TARGET_REQUIRED', 'برای انتقال قیمت، فهرست نگاشت‌شده و نسخه پیش‌نویس مشخص لازم است. انتقال قیمت فعلاً انجام نمی‌شود.');
+    }
     const rows = parseAccountingItemPlan(input.plan, connectionId, selections, applyPrices, allowUpdate);
     if (!rows) return failure('ACCOUNTING_ITEM_PLAN_INVALID', 'اطلاعات انتقال تغییر کرده یا نیازمند تعیین واحد، نوع کالا یا رفع تعارض است.');
     try {
       const outcome = await this.orm.executeInWorkspaceContext(
         () => this.orm.runInWorkspaceTransaction(async scope => {
-          // Preserve the native currency -> unit -> item lock order.
+          // Preserve the native currency -> unit -> price-list -> item lock order.
           await acquireCurrencyCatalogReadLock(scope);
           await acquireQuotationUnitCatalogReadLock(scope);
+          if (draftRequest) {
+            await scope.executeRawQuery('SELECT pg_advisory_xact_lock(hashtext($1))', [`quotation-price-list-catalog:${scope.workspaceId}`]);
+          }
           // A batch is a single transaction. Serialize source/target identities
           // in fixed order; re-read all identities and price state before writes.
           const keys = [...new Set(rows.flatMap(row => [
@@ -116,13 +176,17 @@ export class AccountingItemApplyService {
             JSON.stringify(['accounting-item-target', scope.workspaceId, row.internalItemId ?? stableId('item', connectionId, row.externalItemId)]),
           ]))].sort();
           for (const key of keys) await scope.executeRawQuery('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [key]);
-          const connection = await scope.getRepository<{ id: string; isActive: boolean; adapterId: string }>('accountingConnection', { shouldBypassPermissionChecks: true }).findOne({ where: { id: connectionId } });
+          const connection = await scope.getRepository<ConnectionRow>('accountingConnection', { shouldBypassPermissionChecks: true }).findOne({
+            where: { id: connectionId },
+            select: { id: true, isActive: true, adapterId: true, adapterVersion: true, datasetBindingId: true, financialSettings: true },
+          });
           assert(connection?.isActive === true && connection.adapterId === 'mock', 'ASAN_LIVE_IMPORT_NOT_APPROVED');
           const items = scope.getRepository<Item>('catalogItem', { shouldBypassPermissionChecks: true });
           const links = scope.getRepository<Link>('accountingItemLink', { shouldBypassPermissionChecks: true });
           const units = scope.getRepository<Unit>('quotationUnit', { shouldBypassPermissionChecks: true });
-          let createdItems = 0, createdLinks = 0, updatedLinks = 0;
+          let createdItems = 0, createdLinks = 0, updatedLinks = 0, createdPrices = 0, updatedPrices = 0;
           const at = new Date().toISOString();
+          const preparedItems: { itemId: string; tiers: PreparedTierPrice[] }[] = [];
           for (const row of rows) {
             // Uniqueness is for the live mapping, not its retired history.
             // Keep tombstones immutable; they do not claim a live source or target.
@@ -142,6 +206,7 @@ export class AccountingItemApplyService {
               assert(item && !item.deletedAt && item.isActive === true && item.unitRecordId && (row.action !== 'CREATE_LINK' || item.sku === row.code), 'CATALOG_IDENTITY_CONFLICT');
               assert(!unitRecordId || unitRecordId === item?.unitRecordId, 'UNIT_MAPPING_REQUIRED');
               unitRecordId = item?.unitRecordId ?? null;
+              // Existing CRM names, codes, descriptions and unit assignments stay CRM-owned.
             }
             assert(unitRecordId, 'UNIT_MAPPING_REQUIRED');
             const unit = await units.findOne({ where: { id: unitRecordId! } });
@@ -180,7 +245,6 @@ export class AccountingItemApplyService {
               assert(inserted.identifiers[0]?.id === itemId, 'PERSISTENCE_FAILED');
               createdItems++;
             }
-            // Existing CRM names, codes, descriptions and unit assignments stay CRM-owned.
             const observationJson = JSON.stringify({ version: '1', capturedAt: at, externalItemId: row.externalItemId,
               crmUnitRecordId: unitRecordId, vendorUnitId: row.vendorUnitId, vendorUnitName: row.vendorUnitName,
               vendorSecondaryUnitName: row.observation?.secondaryUnitName ?? null, observation: row.observation });
@@ -197,8 +261,89 @@ export class AccountingItemApplyService {
               assert(inserted.identifiers[0]?.id === linkId, 'PERSISTENCE_FAILED');
               createdLinks++;
             }
+            if (draftRequest) preparedItems.push({ itemId, tiers: row.tiers });
           }
-          return { createdItems, createdLinks, updatedLinks, createdPrices: 0, refused: [] };
+          if (draftRequest && connection) {
+            const listIds = [...new Set(draftRequest.targets.map(target => target.priceListId))];
+            const versionIds = [...new Set(draftRequest.targets.map(target => target.versionId))];
+            const lists = await scope.getRepository<ListRow>('priceList', { shouldBypassPermissionChecks: true }).find({
+              where: { id: In(listIds) },
+              select: { id: true, code: true, isActive: true, currencyCode: true },
+              take: listIds.length,
+            });
+            const versions = await scope.getRepository<VersionRow>('priceListVersion', { shouldBypassPermissionChecks: true }).find({
+              where: { id: In(versionIds) },
+              select: { id: true, priceListId: true, state: true, updatedAt: true },
+              take: versionIds.length,
+            });
+            const resolved = resolveDraftPriceTargets(draftRequest, {
+              isActive: connection.isActive,
+              adapterId: connection.adapterId,
+              adapterVersion: connection.adapterVersion,
+              datasetBindingId: connection.datasetBindingId,
+              financialSettings: connection.financialSettings,
+            }, lists, versions);
+            if (!resolved.ok) throw new ItemApplyRefusal(resolved.code);
+            const patchPlan = planDraftPricePatches(resolved.targets, resolved.currencyCode, preparedItems);
+            if (!patchPlan.ok) throw new ItemApplyRefusal(patchPlan.code);
+            assert(authContext.type === 'user', 'FORBIDDEN');
+            const actor = buildCreatedByFromFullNameMetadata({
+              fullNameMetadata: authContext.workspaceMember.name,
+              workspaceMemberId: authContext.workspaceMemberId,
+            });
+            const prices = scope.getRepository<PriceRow>('price', { shouldBypassPermissionChecks: true });
+            const versionRepository = scope.getRepository<VersionRow>('priceListVersion', { shouldBypassPermissionChecks: true });
+            const insertsByVersion = new Map<string, number>();
+            for (const versionId of versionIds) {
+              const existing = await prices.find({
+                where: { priceListVersionId: versionId },
+                select: { id: true, itemId: true, priceListId: true, priceListVersionId: true, unitPriceExact: true },
+                take: BULK_PRICE_ROW_LIMIT + 1,
+              });
+              assert(existing.length <= BULK_PRICE_ROW_LIMIT, 'PRICE_VERSION_TOO_LARGE');
+              assert(new Set(existing.map(row => row.itemId)).size === existing.length, 'PRICE_VERSION_ITEM_DUPLICATE');
+              insertsByVersion.set(versionId, existing.length);
+            }
+            for (const patch of patchPlan.patches) {
+              const current = await prices.findOne({
+                where: { priceListVersionId: patch.versionId, itemId: patch.itemId },
+                select: { id: true, itemId: true, priceListId: true, priceListVersionId: true, unitPriceExact: true },
+              });
+              if (current) {
+                if (current.unitPriceExact !== patch.unitPriceExact) {
+                  const updated = await prices.update(
+                    { id: current.id, priceListVersionId: patch.versionId },
+                    { unitPriceExact: patch.unitPriceExact, updatedBy: actor } as never,
+                  );
+                  assert(updated.affected === 1, 'PERSISTENCE_FAILED');
+                  updatedPrices++;
+                }
+                continue;
+              }
+              const occupied = insertsByVersion.get(patch.versionId) ?? 0;
+              assert(occupied < BULK_PRICE_ROW_LIMIT, 'PRICE_VERSION_TOO_LARGE');
+              const priceId = randomUUID();
+              const inserted = await prices.insert({
+                id: priceId,
+                itemId: patch.itemId,
+                priceListId: patch.priceListId,
+                priceListVersionId: patch.versionId,
+                unitPriceExact: patch.unitPriceExact,
+                validFrom: null,
+                validTo: null,
+                createdBy: actor,
+                updatedBy: actor,
+              } as never);
+              assert(inserted.identifiers[0]?.id === priceId, 'PERSISTENCE_FAILED');
+              insertsByVersion.set(patch.versionId, occupied + 1);
+              createdPrices++;
+            }
+            for (const versionId of versionIds) {
+              const touched = await versionRepository.update({ id: versionId }, { updatedBy: actor } as never);
+              assert(touched.affected === 1, 'PRICE_VERSION_STALE');
+            }
+          }
+          return { createdItems, createdLinks, updatedLinks, createdPrices, updatedPrices, refused: [] };
         }), authContext,
       );
       return { success: true, outcome };

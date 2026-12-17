@@ -51,7 +51,10 @@ export const readOutboundFlags = (
 export const adapterForConnection = (
   record: AccountingConnectionRecord,
   secrets: AdapterSecrets,
-): Result<AccountingAdapter> => buildAdapter(record, secrets);
+  options: {
+    mockDurableClient?: import('src/domain/accounting/adapters/mock/mock-durable-catalog').MockDurableCatalogClient;
+  } = {},
+): Result<AccountingAdapter> => buildAdapter(record, secrets, options);
 
 export const failure = (
   code: string,

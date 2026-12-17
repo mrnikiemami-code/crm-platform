@@ -8,6 +8,7 @@ import {
   AsanHttpAdapter,
 } from 'src/domain/accounting/adapters/asan/asan-http-adapter';
 import { MockAccountingAdapter } from 'src/domain/accounting/adapters/mock/mock-adapter';
+import { type MockDurableCatalogClient } from 'src/domain/accounting/adapters/mock/mock-durable-catalog';
 import { accepted, refused, type Result } from 'src/domain/shared/result';
 
 // Executable adapter factory (Node / logic-function / Nest workers only).
@@ -37,6 +38,11 @@ export type CreateAdapterInput = {
   now?: () => Date;
   // Test seam: replaces the vendor implementation without asking the factory to guess.
   mock?: MockAccountingAdapter;
+  // Connection-scoped durable Mock catalog (workspace KV). Required for production Mock writes.
+  mockDurable?: {
+    connectionId: string;
+    client: MockDurableCatalogClient;
+  };
 };
 
 export const createAccountingAdapter = (
@@ -54,6 +60,9 @@ export const createAccountingAdapter = (
       input.mock ??
         new MockAccountingAdapter({
           profile: input.settings.financial?.mockProfile,
+          ...(input.mockDurable === undefined
+            ? {}
+            : { durable: input.mockDurable }),
         }),
     );
   }

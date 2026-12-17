@@ -235,8 +235,8 @@ A01–A20 مطابق ledger 038 باقی می‌مانند؛ T17/T18 disposition
 | T05 | فهرست قیمت | ARCHITECT_ACCEPTED | ad9cc6cebe8 | functional runtime and targeted RTL closure; qualifications in verification-t05/ARCHITECT-ACCEPTANCE.md |
 | T06 | انتخاب قیمت | NOT_STARTED | — | — |
 | T07 | نگاشت سطوح | DEVELOPMENT_COMPLETE_STOP_FOR_ARCHITECT | (see verification-t07) | evidence under verification-t07/; not architect/owner accepted |
-| T08 | نسخه‌بندی فهرست (AD-G040-001) + مشاهده کالا/انبار | NOT_STARTED | — | T08-A mandatory before T08-B/T09; owner R02 pending |
-| T09 | انتقال کالا/تراکنش | NOT_STARTED | — | — |
+| T08 | نسخه‌بندی فهرست (AD-G040-001) + مشاهده کالا/انبار | TECH_VERIFIED_OWNER_UAT_OPEN | (see verification-t08-final/) | AD-G040-001 technical gates; owner visual acceptance open |
+| T09 | انتقال کالا/تراکنش | DEVELOPMENT_COMPLETE_READY_FOR_OWNER_R03 | (tip after T09 push) | evidence under verification-t09/; owner R03 not accepted |
 | T10 | مشتری دوطرفه | NOT_STARTED | — | — |
 | T11 | فروشنده/صادرکننده | NOT_STARTED | — | — |
 | T12 | تجاری/مالی مشتری | NOT_STARTED | — | — |
@@ -253,7 +253,7 @@ A01–A20 مطابق ledger 038 باقی می‌مانند؛ T17/T18 disposition
 |---|---|---|---|
 | R01 | T03 | OWNER_ACCEPTED — CLOSED | 2026-12-07T22:56:15Z; owner confirmed manual scrollbar drag works after 1351682e01e; other UAT previously accepted; automation drag incomplete, not PASS |
 | R02 | T06 | PENDING | — |
-| R03 | T09 | PENDING | — |
+| R03 | T09 | READY_FOR_OWNER_R03_UAT | technical pack in verification-t09/; owner decision pending |
 | R04 | T12 | PENDING | — |
 | R05 | T15 | PENDING | — |
 | R06 | T18 | PENDING | — |

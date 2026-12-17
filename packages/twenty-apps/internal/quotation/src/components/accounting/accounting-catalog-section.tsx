@@ -39,6 +39,15 @@ import { assertCrmUnitCompatibleWithVendorObservation } from 'src/domain/unit/ve
 import { toPersianUiMessage } from 'src/domain/quotation/ui-message';
 import { isProformaVendorFieldSupported } from 'src/domain/quotation/proforma-commercial-wire';
 import { AccountingPriceTierMappingSection } from 'src/components/accounting/accounting-price-tier-mapping-section';
+import {
+  buildDraftPriceTransferRequest,
+  draftDestinationLabel,
+  loadDraftPriceTransferContext,
+  refreshDraftPriceTransferReceipts,
+  type DraftPriceTargetSelection,
+  type DraftPriceTransferContext,
+  type DraftPriceTransferRequest,
+} from 'src/components/accounting/accounting-draft-price-transfer';
 import { buildPriceTierPreviewSampleFromItemRow } from 'src/domain/catalog/price-tier-mapping-config';
 
 const PAGE_SIZE = 25;
@@ -240,6 +249,11 @@ export const AccountingCatalogSection = ({
   const transferInProgress = useRef(false);
   const [transferError, setTransferError] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
+  const [priceTransferOpen, setPriceTransferOpen] = useState(false);
+  const [priceTransferContext, setPriceTransferContext] = useState<DraftPriceTransferContext | null>(null);
+  const [priceDestinations, setPriceDestinations] = useState<DraftPriceTargetSelection[]>([]);
+  const [priceTransferBusy, setPriceTransferBusy] = useState(false);
+  const priceTransferSelection = useRef<Map<string, Selection> | null>(null);
 
   const sizeRef = useRef(PAGE_SIZE);
   const requestId = useRef(0);
@@ -408,13 +422,19 @@ export const AccountingCatalogSection = ({
     });
   };
 
-  const applySelections = async (entries: Map<string, Selection>) => {
+  const applySelections = async (
+    entries: Map<string, Selection>,
+    options: { applyPrices: boolean; draftPriceTransferRequest?: DraftPriceTransferRequest | null } = { applyPrices: false },
+  ) => {
     if (connectionId === null || entries.size === 0 || !canManage || !transferInProgress.current) {
       throw new Error('ACCOUNTING_TRANSFER_PRECONDITION_FAILED');
     }
     let createdLinks = 0;
     let updatedLinks = 0;
+    let createdPrices = 0;
     let refused = 0;
+    let committedBatches = 0;
+    let draftRequest = options.draftPriceTransferRequest ?? null;
 
     try {
       const batches: [string, Selection][][] = [];
@@ -423,14 +443,34 @@ export const AccountingCatalogSection = ({
         batches.push(all.slice(index, index + APPLY_BATCH_SIZE));
       }
 
-      for (const batch of batches) {
+      for (let batchIndex = 0; batchIndex < batches.length; batchIndex += 1) {
+        const batch = batches[batchIndex];
+        if (options.applyPrices) {
+          if (!draftRequest) {
+            setTransferError('مقصد نسخه پیش‌نویس برای انتقال قیمت مشخص نیست.');
+            return;
+          }
+          if (batchIndex > 0) {
+            try {
+              draftRequest = await refreshDraftPriceTransferReceipts(draftRequest);
+            } catch (error) {
+              const reason = error instanceof Error ? error.message : 'بازبینی نسخه پیش‌نویس بین دسته‌ها ممکن نشد.';
+              setTransferError(reason + (committedBatches > 0 ? `؛ ${committedBatches.toLocaleString('fa-IR')} دسته قبلاً ثبت شده است.` : ''));
+              await enqueueSnackbar({ message: reason, variant: 'error' });
+              setSelected(new Map());
+              void loadPage({ atCursor: null, search: submittedSearch, refresh: true });
+              return;
+            }
+          }
+        }
         const response = await callAppRoute(ACCOUNTING_IMPORT_ROUTE, {
           action: 'apply-items',
           connectionId,
           allowRemoteVersionUpdate: true,
-          // T09: price import requires an explicit mapped writable version.
-          // This action is explicitly confirmed as catalog-only.
-          applyPrices: false,
+          applyPrices: options.applyPrices,
+          ...(options.applyPrices && draftRequest
+            ? { draftPriceTransferRequest: draftRequest }
+            : {}),
           selections: batch.map(([externalItemId, selection]) => ({
             externalItemId,
             expectedRemoteVersion: selection.expectedRemoteVersion,
@@ -444,12 +484,19 @@ export const AccountingCatalogSection = ({
 
         if (!response.ok || response.data.success !== true) {
           const code = readString(response.data.code);
-          const reason = code === 'UNIT_MAPPING_REQUIRED' ? 'واحد معتبر کالا یا تطابق آن با حسابداری را بررسی کنید.' : code === 'PRICE_LIST_REQUIRED' ? 'فهرست قیمت مورد نیاز انتقال تنظیم نشده است.' : code === 'ACCOUNTING_LINK_CONFLICT' ? 'تعارض اتصال فعال کالا؛ ارتباط کالا با حسابداری را بررسی کنید.' : code === 'CATALOG_IDENTITY_CONFLICT' ? 'کالای متناظر حذف شده، غیرفعال یا فاقد واحد معتبر است یا کد آن تغییر کرده است.' : toPersianUiMessage(readString(response.data.message), 'انتقال کالاها انجام نشد.');
-          setTransferError(reason + (createdLinks + updatedLinks > 0 ? '؛ دسته‌های قبلی ثبت شده‌اند.' : ''));
-          await enqueueSnackbar({
-            message: reason + (createdLinks + updatedLinks > 0 ? '؛ دسته‌های قبلی ثبت شده‌اند.' : ''),
-            variant: 'error',
-          });
+          const reason = code === 'UNIT_MAPPING_REQUIRED' ? 'واحد معتبر کالا یا تطابق آن با حسابداری را بررسی کنید.'
+            : code === 'PRICE_VERSION_TARGET_REQUIRED' ? 'برای انتقال قیمت، فهرست نگاشت‌شده و نسخه پیش‌نویس مشخص لازم است.'
+            : code === 'PRICE_VERSION_LOCKED' ? 'نسخه انتخاب‌شده قابل‌نوشتن نیست.'
+            : code === 'PRICE_VERSION_STALE' || code === 'PRICE_TIER_MAPPING_CHANGED' || code === 'ACCOUNTING_CONNECTION_CHANGED' ? 'وضعیت اتصال، نگاشت یا نسخه پیش‌نویس تغییر کرده است؛ انتقال متوقف شد.'
+            : code === 'PRICE_TIER_AMOUNT_MISSING' ? 'برای یکی از سطوح انتخاب‌شده مبلغ معتبر وجود ندارد؛ صفر صریح با مبلغ ناموجود متفاوت است.'
+            : code === 'ACCOUNTING_LINK_CONFLICT' ? 'تعارض اتصال فعال کالا؛ ارتباط کالا با حسابداری را بررسی کنید.'
+            : code === 'CATALOG_IDENTITY_CONFLICT' ? 'کالای متناظر حذف شده، غیرفعال یا فاقد واحد معتبر است یا کد آن تغییر کرده است.'
+            : toPersianUiMessage(readString(response.data.message), 'انتقال کالاها انجام نشد.');
+          const partial = committedBatches > 0
+            ? `؛ ${committedBatches.toLocaleString('fa-IR')} دسته قبلاً ثبت شده و بازگردانی نشده است.`
+            : '';
+          setTransferError(reason + partial);
+          await enqueueSnackbar({ message: reason + partial, variant: 'error' });
           setSelected(new Map());
           void loadPage({ atCursor: null, search: submittedSearch, refresh: true });
           return;
@@ -460,19 +507,20 @@ export const AccountingCatalogSection = ({
           setTransferError('نتیجه انتقال قابل تأیید نیست؛ قبل از تکرار، فهرست را بارگزاری مجدد کنید.');
           return;
         }
-        createdLinks +=
-          typeof outcome?.createdLinks === 'number' ? outcome.createdLinks : 0;
-        updatedLinks +=
-          typeof outcome?.updatedLinks === 'number' ? outcome.updatedLinks : 0;
+        createdLinks += typeof outcome?.createdLinks === 'number' ? outcome.createdLinks : 0;
+        updatedLinks += typeof outcome?.updatedLinks === 'number' ? outcome.updatedLinks : 0;
+        createdPrices += typeof outcome?.createdPrices === 'number' ? outcome.createdPrices : 0;
         refused += Array.isArray(outcome?.refused) ? outcome.refused.length : 0;
+        committedBatches += 1;
       }
 
+      const report = formatOutcomeReport({
+        createdLinks,
+        updatedLinks,
+        refused: Array.from({ length: refused }),
+      }) + (options.applyPrices ? ` · قیمت: ${createdPrices.toLocaleString('fa-IR')}` : '');
       await enqueueSnackbar({
-        message: formatOutcomeReport({
-          createdLinks,
-          updatedLinks,
-          refused: Array.from({ length: refused }),
-        }),
+        message: report,
         variant: refused > 0 || createdLinks + updatedLinks === 0 ? 'warning' : 'success',
       });
       setSelected(new Map());
@@ -505,12 +553,62 @@ export const AccountingCatalogSection = ({
     const confirmedSelection = new Map(selected);
     try {
       if (!await confirmAccountingAction(
-        `انتقال ${confirmedSelection.size.toLocaleString('fa-IR')} کالای انتخاب‌شده بدون انتقال قیمت انجام شود؟ قیمت‌های CRM تغییر نمی‌کنند.`,
+        `انتقال کالا بدون قیمت: ${confirmedSelection.size.toLocaleString('fa-IR')} کالای انتخاب‌شده. قیمت‌های CRM تغییر نمی‌کنند. ادامه؟`,
       )) return;
-      await applySelections(confirmedSelection);
+      await applySelections(confirmedSelection, { applyPrices: false });
     } catch {
       setTransferError('انتقال انجام نشد؛ وضعیت اتصال و اطلاعات را بررسی کنید.');
     } finally {
+      finishTransfer();
+    }
+  };
+
+  const openPriceTransfer = async (entries: Map<string, Selection>) => {
+    if (connectionId === null || entries.size === 0 || !canManage || applying || priceTransferBusy) return;
+    setPriceTransferBusy(true);
+    setTransferError(null);
+    try {
+      const context = await loadDraftPriceTransferContext(connectionId);
+      priceTransferSelection.current = new Map(entries);
+      setPriceTransferContext(context);
+      setPriceDestinations(context.destinations.map((row) => ({ ...row })));
+      setPriceTransferOpen(true);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'آماده‌سازی انتقال قیمت ممکن نشد.';
+      setTransferError(message);
+      await enqueueSnackbar({ message, variant: 'error' });
+    } finally {
+      setPriceTransferBusy(false);
+    }
+  };
+
+  const confirmPriceTransfer = async () => {
+    if (!priceTransferContext || !priceTransferSelection.current || !beginTransfer()) return;
+    setPriceTransferBusy(true);
+    try {
+      const draftPriceTransferRequest = buildDraftPriceTransferRequest(priceTransferContext, priceDestinations);
+      const newCount = [...priceTransferSelection.current.values()].filter((row) => !row.internalItemId).length;
+      const existingCount = priceTransferSelection.current.size - newCount;
+      const destinationSummary = priceDestinations
+        .map((destination) => draftDestinationLabel(destination))
+        .join('؛ ');
+      if (!await confirmAccountingAction(
+        `انتقال کالا همراه با قیمت: ${priceTransferSelection.current.size.toLocaleString('fa-IR')} کالا` +
+        ` (جدید: ${newCount.toLocaleString('fa-IR')}، موجود: ${existingCount.toLocaleString('fa-IR')}).` +
+        ` مقاصد: ${destinationSummary}. فقط نسخه‌های پیش‌نویس انتخاب‌شده به‌روز می‌شوند و انتشار انجام نمی‌شود. ادامه؟`,
+      )) return;
+      setPriceTransferOpen(false);
+      await applySelections(priceTransferSelection.current, {
+        applyPrices: true,
+        draftPriceTransferRequest,
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'انتقال قیمت انجام نشد.';
+      setTransferError(message);
+      await enqueueSnackbar({ message, variant: 'error' });
+    } finally {
+      priceTransferSelection.current = null;
+      setPriceTransferBusy(false);
       finishTransfer();
     }
   };
@@ -581,13 +679,13 @@ export const AccountingCatalogSection = ({
 
       if (
         !await confirmAccountingAction(
-          `انتقال همه بدون قیمت: ${collected.size.toLocaleString('fa-IR')} کالا (جست‌وجوی فعال نادیده گرفته می‌شود). موارد دارای تعارض: ${blocked.toLocaleString('fa-IR')}. قیمت‌های CRM تغییر نمی‌کنند. ادامه؟`,
+          `انتقال کالا بدون قیمت برای همه: ${collected.size.toLocaleString('fa-IR')} کالا (جست‌وجوی فعال نادیده گرفته می‌شود). موارد دارای تعارض: ${blocked.toLocaleString('fa-IR')}. قیمت‌های CRM تغییر نمی‌کنند. ادامه؟`,
         )
       ) {
         return;
       }
 
-      await applySelections(collected);
+      await applySelections(collected, { applyPrices: false });
     } catch {
       setTransferError('انتقال کامل نشد؛ قبل از تکرار، وضعیت ثبت‌شده را بارگزاری مجدد کنید.');
       await enqueueSnackbar({
@@ -679,24 +777,90 @@ export const AccountingCatalogSection = ({
           disabled={loading || applying}
         />
       </div>
-      <div role="group" aria-label="عملیات گروهی" style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--t-spacing-2)' }}>
+      <div role="group" aria-label="عملیات گروهی" style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--t-spacing-2)', flexWrap: 'wrap' }}>
         {selected.size === 0 ? (
-          <PrimaryButton
-          label={applying ? 'در حال انتقال…' : 'انتقال همه بدون قیمت'}
-          onClick={() => void transferAllEligible()}
-          disabled={!canManage || applying || loading || unitsState !== 'ready' || units.length === 0}
-          />
+          <>
+            <SecondaryButton
+              label={applying ? 'در حال انتقال…' : 'انتقال همه بدون قیمت'}
+              onClick={() => void transferAllEligible()}
+              disabled={!canManage || applying || loading || unitsState !== 'ready' || units.length === 0 || priceTransferBusy}
+            />
+            <PrimaryButton
+              label={priceTransferBusy ? 'در حال آماده‌سازی…' : 'انتقال همه همراه با قیمت'}
+              onClick={() => {
+                void (async () => {
+                  if (!beginTransfer()) return;
+                  try {
+                    const collected = new Map<string, Selection>();
+                    let atCursor: string | null = null;
+                    let pages = 0;
+                    let completed = false;
+                    while (pages < TRANSFER_ALL_PAGE_CAP) {
+                      const response = await callAppRoute(ACCOUNTING_IMPORT_ROUTE, {
+                        action: 'preview-items-page',
+                        connectionId,
+                        cursor: atCursor,
+                        pageSize: BULK_PAGE_SIZE,
+                        search: '',
+                        refresh: pages === 0,
+                      });
+                      if (!response.ok || response.data.success !== true) {
+                        await enqueueSnackbar({ message: 'خواندن فهرست کالاها برای انتقال قیمت انجام نشد.', variant: 'error' });
+                        return;
+                      }
+                      const mapped = parseItemMappingPage(response.data.page);
+                      if (mapped.snapshot.syncStatus !== 'COMPLETE' || mapped.snapshot.degradedReason !== null) {
+                        await enqueueSnackbar({ message: 'فهرست کامل و تازه نیست؛ انتقال قیمت متوقف شد.', variant: 'error' });
+                        return;
+                      }
+                      for (const row of mapped.rows) {
+                        if (canSelectMappedItem(row, units, unitChoices.get(row.externalItemId))) {
+                          collected.set(row.externalItemId, selectionForRow(row, unitChoices.get(row.externalItemId)));
+                        }
+                      }
+                      pages += 1;
+                      if (!mapped.hasNextPage) { completed = true; break; }
+                      if (mapped.nextCursor === null || mapped.nextCursor === atCursor) break;
+                      atCursor = mapped.nextCursor;
+                    }
+                    if (!completed || collected.size === 0) {
+                      await enqueueSnackbar({ message: 'کالای واجد شرایطی برای انتقال قیمت نیست.', variant: 'info' });
+                      return;
+                    }
+                    finishTransfer();
+                    await openPriceTransfer(collected);
+                  } catch {
+                    setTransferError('آماده‌سازی انتقال قیمت انجام نشد.');
+                  } finally {
+                    if (transferInProgress.current) finishTransfer();
+                  }
+                })();
+              }}
+              disabled={!canManage || applying || loading || unitsState !== 'ready' || units.length === 0 || priceTransferBusy}
+            />
+          </>
         ) : null}
         {selected.size > 0 ? (
-          <PrimaryButton
-            label={
-              applying
-                ? 'در حال انتقال…'
-                : `انتقال بدون قیمت (${selected.size.toLocaleString('fa-IR')})`
-            }
-            onClick={transferSelected}
-            disabled={!canManage || applying}
-          />
+          <>
+            <SecondaryButton
+              label={
+                applying
+                  ? 'در حال انتقال…'
+                  : `انتقال کالا بدون قیمت (${selected.size.toLocaleString('fa-IR')})`
+              }
+              onClick={() => void transferSelected()}
+              disabled={!canManage || applying || priceTransferBusy}
+            />
+            <PrimaryButton
+              label={
+                priceTransferBusy
+                  ? 'در حال آماده‌سازی…'
+                  : `انتقال کالا همراه با قیمت (${selected.size.toLocaleString('fa-IR')})`
+              }
+              onClick={() => void openPriceTransfer(new Map(selected))}
+              disabled={!canManage || applying || priceTransferBusy}
+            />
+          </>
         ) : null}
       </div>
 
@@ -861,6 +1025,69 @@ export const AccountingCatalogSection = ({
         </div>
         {unitChoices.get(mappingRow.externalItemId)?.unitRecordId && !crmUnitCompatible(mappingRow, units, unitChoices.get(mappingRow.externalItemId)) && <InlineAlert tone="danger" title="واحد ناسازگار">واحد انتخاب‌شده با واحد مقصد سازگار نیست.</InlineAlert>}
       </SettingsDialog>}
+      {priceTransferOpen && priceTransferContext ? (
+        <SettingsDialog
+          title="انتقال کالا همراه با قیمت"
+          busy={priceTransferBusy || applying}
+          onClose={() => {
+            if (priceTransferBusy || applying) return;
+            setPriceTransferOpen(false);
+            priceTransferSelection.current = null;
+          }}
+          footer={(
+            <>
+              <PrimaryButton
+                label="تأیید و انتقال"
+                disabled={priceTransferBusy || applying || priceDestinations.some((row) => !!row.unavailableReason || !row.selectedVersionId)}
+                onClick={() => void confirmPriceTransfer()}
+              />
+              <SecondaryButton
+                label="انصراف"
+                disabled={priceTransferBusy || applying}
+                onClick={() => {
+                  setPriceTransferOpen(false);
+                  priceTransferSelection.current = null;
+                }}
+              />
+            </>
+          )}
+        >
+          <p style={styles.meta}>
+            {`تعداد انتخاب‌شده: ${(priceTransferSelection.current?.size ?? 0).toLocaleString('fa-IR')} · ارز اتصال: ${priceTransferContext.commercialCurrencyCode} · انتشار خودکار انجام نمی‌شود.`}
+          </p>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            {priceDestinations.map((destination) => (
+              <div key={destination.mappingId} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <strong>{draftDestinationLabel(destination)}</strong>
+                {destination.unavailableReason ? (
+                  <InlineAlert tone="warning" title="مقصد غیرقابل‌نوشتن">{destination.unavailableReason}</InlineAlert>
+                ) : (
+                  <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                    <span>نسخه پیش‌نویس مقصد</span>
+                    <select
+                      value={destination.selectedVersionId ?? ''}
+                      disabled={priceTransferBusy || applying}
+                      onChange={(event) => {
+                        const selectedVersionId = event.target.value || null;
+                        setPriceDestinations((current) => current.map((row) =>
+                          row.priceListId === destination.priceListId
+                            ? { ...row, selectedVersionId }
+                            : row));
+                      }}
+                    >
+                      {destination.versions.filter((version) => version.state === 'DRAFT').map((version) => (
+                        <option key={version.id} value={version.id}>
+                          {`${version.name} · ${new Date(version.updatedAt).toLocaleString('fa-IR')}`}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+              </div>
+            ))}
+          </div>
+        </SettingsDialog>
+      ) : null}
     </div>
   );
 };

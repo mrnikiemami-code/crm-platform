@@ -131,7 +131,9 @@ const handler = async (event: RoutePayload<unknown>) => {
       );
     }
 
-    const adapter = adapterForConnection(resolved.value, readRouteSecrets());
+    const adapter = adapterForConnection(resolved.value, readRouteSecrets(), {
+      mockDurableClient: kv,
+    });
 
     if (!adapter.ok) {
       return failure(
@@ -255,12 +257,15 @@ const handler = async (event: RoutePayload<unknown>) => {
         );
       }
 
+      const commercialCurrencyCode =
+        resolved.value.settings.financial?.baseCurrency?.trim().toUpperCase() || null;
       const plan = prepareItemImport({
         connectionId,
         preview: preview.value,
         selections,
         allowRemoteVersionUpdate: body.allowRemoteVersionUpdate === true,
         applyPrices: body.applyPrices === true,
+        commercialCurrencyCode,
       });
 
       return { success: true, plan };

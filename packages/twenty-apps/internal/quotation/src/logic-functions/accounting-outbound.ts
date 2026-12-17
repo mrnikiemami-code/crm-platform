@@ -1,4 +1,5 @@
 import { defineLogicFunction, type RoutePayload } from 'twenty-sdk/define';
+import { kv } from 'twenty-sdk/logic-function';
 
 import {
   ACCOUNTING_OUTBOUND_LOGIC_FUNCTION_UNIVERSAL_IDENTIFIER,
@@ -207,7 +208,9 @@ const handler = async (event: RoutePayload<unknown>) => {
     }
 
     const activeConnection = stillActive.value;
-    const adapter = adapterForConnection(activeConnection, readRouteSecrets());
+    const adapter = adapterForConnection(activeConnection, readRouteSecrets(), {
+      mockDurableClient: kv,
+    });
 
     if (!adapter.ok) {
       return failure(

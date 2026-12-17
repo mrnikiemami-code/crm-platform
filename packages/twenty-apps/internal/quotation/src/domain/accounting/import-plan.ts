@@ -91,6 +91,7 @@ export type ItemImportRow = {
   suggestedUnitRecordId?: string | null;
   priceMicros: string | null;
   priceUnits: number | null;
+  salesPriceUnits: number[];
   planPrice: string;
   // The linked/suggested CRM item's own price and the signed difference to the destination
   // price. `null` means "not comparable" (no candidate, no price on either side) and is shown
@@ -256,6 +257,7 @@ export const planItemImport = ({
         suggestedInternalItemId: null,
         priceMicros,
         priceUnits: item.sellPriceUnits,
+        salesPriceUnits: item.salesPriceUnits,
         planPrice,
         crmPriceMicros: null,
         priceDifferenceMicros: null,
@@ -279,6 +281,7 @@ export const planItemImport = ({
         suggestedInternalItemId: existingLink.internalItemId,
         priceMicros,
         priceUnits: item.sellPriceUnits,
+        salesPriceUnits: item.salesPriceUnits,
         planPrice,
         crmPriceMicros,
         priceDifferenceMicros,
@@ -299,6 +302,7 @@ export const planItemImport = ({
         suggestedInternalItemId: skuMatches[0].id,
         priceMicros,
         priceUnits: item.sellPriceUnits,
+        salesPriceUnits: item.salesPriceUnits,
         planPrice,
         crmPriceMicros,
         priceDifferenceMicros,
@@ -319,6 +323,7 @@ export const planItemImport = ({
         suggestedInternalItemId: null,
         priceMicros,
         priceUnits: item.sellPriceUnits,
+        salesPriceUnits: item.salesPriceUnits,
         planPrice,
         crmPriceMicros: null,
         priceDifferenceMicros: null,
@@ -340,6 +345,7 @@ export const planItemImport = ({
       suggestedInternalItemId: null,
       priceMicros,
       priceUnits: item.sellPriceUnits,
+      salesPriceUnits: item.salesPriceUnits,
       planPrice,
       crmPriceMicros: null,
       priceDifferenceMicros: null,

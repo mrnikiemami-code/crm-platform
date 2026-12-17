@@ -1,7 +1,13 @@
 import { type WorkspaceAuthContext } from 'src/engine/core-modules/auth/types/workspace-auth-context.type';
 import { AccountingItemApplyService, parseAccountingItemPlan, parseAccountingItemSelections } from 'src/modules/quotation/services/accounting-item-apply.service';
+import { priceTierMappingRevision } from 'src/modules/quotation/utils/price-tier-mapping.util';
 
-const authContext = { type: 'user', workspace: { id: 'ws-1' } } as WorkspaceAuthContext;
+const authContext = {
+  type: 'user',
+  workspace: { id: 'ws-1' },
+  workspaceMember: { name: { firstName: 'Pilot', lastName: 'User' } },
+  workspaceMemberId: 'wm-1',
+} as WorkspaceAuthContext;
 const selection = { externalItemId: '100', expectedRemoteVersion: 'v1', unitRecordId: 'unit-1', kind: 'PRODUCT' as const };
 const selections = [selection];
 const row = { externalItemId: '100', remoteVersion: 'v1', action: 'CREATE_CATALOG_ITEM',
@@ -9,11 +15,27 @@ const row = { externalItemId: '100', remoteVersion: 'v1', action: 'CREATE_CATALO
   secondaryName: null, priceMicros: '100.000000', unitRecordId: 'unit-1', kind: 'PRODUCT',
   vendorUnitId: '004', vendorUnitName: 'عدد', observation: { version: '1', serial: 'abc' } };
 const plan = { connectionId: 'c-1', applyPrices: true, rows: [row], refused: [] };
-const setup = (linkFails = false) => {
+const mappingId = '11111111-1111-4111-8111-111111111111';
+const priceListId = '22222222-2222-4222-8222-222222222222';
+const versionId = '33333333-3333-4333-8333-333333333333';
+const financialSettings = {
+  baseCurrency: 'IRR',
+  priceTierMappingRevision: 'fixture-1',
+  priceTierMappings: {
+    adapterVersion: '1', datasetBindingId: 'dataset', updatedAt: '2026-12-16T00:00:00.000Z',
+    entries: [{ id: mappingId, sourceKind: 'SellPrice', sourcePosition: null,
+      destinationKind: 'PRICE_LIST', priceListId, label: null }],
+  },
+};
+const setup = (linkFails = false, withDraftPricing = false) => {
   const insert = jest.fn(async (data: { id: string }) => ({ identifiers: [{ id: data.id }] }));
   const priceInsert = jest.fn(async (data: { id: string }) => {
     return { identifiers: [{ id: data.id }] };
   });
+  const priceUpdate = jest.fn(async () => ({ affected: 1 }));
+  const priceFind = jest.fn(async () => []);
+  const priceFindOne = jest.fn(async () => null);
+  const versionUpdate = jest.fn(async () => ({ affected: 1 }));
   const linkInsert = jest.fn(async (data: { id: string }) => {
     if (linkFails) throw new Error('fixture link failure');
     return { identifiers: [{ id: data.id }] };
@@ -23,19 +45,28 @@ const setup = (linkFails = false) => {
   const itemFindOne = jest.fn(async (_options: unknown) => ({ id: 'item-1', sku: '100', isActive: true, unitRecordId: 'unit-1', deletedAt: null as string | null }));
   const linkUpdate = jest.fn(async (_criteria: unknown, _fields: unknown) => ({ affected: 1 }));
   const repositories: Record<string, unknown> = {
-    accountingConnection: { findOne: jest.fn(async () => ({ id: 'c-1', isActive: true, adapterId: 'mock' })) },
+    accountingConnection: { findOne: jest.fn(async () => ({
+      id: 'c-1', isActive: true, adapterId: 'mock',
+      ...(withDraftPricing ? {
+        adapterVersion: '1', datasetBindingId: 'dataset', financialSettings,
+      } : {}),
+    })) },
     catalogItem: { find: jest.fn(async () => []), findOne: itemFindOne, insert },
     accountingItemLink: { find: linkFind, findOne: linkFindOne, insert: linkInsert, update: linkUpdate },
     quotationUnit: { findOne: jest.fn(async () => ({ id: 'unit-1', name: 'عدد', isActive: true })) },
-    priceList: { find: jest.fn(async () => [{ id: 'list-1', code: 'MOCK-IRR', currencyCode: 'IRR', isDefault: true, isActive: true, validFrom: null, validTo: null }]) },
+    priceList: { find: jest.fn(async () => [{ id: priceListId, code: 'TEST-IRR', currencyCode: 'IRR', isActive: true }]) },
+    priceListVersion: {
+      find: jest.fn(async () => [{ id: versionId, priceListId, state: 'DRAFT', updatedAt: '2026-12-16T00:00:00.000Z' }]),
+      update: versionUpdate,
+    },
     quotationCurrency: { find: jest.fn(async () => [{ id: 'currency-irr' }]) },
-    price: { find: jest.fn(async () => []), insert: priceInsert },
+    price: { find: priceFind, findOne: priceFindOne, insert: priceInsert, update: priceUpdate },
   };
   const scope = { workspaceId: 'ws-1', executeRawQuery: jest.fn(async () => []), getRepository: jest.fn((name: string) => repositories[name]) };
   const transaction = jest.fn(async (work: (scope: unknown) => Promise<unknown>) => work(scope));
   const orm = { executeInWorkspaceContext: jest.fn(async (work: () => Promise<unknown>) => work()), runInWorkspaceTransaction: transaction };
   const service = new AccountingItemApplyService(orm as never, { resolveSettingsAuthority: jest.fn(async () => 'SETTINGS_ROLE') } as never);
-  return { service, transaction, insert, priceInsert, linkInsert, linkFind, linkFindOne, itemFindOne, linkUpdate };
+  return { service, transaction, insert, priceInsert, priceUpdate, priceFind, linkInsert, linkFind, linkFindOne, itemFindOne, linkUpdate, versionUpdate, scope };
 };
 const input = { connectionId: 'c-1', selections, applyPrices: false, allowUpdate: false, plan: { ...plan, applyPrices: false }, authContext };
 
@@ -136,5 +167,79 @@ describe('Goal 040 atomic item apply source boundary', () => {
     expect(linkUpdate).toHaveBeenCalledWith({ id: 'live-link', remoteVersion: 'old' }, expect.objectContaining({ remoteVersion: 'v1' }));
     expect(linkInsert).not.toHaveBeenCalled();
     expect(linkFindOne).not.toHaveBeenCalled();
+  });
+});
+
+describe('Goal 040 versioned draft price transfer', () => {
+  const draftRequest = {
+    expectedMappingRevision: priceTierMappingRevision(financialSettings),
+    expectedAdapterVersion: '1',
+    expectedDatasetBindingId: 'dataset',
+    targets: [{ mappingId, priceListId, versionId, expectedUpdatedAt: '2026-12-16T00:00:00.000Z' }],
+  };
+  const pricedPlan = {
+    connectionId: 'c-1',
+    applyPrices: true,
+    refused: [],
+    rows: [{ ...row, tiers: [{ sourceKind: 'SellPrice', sourcePosition: null, unitPriceExact: '100.000000', currencyCode: 'IRR' }] }],
+  };
+
+  it('requires prepared tiers on price-bearing plans', () => {
+    expect(parseAccountingItemPlan(plan, 'c-1', selections, true, false)).toBeNull();
+    expect(parseAccountingItemPlan(pricedPlan, 'c-1', selections, true, false)).not.toBeNull();
+  });
+
+  it('writes mapped draft prices inside the same transaction when destinations are explicit', async () => {
+    const { service, transaction, insert, priceInsert, linkInsert, versionUpdate, scope } = setup(false, true);
+    expect(await service.apply({
+      connectionId: 'c-1',
+      selections,
+      applyPrices: true,
+      allowUpdate: false,
+      plan: pricedPlan,
+      draftPriceTransferRequest: draftRequest,
+      authContext,
+    })).toMatchObject({ success: true, outcome: { createdItems: 1, createdLinks: 1, createdPrices: 1 } });
+    expect(transaction).toHaveBeenCalledTimes(1);
+    expect(scope.executeRawQuery).toHaveBeenCalledWith(
+      expect.stringContaining('pg_advisory_xact_lock'),
+      ['quotation-price-list-catalog:ws-1'],
+    );
+    expect(insert).toHaveBeenCalled();
+    expect(linkInsert).toHaveBeenCalled();
+    expect(priceInsert).toHaveBeenCalledWith(expect.objectContaining({
+      priceListId,
+      priceListVersionId: versionId,
+      unitPriceExact: '100.000000',
+      validFrom: null,
+      validTo: null,
+    }));
+    expect(versionUpdate).toHaveBeenCalledWith({ id: versionId }, expect.objectContaining({ updatedBy: expect.anything() }));
+  });
+
+  it('refuses a published destination with zero price writes', async () => {
+    const published = setup(false, true);
+    const originalGet = published.scope.getRepository as jest.Mock;
+    published.scope.getRepository = jest.fn((name: string) => {
+      const repo = originalGet(name);
+      if (name === 'priceListVersion') {
+        return {
+          find: jest.fn(async () => [{ id: versionId, priceListId, state: 'PUBLISHED', updatedAt: '2026-12-16T00:00:00.000Z' }]),
+          update: published.versionUpdate,
+        };
+      }
+      return repo;
+    });
+    expect(await published.service.apply({
+      connectionId: 'c-1',
+      selections,
+      applyPrices: true,
+      allowUpdate: false,
+      plan: pricedPlan,
+      draftPriceTransferRequest: draftRequest,
+      authContext,
+    })).toMatchObject({ success: false, code: 'PRICE_VERSION_LOCKED' });
+    expect(published.priceInsert).not.toHaveBeenCalled();
+    expect(published.versionUpdate).not.toHaveBeenCalled();
   });
 });

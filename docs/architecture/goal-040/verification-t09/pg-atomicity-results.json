@@ -1,0 +1,38 @@
+{
+  "stamp": 1797543493872,
+  "schema": "workspace_aemygqnvl0yhlv0fg3qwjt525",
+  "workspaceId": "afc7afb6-94ef-4142-872b-52a81b3e91dd",
+  "fixture": {
+    "connectionId": "6c7130a7-764e-49d8-9304-9774530bff99",
+    "externalItemId": "t09-ext-1797543493872",
+    "sku": "T09-SKU-1797543493872",
+    "itemId": "934b9adb-a3fb-4f95-a0de-4d033c727ecd",
+    "linkId": "b820f4a5-08d4-4f1f-b0a2-834f60b2bc75",
+    "priceId": "0da87cba-b49c-4971-ad6e-415b826c9945",
+    "listId": "73a157f7-9101-4ab5-9969-6e40c072f0b5",
+    "versionId": "f198d6e2-465c-4745-9ae9-e7ef499b6dc9"
+  },
+  "gates": {
+    "G32-G33-rollback": {
+      "status": "PASS",
+      "detail": "forced failure after item/price/link inserts left zero rows"
+    },
+    "G34-concurrency": {
+      "status": "PASS",
+      "detail": "second writer blocked until first released source identity lock"
+    },
+    "G07-G18-versioned-price-row": {
+      "status": "PASS",
+      "detail": {
+        "unitPriceExact": "450000.000000",
+        "priceListVersionId": "f198d6e2-465c-4745-9ae9-e7ef499b6dc9",
+        "validFrom": null,
+        "validTo": null
+      }
+    },
+    "cleanup": {
+      "status": "PASS",
+      "detail": "fixture rows removed"
+    }
+  }
+}

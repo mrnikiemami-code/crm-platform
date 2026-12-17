@@ -263,6 +263,9 @@ export const describeSecretStatus = (secrets: AdapterSecrets): {
 export const buildAdapter = (
   record: AccountingConnectionRecord,
   secrets: AdapterSecrets,
+  options: {
+    mockDurableClient?: import('src/domain/accounting/adapters/mock/mock-durable-catalog').MockDurableCatalogClient;
+  } = {},
 ): Result<AccountingAdapter> => {
   if (record.adapterId === 'asan' && record.settings.baseUrl.trim() !== '' &&
       record.adapterVersion !== ASAN_ADAPTER_CONTRACT_VERSION) {
@@ -291,6 +294,14 @@ export const buildAdapter = (
     ...(approved && secrets.tunnelToken !== undefined ? { tunnelToken: secrets.tunnelToken } : {}),
     ...(approved && binding !== undefined && readAccessScope !== undefined
       ? { fetchImpl: createApprovedAsanReadTransport(binding), readAccessScope } : {}),
+    ...(options.mockDurableClient === undefined
+      ? {}
+      : {
+          mockDurable: {
+            connectionId: record.id,
+            client: options.mockDurableClient,
+          },
+        }),
   });
 };
 

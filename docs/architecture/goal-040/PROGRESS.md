@@ -100,3 +100,7 @@ User directed existing errors first; new commercial development paused. [Regress
 ## CURRENT � CRM-G040-T07 development closure / STOP_FOR_ARCHITECT_REVIEW (2026-12-13)
 
 Baseline `1d4f47367d49d2b561072fffc6325455ad23044e`; T06 acceptance ancestor `3b2903b6ba1334aee6b6bcad7559c165b47e1724` preserved. T07 Asan/Mock price-tier mapping (SellPrice/SalesPrice/SalesPrice10 ? BASE|PriceList) implemented with Nest get/save/preview, accounting UI, Mock multi-tier fixtures, and permanent localhost:3001 single-workspace overlay on existing server/worker. Evidence: `docs/architecture/goal-040/verification-t07/`. Preview/save do not write CRM prices. Real Asan disabled. R02 owner UAT and architect acceptance NOT claimed. T08 not started.
+
+## CURRENT — CRM-G040-T09 complete execution / READY_FOR_OWNER_R03_UAT (2026-12-18)
+
+Baseline architect HEAD `903d3c7cda8b3d1646a2449fb639a9a87b570859` preserved on `feat/crm129-g040-fast-dev`. Quotation `0.1.114` INSTALLED. Version-aware inbound draft price transfer replaces temporary unversioned ban only when an explicit `draftPriceTransferRequest` is present; catalog-only mode unchanged. Dual UI modes, preview/batch, Mock outbound with KV-durable catalog. Live PG G32–G34 PASS. Evidence: `docs/architecture/goal-040/verification-t09/`. A02 client-gen Query field residual documented (install OK). Live T08 visual harness re-run hosts-blocked; preserved T08-final evidence used. Owner R03 acceptance NOT claimed. T10 not started.
