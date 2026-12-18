@@ -264,7 +264,7 @@ export const AccountingCatalogSection = ({
     selection: Map<string, Selection>;
     newCount: number;
     existingCount: number;
-    changes: {itemId: string; versionId: string; from: string | null; to: string}[];
+    changes: {itemId: string; externalItemId: string; versionId: string; from: string | null; to: string}[];
   } | null>(null);
   const [reviewPage, setReviewPage] = useState(0);
   const priceTransferSelection = useRef<Map<string, Selection> | null>(null);
@@ -650,6 +650,23 @@ export const AccountingCatalogSection = ({
         if (preview.refused.length > 0) {
           throw new Error('پیش‌نمایش دارای موارد مردود است؛ ابتدا تعارض‌ها را رفع کنید.');
         }
+        const identities = new Map<string,string>();
+        if (!Array.isArray(preview.itemIdentities) || preview.itemIdentities.length !== batch.length) {
+          throw new Error('شناسه کالاها در پیش‌نمایش ناقص است؛ انتقال شروع نشد.');
+        }
+        const externalIds = new Set<string>();
+        for (const identity of preview.itemIdentities) {
+          const row = asRecord(identity);
+          const itemId = readString(row?.itemId);
+          const externalItemId = readString(row?.externalItemId);
+          const expected = reviewedSelection.get(externalItemId);
+          if (!itemId || !expected || !batch.some(selection => selection.externalItemId === externalItemId) ||
+            (expected.internalItemId && expected.internalItemId !== itemId) || identities.has(itemId) || externalIds.has(externalItemId)) {
+            throw new Error('هویت کالاها در پیش‌نمایش معتبر نیست؛ انتقال شروع نشد.');
+          }
+          identities.set(itemId,externalItemId);
+          externalIds.add(externalItemId);
+        }
         for (const [rows, isUpdate] of [[preview.additions, false], [preview.updates, true]] as const) {
           for (const value of rows) {
             const row = asRecord(value);
@@ -657,11 +674,11 @@ export const AccountingCatalogSection = ({
             const versionId = readString(row?.versionId);
             const to = readString(isUpdate ? row?.to : row?.unitPriceExact);
             const from = isUpdate ? readString(row?.from) : null;
-            if (!itemId || !draftPriceTransferRequest.targets.some(target => target.versionId === versionId) ||
+            if (!identities.has(itemId) || !draftPriceTransferRequest.targets.some(target => target.versionId === versionId) ||
               !/^\d+(?:\.\d+)?$/.test(to) || (isUpdate && (from === null || !/^\d+(?:\.\d+)?$/.test(from)))) {
               throw new Error('جزئیات قیمت دریافتی معتبر نیست؛ انتقال شروع نشد.');
             }
-            changes.push({itemId,versionId,from,to});
+            changes.push({itemId,externalItemId:identities.get(itemId)!,versionId,from,to});
           }
         }
         missingAmounts += preview.missingAmounts.length;
@@ -1026,7 +1043,7 @@ export const AccountingCatalogSection = ({
         {unitChoices.get(mappingRow.externalItemId)?.unitRecordId && !crmUnitCompatible(mappingRow, units, unitChoices.get(mappingRow.externalItemId)) && <InlineAlert tone="danger" title="واحد ناسازگار">واحد انتخاب‌شده با واحد مقصد سازگار نیست.</InlineAlert>}
       </SettingsDialog>}
       {receiveOpen && <SettingsDialog title="دریافت کالا از حسابداری" size="lg" onClose={() => setReceiveOpen(false)}
-        footer={<><PrimaryButton label="ادامه" disabled={!canManage || applying || priceTransferBusy || receiveEntries.size === 0} onClick={() => {
+        footer={<><PrimaryButton label={receiveMode === "info" ? "تأیید و دریافت" : "ادامه"} disabled={!canManage || applying || priceTransferBusy || receiveEntries.size === 0} onClick={() => {
           const entries = new Map(receiveEntries);
           setReceiveOpen(false);
           if (receiveMode === 'prices') { void openPriceTransfer(entries); return; }
@@ -1058,6 +1075,7 @@ export const AccountingCatalogSection = ({
             if (priceTransferBusy || applying) return;
             setPriceTransferOpen(false);
             priceTransferSelection.current = null;
+            setPriceReview(null);
           }}
           footer={(
             <>
@@ -1073,13 +1091,14 @@ export const AccountingCatalogSection = ({
                 onClick={() => {
                   setPriceTransferOpen(false);
                   priceTransferSelection.current = null;
+                  setPriceReview(null);
                 }}
               />
             </>
           )}
         >
           <p style={styles.meta}>
-            {`تعداد انتخاب‌شده: ${(priceTransferSelection.current?.size ?? 0).toLocaleString('fa-IR')} · ارز اتصال: ${priceTransferContext.commercialCurrencyCode} · انتشار خودکار انجام نمی‌شود.`}
+            {`تعداد انتخاب‌شده: ${(priceTransferSelection.current?.size ?? 0).toLocaleString('fa-IR')} · ارز: ${priceTransferContext.commercialCurrencyCode === 'IRR' ? 'ریال' : priceTransferContext.commercialCurrencyCode} · انتشار خودکار انجام نمی‌شود.`}
           </p>
           {transferError && <div role="alert"><InlineAlert tone="danger">{transferError}</InlineAlert></div>}
           {priceReview ? <>
@@ -1094,10 +1113,10 @@ export const AccountingCatalogSection = ({
                 <table aria-label="تغییرات قیمت" style={{width:'100%',borderCollapse:'collapse',fontSize:12}}>
                   <thead><tr>{['کالا','فهرست قیمت CRM','قیمت فعلی','قیمت جدید'].map(label=><th key={label} style={{...styles.cell,textAlign:'start'}}>{label}</th>)}</tr></thead>
                   <tbody>{priceReview.changes.slice(reviewPage*10,reviewPage*10+10).map((change,index) => {
-                    const selectedRow = [...priceReview.selection.values()].find(row=>row.internalItemId===change.itemId);
+                    const selectedRow = priceReview.selection.get(change.externalItemId);
                     const destination = priceDestinations.find(row=>row.selectedVersionId===change.versionId);
                     return <tr key={change.itemId+':'+change.versionId+':'+index}>
-                      <td style={styles.cell}>{selectedRow?.displayName ?? 'کالای جدید'}</td>
+                      <td style={styles.cell}>{selectedRow?.displayName ?? change.externalItemId}</td>
                       <td style={styles.cell}>{destination?.priceListName ?? 'فهرست انتخاب‌شده'}</td>
                       <td style={styles.cell}>{change.from === null ? 'ثبت نشده' : displayAccountingPrice(change.from)}</td>
                       <td style={styles.cell}>{displayAccountingPrice(change.to)}</td>
