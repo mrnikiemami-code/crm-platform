@@ -1,3 +1,4 @@
+import { accountingPriceLabel } from 'src/components/accounting/accounting-price-labels';
 import { callAccountingConnectionNestAction } from 'src/components/quotation-api';
 import { asRecord, readString } from 'src/components/accounting/accounting-shared';
 import { loadPriceListWorkspace, type PriceListVersion } from 'src/data/price-list-version-api';
@@ -34,11 +35,8 @@ export type DraftPriceTransferContext = {
   destinations: DraftPriceTargetSelection[];
 };
 
-const sourceLabel = (kind: string, position: number | null): string =>
-  position === null ? kind : `${kind}[${String(position)}]`;
-
 export const draftDestinationLabel = (destination: DraftPriceTargetSelection): string =>
-  `${sourceLabel(destination.sourceKind, destination.sourcePosition)} → ${destination.priceListName}` +
+  `${accountingPriceLabel(destination.sourceKind, destination.sourcePosition)} ↔ ${destination.priceListName}` +
   (destination.priceListCode ? ` (${destination.priceListCode})` : '');
 
 export const loadDraftPriceTransferContext = async (
@@ -106,7 +104,7 @@ export const loadDraftPriceTransferContext = async (
       versions = workspace.versions;
       const drafts = versions.filter((version) => version.state === 'DRAFT');
       if (!workspace.list.isActive || !workspace.list.code) {
-        unavailableReason = 'فهرست مقصد غیرفعال است یا کد ندارد.';
+        unavailableReason = 'فهرست قیمت غیرفعال است یا کد ندارد.';
       } else if (workspace.list.currencyCode !== commercialCurrencyCode) {
         unavailableReason = `ارز فهرست (${workspace.list.currencyCode}) با ارز اتصال (${commercialCurrencyCode}) یکی نیست.`;
       } else if (drafts.length === 0) {
@@ -116,7 +114,7 @@ export const loadDraftPriceTransferContext = async (
         selectedVersionId = null;
       }
     } catch {
-      unavailableReason = 'خواندن نسخه‌های فهرست مقصد ممکن نشد.';
+      unavailableReason = 'خواندن نسخه‌های فهرست قیمت ممکن نشد.';
     }
     destinations.push({
       mappingId,
@@ -131,7 +129,7 @@ export const loadDraftPriceTransferContext = async (
     });
   }
   if (destinations.length === 0) {
-    throw new Error('هیچ مقصد فهرست قیمتی در نگاشت سطوح پیکربندی نشده است. نگاشت BASE به‌تنهایی مقصد انتقال قیمت نیست.');
+    throw new Error('ابتدا در تنظیمات تطبیق قیمت، قیمت حسابداری را به یک فهرست قیمت CRM مرتبط کنید. قیمت پایه در این عملیات قابل دریافت نیست.');
   }
   const listCounts = new Map<string, number>();
   for (const destination of destinations) {
@@ -180,7 +178,7 @@ export const buildDraftPriceTransferRequest = (
     });
   }
   if (targets.length < 1) {
-    throw new Error('هیچ مقصد پیش‌نویس قابل‌نوشتنی انتخاب نشده است.');
+    throw new Error('هیچ نسخه پیش‌نویس قابل‌نوشتنی انتخاب نشده است.');
   }
   return {
     expectedMappingRevision: context.mappingRevision,
