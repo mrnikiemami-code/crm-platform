@@ -1,0 +1,31 @@
+{
+  "viewport": "1440x900",
+  "origin": "http://localhost:3001",
+  "checks": {
+    "priceMappingDialog": {
+      "status": "PASS",
+      "screenshot": "01-price-mapping-dialog-1440x900.png",
+      "samplePreviewVerified": true
+    },
+    "searchablePriceListSelector": {
+      "status": "PASS",
+      "screenshot": "02-searchable-price-list-selector-1440x900.png",
+      "filteredOptionsVisible": 10
+    },
+    "receiveModeDialog": {
+      "status": "PASS",
+      "screenshot": "03-receive-mode-dialog-1440x900.png"
+    },
+    "priceComparisonTable": {
+      "status": "PASS",
+      "screenshot": "04-price-comparison-table-1440x900.png",
+      "reviewedRows": 3
+    }
+  },
+  "preservation": {
+    "beforeDigest": "6a0c2cb12c372212405e6d4411c697f0",
+    "afterDigest": "6a0c2cb12c372212405e6d4411c697f0",
+    "identical": true
+  },
+  "pageErrors": []
+}
