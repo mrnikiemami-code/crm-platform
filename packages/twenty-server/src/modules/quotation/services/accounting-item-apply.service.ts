@@ -437,6 +437,7 @@ export class AccountingItemApplyService {
           }
           return {
             selectedItems: rows.length,
+            itemIdentities: rows.map((row, index) => ({ externalItemId: row.externalItemId, itemId: preparedItems[index].itemId })),
             newItems: rows.filter((row) => row.action === 'CREATE_CATALOG_ITEM').length,
             existingLinkedItems: rows.filter((row) => row.action !== 'CREATE_CATALOG_ITEM').length,
             destinations: draftRequest.targets,
