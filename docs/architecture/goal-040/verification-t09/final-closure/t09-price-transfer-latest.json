@@ -1,8 +1,8 @@
 {
-  "stamp": "1797567695332",
+  "stamp": "1797572979948",
   "results": {
     "meta": {
-      "stamp": "1797567695332",
+      "stamp": "1797572979948",
       "connectionId": "8343ab54-eb2a-4fe2-bef9-403691f1135b",
       "unitRecordId": "bc3ed603-47f8-4765-aeeb-b71619a29ee1",
       "schema": "workspace_aemygqnvl0yhlv0fg3qwjt525",
@@ -17,9 +17,9 @@
     "P01-configure-tier-mappings-and-drafts": {
       "status": "PASS",
       "detail": {
-        "sellList": "7c49f609-9c04-4572-acc2-39d72f40a602",
-        "salesList": "301a3871-a9ff-47d8-8e23-ea9e62e199cb",
-        "mappingRevision": "71adfe1cc4821a3661f5ed0fe17e6935a9efe4d91ae3d41a45a372eac4528d05",
+        "sellList": "bcbd89c6-8df5-4998-b87d-f90e395ff11b",
+        "salesList": "322f2272-22a6-4b15-affd-8c4d19a13097",
+        "mappingRevision": "3c5fd9aee2258fd7d6ccfd9885b4c5349f57851d4d52ae2486dde779a5b4208a",
         "entries": 2
       }
     },
@@ -27,12 +27,12 @@
       "status": "PASS",
       "detail": {
         "memberRow": {
-          "before": "fc229d33-8dfd-4f9d-b32b-05862f88f88f|1.000000",
-          "after": "fc229d33-8dfd-4f9d-b32b-05862f88f88f|450000.000000"
+          "before": "b63b1dcc-3cf8-4b68-a3f8-883b6120cb10|1.000000",
+          "after": "b63b1dcc-3cf8-4b68-a3f8-883b6120cb10|450000.000000"
         },
         "unrelatedRow": {
-          "before": "4cfd9c6b-1e22-455a-8e77-cb7e4b914040|12345.000000",
-          "after": "4cfd9c6b-1e22-455a-8e77-cb7e4b914040|12345.000000"
+          "before": "87ff6d62-0644-4255-bb37-01a39eff43c9|12345.000000",
+          "after": "87ff6d62-0644-4255-bb37-01a39eff43c9|12345.000000"
         },
         "items": [
           "1001",
@@ -41,12 +41,12 @@
         "createdPrices": 3,
         "receipts": [
           {
-            "versionId": "118b9e6a-3d50-4055-a080-c53921401a53",
-            "expectedUpdatedAt": "2026-12-18T04:21:38.065Z"
+            "versionId": "af361457-6c7b-443c-9bd4-5b18d663f3cb",
+            "expectedUpdatedAt": "2026-12-18T05:49:42.608Z"
           },
           {
-            "versionId": "5fcaf2fa-0174-4b9d-892f-057934a19073",
-            "expectedUpdatedAt": "2026-12-18T04:21:38.065Z"
+            "versionId": "991bfc48-0266-4b2b-9d5e-bdc296040ed7",
+            "expectedUpdatedAt": "2026-12-18T05:49:42.608Z"
           }
         ],
         "readbacks": [
@@ -57,7 +57,7 @@
               "name": "کابل شبکه CAT6"
             },
             "link": {
-              "id": "113ee586-aadd-4706-8a74-a2948ecf0318",
+              "id": "50b19a3b-b729-4c55-92e7-d4ef290a9a74",
               "syncStatus": "LINKED",
               "remoteVersion": "mock-cat6-v1",
               "externalItemId": "1001"
@@ -72,7 +72,7 @@
               "name": "خدمت نصب و راه‌اندازی"
             },
             "link": {
-              "id": "c96bd11f-0caa-4dcb-8a0a-c76dc59b0e61",
+              "id": "d7906408-81be-4f3f-8317-e7c5747e144f",
               "syncStatus": "LINKED",
               "remoteVersion": "mock-install-v1",
               "externalItemId": "1002"
@@ -91,16 +91,16 @@
           "firstLink": "0",
           "firstSell": "0",
           "firstSales": "0",
-          "draftDigest": "ae045dc4aacbc36bc9d801a8b578a311"
+          "draftDigest": "2544d0325736b16fa299f2a2ed1b1dd4"
         },
         "after": {
           "firstLink": "0",
           "firstSell": "0",
           "firstSales": "0",
           "secondLink": "0",
-          "draftDigest": "ae045dc4aacbc36bc9d801a8b578a311"
+          "draftDigest": "2544d0325736b16fa299f2a2ed1b1dd4"
         },
-        "poisonPriceId": "7112367e-616d-4d92-b57a-2e99c2772544"
+        "poisonPriceId": "dbc4b81d-ac04-4243-9a77-3418532160af"
       }
     },
     "P04-concurrent-import-vs-draft-save-publish": {
@@ -132,27 +132,27 @@
           "existingLinkedItems": 1,
           "destinations": [
             {
-              "mappingId": "86ddead9-2835-4012-80d7-b77365909297",
-              "priceListId": "7c49f609-9c04-4572-acc2-39d72f40a602",
-              "versionId": "118b9e6a-3d50-4055-a080-c53921401a53",
-              "expectedUpdatedAt": "2026-12-18T04:21:42.255Z"
+              "mappingId": "f9aaae91-3b35-4eb5-81b7-d4d261615191",
+              "priceListId": "bcbd89c6-8df5-4998-b87d-f90e395ff11b",
+              "versionId": "af361457-6c7b-443c-9bd4-5b18d663f3cb",
+              "expectedUpdatedAt": "2026-12-18T05:49:46.752Z"
             },
             {
-              "mappingId": "0dcd55d3-5b61-48f8-919c-0fd9873e9865",
-              "priceListId": "301a3871-a9ff-47d8-8e23-ea9e62e199cb",
-              "versionId": "5fcaf2fa-0174-4b9d-892f-057934a19073",
-              "expectedUpdatedAt": "2026-12-18T04:21:38.065Z"
+              "mappingId": "c6d44a8a-b521-435a-b45e-79e97d509ac0",
+              "priceListId": "322f2272-22a6-4b15-affd-8c4d19a13097",
+              "versionId": "991bfc48-0266-4b2b-9d5e-bdc296040ed7",
+              "expectedUpdatedAt": "2026-12-18T05:49:42.608Z"
             }
           ],
           "additions": [
             {
               "itemId": "50f21a87-9a59-47be-9b48-2da9a47cce8f",
-              "versionId": "118b9e6a-3d50-4055-a080-c53921401a53",
+              "versionId": "af361457-6c7b-443c-9bd4-5b18d663f3cb",
               "unitPriceExact": "450000.000000"
             },
             {
               "itemId": "50f21a87-9a59-47be-9b48-2da9a47cce8f",
-              "versionId": "5fcaf2fa-0174-4b9d-892f-057934a19073",
+              "versionId": "991bfc48-0266-4b2b-9d5e-bdc296040ed7",
               "unitPriceExact": "420000.000000"
             }
           ],
@@ -169,7 +169,7 @@
       "status": "PASS",
       "detail": {
         "code": "PRICE_VERSION_LOCKED",
-        "publishedVersionId": "84e54585-9536-4b32-9f9a-1bf540265f2d"
+        "publishedVersionId": "5984a1c9-6231-457c-80ac-c3ccdbea0481"
       }
     },
     "P07-multibatch-price-preview-and-transfer": {
@@ -187,8 +187,8 @@
         "createdPricesBatch2": 1,
         "receiptsBatch1": [
           {
-            "versionId": "118b9e6a-3d50-4055-a080-c53921401a53",
-            "expectedUpdatedAt": "2026-12-18T04:21:48.506Z"
+            "versionId": "af361457-6c7b-443c-9bd4-5b18d663f3cb",
+            "expectedUpdatedAt": "2026-12-18T05:49:52.956Z"
           }
         ],
         "staleCode": "PRICE_VERSION_STALE",
@@ -200,14 +200,14 @@
       "detail": {
         "remoteBefore": {
           "price": 1500,
-          "name": "T09 outbound PT 1797567695332",
-          "code": "997715304",
+          "name": "T09 outbound PT 1797572979948",
+          "code": "912999921",
           "salesPriceUnits": []
         },
         "remoteAfter": {
           "price": 1750,
-          "name": "T09 outbound PT 1797567695332",
-          "code": "997715304",
+          "name": "T09 outbound PT 1797572979948",
+          "code": "912999921",
           "salesPriceUnits": []
         },
         "operationStates": "CATALOG_ITEM_CREATE:SUCCEEDED,CATALOG_ITEM_UPDATE:SUCCEEDED",
@@ -215,25 +215,25 @@
         "retryRefusal": "ALREADY_SUCCEEDED",
         "retryCounts": "1|1",
         "createOutcome": {
-          "operationId": "94cc46fb-a1df-5212-ab55-377dec2e02c9",
+          "operationId": "30c6a88e-5650-5a3f-b2d3-f17664b9de79",
           "outcome": "SUCCEEDED",
-          "externalItemId": "997715304",
+          "externalItemId": "912999921",
           "errorCode": null
         },
         "updateDecision": {
           "kind": "UPDATE_PRICES",
-          "operationId": "3d7fb048-9285-547c-afa5-07a455d1caf0",
+          "operationId": "b1acddb3-deea-5922-9b3d-21a03e0b0d72",
           "kindOfOperation": "CATALOG_ITEM_UPDATE",
           "requiresReconciliationBeforeRetry": true
         },
         "updateOutcome": {
-          "operationId": "3d7fb048-9285-547c-afa5-07a455d1caf0",
+          "operationId": "b1acddb3-deea-5922-9b3d-21a03e0b0d72",
           "outcome": "SUCCEEDED",
-          "externalItemId": "997715304",
+          "externalItemId": "912999921",
           "errorCode": null
         },
-        "linkId": "f2d99013-9ae7-4112-9ac0-61e59ebbe398",
-        "externalItemId": "997715304"
+        "linkId": "cadc2fe8-bf30-4336-b56a-cf5f62b1e190",
+        "externalItemId": "912999921"
       }
     },
     "P10-price-transfer-refusal-matrix": {
@@ -273,11 +273,11 @@
       }
     },
     "cleanup": {
-      "prices": "d3924ef5-9fbe-463b-b82d-35498f9a732f\n942068cf-109e-46fb-a03a-61ed569c8206\n2692e4b2-b343-4bde-ada0-7da184b46c83\n1b61d320-0f85-4d17-ba04-b1a9dd7f74d8\nf583627c-2f23-4421-8933-82632335cd2b\n68050351-346e-49d2-b194-c16932a9e342\n5305a8e6-bff0-4daf-b614-b8c2b57d81da\nf6e64f4d-7e35-47fc-aaaa-c13e3ca749eb\nba477dc1-217a-4c30-a66e-cedb946c0e0b\nf783377d-006b-4b51-8b03-754dc4bb02d7\nbeba027a-ad63-43cc-a6d2-c3667bedca0f\n9e0bb402-dfd5-4709-b145-93e30f833c93\nbd56b89a-6233-4117-8485-28898a88f5dd\n7647c4e8-86d3-4e77-8be2-0ee08cb59347\n1d3ec9e7-82b5-45cc-b7c7-bb9f908b94f6\n1aa3055c-c714-4e3c-833c-4107bba66b69\n3299a506-37bb-4946-acf1-03908cfb66f5\n913c057f-e725-489b-a053-2ca1ed6fd21c\ne57a6a16-0cce-4f68-a02d-e6ffe8301b9d\na88c2d2d-d921-4e77-8a63-a70ea79933ad\na8541b55-6d78-429e-a727-7d37ff2c45b2\na77a0d2b-c92b-4f72-917d-6e7797abbb70\na82ad5cd-ae44-40f5-831e-04c65ec9bb17\n87f5a9a8-62ba-4db4-95f1-8579cb820959\nb1dbcef3-1139-4155-a692-9b22aa4c267e\n6a60c495-a018-4e08-ad1e-55bd7fe86a0c\n5470508e-8d39-4ba2-96ef-1578bced6045\nUPDATE 27",
+      "prices": "be52eb5d-70e2-49a1-a33e-366f7a2405bc\n14145270-2224-4833-a0cb-27e2a98fe059\n1a7562ad-71a7-49d1-b756-97f218496b31\n8c4df5a4-ad87-41bb-86cb-f3a04aa6b7f3\nfbb12737-f0ee-49ab-9141-d6994a88ee3c\n9d770202-a930-494b-8515-1ecc17c97ae9\nb6a2f609-3a25-41e0-a1e9-ea12fa545e12\neb3dd639-03f9-441b-b642-c4365ed9d26e\nbf86e097-32fc-405e-a8af-98ba56bcacba\n4c0f1530-2d54-4c15-9c79-b5f6a84efec6\naef4da11-c3f3-4344-819d-43a6c6977ba3\ndf0423ad-6490-4c8a-b24a-2194f85fe2e6\n378ccc1c-f831-46bc-866e-5dc15f54bb55\ne985eb4e-b31b-4a6e-88c3-e4a6e4ffed44\n3604e7da-ed5a-469a-ba3b-328eb4b93d89\n0c5ef0b6-aeba-4d3c-9814-82a5acb042a3\n10aa5966-621d-4521-8792-8c3618a19d07\ne914569e-940d-4adb-bac6-1758ea81374e\n1832cbb0-c63a-4a06-8937-1e7c245e6679\na23948d7-a746-4d73-8716-9fed5f8da2ed\n3dd2ac50-46f7-4ebe-8d4b-e67faf4c601b\n258832a1-0192-4cd7-937e-f9f06fbcc85c\na82b00cf-a849-4262-ac13-75e8e623c70f\n261aac82-f755-48ea-9f02-da2590bb4125\nd66eaf91-2827-4291-9053-20ca8a031a87\n144c05b1-7ad7-4e9c-b577-d8c42096e0f0\na2497abb-6aea-4c7b-b325-1618549a2701\nUPDATE 27",
       "links": "0",
-      "items": "212584f8-624f-5aa2-8fbe-66c55a6ba64a\n3b2653ab-38ae-58ff-8908-04def7bffa32\nb97592ca-32fb-5059-889a-6b4087fc281d\nf6fb8fca-5222-5421-89e3-44b790fc8fef\n1a0c6eeb-5da2-41d3-ad78-adac1a591add\nDELETE 5",
-      "versions": "ee8beb2d-5224-4ff3-a86d-e00284cd711f\n7e916661-5f4d-41a0-af66-8abdda6ed33a\n5fcaf2fa-0174-4b9d-892f-057934a19073\n7d7731bd-e137-4877-a941-de5d0a7967fb\n84e54585-9536-4b32-9f9a-1bf540265f2d\n0a875a12-bfe8-4f08-ba3f-209c9fe80a2b\n118b9e6a-3d50-4055-a080-c53921401a53\n097266e0-c0ee-4e9f-9eaf-7e9d80757672\nUPDATE 8",
-      "lists": "958fce2f-2fbb-4747-a4e9-7501dc688cd9\n6804176d-dde6-40ef-94e3-70e534560162\n7c49f609-9c04-4572-acc2-39d72f40a602\n301a3871-a9ff-47d8-8e23-ea9e62e199cb\na012b4f0-292d-4d6c-aac7-d34f5ba5e1bd\na764c21e-78a1-4ac3-bd3f-fc792631d410\n97172cfe-02ed-40e1-8a1e-7997a2ef3808\n15507427-5c29-4c66-b23b-ce2e93deefe2\nUPDATE 8"
+      "items": "212584f8-624f-5aa2-8fbe-66c55a6ba64a\n3b2653ab-38ae-58ff-8908-04def7bffa32\nb97592ca-32fb-5059-889a-6b4087fc281d\n9e1ea6ed-25ce-46a6-855d-e02e0b639592\nf6fb8fca-5222-5421-89e3-44b790fc8fef\nDELETE 5",
+      "versions": "af361457-6c7b-443c-9bd4-5b18d663f3cb\n991bfc48-0266-4b2b-9d5e-bdc296040ed7\n0efac2bb-9c02-4c8b-9da9-3038ce2943ac\n72a0fb52-994e-45e2-a91f-7269be7f9fe2\n078414d0-7e09-49df-b861-6e9cb508bfa7\n5984a1c9-6231-457c-80ac-c3ccdbea0481\n2dd7de07-9dd8-4711-b80a-b5b1ea3556da\n34cdb68d-4397-4555-a592-ea2b6c59470c\nUPDATE 8",
+      "lists": "bcbd89c6-8df5-4998-b87d-f90e395ff11b\n322f2272-22a6-4b15-affd-8c4d19a13097\n7caab445-0d3a-4c51-b43c-002cef69ac16\na9d39502-222a-40bf-8c80-ea14079ecd57\neb70eba0-c42b-4e36-91f2-d63efb0f4da7\n6b888bb4-33f7-409b-adc6-e5b88e40b0c5\n18b00d7b-5ea2-4142-802f-82189ec366c6\naaa81787-f12c-4996-a108-8fc87f35eea6\nUPDATE 8"
     }
   }
 }

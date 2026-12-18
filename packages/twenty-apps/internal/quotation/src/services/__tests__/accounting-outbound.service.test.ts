@@ -207,8 +207,9 @@ const quotationExecute = ({
   });
 };
 
+// Not a code in the default Mock catalog: an existing vendor code is routed to linking.
 const item = {
-  code: '1001',
+  code: '9001',
   name: 'کالای CRM',
   secondaryName: null,
   sellPriceMicros: '1000000.000000',
@@ -283,6 +284,7 @@ describe('item push preview', () => {
         adapter: new MockAccountingAdapter(),
         settings: settings(),
         flags: flags(),
+        itemCode: '9001',
       },
       { execute },
     );
@@ -290,6 +292,60 @@ describe('item push preview', () => {
     expect(preview).toMatchObject({
       ok: true,
       value: { decision: { kind: 'CREATE' }, link: null },
+    });
+  });
+
+  it('routes an unlinked item whose code the vendor already has to linking', async () => {
+    const execute = vi.fn(async (query: string) =>
+      query.includes('accountingItemLinks')
+        ? edges('accountingItemLinks', [])
+        : edges('accountingSyncOperations', []),
+    );
+
+    const preview = await previewItemPush(
+      {
+        connectionId: 'conn-1',
+        internalItemId: 'item-1',
+        changedFields: ['price'],
+        adapter: new MockAccountingAdapter(),
+        settings: settings(),
+        flags: flags(),
+        itemCode: '1001',
+      },
+      { execute },
+    );
+
+    expect(preview).toMatchObject({
+      ok: true,
+      value: {
+        decision: { kind: 'CONFLICT', code: 'REMOTE_ITEM_EXISTS', existingExternalItemIds: ['1001'] },
+        link: null,
+      },
+    });
+  });
+
+  it('never plans a create without a CRM code to check against the vendor', async () => {
+    const execute = vi.fn(async (query: string) =>
+      query.includes('accountingItemLinks')
+        ? edges('accountingItemLinks', [])
+        : edges('accountingSyncOperations', []),
+    );
+
+    const preview = await previewItemPush(
+      {
+        connectionId: 'conn-1',
+        internalItemId: 'item-1',
+        changedFields: ['price'],
+        adapter: new MockAccountingAdapter(),
+        settings: settings(),
+        flags: flags(),
+      },
+      { execute },
+    );
+
+    expect(preview).toMatchObject({
+      ok: true,
+      value: { decision: { kind: 'BLOCKED', code: 'REMOTE_READ_REQUIRED' } },
     });
   });
 });
@@ -381,9 +437,87 @@ describe('item push execution', () => {
 
     expect(outcome).toMatchObject({
       ok: true,
-      value: { outcome: 'SUCCEEDED', externalItemId: '1001' },
+      value: { outcome: 'SUCCEEDED', externalItemId: '9001' },
     });
     expect(events).toEqual(['begin', 'vendor', 'finish-succeeded']);
+  });
+
+  it('refuses before any ledger or vendor write when the vendor already has the code', async () => {
+    const { execute } = ledgerExecute();
+    const adapter = new MockAccountingAdapter();
+    const create = vi.spyOn(adapter, 'createItem');
+
+    const outcome = await executeItemPush(
+      { connectionId: 'conn-1', internalItemId: 'item-1', changedFields: ['price'], adapter,
+        settings: settings(), flags: flags(), item: { ...item, code: '1001' } },
+      { execute },
+    );
+
+    expect(outcome).toMatchObject({ ok: false, refusal: { code: 'REMOTE_ITEM_EXISTS' } });
+    expect(create).not.toHaveBeenCalled();
+    expect(execute.mock.calls.some(([query]) => String(query).includes('createAccountingSyncOperation'))).toBe(false);
+  });
+
+  it('refuses to create blind when the vendor catalog cannot be read', async () => {
+    const { execute } = ledgerExecute();
+    const adapter = new MockAccountingAdapter();
+    adapter.listItems = async () => ({ ok: false, refusal: { code: 'TIMEOUT', detail: 'no answer' } });
+    const create = vi.spyOn(adapter, 'createItem');
+
+    const outcome = await executeItemPush(
+      { connectionId: 'conn-1', internalItemId: 'item-1', changedFields: ['price'], adapter,
+        settings: settings(), flags: flags(), item },
+      { execute },
+    );
+
+    expect(outcome).toMatchObject({ ok: false, refusal: { code: 'REMOTE_READ_REQUIRED' } });
+    expect(create).not.toHaveBeenCalled();
+    expect(execute.mock.calls.some(([query]) => String(query).includes('createAccountingSyncOperation'))).toBe(false);
+  });
+
+  it('keeps a create whose answer was lost after the vendor committed out of blind retry', async () => {
+    const { execute } = ledgerExecute();
+    const store = new Map<string, unknown>([[
+      'acct-mock-catalog:v1:conn-1',
+      { items: [], parties: [], nextDocumentNumber: 500, faults: { createItem: 'COMMIT_THEN_TIMEOUT' } },
+    ]]);
+    const client = {
+      get: async (key: string) => store.get(key),
+      set: async (key: string, value: unknown) => { store.set(key, value); },
+    };
+    const adapter = new MockAccountingAdapter({ durable: { connectionId: 'conn-1', client } });
+
+    const outcome = await executeItemPush(
+      { connectionId: 'conn-1', internalItemId: 'item-1', changedFields: ['price'], adapter,
+        settings: settings(), flags: flags(), item },
+      { execute },
+    );
+
+    expect(outcome).toMatchObject({ ok: false, refusal: { code: 'RECONCILIATION_REQUIRED' } });
+    const finish = execute.mock.calls.map(([query]) => String(query)).find((query) => query.includes('updateAccountingSyncOperation'));
+    expect(finish).toContain('MANUAL_EXPORT_REQUIRED');
+    expect(finish).toContain('TIMEOUT');
+    const stored = store.get('acct-mock-catalog:v1:conn-1') as { items: { code: string }[]; faults?: unknown };
+    expect(stored.items.map((row) => row.code)).toEqual(['9001']);
+    expect(stored.faults).toBeUndefined();
+  });
+
+  it('does not leave a vendor create without a confirmed local link retryable', async () => {
+    const { execute: base } = ledgerExecute();
+    const execute = vi.fn(async (query: string) =>
+      query.includes('createAccountingItemLink') ? { createAccountingItemLink: null } : base(query));
+
+    const outcome = await executeItemPush(
+      { connectionId: 'conn-1', internalItemId: 'item-1', changedFields: ['price'],
+        adapter: new MockAccountingAdapter(), settings: settings(), flags: flags(), item },
+      { execute },
+    );
+
+    expect(outcome).toMatchObject({ ok: false, refusal: { code: 'RECONCILIATION_REQUIRED' } });
+    const finish = execute.mock.calls.map(([query]) => String(query)).find((query) => query.includes('updateAccountingSyncOperation'));
+    expect(finish).toContain('MANUAL_EXPORT_REQUIRED');
+    expect(finish).toContain('LOCAL_LINK_NOT_CONFIRMED');
+    expect(finish).not.toContain('FAILED_RETRYABLE');
   });
 
   it('never calls a live vendor if the persistence authority returns the wrong claim identity', async () => {

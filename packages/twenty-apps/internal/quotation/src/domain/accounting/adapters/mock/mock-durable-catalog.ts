@@ -10,10 +10,23 @@ export type MockDurableCatalogClient = {
   set: (key: string, value: unknown) => Promise<void>;
 };
 
+export type MockFaultOperation =
+  | 'createItem'
+  | 'updateItemPrices'
+  | 'createParty'
+  | 'updateParty';
+
+export type MockFault = 'COMMIT_THEN_TIMEOUT' | 'TIMEOUT_BEFORE_COMMIT';
+
+// Vendor-side fixture faults live in the simulated vendor's own state, never in CRM
+// settings, so a production connection has no switch that can trigger them.
+export type MockFaults = Partial<Record<MockFaultOperation, MockFault>>;
+
 export type MockDurableCatalogState = {
   items: RemoteCatalogItem[];
   parties: RemoteParty[];
   nextDocumentNumber: number;
+  faults?: MockFaults;
 };
 
 const catalogKey = (connectionId: string): string =>
@@ -21,6 +34,31 @@ const catalogKey = (connectionId: string): string =>
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
+
+const MOCK_FAULT_OPERATIONS: MockFaultOperation[] = [
+  'createItem',
+  'updateItemPrices',
+  'createParty',
+  'updateParty',
+];
+
+const readFaults = (value: unknown): MockFaults => {
+  if (!isRecord(value)) {
+    return {};
+  }
+
+  const faults: MockFaults = {};
+
+  for (const operation of MOCK_FAULT_OPERATIONS) {
+    const fault = value[operation];
+
+    if (fault === 'COMMIT_THEN_TIMEOUT' || fault === 'TIMEOUT_BEFORE_COMMIT') {
+      faults[operation] = fault;
+    }
+  }
+
+  return faults;
+};
 
 const readItems = (value: unknown): RemoteCatalogItem[] | null => {
   if (!Array.isArray(value)) {
@@ -143,6 +181,7 @@ export const loadMockDurableCatalog = async ({
       Number.isFinite(stored.nextDocumentNumber)
         ? stored.nextDocumentNumber
         : 500,
+    faults: readFaults(stored.faults),
   };
 };
 
@@ -155,9 +194,12 @@ export const saveMockDurableCatalog = async ({
   connectionId: string;
   state: MockDurableCatalogState;
 }): Promise<void> => {
+  const faults = readFaults(state.faults);
+
   await client.set(catalogKey(connectionId), {
     items: state.items,
     parties: state.parties,
     nextDocumentNumber: state.nextDocumentNumber,
+    ...(Object.keys(faults).length > 0 ? { faults } : {}),
   });
 };

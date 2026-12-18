@@ -368,6 +368,7 @@ export const previewItemPush = async (
     adapter,
     observedRemoteVersion = null,
     flags,
+    itemCode = null,
   }: {
     connectionId: string;
     internalItemId: string;
@@ -376,6 +377,7 @@ export const previewItemPush = async (
     settings: ConnectionSettings;
     observedRemoteVersion?: string | null;
     flags: OutboundFlags;
+    itemCode?: string | null;
   },
   dependencies: OutboundDependencies = {},
 ): Promise<Result<ItemPushPreview>> => {
@@ -393,27 +395,55 @@ export const previewItemPush = async (
       detail: 'the configured adapter is read-only', operationId: null } });
   }
 
-  return accepted({
-    link,
-    decision: planItemPush({
-      connectionId,
-      internalItemId,
-      changedFields,
-      capabilities: adapter.capabilities,
-      link:
-        link === null
-          ? null
-          : {
-              externalItemId: link.externalItemId,
-              remoteVersion: link.remoteVersion,
-            },
-      observedRemoteVersion,
-      existingOperations: operations,
-      maxAttempts: flags.maxAttempts,
-      // A browser assertion is not vendor reconciliation evidence.
-      reconciled: adapter.isLive && !adapter.capabilities.documents.remoteIdempotency ? false : flags.reconciled,
-    }),
+  const decision = planItemPush({
+    connectionId,
+    internalItemId,
+    changedFields,
+    capabilities: adapter.capabilities,
+    link:
+      link === null
+        ? null
+        : {
+            externalItemId: link.externalItemId,
+            remoteVersion: link.remoteVersion,
+          },
+    observedRemoteVersion,
+    existingOperations: operations,
+    maxAttempts: flags.maxAttempts,
+    // A browser assertion is not vendor reconciliation evidence.
+    reconciled: adapter.isLive && !adapter.capabilities.documents.remoteIdempotency ? false : flags.reconciled,
   });
+
+  // An unlinked CRM item may already exist in the vendor (created by hand, or by an
+  // earlier attempt whose answer was lost). Creating it again would duplicate it, so
+  // the remote catalog is read first and an existing code is routed to linking.
+  if (link === null && (decision.kind === 'CREATE' || decision.kind === 'RETRY')) {
+    const code = itemCode?.trim() ?? '';
+
+    if (code === '') {
+      return accepted({ link, decision: { kind: 'BLOCKED', code: 'REMOTE_READ_REQUIRED',
+        detail: 'the CRM item code is required to check the vendor before creating', operationId: decision.operationId } });
+    }
+
+    const remote = await adapter.listItems();
+
+    if (!remote.ok) {
+      return accepted({ link, decision: { kind: 'BLOCKED', code: 'REMOTE_READ_REQUIRED',
+        detail: 'the vendor catalog could not be read; an item is never created blind', operationId: decision.operationId } });
+    }
+
+    const existingExternalItemIds = remote.value
+      .filter((item) => item.code === code || item.externalItemId === code)
+      .map((item) => item.externalItemId);
+
+    if (existingExternalItemIds.length > 0) {
+      return accepted({ link, decision: { kind: 'CONFLICT', code: 'REMOTE_ITEM_EXISTS',
+        detail: 'the vendor already has an item with this code; link it instead of creating another',
+        operationId: decision.operationId, existingExternalItemIds } });
+    }
+  }
+
+  return accepted({ link, decision });
 };
 
 export type ItemPushExecution = {
@@ -481,6 +511,7 @@ export const executeItemPush = async (
       settings,
       observedRemoteVersion,
       flags,
+      itemCode: item.code,
     },
     dependencies,
   );
@@ -604,8 +635,11 @@ export const executeItemPush = async (
   const execute = dependencies.execute ?? executeRecordGraphql;
 
   if (!vendorResult.ok) {
+    // A lost answer may follow a committed write, so it is never retried blind,
+    // whether the destination is live or a fixture standing in for one.
+    const outcomeUnknown = ['TIMEOUT', 'TRANSPORT_ERROR', 'INVALID_RESPONSE'].includes(vendorResult.refusal.code);
     const state: AccountingOperationState =
-      adapter.isLive && !adapter.capabilities.documents.remoteIdempotency
+      outcomeUnknown || (adapter.isLive && !adapter.capabilities.documents.remoteIdempotency)
         ? 'MANUAL_EXPORT_REQUIRED'
         : attempts + 1 >= flags.maxAttempts ? 'FAILED_FINAL' : 'FAILED_RETRYABLE';
 
@@ -623,7 +657,9 @@ export const executeItemPush = async (
       execute,
     });
 
-    return vendorResult;
+    return outcomeUnknown
+      ? refused('RECONCILIATION_REQUIRED', 'the vendor outcome is unknown; confirm it in the vendor before any retry')
+      : vendorResult;
   }
 
   const linkRows = await loadItemLinks(connectionId, execute);
@@ -664,20 +700,21 @@ export const executeItemPush = async (
         ? createdNode.id
         : null;
     if (!createdId) {
+      // The vendor item exists now; a retry would create a second one.
       await finishOperation({
         id: decision.operationId,
         connectionId,
         kind: operationKind,
         internalEntityId: internalItemId,
         internalRevision: null,
-        state: 'FAILED_RETRYABLE',
+        state: 'MANUAL_EXPORT_REQUIRED',
         attempts: attempts + 1,
         externalDocumentId: externalItemId,
-        errorCode: 'QUERY_ERROR',
+        errorCode: 'LOCAL_LINK_NOT_CONFIRMED',
         requireExactReceipt: adapter.isLive,
         execute,
       });
-      return refused('QUERY_ERROR', 'outbound create link was not confirmed');
+      return refused('RECONCILIATION_REQUIRED', 'the vendor item was created but its local link was not confirmed; do not replay');
     }
   }
 

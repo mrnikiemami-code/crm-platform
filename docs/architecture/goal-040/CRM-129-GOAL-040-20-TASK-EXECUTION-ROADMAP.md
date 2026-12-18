@@ -237,7 +237,7 @@ A01–A20 مطابق ledger 038 باقی می‌مانند؛ T17/T18 disposition
 | T07 | نگاشت سطوح | DEVELOPMENT_COMPLETE_STOP_FOR_ARCHITECT | (see verification-t07) | evidence under verification-t07/; not architect/owner accepted |
 | T08 | نسخه‌بندی فهرست (AD-G040-001) + مشاهده کالا/انبار | TECH_VERIFIED_OWNER_UAT_OPEN | (see verification-t08-final/) | AD-G040-001 technical gates; owner visual acceptance open |
 | T09 | انتقال کالا/تراکنش | READY_FOR_OWNER_R03_UAT | (tip after final-closure push) | final-closure pack in verification-t09/final-closure/; owner R03 pending |
-| T10 | مشتری دوطرفه | NOT_STARTED | — | — |
+| T10 | مشتری دوطرفه | AUTHORIZED — IN_PROGRESS | 8b03762 (baseline) + T09 gap closure | entry: R03 owner-accepted, architect-authorized; T09 gaps closed |
 | T11 | فروشنده/صادرکننده | NOT_STARTED | — | — |
 | T12 | تجاری/مالی مشتری | NOT_STARTED | — | — |
 | T13 | payload قطعی | NOT_STARTED | — | — |
@@ -253,7 +253,7 @@ A01–A20 مطابق ledger 038 باقی می‌مانند؛ T17/T18 disposition
 |---|---|---|---|
 | R01 | T03 | OWNER_ACCEPTED — CLOSED | 2026-12-07T22:56:15Z; owner confirmed manual scrollbar drag works after 1351682e01e; other UAT previously accepted; automation drag incomplete, not PASS |
 | R02 | T06 | PENDING | — |
-| R03 | T09 | READY_FOR_OWNER_R03_UAT | final-closure evidence in verification-t09/final-closure/; owner decision pending |
+| R03 | T09 | OWNER_ACCEPTED — GAPS_CLOSED | 2026-12-18T04:41Z owner accepted R03; architect authorized T10 on 8b03762; owner/architect disposition: close T09 residual gaps (G04, G12, G16, G17, G18, G24, G29, G30, G31, G37, G39, G41, G45, G50) before T10 implementation. Closed on quotation 0.1.118 (G41/G45 outbound defects and Items-tab table collapse fixed); T09 matrix 52/52 PASS — `verification-t09/gap-closure/T09-GAP-CLOSURE-REPORT.md` |
 | R04 | T12 | PENDING | — |
 | R05 | T15 | PENDING | — |
 | R06 | T18 | PENDING | — |

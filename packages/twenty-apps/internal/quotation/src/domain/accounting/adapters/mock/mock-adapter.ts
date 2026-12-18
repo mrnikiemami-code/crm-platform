@@ -30,6 +30,9 @@ import {
   loadMockDurableCatalog,
   saveMockDurableCatalog,
   type MockDurableCatalogClient,
+  type MockFault,
+  type MockFaultOperation,
+  type MockFaults,
 } from 'src/domain/accounting/adapters/mock/mock-durable-catalog';
 import { accepted, refused, type Result } from 'src/domain/shared/result';
 
@@ -84,6 +87,7 @@ export class MockAccountingAdapter implements AccountingAdapter {
   private readonly durable: MockAdapterConfig['durable'];
   private hydrated = false;
   private nextDocumentNumber = 500;
+  private faults: MockFaults = {};
 
   constructor(config: MockAdapterConfig = {}) {
     this.items = [...(config.items ?? DEFAULT_ITEMS)];
@@ -109,6 +113,7 @@ export class MockAccountingAdapter implements AccountingAdapter {
       this.items = stored.items;
       this.parties = stored.parties;
       this.nextDocumentNumber = stored.nextDocumentNumber;
+      this.faults = stored.faults ?? {};
     }
 
     this.hydrated = true;
@@ -125,8 +130,34 @@ export class MockAccountingAdapter implements AccountingAdapter {
         items: this.items,
         parties: this.parties,
         nextDocumentNumber: this.nextDocumentNumber,
+        faults: this.faults,
       },
     });
+  }
+
+  // A fault fires once: it is removed from the vendor state in the same persist that
+  // records (or skips) the write, so a retry observes the committed vendor state.
+  private takeFault(operation: MockFaultOperation): MockFault | null {
+    const fault = this.faults[operation] ?? null;
+
+    if (fault !== null) {
+      const { [operation]: _consumed, ...remaining } = this.faults;
+      this.faults = remaining;
+    }
+
+    return fault;
+  }
+
+  private async timeoutBeforeCommit<TValue>(): Promise<Result<TValue>> {
+    await this.persist();
+
+    return refused('TIMEOUT', 'mock fixture: the vendor did not answer before committing');
+  }
+
+  private async commitThenTimeout<TValue>(): Promise<Result<TValue>> {
+    await this.persist();
+
+    return refused('TIMEOUT', 'mock fixture: the vendor committed, then the answer was lost');
   }
 
   async testConnection(): Promise<Result<AdapterHealth>> {
@@ -241,6 +272,12 @@ export class MockAccountingAdapter implements AccountingAdapter {
       return refused('ASAN_PRODUCT_CODE_INVALID', 'the mock needs a positive numeric code');
     }
 
+    const fault = this.takeFault('createItem');
+
+    if (fault === 'TIMEOUT_BEFORE_COMMIT') {
+      return this.timeoutBeforeCommit();
+    }
+
     const created: RemoteCatalogItem = {
       externalItemId: input.externalItemId ?? input.code,
       code: input.code,
@@ -254,6 +291,11 @@ export class MockAccountingAdapter implements AccountingAdapter {
     };
 
     this.items.push(created);
+
+    if (fault === 'COMMIT_THEN_TIMEOUT') {
+      return this.commitThenTimeout();
+    }
+
     await this.persist();
 
     return accepted(created);
@@ -275,6 +317,12 @@ export class MockAccountingAdapter implements AccountingAdapter {
       return refused('TARGET_NOT_LINKED', 'the mock has no such item');
     }
 
+    const fault = this.takeFault('updateItemPrices');
+
+    if (fault === 'TIMEOUT_BEFORE_COMMIT') {
+      return this.timeoutBeforeCommit();
+    }
+
     const updated: RemoteCatalogItem = {
       ...this.items[index],
       sellPriceUnits: input.sellPriceUnits,
@@ -283,6 +331,11 @@ export class MockAccountingAdapter implements AccountingAdapter {
     };
 
     this.items[index] = updated;
+
+    if (fault === 'COMMIT_THEN_TIMEOUT') {
+      return this.commitThenTimeout();
+    }
+
     await this.persist();
 
     return accepted(updated);
@@ -297,6 +350,10 @@ export class MockAccountingAdapter implements AccountingAdapter {
     if (input.externalPartyId !== null && this.parties.some(party => party.externalPartyId === input.externalPartyId)) {
       return refused('ASAN_CUSTOMER_ALREADY_EXISTS', 'mock fixture identity already exists');
     }
+    const fault = this.takeFault('createParty');
+    if (fault === 'TIMEOUT_BEFORE_COMMIT') {
+      return this.timeoutBeforeCommit();
+    }
     const created: RemoteParty = {
       ...input,
       externalPartyId: input.externalPartyId ?? `mock-${this.parties.length + 101}`,
@@ -308,6 +365,9 @@ export class MockAccountingAdapter implements AccountingAdapter {
     };
 
     this.parties.push(created);
+    if (fault === 'COMMIT_THEN_TIMEOUT') {
+      return this.commitThenTimeout();
+    }
     await this.persist();
 
     return accepted(created);
@@ -331,6 +391,12 @@ export class MockAccountingAdapter implements AccountingAdapter {
       return refused('TARGET_NOT_LINKED', 'the mock has no such party');
     }
 
+    const fault = this.takeFault('updateParty');
+
+    if (fault === 'TIMEOUT_BEFORE_COMMIT') {
+      return this.timeoutBeforeCommit();
+    }
+
     const updated: RemoteParty = {
       ...this.parties[index],
       ...Object.fromEntries(Object.entries(input).filter(([key, value]) => key !== 'externalPartyId' && value !== null && value !== undefined && value !== '')),
@@ -339,6 +405,11 @@ export class MockAccountingAdapter implements AccountingAdapter {
     };
 
     this.parties[index] = updated;
+
+    if (fault === 'COMMIT_THEN_TIMEOUT') {
+      return this.commitThenTimeout();
+    }
+
     await this.persist();
 
     return accepted(updated);

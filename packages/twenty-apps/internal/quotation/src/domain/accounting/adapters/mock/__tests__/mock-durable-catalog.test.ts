@@ -88,3 +88,55 @@ describe('durable mock catalog across independent adapters', () => {
     );
   });
 });
+
+describe('vendor-side fixture faults', () => {
+  const input = {
+    externalItemId: '9101',
+    code: '9101',
+    name: 'کالای خطا',
+    secondaryName: null,
+    sellPriceUnits: 10,
+    salesPriceUnits: [],
+  };
+
+  const seeded = (faults: Record<string, string>) => {
+    const client = memoryClient();
+    client.store.set('acct-mock-catalog:v1:conn-fault', {
+      items: [],
+      parties: [],
+      nextDocumentNumber: 500,
+      faults,
+    });
+    return client;
+  };
+
+  it('commits the write, loses the answer and fires only once', async () => {
+    const client = seeded({ createItem: 'COMMIT_THEN_TIMEOUT' });
+    const adapter = new MockAccountingAdapter({ durable: { connectionId: 'conn-fault', client } });
+
+    expect(await adapter.createItem(input)).toMatchObject({ ok: false, refusal: { code: 'TIMEOUT' } });
+
+    const stored = await loadMockDurableCatalog({ client, connectionId: 'conn-fault' });
+    expect(stored?.items.map((row) => row.code)).toEqual(['9101']);
+    expect(stored?.faults).toEqual({});
+    expect(client.store.get('acct-mock-catalog:v1:conn-fault')).not.toHaveProperty('faults');
+  });
+
+  it('times out before committing without recording the write', async () => {
+    const client = seeded({ createItem: 'TIMEOUT_BEFORE_COMMIT', updateParty: 'COMMIT_THEN_TIMEOUT' });
+    const adapter = new MockAccountingAdapter({ durable: { connectionId: 'conn-fault', client } });
+
+    expect(await adapter.createItem(input)).toMatchObject({ ok: false, refusal: { code: 'TIMEOUT' } });
+
+    const stored = await loadMockDurableCatalog({ client, connectionId: 'conn-fault' });
+    expect(stored?.items).toEqual([]);
+    expect(stored?.faults).toEqual({ updateParty: 'COMMIT_THEN_TIMEOUT' });
+  });
+
+  it('ignores unknown fault names', async () => {
+    const client = seeded({ createItem: 'DROP_DATABASE' });
+    const adapter = new MockAccountingAdapter({ durable: { connectionId: 'conn-fault', client } });
+
+    expect(await adapter.createItem(input)).toMatchObject({ ok: true });
+  });
+});

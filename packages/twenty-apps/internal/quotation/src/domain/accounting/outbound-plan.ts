@@ -74,9 +74,10 @@ export type ItemPushDecision =
     }
   | {
       kind: 'CONFLICT';
-      code: 'CONFLICT_REMOTE_CHANGED';
+      code: 'CONFLICT_REMOTE_CHANGED' | 'REMOTE_ITEM_EXISTS';
       detail: string;
       operationId: string | null;
+      existingExternalItemIds?: string[];
     }
   | {
       kind: 'BLOCKED';

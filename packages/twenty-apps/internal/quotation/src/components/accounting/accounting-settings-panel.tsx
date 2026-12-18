@@ -886,9 +886,11 @@ export const AccountingSettingsPanel = () => {
         .acct-rail { position: sticky; top: 0; display: flex; flex-direction: column; gap: var(--acct-gap); }
         .acct-main { min-width: 0; display: flex; flex-direction: column; gap: var(--acct-gap); }
         .acct-mobile-bar { display: none; }
-        /* List screens have exactly one vertical scroll owner, the table viewport.
-           The flex chain uses the actual host height (not a guessed vh cap). */
-        .acct-root.acct-list-mode { overflow: hidden !important; min-height: 0; }
+        /* List screens scroll inside the table viewport. The flex chain uses the actual
+           host height (not a guessed vh cap). Content above a table can grow without
+           bound (the catalog's tier-mapping rows), so the viewport keeps a floor and the
+           panel itself scrolls only when the floor no longer fits. */
+        .acct-root.acct-list-mode { overflow-x: hidden !important; overflow-y: auto !important; min-height: 0; }
         .acct-list-mode > header, .acct-list-mode > .acct-mobile-bar { flex: 0 0 auto; }
         .acct-list-mode .acct-body { flex: 1 1 0; min-height: 0; align-items: stretch; }
         .acct-list-mode .acct-main { min-height: 0; }
@@ -900,7 +902,7 @@ export const AccountingSettingsPanel = () => {
         .acct-list-mode .acct-list-section > :not(.acct-table-scroll):not(.acct-list-card),
         .acct-list-mode .acct-list-card > :not(.acct-table-scroll) { flex-shrink: 0; }
         .acct-list-mode .acct-table-scroll {
-          flex: 1 1 0; min-height: 0; min-width: 0;
+          flex: 1 1 0; min-height: 240px; min-width: 0;
           overflow: auto; overscroll-behavior: contain;
         }
         .acct-root .acct-numbered-pagination button,

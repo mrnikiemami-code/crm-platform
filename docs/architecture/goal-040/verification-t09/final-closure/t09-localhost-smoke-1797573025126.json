@@ -1,0 +1,38 @@
+{
+  "stamp": "1797573025126",
+  "base": "http://localhost:3001",
+  "routes": {
+    "root": {
+      "status": "PASS",
+      "detail": {
+        "origin": "http://localhost:3001",
+        "path": "/",
+        "bodyLen": 41
+      }
+    },
+    "people": {
+      "status": "PASS",
+      "detail": {
+        "origin": "http://localhost:3001",
+        "path": "/objects/people",
+        "bodyLen": 41
+      }
+    },
+    "price-lists": {
+      "status": "PASS",
+      "detail": {
+        "origin": "http://localhost:3001",
+        "path": "/objects/priceLists",
+        "bodyLen": 41
+      }
+    },
+    "accounting-settings": {
+      "status": "PASS",
+      "detail": {
+        "origin": "http://localhost:3001",
+        "path": "/objects/accountingConnections",
+        "bodyLen": 41
+      }
+    }
+  }
+}

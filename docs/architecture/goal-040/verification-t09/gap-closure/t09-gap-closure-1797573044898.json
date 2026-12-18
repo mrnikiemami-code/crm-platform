@@ -1,0 +1,198 @@
+{
+  "stamp": "1797573044898",
+  "results": {
+    "meta": {
+      "stamp": "1797573044898",
+      "runStartedAt": "2026-12-18 05:50:44.974055+00",
+      "connectionId": "8343ab54-eb2a-4fe2-bef9-403691f1135b",
+      "unit": "bc3ed603-47f8-4765-aeeb-b71619a29ee1",
+      "before": {
+        "digests": {
+          "irr": "3c29625b04955d8e2a7702c9d79743e3",
+          "quotation": "b0bd50647de3131f1e43b775c173ec92",
+          "unrelatedPrices": "f2b6f719511eadc861d1cd6d917141a1",
+          "tombstones": "1e284ba9fe5bea0822ddf5d616de4f2c",
+          "ownerLinks": "210b3dcc24586051375f3205d0a0915a",
+          "ownerItems": "ade3f4347cbdb27b7cfaf777bc3ca9fe"
+        },
+        "mockMd5": "c0bc1fe41671d735032c9a1f4930c121",
+        "mapping": {
+          "mappingRevision": "9c2affd55fce0b0ffcacf1d2e03e5f7e9858a17a93d64a572885229ec672c44f",
+          "entries": 0
+        },
+        "flags": {
+          "appId": "50a8667b-39cc-4e1c-ae3b-dab5ec41d117",
+          "ACCOUNTING_OUTBOUND_ENABLED": "true",
+          "ACCOUNTING_DOCUMENT_EXPORT_ENABLED": "true"
+        }
+      }
+    },
+    "G17-zero-vs-missing": {
+      "status": "PASS",
+      "detail": {
+        "missing": "PRICE_TIER_AMOUNT_MISSING",
+        "zeroStored": "0.000000",
+        "createdPrices": 1
+      }
+    },
+    "G18-exact-decimal-preservation": {
+      "status": "PASS",
+      "detail": {
+        "fraction": "PRICE_TIER_AMOUNT_MISSING",
+        "largeStored": "900719925474099.000000"
+      }
+    },
+    "G18-toman-conversion": {
+      "status": "PASS",
+      "detail": {
+        "tomanConnection": "399f557b-1163-425e-8c43-8685b43fef26",
+        "vendorUnits": 12345,
+        "stored": "123450.000000"
+      }
+    },
+    "G16-transfer-time-currency-mismatch": {
+      "status": "PASS",
+      "detail": {
+        "preview": "PRICE_COMMERCIAL_CURRENCY_MISMATCH",
+        "apply": "PRICE_COMMERCIAL_CURRENCY_MISMATCH",
+        "currencyChangedVia": "fixture SQL"
+      }
+    },
+    "G12-historical-version-locked": {
+      "status": "PASS",
+      "detail": {
+        "version": "PUBLISHED|2026-11-18|2026-12-08",
+        "code": "PRICE_VERSION_LOCKED"
+      }
+    },
+    "G24-draft-capacity": {
+      "status": "PASS",
+      "detail": {
+        "rowsAtLimit": 2000,
+        "row2000": "accepted",
+        "row2001": "PRICE_VERSION_TOO_LARGE"
+      }
+    },
+    "G29-live-reverse-link-refused": {
+      "status": "PASS",
+      "detail": {
+        "code": "ACCOUNTING_LINK_CONFLICT"
+      }
+    },
+    "G30-tombstone-unchanged": {
+      "status": "PASS",
+      "detail": {
+        "tombstoneId": "78ab51ec-886d-5371-855d-88821f2ccff0",
+        "liveGeneration": "4f3b8fd0-bb5a-45dd-abc9-9340a15ec94d",
+        "tombstoneMd5": "24adf717f14d044d319a182080970b0d"
+      }
+    },
+    "G31-deleted-inactive-targets": {
+      "status": "PASS",
+      "detail": {
+        "deletedTarget": {
+          "decision": "CREATE",
+          "code": "CATALOG_IDENTITY_CONFLICT"
+        },
+        "inactiveTarget": {
+          "decision": "LINK_SUGGESTED",
+          "code": "CATALOG_IDENTITY_CONFLICT"
+        },
+        "inactiveRemote": "ACCOUNTING_ITEM_PLAN_INVALID"
+      }
+    },
+    "G41-outbound-existing-item-mapping": {
+      "status": "PASS",
+      "detail": {
+        "refusal": "REMOTE_ITEM_EXISTS",
+        "linkedTo": "914489815",
+        "nextDecision": "UPDATE_PRICES",
+        "vendorCopies": 1
+      }
+    },
+    "G45-unknown-outcome-reconciliation": {
+      "status": "PASS",
+      "detail": {
+        "first": "RECONCILIATION_REQUIRED",
+        "retry": "MANUAL_EXPORT_REQUIRED",
+        "ledger": "CATALOG_ITEM_CREATE:MANUAL_EXPORT_REQUIRED:TIMEOUT",
+        "vendorCopies": 1,
+        "reconciledLink": "bbaa9ba1-4de2-5c10-8d72-d23d45fab432"
+      }
+    },
+    "cleanup": {
+      "flags": {
+        "appId": "50a8667b-39cc-4e1c-ae3b-dab5ec41d117",
+        "ACCOUNTING_OUTBOUND_ENABLED": "true",
+        "ACCOUNTING_DOCUMENT_EXPORT_ENABLED": "true"
+      },
+      "mappingEntries": 0,
+      "items": 2010,
+      "lists": 6,
+      "snapshotRefreshed": true
+    },
+    "preservation": {
+      "before": {
+        "irr": "3c29625b04955d8e2a7702c9d79743e3",
+        "quotation": "b0bd50647de3131f1e43b775c173ec92",
+        "unrelatedPrices": "f2b6f719511eadc861d1cd6d917141a1",
+        "tombstones": "1e284ba9fe5bea0822ddf5d616de4f2c",
+        "ownerLinks": "210b3dcc24586051375f3205d0a0915a",
+        "ownerItems": "ade3f4347cbdb27b7cfaf777bc3ca9fe"
+      },
+      "after": {
+        "irr": "3c29625b04955d8e2a7702c9d79743e3",
+        "quotation": "b0bd50647de3131f1e43b775c173ec92",
+        "unrelatedPrices": "f2b6f719511eadc861d1cd6d917141a1",
+        "tombstones": "1e284ba9fe5bea0822ddf5d616de4f2c",
+        "ownerLinks": "210b3dcc24586051375f3205d0a0915a",
+        "ownerItems": "ade3f4347cbdb27b7cfaf777bc3ca9fe"
+      },
+      "mockBefore": "c0bc1fe41671d735032c9a1f4930c121",
+      "mockAfter": "c0bc1fe41671d735032c9a1f4930c121",
+      "mappingEntriesBefore": 0,
+      "mappingEntriesAfter": 0,
+      "flagsBefore": {
+        "ACCOUNTING_OUTBOUND_ENABLED": "true",
+        "ACCOUNTING_DOCUMENT_EXPORT_ENABLED": "true"
+      },
+      "flagsAfter": {
+        "ACCOUNTING_OUTBOUND_ENABLED": "true",
+        "ACCOUNTING_DOCUMENT_EXPORT_ENABLED": "true"
+      }
+    },
+    "PRESERVATION": {
+      "status": "PASS",
+      "detail": {
+        "before": {
+          "irr": "3c29625b04955d8e2a7702c9d79743e3",
+          "quotation": "b0bd50647de3131f1e43b775c173ec92",
+          "unrelatedPrices": "f2b6f719511eadc861d1cd6d917141a1",
+          "tombstones": "1e284ba9fe5bea0822ddf5d616de4f2c",
+          "ownerLinks": "210b3dcc24586051375f3205d0a0915a",
+          "ownerItems": "ade3f4347cbdb27b7cfaf777bc3ca9fe"
+        },
+        "after": {
+          "irr": "3c29625b04955d8e2a7702c9d79743e3",
+          "quotation": "b0bd50647de3131f1e43b775c173ec92",
+          "unrelatedPrices": "f2b6f719511eadc861d1cd6d917141a1",
+          "tombstones": "1e284ba9fe5bea0822ddf5d616de4f2c",
+          "ownerLinks": "210b3dcc24586051375f3205d0a0915a",
+          "ownerItems": "ade3f4347cbdb27b7cfaf777bc3ca9fe"
+        },
+        "mockBefore": "c0bc1fe41671d735032c9a1f4930c121",
+        "mockAfter": "c0bc1fe41671d735032c9a1f4930c121",
+        "mappingEntriesBefore": 0,
+        "mappingEntriesAfter": 0,
+        "flagsBefore": {
+          "ACCOUNTING_OUTBOUND_ENABLED": "true",
+          "ACCOUNTING_DOCUMENT_EXPORT_ENABLED": "true"
+        },
+        "flagsAfter": {
+          "ACCOUNTING_OUTBOUND_ENABLED": "true",
+          "ACCOUNTING_DOCUMENT_EXPORT_ENABLED": "true"
+        }
+      }
+    }
+  }
+}

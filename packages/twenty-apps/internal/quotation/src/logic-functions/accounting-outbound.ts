@@ -224,7 +224,9 @@ const handler = async (event: RoutePayload<unknown>) => {
     if (action === 'preview-item-push') {
       const itemId = readString(body.itemId);
       const linkExternalItemId = readString(body.externalItemId);
+      const loaded = await loadPushItem(itemId);
       const preview = await previewItemPush({
+        itemCode: loaded.ok ? loaded.item.code : null,
         connectionId,
         internalItemId: itemId,
         changedFields: Array.isArray(body.changedFields)
@@ -262,6 +264,7 @@ const handler = async (event: RoutePayload<unknown>) => {
       }
 
       const preview = await previewItemPush({
+        itemCode: loaded.item.code,
         connectionId,
         internalItemId: itemId,
         changedFields: Array.isArray(body.changedFields)
