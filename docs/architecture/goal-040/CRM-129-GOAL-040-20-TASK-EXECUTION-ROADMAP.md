@@ -237,7 +237,7 @@ A01–A20 مطابق ledger 038 باقی می‌مانند؛ T17/T18 disposition
 | T07 | نگاشت سطوح | DEVELOPMENT_COMPLETE_STOP_FOR_ARCHITECT | (see verification-t07) | evidence under verification-t07/; not architect/owner accepted |
 | T08 | نسخه‌بندی فهرست (AD-G040-001) + مشاهده کالا/انبار | TECH_VERIFIED_OWNER_UAT_OPEN | (see verification-t08-final/) | AD-G040-001 technical gates; owner visual acceptance open |
 | T09 | انتقال کالا/تراکنش | READY_FOR_OWNER_R03_UAT | (tip after final-closure push) | final-closure pack in verification-t09/final-closure/; owner R03 pending |
-| T10 | مشتری دوطرفه | READY_FOR_OWNER_T10_UAT | (T10 commit after 5035645; see verification-t10/T10-FINAL-REPORT.md) | quotation 0.1.120; G01–G65 65/65 PASS; integration 28/28; browser W01–W15 both viewports; 29/29 dependencies preserved; owner T10 UAT pending (focused handoff, not a numbered review); T11 awaits architect |
+| T10 | مشتری دوطرفه | READY_FOR_OWNER_T10_UAT | f5736d1f94d |  quotation 0.1.120; G01–G65 65/65 PASS; integration 28/28; browser W01–W15 both viewports; 29/29 dependencies preserved; owner T10 UAT pending (focused handoff, not a numbered review); T11 awaits architect |
 | T11 | فروشنده/صادرکننده | NOT_STARTED | — | — |
 | T12 | تجاری/مالی مشتری | NOT_STARTED | — | — |
 | T13 | payload قطعی | NOT_STARTED | — | — |

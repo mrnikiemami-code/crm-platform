@@ -13,7 +13,7 @@ No Docker image rebuild, no container recreation, no new port, database or works
 | App Vitest, default run | `npx vitest run` | `logs/app-vitest.log` | 0 | 95 files passed + 1 skipped file; 994 tests passed, 3 skipped |
 | App Vitest, opt-in scale suite (the 3 skipped tests above) | `CRM129_SCALE=1 npx vitest run src/scale` | `logs/app-vitest-scale.log` | 0 | 2 files, 8 tests passed (includes the 100,000-row party snapshot contract) |
 | Real production-path integration | `node scripts/verify-t10-party-integration.cjs` | `logs/integration-run-0.1.120.log` | 0 | 28/28 PASS |
-| Browser acceptance | `node scripts/verify-t10-party-browser.cjs` | `logs/browser-run-0.1.120.log` | 0 | 17/17 per viewport, both viewports |
+| Browser acceptance (final, includes the W05 selection assertions) | `node scripts/verify-t10-party-browser.cjs` | `logs/browser-run-final.log` | 0 | 17/17 per viewport, both viewports |
 
 The 3 tests skipped in the default Vitest run are not counted as PASS; they were executed separately with their opt-in flag and passed.
 
