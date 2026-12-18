@@ -61,7 +61,7 @@ const emptyEntry = (): PriceTierMappingEntry => ({
 });
 
 const tierValue = (kind: string, position: number | null) => kind + ':' + (position ?? '');
-const tiers = DOCUMENTED_SOURCE_TIER_KINDS.flatMap(kind => kind === 'SellPrice' ? [{kind, position: null as number | null}] : Array.from({length: 10}, (_, index) => ({kind, position: index + 1})));
+const tiers = DOCUMENTED_SOURCE_TIER_KINDS.flatMap<{kind: string; position: number | null}>(kind => kind === 'SellPrice' ? [{kind, position: null as number | null}] : Array.from({length: 10}, (_, index) => ({kind, position: index + 1})));
 
 export const AccountingPriceTierMappingSection = ({
   connectionId,
@@ -336,6 +336,8 @@ export const AccountingPriceTierMappingSection = ({
       setPreviewRows([]);
       setPreviewMeta(null);
       setOpen(false);
+      setEditingList(null);
+      setListSearch('');
     } catch {
       setError('نتیجه ذخیره نگاشت تأیید نشد. پیش از تلاش مجدد، نگاشت را دوباره بارگذاری کنید.');
     } finally {
