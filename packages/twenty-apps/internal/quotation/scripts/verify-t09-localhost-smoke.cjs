@@ -55,6 +55,10 @@ const assertLocal = (page, label) => {
     for (const route of routes) {
       try {
         await page.goto(BASE + route.path, { waitUntil: 'domcontentloaded', timeout: 120000 });
+        // Skeleton loaders render before hydration; wait for real text instead of a fixed delay.
+        await page
+          .waitForFunction(() => document.body.innerText.trim().length > 20, undefined, { timeout: 45000 })
+          .catch(() => undefined);
         await page.waitForTimeout(800);
         const loc = assertLocal(page, route.id);
         const bodyLen = await page

@@ -139,6 +139,14 @@ const quotationExecute = ({
       ]);
     }
 
+    if (query.includes('createAccountingItemLink')) {
+      return { createAccountingItemLink: { id: 'link-created', externalItemId: '1001', syncStatus: 'LINKED' } };
+    }
+
+    if (query.includes('updateAccountingItemLink')) {
+      return { updateAccountingItemLink: { id: 'link-1', remoteVersion: 'v1', syncStatus: 'LINKED' } };
+    }
+
     if (query.includes('accountingItemLinks')) {
       return edges('accountingItemLinks', [
         {
@@ -309,6 +317,20 @@ describe('item push execution', () => {
         );
 
         return { updateAccountingSyncOperation: { id: 'op-1' } };
+      }
+
+      if (query.includes('createAccountingItemLink')) {
+        return {
+          createAccountingItemLink: {
+            id: 'link-created',
+            externalItemId: '1001',
+            syncStatus: 'LINKED',
+          },
+        };
+      }
+
+      if (query.includes('updateAccountingItemLink')) {
+        return { updateAccountingItemLink: { id: 'link-1', remoteVersion: 'v1', syncStatus: 'LINKED' } };
       }
 
       if (query.includes('accountingItemLinks')) {

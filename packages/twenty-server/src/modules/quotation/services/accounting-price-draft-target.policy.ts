@@ -90,12 +90,27 @@ export const resolveDraftPriceTargets = (
   versions: readonly Version[],
 ): Refusal | { ok: true; targets: ResolvedTarget[]; currencyCode: string } => {
   if (!connection.isActive || connection.adapterId !== 'mock') return refused('ASAN_LIVE_IMPORT_NOT_APPROVED');
-  if (!connection.adapterVersion || request.expectedAdapterVersion !== connection.adapterVersion ||
-    request.expectedDatasetBindingId !== connection.datasetBindingId) return refused('ACCOUNTING_CONNECTION_CHANGED');
+  // Empty-string datasetBindingId from ORM must match JSON null the same way
+  // mapping stale checks already normalize with readString || null.
+  const connectionAdapterVersion =
+    typeof connection.adapterVersion === 'string' && connection.adapterVersion.trim() !== ''
+      ? connection.adapterVersion.trim()
+      : null;
+  const connectionDatasetBindingId =
+    typeof connection.datasetBindingId === 'string' && connection.datasetBindingId.trim() !== ''
+      ? connection.datasetBindingId.trim()
+      : null;
+  if (!connectionAdapterVersion || request.expectedAdapterVersion !== connectionAdapterVersion ||
+    request.expectedDatasetBindingId !== connectionDatasetBindingId) {
+    return refused('ACCOUNTING_CONNECTION_CHANGED');
+  }
   if (priceTierMappingRevision(connection.financialSettings) !== request.expectedMappingRevision) return refused('PRICE_TIER_MAPPING_CHANGED');
   const parsed = parsePriceTierMappingDocument(readPriceTierMappingFromFinancialSettings(connection.financialSettings));
   if (!parsed.ok) return refused(parsed.code);
-  if (isPriceTierMappingBindingStale(parsed.value, connection)) return refused('PRICE_TIER_MAPPING_STALE');
+  if (isPriceTierMappingBindingStale(parsed.value, {
+    adapterVersion: connectionAdapterVersion,
+    datasetBindingId: connectionDatasetBindingId,
+  })) return refused('PRICE_TIER_MAPPING_STALE');
   const currencyCode = readConnectionCommercialCurrency(connection.financialSettings);
   if (!currencyCode) return refused('PRICE_COMMERCIAL_CURRENCY_MISSING');
   const resolved: ResolvedTarget[] = [];

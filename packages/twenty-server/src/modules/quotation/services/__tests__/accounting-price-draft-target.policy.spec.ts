@@ -55,6 +55,17 @@ describe('T09 explicit draft price destination policy', () => {
     expect(resolveDraftPriceTargets(request, { ...connection, adapterId: 'asan' }, lists, versions)).toEqual({ ok: false, code: 'ASAN_LIVE_IMPORT_NOT_APPROVED' });
   });
 
+  it('treats an empty stored dataset binding as the null binding the client confirms', () => {
+    const unboundSettings = { ...settings, priceTierMappings: { ...settings.priceTierMappings, datasetBindingId: null } };
+    const unboundRequest = { ...request, expectedMappingRevision: priceTierMappingRevision(unboundSettings), expectedDatasetBindingId: null };
+    const result = resolveDraftPriceTargets(unboundRequest,
+      { ...connection, datasetBindingId: '', financialSettings: unboundSettings }, lists, versions);
+    expect(result).toMatchObject({ ok: true, currencyCode: 'IRR' });
+    expect(resolveDraftPriceTargets({ ...unboundRequest, expectedDatasetBindingId: 'dataset' },
+      { ...connection, datasetBindingId: '', financialSettings: unboundSettings }, lists, versions))
+      .toEqual({ ok: false, code: 'ACCOUNTING_CONNECTION_CHANGED' });
+  });
+
   it('does not substitute the default list for a BASE mapping', () => {
     const baseSettings = { ...settings, priceTierMappings: { ...settings.priceTierMappings,
       entries: [{ ...settings.priceTierMappings.entries[0], destinationKind: 'BASE', priceListId: null }] } };

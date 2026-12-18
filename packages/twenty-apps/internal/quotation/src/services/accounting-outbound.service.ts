@@ -3,6 +3,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import {
   buildAccountingItemLinksQuery,
   buildAccountingOperationsQuery,
+  buildCreateAccountingItemLinkMutation,
   buildCreateAccountingOperationMutation,
   buildExportableQuotationsQuery,
   buildUpdateAccountingItemLinkMutation,
@@ -628,15 +629,56 @@ export const executeItemPush = async (
   const linkRows = await loadItemLinks(connectionId, execute);
   const existingLink =
     linkRows.find((row) => row.internalItemId === internalItemId) ?? null;
+  const syncedAt = (dependencies.now ?? (() => new Date()))().toISOString();
+  const externalItemId = vendorResult.value.externalItemId || null;
 
   if (existingLink !== null) {
     await execute(
       buildUpdateAccountingItemLinkMutation(existingLink.linkId, {
         remoteVersion: vendorResult.value.remoteVersion,
-        lastSyncedAt: (dependencies.now ?? (() => new Date()))().toISOString(),
+        lastSyncedAt: syncedAt,
         syncStatus: 'LINKED',
       }),
     );
+  } else if (decision.kind === 'CREATE' && externalItemId) {
+    // CREATE must persist the local accounting link; updates alone leave
+    // SUCCEEDED operations without a nonempty link identity for readback.
+    const created = await execute(
+      buildCreateAccountingItemLinkMutation({
+        id: randomUUID(),
+        name: `${item.name} @ ${connectionId.slice(0, 8)}`,
+        externalItemId,
+        externalCode: item.code,
+        itemId: internalItemId,
+        connectionId,
+        remoteVersion: vendorResult.value.remoteVersion,
+        lastSyncedAt: syncedAt,
+        syncStatus: 'LINKED',
+      }),
+    );
+    const createdNode = created.createAccountingItemLink as
+      | { id?: string }
+      | undefined;
+    const createdId =
+      typeof createdNode?.id === 'string' && createdNode.id.trim() !== ''
+        ? createdNode.id
+        : null;
+    if (!createdId) {
+      await finishOperation({
+        id: decision.operationId,
+        connectionId,
+        kind: operationKind,
+        internalEntityId: internalItemId,
+        internalRevision: null,
+        state: 'FAILED_RETRYABLE',
+        attempts: attempts + 1,
+        externalDocumentId: externalItemId,
+        errorCode: 'QUERY_ERROR',
+        requireExactReceipt: adapter.isLive,
+        execute,
+      });
+      return refused('QUERY_ERROR', 'outbound create link was not confirmed');
+    }
   }
 
   await finishOperation({
@@ -647,16 +689,16 @@ export const executeItemPush = async (
     internalRevision: null,
     state: 'SUCCEEDED',
     attempts: attempts + 1,
-    externalDocumentId: vendorResult.value.externalItemId || null,
+    externalDocumentId: externalItemId,
     errorCode: null,
-      requireExactReceipt: adapter.isLive,
+    requireExactReceipt: adapter.isLive,
     execute,
   });
 
   return accepted({
     operationId: decision.operationId,
     outcome: 'SUCCEEDED',
-    externalItemId: vendorResult.value.externalItemId || null,
+    externalItemId,
     errorCode: null,
   });
 };

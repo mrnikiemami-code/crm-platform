@@ -144,13 +144,15 @@ const resolveMockConnection = () => {
        from "${schema}"."_accountingConnection"
        where id=${lit(id)} and "deletedAt" is null`,
     );
+  // The RIAL connection has a confirmed money unit and the larger free CREATE pool; the other
+  // Mock connection only has two free CREATE rows, which cannot cover the rollback/race gates.
+  const fallback = row(FALLBACK_MOCK);
+  if (fallback.startsWith(FALLBACK_MOCK + '|true|mock')) {
+    return { connectionId: FALLBACK_MOCK, reason: 'rial-active-mock', raw: fallback };
+  }
   const preferred = row(PREFERRED_MOCK);
   if (preferred.startsWith(PREFERRED_MOCK + '|true|mock')) {
     return { connectionId: PREFERRED_MOCK, reason: 'preferred-active-mock', raw: preferred };
-  }
-  const fallback = row(FALLBACK_MOCK);
-  if (fallback.startsWith(FALLBACK_MOCK + '|true|mock')) {
-    return { connectionId: FALLBACK_MOCK, reason: 'fallback-active-mock', raw: fallback };
   }
   throw new Error('no active mock connection: preferred=' + preferred + ' fallback=' + fallback);
 };
@@ -395,6 +397,15 @@ const softDeleteIds = (table, values) => {
   );
 };
 
+const purgeCreatedItems = (values) => {
+  const ids = [...values].filter((id) => /^[0-9a-f-]{36}$/i.test(id));
+  if (!ids.length) return '0';
+  const list = ids.map(lit).join(',');
+  sql(`delete from "${schema}"."_price" where "itemId" in (${list})`);
+  sql(`delete from "${schema}"."_accountingItemLink" where "itemId" in (${list})`);
+  return sql(`delete from "${schema}"."_catalogItem" where id in (${list}) returning id`);
+};
+
 const cleanupFixtures = (connectionId) => {
   const report = {};
   if (fixtures.itemIds.size) {
@@ -415,7 +426,9 @@ const cleanupFixtures = (connectionId) => {
        returning id`,
     );
   }
-  report.items = softDeleteIds('_catalogItem', fixtures.itemIds);
+  // Items here are only ones this suite created from free Mock CREATE rows. Hard-deleting them
+  // releases the stable id and SKU so the free-row pool stays reusable across reruns.
+  report.items = purgeCreatedItems(fixtures.itemIds);
   report.versions = softDeleteIds('_priceListVersion', fixtures.versionIds);
   report.lists = softDeleteIds('_priceList', fixtures.listIds);
   return report;
