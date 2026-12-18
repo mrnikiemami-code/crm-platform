@@ -245,8 +245,11 @@ const runViewport = async (browser, token, viewport, results) => {
     };
     const rowBox = (name) => page.locator(`input[type=checkbox][aria-label="انتخاب ${name}"]`).first();
     const openPriceDialog = async (count) => {
-      await centerClick(page.getByRole('button', { name: `انتقال کالا همراه با قیمت (${toPersianDigits(count)})` }).first());
-      const dialog = page.locator('[role="dialog"]').filter({ hasText: 'انتقال کالا همراه با قیمت' }).last();
+      await centerClick(page.getByRole('button', { name: `دریافت از حسابداری (${toPersianDigits(count)})` }).first());
+      const mode = page.getByRole('dialog', { name: 'دریافت کالا از حسابداری' });
+      await mode.waitFor({state:'visible'});
+      await centerClick(mode.getByRole('button',{name:'ادامه',exact:true}));
+      const dialog = page.getByRole('dialog',{name:'دریافت اطلاعات و قیمت کالاها'});
       await dialog.waitFor({ state: 'visible' });
       return dialog;
     };
@@ -255,7 +258,7 @@ const runViewport = async (browser, token, viewport, results) => {
       await select.waitFor({ state: 'visible' });
       await select.selectOption(fixtures.versionId);
     };
-    const confirmModal = () => page.locator('[role="dialog"]').filter({ hasText: 'پیش‌نمایش انتقال همراه با قیمت' }).last();
+    const confirmModal = () => page.getByRole('dialog',{name:'بررسی تغییرات قیمت'});
 
     await gate('G37-cancel-zero-writes', async () => {
       await openCatalog(`T09GC${tag}`);
@@ -270,11 +273,11 @@ const runViewport = async (browser, token, viewport, results) => {
       assert.equal(versionPrices(), pricesBefore, 'dialog cancel wrote a price');
       dialog = await openPriceDialog(1);
       await chooseDraft(dialog);
-      await centerClick(dialog.getByRole('button', { name: 'تأیید و انتقال', exact: true }));
+      await centerClick(dialog.getByRole('button', { name: 'پیش‌نمایش انتقال', exact: true }));
       const modal = confirmModal();
       await modal.waitFor({ state: 'visible' });
       const modalText = await modal.innerText();
-      assert.match(modalText, /افزودن قیمت: ۱/);
+      assert.match(modalText, /تغییرات قیمت\s*۱/);
       await shot('g37-confirm');
       await centerClick(modal.getByRole('button', { name: /^(انصراف|لغو|Cancel)$/ }).first());
       await modal.waitFor({ state: 'hidden' });
@@ -289,10 +292,10 @@ const runViewport = async (browser, token, viewport, results) => {
       for (const item of vendor.selected) await centerClick(rowBox(item.name));
       const dialog = await openPriceDialog(vendor.selected.length);
       await chooseDraft(dialog);
-      await centerClick(dialog.getByRole('button', { name: 'تأیید و انتقال', exact: true }));
+      await centerClick(dialog.getByRole('button', { name: 'پیش‌نمایش انتقال', exact: true }));
       const modal = confirmModal();
       await modal.waitFor({ state: 'visible' });
-      await centerClick(modal.getByRole('button', { name: 'تأیید', exact: true }).first());
+      await centerClick(modal.getByRole('button', { name: 'تأیید و دریافت', exact: true }).first());
       await waitFor(async () => linkCount(vendor.selected.map((item) => item.code)) === vendor.selected.length, 'selected links');
       await page.waitForTimeout(1500);
       await shot('g50-selected-done');
@@ -319,17 +322,17 @@ const runViewport = async (browser, token, viewport, results) => {
       await centerClick(rowBox(lastName));
       const dialog = await openPriceDialog(26);
       await chooseDraft(dialog);
-      await centerClick(dialog.getByRole('button', { name: 'تأیید و انتقال', exact: true }));
+      await centerClick(dialog.getByRole('button', { name: 'پیش‌نمایش انتقال', exact: true }));
       const modal = confirmModal();
       await modal.waitFor({ state: 'visible' });
       const preview = await modal.innerText();
-      assert.match(preview, /کالا: ۲۶/);
-      assert.match(preview, /افزودن قیمت: ۲۶/);
+      assert.match(preview, /تعداد انتخاب‌شده: ۲۶/);
+      assert.match(preview, /تغییرات قیمت\s*۲۶/);
       // Between the reviewed preview and the write, the CRM target of the 26th item is retired,
       // so the second batch must be refused while the first batch stays committed.
       const lastItem = vendor.bulk.find((item) => item.name === lastName);
       sql(`update "${schema}"."_catalogItem" set "deletedAt"=now() where id=${lit(crmItemByCode.get(lastItem.code))}`);
-      await centerClick(modal.getByRole('button', { name: 'تأیید', exact: true }).first());
+      await centerClick(modal.getByRole('button', { name: 'تأیید و دریافت', exact: true }).first());
       const alert = page.getByText('دسته قبلاً ثبت شده و بازگردانی نشده است', { exact: false }).first();
       await alert.waitFor({ state: 'visible', timeout: 90000 });
       const alertText = await alert.innerText();
