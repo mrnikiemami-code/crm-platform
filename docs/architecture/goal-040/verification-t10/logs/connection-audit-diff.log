@@ -1,0 +1,16 @@
+# Columns changed on the two pre-T10 connections by one T09 gap-closure mapping-restore (reproduction run).
+# <= before reproduction, => after. Full rows not committed (connection settings).
+8343ab54-eb2a-4fe2-bef9-403691f1135b = RIAL Mock used by verify-t09-gap-closure; 0f547f61-30fb-4c76-8814-1e0980c0b71d = default Mock used by verify-t09-gap-closure-browser
+=> "updatedAt": "2026-12-18T08:32:57.822083+00:00",
+=> "updatedAt": "2026-12-18T08:32:57.826Z",
+=> "priceTierMappingRevision": "b79835ca-df41-48bb-b87b-b355758a01ef"
+=> "updatedAt": "2026-12-18T08:31:55.901399+00:00",
+=> "updatedAt": "2026-12-18T08:31:55.902Z",
+=> "priceTierMappingRevision": "ff97b8f7-5e22-4e76-85f7-0e0bc9f0cb8c"
+<= "updatedAt": "2026-12-18T08:28:58.518806+00:00",
+<= "updatedAt": "2026-12-18T08:28:58.522Z",
+<= "priceTierMappingRevision": "eed04fac-7449-4950-89ee-dfdb1b8cce7f"
+<= "updatedAt": "2026-12-18T08:26:54.374879+00:00",
+<= "updatedAt": "2026-12-18T08:26:54.375Z",
+<= "priceTierMappingRevision": "7b5f0cd6-f799-4358-b208-c98767a4edc7"
+changed lines: 12 of 269

@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
+import { isNonEmptyString } from '@sniptt/guards';
 import { type ObjectRecord } from 'twenty-shared/types';
 
 import { CommonCreateOneQueryRunnerService } from 'src/engine/api/common/common-query-runners/common-create-one-query-runner.service';
@@ -36,7 +37,20 @@ const stableId = (namespace: string, connectionId: string, externalPartyId: stri
 };
 type PartyKind = 'PERSON' | 'COMPANY';
 type Refusal = { externalPartyId: string; code: string; detail: string };
-type Selection = { externalPartyId: string; createNew: boolean; internalPartyId?: string; partyType?: PartyKind };
+type Selection = {
+  externalPartyId: string; createNew: boolean; internalPartyId?: string; partyType?: PartyKind;
+  updateProfile?: boolean; profileFields?: string[]; reviewedRemoteVersion?: string; expectedCustomerUpdatedAt?: string;
+};
+type RowStatus = 'CREATED_CUSTOMER' | 'LINKED' | 'LINK_UPDATED' | 'PROFILE_UPDATED' | 'UNCHANGED' | 'REFUSED';
+type RowResult = { externalPartyId: string; status: RowStatus; code: string | null; internalPartyId: string | null; partyType: PartyKind | null };
+// Stable planner reasons the browser may see; anything else collapses to QUERY_ERROR.
+const PLANNER_REFUSAL_CODES = new Set([
+  'ALREADY_SUCCEEDED', 'INVALID_INPUT', 'FORBIDDEN', 'QUERY_ERROR', 'CRM_CUSTOMER_DELETED',
+  'DUPLICATE_REMOTE_CODE', 'NATIONAL_CODE_CONFLICT', 'LEGAL_ID_CONFLICT', 'ECONOMIC_CODE_CONFLICT',
+  'AMBIGUOUS_MOBILE', 'AMBIGUOUS_NAME', 'PARTY_TYPE_UNKNOWN', 'PARTY_TYPE_MISMATCH', 'REVERSE_LINK_CONFLICT',
+  'LINKED_TARGET_MISMATCH', 'IDENTITY_MISSING', 'ACCOUNTING_PARTY_REMOTE_STALE', 'ACCOUNTING_PARTY_CRM_STALE',
+]);
+const OPEN_PARTY_OPERATION_STATES = ['IN_FLIGHT', 'MANUAL_EXPORT_REQUIRED', 'FAILED_RETRYABLE'];
 type Write = {
   externalPartyId: string; partyType: PartyKind; internalPartyId: string; createCustomer: boolean;
   expectedCustomerUpdatedAt: string | null; customerFields: Record<string, unknown>;
@@ -60,10 +74,20 @@ export const parseAccountingPartySelections = (value: unknown): Selection[] | nu
     if (!row || !text(row.externalPartyId) || row.externalPartyId !== row.externalPartyId.trim() ||
         row.externalPartyId.length > 512 || seen.has(row.externalPartyId)) return null;
     seen.add(row.externalPartyId);
+    if ((row.updateProfile !== undefined && typeof row.updateProfile !== 'boolean') ||
+        (row.reviewedRemoteVersion !== undefined && (!text(row.reviewedRemoteVersion) || row.reviewedRemoteVersion.length > 512)) ||
+        (row.expectedCustomerUpdatedAt !== undefined && (!text(row.expectedCustomerUpdatedAt) || !Number.isFinite(Date.parse(row.expectedCustomerUpdatedAt)))) ||
+        (row.profileFields !== undefined && (row.updateProfile !== true || !Array.isArray(row.profileFields) || row.profileFields.length > 20 ||
+          row.profileFields.some((field) => typeof field !== 'string' || (!CUSTOMER_FIELDS.PERSON.has(field) && !CUSTOMER_FIELDS.COMPANY.has(field)))))) return null;
+    const review = {
+      ...(row.updateProfile === true ? { updateProfile: true, ...(Array.isArray(row.profileFields) ? { profileFields: row.profileFields as string[] } : {}) } : {}),
+      ...(typeof row.reviewedRemoteVersion === 'string' ? { reviewedRemoteVersion: row.reviewedRemoteVersion } : {}),
+      ...(typeof row.expectedCustomerUpdatedAt === 'string' ? { expectedCustomerUpdatedAt: row.expectedCustomerUpdatedAt } : {}),
+    };
     if (row.createNew === true) {
-      rows.push({ externalPartyId: row.externalPartyId, createNew: true });
+      rows.push({ externalPartyId: row.externalPartyId, createNew: true, ...review });
     } else if (id(row.internalPartyId) && (row.partyType === 'PERSON' || row.partyType === 'COMPANY')) {
-      rows.push({ externalPartyId: row.externalPartyId, createNew: false, internalPartyId: row.internalPartyId, partyType: row.partyType });
+      rows.push({ externalPartyId: row.externalPartyId, createNew: false, internalPartyId: row.internalPartyId, partyType: row.partyType, ...review });
     } else return null;
   }
   return rows;
@@ -92,7 +116,9 @@ export const parseAccountingPartyPlan = (value: unknown, connectionId: string, s
         !nullableText(row.sourceProfile) || typeof row.externalCode !== 'string' || !text(row.name) ||
         (row.existingLinkId !== null && (!id(row.existingLinkId) || row.existingLinkId !== row.linkId))) return null;
     if (!selection.createNew && (row.createCustomer || row.internalPartyId !== selection.internalPartyId || row.partyType !== selection.partyType)) return null;
-    if (row.existingLinkId !== null && (!allowUpdate || !selection.createNew || row.createCustomer)) return null;
+    if (row.existingLinkId !== null && (row.createCustomer || !((allowUpdate && selection.createNew) || selection.updateProfile === true))) return null;
+    if (selection.reviewedRemoteVersion !== undefined && row.remoteVersion !== selection.reviewedRemoteVersion) return null;
+    if (selection.expectedCustomerUpdatedAt !== undefined && timestamp(row.expectedCustomerUpdatedAt) !== timestamp(selection.expectedCustomerUpdatedAt)) return null;
     if (row.existingLinkId === null && row.linkId !== stableId('quotation/accounting-party-link:', connectionId, row.externalPartyId)) return null;
     if (row.createCustomer && (row.internalPartyId !== stableId('quotation/accounting-customer:', connectionId, row.externalPartyId) || row.alreadySynchronized)) return null;
     if (!row.createCustomer && (!text(row.expectedCustomerUpdatedAt) || !Number.isFinite(Date.parse(row.expectedCustomerUpdatedAt)))) return null;
@@ -100,6 +126,10 @@ export const parseAccountingPartyPlan = (value: unknown, connectionId: string, s
     if (!fields || Object.keys(fields).some((key) => !CUSTOMER_FIELDS[row.partyType as PartyKind].has(key)) ||
         (row.createCustomer && !Object.prototype.hasOwnProperty.call(fields, 'name')) ||
         (row.alreadySynchronized && (row.existingLinkId === null || Object.keys(fields).length !== 0))) return null;
+    // Linking or refreshing never edits an existing CRM customer; only an explicit,
+    // field-scoped profile update may, whatever the private planner returned.
+    if (!row.createCustomer && Object.keys(fields).length > 0 && (selection.updateProfile !== true ||
+        (selection.profileFields !== undefined && Object.keys(fields).some((key) => !selection.profileFields!.includes(key))))) return null;
     if (row.sourceProfile !== null) {
       try { if (!record(JSON.parse(row.sourceProfile))) return null; } catch { return null; }
     }
@@ -118,7 +148,7 @@ export const parseAccountingPartyPlan = (value: unknown, connectionId: string, s
     if (!row || !text(row.externalPartyId) || !requested.has(row.externalPartyId) || seen.has(row.externalPartyId) || !text(row.code)) return null;
     seen.add(row.externalPartyId);
     // The worker's vendor/GraphQL error text is never exposed to the browser.
-    const code = ['ALREADY_SUCCEEDED', 'INVALID_INPUT', 'FORBIDDEN', 'QUERY_ERROR', 'CRM_CUSTOMER_DELETED'].includes(row.code) ? row.code : 'QUERY_ERROR';
+    const code = PLANNER_REFUSAL_CODES.has(row.code) ? row.code : 'QUERY_ERROR';
     refused.push({ externalPartyId: row.externalPartyId, code, detail: code === 'CRM_CUSTOMER_DELETED' ? 'مشتری در CRM حذف شده است؛ ابتدا در CRM بررسی شود.' : 'Customer identity or plan not confirmed' });
   }
   return { rows, refused };
@@ -165,8 +195,9 @@ export class AccountingPartyApplyService {
         rolePermissionConfig: { intersectionOf: roles } };
     };
     const person = context('person'), company = context('company'), link = context('accountingPartyLink');
-    let createdParties = 0, createdLinks = 0, updatedLinks = 0;
+    let createdParties = 0, createdLinks = 0, updatedLinks = 0, profileUpdates = 0, reconciledOperations = 0;
     const refused = [...plan.refused];
+    const results: RowResult[] = [];
 
     for (const row of plan.rows) {
       let stage = 'TRANSACTION';
@@ -207,7 +238,7 @@ export class AccountingPartyApplyService {
               throw new RowFailure('ACCOUNTING_PARTY_PLAN_STALE', stage);
             }
             const other = await findLink({ connectionId: { eq: connectionId }, internalPartyId: { eq: row.internalPartyId }, partyType: { eq: row.partyType } });
-            if (other && other.externalPartyId !== row.externalPartyId) throw new RowFailure('INVALID_INPUT', stage);
+            if (other && other.externalPartyId !== row.externalPartyId) throw new RowFailure('REVERSE_LINK_CONFLICT', stage);
 
             // Recheck strong identifiers under the same transaction after locking.
             // Both active and soft-deleted customers occupy identity keys.
@@ -251,9 +282,9 @@ export class AccountingPartyApplyService {
               const visible = await this.findOne.execute({ filter: { id: { eq: row.internalPartyId } }, selectedFields: { id: true, updatedAt: true } }, customerContext);
               if (visible.results.id !== row.internalPartyId) throw new RowFailure('FORBIDDEN', stage);
               if (timestamp(visible.results.updatedAt) !== timestamp(row.expectedCustomerUpdatedAt)) {
-                throw new RowFailure('ACCOUNTING_PARTY_PLAN_STALE', stage);
+                throw new RowFailure('ACCOUNTING_PARTY_CRM_STALE', stage);
               }
-              if (row.alreadySynchronized) return { created: false, link: 'NONE' as const };
+              if (row.alreadySynchronized) return { created: false, profileUpdated: false, link: 'NONE' as const, reconciled: 0 };
               if (Object.keys(row.customerFields).length > 0) {
                 stage = 'CUSTOMER_UPDATE';
                 const result = await withAccountingPartyWriteScope({ authContext: delegated, object: customerObject, action: 'updateOne', recordId: row.internalPartyId },
@@ -261,25 +292,52 @@ export class AccountingPartyApplyService {
                 if (result.results.id !== row.internalPartyId) throw new RowFailure('QUERY_ERROR', stage);
               }
             }
+            const profileUpdated = !created && Object.keys(row.customerFields).length > 0;
 
             const data = { externalCode: row.externalCode, remoteVersion: row.remoteVersion,
               ...(row.sourceProfile === null ? {} : { sourceProfile: row.sourceProfile }),
               lastSyncedAt: new Date().toISOString(), syncStatus: 'LINKED', partyType: row.partyType, internalPartyId: row.internalPartyId };
             stage = 'MAPPING_WRITE';
+            let linkResult: 'CREATED' | 'UPDATED';
             if (row.existingLinkId !== null) {
               const result = await this.updateOne.execute({ id: row.existingLinkId, data, selectedFields: { id: true } }, linkContext);
               if (result.results.id !== row.existingLinkId) throw new RowFailure('QUERY_ERROR', stage);
-              return { created, link: 'UPDATED' as const };
+              linkResult = 'UPDATED';
+            } else {
+              const result = await this.createOne.execute({ data: { ...data, id: row.linkId, name: row.name + ' @ ' + connectionId.slice(0, 8), externalPartyId: row.externalPartyId, connectionId }, selectedFields: { id: true } }, linkContext);
+              if (result.results.id !== row.linkId) throw new RowFailure('QUERY_ERROR', stage);
+              linkResult = 'CREATED';
             }
-            const result = await this.createOne.execute({ data: { ...data, id: row.linkId, name: row.name + ' @ ' + connectionId.slice(0, 8), externalPartyId: row.externalPartyId, connectionId }, selectedFields: { id: true } }, linkContext);
-            if (result.results.id !== row.linkId) throw new RowFailure('QUERY_ERROR', stage);
-            return { created, link: 'CREATED' as const };
+            // An explicit link is the operator's reconciliation of an uncertain push for
+            // this customer. Still under the customer lock the push holds for its whole run,
+            // so no live push can be closed here. An operation that already reported a
+            // different vendor identity stays open for review. The ORM reads an unset text
+            // column as an empty string, so both empty forms mean "no identity reported".
+            stage = 'OPERATION_RECONCILE';
+            const ledger = transactionScope.getRepository<{ id: string; kind: string; state: string; externalDocumentId: string | null }>(
+              'accountingSyncOperation', { shouldBypassPermissionChecks: true });
+            const open = (await ledger.find({ where: { connectionId, internalEntityId: row.internalPartyId }, take: 200 }))
+              .filter((operation) => ['PARTY_CREATE', 'PARTY_UPDATE'].includes(operation.kind) && OPEN_PARTY_OPERATION_STATES.includes(operation.state) &&
+                (!isNonEmptyString(operation.externalDocumentId) || operation.externalDocumentId === row.externalPartyId));
+            for (const operation of open) {
+              const closed = await ledger.update({ id: operation.id, state: operation.state }, { state: 'CANCELLED', errorCode: 'RECONCILED_BY_LINK' } as never);
+              if (closed.affected !== 1) throw new RowFailure('ACCOUNTING_PARTY_PLAN_STALE', stage);
+            }
+            return { created, profileUpdated, link: linkResult, reconciled: open.length };
           }), delegated,
         ));
         if (result.created) createdParties++;
         if (result.link === 'CREATED') createdLinks++;
         if (result.link === 'UPDATED') updatedLinks++;
-        if (result.link === 'NONE') refused.push({ externalPartyId: row.externalPartyId, code: 'ALREADY_SUCCEEDED', detail: 'CRM customer already synchronized' });
+        if (result.profileUpdated) profileUpdates++;
+        reconciledOperations += result.reconciled;
+        if (result.link === 'NONE') {
+          refused.push({ externalPartyId: row.externalPartyId, code: 'ALREADY_SUCCEEDED', detail: 'CRM customer already synchronized' });
+          results.push({ externalPartyId: row.externalPartyId, status: 'UNCHANGED', code: 'ALREADY_SUCCEEDED', internalPartyId: row.internalPartyId, partyType: row.partyType });
+        } else {
+          results.push({ externalPartyId: row.externalPartyId, internalPartyId: row.internalPartyId, partyType: row.partyType, code: null,
+            status: result.created ? 'CREATED_CUSTOMER' : result.profileUpdated ? 'PROFILE_UPDATED' : result.link === 'CREATED' ? 'LINKED' : 'LINK_UPDATED' });
+        }
       } catch (error) {
         // Stable stage/code, no JWT, personal information, vendor body or query string.
         const rawCode = record(error)?.code;
@@ -296,8 +354,20 @@ export class AccountingPartyApplyService {
           ) : error instanceof TwentyOrmException ? 'ORM_' + error.code :
           error instanceof CommonQueryRunnerException ? 'RUNNER_' + error.code : 'UNCLASSIFIED';
         refused.push({ externalPartyId: row.externalPartyId, code, detail: 'CRM synchronization not confirmed: ' + (error instanceof RowFailure ? error.stage : stage) + ': ' + reason });
+        results.push({ externalPartyId: row.externalPartyId, status: 'REFUSED', code, internalPartyId: null, partyType: null });
       }
     }
-    return { success: true as const, outcome: { createdParties, createdLinks, updatedLinks, refused } };
+    for (const entry of plan.refused) {
+      results.push({ externalPartyId: entry.externalPartyId, internalPartyId: null, partyType: null, code: entry.code,
+        status: entry.code === 'ALREADY_SUCCEEDED' ? 'UNCHANGED' : 'REFUSED' });
+    }
+    const count = (status: RowStatus) => results.filter((entry) => entry.status === status).length;
+    // Each category is reported separately; an unchanged row is not a refusal and a
+    // refused row is not a success. The legacy `refused` list is kept for callers.
+    const counts = {
+      createdCustomers: count('CREATED_CUSTOMER'), createdLinks, updatedLinks, profileUpdates,
+      unchanged: count('UNCHANGED'), refused: count('REFUSED'), notProcessed: selections.length - results.length, reconciledOperations,
+    };
+    return { success: true as const, outcome: { createdParties, createdLinks, updatedLinks, refused, results, counts } };
   }
 }

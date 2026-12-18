@@ -1,0 +1,16 @@
+BEFORE {"digests":{"irr":"3c29625b04955d8e2a7702c9d79743e3","quotation":"b0bd50647de3131f1e43b775c173ec92","unrelatedPrices":"f2b6f719511eadc861d1cd6d917141a1","tombstones":"6b5c87d41a95a3f86cb8a62db92ede4b","ownerLinks":"015adb1f0af27acaf0d61bc49e8c0fec","ownerItems":"ade3f4347cbdb27b7cfaf777bc3ca9fe"},"mockMd5":"088268c69c2ba3e27c049efe611fba99","mapping":{"mappingRevision":"3c45779269acd19cdd17334efbabad4392cf4df53b642ae915f258c6b9dcbf44","entries":0},"flags":{"appId":"50a8667b-39cc-4e1c-ae3b-dab5ec41d117","ACCOUNTING_OUTBOUND_ENABLED":"true","ACCOUNTING_DOCUMENT_EXPORT_ENABLED":"true"}}
+PASS G17-zero-vs-missing
+PASS G18-exact-decimal-preservation
+PASS G18-toman-conversion
+PASS G16-transfer-time-currency-mismatch
+PASS G12-historical-version-locked
+PASS G24-draft-capacity
+PASS G29-live-reverse-link-refused
+PASS G30-tombstone-unchanged
+PASS G31-deleted-inactive-targets
+PASS G41-outbound-existing-item-mapping
+PASS G45-unknown-outcome-reconciliation
+PASS PRESERVATION
+WROTE D:\CrmSource\twenty-g040-phase1\docs\architecture\goal-040\verification-t09\gap-closure\t09-gap-closure-1797582393661.json
+T09_GAP_CLOSURE_OK
+EXIT=0

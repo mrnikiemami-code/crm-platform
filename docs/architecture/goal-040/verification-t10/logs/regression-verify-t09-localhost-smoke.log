@@ -1,0 +1,7 @@
+PASS root
+PASS people
+PASS price-lists
+PASS accounting-settings
+WROTE D:\CrmSource\twenty-g040-phase1\docs\architecture\goal-040\verification-t09\final-closure\t09-localhost-smoke-1797582540094.json
+T09_LOCALHOST_SMOKE_OK
+EXIT=0

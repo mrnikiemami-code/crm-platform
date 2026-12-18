@@ -335,8 +335,9 @@ const handler = async (event: RoutePayload<unknown>) => {
       if (action === 'preview-party-push') {
         const preview = await previewPartyPush(adapter.value, command as unknown as PartyPushCommand);
         if (!preview.ok) return failure(preview.refusal.code, persianAccountingMessage(preview.refusal.code));
-        return { success: true, preview: preview.value,
-          canExecute: flags.outboundEnabled && !adapter.value.isLive && adapter.value.writesEnabled !== false };
+        const gate = !flags.outboundEnabled ? 'OUTBOUND_DISABLED'
+          : adapter.value.isLive || adapter.value.writesEnabled === false ? 'ASAN_LIVE_WRITE_NOT_APPROVED' : null;
+        return { success: true, preview: preview.value, blockedCode: gate, canExecute: gate === null };
       }
       const outcome = await executePartyPush(adapter.value, command as unknown as PartyPushCommand, flags.outboundEnabled);
       if (!outcome.ok) return failure(outcome.refusal.code, persianAccountingMessage(outcome.refusal.code));

@@ -1,0 +1,283 @@
+{
+  "stamp": "1797582342718",
+  "results": {
+    "meta": {
+      "stamp": "1797582342718",
+      "connectionId": "8343ab54-eb2a-4fe2-bef9-403691f1135b",
+      "unitRecordId": "bc3ed603-47f8-4765-aeeb-b71619a29ee1",
+      "schema": "workspace_aemygqnvl0yhlv0fg3qwjt525",
+      "historicalBefore": {
+        "irr": "3c29625b04955d8e2a7702c9d79743e3",
+        "quotation": "b0bd50647de3131f1e43b775c173ec92",
+        "revisions": "fdddd7639629fbd5ff54ea41e1a4e7e4",
+        "relationships": "c28aad5bf219c075567d70d19eda3f7f",
+        "unrelatedPrices": "317da89ac280f440ab37e3c90a980de5"
+      }
+    },
+    "P01-configure-tier-mappings-and-drafts": {
+      "status": "PASS",
+      "detail": {
+        "sellList": "141e8dbe-7ef3-46d6-bb83-0e5be12d8cb3",
+        "salesList": "4b4ea977-738f-4426-a5f0-9f03d4a4ff9d",
+        "mappingRevision": "d606926ff2b4067fec75ba0247af0206853cffab11b0a03c162c385ba615b73d",
+        "entries": 2
+      }
+    },
+    "P02-multi-item-multi-tier-inbound": {
+      "status": "PASS",
+      "detail": {
+        "memberRow": {
+          "before": "cb15d58a-b6d4-4812-a20e-1b298abe17c5|1.000000",
+          "after": "cb15d58a-b6d4-4812-a20e-1b298abe17c5|450000.000000"
+        },
+        "unrelatedRow": {
+          "before": "6bc31e95-5739-4613-9f12-2cf618965fa4|12345.000000",
+          "after": "6bc31e95-5739-4613-9f12-2cf618965fa4|12345.000000"
+        },
+        "items": [
+          "1001",
+          "1002"
+        ],
+        "createdPrices": 3,
+        "receipts": [
+          {
+            "versionId": "928236e1-7590-40d7-971c-25d1b3f3ae2d",
+            "expectedUpdatedAt": "2026-12-18T08:25:45.497Z"
+          },
+          {
+            "versionId": "65f71f76-0b91-40f7-a76a-5d80e24d94c0",
+            "expectedUpdatedAt": "2026-12-18T08:25:45.497Z"
+          }
+        ],
+        "readbacks": [
+          {
+            "item": {
+              "id": "50f21a87-9a59-47be-9b48-2da9a47cce8f",
+              "sku": "1001",
+              "name": "کابل شبکه CAT6"
+            },
+            "link": {
+              "id": "39f53708-4094-4dc3-bce6-2825e5091fd4",
+              "syncStatus": "LINKED",
+              "remoteVersion": "mock-cat6-v1",
+              "externalItemId": "1001"
+            },
+            "sell": "450000.000000",
+            "sales": "420000.000000"
+          },
+          {
+            "item": {
+              "id": "5ac96d35-ce57-48a4-a981-e9fb69143348",
+              "sku": "1002",
+              "name": "خدمت نصب و راه‌اندازی"
+            },
+            "link": {
+              "id": "a529f8ce-eb29-4482-88ae-a3d9d397cb23",
+              "syncStatus": "LINKED",
+              "remoteVersion": "mock-install-v1",
+              "externalItemId": "1002"
+            },
+            "sell": "2000000.000000",
+            "sales": "1850000.000000"
+          }
+        ]
+      }
+    },
+    "P03-rollback-after-price-writes": {
+      "status": "PASS",
+      "detail": {
+        "code": "PRICE_VERSION_SAVE_FAILED",
+        "before": {
+          "firstLink": "0",
+          "firstSell": "0",
+          "firstSales": "0",
+          "draftDigest": "1f5b8c47ba5d07905c9e7cd6015e7aa8"
+        },
+        "after": {
+          "firstLink": "0",
+          "firstSell": "0",
+          "firstSales": "0",
+          "secondLink": "0",
+          "draftDigest": "1f5b8c47ba5d07905c9e7cd6015e7aa8"
+        },
+        "poisonPriceId": "8aa47864-d6d6-4d8e-bc74-5f85ff726ed6"
+      }
+    },
+    "P04-concurrent-import-vs-draft-save-publish": {
+      "status": "PASS",
+      "detail": {
+        "applyOk": false,
+        "saveOk": true,
+        "applyCode": "PRICE_VERSION_STALE",
+        "saveCode": null,
+        "publishedImmutable": "PRICE_VERSION_LOCKED",
+        "concurrentDraftRequestUsed": true,
+        "publishRace": {
+          "applyOk": false,
+          "publishOk": true,
+          "applyCode": "PRICE_VERSION_LOCKED",
+          "publishCode": null,
+          "versionState": "PUBLISHED",
+          "priceRowsBefore": "1",
+          "priceRowsAfter": "1"
+        }
+      }
+    },
+    "P05-price-preview-zero-writes": {
+      "status": "PASS",
+      "detail": {
+        "preview": {
+          "selectedItems": 1,
+          "newItems": 0,
+          "existingLinkedItems": 1,
+          "destinations": [
+            {
+              "mappingId": "0d97ba8b-6ca7-4391-b913-64df528f692f",
+              "priceListId": "141e8dbe-7ef3-46d6-bb83-0e5be12d8cb3",
+              "versionId": "928236e1-7590-40d7-971c-25d1b3f3ae2d",
+              "expectedUpdatedAt": "2026-12-18T08:25:49.789Z"
+            },
+            {
+              "mappingId": "a82c0fda-d74f-49bf-97a3-dd091bb7c8c6",
+              "priceListId": "4b4ea977-738f-4426-a5f0-9f03d4a4ff9d",
+              "versionId": "65f71f76-0b91-40f7-a76a-5d80e24d94c0",
+              "expectedUpdatedAt": "2026-12-18T08:25:45.497Z"
+            }
+          ],
+          "additions": [
+            {
+              "itemId": "50f21a87-9a59-47be-9b48-2da9a47cce8f",
+              "versionId": "928236e1-7590-40d7-971c-25d1b3f3ae2d",
+              "unitPriceExact": "450000.000000"
+            },
+            {
+              "itemId": "50f21a87-9a59-47be-9b48-2da9a47cce8f",
+              "versionId": "65f71f76-0b91-40f7-a76a-5d80e24d94c0",
+              "unitPriceExact": "420000.000000"
+            }
+          ],
+          "updates": [],
+          "missingAmounts": [],
+          "refused": [],
+          "wrotePrices": false,
+          "wroteCatalog": false
+        },
+        "selected": "1001"
+      }
+    },
+    "P06-published-version-rejection": {
+      "status": "PASS",
+      "detail": {
+        "code": "PRICE_VERSION_LOCKED",
+        "publishedVersionId": "8b6d17ee-333c-4211-851f-8f40efae704c"
+      }
+    },
+    "P07-multibatch-price-preview-and-transfer": {
+      "status": "PASS",
+      "detail": {
+        "previewBatches": [
+          25,
+          1
+        ],
+        "transferBatches": [
+          25,
+          1
+        ],
+        "createdPricesBatch1": 25,
+        "createdPricesBatch2": 1,
+        "receiptsBatch1": [
+          {
+            "versionId": "928236e1-7590-40d7-971c-25d1b3f3ae2d",
+            "expectedUpdatedAt": "2026-12-18T08:25:56.167Z"
+          }
+        ],
+        "staleCode": "PRICE_VERSION_STALE",
+        "links": "26"
+      }
+    },
+    "P08-outbound-price-only-and-link": {
+      "status": "PASS",
+      "detail": {
+        "remoteBefore": {
+          "price": 1500,
+          "name": "T09 outbound PT 1797582342718",
+          "code": "922362691",
+          "salesPriceUnits": []
+        },
+        "remoteAfter": {
+          "price": 1750,
+          "name": "T09 outbound PT 1797582342718",
+          "code": "922362691",
+          "salesPriceUnits": []
+        },
+        "operationStates": "CATALOG_ITEM_CREATE:SUCCEEDED,CATALOG_ITEM_UPDATE:SUCCEEDED",
+        "staleRemoteRefusal": "CONFLICT_REMOTE_CHANGED",
+        "retryRefusal": "ALREADY_SUCCEEDED",
+        "retryCounts": "1|1",
+        "createOutcome": {
+          "operationId": "4b629a31-9b67-59db-b15a-074910e21c53",
+          "outcome": "SUCCEEDED",
+          "externalItemId": "922362691",
+          "errorCode": null
+        },
+        "updateDecision": {
+          "kind": "UPDATE_PRICES",
+          "operationId": "a1227964-15f4-5d03-91bd-5b159bf27215",
+          "kindOfOperation": "CATALOG_ITEM_UPDATE",
+          "requiresReconciliationBeforeRetry": true
+        },
+        "updateOutcome": {
+          "operationId": "a1227964-15f4-5d03-91bd-5b159bf27215",
+          "outcome": "SUCCEEDED",
+          "externalItemId": "922362691",
+          "errorCode": null
+        },
+        "linkId": "ee84215c-1c32-47bc-af5c-5e2de333ba50",
+        "externalItemId": "922362691"
+      }
+    },
+    "P10-price-transfer-refusal-matrix": {
+      "status": "PASS",
+      "detail": {
+        "stale-draft-revision": "PRICE_VERSION_STALE",
+        "stale-mapping-revision": "PRICE_TIER_MAPPING_CHANGED",
+        "stale-adapter-version": "ACCOUNTING_CONNECTION_CHANGED",
+        "stale-dataset-binding": "ACCOUNTING_CONNECTION_CHANGED",
+        "no-implicit-default-list": "PRICE_VERSION_TARGET_REQUIRED",
+        "missing-amount-not-zero": "PRICE_TIER_AMOUNT_MISSING",
+        "batch-capacity-26": "INVALID_INPUT",
+        "duplicate-source-tier": "PRICE_TIER_BINDING_DUPLICATE",
+        "unsupported-tier": "PRICE_TIER_POSITION_INVALID",
+        "currency-mismatch-mapping": "PRICE_LIST_UNAVAILABLE",
+        "effective-published-version": "PRICE_VERSION_LOCKED",
+        "historical-published-version": "NOT_EXECUTED_PUBLISH_REFUSED:PRICE_VERSION_START_BEFORE_TODAY"
+      }
+    },
+    "P09-historical-and-relationship-preservation": {
+      "status": "PASS",
+      "detail": {
+        "before": {
+          "irr": "3c29625b04955d8e2a7702c9d79743e3",
+          "quotation": "b0bd50647de3131f1e43b775c173ec92",
+          "revisions": "fdddd7639629fbd5ff54ea41e1a4e7e4",
+          "relationships": "c28aad5bf219c075567d70d19eda3f7f",
+          "unrelatedPrices": "317da89ac280f440ab37e3c90a980de5"
+        },
+        "after": {
+          "irr": "3c29625b04955d8e2a7702c9d79743e3",
+          "quotation": "b0bd50647de3131f1e43b775c173ec92",
+          "revisions": "fdddd7639629fbd5ff54ea41e1a4e7e4",
+          "relationships": "c28aad5bf219c075567d70d19eda3f7f",
+          "unrelatedPrices": "317da89ac280f440ab37e3c90a980de5"
+        }
+      }
+    },
+    "cleanup": {
+      "prices": "383e7b25-4cbe-4e21-9848-844e0e870d1a\n7c6841d4-25f6-436d-860d-f77d9f21ad42\nb170e00a-6391-4b7f-b6e3-6e818746d568\n89448196-5603-41e0-90c3-318000bc434c\n7a3e15b9-d8f5-4cc1-a73b-39d8f127a407\n29328009-fb20-4dbb-bd1b-5e4743e3a820\ndca3978a-c062-4ac2-9bde-6ea0da9034f2\nb6286b67-b588-46cf-88bd-15a65bccbd9a\n17183c53-a12f-42d2-85eb-3b82f2d22a27\n195d44f9-b1f3-4a44-a794-9c26682226c9\n8cc9a9fc-e7c0-405a-9769-1f0a5a895d73\na2541be2-ecc9-453a-adb4-c161b00f4f71\nf3196899-ec49-43fa-b8c2-8cffd0b327b9\n5ef0e21f-a8ff-41ec-aff6-8fcd77127dbd\n2d49f600-42eb-4968-ab2f-94ad7503e90c\n718abcb0-64d3-498e-a65c-03cf25fb767a\n0f6f5113-2588-4bb2-9db9-d68331fa190a\na1ac857d-bccb-4a78-9d7e-fb5c724f9288\n2099f780-6d08-41f7-86b1-452c803e9a56\nef82dc5c-11c7-4185-9410-beec4ce2c7c8\n9cc9d5cd-2195-4d5c-bcb3-996bc5e2f264\nd94f54fa-17e6-4c10-bd4b-778899b208e0\ncfd6be7e-1911-4641-a36b-452c80883306\n894031cd-f747-4e2b-8733-6b7ebb91335d\n138d65e6-4a69-45da-b796-ce23edab1512\nbd9890c5-ffab-480c-beed-0d3964617643\nd4fbe939-ec3f-4015-bb28-aa7c12466a6b\nUPDATE 27",
+      "links": "0",
+      "items": "212584f8-624f-5aa2-8fbe-66c55a6ba64a\n3b2653ab-38ae-58ff-8908-04def7bffa32\nb97592ca-32fb-5059-889a-6b4087fc281d\nf6fb8fca-5222-5421-89e3-44b790fc8fef\n4692d745-b91f-4579-a16d-45d28cab4bbb\nDELETE 5",
+      "versions": "61addc94-e0d3-484e-9a35-885730f5a5ac\nc89468d0-7a3a-4296-8ec9-a51f1d748701\n8b6d17ee-333c-4211-851f-8f40efae704c\n65f71f76-0b91-40f7-a76a-5d80e24d94c0\n928236e1-7590-40d7-971c-25d1b3f3ae2d\n0c9ec009-9565-4885-bcf6-91de81300842\nc4955e10-570c-4a9f-80e1-a9bd34940c82\nab822145-e89a-4df2-ae16-5253d93ef115\nUPDATE 8",
+      "lists": "2e68beed-ac32-4a64-8a0e-6b859a36d863\n141e8dbe-7ef3-46d6-bb83-0e5be12d8cb3\n4b4ea977-738f-4426-a5f0-9f03d4a4ff9d\n0d74dfb4-a190-418d-920a-386f6be2babc\n96d63a50-fa58-4319-9990-1b0a442cbd83\naee3a2e1-445d-4325-a26b-0271cd24ee65\n8272ffe4-76aa-46a7-987e-81bc5956afdc\nc7864d36-1d9b-4b27-a325-e1c89a938221\nUPDATE 8"
+    }
+  }
+}

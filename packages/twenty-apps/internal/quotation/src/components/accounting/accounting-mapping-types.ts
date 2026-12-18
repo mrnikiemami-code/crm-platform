@@ -66,6 +66,8 @@ export type ItemMappingRow = {
   observation?: ItemObservationView | null;
 };
 
+export type PartyFieldChangeView = { field: string; before: string | null; after: string | null };
+
 export type PartyMappingRow = {
   autoEligible?: boolean;
   externalPartyId: string;
@@ -73,11 +75,27 @@ export type PartyMappingRow = {
   fullName: string;
   mobile: string | null;
   nationalCode: string | null;
+  remoteVersion: string;
   decision: string;
   existingLinkId: string | null;
   suggestedInternalPartyId: string | null;
+  suggestedInternalPartyType: 'PERSON' | 'COMPANY' | null;
+  crmUpdatedAt: string | null;
+  partyType: 'PERSON' | 'COMPANY' | 'UNKNOWN';
+  conflictCode: string | null;
+  changeKind: 'REMOTE_VERSION' | 'PROFILE_DIFFERS' | null;
+  profileChanges: PartyFieldChangeView[];
   warnings: string[];
 };
+
+export const readPartyFieldChanges = (value: unknown): PartyFieldChangeView[] =>
+  Array.isArray(value)
+    ? value.flatMap((entry) => {
+        const record = asRecord(entry);
+        const field = readString(record?.field);
+        return field === '' ? [] : [{ field, before: readNullableString(record?.before), after: readNullableString(record?.after) }];
+      })
+    : [];
 
 export type ItemSummaryView = {
   linked: number;
@@ -330,12 +348,20 @@ export const parsePartyMappingPage = (value: unknown): MappingPage<PartyMappingR
           fullName: readString(row.fullName),
           mobile: readNullableString(row.mobile),
           nationalCode: readNullableString(row.legalNationalId) ?? readNullableString(row.nationalCode),
+          remoteVersion: readString(row.remoteVersion),
           autoEligible: row.autoEligible === true,
           decision: readString(row.decision) || 'NEEDS_CRM_RECORD',
           existingLinkId: readNullableString(row.existingLinkId),
           suggestedInternalPartyId: readNullableString(
             row.suggestedInternalPartyId,
           ),
+          suggestedInternalPartyType: row.suggestedInternalPartyType === 'PERSON' || row.suggestedInternalPartyType === 'COMPANY'
+            ? row.suggestedInternalPartyType : null,
+          crmUpdatedAt: readNullableString(row.crmUpdatedAt),
+          partyType: row.resolvedPartyType === 'PERSON' || row.resolvedPartyType === 'COMPANY' ? row.resolvedPartyType : 'UNKNOWN',
+          conflictCode: readNullableString(row.conflictCode),
+          changeKind: row.changeKind === 'REMOTE_VERSION' || row.changeKind === 'PROFILE_DIFFERS' ? row.changeKind : null,
+          profileChanges: readPartyFieldChanges(row.profileChanges),
           warnings: readStringArray(row.warnings),
         },
       ];
@@ -385,7 +411,7 @@ export const ITEM_STATUS_LABELS: Record<string, string> = {
 export const PARTY_STATUS_LABELS: Record<string, string> = {
   IN_SYNC: 'وصل شده و هم‌خوان است',
   REMOTE_CHANGED: 'در حسابداری تغییر کرده',
-  LINK_SUGGESTED: 'آماده به‌روزرسانی',
+  LINK_SUGGESTED: 'پیشنهاد اتصال به مشتری موجود',
   NEEDS_CRM_RECORD: 'ثبت‌نشده در CRM',
   AMBIGUOUS_CRM_MATCH: 'چند مشتری متناظر؛ انتخاب لازم است',
   DUPLICATE_REMOTE_CODE: 'شناسهٔ تکراری در حسابداری',

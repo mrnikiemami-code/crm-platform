@@ -1,0 +1,7 @@
+verify-t09-price-transfer-acceptance EXIT=0
+verify-t09-final-closure-http EXIT=0
+verify-t09-gap-closure EXIT=0
+verify-t09-pg-atomicity EXIT=0
+verify-t09-gap-closure-browser EXIT=0
+verify-t09-localhost-smoke EXIT=0
+ALL_DONE

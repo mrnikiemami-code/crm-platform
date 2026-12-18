@@ -91,17 +91,29 @@ const readPartySelections = (value: unknown): PartyApplySelection[] => {
         ? partyTypeRaw
         : undefined;
 
+    const reviewedRemoteVersion = readString(row.reviewedRemoteVersion);
+    const expectedCustomerUpdatedAt = readString(row.expectedCustomerUpdatedAt);
+    const profileFields = Array.isArray(row.profileFields)
+      ? row.profileFields.filter((field): field is string => typeof field === 'string')
+      : undefined;
+    const review = {
+      ...(row.updateProfile === true ? { updateProfile: true, ...(profileFields === undefined ? {} : { profileFields }) } : {}),
+      ...(reviewedRemoteVersion === '' ? {} : { reviewedRemoteVersion }),
+      ...(expectedCustomerUpdatedAt === '' ? {} : { expectedCustomerUpdatedAt }),
+    };
+
     if (createNew) {
       selections.push({
         externalPartyId,
         createNew: true,
         ...(partyType === undefined ? {} : { partyType }),
+        ...review,
       });
       continue;
     }
 
     if (internalPartyId !== '' && partyType !== undefined) {
-      selections.push({ externalPartyId, internalPartyId, partyType });
+      selections.push({ externalPartyId, internalPartyId, partyType, ...review });
     }
   }
 

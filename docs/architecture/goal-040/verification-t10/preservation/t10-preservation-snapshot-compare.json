@@ -1,0 +1,161 @@
+{
+  "cutoff": "2026-12-18T09:26:46+03:30",
+  "snapshotTakenAt": "2026-12-18T07:55:28.763Z",
+  "comparedAt": "2026-12-18T08:46:18.184Z",
+  "rows": [
+    {
+      "class": "unrelated native persons",
+      "rows": 249,
+      "before": "c5634c7825b9b792b8524820f171cd44",
+      "after": "c5634c7825b9b792b8524820f171cd44",
+      "status": "PASS"
+    },
+    {
+      "class": "unrelated native companies",
+      "rows": 59,
+      "before": "732014c24f934ce8d88fd91d321deecd",
+      "after": "732014c24f934ce8d88fd91d321deecd",
+      "status": "PASS"
+    },
+    {
+      "class": "active accounting party links",
+      "rows": 121,
+      "before": "cfcc5edc5700df10f34f2908c17788f6",
+      "after": "cfcc5edc5700df10f34f2908c17788f6",
+      "status": "PASS"
+    },
+    {
+      "class": "retired accounting party links (tombstones)",
+      "rows": 0,
+      "before": "none",
+      "after": "none",
+      "status": "PASS"
+    },
+    {
+      "class": "accounting operation ledger",
+      "rows": 64,
+      "before": "da667470788dbe863aad827e7946480d",
+      "after": "da667470788dbe863aad827e7946480d",
+      "status": "PASS"
+    },
+    {
+      "class": "accounting connections incl. price-tier mappings",
+      "rows": 24,
+      "before": "7bf94014af7aff92768966c35de603a0",
+      "after": "056f5b6b6d58458116caa41432e70562",
+      "status": "FAIL"
+    },
+    {
+      "class": "accounting finance access",
+      "rows": 0,
+      "before": "none",
+      "after": "none",
+      "status": "PASS"
+    },
+    {
+      "class": "catalog items",
+      "rows": 402,
+      "before": "ade3f4347cbdb27b7cfaf777bc3ca9fe",
+      "after": "ade3f4347cbdb27b7cfaf777bc3ca9fe",
+      "status": "PASS"
+    },
+    {
+      "class": "accounting item links",
+      "rows": 415,
+      "before": "210b3dcc24586051375f3205d0a0915a",
+      "after": "210b3dcc24586051375f3205d0a0915a",
+      "status": "PASS"
+    },
+    {
+      "class": "price lists",
+      "rows": 385,
+      "before": "7467b590d69205e636b301d7d5761fdb",
+      "after": "7467b590d69205e636b301d7d5761fdb",
+      "status": "PASS"
+    },
+    {
+      "class": "IRR-DEFAULT versions",
+      "rows": 3,
+      "before": "48dc7639532843adc840fe9899627e0e",
+      "after": "48dc7639532843adc840fe9899627e0e",
+      "status": "PASS"
+    },
+    {
+      "class": "IRR-DEFAULT prices",
+      "rows": 1134,
+      "before": "b2fb243a7a08bdbb177455b695cbd96c",
+      "after": "b2fb243a7a08bdbb177455b695cbd96c",
+      "status": "PASS"
+    },
+    {
+      "class": "published price-list versions",
+      "rows": 137,
+      "before": "f3cf3a57938ee865a80a50fed949e83d",
+      "after": "f3cf3a57938ee865a80a50fed949e83d",
+      "status": "PASS"
+    },
+    {
+      "class": "draft price-list versions",
+      "rows": 154,
+      "before": "723976ded9a7334ac38a81b6a3989b34",
+      "after": "723976ded9a7334ac38a81b6a3989b34",
+      "status": "PASS"
+    },
+    {
+      "class": "historical price rows",
+      "rows": 1824,
+      "before": "09f9a437459ffbfd5e5608bdc61a8d1c",
+      "after": "09f9a437459ffbfd5e5608bdc61a8d1c",
+      "status": "PASS"
+    },
+    {
+      "class": "customer-to-quotation links",
+      "rows": 15,
+      "before": "250e141c6767de0a91f0bffd35e26ed4",
+      "after": "250e141c6767de0a91f0bffd35e26ed4",
+      "status": "PASS"
+    },
+    {
+      "class": "issued quotations",
+      "rows": 57,
+      "before": "cc22abbaf29b948c934d489ef9e05d29",
+      "after": "cc22abbaf29b948c934d489ef9e05d29",
+      "status": "PASS"
+    },
+    {
+      "class": "draft quotations",
+      "rows": 313,
+      "before": "9b661ec35335c5516ed5ff2c60b78762",
+      "after": "9b661ec35335c5516ed5ff2c60b78762",
+      "status": "PASS"
+    },
+    {
+      "class": "quotation lines",
+      "rows": 190,
+      "before": "74b6f2c3a355aeffb0d2c99fa7324657",
+      "after": "74b6f2c3a355aeffb0d2c99fa7324657",
+      "status": "PASS"
+    },
+    {
+      "class": "quotation revisions and sealed snapshots",
+      "rows": 39,
+      "before": "d904222c9586a7530d6cb2353275411e",
+      "after": "d904222c9586a7530d6cb2353275411e",
+      "status": "PASS"
+    },
+    {
+      "class": "quotation shares",
+      "rows": 8,
+      "before": "a5cfd23b4b78a88a8c7e4df79815aaec",
+      "after": "a5cfd23b4b78a88a8c7e4df79815aaec",
+      "status": "PASS"
+    },
+    {
+      "class": "quotation sequences",
+      "rows": 1,
+      "before": "1100e06c4f8d42d6a8fc378752ed55e2",
+      "after": "1100e06c4f8d42d6a8fc378752ed55e2",
+      "status": "PASS"
+    }
+  ]
+}

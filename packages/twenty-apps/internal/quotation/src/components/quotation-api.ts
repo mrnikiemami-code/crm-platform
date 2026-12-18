@@ -223,6 +223,7 @@ const ACCOUNTING_IMPORT_ACTIONS: Record<string, string> = {
   'preview-price-transfer': 'accounting-import-preview-price-transfer',
   'preview-parties': 'accounting-import-preview-parties',
   'apply-parties': 'accounting-import-apply-parties',
+  'party-record-status': 'accounting-import-party-record-status',
 };
 const ACCOUNTING_OUTBOUND_ACTIONS: Record<string, string> = {
   'operations': 'accounting-outbound-operations',

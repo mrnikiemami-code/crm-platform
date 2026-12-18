@@ -160,6 +160,18 @@ export class MockAccountingAdapter implements AccountingAdapter {
     return refused('TIMEOUT', 'mock fixture: the vendor committed, then the answer was lost');
   }
 
+  private partyWritableFields(): string[] {
+    return [...(this.capabilities.parties.fields?.writable ?? [])];
+  }
+
+  private writablePartyFields(input: RemotePartyInput): Record<string, string | null> {
+    const source = input as unknown as Record<string, unknown>;
+    return Object.fromEntries(this.partyWritableFields().map((field) => {
+      const value = source[field];
+      return [field, typeof value === 'string' ? value : null];
+    }));
+  }
+
   async testConnection(): Promise<Result<AdapterHealth>> {
     return accepted({
       kind: 'REACHABLE',
@@ -354,14 +366,20 @@ export class MockAccountingAdapter implements AccountingAdapter {
     if (fault === 'TIMEOUT_BEFORE_COMMIT') {
       return this.timeoutBeforeCommit();
     }
+    // Like Asan's PersonCode, an assigned identity is a positive integer above 100.
+    const externalPartyId = input.externalPartyId ?? String(Math.max(100, ...this.parties
+      .map((party) => /^[1-9]\d*$/.test(party.externalPartyId) ? Number(party.externalPartyId) : 0)
+      .filter((value) => Number.isSafeInteger(value))) + 1);
+    // The vendor stores only what its customer contract can carry; anything else the CRM
+    // holds (email, registration number, split names) never reaches the destination.
     const created: RemoteParty = {
-      ...input,
-      externalPartyId: input.externalPartyId ?? `mock-${this.parties.length + 101}`,
-      code: input.externalPartyId ?? `mock-${this.parties.length + 101}`,
+      ...this.writablePartyFields(input),
+      externalPartyId,
+      code: externalPartyId,
       fullName: input.fullName,
       mobile: input.mobile,
       nationalCode: input.nationalCode,
-      remoteVersion: `mock-party-${this.parties.length + 1}`,
+      remoteVersion: `mock-party-${externalPartyId}-v1`,
     };
 
     this.parties.push(created);
@@ -397,11 +415,24 @@ export class MockAccountingAdapter implements AccountingAdapter {
       return this.timeoutBeforeCommit();
     }
 
+    // Asan's customer update replaces the whole writable record. As its adapter does, an
+    // absent writable value is carried from the current vendor record instead of blanking
+    // it, and fields outside the writable contract keep their vendor value.
+    const current = this.parties[index];
+    const body = this.writablePartyFields(input);
+    const replaced = Object.fromEntries(this.partyWritableFields().map((field) => {
+      const next = body[field];
+      return [field, typeof next === 'string' && next.trim() !== '' ? next : current[field as keyof RemoteParty] ?? null];
+    }));
+    const renamed = replaced.fullName !== current.fullName;
     const updated: RemoteParty = {
-      ...this.parties[index],
-      ...Object.fromEntries(Object.entries(input).filter(([key, value]) => key !== 'externalPartyId' && value !== null && value !== undefined && value !== '')),
-      externalPartyId: this.parties[index].externalPartyId,
-      remoteVersion: this.parties[index].remoteVersion + '-u',
+      ...current,
+      ...replaced,
+      // The vendor has one name field; a stale split name must not outrank the new one.
+      ...(renamed ? { firstName: null, lastName: null, companyName: null } : {}),
+      externalPartyId: current.externalPartyId,
+      code: current.code,
+      remoteVersion: current.remoteVersion + '-u',
     };
 
     this.parties[index] = updated;

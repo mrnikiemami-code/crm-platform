@@ -46,7 +46,7 @@ import {
 import { collectObservedTierAmounts } from 'src/domain/catalog/price-tier-mapping-config';
 import { loadCrmItemIndex } from 'src/services/accounting-crm-lookup.service';
 import { crmPartyFields, enrichPartyRows, loadCrmPartyIdentities, resolvePartyIdentity, stableCustomerRecordId } from 'src/services/accounting-party-identity.service';
-import { partyDisplayName } from 'src/domain/accounting/party-identity';
+import { partyDisplayName, resolvePartyKind } from 'src/domain/accounting/party-identity';
 import { mergeSourcePartyProfile } from 'src/domain/accounting/party-profile';
 import { verifyCustomerRecord } from 'src/services/customer-picker.service';
 import { isPriceValidOnDay } from 'src/domain/catalog/price-snapshot';
@@ -604,7 +604,17 @@ export type PartyApplySelection = {
   // Create a CRM person/company from the remote party when no unique match exists.
   // Party kind is resolved server-side from the national identifier contract.
   createNew?: boolean;
+  // Linking never edits the CRM record. Accounting values are copied onto an existing
+  // CRM customer only with this explicit authorization, limited to `profileFields`.
+  updateProfile?: boolean;
+  profileFields?: string[];
+  // Versions the user reviewed; a later change on either side refuses the row.
+  reviewedRemoteVersion?: string;
+  expectedCustomerUpdatedAt?: string;
 };
+
+const pickProfileFields = (fields: Record<string, GraphqlValue>, allowed: string[] | undefined): Record<string, GraphqlValue> =>
+  allowed === undefined ? fields : Object.fromEntries(Object.entries(fields).filter(([key]) => allowed.includes(key)));
 
 // An external id belongs to one connection. A deterministic record id protects a
 // simultaneous first link creation without hashing any national identity or contact data.
@@ -671,14 +681,23 @@ export const preparePartyImport = async (
     const row = preview.rows.find((candidate) => candidate.externalPartyId === externalPartyId);
     const remote = selectedRemote.find((candidate) => candidate.externalPartyId === externalPartyId);
     const matchingLinks = links.filter((link) => link.externalPartyId === externalPartyId);
-    if (!row || !remote || row.decision === 'DUPLICATE_REMOTE_CODE' || matchingLinks.length > 1) {
-      refuse('INVALID_INPUT', 'Missing or duplicate destination identity');
+    if (!row || !remote) { refuse('INVALID_INPUT', 'Destination customer is missing'); continue; }
+    if (row.decision === 'DUPLICATE_REMOTE_CODE') {
+      const kind = resolvePartyKind(remote);
+      refuse(row.warnings.includes('DUPLICATE_REMOTE_NATIONAL_CODE') ? (kind === 'COMPANY' ? 'LEGAL_ID_CONFLICT' : 'NATIONAL_CODE_CONFLICT') :
+        row.warnings.includes('DUPLICATE_REMOTE_ECONOMIC_CODE') ? 'ECONOMIC_CODE_CONFLICT' : 'DUPLICATE_REMOTE_CODE', 'Duplicate destination identity');
+      continue;
+    }
+    if (matchingLinks.length > 1) { refuse('LINKED_TARGET_MISMATCH', 'Duplicate destination mapping'); continue; }
+    if (selection.reviewedRemoteVersion !== undefined && selection.reviewedRemoteVersion !== remote.remoteVersion) {
+      refuse('ACCOUNTING_PARTY_REMOTE_STALE', 'Accounting customer changed after review');
       continue;
     }
     const existing = matchingLinks[0] ?? null;
-    if (existing !== null && (!existing.internalPartyId || !existing.partyType)) { refuse('INVALID_INPUT', 'Existing customer mapping is incomplete'); continue; }
+    if (existing !== null && (!existing.internalPartyId || !existing.partyType)) { refuse('LINKED_TARGET_MISMATCH', 'Existing customer mapping is incomplete'); continue; }
     const automatic = selection.createNew === true;
-    if (automatic && row.warnings.includes('DUPLICATE_REMOTE_MOBILE')) { refuse('INVALID_INPUT', 'Shared mobile needs manual review'); continue; }
+    const updateProfile = selection.updateProfile === true;
+    if (automatic && row.warnings.includes('DUPLICATE_REMOTE_MOBILE')) { refuse('AMBIGUOUS_MOBILE', 'Shared mobile needs manual review'); continue; }
     try {
       const stableId = stableCustomerRecordId(connectionId, externalPartyId);
       const recovered = identities.some((entry) => entry.id === stableId) ? stableId : null;
@@ -687,29 +706,33 @@ export const preparePartyImport = async (
         refuse('CRM_CUSTOMER_DELETED', 'Customer was deleted in CRM; review and restore through normal CRM workflow before retrying');
         continue;
       }
-      if (existing !== null && (!automatic || !allowRemoteVersionUpdate)) {
+      if (existing !== null) {
         // A historic link is not a success if its CRM target disappeared,
         // changed identity, or conflicts with the caller's explicit selection.
-        if (resolved.kind !== 'MATCH' || (!automatic &&
-            (selection.internalPartyId !== resolved.target.id || selection.partyType !== resolved.target.partyType))) {
-          refuse('INVALID_INPUT', 'Existing customer mapping needs review');
-        } else {
-          refuse('ALREADY_SUCCEEDED', 'This customer is already linked');
+        if (resolved.kind !== 'MATCH') { refuse(resolved.kind === 'CONFLICT' ? resolved.reason : 'LINKED_TARGET_MISMATCH', 'Existing customer mapping needs review'); continue; }
+        if (!automatic && (selection.internalPartyId !== resolved.target.id || selection.partyType !== resolved.target.partyType)) {
+          refuse(selection.internalPartyId === resolved.target.id ? 'PARTY_TYPE_MISMATCH' : 'REVERSE_LINK_CONFLICT', 'Accounting customer is linked to another CRM record');
+          continue;
         }
-        continue;
+        if (!updateProfile && (!automatic || !allowRemoteVersionUpdate)) { refuse('ALREADY_SUCCEEDED', 'This customer is already linked'); continue; }
       }
       const sourceProfile = mergeSourcePartyProfile(remote, existing?.sourceProfile);
       let target = resolved.kind === 'MATCH' ? resolved.target : null;
       if (!automatic) {
         const selected = identities.find((entry) => entry.id === selection.internalPartyId && entry.partyType === selection.partyType);
         if (selected?.deletedAt) { refuse('CRM_CUSTOMER_DELETED', 'Deleted customer requires CRM recovery'); continue; }
-        if (!selected || resolvePartyIdentity(remote, identities, selected.id, selected.partyType).kind !== 'MATCH') {
-          refuse('INVALID_INPUT', 'Selected CRM identity conflicts with accounting');
+        if (!selected) {
+          refuse(identities.some((entry) => entry.id === selection.internalPartyId) ? 'PARTY_TYPE_MISMATCH' : 'INVALID_INPUT', 'Selected CRM customer is not available');
+          continue;
+        }
+        const check = resolvePartyIdentity(remote, identities, selected.id, selected.partyType);
+        if (check.kind !== 'MATCH') {
+          refuse(check.kind === 'CONFLICT' ? check.reason : check.kind === 'DELETED_CUSTOMER' ? 'CRM_CUSTOMER_DELETED' : 'INVALID_INPUT', 'Selected CRM identity conflicts with accounting');
           continue;
         }
         target = selected;
       } else if (resolved.kind === 'CONFLICT' || resolved.kind === 'MISSING_IDENTITY') {
-        refuse('INVALID_INPUT', 'CRM identity needs manual review');
+        refuse(resolved.reason, 'CRM identity needs manual review');
         continue;
       }
       let partyType: 'PERSON' | 'COMPANY';
@@ -719,20 +742,24 @@ export const preparePartyImport = async (
       if (target !== null) {
         partyType = target.partyType;
         internalPartyId = target.id;
-        customerFields = crmPartyFields(remote, partyType, target);
+        if (selection.expectedCustomerUpdatedAt !== undefined && selection.expectedCustomerUpdatedAt !== (target.updatedAt ?? '')) {
+          refuse('ACCOUNTING_PARTY_CRM_STALE', 'CRM customer changed after review');
+          continue;
+        }
+        customerFields = updateProfile ? pickProfileFields(crmPartyFields(remote, partyType, target), selection.profileFields) : {};
       } else if (automatic && resolved.kind === 'CREATE' && partyDisplayName(remote)) {
         partyType = resolved.partyType;
         internalPartyId = stableId;
         createCustomer = true;
         customerFields = crmPartyFields(remote, partyType, null);
       } else {
-        refuse('INVALID_INPUT', 'A verified CRM identity is required');
+        refuse(resolvePartyKind(remote) === null ? 'PARTY_TYPE_UNKNOWN' : 'IDENTITY_MISSING', 'A verified CRM identity is required');
         continue;
       }
       const identityKey = partyType + ':' + internalPartyId;
       if (claimed.has(identityKey) || links.some((link) => link.externalPartyId !== externalPartyId &&
           link.internalPartyId === internalPartyId && (!link.partyType || link.partyType === partyType))) {
-        refuse('INVALID_INPUT', 'CRM customer is already mapped to another destination identity');
+        refuse('REVERSE_LINK_CONFLICT', 'CRM customer is already mapped to another destination identity');
         continue;
       }
       claimed.add(identityKey);

@@ -6,7 +6,6 @@ import { confirmAccountingAction } from 'src/components/accounting/confirm-accou
 import {
   ACCOUNTING_CONNECTION_ROUTE,
   ACCOUNTING_IMPORT_ROUTE,
-  ACCOUNTING_OUTBOUND_ROUTE,
   callAppRoute,
 } from 'src/components/quotation-api';
 import {
@@ -32,11 +31,25 @@ import {
 } from 'src/components/accounting/accounting-mapping-types';
 import {
   DECISION_LABELS,
-  asRecord,
   readString,
   sharedStyles as styles,
 } from 'src/components/accounting/accounting-shared';
 import { CustomerFinanceReport } from 'src/components/accounting/customer-finance-report';
+import {
+  EMPTY_PARTY_APPLY_COUNTS,
+  PARTY_TYPE_LABELS,
+  PartyApplyResultPanel,
+  PartyOutboundFlow,
+  PartyProfileReview,
+  addPartyApplyCounts,
+  formatPartyApplyCounts,
+  linkPartyToAccounting,
+  partyReasonMessage,
+  readPartyApplyOutcome,
+  type PartyApplyCounts,
+  type PartyApplyRowResult,
+} from 'src/components/accounting/accounting-party-ui';
+import { toPersianAccountingMessage } from 'src/domain/accounting/errors';
 import { loadIrrPriceListOptions } from 'src/services/quotation-price-list-picker.service';
 import { toPersianUiMessage } from 'src/domain/quotation/ui-message';
 
@@ -53,11 +66,14 @@ type PartySelection = {
   createNew?: boolean;
 };
 
-type PartyFilter = 'ALL' | 'NEEDS_PICK' | 'DUPLICATE' | 'LINKED';
+type PartyFilter = 'ALL' | 'PERSON' | 'COMPANY' | 'NEEDS_PICK' | 'CONFLICT' | 'DUPLICATE' | 'LINKED';
 
 const PARTY_FILTERS: { id: PartyFilter; label: string }[] = [
   { id: 'ALL', label: 'همه' },
+  { id: 'PERSON', label: 'اشخاص' },
+  { id: 'COMPANY', label: 'شرکت‌ها' },
   { id: 'NEEDS_PICK', label: 'نیازمند انتخاب' },
+  { id: 'CONFLICT', label: 'دارای تعارض' },
   { id: 'DUPLICATE', label: 'شناسهٔ تکراری' },
   { id: 'LINKED', label: 'وصل‌شده' },
 ];
@@ -65,6 +81,12 @@ const PARTY_FILTERS: { id: PartyFilter; label: string }[] = [
 const matchesPartyFilter = (row: PartyMappingRow, filter: PartyFilter): boolean => {
   if (filter === 'ALL') {
     return true;
+  }
+  if (filter === 'PERSON' || filter === 'COMPANY') {
+    return row.partyType === filter;
+  }
+  if (filter === 'CONFLICT') {
+    return row.conflictCode !== null;
   }
   if (filter === 'DUPLICATE') {
     return row.decision === 'DUPLICATE_REMOTE_CODE';
@@ -117,6 +139,9 @@ export const AccountingCustomerSection = ({
   const [outboundOpen, setOutboundOpen] = useState(false);
   const [financeOpen, setFinanceOpen] = useState(false);
   const [pickerFor, setPickerFor] = useState<string | null>(null);
+  const [reviewFor, setReviewFor] = useState<PartyMappingRow | null>(null);
+  const [reviewMessage, setReviewMessage] = useState<{ tone: 'success' | 'danger'; text: string } | null>(null);
+  const [lastResult, setLastResult] = useState<{ counts: PartyApplyCounts; results: PartyApplyRowResult[]; names: Map<string, string> } | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
 
   const sizeRef = useRef(PAGE_SIZE);
@@ -261,11 +286,16 @@ export const AccountingCustomerSection = ({
     if (connectionId === null || entries.size === 0 || !canManage || !transferInProgress.current) {
       throw new Error('ACCOUNTING_TRANSFER_PRECONDITION_FAILED');
     }
-    let createdLinks = 0;
-    let refused = 0;
+    let counts = EMPTY_PARTY_APPLY_COUNTS;
+    const results: PartyApplyRowResult[] = [];
+    const names = new Map([...entries.entries()].map(([externalPartyId, selection]) => [externalPartyId, selection.label]));
+    const all = [...entries.entries()];
+    let processed = 0;
+    // A batch that fails after earlier batches committed still reports what was written,
+    // and the rest as not processed, so the user never re-sends blindly.
+    const report = () => setLastResult({ counts: { ...counts, notProcessed: counts.notProcessed + (all.length - processed) }, results: [...results], names });
 
     try {
-      const all = [...entries.entries()];
       for (let index = 0; index < all.length; index += APPLY_BATCH_SIZE) {
         const batch = all.slice(index, index + APPLY_BATCH_SIZE);
         const response = await callAppRoute(ACCOUNTING_IMPORT_ROUTE, {
@@ -284,37 +314,36 @@ export const AccountingCustomerSection = ({
         });
 
         if (!response.ok || response.data.success !== true) {
-          setTransferError(toPersianUiMessage(readString(response.data.message), 'انتقال مشتریان انجام نشد.'));
-          await enqueueSnackbar({
-            message: toPersianUiMessage(
-              readString(response.data.message),
-              'انتقال مشتریان انجام نشد.',
-            ),
-            variant: 'error',
-          });
+          const message = toPersianAccountingMessage(response.data.code, toPersianUiMessage(readString(response.data.message), 'انتقال مشتریان انجام نشد.'));
+          setTransferError(message);
+          report();
+          await enqueueSnackbar({ message, variant: 'error' });
           return;
         }
 
-        const outcome = asRecord(response.data.outcome);
-        if (typeof outcome?.createdLinks !== 'number' || typeof outcome?.updatedLinks !== 'number' || !Array.isArray(outcome?.refused)) {
+        const outcome = readPartyApplyOutcome(response.data.outcome);
+        if (outcome === null) {
           setTransferError('نتیجه انتقال قابل تأیید نیست؛ قبل از تکرار، فهرست را بارگزاری مجدد کنید.');
+          report();
           return;
         }
-        createdLinks +=
-          (typeof outcome?.createdLinks === 'number' ? outcome.createdLinks : 0) +
-          (typeof outcome?.updatedLinks === 'number' ? outcome.updatedLinks : 0);
-        refused += Array.isArray(outcome?.refused) ? outcome.refused.length : 0;
+        counts = addPartyApplyCounts(counts, outcome.counts);
+        results.push(...outcome.results);
+        processed += batch.length;
       }
 
+      report();
+      const written = counts.createdCustomers + counts.createdLinks + counts.updatedLinks + counts.profileUpdates;
       await enqueueSnackbar({
-        message: `موفق: ${createdLinks.toLocaleString('fa-IR')} · ردشده: ${refused.toLocaleString('fa-IR')}`,
-        variant: refused > 0 || createdLinks === 0 ? 'warning' : 'success',
+        message: formatPartyApplyCounts(counts),
+        variant: counts.refused > 0 || written === 0 ? 'warning' : 'success',
       });
       setSelected(new Map());
       setPickerFor(null);
       setCursorStack([null]);
       void loadPage({ atCursor: null, search: submittedSearch, refresh: true });
     } catch {
+      report();
       setTransferError('پاسخ انتقال دریافت نشد؛ قبل از تکرار، وضعیت ثبت‌شده را بارگزاری مجدد کنید.');
       await enqueueSnackbar({
         message: 'ارتباط با سرور برقرار نشد.',
@@ -327,6 +356,7 @@ export const AccountingCustomerSection = ({
     if (transferInProgress.current || !canManage || connectionId === null) return false;
     transferInProgress.current = true;
     setTransferError(null);
+    setLastResult(null);
     setApplying(true);
     return true;
   };
@@ -475,6 +505,48 @@ export const AccountingCustomerSection = ({
     onSubViewChange?.(null);
   };
 
+  const closeReview = () => {
+    setReviewFor(null);
+    setReviewMessage(null);
+    onSubViewChange?.(null);
+  };
+
+  const applyReview = async (row: PartyMappingRow, fields: string[]) => {
+    if (row.suggestedInternalPartyId === null || row.suggestedInternalPartyType === null || !beginTransfer()) return;
+    try {
+      if (!await confirmAccountingAction(`${fields.length.toLocaleString('fa-IR')} فیلد از اطلاعات حسابداری در مشتری CRM «${row.fullName}» جایگزین شود؟`)) return;
+      const result = await linkPartyToAccounting({
+        connectionId, externalPartyId: row.externalPartyId, internalPartyId: row.suggestedInternalPartyId, partyType: row.suggestedInternalPartyType,
+        updateProfile: { fields, reviewedRemoteVersion: row.remoteVersion, expectedCustomerUpdatedAt: row.crmUpdatedAt },
+      });
+      if (!result.ok) { setReviewMessage({ tone: 'danger', text: result.message }); return; }
+      setReviewMessage({ tone: 'success', text: formatPartyApplyCounts(result.counts) });
+      setReviewFor(null);
+      onSubViewChange?.(null);
+      setLastResult({ counts: result.counts, results: result.results, names: new Map([[row.externalPartyId, row.fullName]]) });
+      void loadPage({ atCursor: null, search: submittedSearch, refresh: true });
+    } finally {
+      finishTransfer();
+    }
+  };
+
+  if (reviewFor !== null) {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--t-spacing-3)' }}>
+        <SubViewBar label="بررسی تغییرات" backLabel="بازگشت به فهرست مشتریان" onBack={closeReview} />
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+          <strong>{reviewFor.fullName}</strong>
+          <Badge tone="info">{PARTY_TYPE_LABELS[reviewFor.suggestedInternalPartyType ?? reviewFor.partyType]}</Badge>
+          <span style={styles.meta}>کد حسابداری: {reviewFor.code || reviewFor.externalPartyId}</span>
+        </div>
+        <span style={styles.meta}>اتصال یا تأیید نسخه هیچ فیلدی از CRM را تغییر نمی‌دهد؛ فقط فیلدهایی که انتخاب کنید جایگزین می‌شوند.</span>
+        <PartyProfileReview changes={reviewFor.profileChanges} canManage={canManage} busy={applying}
+          onApply={(fields) => void applyReview(reviewFor, fields)} />
+        {reviewMessage !== null ? <InlineAlert tone={reviewMessage.tone} title="به‌روزرسانی اطلاعات">{reviewMessage.text}</InlineAlert> : null}
+      </div>
+    );
+  }
+
   if (pickerFor !== null) {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--t-spacing-3)' }}>
@@ -589,6 +661,10 @@ export const AccountingCustomerSection = ({
         <InlineAlert tone="danger" title="انتقال انجام نشد">{transferError}</InlineAlert>
       ) : null}
 
+      {lastResult !== null ? (
+        <PartyApplyResultPanel counts={lastResult.counts} results={lastResult.results} names={lastResult.names} />
+      ) : null}
+
       {error !== null ? (
         <InlineAlert tone="danger" title="خواندن مشتریان انجام نشد">
           {error}
@@ -602,17 +678,18 @@ export const AccountingCustomerSection = ({
       {page !== null ? (
         <>
           <div className="acct-table-scroll" key={`${page.snapshot.snapshotId}:${pageIndex}:${sizeRef.current}:${submittedSearch}`}>
-            <NativeSettingsTable columns="40px minmax(100px, 1fr) minmax(150px, 1.5fr) minmax(110px, 1fr) minmax(100px, 1fr) minmax(140px, 1.2fr) minmax(100px, 1fr)"
+            <NativeSettingsTable columns="40px minmax(100px, 1fr) minmax(130px, 1.3fr) minmax(60px, 0.6fr) minmax(110px, 1fr) minmax(100px, 1fr) minmax(190px, 1.6fr) minmax(110px, 1fr)"
               aria-label="مشتریان نرم‌افزار حسابداری"
-              style={{ ...styles.table, minWidth: '720px' }}
+              style={{ ...styles.table, minWidth: '840px' }}
             >
               <NativeSettingsHead>
                 <NativeSettingsRow>
                   <NativeSettingsHeader style={styles.cell}>
                     <input type="checkbox" aria-label="انتخاب مشتریان این صفحه" checked={allPageSelected} disabled={!canManage || applying || pageSelectable.length === 0} onChange={togglePage} />
                   </NativeSettingsHeader>
-                  <NativeSettingsHeader style={styles.cell}>شناسه حسابداری</NativeSettingsHeader>
+                  <NativeSettingsHeader style={styles.cell}>کد حسابداری</NativeSettingsHeader>
                   <NativeSettingsHeader style={styles.cell}>نام مشتری</NativeSettingsHeader>
+                  <NativeSettingsHeader style={styles.cell}>نوع</NativeSettingsHeader>
                   <NativeSettingsHeader style={styles.cell}>کد ملی یا شناسه ملی</NativeSettingsHeader>
                   <NativeSettingsHeader style={styles.cell}>مشتری CRM</NativeSettingsHeader>
                   <NativeSettingsHeader style={styles.cell}>وضعیت</NativeSettingsHeader>
@@ -639,9 +716,10 @@ export const AccountingCustomerSection = ({
                         />
                       </NativeSettingsCell>
                       <NativeSettingsCell style={{ ...styles.cell, direction: 'ltr', textAlign: 'right' }}>
-                        {row.externalPartyId}
+                        {row.code !== '' && row.code !== row.externalPartyId ? `${row.code} (${row.externalPartyId})` : row.externalPartyId}
                       </NativeSettingsCell>
                       <NativeSettingsCell style={styles.cell}>{row.fullName}</NativeSettingsCell>
+                      <NativeSettingsCell style={styles.cell}>{PARTY_TYPE_LABELS[row.partyType]}</NativeSettingsCell>
                       <NativeSettingsCell style={styles.cell}>
                         {row.nationalCode === null ? '—' : row.nationalCode}
                       </NativeSettingsCell>
@@ -653,14 +731,23 @@ export const AccountingCustomerSection = ({
                           : selection.label}
                       </NativeSettingsCell>
                       <NativeSettingsCell style={styles.cell}>
-                        <Badge tone={deletedCustomer ? 'warning' : partyStatusTone(row.decision)}>
-                          {deletedCustomer ? 'مشتری حذف‌شده؛ بررسی در CRM' : (PARTY_STATUS_LABELS[row.decision] ??
-                            DECISION_LABELS[row.decision] ??
-                            row.decision)}
-                        </Badge>
+                        {/* The host cell is a flex row; stack the reason under the badge at full cell width. */}
+                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '2px', minWidth: 0, width: '100%' }}>
+                          <Badge tone={deletedCustomer ? 'warning' : partyStatusTone(row.decision)}>
+                            {deletedCustomer ? 'مشتری حذف‌شده؛ بررسی در CRM' : (PARTY_STATUS_LABELS[row.decision] ??
+                              DECISION_LABELS[row.decision] ??
+                              row.decision)}
+                          </Badge>
+                          {row.conflictCode !== null && row.conflictCode !== 'CRM_CUSTOMER_DELETED' ? (
+                            <span style={styles.meta}>{partyReasonMessage(row.conflictCode)}</span>
+                          ) : null}
+                        </div>
                       </NativeSettingsCell>
                       <NativeSettingsCell style={styles.cell}>
-                        {deletedCustomer || linked || isAutoTransferable(row) ? (
+                        {row.profileChanges.length > 0 && row.suggestedInternalPartyId !== null ? (
+                          <SecondaryButton label="بررسی تغییرات" disabled={!canManage || applying}
+                            onClick={() => { setReviewFor(row); setReviewMessage(null); onSubViewChange?.('بررسی تغییرات'); }} />
+                        ) : deletedCustomer || linked || isAutoTransferable(row) ? (
                           '—'
                         ) : row.decision === 'DUPLICATE_REMOTE_CODE' ? (
                           '—'
@@ -933,73 +1020,16 @@ const CustomerOutboundPanel = ({ connectionId, canManage, onBack }: {
   connectionId: string; canManage: boolean; onBack: () => void;
 }) => {
   const [selection, setSelection] = useState<{ id: string; label: string; type: 'PERSON' | 'COMPANY' } | null>(null);
-  const [preview, setPreview] = useState<{ fingerprint: string; mode: string; externalPartyId: string | null; fullName: string; canExecute: boolean } | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [receipt, setReceipt] = useState<string | null>(null);
-  const generation = useRef(0);
-  useEffect(() => () => { generation.current += 1; }, []);
-  const send = async (execute: boolean) => {
-    if (!selection || !canManage || busy || (execute && !preview?.canExecute)) return;
-    const current = ++generation.current;
-    setBusy(true);
-    setError(null);
-    setReceipt(null);
-    try {
-      const response = await callAppRoute(ACCOUNTING_OUTBOUND_ROUTE, {
-        action: execute ? 'execute-party-push' : 'preview-party-push',
-        connectionId, internalPartyId: selection.id, partyType: selection.type,
-        ...(execute && preview ? { expectedFingerprint: preview.fingerprint } : {}),
-      });
-      if (current !== generation.current) return;
-      if (!response.ok || response.data.success !== true) {
-        setError(toPersianUiMessage(readString(response.data.message), 'ارسال مشتری انجام نشد.'));
-        setPreview(null);
-        return;
-      }
-      if (execute) {
-        const outcome = asRecord(response.data.outcome);
-        if (!readString(outcome?.operationId) || !readString(outcome?.externalPartyId)) {
-          setError('رسید ارسال تأیید نشد؛ ارسال مجدد انجام ندهید.');
-        } else setReceipt(readString(outcome?.externalPartyId));
-        setPreview(null);
-      } else {
-        const data = asRecord(response.data.preview);
-        const fingerprint = readString(data?.fingerprint);
-        const mode = readString(data?.mode);
-        if (!/^[a-f0-9]{64}$/.test(fingerprint) || !['CREATE', 'UPDATE'].includes(mode)) {
-          setError('پیش‌نمایش معتبر نیست.');
-          setPreview(null);
-          return;
-        }
-        setPreview({ fingerprint, mode, fullName: readString(data?.fullName), externalPartyId: readString(data?.externalPartyId) || null, canExecute: data?.canExecute === true });
-      }
-    } catch {
-      if (current === generation.current) {
-        setError(execute ? 'نتیجه ارسال نامشخص است؛ ابتدا سوابق حسابداری را بررسی کنید.' : 'ارتباط با سرور برقرار نشد.');
-        setPreview(null);
-      }
-    } finally {
-      if (current === generation.current) setBusy(false);
-    }
-  };
   return <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--t-spacing-3)' }}>
     <SubViewBar label="ارسال مشتری CRM به حسابداری" backLabel="بازگشت به فهرست مشتریان" onBack={onBack} />
-    {!selection ? <CustomerPicker connectionId={connectionId} onPick={(candidate, type) => { setSelection({ id: candidate.id, label: candidate.label, type }); setPreview(null); setError(null); }} /> :
+    {!selection ? <CustomerPicker connectionId={connectionId} onPick={(candidate, type) => setSelection({ id: candidate.id, label: candidate.label, type })} /> :
       <div style={styles.row}>
         <span>{selection.label}</span>
-        <SecondaryButton label="تغییر مشتری" disabled={busy} onClick={() => { generation.current += 1; setSelection(null); setPreview(null); setError(null); setReceipt(null); }} />
-        <PrimaryButton label="پیش‌نمایش ارسال" disabled={busy || !canManage || receipt !== null} onClick={() => void send(false)} />
+        <Badge tone="info">{PARTY_TYPE_LABELS[selection.type]}</Badge>
+        <SecondaryButton label="تغییر مشتری" onClick={() => setSelection(null)} />
       </div>}
-    {selection && <CustomerPriceGroupMapping key={selection.type + ':' + selection.id} connectionId={connectionId} selection={selection} canManage={canManage} />}
-    {preview && <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <span>{preview.fullName} — {preview.mode === 'CREATE' ? 'ایجاد مشتری' : 'به‌روزرسانی مشتری متصل'}</span>
-      {preview.externalPartyId ? <span>شناسه حسابداری: {preview.externalPartyId}</span> : null}
-      {!preview.canExecute ? <InlineAlert tone="warning" title="ارسال غیرفعال است">اتصال واقعی یا مجوز ارسال هنوز تأیید نشده است.</InlineAlert> :
-        <PrimaryButton label="تأیید و ارسال" disabled={busy || !canManage} onClick={() => void send(true)} />}
-    </div>}
-    {error && <InlineAlert tone="danger" title="ارسال مشتری">{error}</InlineAlert>}
-    {receipt && <InlineAlert tone="success" title="ثبت مشتری تأیید شد">شناسه حسابداری: {receipt}</InlineAlert>}
+    {selection && <PartyOutboundFlow key={selection.type + ':' + selection.id} connectionId={connectionId} selection={selection} canManage={canManage} />}
+    {selection && <CustomerPriceGroupMapping key={'price:' + selection.type + ':' + selection.id} connectionId={connectionId} selection={selection} canManage={canManage} />}
   </div>;
 };
 

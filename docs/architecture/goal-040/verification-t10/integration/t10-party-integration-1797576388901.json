@@ -1,0 +1,217 @@
+{
+  "stamp": "1797576388901",
+  "results": {
+    "meta": {
+      "stamp": "1797576388901",
+      "tag": "T10F388901",
+      "runStartedAt": "2026-12-18 06:46:28.981436+00",
+      "adminMemberId": "027d9706-5b53-48cd-be31-d06f82fec3ee",
+      "before": {
+        "counts": "249|59|121|64",
+        "flags": {
+          "ACCOUNTING_OUTBOUND_ENABLED": "true",
+          "ACCOUNTING_DOCUMENT_EXPORT_ENABLED": "true"
+        }
+      }
+    },
+    "G06-preview-zero-writes": {
+      "status": "PASS",
+      "detail": {
+        "counts": "268|63|122|64",
+        "vendorMd5Unchanged": true
+      }
+    },
+    "A01-preview-classification": {
+      "status": "FAIL",
+      "error": "AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^DUPLICATE_REMOTE_CODE\\/DUPLICATE_REMOTE_CODE\\//. Input:\n\n'NEEDS_CRM_RECORD//PERSON'\n\n    at D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:352:14\n    at run (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:62:51)\n    at D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:340:11\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)"
+    },
+    "E01-person-round-trip": {
+      "status": "FAIL",
+      "error": "Error: Command failed: docker exec -i twenty-db-1 psql -U postgres -d default -v ON_ERROR_STOP=1 -q -t -A\nERROR:  invalid input value for enum workspace_aemygqnvl0yhlv0fg3qwjt525.\"_accountingPartyLink_partyType_enum\": \"\"\nLINE 1: ...internalPartyId\"::text||'|'||coalesce(\"partyType\",'')||'|'||...\n                                                             ^\n\n    at genericNodeError (node:internal/errors:985:15)\n    at wrappedFn (node:internal/errors:539:14)\n    at checkExecSyncError (node:child_process:925:11)\n    at execFileSync (node:child_process:961:15)\n    at sql (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:29:3)\n    at links (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:134:3)\n    at linkFor (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:136:52)\n    at D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:376:26\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async run (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:62:45)"
+    },
+    "E02-company-round-trip": {
+      "status": "FAIL",
+      "error": "Error: Command failed: docker exec -i twenty-db-1 psql -U postgres -d default -v ON_ERROR_STOP=1 -q -t -A\nERROR:  invalid input value for enum workspace_aemygqnvl0yhlv0fg3qwjt525.\"_accountingPartyLink_partyType_enum\": \"\"\nLINE 1: ...internalPartyId\"::text||'|'||coalesce(\"partyType\",'')||'|'||...\n                                                             ^\n\n    at genericNodeError (node:internal/errors:985:15)\n    at wrappedFn (node:internal/errors:539:14)\n    at checkExecSyncError (node:child_process:925:11)\n    at execFileSync (node:child_process:961:15)\n    at sql (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:29:3)\n    at links (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:134:3)\n    at linkFor (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:136:52)\n    at D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:404:26\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async run (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:62:45)"
+    },
+    "G09-G10-G12-link-existing": {
+      "status": "FAIL",
+      "error": "Error: Command failed: docker exec -i twenty-db-1 psql -U postgres -d default -v ON_ERROR_STOP=1 -q -t -A\nERROR:  invalid input value for enum workspace_aemygqnvl0yhlv0fg3qwjt525.\"_accountingPartyLink_partyType_enum\": \"\"\nLINE 1: ...internalPartyId\"::text||'|'||coalesce(\"partyType\",'')||'|'||...\n                                                             ^\n\n    at genericNodeError (node:internal/errors:985:15)\n    at wrappedFn (node:internal/errors:539:14)\n    at checkExecSyncError (node:child_process:925:11)\n    at execFileSync (node:child_process:961:15)\n    at sql (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:29:3)\n    at links (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:134:3)\n    at linkFor (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:136:52)\n    at D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:429:20\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async run (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:62:45)"
+    },
+    "G11-refresh-existing-link": {
+      "status": "FAIL",
+      "error": "Error: Command failed: docker exec -i twenty-db-1 psql -U postgres -d default -v ON_ERROR_STOP=1 -q -t -A\nERROR:  invalid input value for enum workspace_aemygqnvl0yhlv0fg3qwjt525.\"_accountingPartyLink_partyType_enum\": \"\"\nLINE 1: ...internalPartyId\"::text||'|'||coalesce(\"partyType\",'')||'|'||...\n                                                             ^\n\n    at genericNodeError (node:internal/errors:985:15)\n    at wrappedFn (node:internal/errors:539:14)\n    at checkExecSyncError (node:child_process:925:11)\n    at execFileSync (node:child_process:961:15)\n    at sql (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:29:3)\n    at links (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:134:3)\n    at linkFor (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:136:52)\n    at D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:447:20\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async run (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:62:45)"
+    },
+    "G05-G24-G25-explicit-profile-update": {
+      "status": "PASS",
+      "detail": {
+        "field": "accountingAddress",
+        "staleRemote": "ACCOUNTING_PARTY_REMOTE_STALE",
+        "staleCrm": "ACCOUNTING_PARTY_CRM_STALE",
+        "updated": "PROFILE_UPDATED",
+        "unchosen": "INVALID_INPUT"
+      }
+    },
+    "E04-G13-G23-identity-refusals": {
+      "status": "FAIL",
+      "error": "AssertionError [ERR_ASSERTION]: The input did not match the regular expression /REVERSE_LINK_CONFLICT|ALREADY_LINKED/. Input:\n\n'NATIONAL_CODE_CONFLICT'\n\n    at D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:504:14\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async run (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:62:45)\n    at async D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:480:5"
+    },
+    "E05-G27-G28-inbound-rollback": {
+      "status": "FAIL",
+      "error": "Error: Command failed: docker exec -i twenty-db-1 psql -U postgres -d default -v ON_ERROR_STOP=1 -q -t -A\nERROR:  invalid input value for enum workspace_aemygqnvl0yhlv0fg3qwjt525.\"_accountingPartyLink_partyType_enum\": \"\"\nLINE 1: ...internalPartyId\"::text||'|'||coalesce(\"partyType\",'')||'|'||...\n                                                             ^\n\n    at genericNodeError (node:internal/errors:985:15)\n    at wrappedFn (node:internal/errors:539:14)\n    at checkExecSyncError (node:child_process:925:11)\n    at execFileSync (node:child_process:961:15)\n    at sql (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:29:3)\n    at links (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:134:3)\n    at linkFor (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:136:52)\n    at D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:539:20\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async run (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:62:45)"
+    },
+    "G29-batch-reporting": {
+      "status": "FAIL",
+      "error": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n+ actual - expected\n\n+ 'REFUSED:NATIONAL_CODE_CONFLICT'\n- 'LINKED'\n\n    at D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:562:14\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async run (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:62:45)\n    at async D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:551:5"
+    },
+    "E06-G30-same-remote-concurrent": {
+      "status": "FAIL",
+      "error": "Error: Command failed: docker exec -i twenty-db-1 psql -U postgres -d default -v ON_ERROR_STOP=1 -q -t -A\nERROR:  invalid input value for enum workspace_aemygqnvl0yhlv0fg3qwjt525.\"_accountingPartyLink_partyType_enum\": \"\"\nLINE 1: ...internalPartyId\"::text||'|'||coalesce(\"partyType\",'')||'|'||...\n                                                             ^\n\n    at genericNodeError (node:internal/errors:985:15)\n    at wrappedFn (node:internal/errors:539:14)\n    at checkExecSyncError (node:child_process:925:11)\n    at execFileSync (node:child_process:961:15)\n    at sql (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:29:3)\n    at links (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:134:3)\n    at linkFor (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:136:52)\n    at D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:579:20\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async run (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:62:45)"
+    },
+    "E06-competing-claims-one-crm-record": {
+      "status": "FAIL",
+      "error": "AssertionError [ERR_ASSERTION]: REFUSED:NATIONAL_CODE_CONFLICT,REFUSED:NATIONAL_CODE_CONFLICT\n\n0 !== 1\n\n    at D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:589:14\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async run (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:62:45)\n    at async D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:583:5"
+    },
+    "E06-G31-inbound-vs-outbound-link": {
+      "status": "FAIL",
+      "error": "AssertionError [ERR_ASSERTION]: {\"success\":false,\"code\":\"ACCOUNTING_RUNTIME_UNAVAILABLE\",\"message\":\"عملیات ارسال مشتری انجام نشد.\"}\n\nfalse !== true\n\n    at D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:597:14\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async run (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:62:45)\n    at async D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:595:5"
+    },
+    "G32-G39-G40-G41-G42-G43-outbound-create-person": {
+      "status": "FAIL",
+      "error": "AssertionError [ERR_ASSERTION]: {\"success\":false,\"code\":\"ACCOUNTING_RUNTIME_UNAVAILABLE\",\"message\":\"عملیات ارسال مشتری انجام نشد.\"}\n\nfalse !== true\n\n    at D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:617:14\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async run (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:62:45)\n    at async D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:615:5"
+    },
+    "G33-G39-outbound-create-company": {
+      "status": "FAIL",
+      "error": "AssertionError [ERR_ASSERTION]: {\"success\":false,\"code\":\"ACCOUNTING_RUNTIME_UNAVAILABLE\",\"message\":\"عملیات ارسال مشتری انجام نشد.\"}\n\nfalse !== true\n\n    at D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:647:14\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async run (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:62:45)\n    at async D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:645:5"
+    },
+    "G36-G37-G46-outbound-update-and-already-completed": {
+      "status": "FAIL",
+      "error": "AssertionError [ERR_ASSERTION]: {\"success\":false,\"code\":\"INVALID_INPUT\",\"message\":\"اطلاعات عملیات حسابداری معتبر نیست.\"}\n\nfalse !== true\n\n    at D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:666:14\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async run (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:62:45)\n    at async D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:660:5"
+    },
+    "E09-G38-full-replacement": {
+      "status": "FAIL",
+      "error": "AssertionError [ERR_ASSERTION]: preview-party-push failed: {\"success\":false,\"code\":\"ACCOUNTING_RUNTIME_UNAVAILABLE\",\"message\":\"عملیات ارسال مشتری انجام نشد.\"}\n\nfalse !== true\n\n    at pushNow (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:192:10)\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:691:22\n    at async run (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:62:45)\n    at async D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:684:5"
+    },
+    "E03-G34-G35-link-existing-remote": {
+      "status": "FAIL",
+      "error": "AssertionError [ERR_ASSERTION]: {\"success\":false,\"code\":\"ACCOUNTING_RUNTIME_UNAVAILABLE\",\"message\":\"عملیات ارسال مشتری انجام نشد.\"}\n\nfalse !== true\n\n    at D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:708:16\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async run (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:62:45)\n    at async D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:703:5"
+    },
+    "E06-G45-G52-concurrent-outbound": {
+      "status": "FAIL",
+      "error": "TypeError: Cannot read properties of undefined (reading 'fingerprint')\n    at D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:733:138\n    at Array.map (<anonymous>)\n    at D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:733:48\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async run (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:62:45)\n    at async D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:730:5"
+    },
+    "E06-customer-vs-connection-retirement": {
+      "status": "FAIL",
+      "error": "AssertionError [ERR_ASSERTION]: {\"success\":false,\"code\":\"ACCOUNTING_RUNTIME_UNAVAILABLE\",\"message\":\"عملیات ارسال مشتری انجام نشد.\"}\n\nfalse !== true\n\n    at D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:753:14\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async run (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:62:45)\n    at async D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:751:5"
+    },
+    "G47-C04-G26-stale-outbound": {
+      "status": "FAIL",
+      "error": "TypeError: Cannot read properties of undefined (reading 'fingerprint')\n    at D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:774:99\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async run (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:62:45)\n    at async D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:771:5"
+    },
+    "E07-G44-G48-uncertain-outcome": {
+      "status": "FAIL",
+      "error": "TypeError: Cannot read properties of undefined (reading 'fingerprint')\n    at D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:801:98\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async run (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:62:45)\n    at async D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:798:5"
+    },
+    "E08-G49-local-persistence-failure": {
+      "status": "FAIL",
+      "error": "TypeError: Cannot read properties of undefined (reading 'fingerprint')\n    at D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:834:98\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async run (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:62:45)\n    at async D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:824:5"
+    },
+    "G55-C01-flags-off": {
+      "status": "FAIL",
+      "error": "AssertionError [ERR_ASSERTION]: {\"success\":false,\"code\":\"ACCOUNTING_RUNTIME_UNAVAILABLE\",\"message\":\"عملیات ارسال مشتری انجام نشد.\"}\n\nfalse !== true\n\n    at D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:852:16\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async run (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:62:45)\n    at async D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:847:5"
+    },
+    "G50-G51-durability-isolation": {
+      "status": "FAIL",
+      "error": "AssertionError [ERR_ASSERTION]: created customer not visible to an independent request\n    at D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:871:14\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async run (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:62:45)\n    at async D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:869:5"
+    },
+    "E10-G53-G54-permissions": {
+      "status": "FAIL",
+      "error": "AssertionError [ERR_ASSERTION]: The input did not match the regular expression /FORBIDDEN|NOT_FOUND/. Input:\n\n'ACCOUNTING_RUNTIME_UNAVAILABLE'\n\n    at D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:909:14\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async run (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:62:45)\n    at async D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:882:5"
+    },
+    "G56-no-live-asan": {
+      "status": "PASS",
+      "detail": {
+        "fixtureAdapters": [
+          "mock",
+          "mock"
+        ],
+        "nonMockOperationsThisRun": "0"
+      }
+    },
+    "cleanup": {
+      "flags": {
+        "appId": "50a8667b-39cc-4e1c-ae3b-dab5ec41d117",
+        "ACCOUNTING_OUTBOUND_ENABLED": "true",
+        "ACCOUNTING_DOCUMENT_EXPORT_ENABLED": "true"
+      },
+      "links": 13,
+      "persons": 23,
+      "companies": 5,
+      "connections": 2,
+      "leftoverTagged": "1"
+    },
+    "preservation": {
+      "before": {
+        "persons": "c5634c7825b9b792b8524820f171cd44",
+        "companies": "732014c24f934ce8d88fd91d321deecd",
+        "partyLinks": "cfcc5edc5700df10f34f2908c17788f6",
+        "operations": "da667470788dbe863aad827e7946480d",
+        "connections": "7bf94014af7aff92768966c35de603a0",
+        "defaultKv": "absent",
+        "rialKv": "3c482fc5a6d5f1becdf207938ffcf3e5"
+      },
+      "after": {
+        "persons": "c5634c7825b9b792b8524820f171cd44",
+        "companies": "732014c24f934ce8d88fd91d321deecd",
+        "partyLinks": "cfcc5edc5700df10f34f2908c17788f6",
+        "operations": "da667470788dbe863aad827e7946480d",
+        "connections": "7bf94014af7aff92768966c35de603a0",
+        "defaultKv": "absent",
+        "rialKv": "3c482fc5a6d5f1becdf207938ffcf3e5"
+      },
+      "countsBefore": "249|59|121|64",
+      "countsAfter": "250|59|121|64",
+      "flagsBefore": {
+        "ACCOUNTING_OUTBOUND_ENABLED": "true",
+        "ACCOUNTING_DOCUMENT_EXPORT_ENABLED": "true"
+      },
+      "flagsAfter": {
+        "ACCOUNTING_OUTBOUND_ENABLED": "true",
+        "ACCOUNTING_DOCUMENT_EXPORT_ENABLED": "true"
+      }
+    },
+    "PRESERVATION": {
+      "status": "FAIL",
+      "error": "row counts not restored\n+ actual - expected\n\n+ '250|59|121|64'\n- '249|59|121|64'\n",
+      "detail": {
+        "before": {
+          "persons": "c5634c7825b9b792b8524820f171cd44",
+          "companies": "732014c24f934ce8d88fd91d321deecd",
+          "partyLinks": "cfcc5edc5700df10f34f2908c17788f6",
+          "operations": "da667470788dbe863aad827e7946480d",
+          "connections": "7bf94014af7aff92768966c35de603a0",
+          "defaultKv": "absent",
+          "rialKv": "3c482fc5a6d5f1becdf207938ffcf3e5"
+        },
+        "after": {
+          "persons": "c5634c7825b9b792b8524820f171cd44",
+          "companies": "732014c24f934ce8d88fd91d321deecd",
+          "partyLinks": "cfcc5edc5700df10f34f2908c17788f6",
+          "operations": "da667470788dbe863aad827e7946480d",
+          "connections": "7bf94014af7aff92768966c35de603a0",
+          "defaultKv": "absent",
+          "rialKv": "3c482fc5a6d5f1becdf207938ffcf3e5"
+        },
+        "countsBefore": "249|59|121|64",
+        "countsAfter": "250|59|121|64",
+        "flagsBefore": {
+          "ACCOUNTING_OUTBOUND_ENABLED": "true",
+          "ACCOUNTING_DOCUMENT_EXPORT_ENABLED": "true"
+        },
+        "flagsAfter": {
+          "ACCOUNTING_OUTBOUND_ENABLED": "true",
+          "ACCOUNTING_DOCUMENT_EXPORT_ENABLED": "true"
+        }
+      }
+    }
+  }
+}

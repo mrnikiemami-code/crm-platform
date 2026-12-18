@@ -1,0 +1,223 @@
+[
+  {
+    "viewport": "1440x900",
+    "stamp": "1797580150256",
+    "tag": "T10B150256",
+    "workflows": {
+      "W07-preview-outbound-create": {
+        "status": "PASS",
+        "detail": {
+          "mode": "CREATE",
+          "preview": "T10B150256 CRM-OUTBOUND شخص ایجاد مشتری در حسابداری فیلد مقدار فعلی مقدار جدید نام — T10B150256 CRM-OUTBOUND شماره همراه — 09150256024 کد ملی / شناسه ملی — 8150256023 در قرارداد نرم‌افزار حسابداری وجود ندارد و فقط در CRM می‌ماند: نوع حقیقی یا حقوقی، تفکیک نام و نام خانوادگی تأیید و ارسال"
+        }
+      },
+      "W08-confirm-create": {
+        "status": "PASS",
+        "detail": {
+          "externalPartyId": "1056588402"
+        }
+      },
+      "W11-operation-status": {
+        "status": "PASS",
+        "detail": {
+          "operations": "ایجاد در حسابداری موفق ۱۴۰۵/۹/۲۷, ۱۱:۱۹:۲۲"
+        }
+      },
+      "W10-update-linked": {
+        "status": "PASS",
+        "detail": {
+          "vendorFullName": "T10B150256 CRM-OUTBOUND-RENAMED"
+        }
+      },
+      "W09-link-to-accounting-customer": {
+        "status": "PASS",
+        "detail": {
+          "linked": "83005129"
+        }
+      },
+      "W12-limited-role-refusal": {
+        "status": "PASS",
+        "detail": {
+          "preview": "FORBIDDEN",
+          "apply": "FORBIDDEN",
+          "unassignedRecordStatus": "FORBIDDEN",
+          "linksVisible": false
+        }
+      },
+      "W13b-reload-persistence-record": {
+        "status": "PASS",
+        "detail": {
+          "person": "1056588402|PERSON|LINKED",
+          "company": "83005129|COMPANY|LINKED",
+          "cardWasOpen": true
+        }
+      },
+      "PRESERVATION": {
+        "status": "PASS",
+        "detail": {
+          "before": {
+            "persons": "c5634c7825b9b792b8524820f171cd44",
+            "companies": "732014c24f934ce8d88fd91d321deecd",
+            "partyLinks": "cfcc5edc5700df10f34f2908c17788f6",
+            "operations": "da667470788dbe863aad827e7946480d",
+            "connections": "7bf94014af7aff92768966c35de603a0",
+            "vendor": "absent"
+          },
+          "after": {
+            "persons": "c5634c7825b9b792b8524820f171cd44",
+            "companies": "732014c24f934ce8d88fd91d321deecd",
+            "partyLinks": "cfcc5edc5700df10f34f2908c17788f6",
+            "operations": "da667470788dbe863aad827e7946480d",
+            "connections": "7bf94014af7aff92768966c35de603a0",
+            "vendor": "absent"
+          },
+          "countsBefore": "249|59|121|64",
+          "countsAfter": "249|59|121|64",
+          "cleanup": {
+            "flags": "true",
+            "timeline": 7,
+            "operations": 2,
+            "links": 2,
+            "persons": 3,
+            "companies": 1,
+            "timelineOrphans": "0",
+            "leftoverTagged": "0"
+          }
+        }
+      }
+    },
+    "evidence": [
+      {
+        "workflow": "W07",
+        "screenshot": "t10b-1440x900-W07-preview-1797580150256.png",
+        "api": {
+          "mode": "CREATE",
+          "canExecute": true,
+          "unsupported": [
+            "partyType",
+            "nameSplit"
+          ]
+        },
+        "db": {
+          "operations": "none",
+          "vendorUnchanged": true
+        }
+      },
+      {
+        "workflow": "W08",
+        "screenshots": [
+          "t10b-1440x900-W08-before-1797580150256.png",
+          "t10b-1440x900-W08-receipt-1797580150256.png"
+        ],
+        "api": {
+          "externalPartyId": "1056588402"
+        },
+        "db": {
+          "link": "1056588402|PERSON|LINKED",
+          "operations": "PARTY_CREATE:SUCCEEDED",
+          "vendorCopies": 1
+        }
+      },
+      {
+        "workflow": "W11",
+        "screenshot": "t10b-1440x900-W11-status-1797580150256.png",
+        "api": {
+          "success": true,
+          "operations": [
+            "PARTY_CREATE:SUCCEEDED"
+          ]
+        },
+        "db": {
+          "operations": "PARTY_CREATE:SUCCEEDED"
+        }
+      },
+      {
+        "workflow": "W10",
+        "screenshots": [
+          "t10b-1440x900-W10-preview-1797580150256.png",
+          "t10b-1440x900-W10-receipt-1797580150256.png"
+        ],
+        "api": {
+          "mode": "UPDATE"
+        },
+        "db": {
+          "vendorFullName": "T10B150256 CRM-OUTBOUND-RENAMED",
+          "remoteVersion": "mock-party-1056588402-v1-u",
+          "operations": "PARTY_CREATE:SUCCEEDED,PARTY_UPDATE:SUCCEEDED"
+        }
+      },
+      {
+        "workflow": "W09",
+        "screenshots": [
+          "t10b-1440x900-W09-candidate-1797580150256.png",
+          "t10b-1440x900-W09-linked-1797580150256.png"
+        ],
+        "api": {
+          "blockedCode": "ASAN_CUSTOMER_ALREADY_EXISTS",
+          "dialog": "تأیید عملیات این مشتری CRM به مشتری «T10B150256 EXISTING-COMPANY» با کد 83005129 در حسابداری متصل شود؟ اطلاعات CRM تغییر نمی‌کند. لغو تأیید"
+        },
+        "db": {
+          "link": "83005129|COMPANY|LINKED",
+          "vendorCopiesAdded": 0,
+          "crmRecordUnchanged": true
+        }
+      },
+      {
+        "workflow": "W12",
+        "screenshots": [
+          "t10b-1440x900-W12-limited-1797580150256.png",
+          "t10b-1440x900-W12-unassigned-1797580150256.png"
+        ],
+        "api": {
+          "preview": "FORBIDDEN",
+          "apply": "FORBIDDEN",
+          "unassignedRecordStatus": "FORBIDDEN"
+        },
+        "db": {
+          "counts": "252|60|123|66",
+          "unchanged": true
+        }
+      },
+      {
+        "workflow": "W13b",
+        "screenshot": "t10b-1440x900-W13b-company-reloaded-1797580150256.png",
+        "api": "party-record-status after reload",
+        "db": {
+          "person": "1056588402|PERSON|LINKED",
+          "company": "83005129|COMPANY|LINKED"
+        }
+      }
+    ],
+    "pageErrors": [],
+    "preservation": {
+      "before": {
+        "persons": "c5634c7825b9b792b8524820f171cd44",
+        "companies": "732014c24f934ce8d88fd91d321deecd",
+        "partyLinks": "cfcc5edc5700df10f34f2908c17788f6",
+        "operations": "da667470788dbe863aad827e7946480d",
+        "connections": "7bf94014af7aff92768966c35de603a0",
+        "vendor": "absent"
+      },
+      "after": {
+        "persons": "c5634c7825b9b792b8524820f171cd44",
+        "companies": "732014c24f934ce8d88fd91d321deecd",
+        "partyLinks": "cfcc5edc5700df10f34f2908c17788f6",
+        "operations": "da667470788dbe863aad827e7946480d",
+        "connections": "7bf94014af7aff92768966c35de603a0",
+        "vendor": "absent"
+      },
+      "countsBefore": "249|59|121|64",
+      "countsAfter": "249|59|121|64",
+      "cleanup": {
+        "flags": "true",
+        "timeline": 7,
+        "operations": 2,
+        "links": 2,
+        "persons": 3,
+        "companies": 1,
+        "timelineOrphans": "0",
+        "leftoverTagged": "0"
+      }
+    }
+  }
+]

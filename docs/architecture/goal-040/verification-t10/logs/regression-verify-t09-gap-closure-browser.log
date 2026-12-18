@@ -1,0 +1,12 @@
+[1440x900] PASS G04-widget-frames
+[1440x900] PASS G37-cancel-zero-writes
+[1440x900] PASS G50-selected-transfer
+[1440x900] PASS G39-G50-page-bulk-multibatch-partial
+[1440x900] PASS PRESERVATION
+[1280x720] PASS G04-widget-frames
+[1280x720] PASS G37-cancel-zero-writes
+[1280x720] PASS G50-selected-transfer
+[1280x720] PASS G39-G50-page-bulk-multibatch-partial
+[1280x720] PASS PRESERVATION
+T09_GAP_CLOSURE_BROWSER_OK
+EXIT=0

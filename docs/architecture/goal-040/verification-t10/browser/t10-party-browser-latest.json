@@ -1,0 +1,858 @@
+[
+  {
+    "viewport": "1440x900",
+    "stamp": "1797582932279",
+    "tag": "T10B932279",
+    "workflows": {
+      "W01-search": {
+        "status": "PASS",
+        "detail": {
+          "rows": 10,
+          "decisions": {
+            "NEW-PERSON": "NEEDS_CRM_RECORD",
+            "NEW-COMPANY": "NEEDS_CRM_RECORD",
+            "LINK-EXISTING": "LINK_SUGGESTED",
+            "CANCEL": "NEEDS_CRM_RECORD",
+            "DUP-A": "DUPLICATE_REMOTE_CODE",
+            "DUP-B": "DUPLICATE_REMOTE_CODE",
+            "GROUP-NEW": "NEEDS_CRM_RECORD",
+            "GROUP-LINK": "LINK_SUGGESTED",
+            "GROUP-STALE": "NEEDS_CRM_RECORD",
+            "EXISTING-COMPANY": "LINK_SUGGESTED"
+          }
+        }
+      },
+      "W05-cancel": {
+        "status": "PASS",
+        "detail": {
+          "dialog": "تأیید عملیات\nانتقال ۱ مشتری انتخاب‌شده انجام شود؟\nلغو\nتأیید",
+          "writes": 0,
+          "selectionKeptAfterCancel": true,
+          "deselected": true
+        }
+      },
+      "W06-refuse-conflict": {
+        "status": "PASS",
+        "detail": {
+          "reason": "82645585 T10B932279 DUP-A شخص 8932279010 — شناسهٔ تکراری در حسابداری کد ملی با مشتری دیگری تعارض دارد. —",
+          "apiRefusal": "NATIONAL_CODE_CONFLICT"
+        }
+      },
+      "W02-create-person": {
+        "status": "PASS",
+        "detail": {
+          "personId": "411fd7ad-5808-568c-8dfb-1654665a4e46",
+          "result": "مشتری جدید در CRM: ۱ اتصال جدید: ۱ اتصال به‌روزشده: ۰ اطلاعات به‌روزشده: ۰ بدون تغییر: ۰ ردشده: ۰ پردازش‌نشده: ۰"
+        }
+      },
+      "W03-create-company": {
+        "status": "PASS",
+        "detail": {
+          "companyId": "523eef6a-5f9a-5fd8-8be0-400617cc8a67",
+          "result": "مشتری جدید در CRM: ۱ اتصال جدید: ۱ اتصال به‌روزشده: ۰ اطلاعات به‌روزشده: ۰ بدون تغییر: ۰ ردشده: ۰ پردازش‌نشده: ۰"
+        }
+      },
+      "W04-link-existing": {
+        "status": "PASS",
+        "detail": {
+          "linkedTo": "6a4c5cfd-a931-4d49-9770-9ba8452dfa5e",
+          "result": "مشتری جدید در CRM: ۰ اتصال جدید: ۱ اتصال به‌روزشده: ۰ اطلاعات به‌روزشده: ۰ بدون تغییر: ۰ ردشده: ۰ پردازش‌نشده: ۰"
+        }
+      },
+      "W14-group-result-reporting": {
+        "status": "PASS",
+        "detail": {
+          "result": "مشتری جدید در CRM: ۱ اتصال جدید: ۲ اتصال به‌روزشده: ۰ اطلاعات به‌روزشده: ۰ بدون تغییر: ۰ ردشده: ۱ پردازش‌نشده: ۰ T10B932279 GROUP-STALE: مشتری CRM متصل حذف شده است؛ ابتدا وضعیت آن را در CRM بررسی کنید."
+        }
+      },
+      "W13a-reload-persistence-settings": {
+        "status": "PASS",
+        "detail": {
+          "linked": 5
+        }
+      },
+      "W15-transfer-all-announce-cancel": {
+        "status": "PASS",
+        "detail": {
+          "eligible": "۴۴",
+          "manualReview": "۱۳",
+          "writes": 0
+        }
+      },
+      "W07-preview-outbound-create": {
+        "status": "PASS",
+        "detail": {
+          "mode": "CREATE",
+          "preview": "T10B932279 CRM-OUTBOUND شخص ایجاد مشتری در حسابداری فیلد مقدار فعلی مقدار جدید نام — T10B932279 CRM-OUTBOUND شماره همراه — 09932279024 کد ملی / شناسه ملی — 8932279023 در قرارداد نرم‌افزار حسابداری وجود ندارد و فقط در CRM می‌ماند: نوع حقیقی یا حقوقی، تفکیک نام و نام خانوادگی تأیید و ارسال"
+        }
+      },
+      "W08-confirm-create": {
+        "status": "PASS",
+        "detail": {
+          "externalPartyId": "1060790552"
+        }
+      },
+      "W11-operation-status": {
+        "status": "PASS",
+        "detail": {
+          "operations": "ایجاد در حسابداری موفق ۱۴۰۵/۹/۲۷, ۱۲:۰۷:۲۳"
+        }
+      },
+      "W10-update-linked": {
+        "status": "PASS",
+        "detail": {
+          "vendorFullName": "T10B932279 CRM-OUTBOUND-RENAMED"
+        }
+      },
+      "W09-link-to-accounting-customer": {
+        "status": "PASS",
+        "detail": {
+          "linked": "82645589"
+        }
+      },
+      "W12-limited-role-refusal": {
+        "status": "PASS",
+        "detail": {
+          "preview": "FORBIDDEN",
+          "apply": "FORBIDDEN",
+          "unassignedRecordStatus": "FORBIDDEN",
+          "linksVisible": false
+        }
+      },
+      "W13b-reload-persistence-record": {
+        "status": "PASS",
+        "detail": {
+          "person": "1060790552|PERSON|LINKED",
+          "company": "82645589|COMPANY|LINKED",
+          "cardWasOpen": true
+        }
+      },
+      "NO-PAGE-ERRORS": {
+        "status": "PASS",
+        "detail": {
+          "pageErrors": 0
+        }
+      },
+      "PRESERVATION": {
+        "status": "PASS",
+        "detail": {
+          "before": {
+            "persons": "c5634c7825b9b792b8524820f171cd44",
+            "companies": "732014c24f934ce8d88fd91d321deecd",
+            "partyLinks": "cfcc5edc5700df10f34f2908c17788f6",
+            "operations": "9c659fbf5e51ff7c8ada0b9ae0805553",
+            "connections": "056f5b6b6d58458116caa41432e70562",
+            "vendor": "absent"
+          },
+          "after": {
+            "persons": "c5634c7825b9b792b8524820f171cd44",
+            "companies": "732014c24f934ce8d88fd91d321deecd",
+            "partyLinks": "cfcc5edc5700df10f34f2908c17788f6",
+            "operations": "9c659fbf5e51ff7c8ada0b9ae0805553",
+            "connections": "056f5b6b6d58458116caa41432e70562",
+            "vendor": "absent"
+          },
+          "countsBefore": "249|59|121|67",
+          "countsAfter": "249|59|121|67",
+          "cleanup": {
+            "flags": "true",
+            "timeline": 12,
+            "operations": 2,
+            "links": 7,
+            "persons": 6,
+            "companies": 2,
+            "timelineOrphans": "0",
+            "leftoverTagged": "0"
+          }
+        }
+      }
+    },
+    "evidence": [
+      {
+        "workflow": "W01",
+        "screenshot": "t10b-1440x900-W01-search-1797582932279.png",
+        "api": {
+          "NEW-PERSON": "NEEDS_CRM_RECORD",
+          "NEW-COMPANY": "NEEDS_CRM_RECORD",
+          "LINK-EXISTING": "LINK_SUGGESTED",
+          "CANCEL": "NEEDS_CRM_RECORD",
+          "DUP-A": "DUPLICATE_REMOTE_CODE",
+          "DUP-B": "DUPLICATE_REMOTE_CODE",
+          "GROUP-NEW": "NEEDS_CRM_RECORD",
+          "GROUP-LINK": "LINK_SUGGESTED",
+          "GROUP-STALE": "NEEDS_CRM_RECORD",
+          "EXISTING-COMPANY": "LINK_SUGGESTED"
+        },
+        "db": {
+          "counts": "252|60|121|67",
+          "unchanged": true
+        }
+      },
+      {
+        "workflow": "W05",
+        "screenshots": [
+          "t10b-1440x900-W05-confirm-1797582932279.png",
+          "t10b-1440x900-W05-cancelled-1797582932279.png"
+        ],
+        "api": "no request after cancel",
+        "db": {
+          "counts": "252|60|121|67",
+          "link": "none",
+          "customer": "none"
+        }
+      },
+      {
+        "workflow": "W06",
+        "screenshot": "t10b-1440x900-W06-conflict-1797582932279.png",
+        "api": {
+          "status": "REFUSED",
+          "code": "NATIONAL_CODE_CONFLICT"
+        },
+        "db": {
+          "counts": "252|60|121|67",
+          "unchanged": true
+        }
+      },
+      {
+        "workflow": "W02",
+        "screenshots": [
+          "t10b-1440x900-W02-selected-1797582932279.png",
+          "t10b-1440x900-W02-result-1797582932279.png"
+        ],
+        "api": "مشتری جدید در CRM: ۱ اتصال جدید: ۱ اتصال به‌روزشده: ۰ اطلاعات به‌روزشده: ۰ بدون تغییر: ۰ ردشده: ۰ پردازش‌نشده: ۰",
+        "db": {
+          "personId": "411fd7ad-5808-568c-8dfb-1654665a4e46",
+          "link": "411fd7ad-5808-568c-8dfb-1654665a4e46|PERSON"
+        }
+      },
+      {
+        "workflow": "W03",
+        "screenshots": [
+          "t10b-1440x900-W03-selected-1797582932279.png",
+          "t10b-1440x900-W03-result-1797582932279.png"
+        ],
+        "api": "مشتری جدید در CRM: ۱ اتصال جدید: ۱ اتصال به‌روزشده: ۰ اطلاعات به‌روزشده: ۰ بدون تغییر: ۰ ردشده: ۰ پردازش‌نشده: ۰",
+        "db": {
+          "companyId": "523eef6a-5f9a-5fd8-8be0-400617cc8a67",
+          "link": "523eef6a-5f9a-5fd8-8be0-400617cc8a67|COMPANY"
+        }
+      },
+      {
+        "workflow": "W04",
+        "screenshots": [
+          "t10b-1440x900-W04-selected-1797582932279.png",
+          "t10b-1440x900-W04-result-1797582932279.png"
+        ],
+        "api": "مشتری جدید در CRM: ۰ اتصال جدید: ۱ اتصال به‌روزشده: ۰ اطلاعات به‌روزشده: ۰ بدون تغییر: ۰ ردشده: ۰ پردازش‌نشده: ۰",
+        "db": {
+          "link": "6a4c5cfd-a931-4d49-9770-9ba8452dfa5e|PERSON",
+          "crmRecordUnchanged": true
+        }
+      },
+      {
+        "workflow": "W14",
+        "screenshots": [
+          "t10b-1440x900-W14-selected-1797582932279.png",
+          "t10b-1440x900-W14-result-1797582932279.png"
+        ],
+        "api": "مشتری جدید در CRM: ۱ اتصال جدید: ۲ اتصال به‌روزشده: ۰ اطلاعات به‌روزشده: ۰ بدون تغییر: ۰ ردشده: ۱ پردازش‌نشده: ۰ T10B932279 GROUP-STALE: مشتری CRM متصل حذف شده است؛ ابتدا وضعیت آن را در CRM بررسی کنید.",
+        "db": {
+          "created": "f678c0f9-1dcc-5e84-8d46-785d6d98e235",
+          "linked": "14bcffb9-941a-4d6a-a435-3da5911512ea|PERSON",
+          "refusedRow": "no link, no customer"
+        }
+      },
+      {
+        "workflow": "W13a",
+        "screenshot": "t10b-1440x900-W13a-reloaded-1797582932279.png",
+        "api": [
+          "IN_SYNC",
+          "IN_SYNC",
+          "REMOTE_CHANGED",
+          "IN_SYNC",
+          "REMOTE_CHANGED"
+        ],
+        "db": {
+          "links": [
+            "411fd7ad-5808-568c-8dfb-1654665a4e46|PERSON",
+            "523eef6a-5f9a-5fd8-8be0-400617cc8a67|COMPANY",
+            "6a4c5cfd-a931-4d49-9770-9ba8452dfa5e|PERSON",
+            "f678c0f9-1dcc-5e84-8d46-785d6d98e235|PERSON",
+            "14bcffb9-941a-4d6a-a435-3da5911512ea|PERSON"
+          ]
+        }
+      },
+      {
+        "workflow": "W15",
+        "screenshots": [
+          "t10b-1440x900-W15-announce-1797582932279.png",
+          "t10b-1440x900-W15-cancelled-1797582932279.png"
+        ],
+        "api": "تأیید عملیات انتقال همه: ۴۴ مشتری واجد شرایط. موارد نیازمند بررسی دستی: ۱۳. ادامه؟ لغو تأیید",
+        "db": {
+          "counts": "255|61|126|67",
+          "unchanged": true
+        }
+      },
+      {
+        "workflow": "W07",
+        "screenshot": "t10b-1440x900-W07-preview-1797582932279.png",
+        "api": {
+          "mode": "CREATE",
+          "canExecute": true,
+          "unsupported": [
+            "partyType",
+            "nameSplit"
+          ]
+        },
+        "db": {
+          "operations": "none",
+          "vendorUnchanged": true
+        }
+      },
+      {
+        "workflow": "W08",
+        "screenshots": [
+          "t10b-1440x900-W08-before-1797582932279.png",
+          "t10b-1440x900-W08-receipt-1797582932279.png"
+        ],
+        "api": {
+          "externalPartyId": "1060790552"
+        },
+        "db": {
+          "link": "1060790552|PERSON|LINKED",
+          "operations": "PARTY_CREATE:SUCCEEDED",
+          "vendorCopies": 1
+        }
+      },
+      {
+        "workflow": "W11",
+        "screenshot": "t10b-1440x900-W11-status-1797582932279.png",
+        "api": {
+          "success": true,
+          "operations": [
+            "PARTY_CREATE:SUCCEEDED"
+          ]
+        },
+        "db": {
+          "operations": "PARTY_CREATE:SUCCEEDED"
+        }
+      },
+      {
+        "workflow": "W10",
+        "screenshots": [
+          "t10b-1440x900-W10-preview-1797582932279.png",
+          "t10b-1440x900-W10-receipt-1797582932279.png"
+        ],
+        "api": {
+          "mode": "UPDATE"
+        },
+        "db": {
+          "vendorFullName": "T10B932279 CRM-OUTBOUND-RENAMED",
+          "remoteVersion": "mock-party-1060790552-v1-u",
+          "operations": "PARTY_CREATE:SUCCEEDED,PARTY_UPDATE:SUCCEEDED"
+        }
+      },
+      {
+        "workflow": "W09",
+        "screenshots": [
+          "t10b-1440x900-W09-candidate-1797582932279.png",
+          "t10b-1440x900-W09-linked-1797582932279.png"
+        ],
+        "api": {
+          "blockedCode": "ASAN_CUSTOMER_ALREADY_EXISTS",
+          "dialog": "تأیید عملیات این مشتری CRM به مشتری «T10B932279 EXISTING-COMPANY» با کد 82645589 در حسابداری متصل شود؟ اطلاعات CRM تغییر نمی‌کند. لغو تأیید"
+        },
+        "db": {
+          "link": "82645589|COMPANY|LINKED",
+          "vendorCopiesAdded": 0,
+          "crmRecordUnchanged": true
+        }
+      },
+      {
+        "workflow": "W12",
+        "screenshots": [
+          "t10b-1440x900-W12-limited-1797582932279.png",
+          "t10b-1440x900-W12-unassigned-1797582932279.png"
+        ],
+        "api": {
+          "preview": "FORBIDDEN",
+          "apply": "FORBIDDEN",
+          "unassignedRecordStatus": "FORBIDDEN"
+        },
+        "db": {
+          "counts": "255|61|128|69",
+          "unchanged": true
+        }
+      },
+      {
+        "workflow": "W13b",
+        "screenshot": "t10b-1440x900-W13b-company-reloaded-1797582932279.png",
+        "api": "party-record-status after reload",
+        "db": {
+          "person": "1060790552|PERSON|LINKED",
+          "company": "82645589|COMPANY|LINKED"
+        }
+      }
+    ],
+    "pageErrors": [],
+    "preservation": {
+      "before": {
+        "persons": "c5634c7825b9b792b8524820f171cd44",
+        "companies": "732014c24f934ce8d88fd91d321deecd",
+        "partyLinks": "cfcc5edc5700df10f34f2908c17788f6",
+        "operations": "9c659fbf5e51ff7c8ada0b9ae0805553",
+        "connections": "056f5b6b6d58458116caa41432e70562",
+        "vendor": "absent"
+      },
+      "after": {
+        "persons": "c5634c7825b9b792b8524820f171cd44",
+        "companies": "732014c24f934ce8d88fd91d321deecd",
+        "partyLinks": "cfcc5edc5700df10f34f2908c17788f6",
+        "operations": "9c659fbf5e51ff7c8ada0b9ae0805553",
+        "connections": "056f5b6b6d58458116caa41432e70562",
+        "vendor": "absent"
+      },
+      "countsBefore": "249|59|121|67",
+      "countsAfter": "249|59|121|67",
+      "cleanup": {
+        "flags": "true",
+        "timeline": 12,
+        "operations": 2,
+        "links": 7,
+        "persons": 6,
+        "companies": 2,
+        "timelineOrphans": "0",
+        "leftoverTagged": "0"
+      }
+    }
+  },
+  {
+    "viewport": "1280x720",
+    "stamp": "1797583121527",
+    "tag": "T10B121527",
+    "workflows": {
+      "W01-search": {
+        "status": "PASS",
+        "detail": {
+          "rows": 10,
+          "decisions": {
+            "NEW-PERSON": "NEEDS_CRM_RECORD",
+            "NEW-COMPANY": "NEEDS_CRM_RECORD",
+            "LINK-EXISTING": "LINK_SUGGESTED",
+            "CANCEL": "NEEDS_CRM_RECORD",
+            "DUP-A": "DUPLICATE_REMOTE_CODE",
+            "DUP-B": "DUPLICATE_REMOTE_CODE",
+            "GROUP-NEW": "NEEDS_CRM_RECORD",
+            "GROUP-LINK": "LINK_SUGGESTED",
+            "GROUP-STALE": "NEEDS_CRM_RECORD",
+            "EXISTING-COMPANY": "LINK_SUGGESTED"
+          }
+        }
+      },
+      "W05-cancel": {
+        "status": "PASS",
+        "detail": {
+          "dialog": "تأیید عملیات\nانتقال ۱ مشتری انتخاب‌شده انجام شود؟\nلغو\nتأیید",
+          "writes": 0,
+          "selectionKeptAfterCancel": true,
+          "deselected": true
+        }
+      },
+      "W06-refuse-conflict": {
+        "status": "PASS",
+        "detail": {
+          "reason": "86430545 T10B121527 DUP-A شخص 8121527010 — شناسهٔ تکراری در حسابداری کد ملی با مشتری دیگری تعارض دارد. —",
+          "apiRefusal": "NATIONAL_CODE_CONFLICT"
+        }
+      },
+      "W02-create-person": {
+        "status": "PASS",
+        "detail": {
+          "personId": "e3102d21-6d36-504e-8f09-b16f0014ad55",
+          "result": "مشتری جدید در CRM: ۱ اتصال جدید: ۱ اتصال به‌روزشده: ۰ اطلاعات به‌روزشده: ۰ بدون تغییر: ۰ ردشده: ۰ پردازش‌نشده: ۰"
+        }
+      },
+      "W03-create-company": {
+        "status": "PASS",
+        "detail": {
+          "companyId": "257d8486-c1cd-5e72-8f97-64365c2be857",
+          "result": "مشتری جدید در CRM: ۱ اتصال جدید: ۱ اتصال به‌روزشده: ۰ اطلاعات به‌روزشده: ۰ بدون تغییر: ۰ ردشده: ۰ پردازش‌نشده: ۰"
+        }
+      },
+      "W04-link-existing": {
+        "status": "PASS",
+        "detail": {
+          "linkedTo": "14d4d9f0-d08c-4821-b363-fbf5b4869445",
+          "result": "مشتری جدید در CRM: ۰ اتصال جدید: ۱ اتصال به‌روزشده: ۰ اطلاعات به‌روزشده: ۰ بدون تغییر: ۰ ردشده: ۰ پردازش‌نشده: ۰"
+        }
+      },
+      "W14-group-result-reporting": {
+        "status": "PASS",
+        "detail": {
+          "result": "مشتری جدید در CRM: ۱ اتصال جدید: ۲ اتصال به‌روزشده: ۰ اطلاعات به‌روزشده: ۰ بدون تغییر: ۰ ردشده: ۱ پردازش‌نشده: ۰ T10B121527 GROUP-STALE: مشتری CRM متصل حذف شده است؛ ابتدا وضعیت آن را در CRM بررسی کنید."
+        }
+      },
+      "W13a-reload-persistence-settings": {
+        "status": "PASS",
+        "detail": {
+          "linked": 5
+        }
+      },
+      "W15-transfer-all-announce-cancel": {
+        "status": "PASS",
+        "detail": {
+          "eligible": "۴۴",
+          "manualReview": "۱۳",
+          "writes": 0
+        }
+      },
+      "W07-preview-outbound-create": {
+        "status": "PASS",
+        "detail": {
+          "mode": "CREATE",
+          "preview": "T10B121527 CRM-OUTBOUND شخص ایجاد مشتری در حسابداری فیلد مقدار فعلی مقدار جدید نام — T10B121527 CRM-OUTBOUND شماره همراه — 09121527024 کد ملی / شناسه ملی — 8121527023 در قرارداد نرم‌افزار حسابداری وجود ندارد و فقط در CRM می‌ماند: نوع حقیقی یا حقوقی، تفکیک نام و نام خانوادگی تأیید و ارسال"
+        }
+      },
+      "W08-confirm-create": {
+        "status": "PASS",
+        "detail": {
+          "externalPartyId": "1233987899"
+        }
+      },
+      "W11-operation-status": {
+        "status": "PASS",
+        "detail": {
+          "operations": "ایجاد در حسابداری موفق ۱۴۰۵/۹/۲۷, ۱۲:۱۰:۳۲"
+        }
+      },
+      "W10-update-linked": {
+        "status": "PASS",
+        "detail": {
+          "vendorFullName": "T10B121527 CRM-OUTBOUND-RENAMED"
+        }
+      },
+      "W09-link-to-accounting-customer": {
+        "status": "PASS",
+        "detail": {
+          "linked": "86430549"
+        }
+      },
+      "W12-limited-role-refusal": {
+        "status": "PASS",
+        "detail": {
+          "preview": "FORBIDDEN",
+          "apply": "FORBIDDEN",
+          "unassignedRecordStatus": "FORBIDDEN",
+          "linksVisible": false
+        }
+      },
+      "W13b-reload-persistence-record": {
+        "status": "PASS",
+        "detail": {
+          "person": "1233987899|PERSON|LINKED",
+          "company": "86430549|COMPANY|LINKED",
+          "cardWasOpen": true
+        }
+      },
+      "NO-PAGE-ERRORS": {
+        "status": "PASS",
+        "detail": {
+          "pageErrors": 0
+        }
+      },
+      "PRESERVATION": {
+        "status": "PASS",
+        "detail": {
+          "before": {
+            "persons": "c5634c7825b9b792b8524820f171cd44",
+            "companies": "732014c24f934ce8d88fd91d321deecd",
+            "partyLinks": "cfcc5edc5700df10f34f2908c17788f6",
+            "operations": "9c659fbf5e51ff7c8ada0b9ae0805553",
+            "connections": "056f5b6b6d58458116caa41432e70562",
+            "vendor": "absent"
+          },
+          "after": {
+            "persons": "c5634c7825b9b792b8524820f171cd44",
+            "companies": "732014c24f934ce8d88fd91d321deecd",
+            "partyLinks": "cfcc5edc5700df10f34f2908c17788f6",
+            "operations": "9c659fbf5e51ff7c8ada0b9ae0805553",
+            "connections": "056f5b6b6d58458116caa41432e70562",
+            "vendor": "absent"
+          },
+          "countsBefore": "249|59|121|67",
+          "countsAfter": "249|59|121|67",
+          "cleanup": {
+            "flags": "true",
+            "timeline": 12,
+            "operations": 2,
+            "links": 7,
+            "persons": 6,
+            "companies": 2,
+            "timelineOrphans": "0",
+            "leftoverTagged": "0"
+          }
+        }
+      }
+    },
+    "evidence": [
+      {
+        "workflow": "W01",
+        "screenshot": "t10b-1280x720-W01-search-1797583121527.png",
+        "api": {
+          "NEW-PERSON": "NEEDS_CRM_RECORD",
+          "NEW-COMPANY": "NEEDS_CRM_RECORD",
+          "LINK-EXISTING": "LINK_SUGGESTED",
+          "CANCEL": "NEEDS_CRM_RECORD",
+          "DUP-A": "DUPLICATE_REMOTE_CODE",
+          "DUP-B": "DUPLICATE_REMOTE_CODE",
+          "GROUP-NEW": "NEEDS_CRM_RECORD",
+          "GROUP-LINK": "LINK_SUGGESTED",
+          "GROUP-STALE": "NEEDS_CRM_RECORD",
+          "EXISTING-COMPANY": "LINK_SUGGESTED"
+        },
+        "db": {
+          "counts": "252|60|121|67",
+          "unchanged": true
+        }
+      },
+      {
+        "workflow": "W05",
+        "screenshots": [
+          "t10b-1280x720-W05-confirm-1797583121527.png",
+          "t10b-1280x720-W05-cancelled-1797583121527.png"
+        ],
+        "api": "no request after cancel",
+        "db": {
+          "counts": "252|60|121|67",
+          "link": "none",
+          "customer": "none"
+        }
+      },
+      {
+        "workflow": "W06",
+        "screenshot": "t10b-1280x720-W06-conflict-1797583121527.png",
+        "api": {
+          "status": "REFUSED",
+          "code": "NATIONAL_CODE_CONFLICT"
+        },
+        "db": {
+          "counts": "252|60|121|67",
+          "unchanged": true
+        }
+      },
+      {
+        "workflow": "W02",
+        "screenshots": [
+          "t10b-1280x720-W02-selected-1797583121527.png",
+          "t10b-1280x720-W02-result-1797583121527.png"
+        ],
+        "api": "مشتری جدید در CRM: ۱ اتصال جدید: ۱ اتصال به‌روزشده: ۰ اطلاعات به‌روزشده: ۰ بدون تغییر: ۰ ردشده: ۰ پردازش‌نشده: ۰",
+        "db": {
+          "personId": "e3102d21-6d36-504e-8f09-b16f0014ad55",
+          "link": "e3102d21-6d36-504e-8f09-b16f0014ad55|PERSON"
+        }
+      },
+      {
+        "workflow": "W03",
+        "screenshots": [
+          "t10b-1280x720-W03-selected-1797583121527.png",
+          "t10b-1280x720-W03-result-1797583121527.png"
+        ],
+        "api": "مشتری جدید در CRM: ۱ اتصال جدید: ۱ اتصال به‌روزشده: ۰ اطلاعات به‌روزشده: ۰ بدون تغییر: ۰ ردشده: ۰ پردازش‌نشده: ۰",
+        "db": {
+          "companyId": "257d8486-c1cd-5e72-8f97-64365c2be857",
+          "link": "257d8486-c1cd-5e72-8f97-64365c2be857|COMPANY"
+        }
+      },
+      {
+        "workflow": "W04",
+        "screenshots": [
+          "t10b-1280x720-W04-selected-1797583121527.png",
+          "t10b-1280x720-W04-result-1797583121527.png"
+        ],
+        "api": "مشتری جدید در CRM: ۰ اتصال جدید: ۱ اتصال به‌روزشده: ۰ اطلاعات به‌روزشده: ۰ بدون تغییر: ۰ ردشده: ۰ پردازش‌نشده: ۰",
+        "db": {
+          "link": "14d4d9f0-d08c-4821-b363-fbf5b4869445|PERSON",
+          "crmRecordUnchanged": true
+        }
+      },
+      {
+        "workflow": "W14",
+        "screenshots": [
+          "t10b-1280x720-W14-selected-1797583121527.png",
+          "t10b-1280x720-W14-result-1797583121527.png"
+        ],
+        "api": "مشتری جدید در CRM: ۱ اتصال جدید: ۲ اتصال به‌روزشده: ۰ اطلاعات به‌روزشده: ۰ بدون تغییر: ۰ ردشده: ۱ پردازش‌نشده: ۰ T10B121527 GROUP-STALE: مشتری CRM متصل حذف شده است؛ ابتدا وضعیت آن را در CRM بررسی کنید.",
+        "db": {
+          "created": "81cad2e6-36b7-5200-8dff-b3afa01a8cea",
+          "linked": "369b6bb8-63cd-4393-aab7-ddb1da41e621|PERSON",
+          "refusedRow": "no link, no customer"
+        }
+      },
+      {
+        "workflow": "W13a",
+        "screenshot": "t10b-1280x720-W13a-reloaded-1797583121527.png",
+        "api": [
+          "IN_SYNC",
+          "IN_SYNC",
+          "REMOTE_CHANGED",
+          "IN_SYNC",
+          "REMOTE_CHANGED"
+        ],
+        "db": {
+          "links": [
+            "e3102d21-6d36-504e-8f09-b16f0014ad55|PERSON",
+            "257d8486-c1cd-5e72-8f97-64365c2be857|COMPANY",
+            "14d4d9f0-d08c-4821-b363-fbf5b4869445|PERSON",
+            "81cad2e6-36b7-5200-8dff-b3afa01a8cea|PERSON",
+            "369b6bb8-63cd-4393-aab7-ddb1da41e621|PERSON"
+          ]
+        }
+      },
+      {
+        "workflow": "W15",
+        "screenshots": [
+          "t10b-1280x720-W15-announce-1797583121527.png",
+          "t10b-1280x720-W15-cancelled-1797583121527.png"
+        ],
+        "api": "تأیید عملیات انتقال همه: ۴۴ مشتری واجد شرایط. موارد نیازمند بررسی دستی: ۱۳. ادامه؟ لغو تأیید",
+        "db": {
+          "counts": "255|61|126|67",
+          "unchanged": true
+        }
+      },
+      {
+        "workflow": "W07",
+        "screenshot": "t10b-1280x720-W07-preview-1797583121527.png",
+        "api": {
+          "mode": "CREATE",
+          "canExecute": true,
+          "unsupported": [
+            "partyType",
+            "nameSplit"
+          ]
+        },
+        "db": {
+          "operations": "none",
+          "vendorUnchanged": true
+        }
+      },
+      {
+        "workflow": "W08",
+        "screenshots": [
+          "t10b-1280x720-W08-before-1797583121527.png",
+          "t10b-1280x720-W08-receipt-1797583121527.png"
+        ],
+        "api": {
+          "externalPartyId": "1233987899"
+        },
+        "db": {
+          "link": "1233987899|PERSON|LINKED",
+          "operations": "PARTY_CREATE:SUCCEEDED",
+          "vendorCopies": 1
+        }
+      },
+      {
+        "workflow": "W11",
+        "screenshot": "t10b-1280x720-W11-status-1797583121527.png",
+        "api": {
+          "success": true,
+          "operations": [
+            "PARTY_CREATE:SUCCEEDED"
+          ]
+        },
+        "db": {
+          "operations": "PARTY_CREATE:SUCCEEDED"
+        }
+      },
+      {
+        "workflow": "W10",
+        "screenshots": [
+          "t10b-1280x720-W10-preview-1797583121527.png",
+          "t10b-1280x720-W10-receipt-1797583121527.png"
+        ],
+        "api": {
+          "mode": "UPDATE"
+        },
+        "db": {
+          "vendorFullName": "T10B121527 CRM-OUTBOUND-RENAMED",
+          "remoteVersion": "mock-party-1233987899-v1-u",
+          "operations": "PARTY_CREATE:SUCCEEDED,PARTY_UPDATE:SUCCEEDED"
+        }
+      },
+      {
+        "workflow": "W09",
+        "screenshots": [
+          "t10b-1280x720-W09-candidate-1797583121527.png",
+          "t10b-1280x720-W09-linked-1797583121527.png"
+        ],
+        "api": {
+          "blockedCode": "ASAN_CUSTOMER_ALREADY_EXISTS",
+          "dialog": "تأیید عملیات این مشتری CRM به مشتری «T10B121527 EXISTING-COMPANY» با کد 86430549 در حسابداری متصل شود؟ اطلاعات CRM تغییر نمی‌کند. لغو تأیید"
+        },
+        "db": {
+          "link": "86430549|COMPANY|LINKED",
+          "vendorCopiesAdded": 0,
+          "crmRecordUnchanged": true
+        }
+      },
+      {
+        "workflow": "W12",
+        "screenshots": [
+          "t10b-1280x720-W12-limited-1797583121527.png",
+          "t10b-1280x720-W12-unassigned-1797583121527.png"
+        ],
+        "api": {
+          "preview": "FORBIDDEN",
+          "apply": "FORBIDDEN",
+          "unassignedRecordStatus": "FORBIDDEN"
+        },
+        "db": {
+          "counts": "255|61|128|69",
+          "unchanged": true
+        }
+      },
+      {
+        "workflow": "W13b",
+        "screenshot": "t10b-1280x720-W13b-company-reloaded-1797583121527.png",
+        "api": "party-record-status after reload",
+        "db": {
+          "person": "1233987899|PERSON|LINKED",
+          "company": "86430549|COMPANY|LINKED"
+        }
+      }
+    ],
+    "pageErrors": [],
+    "preservation": {
+      "before": {
+        "persons": "c5634c7825b9b792b8524820f171cd44",
+        "companies": "732014c24f934ce8d88fd91d321deecd",
+        "partyLinks": "cfcc5edc5700df10f34f2908c17788f6",
+        "operations": "9c659fbf5e51ff7c8ada0b9ae0805553",
+        "connections": "056f5b6b6d58458116caa41432e70562",
+        "vendor": "absent"
+      },
+      "after": {
+        "persons": "c5634c7825b9b792b8524820f171cd44",
+        "companies": "732014c24f934ce8d88fd91d321deecd",
+        "partyLinks": "cfcc5edc5700df10f34f2908c17788f6",
+        "operations": "9c659fbf5e51ff7c8ada0b9ae0805553",
+        "connections": "056f5b6b6d58458116caa41432e70562",
+        "vendor": "absent"
+      },
+      "countsBefore": "249|59|121|67",
+      "countsAfter": "249|59|121|67",
+      "cleanup": {
+        "flags": "true",
+        "timeline": 12,
+        "operations": 2,
+        "links": 7,
+        "persons": 6,
+        "companies": 2,
+        "timelineOrphans": "0",
+        "leftoverTagged": "0"
+      }
+    }
+  }
+]

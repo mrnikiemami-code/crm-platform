@@ -1,0 +1,116 @@
+{
+  "cutoff": "2026-12-18T09:26:46+03:30",
+  "takenAt": "2026-12-18T07:55:28.763Z",
+  "classes": {
+    "unrelated native persons": {
+      "count": 249,
+      "md5": "c5634c7825b9b792b8524820f171cd44",
+      "updatedSinceCutoff": 0
+    },
+    "unrelated native companies": {
+      "count": 59,
+      "md5": "732014c24f934ce8d88fd91d321deecd",
+      "updatedSinceCutoff": 0
+    },
+    "active accounting party links": {
+      "count": 121,
+      "md5": "cfcc5edc5700df10f34f2908c17788f6",
+      "updatedSinceCutoff": 0
+    },
+    "retired accounting party links (tombstones)": {
+      "count": 0,
+      "md5": "none",
+      "updatedSinceCutoff": 0
+    },
+    "accounting operation ledger": {
+      "count": 64,
+      "md5": "da667470788dbe863aad827e7946480d",
+      "updatedSinceCutoff": 0
+    },
+    "accounting connections incl. price-tier mappings": {
+      "count": 24,
+      "md5": "7bf94014af7aff92768966c35de603a0",
+      "updatedSinceCutoff": 0
+    },
+    "accounting finance access": {
+      "count": 0,
+      "md5": "none",
+      "updatedSinceCutoff": 0
+    },
+    "catalog items": {
+      "count": 402,
+      "md5": "ade3f4347cbdb27b7cfaf777bc3ca9fe",
+      "updatedSinceCutoff": 0
+    },
+    "accounting item links": {
+      "count": 415,
+      "md5": "210b3dcc24586051375f3205d0a0915a",
+      "updatedSinceCutoff": 0
+    },
+    "price lists": {
+      "count": 385,
+      "md5": "7467b590d69205e636b301d7d5761fdb",
+      "updatedSinceCutoff": 0
+    },
+    "IRR-DEFAULT versions": {
+      "count": 3,
+      "md5": "48dc7639532843adc840fe9899627e0e",
+      "updatedSinceCutoff": 0
+    },
+    "IRR-DEFAULT prices": {
+      "count": 1134,
+      "md5": "b2fb243a7a08bdbb177455b695cbd96c",
+      "updatedSinceCutoff": 0
+    },
+    "published price-list versions": {
+      "count": 137,
+      "md5": "f3cf3a57938ee865a80a50fed949e83d",
+      "updatedSinceCutoff": 0
+    },
+    "draft price-list versions": {
+      "count": 154,
+      "md5": "723976ded9a7334ac38a81b6a3989b34",
+      "updatedSinceCutoff": 0
+    },
+    "historical price rows": {
+      "count": 1824,
+      "md5": "09f9a437459ffbfd5e5608bdc61a8d1c",
+      "updatedSinceCutoff": 0
+    },
+    "customer-to-quotation links": {
+      "count": 15,
+      "md5": "250e141c6767de0a91f0bffd35e26ed4",
+      "updatedSinceCutoff": 0
+    },
+    "issued quotations": {
+      "count": 57,
+      "md5": "cc22abbaf29b948c934d489ef9e05d29",
+      "updatedSinceCutoff": 0
+    },
+    "draft quotations": {
+      "count": 313,
+      "md5": "9b661ec35335c5516ed5ff2c60b78762",
+      "updatedSinceCutoff": 0
+    },
+    "quotation lines": {
+      "count": 190,
+      "md5": "74b6f2c3a355aeffb0d2c99fa7324657",
+      "updatedSinceCutoff": 0
+    },
+    "quotation revisions and sealed snapshots": {
+      "count": 39,
+      "md5": "d904222c9586a7530d6cb2353275411e",
+      "updatedSinceCutoff": 0
+    },
+    "quotation shares": {
+      "count": 8,
+      "md5": "a5cfd23b4b78a88a8c7e4df79815aaec",
+      "updatedSinceCutoff": 0
+    },
+    "quotation sequences": {
+      "count": 1,
+      "md5": "1100e06c4f8d42d6a8fc378752ed55e2",
+      "updatedSinceCutoff": 0
+    }
+  }
+}

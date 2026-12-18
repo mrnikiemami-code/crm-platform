@@ -1,0 +1,15 @@
+CONNECTION 8343ab54-eb2a-4fe2-bef9-403691f1135b RIAL mock
+PASS P01-configure-tier-mappings-and-drafts
+PASS P02-multi-item-multi-tier-inbound
+PASS P03-rollback-after-price-writes
+PASS P04-concurrent-import-vs-draft-save-publish
+PASS P05-price-preview-zero-writes
+PASS P06-published-version-rejection
+PASS P07-multibatch-price-preview-and-transfer
+PASS P08-outbound-price-only-and-link
+PASS P10-price-transfer-refusal-matrix
+PASS P09-historical-and-relationship-preservation
+CLEANUP {"prices":"383e7b25-4cbe-4e21-9848-844e0e870d1a\n7c6841d4-25f6-436d-860d-f77d9f21ad42\nb170e00a-6391-4b7f-b6e3-6e818746d568\n89448196-5603-41e0-90c3-318000bc434c\n7a3e15b9-d8f5-4cc1-a73b-39d8f127a407\n29328009-fb20-4dbb-bd1b-5e4743e3a820\ndca3978a-c062-4ac2-9bde-6ea0da9034f2\nb6286b67-b588-46cf-88bd-15a65bccbd9a\n17183c53-a12f-42d2-85eb-3b82f2d22a27\n195d44f9-b1f3-4a44-a794-9c26682226c9\n8cc9a9fc-
+WROTE D:\CrmSource\twenty-g040-phase1\docs\architecture\goal-040\verification-t09\final-closure\t09-price-transfer-1797582342718.json
+T09_PRICE_TRANSFER_ACCEPTANCE_OK
+EXIT=0

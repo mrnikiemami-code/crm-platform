@@ -139,7 +139,9 @@ export const mockProfileCapabilities = (
     parties: { ...ASAN_CAPABILITIES.parties, fields: {
       contractVersion: '2', identity: 'EXTERNAL_ID',
       readable: ['code', 'fullName', 'mobile', 'nationalCode', ...PARTY_PROFILE_FIELDS],
-      writable: ['fullName', 'mobile', 'nationalCode', ...PARTY_PROFILE_FIELDS],
+      // Customer writes follow the documented Asan customer contract only, so outbound
+      // behaviour proven on the mock never relies on a field a real vendor cannot store.
+      writable: [...(ASAN_CAPABILITIES.parties.fields?.writable ?? [])],
     } },
     taxHandling: entry.tax,
     dutyHandling: entry.duty,

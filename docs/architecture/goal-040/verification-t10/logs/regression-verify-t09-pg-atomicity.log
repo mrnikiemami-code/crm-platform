@@ -1,0 +1,7 @@
+PASS G32-G33-rollback forced failure after item/price/link inserts left zero rows
+PASS G34-concurrency second writer blocked until first released source identity lock
+PASS G07-G18-versioned-price-row {"unitPriceExact":"450000.000000","priceListVersionId":"e8b918c6-4fa9-4ae1-a76b-f4701b129eaa","validFrom":null,"validTo":null}
+PASS cleanup fixture rows removed
+WROTE D:\CrmSource\twenty-g040-phase1\docs\architecture\goal-040\verification-t09\pg-atomicity-results.json
+HEAD 5035645eee823c829598d75c5c6a4c062880cb7c
+EXIT=0

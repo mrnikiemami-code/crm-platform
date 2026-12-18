@@ -166,12 +166,23 @@ export const stableCustomerRecordId = (connectionId: string, externalPartyId: st
   return hex.slice(0, 8) + '-' + hex.slice(8, 12) + '-5' + hex.slice(13, 16) + '-8' + hex.slice(17, 20) + '-' + hex.slice(20, 32);
 };
 
+// Stable reasons shared by preview, planner refusals and the UI. A conflict is a review
+// request with a known cause, never permission to merge or relink automatically.
+export type PartyConflictReason =
+  | 'PARTY_TYPE_MISMATCH'
+  | 'NATIONAL_CODE_CONFLICT'
+  | 'LEGAL_ID_CONFLICT'
+  | 'ECONOMIC_CODE_CONFLICT'
+  | 'AMBIGUOUS_MOBILE'
+  | 'AMBIGUOUS_NAME'
+  | 'LINKED_TARGET_MISMATCH';
+
 export type PartyIdentityDecision =
   | { kind: 'MATCH'; target: CrmPartyIdentity }
   | { kind: 'CREATE'; partyType: Kind; nationalCode: string | null }
-  | { kind: 'CONFLICT' }
+  | { kind: 'CONFLICT'; reason: PartyConflictReason }
   | { kind: 'DELETED_CUSTOMER' }
-  | { kind: 'MISSING_IDENTITY' };
+  | { kind: 'MISSING_IDENTITY'; reason: 'PARTY_TYPE_UNKNOWN' | 'IDENTITY_MISSING' };
 
 export const resolvePartyIdentity = (
   remote: IdentityInput,
@@ -179,36 +190,45 @@ export const resolvePartyIdentity = (
   linkedId: string | null = null,
   linkedKind?: Kind,
 ): PartyIdentityDecision => {
-  if (partyIdentityConflict(remote)) return { kind: 'CONFLICT' };
+  if (partyIdentityConflict(remote)) return { kind: 'CONFLICT', reason: 'PARTY_TYPE_MISMATCH' };
   const code = partyNationalIdentity(remote);
   const economic = normalizeEconomicCode(remote.economicCode);
   const kind = resolvePartyKind(remote);
-  const exact = crm.filter((entry) =>
-    (code !== null && normalizeNationalCode(entry.nationalCode) === code) ||
-    (economic !== null && normalizeEconomicCode(entry.economicCode) === economic),
-  );
+  const nationalHits = crm.filter((entry) => code !== null && normalizeNationalCode(entry.nationalCode) === code);
+  const economicHits = crm.filter((entry) => economic !== null && normalizeEconomicCode(entry.economicCode) === economic);
+  const exact = [...new Map([...nationalHits, ...economicHits].map((entry) => [entry.partyType + ':' + entry.id, entry])).values()];
   const compatible = (target: CrmPartyIdentity): boolean =>
     (kind === null || target.partyType === kind) &&
     (code === null || !target.nationalCode || normalizeNationalCode(target.nationalCode) === code) &&
     (economic === null || !target.economicCode || normalizeEconomicCode(target.economicCode) === economic);
+  const incompatibleReason = (target: CrmPartyIdentity): PartyConflictReason =>
+    kind !== null && target.partyType !== kind ? 'PARTY_TYPE_MISMATCH' :
+    code !== null && !!target.nationalCode && normalizeNationalCode(target.nationalCode) !== code
+      ? (target.partyType === 'COMPANY' ? 'LEGAL_ID_CONFLICT' : 'NATIONAL_CODE_CONFLICT') :
+    'ECONOMIC_CODE_CONFLICT';
+  const nationalReason: PartyConflictReason = kind === 'COMPANY' ? 'LEGAL_ID_CONFLICT' : 'NATIONAL_CODE_CONFLICT';
   // Deleted records retain unique identity keys. Never silently restore,
   // reassign or create over them; require explicit recovery in CRM.
   if (exact.some((entry) => !!entry.deletedAt) ||
       (linkedId !== null && crm.some((entry) => entry.id === linkedId && !!entry.deletedAt))) return { kind: 'DELETED_CUSTOMER' };
-  if (exact.length > 1 || exact.some((entry) => !compatible(entry))) return { kind: 'CONFLICT' };
+  if (nationalHits.length > 1) return { kind: 'CONFLICT', reason: nationalReason };
+  if (economicHits.length > 1) return { kind: 'CONFLICT', reason: 'ECONOMIC_CODE_CONFLICT' };
+  if (exact.length > 1) return { kind: 'CONFLICT', reason: code !== null ? nationalReason : 'ECONOMIC_CODE_CONFLICT' };
+  const incompatible = exact.find((entry) => !compatible(entry));
+  if (incompatible) return { kind: 'CONFLICT', reason: incompatibleReason(incompatible) };
   if (linkedId !== null) {
     const targets = crm.filter((entry) => entry.id === linkedId && (linkedKind === undefined || entry.partyType === linkedKind));
     const target = targets[0];
-    if (targets.length !== 1 || !compatible(target) || exact.some((entry) => entry.id !== linkedId)) return { kind: 'CONFLICT' };
+    if (targets.length === 1 && !compatible(target)) return { kind: 'CONFLICT', reason: incompatibleReason(target) };
+    if (targets.length !== 1 || exact.some((entry) => entry.id !== linkedId)) return { kind: 'CONFLICT', reason: 'LINKED_TARGET_MISMATCH' };
     return { kind: 'MATCH', target };
   }
   if (exact.length === 1) return { kind: 'MATCH', target: exact[0] };
   const name = normalizePartyName(partyDisplayName(remote));
   const mobile = normalizeIranMobile(remote.mobile);
-  const possible = crm.filter((entry) =>
-    (name !== '' && normalizePartyName(entry.name) === name) ||
-    (mobile !== null && normalizeIranMobile(entry.mobile) === mobile),
-  );
+  const byName = crm.filter((entry) => name !== '' && normalizePartyName(entry.name) === name);
+  const byMobile = crm.filter((entry) => mobile !== null && normalizeIranMobile(entry.mobile) === mobile);
+  const possible = [...new Map([...byName, ...byMobile].map((entry) => [entry.partyType + ':' + entry.id, entry])).values()];
   if (possible.length === 1) {
     const candidate = possible[0];
     if (compatible(candidate) && mobile !== null && normalizeIranMobile(candidate.mobile) === mobile &&
@@ -216,10 +236,11 @@ export const resolvePartyIdentity = (
       return candidate.deletedAt ? { kind: 'DELETED_CUSTOMER' } : { kind: 'MATCH', target: candidate };
     }
   }
-  if (possible.length > 0) return { kind: 'CONFLICT' };
-  return kind !== null && name !== '' && (code !== null || economic !== null || !!remote.externalPartyId?.trim())
+  if (possible.length > 0) return { kind: 'CONFLICT', reason: byMobile.length > 0 ? 'AMBIGUOUS_MOBILE' : 'AMBIGUOUS_NAME' };
+  if (kind === null) return { kind: 'MISSING_IDENTITY', reason: 'PARTY_TYPE_UNKNOWN' };
+  return name !== '' && (code !== null || economic !== null || !!remote.externalPartyId?.trim())
     ? { kind: 'CREATE', partyType: kind, nationalCode: code }
-    : { kind: 'MISSING_IDENTITY' };
+    : { kind: 'MISSING_IDENTITY', reason: 'IDENTITY_MISSING' };
 };
 
 export const crmPartyFields = (
@@ -229,7 +250,7 @@ export const crmPartyFields = (
 ): Record<string, GraphqlValue> => {
   const fields: Record<string, GraphqlValue> = {};
   const code = partyNationalIdentity(remote);
-  if (code !== null && existing?.nationalCode !== code) fields.nationalCode = code;
+  if (code !== null && normalizeNationalCode(existing?.nationalCode) !== code) fields.nationalCode = code;
   const name = partyDisplayName(remote);
   if (partyType === 'PERSON' && (remote.firstName?.trim() || remote.lastName?.trim())) {
     const previous = record(existing?.profile?.name);
@@ -243,7 +264,7 @@ export const crmPartyFields = (
     fields.name = partyType === 'PERSON' ? splitPartyPersonName(name) : name;
   }
   const economic = normalizeEconomicCode(remote.economicCode);
-  if (economic !== null && existing?.economicCode !== economic) fields.economicCode = economic;
+  if (economic !== null && normalizeEconomicCode(existing?.economicCode) !== economic) fields.economicCode = economic;
   const profile = existing?.profile ?? {};
   const setText = (key: string, value: string | null | undefined) => {
     const next = value?.trim();
@@ -306,10 +327,60 @@ export const crmPartyFields = (
   return fields;
 };
 
+export type PartyFieldChange = { field: string; before: string | null; after: string | null };
+
+const displayValue = (value: GraphqlValue | undefined): string | null => {
+  if (value === null || value === undefined) return null;
+  if (typeof value === 'string') return value.trim() || null;
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
+  if (Array.isArray(value)) return value.map((entry) => displayValue(entry)).filter(Boolean).join('، ') || null;
+  const composite = value as Record<string, GraphqlValue>;
+  if ('firstName' in composite || 'lastName' in composite) return [displayValue(composite.firstName), displayValue(composite.lastName)].filter(Boolean).join(' ') || null;
+  if ('primaryPhoneNumber' in composite) return displayValue(composite.primaryPhoneNumber);
+  if ('primaryEmail' in composite) return [displayValue(composite.primaryEmail), displayValue(composite.additionalEmails)].filter(Boolean).join('، ') || null;
+  return ['addressStreet1', 'addressStreet2', 'addressCity', 'addressState', 'addressPostcode', 'addressCountry']
+    .map((key) => displayValue(composite[key])).filter(Boolean).join('، ') || null;
+};
+
+// Before/after of each CRM-owned field the accounting record would change. Applying it
+// requires an explicit profile-update authorization; linking or refreshing never does.
+export const partyProfileChanges = (remote: IdentityInput, target: CrmPartyIdentity): PartyFieldChange[] =>
+  Object.entries(crmPartyFields(remote, target.partyType, target)).map(([field, after]) => {
+    const before: GraphqlValue | undefined =
+      field === 'name' ? target.name :
+      field === 'nationalCode' ? target.nationalCode :
+      field === 'economicCode' ? target.economicCode :
+      field === 'phones' || field === 'accountingMobile' ? target.mobile :
+      target.profile?.[field];
+    return { field, before: displayValue(before), after: displayValue(after) };
+  });
+
+type PartyLinkIndex = { externalPartyId: string | null; internalPartyId: string | null; partyType?: Kind }[];
+
+// Live links on this connection that already point at one of the suggested CRM records.
+const loadReverseLinks = async (connectionId: string, internalIds: string[], execute: Execute): Promise<PartyLinkIndex> => {
+  const ids = unique(internalIds);
+  if (!ids.length) return [];
+  const response = await execute(`query AccountingPartyReverseLinks {
+    accountingPartyLinks(first: 200, filter: ${toGraphqlLiteral({ connectionId: { eq: connectionId }, internalPartyId: { in: ids } })}) {
+      edges { node { externalPartyId internalPartyId partyType } }
+    }
+  }`);
+  const connection = record(response.accountingPartyLinks);
+  if (connection === null || !Array.isArray(connection.edges)) throw new RecordApiError('INVALID_RESPONSE', 'Accounting party links could not be read');
+  return connection.edges.flatMap((edge) => {
+    const node = record(record(edge)?.node);
+    const partyType = text(node?.partyType);
+    return node === null ? [] : [{ externalPartyId: text(node.externalPartyId) || null, internalPartyId: text(node.internalPartyId) || null,
+      ...(partyType === 'PERSON' || partyType === 'COMPANY' ? { partyType } : {}) }];
+  });
+};
+
 export const enrichPartyRows = async (
   rows: PartyImportRow[],
   execute: Execute = executeRecordGraphql,
   connectionId?: string,
+  knownLinks?: PartyLinkIndex,
 ): Promise<PartyImportRow[]> => {
   const eligible = rows.filter((row) => row.decision !== 'DUPLICATE_REMOTE_CODE' &&
     (row.existingLinkId !== null || resolvePartyKind(row) !== null || partyNationalIdentity(row) !== null || normalizeEconomicCode(row.economicCode) !== null || normalizeIranMobile(row.mobile) !== null));
@@ -317,22 +388,44 @@ export const enrichPartyRows = async (
     ...(row.suggestedInternalPartyId ? [row.suggestedInternalPartyId] : []),
     ...(connectionId && row.externalPartyId ? [stableCustomerRecordId(connectionId, row.externalPartyId)] : []),
   ]), execute);
-  return rows.map((row) => {
-    if (row.decision === 'DUPLICATE_REMOTE_CODE' || row.warnings.includes('DUPLICATE_REMOTE_NATIONAL_CODE') || row.warnings.includes('DUPLICATE_REMOTE_ECONOMIC_CODE')) {
-      return { ...row, autoEligible: false, decision: 'DUPLICATE_REMOTE_CODE', suggestedInternalPartyId: null };
-    }
-    if (row.warnings.includes('DUPLICATE_REMOTE_MOBILE')) return { ...row, autoEligible: false, decision: 'AMBIGUOUS_CRM_MATCH', suggestedInternalPartyId: null };
-    const stableId = connectionId ? stableCustomerRecordId(connectionId, row.externalPartyId) : null;
-    const recovered = stableId !== null && crm.some((entry) => entry.id === stableId) ? stableId : null;
-    const linkedId = row.existingLinkId !== null ? row.suggestedInternalPartyId : recovered;
-    if (row.existingLinkId !== null && linkedId === null) return { ...row, autoEligible: false, decision: 'AMBIGUOUS_CRM_MATCH', suggestedInternalPartyId: null };
-    const decision = resolvePartyIdentity(row, crm, linkedId);
-    if (decision.kind === 'DELETED_CUSTOMER') return { ...row, autoEligible: false, decision: 'AMBIGUOUS_CRM_MATCH', suggestedInternalPartyId: null, warnings: [...row.warnings, 'CRM_CUSTOMER_DELETED'] };
-    if (decision.kind === 'CONFLICT') return { ...row, autoEligible: false, decision: 'AMBIGUOUS_CRM_MATCH', suggestedInternalPartyId: null };
-    if (decision.kind === 'MISSING_IDENTITY') return { ...row, autoEligible: false, decision: 'NEEDS_CRM_RECORD', suggestedInternalPartyId: null };
-    if (decision.kind === 'CREATE') return { ...row, autoEligible: true, decision: 'NEEDS_CRM_RECORD', suggestedInternalPartyId: null };
-    const status = row.existingLinkId === null ? 'LINK_SUGGESTED' :
-      row.decision === 'REMOTE_CHANGED' || Object.keys(crmPartyFields(row, decision.target.partyType, decision.target)).length > 0 ? 'REMOTE_CHANGED' : 'IN_SYNC';
-    return { ...row, autoEligible: status !== 'IN_SYNC', decision: status, suggestedInternalPartyId: decision.target.id };
-  });
+  const classify = (links: PartyLinkIndex) => rows.map((row) => classifyPartyRow(row, crm, connectionId, links));
+  const firstPass = classify(knownLinks ?? []);
+  if (knownLinks !== undefined || !connectionId) return firstPass;
+  const suggested = firstPass.filter((row) => row.decision === 'LINK_SUGGESTED' && row.suggestedInternalPartyId)
+    .map((row) => row.suggestedInternalPartyId as string);
+  return suggested.length ? classify(await loadReverseLinks(connectionId, suggested, execute)) : firstPass;
+};
+
+const classifyPartyRow = (row: PartyImportRow, crm: CrmPartyIdentity[], connectionId: string | undefined, links: PartyLinkIndex): PartyImportRow => {
+  const kind = resolvePartyKind(row);
+  const base = { ...row, resolvedPartyType: kind ?? 'UNKNOWN' as const, conflictCode: null, changeKind: null, profileChanges: [] };
+  if (row.decision === 'DUPLICATE_REMOTE_CODE' || row.warnings.includes('DUPLICATE_REMOTE_NATIONAL_CODE') || row.warnings.includes('DUPLICATE_REMOTE_ECONOMIC_CODE')) {
+    return { ...base, autoEligible: false, decision: 'DUPLICATE_REMOTE_CODE', suggestedInternalPartyId: null,
+      conflictCode: row.warnings.includes('DUPLICATE_REMOTE_NATIONAL_CODE') ? (kind === 'COMPANY' ? 'LEGAL_ID_CONFLICT' : 'NATIONAL_CODE_CONFLICT') :
+        row.warnings.includes('DUPLICATE_REMOTE_ECONOMIC_CODE') ? 'ECONOMIC_CODE_CONFLICT' : 'DUPLICATE_REMOTE_CODE' };
+  }
+  if (row.warnings.includes('DUPLICATE_REMOTE_MOBILE')) return { ...base, autoEligible: false, decision: 'AMBIGUOUS_CRM_MATCH', suggestedInternalPartyId: null, conflictCode: 'AMBIGUOUS_MOBILE' };
+  const stableId = connectionId ? stableCustomerRecordId(connectionId, row.externalPartyId) : null;
+  const recovered = stableId !== null && crm.some((entry) => entry.id === stableId) ? stableId : null;
+  const linkedId = row.existingLinkId !== null ? row.suggestedInternalPartyId : recovered;
+  if (row.existingLinkId !== null && linkedId === null) return { ...base, autoEligible: false, decision: 'AMBIGUOUS_CRM_MATCH', suggestedInternalPartyId: null, conflictCode: 'LINKED_TARGET_MISMATCH' };
+  const decision = resolvePartyIdentity(row, crm, linkedId);
+  if (decision.kind === 'DELETED_CUSTOMER') return { ...base, autoEligible: false, decision: 'AMBIGUOUS_CRM_MATCH', suggestedInternalPartyId: null, warnings: [...row.warnings, 'CRM_CUSTOMER_DELETED'], conflictCode: 'CRM_CUSTOMER_DELETED' };
+  if (decision.kind === 'CONFLICT') return { ...base, autoEligible: false, decision: 'AMBIGUOUS_CRM_MATCH', suggestedInternalPartyId: null, conflictCode: decision.reason };
+  if (decision.kind === 'MISSING_IDENTITY') return { ...base, autoEligible: false, decision: 'NEEDS_CRM_RECORD', suggestedInternalPartyId: null, conflictCode: decision.reason };
+  if (decision.kind === 'CREATE') return { ...base, autoEligible: true, decision: 'NEEDS_CRM_RECORD', suggestedInternalPartyId: null };
+  const target = decision.target;
+  // A CRM record already mapped to a different vendor customer on this connection is a
+  // reverse-mapping conflict; suggesting it would ask the server to break a live link.
+  if (row.existingLinkId === null && links.some((link) => link.externalPartyId !== row.externalPartyId &&
+      link.internalPartyId === target.id && (!link.partyType || link.partyType === target.partyType))) {
+    return { ...base, autoEligible: false, decision: 'AMBIGUOUS_CRM_MATCH', suggestedInternalPartyId: null, conflictCode: 'REVERSE_LINK_CONFLICT' };
+  }
+  const profileChanges = partyProfileChanges(row, target);
+  const remoteChanged = row.existingLinkId !== null && row.decision === 'REMOTE_CHANGED';
+  const status = row.existingLinkId === null ? 'LINK_SUGGESTED' :
+    remoteChanged || profileChanges.length > 0 ? 'REMOTE_CHANGED' : 'IN_SYNC';
+  return { ...base, autoEligible: status !== 'IN_SYNC', decision: status, suggestedInternalPartyId: target.id,
+    suggestedInternalPartyType: target.partyType, crmUpdatedAt: target.updatedAt ?? null, profileChanges,
+    changeKind: row.existingLinkId === null ? null : remoteChanged ? 'REMOTE_VERSION' : profileChanges.length > 0 ? 'PROFILE_DIFFERS' : null };
 };

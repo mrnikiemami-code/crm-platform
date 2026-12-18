@@ -1,0 +1,184 @@
+[
+  {
+    "viewport": "1440x900",
+    "stamp": "1797582418176",
+    "gates": {
+      "G04-widget-frames": {
+        "status": "PASS",
+        "detail": {
+          "pricing": {
+            "widgetId": "4ef98a0b-9f56-4db0-ada6-0d41281d88d7",
+            "borderedAncestors": 0
+          },
+          "accounting": {
+            "widgetId": "4c322940-23f9-4183-b264-a65dc83a663a",
+            "borderedAncestors": [
+              {
+                "className": "srzo3vg sh5niup",
+                "border": [
+                  "1px",
+                  "1px",
+                  "1px",
+                  "1px"
+                ],
+                "radius": "16px"
+              },
+              {
+                "className": "widget s1shd566",
+                "border": [
+                  "1px",
+                  "1px",
+                  "1px",
+                  "1px"
+                ],
+                "radius": "16px"
+              }
+            ]
+          }
+        }
+      },
+      "G37-cancel-zero-writes": {
+        "status": "PASS",
+        "detail": {
+          "dialogCancel": "zero writes",
+          "confirmationCancel": "zero writes",
+          "preview": "تأیید عملیات\nپیش‌نمایش انتقال همراه با قیمت — کالا: ۱ (جدید: ۰، موجود: ۱) · افزودن قیمت: ۱ · به‌روزرسانی قیمت: ۰ · مقاصد: SellPrice → T09G UI 2418176 (TGU2418176). فقط پیش‌نویس‌های انتخاب‌شده؛ انتشار "
+        }
+      },
+      "G50-selected-transfer": {
+        "status": "PASS",
+        "detail": {
+          "links": 2,
+          "prices": "938817602=4010.000000,938817603=4020.000000"
+        }
+      },
+      "G39-G50-page-bulk-multibatch-partial": {
+        "status": "PASS",
+        "detail": {
+          "selected": 26,
+          "batches": 2,
+          "committedBatch": 25,
+          "refusedBatch": 1,
+          "message": "اطلاعات انتقال تغییر کرده یا نیازمند تعیین واحد، نوع کالا یا رفع تعارض است.؛ ۱ دسته قبلاً ثبت شده و بازگردانی نشده است."
+        }
+      },
+      "PRESERVATION": {
+        "status": "PASS",
+        "detail": {
+          "mockBefore": "absent",
+          "mockAfter": "absent",
+          "mappingEntriesBefore": 2,
+          "mappingEntriesAfter": 2,
+          "ownerBefore": "c9a552a0a8a99153c2251fa177f623d1",
+          "ownerAfter": "c9a552a0a8a99153c2251fa177f623d1",
+          "cleanup": {
+            "items": 29
+          }
+        }
+      }
+    },
+    "pageErrors": [],
+    "preservation": {
+      "mockBefore": "absent",
+      "mockAfter": "absent",
+      "mappingEntriesBefore": 2,
+      "mappingEntriesAfter": 2,
+      "ownerBefore": "c9a552a0a8a99153c2251fa177f623d1",
+      "ownerAfter": "c9a552a0a8a99153c2251fa177f623d1",
+      "cleanup": {
+        "items": 29
+      }
+    }
+  },
+  {
+    "viewport": "1280x720",
+    "stamp": "1797582478762",
+    "gates": {
+      "G04-widget-frames": {
+        "status": "PASS",
+        "detail": {
+          "pricing": {
+            "widgetId": "4ef98a0b-9f56-4db0-ada6-0d41281d88d7",
+            "borderedAncestors": 0
+          },
+          "accounting": {
+            "widgetId": "4c322940-23f9-4183-b264-a65dc83a663a",
+            "borderedAncestors": [
+              {
+                "className": "srzo3vg sh5niup",
+                "border": [
+                  "1px",
+                  "1px",
+                  "1px",
+                  "1px"
+                ],
+                "radius": "16px"
+              },
+              {
+                "className": "widget s1shd566",
+                "border": [
+                  "1px",
+                  "1px",
+                  "1px",
+                  "1px"
+                ],
+                "radius": "16px"
+              }
+            ]
+          }
+        }
+      },
+      "G37-cancel-zero-writes": {
+        "status": "PASS",
+        "detail": {
+          "dialogCancel": "zero writes",
+          "confirmationCancel": "zero writes",
+          "preview": "تأیید عملیات\nپیش‌نمایش انتقال همراه با قیمت — کالا: ۱ (جدید: ۰، موجود: ۱) · افزودن قیمت: ۱ · به‌روزرسانی قیمت: ۰ · مقاصد: SellPrice → T09G UI 2478762 (TGU2478762). فقط پیش‌نویس‌های انتخاب‌شده؛ انتشار "
+        }
+      },
+      "G50-selected-transfer": {
+        "status": "PASS",
+        "detail": {
+          "links": 2,
+          "prices": "935876202=4010.000000,935876203=4020.000000"
+        }
+      },
+      "G39-G50-page-bulk-multibatch-partial": {
+        "status": "PASS",
+        "detail": {
+          "selected": 26,
+          "batches": 2,
+          "committedBatch": 25,
+          "refusedBatch": 1,
+          "message": "اطلاعات انتقال تغییر کرده یا نیازمند تعیین واحد، نوع کالا یا رفع تعارض است.؛ ۱ دسته قبلاً ثبت شده و بازگردانی نشده است."
+        }
+      },
+      "PRESERVATION": {
+        "status": "PASS",
+        "detail": {
+          "mockBefore": "absent",
+          "mockAfter": "absent",
+          "mappingEntriesBefore": 2,
+          "mappingEntriesAfter": 2,
+          "ownerBefore": "c9a552a0a8a99153c2251fa177f623d1",
+          "ownerAfter": "c9a552a0a8a99153c2251fa177f623d1",
+          "cleanup": {
+            "items": 29
+          }
+        }
+      }
+    },
+    "pageErrors": [],
+    "preservation": {
+      "mockBefore": "absent",
+      "mockAfter": "absent",
+      "mappingEntriesBefore": 2,
+      "mappingEntriesAfter": 2,
+      "ownerBefore": "c9a552a0a8a99153c2251fa177f623d1",
+      "ownerAfter": "c9a552a0a8a99153c2251fa177f623d1",
+      "cleanup": {
+        "items": 29
+      }
+    }
+  }
+]

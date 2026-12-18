@@ -38,3 +38,15 @@ export const acquireAccountingQuotationWorkLock = async (
   await scope.executeRawQuery('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))',
     [JSON.stringify(['accounting-quotation-work', scope.workspaceId, connectionId, quotationId])]);
 };
+
+// The mock vendor stores its whole state as one key-value document and the store has no
+// compare-and-set, so two concurrent writes would silently drop one of them. Every
+// mutating mock request takes this lock last, after any customer/item/quotation lock,
+// and holds it until its worker call returns.
+export const acquireMockVendorStateLock = async (
+  scope: WorkspaceTransactionScope,
+  connectionId: string,
+): Promise<void> => {
+  await scope.executeRawQuery('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))',
+    [JSON.stringify(['accounting-mock-vendor-state', scope.workspaceId, connectionId])]);
+};

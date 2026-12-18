@@ -25,16 +25,43 @@ describe('accounting CRM identity authority', () => {
   });
   it('creates only when the identity is absent and refuses duplicate or conflicting identities', () => {
     expect(resolvePartyIdentity(remote, [])).toEqual({ kind: 'CREATE', partyType: 'PERSON', nationalCode: '0012345678' });
-    expect(resolvePartyIdentity(remote, [person, { ...person, id: 'other' }])).toEqual({ kind: 'CONFLICT' });
-    expect(resolvePartyIdentity(remote, [{ ...person, nationalCode: '1234567890' }], person.id)).toEqual({ kind: 'CONFLICT' });
-    expect(resolvePartyIdentity({ ...remote, nationalCode: null }, [])).toEqual({ kind: 'MISSING_IDENTITY' });
+    expect(resolvePartyIdentity(remote, [person, { ...person, id: 'other' }])).toEqual({ kind: 'CONFLICT', reason: 'NATIONAL_CODE_CONFLICT' });
+    expect(resolvePartyIdentity(remote, [{ ...person, nationalCode: '1234567890' }], person.id)).toEqual({ kind: 'CONFLICT', reason: 'NATIONAL_CODE_CONFLICT' });
+    expect(resolvePartyIdentity({ ...remote, nationalCode: null }, [])).toEqual({ kind: 'MISSING_IDENTITY', reason: 'PARTY_TYPE_UNKNOWN' });
+    expect(resolvePartyIdentity({ ...remote, nationalCode: null, partyType: 'PERSON' as const, fullName: '' }, [])).toEqual({ kind: 'MISSING_IDENTITY', reason: 'IDENTITY_MISSING' });
+  });
+  it('names the reason of every identity conflict', () => {
+    const company: CrmPartyIdentity = { id: 'company-1', partyType: 'COMPANY', name: 'شرکت نمونه', nationalCode: '10101234567', mobile: null, phones: null };
+    const legal = { fullName: 'شرکت نمونه', legalNationalId: '10101234567', mobile: null };
+    expect(resolvePartyIdentity(legal, [company, { ...company, id: 'company-2' }])).toEqual({ kind: 'CONFLICT', reason: 'LEGAL_ID_CONFLICT' });
+    expect(resolvePartyIdentity(legal, [{ ...person, nationalCode: '10101234567' }])).toEqual({ kind: 'CONFLICT', reason: 'PARTY_TYPE_MISMATCH' });
+    expect(resolvePartyIdentity({ fullName: 'نام', nationalCode: '0012345678', legalNationalId: '10101234567' }, [])).toEqual({ kind: 'CONFLICT', reason: 'PARTY_TYPE_MISMATCH' });
+    expect(resolvePartyIdentity({ fullName: 'نام دیگر', partyType: 'PERSON' as const, mobile: '09120000000' },
+      [person, { ...person, id: 'person-2', name: 'سوم' }])).toEqual({ kind: 'CONFLICT', reason: 'AMBIGUOUS_MOBILE' });
+    expect(resolvePartyIdentity({ fullName: 'x', partyType: 'PERSON' as const, economicCode: '990099001234' },
+      [{ ...person, economicCode: '990099001234' }, { ...person, id: 'p2', economicCode: '990099001234' }])).toEqual({ kind: 'CONFLICT', reason: 'ECONOMIC_CODE_CONFLICT' });
+  });
+  it('reports CRM field differences without applying them and detects reverse links', async () => {
+    const execute = async (query: string) => query.includes('AccountingPartyReverseLinks')
+      ? { accountingPartyLinks: { edges: [{ node: { externalPartyId: 'OTHER', internalPartyId: person.id, partyType: 'PERSON' } }] } }
+      : { people: { edges: [{ node: { id: person.id, name: { firstName: 'علی', lastName: 'قدیمی' }, nationalCode: '0012345678', phones: { primaryPhoneNumber: '9120000000' } } }], pageInfo: { hasNextPage: false } },
+          companies: { edges: [], pageInfo: { hasNextPage: false } } };
+    const preview = planPartyImport({ remoteParties: [{ ...MOCK_PARTY_UAT_100[0], ...remote, externalPartyId: 'R1', legalNationalId: null, partyType: 'PERSON' }], links: [], crmParties: [] });
+    const [row] = await enrichPartyRows(preview.rows, execute, 'conn');
+    expect(row).toMatchObject({ decision: 'AMBIGUOUS_CRM_MATCH', conflictCode: 'REVERSE_LINK_CONFLICT', suggestedInternalPartyId: null });
+    const [free] = await enrichPartyRows(preview.rows, execute, 'conn', []);
+    expect(free).toMatchObject({ decision: 'LINK_SUGGESTED', suggestedInternalPartyId: person.id, suggestedInternalPartyType: 'PERSON', resolvedPartyType: 'PERSON' });
+    expect(free.profileChanges).toEqual(expect.arrayContaining([
+      { field: 'name', before: 'علی قدیمی', after: 'آزمون مشتری 000001' },
+      { field: 'phones', before: '9120000000', after: '9121234567' },
+    ]));
   });
   it('distinguishes deleted strong identities, deleted links and truly new customers', () => {
     const deleted = { ...person, deletedAt: '2026-11-26T12:00:00Z' };
     expect(resolvePartyIdentity(remote, [deleted])).toEqual({ kind: 'DELETED_CUSTOMER' });
     expect(resolvePartyIdentity({ ...remote, nationalCode: null }, [deleted], deleted.id)).toEqual({ kind: 'DELETED_CUSTOMER' });
     expect(resolvePartyIdentity(remote, [])).toEqual({ kind: 'CREATE', partyType: 'PERSON', nationalCode: '0012345678' });
-    expect(resolvePartyIdentity({ ...remote, nationalCode: null, mobile: null, fullName: deleted.name }, [{ ...deleted, nationalCode: null }])).toEqual({ kind: 'CONFLICT' });
+    expect(resolvePartyIdentity({ ...remote, nationalCode: null, mobile: null, fullName: deleted.name }, [{ ...deleted, nationalCode: null }])).toEqual({ kind: 'CONFLICT', reason: 'AMBIGUOUS_NAME' });
     expect(resolvePartyIdentity({ ...remote, nationalCode: null, economicCode: '990099001234' }, [{ ...deleted, economicCode: '990099001234' }])).toEqual({ kind: 'DELETED_CUSTOMER' });
   });
   it('requests deleted records explicitly and excludes them from automatic transfer', async () => {
@@ -79,7 +106,7 @@ describe('accounting CRM identity authority', () => {
     expect(preview.rows.every((row) => row.decision === 'AMBIGUOUS_CRM_MATCH')).toBe(true);
   });
   it('does not auto-attach a legacy record by name alone', () => {
-    expect(resolvePartyIdentity(remote, [{ ...person, name: remote.fullName, nationalCode: null, mobile: null }])).toEqual({ kind: 'CONFLICT' });
+    expect(resolvePartyIdentity(remote, [{ ...person, name: remote.fullName, nationalCode: null, mobile: null }])).toEqual({ kind: 'CONFLICT', reason: 'AMBIGUOUS_NAME' });
     expect(resolvePartyIdentity(remote, [{ ...person, name: remote.fullName, nationalCode: null, mobile: remote.mobile }]).kind).toBe('MATCH');
   });
 });

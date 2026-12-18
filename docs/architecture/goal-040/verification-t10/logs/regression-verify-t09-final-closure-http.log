@@ -1,0 +1,19 @@
+MOCK_CONNECTION 8343ab54-eb2a-4fe2-bef9-403691f1135b rial-active-mock
+PASS mock-connection-active
+PASS preview-items-page
+PASS S01-catalog-only-apply-sql
+PASS S02-forced-batch-rollback
+PASS S03-concurrent-apply-vs-apply
+PASS S04-concurrent-apply-vs-draft-save
+PASS S05-preview-price-transfer-zero-writes
+PASS S06-draft-required-and-published-reject
+PASS S07-limited-role-apply-rejected
+PASS S08-unauthorized-no-token
+PASS S09-multibatch-preview
+PASS S11-outbound-item-push
+PASS S12-fixture-version-save-publish
+CLEANUP {"prices":"d8a7b285-ee84-495f-ba6f-7d7c796e902f\ne446056b-d9a6-4a10-b9af-78f2ec969b65\n4aa84cb5-90d9-428d-85b0-7e6748604cfa\nUPDATE 3","links":"4c39be7c-61ea-54c5-8c79-b9bcc309943d\n5b2d4db2-89cd-5644-8047-3acf211cbaa5\nb4950249-e9ec-525b-8836-e87e5dbe4464\n5c882a14-b993-40b0-83c9-6ce0c0ecbc45\nUPDATE 4","linksByExternal":"UPDATE 0","items":"21bb1514-6571-4d75-9ff7-b4dfc78e9993\n212584f8-624f-5aa2-8fbe-66c55a6ba64a\n372163b8-9a40-5224-862b-f8fefab507f5\nb97592ca-32fb-5059-889a-6b4087fc281d\n3b26
+PASS S10-historical-unchanged
+WROTE D:\CrmSource\twenty-g040-phase1\docs\architecture\goal-040\verification-t09\final-closure\t09-final-closure-http-1797582379942.json
+T09_FINAL_CLOSURE_HTTP_OK
+EXIT=0

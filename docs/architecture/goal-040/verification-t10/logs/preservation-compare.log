@@ -1,0 +1,30 @@
+PASS unrelated native persons: 249 rows c5634c7825b9b792b8524820f171cd44
+PASS unrelated native companies: 59 rows 732014c24f934ce8d88fd91d321deecd
+PASS active accounting party links: 121 rows cfcc5edc5700df10f34f2908c17788f6
+PASS retired accounting party links (tombstones): 0 rows none
+PASS accounting operation ledger: 64 rows da667470788dbe863aad827e7946480d
+FAIL accounting connections incl. price-tier mappings: 24 rows 7bf94014af7aff92768966c35de603a0 -> 056f5b6b6d58458116caa41432e70562
+PASS accounting finance access: 0 rows none
+PASS catalog items: 402 rows ade3f4347cbdb27b7cfaf777bc3ca9fe
+PASS accounting item links: 415 rows 210b3dcc24586051375f3205d0a0915a
+PASS price lists: 385 rows 7467b590d69205e636b301d7d5761fdb
+PASS IRR-DEFAULT versions: 3 rows 48dc7639532843adc840fe9899627e0e
+PASS IRR-DEFAULT prices: 1134 rows b2fb243a7a08bdbb177455b695cbd96c
+PASS published price-list versions: 137 rows f3cf3a57938ee865a80a50fed949e83d
+PASS draft price-list versions: 154 rows 723976ded9a7334ac38a81b6a3989b34
+PASS historical price rows: 1824 rows 09f9a437459ffbfd5e5608bdc61a8d1c
+PASS customer-to-quotation links: 15 rows 250e141c6767de0a91f0bffd35e26ed4
+PASS issued quotations: 57 rows cc22abbaf29b948c934d489ef9e05d29
+PASS draft quotations: 313 rows 9b661ec35335c5516ed5ff2c60b78762
+PASS quotation lines: 190 rows 74b6f2c3a355aeffb0d2c99fa7324657
+PASS quotation revisions and sealed snapshots: 39 rows d904222c9586a7530d6cb2353275411e
+PASS quotation shares: 8 rows a5cfd23b4b78a88a8c7e4df79815aaec
+PASS quotation sequences: 1 rows 1100e06c4f8d42d6a8fc378752ed55e2
+node : T10_PRESERVATION_FAIL accounting connections incl. price-tier mappings
+At line:1 char:577
++ ... on\scripts; node verify-t10-preservation.cjs compare ../../../../../d ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (T10_PRESERVATIO...e-tier mappings:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+EXIT=1

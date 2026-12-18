@@ -1,0 +1,368 @@
+{
+  "stamp": "1797576883423",
+  "results": {
+    "meta": {
+      "stamp": "1797576883423",
+      "tag": "T10F883423",
+      "runStartedAt": "2026-12-18 06:54:43.50161+00",
+      "adminMemberId": "027d9706-5b53-48cd-be31-d06f82fec3ee",
+      "before": {
+        "counts": "249|59|121|64",
+        "flags": {
+          "ACCOUNTING_OUTBOUND_ENABLED": "true",
+          "ACCOUNTING_DOCUMENT_EXPORT_ENABLED": "true"
+        }
+      }
+    },
+    "G06-preview-zero-writes": {
+      "status": "PASS",
+      "detail": {
+        "counts": "268|63|122|64",
+        "vendorMd5Unchanged": true
+      }
+    },
+    "A01-preview-classification": {
+      "status": "PASS",
+      "detail": {
+        "p1": "NEEDS_CRM_RECORD//PERSON",
+        "c1": "NEEDS_CRM_RECORD//COMPANY",
+        "pLink": "LINK_SUGGESTED//PERSON",
+        "cLink": "LINK_SUGGESTED//COMPANY",
+        "unknown": "NEEDS_CRM_RECORD/PARTY_TYPE_UNKNOWN/UNKNOWN",
+        "dupCode": "DUPLICATE_REMOTE_CODE/DUPLICATE_REMOTE_CODE/PERSON",
+        "dupNat": "DUPLICATE_REMOTE_CODE/NATIONAL_CODE_CONFLICT/PERSON",
+        "dupLegal": "DUPLICATE_REMOTE_CODE/LEGAL_ID_CONFLICT/COMPANY",
+        "dupEco": "DUPLICATE_REMOTE_CODE/ECONOMIC_CODE_CONFLICT/COMPANY",
+        "dupMob": "AMBIGUOUS_CRM_MATCH/AMBIGUOUS_MOBILE/PERSON",
+        "deletedMatch": "AMBIGUOUS_CRM_MATCH/CRM_CUSTOMER_DELETED/PERSON"
+      }
+    },
+    "E01-person-round-trip": {
+      "status": "PASS",
+      "detail": {
+        "person": "904919ab-af4a-53c9-84b4-ddab2a04c10a",
+        "link": "0671dc22-ad91-5f86-8f6a-db144be6b80e",
+        "remoteVersion": "t10-75834231-v1-u",
+        "ops": "PARTY_UPDATE:SUCCEEDED::1"
+      }
+    },
+    "E02-company-round-trip": {
+      "status": "PASS",
+      "detail": {
+        "company": "709b1e21-b8df-5df7-83d5-74db60fccaaf",
+        "legalNationalId": "76883423003",
+        "remoteVersion": "t10-75834232-v1-u"
+      }
+    },
+    "G09-G10-G12-link-existing": {
+      "status": "PASS",
+      "detail": {
+        "counts": {
+          "createdCustomers": 0,
+          "createdLinks": 2,
+          "updatedLinks": 0,
+          "profileUpdates": 0,
+          "unchanged": 0,
+          "refused": 0,
+          "notProcessed": 0,
+          "reconciledOperations": 0
+        },
+        "personUnchanged": true,
+        "companyUnchanged": true
+      }
+    },
+    "G11-refresh-existing-link": {
+      "status": "PASS",
+      "detail": {
+        "decision": "REMOTE_CHANGED",
+        "changeKind": "REMOTE_VERSION",
+        "status": "LINK_UPDATED"
+      }
+    },
+    "G05-G24-G25-explicit-profile-update": {
+      "status": "PASS",
+      "detail": {
+        "field": "accountingAddress",
+        "staleRemote": "ACCOUNTING_PARTY_REMOTE_STALE",
+        "staleCrm": "ACCOUNTING_PARTY_CRM_STALE",
+        "updated": "PROFILE_UPDATED",
+        "unchosen": "INVALID_INPUT"
+      }
+    },
+    "E04-G13-G23-identity-refusals": {
+      "status": "PASS",
+      "detail": {
+        "reverseLink": "REVERSE_LINK_CONFLICT",
+        "unknownType": "PARTY_TYPE_UNKNOWN",
+        "typeMismatch": "PARTY_TYPE_MISMATCH",
+        "duplicateCode": "DUPLICATE_REMOTE_CODE",
+        "duplicateNational": "NATIONAL_CODE_CONFLICT",
+        "duplicateLegal": "LEGAL_ID_CONFLICT",
+        "duplicateEconomic": "ECONOMIC_CODE_CONFLICT",
+        "ambiguousMobile": "AMBIGUOUS_MOBILE",
+        "deletedCustomer": "CRM_CUSTOMER_DELETED",
+        "tombstone": "ACCOUNTING_PARTY_MAPPING_DELETED",
+        "duplicateExternalIdentity": "REVERSE_LINK_CONFLICT"
+      }
+    },
+    "E05-G27-G28-inbound-rollback": {
+      "status": "PASS",
+      "detail": {
+        "code": "ACCOUNTING_PARTY_IDENTITY_CONFLICT",
+        "stage": "MAPPING_WRITE",
+        "orphanPerson": false,
+        "partialLink": false,
+        "retry": "CREATED_CUSTOMER"
+      }
+    },
+    "G29-batch-reporting": {
+      "status": "PASS",
+      "detail": {
+        "results": {
+          "75834231": "UNCHANGED:ALREADY_SUCCEEDED",
+          "75834235": "REFUSED:PARTY_TYPE_UNKNOWN",
+          "75834250": "CREATED_CUSTOMER",
+          "75834251": "LINKED"
+        },
+        "counts": {
+          "createdCustomers": 1,
+          "createdLinks": 2,
+          "updatedLinks": 0,
+          "profileUpdates": 0,
+          "unchanged": 1,
+          "refused": 1,
+          "notProcessed": 0,
+          "reconciledOperations": 0
+        }
+      }
+    },
+    "E06-G30-same-remote-concurrent": {
+      "status": "PASS",
+      "detail": {
+        "statuses": [
+          "CREATED_CUSTOMER:",
+          "REFUSED:ACCOUNTING_PARTY_PLAN_STALE",
+          "REFUSED:ACCOUNTING_PARTY_PLAN_STALE",
+          "REFUSED:ACCOUNTING_PARTY_PLAN_STALE"
+        ]
+      }
+    },
+    "E06-competing-claims-one-crm-record": {
+      "status": "PASS",
+      "detail": {
+        "statuses": [
+          "LINKED:",
+          "REFUSED:REVERSE_LINK_CONFLICT"
+        ]
+      }
+    },
+    "E06-G31-inbound-vs-outbound-link": {
+      "status": "PASS",
+      "detail": {
+        "winner": "OUTBOUND",
+        "loser": "NATIONAL_CODE_CONFLICT",
+        "activeLinks": 1,
+        "ops": "PARTY_CREATE:SUCCEEDED::1"
+      }
+    },
+    "G32-G39-G40-G41-G42-G43-outbound-create-person": {
+      "status": "PASS",
+      "detail": {
+        "externalPartyId": "1120744123",
+        "externalCode": "1120744123",
+        "remoteVersion": "mock-party-1120744123-v1",
+        "actor": "027d9706-5b53-48cd-be31-d06f82fec3ee",
+        "unsupported": [
+          "partyType",
+          "nameSplit",
+          "email"
+        ]
+      }
+    },
+    "G33-G39-outbound-create-company": {
+      "status": "PASS",
+      "detail": {
+        "externalPartyId": "1042847653"
+      }
+    },
+    "G36-G37-G46-outbound-update-and-already-completed": {
+      "status": "PASS",
+      "detail": {
+        "replay": "alreadyCompleted",
+        "personUpdate": "mock-party-1120744123-v1-u",
+        "companyUpdate": "mock-party-1042847653-v1-u"
+      }
+    },
+    "E09-G38-full-replacement": {
+      "status": "FAIL",
+      "error": "AssertionError [ERR_ASSERTION]: non-target fields changed: firstPhone,legalNationalId,remoteVersion,secondPhone\n+ actual - expected\n\n  [\n+   'firstPhone',\n+   'legalNationalId',\n    'remoteVersion',\n    'secondPhone'\n  ]\n\n    at D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:706:14\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async run (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:62:45)\n    at async D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:695:5"
+    },
+    "E03-G34-G35-link-existing-remote": {
+      "status": "FAIL",
+      "error": "AssertionError [ERR_ASSERTION]: {\"success\":false,\"code\":\"ASAN_CUSTOMER_LOOKUP_REQUIRED\",\"message\":\"عملیات ارسال مشتری انجام نشد.\"}\n\nfalse !== true\n\n    at D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:719:16\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async run (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:62:45)\n    at async D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:714:5"
+    },
+    "E06-G45-G52-concurrent-outbound": {
+      "status": "PASS",
+      "detail": {
+        "sameCustomer": [
+          "ALREADY",
+          "ALREADY",
+          "OK"
+        ],
+        "distinct": [
+          "1134181576",
+          "1126137114"
+        ],
+        "catalogPreserved": true
+      }
+    },
+    "E06-customer-vs-connection-retirement": {
+      "status": "PASS",
+      "detail": {
+        "push": "CONNECTION_INACTIVE",
+        "retire": true,
+        "active": "false",
+        "remoteCount": 0,
+        "linkCount": 0,
+        "afterRetirement": "CONNECTION_INACTIVE"
+      }
+    },
+    "G47-C04-G26-stale-outbound": {
+      "status": "PASS",
+      "detail": {
+        "stalePreview": "ACCOUNTING_PARTY_PREVIEW_STALE",
+        "staleRemote": "CONFLICT_REMOTE_CHANGED",
+        "staleBinding": "ACCOUNTING_PARTY_PREVIEW_STALE"
+      }
+    },
+    "E07-G44-G48-uncertain-outcome": {
+      "status": "FAIL",
+      "error": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n0 !== 1\n\n    at D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:828:14\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async run (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:62:45)\n    at async D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:809:5"
+    },
+    "E08-G49-local-persistence-failure": {
+      "status": "PASS",
+      "detail": {
+        "vendorId": "1227955068",
+        "first": "ACCOUNTING_PARTY_OUTCOME_UNCONFIRMED",
+        "ledger": "PARTY_CREATE:MANUAL_EXPORT_REQUIRED:ACCOUNTING_PARTY_IDENTITY_CONFLICT:1",
+        "retry": "ACCOUNTING_PARTY_REPLAY_BLOCKED"
+      }
+    },
+    "G55-C01-flags-off": {
+      "status": "PASS",
+      "detail": {
+        "offPreview": "OUTBOUND_DISABLED",
+        "offExecute": "OUTBOUND_DISABLED",
+        "vendorUnchanged": true,
+        "onAgain": "1117923410"
+      }
+    },
+    "G50-G51-durability-isolation": {
+      "status": "PASS",
+      "detail": {
+        "visibleInIndependentRequest": true,
+        "isolatedConnectionRows": 0,
+        "defaultKv": "absent"
+      }
+    },
+    "E10-G53-G54-permissions": {
+      "status": "PASS",
+      "detail": {
+        "limitedApply": "FORBIDDEN",
+        "limitedPreviewPush": "FORBIDDEN",
+        "limitedExecute": "FORBIDDEN",
+        "limitedPreviewPage": "FORBIDDEN",
+        "limitedRecordStatus": "FORBIDDEN",
+        "anonymous": 403,
+        "foreignCustomer": "FORBIDDEN",
+        "foreignConnection": "CONNECTION_INACTIVE",
+        "forgedContextIgnored": "PARTY_TYPE_UNKNOWN"
+      }
+    },
+    "G56-no-live-asan": {
+      "status": "PASS",
+      "detail": {
+        "fixtureAdapters": [
+          "mock",
+          "mock"
+        ],
+        "nonMockOperationsThisRun": "0"
+      }
+    },
+    "cleanup": {
+      "flags": {
+        "appId": "50a8667b-39cc-4e1c-ae3b-dab5ec41d117",
+        "ACCOUNTING_OUTBOUND_ENABLED": "true",
+        "ACCOUNTING_DOCUMENT_EXPORT_ENABLED": "true"
+      },
+      "links": 22,
+      "persons": 24,
+      "companies": 5,
+      "connections": 2,
+      "leftoverTagged": "0"
+    },
+    "preservation": {
+      "before": {
+        "persons": "c5634c7825b9b792b8524820f171cd44",
+        "companies": "732014c24f934ce8d88fd91d321deecd",
+        "partyLinks": "cfcc5edc5700df10f34f2908c17788f6",
+        "operations": "da667470788dbe863aad827e7946480d",
+        "connections": "7bf94014af7aff92768966c35de603a0",
+        "defaultKv": "absent",
+        "rialKv": "3c482fc5a6d5f1becdf207938ffcf3e5"
+      },
+      "after": {
+        "persons": "c5634c7825b9b792b8524820f171cd44",
+        "companies": "732014c24f934ce8d88fd91d321deecd",
+        "partyLinks": "cfcc5edc5700df10f34f2908c17788f6",
+        "operations": "da667470788dbe863aad827e7946480d",
+        "connections": "7bf94014af7aff92768966c35de603a0",
+        "defaultKv": "absent",
+        "rialKv": "3c482fc5a6d5f1becdf207938ffcf3e5"
+      },
+      "countsBefore": "249|59|121|64",
+      "countsAfter": "249|59|121|64",
+      "flagsBefore": {
+        "ACCOUNTING_OUTBOUND_ENABLED": "true",
+        "ACCOUNTING_DOCUMENT_EXPORT_ENABLED": "true"
+      },
+      "flagsAfter": {
+        "ACCOUNTING_OUTBOUND_ENABLED": "true",
+        "ACCOUNTING_DOCUMENT_EXPORT_ENABLED": "true"
+      }
+    },
+    "PRESERVATION": {
+      "status": "PASS",
+      "detail": {
+        "before": {
+          "persons": "c5634c7825b9b792b8524820f171cd44",
+          "companies": "732014c24f934ce8d88fd91d321deecd",
+          "partyLinks": "cfcc5edc5700df10f34f2908c17788f6",
+          "operations": "da667470788dbe863aad827e7946480d",
+          "connections": "7bf94014af7aff92768966c35de603a0",
+          "defaultKv": "absent",
+          "rialKv": "3c482fc5a6d5f1becdf207938ffcf3e5"
+        },
+        "after": {
+          "persons": "c5634c7825b9b792b8524820f171cd44",
+          "companies": "732014c24f934ce8d88fd91d321deecd",
+          "partyLinks": "cfcc5edc5700df10f34f2908c17788f6",
+          "operations": "da667470788dbe863aad827e7946480d",
+          "connections": "7bf94014af7aff92768966c35de603a0",
+          "defaultKv": "absent",
+          "rialKv": "3c482fc5a6d5f1becdf207938ffcf3e5"
+        },
+        "countsBefore": "249|59|121|64",
+        "countsAfter": "249|59|121|64",
+        "flagsBefore": {
+          "ACCOUNTING_OUTBOUND_ENABLED": "true",
+          "ACCOUNTING_DOCUMENT_EXPORT_ENABLED": "true"
+        },
+        "flagsAfter": {
+          "ACCOUNTING_OUTBOUND_ENABLED": "true",
+          "ACCOUNTING_DOCUMENT_EXPORT_ENABLED": "true"
+        }
+      }
+    }
+  }
+}

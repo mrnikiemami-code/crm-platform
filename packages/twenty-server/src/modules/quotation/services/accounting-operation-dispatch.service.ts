@@ -10,7 +10,7 @@ import { AccountingCustomerFinanceService, parseCustomerFinanceRequest } from 's
 import { AccountingPartyOutboundService, parsePartyOutboundRequest } from 'src/modules/quotation/services/accounting-party-outbound.service';
 import { AccountingPartyApplyService, parseAccountingPartySelections } from 'src/modules/quotation/services/accounting-party-apply.service';
 import { QuotationPermissionService } from 'src/modules/quotation/services/quotation-permission.service';
-import { acquireAccountingConnectionWorkLock, acquireAccountingQuotationWorkLock } from 'src/modules/quotation/utils/accounting-connection-lock.util';
+import { acquireAccountingConnectionWorkLock, acquireAccountingQuotationWorkLock, acquireMockVendorStateLock } from 'src/modules/quotation/utils/accounting-connection-lock.util';
 
 // These are the installed Quotation application's existing, stable metadata identifiers.
 // No caller chooses a function identifier, app, workspace, URL, or execution credentials.
@@ -32,6 +32,7 @@ const OPERATIONS = {
   'accounting-import-preview-price-transfer': { function: 'import', action: 'preview-price-transfer' },
   'accounting-import-preview-parties': { function: 'import', action: 'preview-parties' },
   'accounting-import-apply-parties': { function: 'import', action: 'apply-parties' },
+  'accounting-import-party-record-status': { function: 'import', action: 'party-record-status' },
   'accounting-outbound-customer-finance': { function: 'outbound', action: 'customer-finance' },
   'accounting-outbound-preview-party-push': { function: 'outbound', action: 'preview-party-push' },
   'accounting-outbound-execute-party-push': { function: 'outbound', action: 'execute-party-push' },
@@ -97,6 +98,33 @@ const projectItemPreview = (data: Record<string, unknown>, key: 'page' | 'previe
   };
 };
 
+// Customer preview rows carry identity, contact and review facts only. Credit, payment
+// terms, ledger codes and raw vendor observations stay behind the finance authority.
+const partyPreviewFields = [
+  'externalPartyId', 'code', 'fullName', 'mobile', 'nationalCode', 'legalNationalId', 'economicCode',
+  'remoteVersion', 'decision', 'existingLinkId', 'suggestedInternalPartyId', 'suggestedInternalPartyType', 'crmUpdatedAt',
+  'warnings', 'autoEligible', 'resolvedPartyType', 'conflictCode', 'changeKind', 'profileChanges',
+  'partyType', 'partyTypeEvidence', 'firstName', 'lastName', 'companyName', 'firstPhone', 'secondPhone',
+  'fax', 'address', 'postalCode', 'city', 'state', 'country', 'accountGroup',
+] as const;
+
+const projectPartyPreview = (data: Record<string, unknown>, key: 'page' | 'preview') => {
+  const payload = asRecord(data[key]);
+  if (!payload || !Array.isArray(payload.rows)) return data;
+  return {
+    ...data,
+    [key]: {
+      ...payload,
+      rows: payload.rows.flatMap((entry: unknown) => {
+        const row = asRecord(entry);
+        return row ? [Object.fromEntries(partyPreviewFields
+          .filter((field) => Object.prototype.hasOwnProperty.call(row, field))
+          .map((field) => [field, row[field]]))] : [];
+      }),
+    },
+  };
+};
+
 const safeObservationText = (value: unknown): string | null =>
   typeof value === 'string' && value.trim() ? value.trim().slice(0, 512) : null;
 const positiveSafeInteger = (value: unknown): number | null =>
@@ -156,7 +184,7 @@ export class AccountingOperationDispatchService {
 
     const input = asRecord(body);
     const operation = OPERATIONS[action as keyof typeof OPERATIONS];
-    if (input === null || (operation.action !== 'linked-inventory-sources' && readText(input.connectionId) === '')) {
+    if (input === null || (operation.action !== 'linked-inventory-sources' && operation.action !== 'party-record-status' && readText(input.connectionId) === '')) {
       return invalid();
     }
 
@@ -177,8 +205,14 @@ export class AccountingOperationDispatchService {
 
     // A customer write must always have a real workspace user. API keys and
     // unattended app tokens have no delegated CRM authority.
-    if (['apply-parties', 'apply-items', 'preview-price-transfer', 'reconcile-quotation', 'preview-party-push', 'execute-party-push', 'customer-finance', 'read-linked-inventory', 'linked-inventory-sources'].includes(operation.action) && authContext.type !== 'user') {
+    if (['apply-parties', 'apply-items', 'preview-price-transfer', 'reconcile-quotation', 'preview-party-push', 'execute-party-push', 'customer-finance', 'read-linked-inventory', 'linked-inventory-sources', 'party-record-status'].includes(operation.action) && authContext.type !== 'user') {
       return forbidden();
+    }
+
+    // A record page shows its accounting link to whoever may read the CRM record; actions
+    // and operation history additionally need the accounting settings authority.
+    if (operation.action === 'party-record-status') {
+      return this.partyRecordStatus(input, authContext);
     }
 
     if (operation.action === 'reconcile-quotation' && !readText(input.operationId)) return invalid();
@@ -502,6 +536,8 @@ export class AccountingOperationDispatchService {
       }
       if (data.success === true && operation.action === 'preview-items-page') return projectItemPreview(data, 'page');
       if (data.success === true && operation.action === 'preview-items') return projectItemPreview(data, 'preview');
+      if (data.success === true && operation.action === 'preview-parties-page') return projectPartyPreview(data, 'page');
+      if (data.success === true && operation.action === 'preview-parties') return projectPartyPreview(data, 'preview');
       return data;
       };
 
@@ -514,6 +550,9 @@ export class AccountingOperationDispatchService {
             if (operation.action === 'execute-quotation-export') {
               await acquireAccountingQuotationWorkLock(scope, readText(input.connectionId), quotationId);
             }
+            if (operation.action === 'execute-item-push' || operation.action === 'execute-quotation-export') {
+              await acquireMockVendorStateLock(scope, readText(input.connectionId));
+            }
             return execute();
           }),
           authContext,
@@ -522,6 +561,51 @@ export class AccountingOperationDispatchService {
       return await execute();
     } catch {
       // Never disclose worker stack traces, application tokens or vendor credentials.
+      return unavailable();
+    }
+  }
+
+  private async partyRecordStatus(input: Record<string, unknown>, authContext: WorkspaceAuthContext) {
+    const partyType = input.partyType === 'PERSON' || input.partyType === 'COMPANY' ? input.partyType : null;
+    const internalPartyId = readText(input.internalPartyId);
+    if (!partyType || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(internalPartyId)) return invalid();
+    try {
+      const roleId = await this.permissions.resolveRoleId(authContext);
+      if (!roleId) return forbidden();
+      const canManage = await this.permissions.resolveSettingsAuthority(authContext, 'accountingConnection') !== null;
+      return await this.workspaceOrmManager.executeInWorkspaceContext(async () => {
+        const customer = await this.workspaceOrmManager
+          .getRepository<{ id: string; updatedAt: string | Date }>(partyType === 'PERSON' ? 'person' : 'company', { unionOf: [roleId] })
+          .findOne({ where: { id: internalPartyId }, select: { id: true, updatedAt: true } });
+        if (!customer) return forbidden();
+        // Link metadata is read with the caller's own role; a role without access to the
+        // accounting objects sees that a link is not visible rather than its contents.
+        let links: { id: string; connectionId: string; externalPartyId: string; externalCode: string | null; syncStatus: string; remoteVersion: string | null; lastSyncedAt: string | Date | null }[] = [];
+        let linksVisible = true;
+        try {
+          links = await this.workspaceOrmManager
+            .getRepository<(typeof links)[number]>('accountingPartyLink', { unionOf: [roleId] })
+            .find({ where: { internalPartyId, partyType }, take: 20,
+              select: { id: true, connectionId: true, externalPartyId: true, externalCode: true, syncStatus: true, remoteVersion: true, lastSyncedAt: true } });
+        } catch { linksVisible = false; }
+        const connections = canManage ? await this.workspaceOrmManager
+          .getRepository<{ id: string; name: string; adapterId: string; isActive: boolean; isDefault: boolean }>('accountingConnection', { shouldBypassPermissionChecks: true })
+          .find({ where: { isActive: true }, take: 50, select: { id: true, name: true, adapterId: true, isActive: true, isDefault: true } }) : [];
+        const operations = canManage ? (await this.workspaceOrmManager
+          .getRepository<{ id: string; connectionId: string; kind: string; state: string; errorCode: string | null; attempts: number; externalDocumentId: string | null; createdAt: string | Date; updatedAt: string | Date }>('accountingSyncOperation', { shouldBypassPermissionChecks: true })
+          .find({ where: { internalEntityId: internalPartyId }, order: { createdAt: 'DESC' }, take: 50,
+            select: { id: true, connectionId: true, kind: true, state: true, errorCode: true, attempts: true, externalDocumentId: true, createdAt: true, updatedAt: true } }))
+          .filter((operation) => operation.kind === 'PARTY_CREATE' || operation.kind === 'PARTY_UPDATE').slice(0, 10) : [];
+        const names = new Map(connections.map((connection) => [connection.id, connection.name]));
+        return {
+          success: true, partyType, internalPartyId, canManage, linksVisible,
+          customerUpdatedAt: customer.updatedAt instanceof Date ? customer.updatedAt.toISOString() : String(customer.updatedAt),
+          links: links.map((link) => ({ ...link, connectionName: names.get(link.connectionId) ?? null })),
+          connections: connections.map((connection) => ({ id: connection.id, name: connection.name, adapterId: connection.adapterId, isDefault: connection.isDefault })),
+          operations,
+        };
+      }, authContext);
+    } catch {
       return unavailable();
     }
   }

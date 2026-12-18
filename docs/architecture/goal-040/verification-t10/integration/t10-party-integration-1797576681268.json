@@ -1,0 +1,292 @@
+{
+  "stamp": "1797576681268",
+  "results": {
+    "meta": {
+      "stamp": "1797576681268",
+      "tag": "T10F681268",
+      "runStartedAt": "2026-12-18 06:51:21.344126+00",
+      "adminMemberId": "027d9706-5b53-48cd-be31-d06f82fec3ee",
+      "before": {
+        "counts": "249|59|121|64",
+        "flags": {
+          "ACCOUNTING_OUTBOUND_ENABLED": "true",
+          "ACCOUNTING_DOCUMENT_EXPORT_ENABLED": "true"
+        }
+      }
+    },
+    "G06-preview-zero-writes": {
+      "status": "PASS",
+      "detail": {
+        "counts": "268|63|122|64",
+        "vendorMd5Unchanged": true
+      }
+    },
+    "A01-preview-classification": {
+      "status": "PASS",
+      "detail": {
+        "p1": "NEEDS_CRM_RECORD//PERSON",
+        "c1": "NEEDS_CRM_RECORD//COMPANY",
+        "pLink": "LINK_SUGGESTED//PERSON",
+        "cLink": "LINK_SUGGESTED//COMPANY",
+        "unknown": "NEEDS_CRM_RECORD/PARTY_TYPE_UNKNOWN/UNKNOWN",
+        "dupCode": "DUPLICATE_REMOTE_CODE/DUPLICATE_REMOTE_CODE/PERSON",
+        "dupNat": "DUPLICATE_REMOTE_CODE/NATIONAL_CODE_CONFLICT/PERSON",
+        "dupLegal": "DUPLICATE_REMOTE_CODE/LEGAL_ID_CONFLICT/COMPANY",
+        "dupEco": "DUPLICATE_REMOTE_CODE/ECONOMIC_CODE_CONFLICT/COMPANY",
+        "dupMob": "AMBIGUOUS_CRM_MATCH/AMBIGUOUS_MOBILE/PERSON",
+        "deletedMatch": "AMBIGUOUS_CRM_MATCH/CRM_CUSTOMER_DELETED/PERSON"
+      }
+    },
+    "E01-person-round-trip": {
+      "status": "FAIL",
+      "error": "AssertionError [ERR_ASSERTION]: preview-party-push failed: {\"success\":false,\"code\":\"ACCOUNTING_RUNTIME_UNAVAILABLE\",\"message\":\"عملیات ارسال مشتری انجام نشد.\"}\n\nfalse !== true\n\n    at pushNow (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:192:10)\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:393:22\n    at async run (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:62:45)\n    at async D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:379:5"
+    },
+    "E02-company-round-trip": {
+      "status": "FAIL",
+      "error": "AssertionError [ERR_ASSERTION]: preview-party-push failed: {\"success\":false,\"code\":\"ACCOUNTING_RUNTIME_UNAVAILABLE\",\"message\":\"عملیات ارسال مشتری انجام نشد.\"}\n\nfalse !== true\n\n    at pushNow (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:192:10)\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:419:22\n    at async run (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:62:45)\n    at async D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:405:5"
+    },
+    "G09-G10-G12-link-existing": {
+      "status": "PASS",
+      "detail": {
+        "counts": {
+          "createdCustomers": 0,
+          "createdLinks": 2,
+          "updatedLinks": 0,
+          "profileUpdates": 0,
+          "unchanged": 0,
+          "refused": 0,
+          "notProcessed": 0,
+          "reconciledOperations": 0
+        },
+        "personUnchanged": true,
+        "companyUnchanged": true
+      }
+    },
+    "G11-refresh-existing-link": {
+      "status": "PASS",
+      "detail": {
+        "decision": "REMOTE_CHANGED",
+        "changeKind": "REMOTE_VERSION",
+        "status": "LINK_UPDATED"
+      }
+    },
+    "G05-G24-G25-explicit-profile-update": {
+      "status": "PASS",
+      "detail": {
+        "field": "accountingAddress",
+        "staleRemote": "ACCOUNTING_PARTY_REMOTE_STALE",
+        "staleCrm": "ACCOUNTING_PARTY_CRM_STALE",
+        "updated": "PROFILE_UPDATED",
+        "unchosen": "INVALID_INPUT"
+      }
+    },
+    "E04-G13-G23-identity-refusals": {
+      "status": "PASS",
+      "detail": {
+        "reverseLink": "REVERSE_LINK_CONFLICT",
+        "unknownType": "PARTY_TYPE_UNKNOWN",
+        "typeMismatch": "PARTY_TYPE_MISMATCH",
+        "duplicateCode": "DUPLICATE_REMOTE_CODE",
+        "duplicateNational": "NATIONAL_CODE_CONFLICT",
+        "duplicateLegal": "LEGAL_ID_CONFLICT",
+        "duplicateEconomic": "ECONOMIC_CODE_CONFLICT",
+        "ambiguousMobile": "AMBIGUOUS_MOBILE",
+        "deletedCustomer": "CRM_CUSTOMER_DELETED",
+        "tombstone": "ACCOUNTING_PARTY_MAPPING_DELETED",
+        "duplicateExternalIdentity": "REVERSE_LINK_CONFLICT"
+      }
+    },
+    "E05-G27-G28-inbound-rollback": {
+      "status": "PASS",
+      "detail": {
+        "code": "ACCOUNTING_PARTY_IDENTITY_CONFLICT",
+        "stage": "MAPPING_WRITE",
+        "orphanPerson": false,
+        "partialLink": false,
+        "retry": "CREATED_CUSTOMER"
+      }
+    },
+    "G29-batch-reporting": {
+      "status": "PASS",
+      "detail": {
+        "results": {
+          "73812681": "UNCHANGED:ALREADY_SUCCEEDED",
+          "73812685": "REFUSED:PARTY_TYPE_UNKNOWN",
+          "73812700": "CREATED_CUSTOMER",
+          "73812701": "LINKED"
+        },
+        "counts": {
+          "createdCustomers": 1,
+          "createdLinks": 2,
+          "updatedLinks": 0,
+          "profileUpdates": 0,
+          "unchanged": 1,
+          "refused": 1,
+          "notProcessed": 0,
+          "reconciledOperations": 0
+        }
+      }
+    },
+    "E06-G30-same-remote-concurrent": {
+      "status": "PASS",
+      "detail": {
+        "statuses": [
+          "REFUSED:ACCOUNTING_PARTY_PLAN_STALE",
+          "REFUSED:ACCOUNTING_PARTY_PLAN_STALE",
+          "CREATED_CUSTOMER:",
+          "REFUSED:ACCOUNTING_PARTY_PLAN_STALE"
+        ]
+      }
+    },
+    "E06-competing-claims-one-crm-record": {
+      "status": "PASS",
+      "detail": {
+        "statuses": [
+          "LINKED:",
+          "REFUSED:REVERSE_LINK_CONFLICT"
+        ]
+      }
+    },
+    "E06-G31-inbound-vs-outbound-link": {
+      "status": "FAIL",
+      "error": "AssertionError [ERR_ASSERTION]: {\"success\":false,\"code\":\"ACCOUNTING_RUNTIME_UNAVAILABLE\",\"message\":\"عملیات ارسال مشتری انجام نشد.\"}\n\nfalse !== true\n\n    at D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:608:14\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async run (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:62:45)\n    at async D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:606:5"
+    },
+    "G32-G39-G40-G41-G42-G43-outbound-create-person": {
+      "status": "FAIL",
+      "error": "AssertionError [ERR_ASSERTION]: {\"success\":false,\"code\":\"ACCOUNTING_RUNTIME_UNAVAILABLE\",\"message\":\"عملیات ارسال مشتری انجام نشد.\"}\n\nfalse !== true\n\n    at D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:628:14\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async run (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:62:45)\n    at async D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:626:5"
+    },
+    "G33-G39-outbound-create-company": {
+      "status": "FAIL",
+      "error": "AssertionError [ERR_ASSERTION]: {\"success\":false,\"code\":\"ACCOUNTING_RUNTIME_UNAVAILABLE\",\"message\":\"عملیات ارسال مشتری انجام نشد.\"}\n\nfalse !== true\n\n    at D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:658:14\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async run (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:62:45)\n    at async D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:656:5"
+    },
+    "G36-G37-G46-outbound-update-and-already-completed": {
+      "status": "FAIL",
+      "error": "AssertionError [ERR_ASSERTION]: {\"success\":false,\"code\":\"INVALID_INPUT\",\"message\":\"اطلاعات عملیات حسابداری معتبر نیست.\"}\n\nfalse !== true\n\n    at D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:677:14\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async run (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:62:45)\n    at async D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:671:5"
+    },
+    "E09-G38-full-replacement": {
+      "status": "FAIL",
+      "error": "AssertionError [ERR_ASSERTION]: preview-party-push failed: {\"success\":false,\"code\":\"ACCOUNTING_RUNTIME_UNAVAILABLE\",\"message\":\"عملیات ارسال مشتری انجام نشد.\"}\n\nfalse !== true\n\n    at pushNow (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:192:10)\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:702:22\n    at async run (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:62:45)\n    at async D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:695:5"
+    },
+    "E03-G34-G35-link-existing-remote": {
+      "status": "FAIL",
+      "error": "AssertionError [ERR_ASSERTION]: {\"success\":false,\"code\":\"ACCOUNTING_RUNTIME_UNAVAILABLE\",\"message\":\"عملیات ارسال مشتری انجام نشد.\"}\n\nfalse !== true\n\n    at D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:719:16\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async run (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:62:45)\n    at async D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:714:5"
+    },
+    "E06-G45-G52-concurrent-outbound": {
+      "status": "FAIL",
+      "error": "TypeError: Cannot read properties of undefined (reading 'fingerprint')\n    at D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:744:138\n    at Array.map (<anonymous>)\n    at D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:744:48\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async run (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:62:45)\n    at async D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:741:5"
+    },
+    "E06-customer-vs-connection-retirement": {
+      "status": "FAIL",
+      "error": "AssertionError [ERR_ASSERTION]: {\"success\":false,\"code\":\"ACCOUNTING_RUNTIME_UNAVAILABLE\",\"message\":\"عملیات ارسال مشتری انجام نشد.\"}\n\nfalse !== true\n\n    at D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:764:14\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async run (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:62:45)\n    at async D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:762:5"
+    },
+    "G47-C04-G26-stale-outbound": {
+      "status": "FAIL",
+      "error": "TypeError: Cannot read properties of undefined (reading 'fingerprint')\n    at D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:785:99\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async run (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:62:45)\n    at async D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:782:5"
+    },
+    "E07-G44-G48-uncertain-outcome": {
+      "status": "FAIL",
+      "error": "TypeError: Cannot read properties of undefined (reading 'fingerprint')\n    at D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:812:98\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async run (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:62:45)\n    at async D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:809:5"
+    },
+    "E08-G49-local-persistence-failure": {
+      "status": "FAIL",
+      "error": "TypeError: Cannot read properties of undefined (reading 'fingerprint')\n    at D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:845:98\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async run (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:62:45)\n    at async D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:835:5"
+    },
+    "G55-C01-flags-off": {
+      "status": "FAIL",
+      "error": "AssertionError [ERR_ASSERTION]: {\"success\":false,\"code\":\"ACCOUNTING_RUNTIME_UNAVAILABLE\",\"message\":\"عملیات ارسال مشتری انجام نشد.\"}\n\nfalse !== true\n\n    at D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:863:16\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async run (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:62:45)\n    at async D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:858:5"
+    },
+    "G50-G51-durability-isolation": {
+      "status": "FAIL",
+      "error": "AssertionError [ERR_ASSERTION]: created customer not visible to an independent request\n    at D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:882:14\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async run (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:62:45)\n    at async D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:880:5"
+    },
+    "E10-G53-G54-permissions": {
+      "status": "FAIL",
+      "error": "AssertionError [ERR_ASSERTION]: The input did not match the regular expression /FORBIDDEN|NOT_FOUND/. Input:\n\n'ACCOUNTING_RUNTIME_UNAVAILABLE'\n\n    at D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:920:14\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async run (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:62:45)\n    at async D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-integration.cjs:893:5"
+    },
+    "G56-no-live-asan": {
+      "status": "PASS",
+      "detail": {
+        "fixtureAdapters": [
+          "mock",
+          "mock"
+        ],
+        "nonMockOperationsThisRun": "0"
+      }
+    },
+    "cleanup": {
+      "flags": {
+        "appId": "50a8667b-39cc-4e1c-ae3b-dab5ec41d117",
+        "ACCOUNTING_OUTBOUND_ENABLED": "true",
+        "ACCOUNTING_DOCUMENT_EXPORT_ENABLED": "true"
+      },
+      "links": 14,
+      "persons": 24,
+      "companies": 5,
+      "connections": 2,
+      "leftoverTagged": "0"
+    },
+    "preservation": {
+      "before": {
+        "persons": "c5634c7825b9b792b8524820f171cd44",
+        "companies": "732014c24f934ce8d88fd91d321deecd",
+        "partyLinks": "cfcc5edc5700df10f34f2908c17788f6",
+        "operations": "da667470788dbe863aad827e7946480d",
+        "connections": "7bf94014af7aff92768966c35de603a0",
+        "defaultKv": "absent",
+        "rialKv": "3c482fc5a6d5f1becdf207938ffcf3e5"
+      },
+      "after": {
+        "persons": "c5634c7825b9b792b8524820f171cd44",
+        "companies": "732014c24f934ce8d88fd91d321deecd",
+        "partyLinks": "cfcc5edc5700df10f34f2908c17788f6",
+        "operations": "da667470788dbe863aad827e7946480d",
+        "connections": "7bf94014af7aff92768966c35de603a0",
+        "defaultKv": "absent",
+        "rialKv": "3c482fc5a6d5f1becdf207938ffcf3e5"
+      },
+      "countsBefore": "249|59|121|64",
+      "countsAfter": "249|59|121|64",
+      "flagsBefore": {
+        "ACCOUNTING_OUTBOUND_ENABLED": "true",
+        "ACCOUNTING_DOCUMENT_EXPORT_ENABLED": "true"
+      },
+      "flagsAfter": {
+        "ACCOUNTING_OUTBOUND_ENABLED": "true",
+        "ACCOUNTING_DOCUMENT_EXPORT_ENABLED": "true"
+      }
+    },
+    "PRESERVATION": {
+      "status": "PASS",
+      "detail": {
+        "before": {
+          "persons": "c5634c7825b9b792b8524820f171cd44",
+          "companies": "732014c24f934ce8d88fd91d321deecd",
+          "partyLinks": "cfcc5edc5700df10f34f2908c17788f6",
+          "operations": "da667470788dbe863aad827e7946480d",
+          "connections": "7bf94014af7aff92768966c35de603a0",
+          "defaultKv": "absent",
+          "rialKv": "3c482fc5a6d5f1becdf207938ffcf3e5"
+        },
+        "after": {
+          "persons": "c5634c7825b9b792b8524820f171cd44",
+          "companies": "732014c24f934ce8d88fd91d321deecd",
+          "partyLinks": "cfcc5edc5700df10f34f2908c17788f6",
+          "operations": "da667470788dbe863aad827e7946480d",
+          "connections": "7bf94014af7aff92768966c35de603a0",
+          "defaultKv": "absent",
+          "rialKv": "3c482fc5a6d5f1becdf207938ffcf3e5"
+        },
+        "countsBefore": "249|59|121|64",
+        "countsAfter": "249|59|121|64",
+        "flagsBefore": {
+          "ACCOUNTING_OUTBOUND_ENABLED": "true",
+          "ACCOUNTING_DOCUMENT_EXPORT_ENABLED": "true"
+        },
+        "flagsAfter": {
+          "ACCOUNTING_OUTBOUND_ENABLED": "true",
+          "ACCOUNTING_DOCUMENT_EXPORT_ENABLED": "true"
+        }
+      }
+    }
+  }
+}

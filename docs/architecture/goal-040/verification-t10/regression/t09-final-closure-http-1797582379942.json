@@ -1,0 +1,227 @@
+{
+  "stamp": "1797582379942",
+  "results": {
+    "meta": {
+      "stamp": "1797582379942",
+      "connectionId": "8343ab54-eb2a-4fe2-bef9-403691f1135b",
+      "mockReason": "rial-active-mock",
+      "unitRecordId": "bc3ed603-47f8-4765-aeeb-b71619a29ee1",
+      "schema": "workspace_aemygqnvl0yhlv0fg3qwjt525",
+      "historicalBefore": {
+        "irr": "3c29625b04955d8e2a7702c9d79743e3",
+        "quotation": "b0bd50647de3131f1e43b775c173ec92",
+        "revisions": "fdddd7639629fbd5ff54ea41e1a4e7e4"
+      },
+      "historicalAfter": {
+        "irr": "3c29625b04955d8e2a7702c9d79743e3",
+        "quotation": "b0bd50647de3131f1e43b775c173ec92",
+        "revisions": "fdddd7639629fbd5ff54ea41e1a4e7e4"
+      }
+    },
+    "mock-connection-active": {
+      "status": "PASS",
+      "detail": {
+        "connectionId": "8343ab54-eb2a-4fe2-bef9-403691f1135b",
+        "reason": "rial-active-mock",
+        "raw": "8343ab54-eb2a-4fe2-bef9-403691f1135b|true|mock"
+      }
+    },
+    "preview-items-page": {
+      "status": "PASS",
+      "detail": {
+        "rowCount": 70,
+        "totalKnown": 70,
+        "freeCreate": 38,
+        "pages": 3
+      }
+    },
+    "S01-catalog-only-apply-sql": {
+      "status": "PASS",
+      "detail": {
+        "beforeLinks": "0",
+        "after": {
+          "item": {
+            "id": "212584f8-624f-5aa2-8fbe-66c55a6ba64a",
+            "sku": "1018",
+            "kind": "PRODUCT",
+            "name": "ضبط‌کنندهٔ ۸ کانال",
+            "isActive": true
+          },
+          "link": {
+            "id": "4c39be7c-61ea-54c5-8c79-b9bcc309943d",
+            "syncStatus": "LINKED",
+            "remoteVersion": "mock-dvr-v1",
+            "externalItemId": "1018",
+            "observationJson": "{\"version\":\"1\",\"capturedAt\":\"2026-12-18T08:26:22.253Z\",\"externalItemId\":\"1018\",\"crmUnitRecordId\":\"bc3ed603-47f8-4765-aeeb-b71619a29ee1\",\"vendorUnitId\":null,\"vendorUnitName\":null,\"vendorSecondaryUnitName\":null,\"observation\":null}"
+          },
+          "prices": 0
+        },
+        "outcome": {
+          "createdItems": 1,
+          "createdLinks": 1,
+          "updatedLinks": 0,
+          "createdPrices": 0,
+          "updatedPrices": 0,
+          "refused": []
+        }
+      }
+    },
+    "S02-forced-batch-rollback": {
+      "status": "PASS",
+      "detail": {
+        "code": "CATALOG_IDENTITY_CONFLICT",
+        "conflict": {
+          "itemId": "372163b8-9a40-5224-862b-f8fefab507f5",
+          "sku": "T09-CONFLICT-1797582379942",
+          "externalItemId": "5001"
+        },
+        "before": {
+          "beforeFirstItem": "0",
+          "beforeFirstLink": "0"
+        },
+        "after": {
+          "afterFirstItem": "0",
+          "afterFirstLink": "0"
+        }
+      }
+    },
+    "S03-concurrent-apply-vs-apply": {
+      "status": "PASS",
+      "detail": {
+        "successes": 1,
+        "failures": [
+          "ACCOUNTING_LINK_CONFLICT"
+        ],
+        "links": "1",
+        "items": "1"
+      }
+    },
+    "S04-concurrent-apply-vs-draft-save": {
+      "status": "PASS",
+      "detail": {
+        "applySuccess": true,
+        "applyCode": null,
+        "saveSuccess": true,
+        "saveCode": null,
+        "links": 1,
+        "note": "catalog-only apply may not contend with draft-save locks; no-duplicate safety is the gate"
+      }
+    },
+    "S05-preview-price-transfer-zero-writes": {
+      "status": "PASS",
+      "detail": {
+        "missingCode": "PRICE_VERSION_TARGET_REQUIRED",
+        "previewSuccess": false,
+        "previewCode": "PRICE_VERSION_TARGET_REQUIRED",
+        "hadDraftRequest": false,
+        "digest": {
+          "irr": "3c29625b04955d8e2a7702c9d79743e3",
+          "quotation": "b0bd50647de3131f1e43b775c173ec92",
+          "revisions": "fdddd7639629fbd5ff54ea41e1a4e7e4",
+          "business": "7bc0ccc328f4fa5f5cc846fa2b19313a"
+        }
+      }
+    },
+    "S06-draft-required-and-published-reject": {
+      "status": "PASS",
+      "detail": {
+        "missingCode": "PRICE_VERSION_TARGET_REQUIRED",
+        "publishAttempt": {
+          "success": true,
+          "code": null
+        },
+        "publishedReject": {
+          "skipped": true,
+          "reason": "no usable mapping/published pair; missing-draft still enforced",
+          "publish": {
+            "success": true,
+            "code": null
+          },
+          "saved": {
+            "success": true,
+            "code": null
+          }
+        }
+      }
+    },
+    "S07-limited-role-apply-rejected": {
+      "status": "PASS",
+      "detail": {
+        "code": "FORBIDDEN",
+        "status": 201,
+        "beforeLinks": "3",
+        "afterLinks": "3"
+      }
+    },
+    "S08-unauthorized-no-token": {
+      "status": "PASS",
+      "detail": {
+        "status": 403,
+        "code": null
+      }
+    },
+    "S09-multibatch-preview": {
+      "status": "PASS",
+      "detail": {
+        "totalKnown": 70,
+        "firstPage": 25,
+        "secondPage": 1,
+        "batches": "25+1",
+        "hasNextAfterSecond": true
+      }
+    },
+    "S11-outbound-item-push": {
+      "status": "PASS",
+      "detail": {
+        "preview": {
+          "kind": "CREATE",
+          "operationId": "12c813f4-f753-595e-9001-e015911d7459",
+          "kindOfOperation": "CATALOG_ITEM_CREATE",
+          "requiresReconciliationBeforeRetry": true
+        },
+        "execute": {
+          "operationId": "12c813f4-f753-595e-9001-e015911d7459",
+          "outcome": "SUCCEEDED",
+          "externalItemId": "982397917",
+          "errorCode": null
+        },
+        "ledgerCount": "66",
+        "itemId": "21bb1514-6571-4d75-9ff7-b4dfc78e9993",
+        "outboundSku": "982397917",
+        "outboundConnectionId": "8343ab54-eb2a-4fe2-bef9-403691f1135b",
+        "linkId": "5c882a14-b993-40b0-83c9-6ce0c0ecbc45"
+      }
+    },
+    "S12-fixture-version-save-publish": {
+      "status": "PASS",
+      "detail": {
+        "listId": "c3a22019-88bc-4fe1-95b6-c30a553fd5fa",
+        "versionId": "01b835e8-c690-4439-91d4-17fb378ab291",
+        "staleCode": "PRICE_VERSION_STALE"
+      }
+    },
+    "cleanup": {
+      "prices": "d8a7b285-ee84-495f-ba6f-7d7c796e902f\ne446056b-d9a6-4a10-b9af-78f2ec969b65\n4aa84cb5-90d9-428d-85b0-7e6748604cfa\nUPDATE 3",
+      "links": "4c39be7c-61ea-54c5-8c79-b9bcc309943d\n5b2d4db2-89cd-5644-8047-3acf211cbaa5\nb4950249-e9ec-525b-8836-e87e5dbe4464\n5c882a14-b993-40b0-83c9-6ce0c0ecbc45\nUPDATE 4",
+      "linksByExternal": "UPDATE 0",
+      "items": "21bb1514-6571-4d75-9ff7-b4dfc78e9993\n212584f8-624f-5aa2-8fbe-66c55a6ba64a\n372163b8-9a40-5224-862b-f8fefab507f5\nb97592ca-32fb-5059-889a-6b4087fc281d\n3b2653ab-38ae-58ff-8908-04def7bffa32\nDELETE 5",
+      "versions": "704a3e80-4650-4ee0-a942-c7af07304f54\n01b835e8-c690-4439-91d4-17fb378ab291\n8dc4549a-1593-4edf-960e-98578730551e\n67c6e3fa-132f-464f-b1c4-a5fdcbf5b685\nUPDATE 4",
+      "lists": "341d4015-4c0d-4d99-830a-f845af9cf916\n4f78111a-6b9c-4c8c-b237-1641b1f55a3a\naf85637b-01a4-4c98-88ba-34c6474c076c\nc3a22019-88bc-4fe1-95b6-c30a553fd5fa\nUPDATE 4"
+    },
+    "S10-historical-unchanged": {
+      "status": "PASS",
+      "detail": {
+        "before": {
+          "irr": "3c29625b04955d8e2a7702c9d79743e3",
+          "quotation": "b0bd50647de3131f1e43b775c173ec92",
+          "revisions": "fdddd7639629fbd5ff54ea41e1a4e7e4"
+        },
+        "after": {
+          "irr": "3c29625b04955d8e2a7702c9d79743e3",
+          "quotation": "b0bd50647de3131f1e43b775c173ec92",
+          "revisions": "fdddd7639629fbd5ff54ea41e1a4e7e4"
+        }
+      }
+    }
+  }
+}

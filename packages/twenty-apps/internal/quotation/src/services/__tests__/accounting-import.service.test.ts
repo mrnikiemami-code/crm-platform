@@ -8,6 +8,7 @@ import {
   applyPartyImport,
   loadItemLinks,
   loadPartyLinks,
+  preparePartyImport,
   previewItemImport,
   previewPartyImport,
 } from 'src/services/accounting-import.service';
@@ -450,6 +451,50 @@ describe('party import', () => {
 
     expect(second.createdLinks).toBe(0);
     expect(second.refused[0].code).toBe('ALREADY_SUCCEEDED');
+  });
+});
+
+describe('party import planning (T10 field ownership and refusals)', () => {
+  const remote = { externalPartyId: '701', code: '701', fullName: 'نام حسابداری', mobile: '09121112233', nationalCode: '0012345678', remoteVersion: 'rv-1', postalCode: '1234567890' };
+  const crmPerson = { id: '11111111-1111-4111-8111-111111111111', updatedAt: '2026-12-01T00:00:00.000Z', name: { firstName: 'نام', lastName: 'CRM' },
+    nationalCode: '0012345678', phones: { primaryPhoneNumber: '9120000000' } };
+  const planWith = (selection: Record<string, unknown>, options: { links?: Record<string, unknown>[]; people?: Record<string, unknown>[]; remoteParties?: Record<string, unknown>[]; allow?: boolean } = {}) =>
+    preparePartyImport({ connectionId: 'conn-1', selections: [{ externalPartyId: '701', ...selection }] as never,
+      allowRemoteVersionUpdate: options.allow ?? false, remoteParties: (options.remoteParties ?? [remote]) as never },
+    { execute: fakeExecute((query) => query.includes('AccountingPartyIdentities')
+      ? { ...edges('people', options.people ?? [crmPerson]), ...edges('companies', []) }
+      : edges('accountingPartyLinks', options.links ?? [])) });
+  const explicit = { internalPartyId: crmPerson.id, partyType: 'PERSON' };
+
+  it('links an existing CRM customer without changing any CRM field', async () => {
+    const plan = await planWith(explicit);
+    expect(plan.refused).toEqual([]);
+    expect(plan.rows[0]).toMatchObject({ internalPartyId: crmPerson.id, createCustomer: false, customerFields: {}, expectedCustomerUpdatedAt: crmPerson.updatedAt });
+  });
+  it('copies accounting values only with explicit, field-scoped authorization', async () => {
+    const all = await planWith({ ...explicit, updateProfile: true });
+    expect(Object.keys(all.rows[0].customerFields).sort()).toEqual(['accountingAddress', 'name', 'phones']);
+    const scoped = await planWith({ ...explicit, updateProfile: true, profileFields: ['phones'] });
+    expect(Object.keys(scoped.rows[0].customerFields)).toEqual(['phones']);
+  });
+  it('refuses rows whose reviewed versions are stale', async () => {
+    expect((await planWith({ ...explicit, reviewedRemoteVersion: 'rv-0' })).refused[0].code).toBe('ACCOUNTING_PARTY_REMOTE_STALE');
+    expect((await planWith({ ...explicit, expectedCustomerUpdatedAt: '2026-11-01T00:00:00.000Z' })).refused[0].code).toBe('ACCOUNTING_PARTY_CRM_STALE');
+    expect((await planWith({ ...explicit, reviewedRemoteVersion: 'rv-1', expectedCustomerUpdatedAt: crmPerson.updatedAt })).refused).toEqual([]);
+  });
+  it('names type, reverse-link and duplicate identity refusals', async () => {
+    const legal = { ...remote, nationalCode: null, legalNationalId: '10101234567' };
+    expect((await planWith(explicit, { remoteParties: [legal], people: [{ ...crmPerson, nationalCode: null }] })).refused[0].code).toBe('PARTY_TYPE_MISMATCH');
+    expect((await planWith(explicit, { links: [partyLinkNode({ id: 'other-link', externalPartyId: '702', partyType: 'PERSON', internalPartyId: crmPerson.id, remoteVersion: 'x' })] })).refused[0].code).toBe('REVERSE_LINK_CONFLICT');
+    const duplicate = [remote, { ...remote, externalPartyId: '702', code: '702' }];
+    expect((await planWith(explicit, { remoteParties: duplicate })).refused[0].code).toBe('NATIONAL_CODE_CONFLICT');
+    const anonymous = { ...remote, nationalCode: null, mobile: null, fullName: 'بی‌نوع' };
+    expect((await planWith({ createNew: true }, { remoteParties: [anonymous], people: [] })).refused[0].code).toBe('PARTY_TYPE_UNKNOWN');
+  });
+  it('refreshes an existing link without overwriting the CRM record', async () => {
+    const link = partyLinkNode({ id: '22222222-2222-4222-8222-222222222222', externalPartyId: '701', partyType: 'PERSON', internalPartyId: crmPerson.id, remoteVersion: 'rv-0' });
+    const plan = await planWith({ createNew: true }, { links: [link], allow: true });
+    expect(plan.rows[0]).toMatchObject({ existingLinkId: link.id, customerFields: {}, remoteVersion: 'rv-1', alreadySynchronized: false });
   });
 });
 

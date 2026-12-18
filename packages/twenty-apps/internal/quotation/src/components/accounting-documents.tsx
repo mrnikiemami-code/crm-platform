@@ -10,6 +10,7 @@ import {
   useTranslate,
 } from 'twenty-sdk/front-component';
 
+import { AccountingCustomerLinkCard } from 'src/components/accounting/accounting-customer-link-card';
 import {
   RowMenu,
   type RowMenuItem,
@@ -1153,6 +1154,12 @@ export const AccountingDocuments = () => {
         }
       }}
     >
+      {recordId !== null && (objectName === 'person' || objectName === 'company') ? (
+        <AccountingCustomerLinkCard
+          partyType={objectName === 'person' ? 'PERSON' : 'COMPANY'}
+          internalPartyId={recordId}
+        />
+      ) : null}
       <LedgerRegister
         classPrefix="ad"
         direction={direction}

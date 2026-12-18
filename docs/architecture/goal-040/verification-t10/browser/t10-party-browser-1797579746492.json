@@ -1,0 +1,254 @@
+[
+  {
+    "viewport": "1440x900",
+    "stamp": "1797578949552",
+    "tag": "T10B949552",
+    "workflows": {
+      "W01-search": {
+        "status": "PASS",
+        "detail": {
+          "rows": 10,
+          "decisions": {
+            "NEW-PERSON": "NEEDS_CRM_RECORD",
+            "NEW-COMPANY": "NEEDS_CRM_RECORD",
+            "LINK-EXISTING": "LINK_SUGGESTED",
+            "CANCEL": "NEEDS_CRM_RECORD",
+            "DUP-A": "DUPLICATE_REMOTE_CODE",
+            "DUP-B": "DUPLICATE_REMOTE_CODE",
+            "GROUP-NEW": "NEEDS_CRM_RECORD",
+            "GROUP-LINK": "LINK_SUGGESTED",
+            "GROUP-STALE": "NEEDS_CRM_RECORD",
+            "EXISTING-COMPANY": "LINK_SUGGESTED"
+          }
+        }
+      },
+      "W05-cancel": {
+        "status": "PASS",
+        "detail": {
+          "dialog": "تأیید عملیات\nانتقال ۱ مشتری انتخاب‌شده انجام شود؟\nلغو\nتأیید",
+          "writes": 0
+        }
+      },
+      "W06-refuse-conflict": {
+        "status": "PASS",
+        "detail": {
+          "reason": "82991045 T10B949552 DUP-A شخص 8949552010 — شناسهٔ تکراری در حسابداری کد ملی با مشتری دیگری تعارض دارد. —",
+          "apiRefusal": "NATIONAL_CODE_CONFLICT"
+        }
+      },
+      "W02-create-person": {
+        "status": "PASS",
+        "detail": {
+          "personId": "569dfd43-4a59-5fd6-83f7-ad8057ffb162",
+          "result": "مشتری جدید در CRM: ۱ اتصال جدید: ۱ اتصال به‌روزشده: ۰ اطلاعات به‌روزشده: ۰ بدون تغییر: ۰ ردشده: ۰ پردازش‌نشده: ۰"
+        }
+      },
+      "W03-create-company": {
+        "status": "PASS",
+        "detail": {
+          "companyId": "786b0caf-7848-500e-82a3-0487c329277c",
+          "result": "مشتری جدید در CRM: ۱ اتصال جدید: ۱ اتصال به‌روزشده: ۰ اطلاعات به‌روزشده: ۰ بدون تغییر: ۰ ردشده: ۰ پردازش‌نشده: ۰"
+        }
+      },
+      "W04-link-existing": {
+        "status": "FAIL",
+        "error": "Error: timeout: customer rows for T10B949552\n    at waitFor (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-browser.cjs:183:49)\n    at async openCustomers (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-browser.cjs:219:5)\n    at async transferOne (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-browser.cjs:350:7)\n    at async D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-browser.cjs:384:18\n    at async workflow (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-browser.cjs:188:57)\n    at async runViewport (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-browser.cjs:382:5)\n    at async D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-browser.cjs:636:39",
+        "visible": "4\n4d\nخانه\nهوش مصنوعی\nتنظیمات\nعلاقه‌مندی‌ها\nع\nعلی مهران نژاد · فرد\nفضای کاری\nاطلاعات مشترک\nاکادمی\nفرصت‌ها\nوظایف\nیادداشت‌ها\nداشبوردها\nگردش‌کارها\nاسناد حسابداری\nکالا و خدمات\nحسابداری\nارتباطات\nالگوهای پیامک\nتنظیمات حسابداری\n\nبخش «مشتریان» نمایش داده می‌شود.\n\n← CRM\n›\nتنظیمات\n›\nحسابداری\n›\nمشتریان\nمشتریان\nنمای کلی\nاتصال‌ها\n۲۴\nکالاها\n۲۲\nمشتریان\n۵۶\nاسناد\nجست‌وجو\nجست‌وجو\nهمه\nاشخاص\nشرکت‌ها\nنیازمند انتخاب\nدارای تعارض\nشناسهٔ تکراری\nوصل‌شده\nبارگزاری مجدد\nگزارش مالی مشتری\nارسال مشتری CRM به حسابداری\nانتقال همه\nکد حسابداری\nنام مشتری\nنوع\nکد ملی یا شناسه ملی\nمشتری CRM\nوضعیت\nعملیات نگاشت\nمشتری‌ای با «T1B9495520» پیدا نشد\n۰ رکورد\n»\n›\n‹\n«\nبرو به صفحه\nبرو\nتعداد در صفحه\n۲۵"
+      },
+      "W14-group-result-reporting": {
+        "status": "PASS",
+        "detail": {
+          "result": "مشتری جدید در CRM: ۱ اتصال جدید: ۲ اتصال به‌روزشده: ۰ اطلاعات به‌روزشده: ۰ بدون تغییر: ۰ ردشده: ۱ پردازش‌نشده: ۰ T10B949552 GROUP-STALE: مشتری CRM متصل حذف شده است؛ ابتدا وضعیت آن را در CRM بررسی کنید."
+        }
+      },
+      "W13a-reload-persistence-settings": {
+        "status": "FAIL",
+        "error": "AssertionError [ERR_ASSERTION]: T10B949552 LINK-EXISTING not shown as linked after reload\n    at D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-browser.cjs:423:16\n    at async workflow (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-browser.cjs:188:57)\n    at async runViewport (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-browser.cjs:419:5)\n    at async D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-browser.cjs:636:39",
+        "visible": "4\n4d\nخانه\nهوش مصنوعی\nتنظیمات\nعلاقه‌مندی‌ها\nع\nعلی مهران نژاد · فرد\nفضای کاری\nاطلاعات مشترک\nاکادمی\nفرصت‌ها\nوظایف\nیادداشت‌ها\nداشبوردها\nگردش‌کارها\nاسناد حسابداری\nکالا و خدمات\nحسابداری\nارتباطات\nالگوهای پیامک\nتنظیمات حسابداری\n\nبخش «مشتریان» نمایش داده می‌شود.\n\n← CRM\n›\nتنظیمات\n›\nحسابداری\n›\nمشتریان\nمشتریان\nنمای کلی\nاتصال‌ها\n۲۴\nکالاها\n۲۲\nمشتریان\n۵۴\nاسناد\nجست‌وجو\nجست‌وجو\nهمه\nاشخاص\nشرکت‌ها\nنیازمند انتخاب\nدارای تعارض\nشناسهٔ تکراری\nوصل‌شده\nبارگزاری مجدد\nگزارش مالی مشتری\nارسال مشتری CRM به حسابداری\nانتقال همه\nکد حسابداری\nنام مشتری\nنوع\nکد ملی یا شناسه ملی\nمشتری CRM\nوضعیت\nعملیات نگاشت\n82991041\nT10B949552 NEW-PERSON\nشخص\n8949552001\nوصل‌شده\nوصل شده و هم‌خوان است\n—\n82991042\nT10B949552 NEW-COMPANY\nشرکت\n89495520003\nوصل‌شده\nوصل شده و هم‌خوان است\n—\n82991043\nT10B949552 LINK-EXISTING\nشخص\n8949552006\n—\nپیشنهاد اتصال به مشتری موجود\nبررسی تغییرات\n82991044\nT10B949552 CANCEL\nشخص\n8949552008\n—\nثبت‌نشده در CRM\n—\n82991045\nT10B949552 DUP-A\nشخص\n8949552010\n—\nشناسهٔ تکراری در حسابداری\nکد ملی با مشتری دیگری تعارض دارد.\n—\n82991050\nT10B949552 DUP-B\nشخص\n8949552010\n—\nشناسهٔ تکراری در حسابداری\nکد ملی با مشتری دیگری تعارض دارد.\n—\n82991046\nT10B949552 GROUP-NEW\nشخص\n8949552012\nوصل‌شده\nوصل شده و هم‌خوان است\n—\n82991047\nT10B949552 GROUP-LINK\nشخص\n8949552014\nوصل‌شده\nدر حسابداری تغییر کرده\nبررسی تغییرات\n82991048\nT10B949552 GROUP-STALE\nشخص\n8949552016\n—\nمشتری حذف‌شده؛ بررسی در CRM\n—\n82991049\nT10B949552 EXISTING-COMPANY\nشرکت\n89495520018\n—\nپیشنهاد اتصال به مشتری موجود\nبررسی تغییرات\nنمایش ۱ تا ۱۰ از ۱۰ رکورد\n»\n›\n۱\n‹\n«\nبرو به صفحه\nبرو\nت"
+      },
+      "W07-preview-outbound-create": {
+        "status": "FAIL",
+        "error": "Error: record tab not found\n    at openRecordCard (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-browser.cjs:242:47)\n    at async D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-browser.cjs:439:20\n    at async workflow (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-browser.cjs:188:57)\n    at async runViewport (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-browser.cjs:436:5)\n    at async D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-browser.cjs:636:39",
+        "visible": "4\n4d\nخانه\nهوش مصنوعی\nتنظیمات\nعلاقه‌مندی‌ها\nع\nعلی مهران نژاد · فرد\nفضای کاری\nاطلاعات مشترک\nافراد\nشرکت‌ها\nاکادمی\nفرصت‌ها\nوظایف\nیادداشت‌ها\nداشبوردها\nگردش‌کارها\nاسناد حسابداری\nکالا و خدمات\nحسابداری\nارتباطات\nالگوهای پیامک\nافراد\n/\nT10B949552 CRM-OUTBOUND\n(۳/۲۵۴)\nپیش‌فاکتور\nارسال ایمیل\nT\nT10B949552 CRM-OUTBOUND\nخط زمانی\nوظایف\nیادداشت‌ها\nفایل‌ها\nایمیل‌ها\nتقویم\nاسناد حسابداری\nفیلدها\nعمومی\nایمیل‌ها\nایمیل‌ها\nتلفن‌ها\n+۹۸ ۹۹۴ ۹۵۵ ۲۰۲۴\nکار\nشرکت\nشرکت\nعنوان شغلی\nعنوان شغلی\nاجتماعی\nلینکدین\nلینکدین\nسیستم\nتاریخ ایجاد\n۳ دقیقه پیش\nایجادشده توسط\nR\nreza reza\nسرنخ‌های همایش\nسرنخ‌های همایش\nثبت‌نام‌های همایش\nثبت‌نام‌های همایش\nارتباطات\nارتباطات\nشناسه اینستاگرام\nشناسه اینستاگرام\nتعداد کارکنان\nتعداد کارکنان\nشهر\nشهر\nتوضیحات منبع\nتوضیحات منبع\nمسئول\nمسئول\nپیش‌فاکتورها\nپیش‌فاکتورها\nکد حسابداری\nکد حسابداری\nکد ملی\n8949552023\nکد اقتصادی\nکد اقتصادی\nنشانی\nنشانی\nتلفن ثابت اول\nتلفن ثابت اول\nتلفن ثابت دوم\nتلفن ثابت دوم\nفکس\nفکس\nکد مشتری CRM\nکد مشتری CRM\ncodeCeminar\ncodeCeminar\nشرکت\nفرصت‌ها\nفهرست‌ها\nخط زمانی\nآذر ۱۴۰۵\nT10B949552 CRM-OUTBOUND\nایجاد شد توسط\nشما\n۳ دقیقه پیش"
+      },
+      "W08-confirm-create": {
+        "status": "FAIL",
+        "error": "locator.waitFor: Timeout 60000ms exceeded.\nCall log:\n  - waiting for locator('section[aria-label=\"ارتباط حسابداری\"]').first().getByRole('button', { name: 'تأیید و ارسال', exact: true }) to be visible\n\n    at centerClick (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-browser.cjs:172:19)\n    at D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-browser.cjs:464:13\n    at async workflow (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-browser.cjs:188:57)\n    at async runViewport (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-browser.cjs:460:5)\n    at async D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-browser.cjs:636:39",
+        "visible": "4\n4d\nخانه\nهوش مصنوعی\nتنظیمات\nعلاقه‌مندی‌ها\nع\nعلی مهران نژاد · فرد\nفضای کاری\nاطلاعات مشترک\nافراد\nشرکت‌ها\nاکادمی\nفرصت‌ها\nوظایف\nیادداشت‌ها\nداشبوردها\nگردش‌کارها\nاسناد حسابداری\nکالا و خدمات\nحسابداری\nارتباطات\nالگوهای پیامک\nافراد\n/\nT10B949552 CRM-OUTBOUND\n(۳/۲۵۴)\nپیش‌فاکتور\nارسال ایمیل\nT\nT10B949552 CRM-OUTBOUND\nخط زمانی\nوظایف\nیادداشت‌ها\nفایل‌ها\nایمیل‌ها\nتقویم\nاسناد حسابداری\nفیلدها\nعمومی\nایمیل‌ها\nایمیل‌ها\nتلفن‌ها\n+۹۸ ۹۹۴ ۹۵۵ ۲۰۲۴\nکار\nشرکت\nشرکت\nعنوان شغلی\nعنوان شغلی\nاجتماعی\nلینکدین\nلینکدین\nسیستم\nتاریخ ایجاد\n۳ دقیقه پیش\nایجادشده توسط\nR\nreza reza\nسرنخ‌های همایش\nسرنخ‌های همایش\nثبت‌نام‌های همایش\nثبت‌نام‌های همایش\nارتباطات\nارتباطات\nشناسه اینستاگرام\nشناسه اینستاگرام\nتعداد کارکنان\nتعداد کارکنان\nشهر\nشهر\nتوضیحات منبع\nتوضیحات منبع\nمسئول\nمسئول\nپیش‌فاکتورها\nپیش‌فاکتورها\nکد حسابداری\nکد حسابداری\nکد ملی\n8949552023\nکد اقتصادی\nکد اقتصادی\nنشانی\nنشانی\nتلفن ثابت اول\nتلفن ثابت اول\nتلفن ثابت دوم\nتلفن ثابت دوم\nفکس\nفکس\nکد مشتری CRM\nکد مشتری CRM\ncodeCeminar\ncodeCeminar\nشرکت\nفرصت‌ها\nفهرست‌ها\nخط زمانی\nآذر ۱۴۰۵\nT10B949552 CRM-OUTBOUND\nایجاد شد توسط\nشما\n۳ دقیقه پیش"
+      },
+      "W11-operation-status": {
+        "status": "FAIL",
+        "error": "Error: record tab not found\n    at openRecordCard (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-browser.cjs:242:47)\n    at async D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-browser.cjs:482:20\n    at async workflow (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-browser.cjs:188:57)\n    at async runViewport (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-browser.cjs:481:5)\n    at async D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-browser.cjs:636:39",
+        "visible": "4\n4d\nخانه\nهوش مصنوعی\nتنظیمات\nعلاقه‌مندی‌ها\nع\nعلی مهران نژاد · فرد\nفضای کاری\nاطلاعات مشترک\nافراد\nشرکت‌ها\nاکادمی\nفرصت‌ها\nوظایف\nیادداشت‌ها\nداشبوردها\nگردش‌کارها\nاسناد حسابداری\nکالا و خدمات\nحسابداری\nارتباطات\nالگوهای پیامک\nافراد\n/\nT10B949552 CRM-OUTBOUND\n(۳/۲۵۴)\nپیش‌فاکتور\nارسال ایمیل\nT\nT10B949552 CRM-OUTBOUND\nخط زمانی\nوظایف\nیادداشت‌ها\nفایل‌ها\nایمیل‌ها\nتقویم\nاسناد حسابداری\nفیلدها\nعمومی\nایمیل‌ها\nایمیل‌ها\nتلفن‌ها\n+۹۸ ۹۹۴ ۹۵۵ ۲۰۲۴\nکار\nشرکت\nشرکت\nعنوان شغلی\nعنوان شغلی\nاجتماعی\nلینکدین\nلینکدین\nسیستم\nتاریخ ایجاد\n۵ دقیقه پیش\nایجادشده توسط\nR\nreza reza\nسرنخ‌های همایش\nسرنخ‌های همایش\nثبت‌نام‌های همایش\nثبت‌نام‌های همایش\nارتباطات\nارتباطات\nشناسه اینستاگرام\nشناسه اینستاگرام\nتعداد کارکنان\nتعداد کارکنان\nشهر\nشهر\nتوضیحات منبع\nتوضیحات منبع\nمسئول\nمسئول\nپیش‌فاکتورها\nپیش‌فاکتورها\nکد حسابداری\nکد حسابداری\nکد ملی\n8949552023\nکد اقتصادی\nکد اقتصادی\nنشانی\nنشانی\nتلفن ثابت اول\nتلفن ثابت اول\nتلفن ثابت دوم\nتلفن ثابت دوم\nفکس\nفکس\nکد مشتری CRM\nکد مشتری CRM\ncodeCeminar\ncodeCeminar\nشرکت\nفرصت‌ها\nفهرست‌ها\nخط زمانی\nآذر ۱۴۰۵\nT10B949552 CRM-OUTBOUND\nایجاد شد توسط\nشما\n۵ دقیقه پیش"
+      },
+      "W10-update-linked": {
+        "status": "FAIL",
+        "error": "Error: record tab not found\n    at openRecordCard (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-browser.cjs:242:47)\n    at async D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-browser.cjs:502:20\n    at async workflow (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-browser.cjs:188:57)\n    at async runViewport (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-browser.cjs:497:5)\n    at async D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-browser.cjs:636:39",
+        "visible": "4\n4d\nخانه\nهوش مصنوعی\nتنظیمات\nعلاقه‌مندی‌ها\nع\nعلی مهران نژاد · فرد\nفضای کاری\nاطلاعات مشترک\nافراد\nشرکت‌ها\nاکادمی\nفرصت‌ها\nوظایف\nیادداشت‌ها\nداشبوردها\nگردش‌کارها\nاسناد حسابداری\nکالا و خدمات\nحسابداری\nارتباطات\nالگوهای پیامک\nافراد\n/\nT10B949552 CRM-OUTBOUND-RENAMED\n(۳/۲۵۴)\nپیش‌فاکتور\nارسال ایمیل\nT\nT10B949552 CRM-OUTBOUND-RENAMED\nخط زمانی\nوظایف\nیادداشت‌ها\nفایل‌ها\nایمیل‌ها\nتقویم\nاسناد حسابداری\nفیلدها\nعمومی\nایمیل‌ها\nایمیل‌ها\nتلفن‌ها\n+۹۸ ۹۹۴ ۹۵۵ ۲۰۲۴\nکار\nشرکت\nشرکت\nعنوان شغلی\nعنوان شغلی\nاجتماعی\nلینکدین\nلینکدین\nسیستم\nتاریخ ایجاد\n۷ دقیقه پیش\nایجادشده توسط\nR\nreza reza\nسرنخ‌های همایش\nسرنخ‌های همایش\nثبت‌نام‌های همایش\nثبت‌نام‌های همایش\nارتباطات\nارتباطات\nشناسه اینستاگرام\nشناسه اینستاگرام\nتعداد کارکنان\nتعداد کارکنان\nشهر\nشهر\nتوضیحات منبع\nتوضیحات منبع\nمسئول\nمسئول\nپیش‌فاکتورها\nپیش‌فاکتورها\nکد حسابداری\nکد حسابداری\nکد ملی\n8949552023\nکد اقتصادی\nکد اقتصادی\nنشانی\nنشانی\nتلفن ثابت اول\nتلفن ثابت اول\nتلفن ثابت دوم\nتلفن ثابت دوم\nفکس\nفکس\nکد مشتری CRM\nکد مشتری CRM\ncodeCeminar\ncodeCeminar\nشرکت\nفرصت‌ها\nفهرست‌ها\nخط زمانی\nآذر ۱۴۰۵\nشما\nبه‌روزرسانی شد\nنام\n→\nT10B949552 CRM-OUTBOUND-RENAMED\nچند لحظه پیش\nT10B949552 CRM-OUTBOUND-RENAMED\nایجاد شد توسط\nشما\n۷ دقیقه پیش"
+      },
+      "W09-link-to-accounting-customer": {
+        "status": "FAIL",
+        "error": "Error: record tab not found\n    at openRecordCard (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-browser.cjs:242:47)\n    at async D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-browser.cjs:525:20\n    at async workflow (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-browser.cjs:188:57)\n    at async runViewport (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-browser.cjs:522:5)\n    at async D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-browser.cjs:636:39",
+        "visible": "4\n4d\nخانه\nهوش مصنوعی\nتنظیمات\nعلاقه‌مندی‌ها\nع\nعلی مهران نژاد · فرد\nفضای کاری\nاطلاعات مشترک\nافراد\nشرکت‌ها\nاکادمی\nفرصت‌ها\nوظایف\nیادداشت‌ها\nداشبوردها\nگردش‌کارها\nاسناد حسابداری\nکالا و خدمات\nحسابداری\nارتباطات\nالگوهای پیامک\nشرکت‌ها\n/\nT10B949552 CRM-EXISTING-COMPANY\n(۲/۶۱)\nپیش‌فاکتور\nارسال ایمیل\nT\nT10B949552 CRM-EXISTING-COMPANY\nخط زمانی\nوظایف\nیادداشت‌ها\nفایل‌ها\nایمیل‌ها\nتقویم\nاسناد حسابداری\nفیلدها\nعمومی\nنام دامنه\nنام دامنه\nمالک حساب\nمالک حساب\nکسب‌وکار\nدرآمد سالانه\nدرآمد سالانه\nمخاطب\nآدرس\nآدرس\nلینکدین\nلینکدین\nسیستم\nتاریخ ایجاد\n۹ دقیقه پیش\nایجادشده توسط\nR\nreza reza\nپیش‌فاکتورها\nپیش‌فاکتورها\nکد حسابداری\nکد حسابداری\nشناسه ملی\n89495520018\nشماره تماس حسابداری\n09949552019\nکد اقتصادی\n889495520020\nشماره ثبت\nشماره ثبت\nایمیل\nایمیل\nتلفن ثابت اول\nتلفن ثابت اول\nتلفن ثابت دوم\nتلفن ثابت دوم\nفکس\nفکس\nکد مشتری CRM\nکد مشتری CRM\nافراد\nفرصت‌ها\nخط زمانی\nآذر ۱۴۰۵\nT10B949552 CRM-EXISTING-COMPANY\nایجاد شد توسط\nشما\n۹ دقیقه پیش"
+      },
+      "W12-limited-role-refusal": {
+        "status": "FAIL",
+        "error": "Error: record tab not found\n    at openRecordCard (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-browser.cjs:242:47)\n    at async D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-browser.cjs:552:20\n    at async workflow (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-browser.cjs:188:57)\n    at async runViewport (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-browser.cjs:547:5)\n    at async D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-browser.cjs:636:39",
+        "visible": "4\n4d\nخانه\nهوش مصنوعی\nتنظیمات\nعلاقه‌مندی‌ها\nع\nعلی مهران نژاد · فرد\nفضای کاری\nاطلاعات مشترک\nافراد\nشرکت‌ها\nاکادمی\nفرصت‌ها\nوظایف\nیادداشت‌ها\nداشبوردها\nگردش‌کارها\nاسناد حسابداری\nکالا و خدمات\nحسابداری\nارتباطات\nالگوهای پیامک\nشرکت‌ها\n/\nT10B949552 CRM-EXISTING-COMPANY\n(۲/۶۱)\nپیش‌فاکتور\nارسال ایمیل\nT\nT10B949552 CRM-EXISTING-COMPANY\nخط زمانی\nوظایف\nیادداشت‌ها\nفایل‌ها\nایمیل‌ها\nتقویم\nاسناد حسابداری\nفیلدها\nعمومی\nنام دامنه\nنام دامنه\nمالک حساب\nمالک حساب\nکسب‌وکار\nدرآمد سالانه\nدرآمد سالانه\nمخاطب\nآدرس\nآدرس\nلینکدین\nلینکدین\nسیستم\nتاریخ ایجاد\n۹ دقیقه پیش\nایجادشده توسط\nR\nreza reza\nپیش‌فاکتورها\nپیش‌فاکتورها\nکد حسابداری\nکد حسابداری\nشناسه ملی\n89495520018\nشماره تماس حسابداری\n09949552019\nکد اقتصادی\n889495520020\nشماره ثبت\nشماره ثبت\nایمیل\nایمیل\nتلفن ثابت اول\nتلفن ثابت اول\nتلفن ثابت دوم\nتلفن ثابت دوم\nفکس\nفکس\nکد مشتری CRM\nکد مشتری CRM\nافراد\nفرصت‌ها\nخط زمانی\nآذر ۱۴۰۵\nT10B949552 CRM-EXISTING-COMPANY\nایجاد شد توسط\nشما\n۹ دقیقه پیش"
+      },
+      "W13b-reload-persistence-record": {
+        "status": "FAIL",
+        "error": "Error: record tab not found\n    at openRecordCard (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-browser.cjs:242:47)\n    at async D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-browser.cjs:570:20\n    at async workflow (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-browser.cjs:188:57)\n    at async runViewport (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-browser.cjs:569:5)\n    at async D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-t10-party-browser.cjs:636:39",
+        "visible": "4\n4d\nخانه\nهوش مصنوعی\nتنظیمات\nعلاقه‌مندی‌ها\nع\nعلی مهران نژاد · فرد\nفضای کاری\nاطلاعات مشترک\nافراد\nشرکت‌ها\nاکادمی\nفرصت‌ها\nوظایف\nیادداشت‌ها\nداشبوردها\nگردش‌کارها\nاسناد حسابداری\nکالا و خدمات\nحسابداری\nارتباطات\nالگوهای پیامک\nافراد\n/\nT10B949552 CRM-OUTBOUND-RENAMED\n(۳/۲۵۴)\nپیش‌فاکتور\nارسال ایمیل\nT\nT10B949552 CRM-OUTBOUND-RENAMED\nخط زمانی\nوظایف\nیادداشت‌ها\nفایل‌ها\nایمیل‌ها\nتقویم\nاسناد حسابداری\nفیلدها\nعمومی\nایمیل‌ها\nایمیل‌ها\nتلفن‌ها\n+۹۸ ۹۹۴ ۹۵۵ ۲۰۲۴\nکار\nشرکت\nشرکت\nعنوان شغلی\nعنوان شغلی\nاجتماعی\nلینکدین\nلینکدین\nسیستم\nتاریخ ایجاد\n۱۲ دقیقه پیش\nایجادشده توسط\nR\nreza reza\nسرنخ‌های همایش\nسرنخ‌های همایش\nثبت‌نام‌های همایش\nثبت‌نام‌های همایش\nارتباطات\nارتباطات\nشناسه اینستاگرام\nشناسه اینستاگرام\nتعداد کارکنان\nتعداد کارکنان\nشهر\nشهر\nتوضیحات منبع\nتوضیحات منبع\nمسئول\nمسئول\nپیش‌فاکتورها\nپیش‌فاکتورها\nکد حسابداری\nکد حسابداری\nکد ملی\n8949552023\nکد اقتصادی\nکد اقتصادی\nنشانی\nنشانی\nتلفن ثابت اول\nتلفن ثابت اول\nتلفن ثابت دوم\nتلفن ثابت دوم\nفکس\nفکس\nکد مشتری CRM\nکد مشتری CRM\ncodeCeminar\ncodeCeminar\nشرکت\nفرصت‌ها\nفهرست‌ها\nخط زمانی\nآذر ۱۴۰۵\nشما\nبه‌روزرسانی شد\nنام\n→\nT10B949552 CRM-OUTBOUND-RENAMED\n۵ دقیقه پیش\nT10B949552 CRM-OUTBOUND-RENAMED\nایجاد شد توسط\nشما\n۱۲ دقیقه پیش"
+      },
+      "PRESERVATION": {
+        "status": "PASS",
+        "detail": {
+          "before": {
+            "persons": "c5634c7825b9b792b8524820f171cd44",
+            "companies": "732014c24f934ce8d88fd91d321deecd",
+            "partyLinks": "cfcc5edc5700df10f34f2908c17788f6",
+            "operations": "da667470788dbe863aad827e7946480d",
+            "connections": "7bf94014af7aff92768966c35de603a0",
+            "vendor": "absent"
+          },
+          "after": {
+            "persons": "c5634c7825b9b792b8524820f171cd44",
+            "companies": "732014c24f934ce8d88fd91d321deecd",
+            "partyLinks": "cfcc5edc5700df10f34f2908c17788f6",
+            "operations": "da667470788dbe863aad827e7946480d",
+            "connections": "7bf94014af7aff92768966c35de603a0",
+            "vendor": "absent"
+          },
+          "countsBefore": "249|59|121|64",
+          "countsAfter": "249|59|121|64",
+          "cleanup": {
+            "flags": "true",
+            "timeline": 4,
+            "operations": 0,
+            "links": 4,
+            "persons": 6,
+            "companies": 2,
+            "timelineOrphans": "0",
+            "leftoverTagged": "0"
+          }
+        }
+      }
+    },
+    "evidence": [
+      {
+        "workflow": "W01",
+        "screenshot": "t10b-1440x900-W01-search-1797578949552.png",
+        "api": {
+          "NEW-PERSON": "NEEDS_CRM_RECORD",
+          "NEW-COMPANY": "NEEDS_CRM_RECORD",
+          "LINK-EXISTING": "LINK_SUGGESTED",
+          "CANCEL": "NEEDS_CRM_RECORD",
+          "DUP-A": "DUPLICATE_REMOTE_CODE",
+          "DUP-B": "DUPLICATE_REMOTE_CODE",
+          "GROUP-NEW": "NEEDS_CRM_RECORD",
+          "GROUP-LINK": "LINK_SUGGESTED",
+          "GROUP-STALE": "NEEDS_CRM_RECORD",
+          "EXISTING-COMPANY": "LINK_SUGGESTED"
+        },
+        "db": {
+          "counts": "252|60|121|64",
+          "unchanged": true
+        }
+      },
+      {
+        "workflow": "W05",
+        "screenshots": [
+          "t10b-1440x900-W05-confirm-1797578949552.png",
+          "t10b-1440x900-W05-cancelled-1797578949552.png"
+        ],
+        "api": "no request after cancel",
+        "db": {
+          "counts": "252|60|121|64",
+          "link": "none",
+          "customer": "none"
+        }
+      },
+      {
+        "workflow": "W06",
+        "screenshot": "t10b-1440x900-W06-conflict-1797578949552.png",
+        "api": {
+          "status": "REFUSED",
+          "code": "NATIONAL_CODE_CONFLICT"
+        },
+        "db": {
+          "counts": "252|60|121|64",
+          "unchanged": true
+        }
+      },
+      {
+        "workflow": "W02",
+        "screenshots": [
+          "t10b-1440x900-W02-selected-1797578949552.png",
+          "t10b-1440x900-W02-result-1797578949552.png"
+        ],
+        "api": "مشتری جدید در CRM: ۱ اتصال جدید: ۱ اتصال به‌روزشده: ۰ اطلاعات به‌روزشده: ۰ بدون تغییر: ۰ ردشده: ۰ پردازش‌نشده: ۰",
+        "db": {
+          "personId": "569dfd43-4a59-5fd6-83f7-ad8057ffb162",
+          "link": "569dfd43-4a59-5fd6-83f7-ad8057ffb162|PERSON"
+        }
+      },
+      {
+        "workflow": "W03",
+        "screenshots": [
+          "t10b-1440x900-W03-selected-1797578949552.png",
+          "t10b-1440x900-W03-result-1797578949552.png"
+        ],
+        "api": "مشتری جدید در CRM: ۱ اتصال جدید: ۱ اتصال به‌روزشده: ۰ اطلاعات به‌روزشده: ۰ بدون تغییر: ۰ ردشده: ۰ پردازش‌نشده: ۰",
+        "db": {
+          "companyId": "786b0caf-7848-500e-82a3-0487c329277c",
+          "link": "786b0caf-7848-500e-82a3-0487c329277c|COMPANY"
+        }
+      },
+      {
+        "workflow": "W14",
+        "screenshots": [
+          "t10b-1440x900-W14-selected-1797578949552.png",
+          "t10b-1440x900-W14-result-1797578949552.png"
+        ],
+        "api": "مشتری جدید در CRM: ۱ اتصال جدید: ۲ اتصال به‌روزشده: ۰ اطلاعات به‌روزشده: ۰ بدون تغییر: ۰ ردشده: ۱ پردازش‌نشده: ۰ T10B949552 GROUP-STALE: مشتری CRM متصل حذف شده است؛ ابتدا وضعیت آن را در CRM بررسی کنید.",
+        "db": {
+          "created": "820db4fe-80fc-581f-8116-1688cd5b23af",
+          "linked": "d9454848-039f-40bc-8242-841f4f0f5a89|PERSON",
+          "refusedRow": "no link, no customer"
+        }
+      }
+    ],
+    "pageErrors": [],
+    "preservation": {
+      "before": {
+        "persons": "c5634c7825b9b792b8524820f171cd44",
+        "companies": "732014c24f934ce8d88fd91d321deecd",
+        "partyLinks": "cfcc5edc5700df10f34f2908c17788f6",
+        "operations": "da667470788dbe863aad827e7946480d",
+        "connections": "7bf94014af7aff92768966c35de603a0",
+        "vendor": "absent"
+      },
+      "after": {
+        "persons": "c5634c7825b9b792b8524820f171cd44",
+        "companies": "732014c24f934ce8d88fd91d321deecd",
+        "partyLinks": "cfcc5edc5700df10f34f2908c17788f6",
+        "operations": "da667470788dbe863aad827e7946480d",
+        "connections": "7bf94014af7aff92768966c35de603a0",
+        "vendor": "absent"
+      },
+      "countsBefore": "249|59|121|64",
+      "countsAfter": "249|59|121|64",
+      "cleanup": {
+        "flags": "true",
+        "timeline": 4,
+        "operations": 0,
+        "links": 4,
+        "persons": 6,
+        "companies": 2,
+        "timelineOrphans": "0",
+        "leftoverTagged": "0"
+      }
+    }
+  }
+]

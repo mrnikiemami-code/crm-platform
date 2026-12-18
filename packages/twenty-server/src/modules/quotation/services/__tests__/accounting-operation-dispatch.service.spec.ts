@@ -6,7 +6,7 @@ const auth = {
 } as WorkspaceAuthContext;
 
 const setup = (authority: string | null, legacy = false, visible = true) => {
-  const execute = jest.fn(async () => ({ status: 'SUCCESS', data: { success: true } }));
+  const execute = jest.fn(async (): Promise<{ status: string; data: Record<string, unknown> }> => ({ status: 'SUCCESS', data: { success: true } }));
   const cache = { getOrRecompute: jest.fn(async () => ({
     flatLogicFunctionMaps: { byUniversalIdentifier: {
       'b257fa8c-38a4-5cec-ba65-0cf27634abf9': { id: 'import-fn', applicationId: 'app', httpRouteTriggerSettings: legacy ? {} : null },
@@ -124,8 +124,57 @@ describe('accounting operation boundary', () => {
     });
     expect(await service.dispatch('accounting-outbound-execute-quotation-export',
       { connectionId: 'c', quotationId: 'q-1' }, auth)).toEqual({ success: true });
-    expect(lock).toHaveBeenCalledTimes(2);
+    expect(lock).toHaveBeenCalledTimes(3);
     expect(lock).toHaveBeenNthCalledWith(2, 'SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [JSON.stringify(['accounting-quotation-work', 'ws-1', 'c', 'q-1'])]);
+    // The mock vendor's single-document state is serialised last, after every narrower lock.
+    expect(lock).toHaveBeenNthCalledWith(3, 'SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [JSON.stringify(['accounting-mock-vendor-state', 'ws-1', 'c'])]);
+  });
+
+  it('serialises mock vendor writes for item push and not for read-only previews', async () => {
+    const { service, execute, lock } = setup('SETTINGS_ROLE');
+    execute.mockResolvedValue({ status: 'SUCCESS', data: { success: true } });
+    await service.dispatch('accounting-outbound-execute-item-push', { connectionId: 'c', itemId: 'i' }, auth);
+    expect(lock).toHaveBeenCalledWith('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [JSON.stringify(['accounting-mock-vendor-state', 'ws-1', 'c'])]);
+    lock.mockClear();
+    await service.dispatch('accounting-outbound-preview-item-push', { connectionId: 'c', itemId: 'i' }, auth);
+    expect(lock).not.toHaveBeenCalled();
+  });
+
+  it('shows a record link to readers but keeps actions and history behind settings authority', async () => {
+    const input = { partyType: 'PERSON', internalPartyId: '22222222-2222-4222-8222-222222222222' };
+    const link = { id: 'l1', connectionId: 'c1', externalPartyId: '701', externalCode: '701', syncStatus: 'LINKED', remoteVersion: 'v', lastSyncedAt: null };
+    const withRepositories = (authority: string | null, customer: unknown) => {
+      const context = setup(authority);
+      const operations = jest.fn(async () => [{ id: 'op', kind: 'PARTY_CREATE', state: 'SUCCEEDED' }, { id: 'item-op', kind: 'CATALOG_ITEM_CREATE', state: 'SUCCEEDED' }]);
+      context.manager.getRepository.mockImplementation(((name: string) => ({
+        findOne: jest.fn(async () => customer),
+        find: name === 'accountingPartyLink' ? jest.fn(async () => [link]) : name === 'accountingSyncOperation' ? operations
+          : jest.fn(async () => [{ id: 'c1', name: 'Mock', adapterId: 'mock', isActive: true, isDefault: true }]),
+      })) as never);
+      return { ...context, operations };
+    };
+    const limited = withRepositories(null, { id: input.internalPartyId, updatedAt: '2026-12-01T00:00:00.000Z' });
+    expect(await limited.service.dispatch('accounting-import-party-record-status', input, auth)).toMatchObject({
+      success: true, canManage: false, links: [{ externalPartyId: '701' }], connections: [], operations: [] });
+    expect(limited.operations).not.toHaveBeenCalled();
+    const manager = withRepositories('SETTINGS_ROLE', { id: input.internalPartyId, updatedAt: '2026-12-01T00:00:00.000Z' });
+    expect(await manager.service.dispatch('accounting-import-party-record-status', input, auth)).toMatchObject({
+      success: true, canManage: true, links: [{ connectionName: 'Mock' }], operations: [{ id: 'op' }] });
+    const hidden = withRepositories('SETTINGS_ROLE', null);
+    expect(await hidden.service.dispatch('accounting-import-party-record-status', input, auth)).toMatchObject({ success: false, code: 'FORBIDDEN' });
+    const app = { type: 'application', workspace: { id: 'ws-1' }, application: { universalIdentifier: 'e7bcb5ba-01f9-57f2-80df-fb6f596ba1fb' } } as WorkspaceAuthContext;
+    expect(await manager.service.dispatch('accounting-import-party-record-status', input, app)).toMatchObject({ success: false, code: 'FORBIDDEN' });
+    expect(manager.execute).not.toHaveBeenCalled();
+  });
+
+  it('projects customer preview rows to identity and review fields only', async () => {
+    const { service, execute } = setup('SETTINGS_ROLE');
+    execute.mockResolvedValue({ status: 'SUCCESS', data: { success: true, page: { rows: [{
+      externalPartyId: '701', fullName: 'نام', decision: 'IN_SYNC', conflictCode: null, profileChanges: [], crmUpdatedAt: '2026-12-01T00:00:00.000Z',
+      creditLimitExact: '9000', settlementDays: 30, sourceObservation: { priceListId: '1' }, paymentTermsCode: 'x', detailLedgerCode: '1',
+    }] } } });
+    const result = await service.dispatch('accounting-import-preview-parties-page', { connectionId: 'c' }, auth) as { page: { rows: Record<string, unknown>[] } };
+    expect(result.page.rows[0]).toEqual({ externalPartyId: '701', fullName: 'نام', decision: 'IN_SYNC', conflictCode: null, profileChanges: [], crmUpdatedAt: '2026-12-01T00:00:00.000Z' });
   });
 
   it('denies linked inventory without settings authority and rejects unattended callers', async () => {

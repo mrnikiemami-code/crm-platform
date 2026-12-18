@@ -567,7 +567,16 @@ export type PartyImportRow = AccountingPartyProfile & {
   decision: PartyImportDecision;
   existingLinkId: string | null;
   suggestedInternalPartyId: string | null;
+  suggestedInternalPartyType?: 'PERSON' | 'COMPANY';
+  // The suggested CRM record's revision when the row was built; a reviewed profile
+  // update sends it back so a later CRM edit refuses the update.
+  crmUpdatedAt?: string | null;
   warnings: ImportWarning[];
+  // Set by CRM identity enrichment; absent on the raw remote plan.
+  resolvedPartyType?: 'PERSON' | 'COMPANY' | 'UNKNOWN';
+  conflictCode?: string | null;
+  changeKind?: 'REMOTE_VERSION' | 'PROFILE_DIFFERS' | null;
+  profileChanges?: { field: string; before: string | null; after: string | null }[];
 };
 
 export type PartyImportPreview = {
