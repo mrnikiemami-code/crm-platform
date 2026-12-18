@@ -42,9 +42,14 @@ const row = (id: string, assigned: string | null) => ({
 const rows = [row('one', unit), row('two', unit), row('blocked', null)];
 const reply = (data: Record<string, unknown>) => ({ ok: true, status: 200, data: { success: true, ...data } });
 const writes = () => route.mock.calls.filter(([, body]) => body.action === 'apply-items');
+const chooseInfoAndReceive = async () => {
+  const dialog = await screen.findByRole('dialog', { name: 'دریافت کالا از حسابداری' });
+  fireEvent.click(within(dialog).getByRole('radio', { name: /فقط اطلاعات کالا/ }));
+  fireEvent.click(within(dialog).getByRole('button', { name: 'تأیید و دریافت' }));
+};
 const renderReady = async () => {
   render(<AccountingCatalogSection connectionId="mock-connection" canManage moneyUnitLabel="ریال" />);
-  const transfer = await screen.findByRole('button', { name: 'انتقال همه بدون قیمت' });
+  const transfer = await screen.findByRole('button', { name: 'دریافت همه از حسابداری' });
   await waitFor(() => expect((transfer as HTMLButtonElement).disabled).toBe(false));
   return transfer;
 };
@@ -66,27 +71,27 @@ afterEach(cleanup);
 
 describe('catalog bulk transfer', () => {
   it('holds a single operation through confirmation and writes catalog-only without prices', async () => {
-    let resolve!: (value: boolean) => void;
-    confirm.mockImplementation(() => new Promise<boolean>(r => { resolve = r; }));
     const transfer = await renderReady();
     fireEvent.click(transfer);
     fireEvent.click(transfer);
-    await waitFor(() => expect(confirm).toHaveBeenCalledTimes(1));
+    const dialog = await screen.findByRole('dialog', { name: 'دریافت کالا از حسابداری' });
     expect(writes()).toHaveLength(0);
-    resolve(true);
+    expect(within(dialog).getByRole('radio', { name: /اطلاعات کالا و قیمت‌ها/ })).toBeTruthy();
+    await chooseInfoAndReceive();
     await waitFor(() => expect(writes()).toHaveLength(1));
     expect(writes()[0][1]).toMatchObject({ connectionId: 'mock-connection', applyPrices: false, selections: [
       { externalItemId: 'one', internalItemId: 'crm-one', expectedRemoteVersion: 'v1', unitRecordId: unit },
       { externalItemId: 'two', internalItemId: 'crm-two', expectedRemoteVersion: 'v1', unitRecordId: unit },
     ] });
-    await waitFor(() => expect((screen.getByRole('button', { name: 'انتقال همه بدون قیمت' }) as HTMLButtonElement).disabled).toBe(false));
+    await waitFor(() => expect((screen.getByRole('button', { name: 'دریافت همه از حسابداری' }) as HTMLButtonElement).disabled).toBe(false));
   });
 
   it('cancellation does not write and releases the operation', async () => {
     confirm.mockResolvedValue(false);
     fireEvent.click(await renderReady());
-    await waitFor(() => expect(confirm).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect((screen.getByRole('button', { name: 'انتقال همه بدون قیمت' }) as HTMLButtonElement).disabled).toBe(false));
+    const dialog = await screen.findByRole('dialog', { name: 'دریافت کالا از حسابداری' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'انصراف' }));
+    await waitFor(() => expect((screen.getByRole('button', { name: 'دریافت همه از حسابداری' }) as HTMLButtonElement).disabled).toBe(false));
     expect(writes()).toHaveLength(0);
   });
 
@@ -95,6 +100,7 @@ describe('catalog bulk transfer', () => {
     const original = route.getMockImplementation()!;
     route.mockImplementation(async (path, body) => body.action === 'apply-items' ? reply({}) : original(path, body));
     fireEvent.click(await renderReady());
+    await chooseInfoAndReceive();
     await screen.findByText('نتیجه انتقال قابل تأیید نیست؛ قبل از تکرار، فهرست را بارگزاری مجدد کنید.');
     expect(writes()).toHaveLength(1);
     expect(snackbar.mock.calls.some(([arg]) => arg.variant === 'success')).toBe(false);
@@ -107,9 +113,10 @@ describe('catalog bulk transfer', () => {
       ? reply({ success: false, code: 'ACCOUNTING_LINK_CONFLICT' })
       : original(path, body));
     fireEvent.click(await renderReady());
+    await chooseInfoAndReceive();
     const message = 'تعارض اتصال فعال کالا؛ ارتباط کالا با حسابداری را بررسی کنید.';
     await waitFor(() => expect(route.mock.calls.filter(([, body]) => body.action === 'preview-items-page' && body.refresh === true)).toHaveLength(2));
-    await waitFor(() => expect((screen.getByRole('button', { name: 'انتقال همه بدون قیمت' }) as HTMLButtonElement).disabled).toBe(false));
+    await waitFor(() => expect((screen.getByRole('button', { name: 'دریافت همه از حسابداری' }) as HTMLButtonElement).disabled).toBe(false));
     expect(screen.getByText(message)).toBeTruthy();
     expect(snackbar.mock.calls.some(([arg]) => arg.variant === 'success')).toBe(false);
   });
@@ -126,27 +133,32 @@ describe('bounded price transfer preview', () => {
       } });
       if (body.action === 'preview-price-transfer') return reply({ preview: {
         selectedItems: body.selections.length, newItems: 0, existingLinkedItems: body.selections.length,
-        additions: body.selections.map(() => ({})), updates: [], missingAmounts: [], refused: [],
+        itemIdentities: body.selections.map((selection: { externalItemId: string; internalItemId: string }) => ({externalItemId: selection.externalItemId,itemId:selection.internalItemId})),
+        additions: body.selections.map((selection: { internalItemId: string }) => ({itemId:selection.internalItemId,versionId:'draft-1',unitPriceExact:'100.000000'})), updates: [], missingAmounts: [], refused: [],
         wrotePrices: false, wroteCatalog: false,
       } });
       return original(path, body);
     });
     confirm.mockResolvedValue(false);
-    await renderReady();
-    fireEvent.click(screen.getByRole('button', { name: 'انتقال همه همراه با قیمت' }));
-    const dialog = await screen.findByRole('dialog', { name: 'انتقال کالا همراه با قیمت' });
-    const submit = within(dialog).getByRole('button', { name: 'تأیید و انتقال' });
+    fireEvent.click(await renderReady());
+    const modeDialog = await screen.findByRole('dialog', {name:'دریافت کالا از حسابداری'});
+    fireEvent.click(within(modeDialog).getByRole('button', {name:'ادامه'}));
+    const dialog = await screen.findByRole('dialog', { name: 'دریافت اطلاعات و قیمت کالاها' });
+    const submit = within(dialog).getByRole('button', { name: 'پیش‌نمایش انتقال' });
     expect((submit as HTMLButtonElement).disabled).toBe(true);
     fireEvent.change(within(dialog).getByRole('combobox'), { target: { value: 'draft-1' } });
     fireEvent.click(submit);
-    await waitFor(() => expect(confirm).toHaveBeenCalledTimes(1));
+    let review = await screen.findByRole('dialog', {name:'بررسی تغییرات قیمت'});
     const previews = () => route.mock.calls.filter(([, body]) => body.action === 'preview-price-transfer');
     expect(previews().map(([, body]) => body.selections.length)).toEqual([25, 1]);
     expect(writes()).toHaveLength(0);
-    await waitFor(() => expect((submit as HTMLButtonElement).disabled).toBe(false));
-    fireEvent.click(submit);
-    await waitFor(() => expect(confirm).toHaveBeenCalledTimes(2));
+    expect(within(review).getByRole('table',{name:'تغییرات قیمت'})).toBeTruthy();
+    fireEvent.click(within(review).getByRole('button',{name:'بازگشت'}));
+    const draft = await screen.findByRole('dialog',{name:'دریافت اطلاعات و قیمت کالاها'});
+    fireEvent.click(within(draft).getByRole('button',{name:'پیش‌نمایش انتقال'}));
+    review = await screen.findByRole('dialog',{name:'بررسی تغییرات قیمت'});
     expect(previews().map(([, body]) => body.selections.length)).toEqual([25, 1, 25, 1]);
+    fireEvent.click(within(review).getByRole('button',{name:'انصراف'}));
     expect(writes()).toHaveLength(0);
   });
 });
