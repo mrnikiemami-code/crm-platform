@@ -199,6 +199,7 @@ export class AccountingItemApplyService {
           let draftVersionReceipts: { versionId: string; expectedUpdatedAt: string }[] | null = null;
           const at = new Date().toISOString();
           const preparedItems: { itemId: string; tiers: PreparedTierPrice[] }[] = [];
+          const createdItemIds = new Set<string>();
           for (const row of rows) {
             // Uniqueness is for the live mapping, not its retired history.
             // Keep tombstones immutable; they do not claim a live source or target.
@@ -256,6 +257,7 @@ export class AccountingItemApplyService {
                 unit: unit!.name, unitRecordId, secondaryName: row.secondaryName, isActive: true } as never);
               assert(inserted.identifiers[0]?.id === itemId, 'PERSISTENCE_FAILED');
               createdItems++;
+              createdItemIds.add(itemId);
             }
             const observationJson = JSON.stringify({ version: '1', capturedAt: at, externalItemId: row.externalItemId,
               crmUnitRecordId: unitRecordId, vendorUnitId: row.vendorUnitId, vendorUnitName: row.vendorUnitName,
@@ -320,15 +322,30 @@ export class AccountingItemApplyService {
                 const current = await baseItems.findOne({where:{id:patch.itemId},select:{id:true,isActive:true,basePriceExact:true,basePriceCurrencyCode:true}});
                 assert(current?.isActive === true && expected, 'PRICE_ITEM_UNAVAILABLE');
                 const old = baseSnapshot(current ?? null);
-                assert(old.amount === expected?.amount && old.currencyCode === expected?.currencyCode,'PRICE_BASE_STALE');
-                assert(old.currencyCode === null || old.currencyCode === resolved.currencyCode,'PRICE_COMMERCIAL_CURRENCY_MISMATCH');
+                // New records did not exist when previewed. The native schema
+                // assigns a default base currency (IRR) at insert time even
+                // when no price exists. This is our own insert, not a concurrent
+                // change. Only waive the currency comparison for that exact
+                // freshly-created identity with an absent amount.
+                if (createdItemIds.has(patch.itemId)) {
+                  assert(expected?.amount === null && expected?.currencyCode === null && old.amount === null, 'PRICE_BASE_STALE');
+                } else {
+                  assert(old.amount === expected?.amount && old.currencyCode === expected?.currencyCode,'PRICE_BASE_STALE');
+                  assert(old.currencyCode === null || old.currencyCode === resolved.currencyCode,'PRICE_COMMERCIAL_CURRENCY_MISMATCH');
+                }
                 if (old.amount === patch.unitPriceExact && old.currencyCode === resolved.currencyCode) continue;
                 const changed = await baseItems.update({
                   id:patch.itemId,isActive:true,
                   basePriceExact:current!.basePriceExact == null ? IsNull() : current!.basePriceExact,
                   basePriceCurrencyCode:current!.basePriceCurrencyCode == null ? IsNull() : current!.basePriceCurrencyCode,
                 },{basePriceExact:patch.unitPriceExact,basePriceCurrencyCode:resolved.currencyCode,updatedBy:actor});
-                assert(Number(changed.affected)===1,'PRICE_BASE_STALE');
+                if (Number(changed.affected) !== 1) {
+                  const latest = await baseItems.findOne({where:{id:patch.itemId},select:{id:true,isActive:true,basePriceExact:true,basePriceCurrencyCode:true}});
+                  const actual = baseSnapshot(latest ?? null);
+                  assert(latest?.isActive === true, 'PRICE_ITEM_UNAVAILABLE');
+                  assert(actual.amount === old.amount && actual.currencyCode === old.currencyCode, 'PRICE_BASE_STALE');
+                  throw new ItemApplyRefusal('PRICE_BASE_WRITE_FAILED');
+                }
                 updatedBasePrices++;
               }
             }
