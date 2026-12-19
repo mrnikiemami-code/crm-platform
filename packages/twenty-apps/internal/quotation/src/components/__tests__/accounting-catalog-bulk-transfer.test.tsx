@@ -143,11 +143,13 @@ describe('bounded price transfer preview', () => {
     confirm.mockResolvedValue(false);
     fireEvent.click(await renderReady());
     const modeDialog = await screen.findByRole('dialog', {name:'دریافت کالا از حسابداری'});
+    await waitFor(()=>expect((within(modeDialog).getByRole('button',{name:'ادامه'}) as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(within(modeDialog).getByRole('button', {name:'ادامه'}));
     const dialog = await screen.findByRole('dialog', { name: 'دریافت اطلاعات و قیمت کالاها' });
     const submit = within(dialog).getByRole('button', { name: 'پیش‌نمایش انتقال' });
     expect((submit as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.change(within(dialog).getByRole('combobox'), { target: { value: 'draft-1' } });
+    fireEvent.focus(within(dialog).getByRole('combobox'));
+    fireEvent.click(await within(dialog).findByRole('option',{name:/نسخه ۱/}));
     fireEvent.click(submit);
     let review = await screen.findByRole('dialog', {name:'بررسی تغییرات قیمت'});
     const previews = () => route.mock.calls.filter(([, body]) => body.action === 'preview-price-transfer');
@@ -185,6 +187,7 @@ describe('base-only receive without a CRM price list', () => {
     });
     fireEvent.click(await renderReady());
     const mode = await screen.findByRole('dialog',{name:'دریافت کالا از حسابداری'});
+    await waitFor(()=>expect((within(mode).getByRole('button',{name:'ادامه'}) as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(within(mode).getByRole('button',{name:'ادامه'}));
     const options = await screen.findByRole('dialog',{name:'دریافت اطلاعات و قیمت کالاها'});
     expect(within(options).queryByRole('combobox')).toBeNull();
@@ -198,4 +201,17 @@ describe('base-only receive without a CRM price list', () => {
     await waitFor(()=>expect(writes()).toHaveLength(1));
     expect(writes()[0][1].draftPriceTransferRequest).toMatchObject({baseMappingId:'base-1',targets:[],skipMissing:true,baseExpectations:[{itemId:'crm-one',amount:null,currencyCode:null}]});
   });
+});
+
+it('receives catalog when no price mapping exists without requiring another configuration step', async()=>{
+  vi.mocked(loadDraftPriceTransferContext).mockResolvedValueOnce({mappingRevision:'revision',adapterVersion:'1',datasetBindingId:'fixture',commercialCurrencyCode:'IRR',destinations:[]});
+  fireEvent.click(await renderReady());
+  const dialog=await screen.findByRole('dialog',{name:'دریافت کالا از حسابداری'});
+  await within(dialog).findByText(/قیمت پایه یا فهرست قیمت قابل دریافت تنظیم نشده است/);
+  expect((within(dialog).getByRole('radio',{name:/فقط اطلاعات کالا/}) as HTMLInputElement).checked).toBe(true);
+  expect((within(dialog).getByRole('radio',{name:/اطلاعات کالا و قیمت‌ها/}) as HTMLInputElement).disabled).toBe(true);
+  expect(writes()).toHaveLength(0);
+  fireEvent.click(within(dialog).getByRole('button',{name:'تأیید و دریافت'}));
+  await waitFor(()=>expect(writes()).toHaveLength(1));
+  expect(writes()[0][1].applyPrices).toBe(false);
 });
