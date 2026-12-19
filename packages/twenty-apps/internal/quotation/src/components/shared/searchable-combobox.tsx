@@ -20,13 +20,15 @@ type Props = {
   label:string; value:string; selectedLabel?:string; placeholder?:string; disabled?:boolean;
   loadPage:ComboboxLoader; onChange:(option:ComboboxOption)=>void;
   isOptionDisabled?:(option:ComboboxOption)=>boolean;
+  fixedOptions?:readonly ComboboxOption[];
 };
-export const SearchableCombobox = ({label,value,selectedLabel,placeholder='انتخاب یا جست‌وجو…',disabled=false,loadPage,onChange,isOptionDisabled}:Props) => {
+export const SearchableCombobox = ({label,value,selectedLabel,placeholder='انتخاب یا جست‌وجو…',disabled=false,loadPage,onChange,isOptionDisabled,fixedOptions=[]}:Props) => {
   const id=useId();
   const root=useRef<HTMLDivElement|null>(null);
   const input=useRef<HTMLInputElement|null>(null);
   const list=useRef<HTMLDivElement|null>(null);
   const loader=useRef(loadPage);loader.current=loadPage;
+  const fixed=useRef(fixedOptions);fixed.current=fixedOptions;
   const generation=useRef(0);
   const inFlight=useRef(false);
   const next=useRef<number|null>(null);
@@ -58,7 +60,7 @@ export const SearchableCombobox = ({label,value,selectedLabel,placeholder='ان�
       if(generation.current!==token)return;
       if(!Array.isArray(page.options)||page.options.length>COMBOBOX_PAGE_SIZE||
         (page.nextOffset!==null&&(!Number.isSafeInteger(page.nextOffset)||page.nextOffset<=offset)))throw Error('Invalid page');
-      setOptions(previous=>{const unique=new Map((offset===0?[]:previous).map(option=>[option.id,option]));for(const option of page.options)unique.set(option.id,option);return [...unique.values()];});
+      setOptions(previous=>{const pinned = fixed.current.filter(option=>(option.label+' '+(option.detail??'')).toLocaleLowerCase().includes(queryRef.current.toLocaleLowerCase()));const unique=new Map((offset===0?pinned:previous).map(option=>[option.id,option]));for(const option of page.options)unique.set(option.id,option);return [...unique.values()];});
       next.current=page.nextOffset;setHasMore(page.nextOffset!==null);
     }catch{if(generation.current===token)setError(true);}
     finally{if(generation.current===token){inFlight.current=false;setLoading(false);}}
