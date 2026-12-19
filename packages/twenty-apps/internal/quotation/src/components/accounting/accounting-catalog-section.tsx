@@ -1,6 +1,7 @@
 import { NativeSettingsTable, NativeSettingsHead, NativeSettingsBody, NativeSettingsRow, NativeSettingsHeader, NativeSettingsCell } from 'src/components/shared/native-settings-table';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { enqueueSnackbar } from 'twenty-sdk/front-component';
+import { SearchableCombobox, localComboboxLoader } from 'src/components/shared/searchable-combobox';
 import { SettingsDialog } from 'src/components/shared/settings-dialog';
 import { UnitCombobox, type UnitOption } from 'src/components/shared/unit-combobox';
 import { displayAccountingPrice } from 'src/components/accounting/accounting-price-labels';
@@ -193,6 +194,7 @@ export const AccountingCatalogSection = ({
   const [transferError, setTransferError] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
   const [receiveOpen, setReceiveOpen] = useState(false);
+  const [receivePricingState,setReceivePricingState]=useState<'loading'|'ready'|'empty'|'error'>('loading');
   const [receiveMode, setReceiveMode] = useState<'info' | 'prices'>('prices');
   const [receiveEntries, setReceiveEntries] = useState<Map<string, Selection>>(new Map());
   const [receiveBlocked, setReceiveBlocked] = useState(0);
@@ -213,6 +215,25 @@ export const AccountingCatalogSection = ({
   } | null>(null);
   const [reviewPage, setReviewPage] = useState(0);
   const priceTransferSelection = useRef<Map<string, Selection> | null>(null);
+
+  useEffect(()=>{
+    if(!receiveOpen||!connectionId)return;
+    let cancelled=false;
+    setReceivePricingState('loading');
+    void loadDraftPriceTransferContext(connectionId).then(context=>{
+      if(cancelled)return;
+      setPriceTransferContext(context);
+      const available=!!context.baseMapping||context.destinations.some(row=>!row.unavailableReason);
+      setReceivePricingState(available?'ready':'empty');
+      if(!available)setReceiveMode('info');
+    }).catch(()=>{
+      if(cancelled)return;
+      setPriceTransferContext(null);
+      setReceivePricingState('error');
+      setReceiveMode('info');
+    });
+    return()=>{cancelled=true;};
+  },[receiveOpen,connectionId]);
 
   const sizeRef = useRef(PAGE_SIZE);
   const requestId = useRef(0);
@@ -528,6 +549,7 @@ export const AccountingCatalogSection = ({
     setReceiveEntries(new Map(selected));
     setReceiveAll(false);
     setReceiveBlocked(0);
+    setReceivePricingState('loading');
     setReceiveMode('prices');
     setReceiveOpen(true);
   };
@@ -540,7 +562,8 @@ export const AccountingCatalogSection = ({
     setPriceReview(null);
     setReviewPage(0);
     try {
-      const context = await loadDraftPriceTransferContext(connectionId);
+      const context = priceTransferContext;
+      if (receivePricingState!=='ready'||!context) {setReceiveMode('info');setReceiveOpen(true);return;}
       priceTransferSelection.current = new Map(entries);
       setPriceTransferContext(context);
       setPriceDestinations(context.destinations.filter(row=>!row.unavailableReason).map(row=>({...row})));
@@ -761,6 +784,7 @@ export const AccountingCatalogSection = ({
       setReceiveEntries(collected);
       setReceiveBlocked(blocked);
       setReceiveAll(true);
+      setReceivePricingState('loading');
       setReceiveMode('prices');
       setReceiveOpen(true);
     } catch {
@@ -1015,7 +1039,7 @@ export const AccountingCatalogSection = ({
         {unitChoices.get(mappingRow.externalItemId)?.unitRecordId && !crmUnitCompatible(mappingRow, units, unitChoices.get(mappingRow.externalItemId)) && <InlineAlert tone="danger" title="واحد ناسازگار">واحد انتخاب‌شده با واحد حسابداری سازگار نیست.</InlineAlert>}
       </SettingsDialog>}
       {receiveOpen && <SettingsDialog title="دریافت کالا از حسابداری" size="lg" onClose={() => setReceiveOpen(false)}
-        footer={<><PrimaryButton label={receiveMode === "info" ? "تأیید و دریافت" : "ادامه"} disabled={!canManage || applying || priceTransferBusy || receiveEntries.size === 0} onClick={() => {
+        footer={<><PrimaryButton label={receiveMode === "info" ? "تأیید و دریافت" : "ادامه"} disabled={!canManage || applying || priceTransferBusy || receiveEntries.size === 0 || (receiveMode==='prices'&&receivePricingState!=='ready')} onClick={() => {
           const entries = new Map(receiveEntries);
           setReceiveOpen(false);
           if (receiveMode === 'prices') { void openPriceTransfer(entries); return; }
@@ -1031,9 +1055,12 @@ export const AccountingCatalogSection = ({
           {receiveAll && <span style={styles.meta}>این عملیات شامل همه کالاهای قابل دریافت است، نه فقط نتیجه جست‌وجو.</span>}
           {receiveBlocked > 0 && <InlineAlert tone="warning">{receiveBlocked.toLocaleString('fa-IR')} کالا نیازمند بررسی است و دریافت نمی‌شود.</InlineAlert>}
         </div>
+        {receivePricingState==='loading'&&<span role="status" style={styles.meta}>در حال بررسی تنظیمات قیمت…</span>}
+        {receivePricingState==='empty'&&<InlineAlert tone="info">قیمت پایه یا فهرست قیمت قابل دریافت تنظیم نشده است. کالاها بدون تغییر قیمت دریافت می‌شوند.</InlineAlert>}
+        {receivePricingState==='error'&&<InlineAlert tone="warning">تنظیمات قیمت خوانده نشد. همچنان می‌توانید اطلاعات کالا را دریافت کنید.</InlineAlert>}
         <div role="radiogroup" aria-label="اطلاعات مورد دریافت" style={{display:'grid',gap:10}}>
           {([{value:'info',title:'فقط اطلاعات کالا',detail:'نام، کد و واحد کالای جدید دریافت می‌شود؛ قیمت‌های موجود در CRM تغییر نمی‌کنند.'},{value:'prices',title:'اطلاعات کالا و قیمت‌ها',detail:'قیمت‌های موجود در حسابداری طبق تنظیمات شما دریافت می‌شوند.'}] as const).map(mode => <label key={mode.value} style={{display:'flex',alignItems:'flex-start',gap:8,padding:10,border:'1px solid var(--t-border-color-medium)',borderRadius:6}}>
-            <input type="radio" name="receive-kind" checked={receiveMode === mode.value} onChange={() => setReceiveMode(mode.value)}/>
+            <input type="radio" name="receive-kind" checked={receiveMode === mode.value} disabled={mode.value==='prices'&&receivePricingState!=='ready'} onChange={() => setReceiveMode(mode.value)}/>
             <span style={{display:'grid',gap:4}}><strong>{mode.title}</strong><span style={styles.meta}>{mode.detail}</span></span>
           </label>)}
         </div>
@@ -1117,25 +1144,12 @@ export const AccountingCatalogSection = ({
                 ) : (
                   <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                     <span>نسخه قابل ویرایش</span>
-                    <select
-                      style={{...styles.input,width:"100%",minHeight:36}}
-                      value={destination.selectedVersionId ?? ''}
-                      disabled={priceTransferBusy || applying}
-                      onChange={(event) => {
-                        const selectedVersionId = event.target.value || null;
-                        setPriceDestinations((current) => current.map((row) =>
-                          row.priceListId === destination.priceListId
-                            ? { ...row, selectedVersionId }
-                            : row));
-                      }}
-                    >
-                      <option value="">انتخاب نسخه…</option>
-                      {destination.versions.filter((version) => version.state === 'DRAFT').map((version) => (
-                        <option key={version.id} value={version.id}>
-                          {`${version.name} · ${new Date(version.updatedAt).toLocaleString('fa-IR')}`}
-                        </option>
-                      ))}
-                    </select>
+                    <SearchableCombobox label={`نسخه قابل ویرایش ${destination.priceListName}`} value={destination.selectedVersionId??''}
+                      selectedLabel={destination.versions.find(version=>version.id===destination.selectedVersionId)?.name}
+                      disabled={priceTransferBusy||applying}
+                      loadPage={localComboboxLoader(destination.versions.filter(version=>version.state==='DRAFT').map(version=>({id:version.id,label:version.name,detail:new Date(version.updatedAt).toLocaleString('fa-IR')})))}
+                      onChange={option=>setPriceDestinations(current=>current.map(row=>row.priceListId===destination.priceListId?{...row,selectedVersionId:option.id}:row))}/>
+
                   </label>
                 )}
               </div>
