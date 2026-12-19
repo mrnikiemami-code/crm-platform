@@ -132,6 +132,7 @@ export class PriceListVersionService {
     actor: Actor;
     patches: { versionId: string; priceListId: string; itemId: string; unitPriceExact: string }[];
     versionExpectations: { versionId: string; priceListId: string; expectedUpdatedAt: string }[];
+    allowMissing?: boolean;
   }): Promise<{ createdPrices: number; updatedPrices: number; receipts: { versionId: string; expectedUpdatedAt: string }[] }> {
     const { scope, permission, actor, patches, versionExpectations } = input;
     let createdPrices = 0;
@@ -141,7 +142,7 @@ export class PriceListVersionService {
     // The shared writer is also a security boundary: never accept a patch
     // for a version absent from the locked, explicitly reviewed expectations.
     if (!versionExpectations.length || versionExpectations.length > 64 ||
-      !patches.length || patches.length > 25 * 64) this.rollback('PRICE_VERSION_ROWS_INVALID');
+      (!input.allowMissing && !patches.length) || patches.length > 25 * 64) this.rollback('PRICE_VERSION_ROWS_INVALID');
     const expectedByVersion = new Map<string, string>();
     const expectedLists = new Set<string>();
     for (const expectation of versionExpectations) {
@@ -165,9 +166,9 @@ export class PriceListVersionService {
       seenPairs.add(pair);
       touchedVersions.add(patch.versionId);
     }
-    if (touchedVersions.size !== expectedByVersion.size) this.rollback('PRICE_VERSION_ROWS_INVALID');
+    if (!input.allowMissing && touchedVersions.size !== expectedByVersion.size) this.rollback('PRICE_VERSION_ROWS_INVALID');
     const itemIds = [...new Set(patches.map(patch => patch.itemId))];
-    const visibleItems = await scope.getRepository<ItemRow>('catalogItem', permission).find({
+    const visibleItems = itemIds.length === 0 ? [] : await scope.getRepository<ItemRow>('catalogItem', permission).find({
       where: { id: In(itemIds) },
       select: { id: true, isActive: true },
       take: itemIds.length,
@@ -228,7 +229,7 @@ export class PriceListVersionService {
     }
     const receipts: { versionId: string; expectedUpdatedAt: string }[] = [];
     for (const expectation of versionExpectations) {
-      await this.touchVersion(scope, permission, expectation.versionId, actor);
+      if (touchedVersions.has(expectation.versionId)) await this.touchVersion(scope, permission, expectation.versionId, actor);
       const fresh = await this.versionById(scope, permission, expectation.priceListId, expectation.versionId);
       if (!fresh || stateOf(fresh.state) !== 'DRAFT') this.rollback('PRICE_VERSION_SAVE_FAILED');
       receipts.push({ versionId: expectation.versionId, expectedUpdatedAt: stamp(fresh.updatedAt) });
