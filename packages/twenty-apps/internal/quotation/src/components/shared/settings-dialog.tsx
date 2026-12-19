@@ -6,6 +6,8 @@ import {
   type ReactNode,
 } from 'react';
 
+import { SearchableComboboxGroup } from './searchable-combobox';
+
 type SettingsDialogProps = {
   title: string;
   onClose: () => void;
@@ -154,7 +156,7 @@ export const SettingsDialog = ({
             ×
           </button>
         </header>
-        <div className="fs-dialog-body">{children}</div>
+        <div className="fs-dialog-body"><SearchableComboboxGroup>{children}</SearchableComboboxGroup></div>
         {footer === undefined ? null : (
           <footer className="fs-dialog-foot">{footer}</footer>
         )}
