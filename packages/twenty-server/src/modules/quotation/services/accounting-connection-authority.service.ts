@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
-import { In } from 'typeorm';
+import { ILike, In, IsNull, LessThanOrEqual, MoreThanOrEqual } from 'typeorm';
 
 import { type ActorMetadata, FieldActorSource } from 'twenty-shared/types';
 
@@ -564,7 +564,7 @@ export class AccountingConnectionAuthorityService {
   }
 
   async getPriceTierMappings(
-    input: { connectionId: string },
+    input: { connectionId: string; mappedOnly?: boolean; listPage?: {search: unknown; offset: unknown} },
     authContext: WorkspaceAuthContext,
   ) {
     if (authContext.type !== 'user' && authContext.type !== 'apiKey') {
@@ -577,6 +577,8 @@ export class AccountingConnectionAuthorityService {
       return { success: false, code: 'INVALID_INPUT' };
     }
 
+    const page = input.listPage;
+    if (page && (typeof page.search !== 'string' || page.search.length > 100 || typeof page.offset !== 'number' || !Number.isSafeInteger(page.offset) || page.offset < 0 || page.offset > 1_000_000)) return {success:false,code:'INVALID_INPUT'};
     return this.inWorkspace(authContext, () =>
       this.workspaceOrmManager.runInWorkspaceTransaction(async (scope) => {
         const connectionRepository = this.connectionRepositoryForActor(
@@ -625,30 +627,33 @@ export class AccountingConnectionAuthorityService {
         const mappingStale = isPriceTierMappingBindingStale(parsed.value, connectionBinding);
 
         const pricingDay = new Date().toISOString().slice(0, 10);
-        const listRows =
-          commercialCurrencyCode === null
-            ? []
-            : await scope
-                .getRepository<QuotationPricingList & { name: string }>(
-                  'priceList',
-                  { unionOf: [role] },
-                )
-                .find({
-                  where: {
-                    currencyCode: commercialCurrencyCode,
-                    isActive: true,
-                  },
-                  select: {
-                    id: true,
-                    name: true,
-                    code: true,
-                    currencyCode: true,
-                    isActive: true,
-                    validFrom: true,
-                    validTo: true,
-                  },
-                  take: 500,
-                });
+        const repository = scope.getRepository<QuotationPricingList & { name: string }>('priceList', {unionOf:[role]});
+        const select = {id:true,name:true,code:true,currencyCode:true,isActive:true,validFrom:true,validTo:true} as const;
+        const mapping = mappingStale ? {...EMPTY_PRICE_TIER_MAPPING_DOCUMENT,...connectionBinding} : parsed.value;
+        const mappedIds = [...new Set(mapping.entries.flatMap(entry => entry.destinationKind==='PRICE_LIST' && entry.priceListId ? [entry.priceListId] : []))];
+        let nextOffset: number | null = null;
+        let listRows: (QuotationPricingList & {name:string})[] = [];
+        if (commercialCurrencyCode !== null) {
+          const base = {currencyCode:commercialCurrencyCode,isActive:true};
+          if (page) {
+            const search = (page.search as string).trim();
+            // Escape LIKE wildcards: the search is literal and stays parameterized.
+            const pattern = '%' + search.replace(/[\\%_]/g, character => '\\' + character) + '%';
+            const searchClauses = search ? [{name:ILike(pattern)},{code:ILike(pattern)}] : [{}];
+            const where = searchClauses.flatMap(clause =>
+              [IsNull(),LessThanOrEqual(pricingDay)].flatMap(validFrom =>
+                [IsNull(),MoreThanOrEqual(pricingDay)].map(validTo => ({...base,...clause,validFrom,validTo}))));
+            const offset = page.offset as number;
+            const rows = await repository.find({where,select,order:{name:'ASC',id:'ASC'},skip:offset,take:201});
+            listRows = rows.slice(0,200);
+            nextOffset = rows.length>200 ? offset+200 : null;
+          } else if (input.mappedOnly) {
+            if (mappedIds.length) listRows = await repository.find({where:{...base,id:In(mappedIds)},select,take:mappedIds.length});
+          } else {
+            // Compatibility for existing non-picker callers.
+            listRows = await repository.find({where:base,select,take:500});
+          }
+        }
 
         const lists =
           commercialCurrencyCode === null
@@ -670,6 +675,7 @@ export class AccountingConnectionAuthorityService {
           mapping: mappingStale
             ? { ...EMPTY_PRICE_TIER_MAPPING_DOCUMENT, ...connectionBinding }
             : parsed.value,
+          ...(page ? {nextOffset} : {}),
           priceLists: lists.map((row) => ({
             id: row.id,
             name: row.name,
