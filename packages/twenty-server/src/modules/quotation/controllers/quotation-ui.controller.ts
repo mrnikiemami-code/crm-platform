@@ -82,6 +82,9 @@ type QuotationUiActionBody = {
   expectedAdapterVersion?: unknown;
   expectedDatasetBindingId?: unknown;
   expectedMappingRevision?: unknown;
+  mappedOnly?: unknown;
+  listPage?: unknown;
+  offset?: unknown;
   sampleItem?: unknown;
 };
 
