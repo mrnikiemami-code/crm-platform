@@ -310,6 +310,14 @@ export const AccountingCatalogSection = ({
     return () => { cancelled = true; };
   }, [connectionId, reloadToken]);
 
+  useEffect(() => {
+    setReceiveOpen(false);
+    setPriceTransferOpen(false);
+    setPriceReview(null);
+    setReceiveEntries(new Map());
+    priceTransferSelection.current = null;
+  }, [connectionId]);
+
   const changeUnitChoice = (row: ItemMappingRow, patch: Partial<UnitChoice>) => {
     setUnitChoices(current => {
       const next = new Map(current);
@@ -433,10 +441,12 @@ export const AccountingCatalogSection = ({
 
         if (!response.ok || response.data.success !== true) {
           const code = readString(response.data.code);
-          const reason = code === 'UNIT_MAPPING_REQUIRED' ? 'واحد معتبر کالا یا تطابق آن با حسابداری را بررسی کنید.'
-            : code === 'PRICE_VERSION_TARGET_REQUIRED' ? 'برای انتقال قیمت، فهرست نگاشت‌شده و نسخه پیش‌نویس مشخص لازم است.'
+          const reason = code === 'PRICE_BASE_STALE' ? 'قیمت پایه کالا پس از بررسی تغییر کرده است. دوباره بررسی کنید.'
+            : code === 'PRICE_BASE_PREVIEW_REQUIRED' ? 'ابتدا تغییرات قیمت پایه را بررسی کنید.'
+            : code === 'UNIT_MAPPING_REQUIRED' ? 'واحد معتبر کالا یا تطابق آن با حسابداری را بررسی کنید.'
+            : code === 'PRICE_VERSION_TARGET_REQUIRED' ? 'محل ثبت قیمت را در تنظیمات تطبیق قیمت‌ها مشخص کنید.'
             : code === 'PRICE_VERSION_LOCKED' ? 'نسخه انتخاب‌شده قابل‌نوشتن نیست.'
-            : code === 'PRICE_VERSION_STALE' || code === 'PRICE_TIER_MAPPING_CHANGED' || code === 'ACCOUNTING_CONNECTION_CHANGED' ? 'وضعیت اتصال، نگاشت یا نسخه پیش‌نویس تغییر کرده است؛ انتقال متوقف شد.'
+            : code === 'PRICE_VERSION_STALE' || code === 'PRICE_TIER_MAPPING_CHANGED' || code === 'ACCOUNTING_CONNECTION_CHANGED' ? 'تنظیمات اتصال یا قیمت‌ها تغییر کرده است؛ دوباره بررسی کنید.'
             : code === 'PRICE_TIER_AMOUNT_MISSING' ? 'برای یکی از سطوح انتخاب‌شده مبلغ معتبر وجود ندارد؛ صفر صریح با مبلغ ناموجود متفاوت است.'
             : code === 'ACCOUNTING_LINK_CONFLICT' ? 'تعارض اتصال فعال کالا؛ ارتباط کالا با حسابداری را بررسی کنید.'
             : code === 'CATALOG_IDENTITY_CONFLICT' ? 'کالای متناظر حذف شده، غیرفعال یا فاقد واحد معتبر است یا کد آن تغییر کرده است.'
@@ -514,6 +524,7 @@ export const AccountingCatalogSection = ({
 
   const receiveSelected = () => {
     if (!canManage || applying || priceTransferBusy || selected.size === 0) return;
+    setTransferError(null);
     setReceiveEntries(new Map(selected));
     setReceiveAll(false);
     setReceiveBlocked(0);
@@ -539,6 +550,7 @@ export const AccountingCatalogSection = ({
     } catch (error) {
       const message = error instanceof Error ? error.message : 'آماده‌سازی انتقال قیمت ممکن نشد.';
       setTransferError(message);
+      setReceiveOpen(true);
       await enqueueSnackbar({ message, variant: 'error' });
     } finally {
       setPriceTransferBusy(false);
@@ -899,7 +911,7 @@ export const AccountingCatalogSection = ({
                   const selectable = canSelectMappedItem(row, units, choice);
                   const priceLabel =
                     row.priceMicros === null
-                      ? row.planPrice
+                      ? 'نامشخص'
                       : `${formatMicrosForDisplay(row.priceMicros)} ${moneyUnitLabel}`;
                   const vendorUnit = vendorUnitObservation(row).vendorUnitName;
                   const crmUnit = units.find(unit => unit.id === effectiveUnitId(row, choice))?.name;
@@ -1015,6 +1027,7 @@ export const AccountingCatalogSection = ({
         }} /><SecondaryButton label="انصراف" onClick={() => setReceiveOpen(false)} /></>}>
         <div style={{display:'grid',gap:6}}>
           <strong>{receiveEntries.size.toLocaleString('fa-IR')} کالا برای دریافت</strong>
+          {transferError && <div role="alert"><InlineAlert tone="warning">{transferError}</InlineAlert></div>}
           {receiveAll && <span style={styles.meta}>این عملیات شامل همه کالاهای قابل دریافت است، نه فقط نتیجه جست‌وجو.</span>}
           {receiveBlocked > 0 && <InlineAlert tone="warning">{receiveBlocked.toLocaleString('fa-IR')} کالا نیازمند بررسی است و دریافت نمی‌شود.</InlineAlert>}
         </div>
@@ -1044,7 +1057,7 @@ export const AccountingCatalogSection = ({
                 disabled={priceTransferBusy || applying || (!includeBase && !includeLists) || (includeLists && priceDestinations.some(row=>!row.selectedVersionId))}
                 onClick={() => void (priceReview ? executeReviewedPrices() : confirmPriceTransfer())}
               />
-              {priceReview && <SecondaryButton label="بازگشت" disabled={priceTransferBusy || applying} onClick={() => setPriceReview(null)} />}
+              <SecondaryButton label="بازگشت" disabled={priceTransferBusy || applying} onClick={() => {setTransferError(null);if(priceReview){setPriceReview(null);}else{setPriceTransferOpen(false);priceTransferSelection.current=null;setReceiveOpen(true);}}} />
               <SecondaryButton
                 label="انصراف"
                 disabled={priceTransferBusy || applying}
@@ -1093,6 +1106,7 @@ export const AccountingCatalogSection = ({
           </> : <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             {priceTransferContext.baseMapping && <label style={{display:'flex',gap:8,alignItems:'center'}}><input type="checkbox" checked={includeBase} disabled={priceTransferBusy||applying} onChange={event=>setIncludeBase(event.target.checked)}/> قیمت پایه کالا</label>}
             {priceDestinations.length>0 && <label style={{display:'flex',gap:8,alignItems:'center'}}><input type="checkbox" checked={includeLists} disabled={priceTransferBusy||applying} onChange={event=>setIncludeLists(event.target.checked)}/> قیمت‌های فهرست فروش</label>}
+            {(priceTransferContext.excludedListCount ?? 0)>0 && <InlineAlert tone="warning">{priceTransferContext.excludedListCount!.toLocaleString('fa-IR')} فهرست قیمت دیگر فعال یا معتبر نیست و در این دریافت استفاده نمی‌شود.</InlineAlert>}
             {priceTransferContext.destinations.some(row=>row.unavailableReason) && <InlineAlert tone="warning">فهرست‌های بدون نسخه قابل ویرایش در این دریافت استفاده نمی‌شوند. برای دریافت آن قیمت‌ها، ابتدا نسخه قابل ویرایش ایجاد کنید.</InlineAlert>}
             {!priceTransferContext.baseMapping && priceDestinations.length===0 && <InlineAlert tone="warning">قیمت قابل دریافت تعریف نشده است. تنظیمات تطبیق قیمت‌ها را بررسی کنید یا فقط اطلاعات کالا را دریافت کنید.</InlineAlert>}
             {includeLists && priceDestinations.map((destination) => (
