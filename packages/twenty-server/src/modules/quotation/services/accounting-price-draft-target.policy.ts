@@ -93,7 +93,7 @@ type Connection = {
   datasetBindingId: string | null;
   financialSettings: unknown;
 };
-type List = { id: string; code: string | null; isActive: boolean; currencyCode: string };
+type List = { id: string; code: string | null; isActive: boolean; currencyCode: string; validFrom?: string|Date|null; validTo?: string|Date|null };
 type Version = { id: string; priceListId: string; state: string; updatedAt: string | Date };
 export type ResolvedBase = { sourceKind: string; sourcePosition: number | null };
 export type ResolvedTarget = DraftPriceTarget & ResolvedBase;
@@ -145,6 +145,10 @@ export const resolveDraftPriceTargets = (
     const list = matchingLists[0];
     if (matchingLists.length !== 1 || !list?.isActive || !list.code?.trim()) return refused('PRICE_LIST_UNAVAILABLE');
     if (list.currencyCode !== currencyCode) return refused('PRICE_COMMERCIAL_CURRENCY_MISMATCH');
+    const day = new Date().toISOString().slice(0,10);
+    const from = list.validFrom == null ? null : stamp(list.validFrom)?.slice(0,10);
+    const to = list.validTo == null ? null : stamp(list.validTo)?.slice(0,10);
+    if ((list.validFrom != null && (!from || from>day)) || (list.validTo != null && (!to || to<day))) return refused('PRICE_LIST_UNAVAILABLE');
     const matchingVersions = versions.filter(version => version.id === target.versionId);
     const version = matchingVersions[0];
     if (matchingVersions.length !== 1 || !version || version.priceListId !== list.id) return refused('PRICE_VERSION_NOT_FOUND');
@@ -170,6 +174,7 @@ export type PreparedTierPrice = {
   sourcePosition: number | null;
   unitPriceExact: string | null;
   currencyCode: string;
+  invalid?: boolean;
 };
 
 export type DraftPricePatch = {
@@ -195,6 +200,7 @@ export const planDraftPricePatches = (
       const matches = item.tiers.filter(tier => tier.sourceKind === target.sourceKind && tier.sourcePosition === target.sourcePosition);
       if (matches.length > 1) return refused('PRICE_TIER_BINDING_DUPLICATE');
       const tier = matches[0];
+      if (tier?.invalid) return refused('INVALID_EXACT_AMOUNT');
       if (!tier || tier.unitPriceExact === null) {
         if (skipMissing) continue;
         return refused('PRICE_TIER_AMOUNT_MISSING');
@@ -221,6 +227,7 @@ export const planBasePricePatches = (
     const matches = item.tiers.filter(tier => tier.sourceKind === target.sourceKind && tier.sourcePosition === target.sourcePosition);
     if (matches.length > 1) return refused('PRICE_TIER_BINDING_DUPLICATE');
     const tier = matches[0];
+    if (tier?.invalid) return refused('INVALID_EXACT_AMOUNT');
     if (!tier || tier.unitPriceExact === null) {
       if (skipMissing) continue;
       return refused('PRICE_TIER_AMOUNT_MISSING');
