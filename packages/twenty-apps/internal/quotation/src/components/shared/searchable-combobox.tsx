@@ -74,9 +74,11 @@ export const SearchableCombobox = ({label,value,selectedLabel,placeholder='ان�
     if(!open)return;
     place();
     const reposition=()=>place();
+    const outside=(event:PointerEvent)=>{if(event.target instanceof Node&&!root.current?.contains(event.target))close();};
+    document.addEventListener('pointerdown',outside,true);
     window.addEventListener('resize',reposition);
     window.addEventListener('scroll',reposition,true);
-    return()=>{window.removeEventListener('resize',reposition);window.removeEventListener('scroll',reposition,true);};
+    return()=>{document.removeEventListener('pointerdown',outside,true);window.removeEventListener('resize',reposition);window.removeEventListener('scroll',reposition,true);};
   },[open]);
   useEffect(()=>{if(disabled&&open)close();},[disabled,open]);
   const more=()=>{if(next.current!==null&&!inFlight.current)void fetchPage(next.current,generation.current);};
@@ -97,10 +99,11 @@ export const SearchableCombobox = ({label,value,selectedLabel,placeholder='ان�
         style={{boxSizing:'border-box',width:'100%',height:36,minWidth:0,padding:'0 10px 0 30px',font:'inherit',border:'1px solid var(--t-color-gray6)',borderRadius:5,background:'var(--t-color-gray1)',color:'var(--t-color-gray12)'}}
         onFocus={()=>{if(!open){setQuery('');setOpen(true);}}}
         onClick={()=>{if(!open){setQuery('');setOpen(true);}}}
-        onBlur={()=>close()}
+        onBlur={event=>{if(event.relatedTarget instanceof Node&&!root.current?.contains(event.relatedTarget))close();}}
         onChange={event=>{invalidate();setOptions([]);setLoading(true);setActive(-1);setOpen(true);setQuery(event.target.value);}}
         onKeyDown={event=>{
-          if(event.key==='Escape'&&open){event.preventDefault();event.stopPropagation();close();}
+          if(event.key==='Tab'){close();}
+          else if(event.key==='Escape'&&open){event.preventDefault();event.stopPropagation();close();}
           else if(event.key==='ArrowDown'||event.key==='ArrowUp'){event.preventDefault();if(!open){setOpen(true);setQuery('');}else move(event.key==='ArrowDown'?1:-1);}
           else if(event.key==='Enter'&&open){event.preventDefault();const option=options[active];if(option)choose(option);}
         }}/>
@@ -108,7 +111,7 @@ export const SearchableCombobox = ({label,value,selectedLabel,placeholder='ان�
     </div>
     {open&&<div ref={list} id={id} role="listbox" aria-label={label} aria-busy={loading}
       style={{...position,overflowY:'auto',overscrollBehavior:'contain',boxSizing:'border-box',background:'var(--t-color-gray1)',border:'1px solid var(--t-color-gray6)',borderRadius:6,boxShadow:'0 6px 20px rgba(0,0,0,.16)'}}
-      onScroll={event=>{const el=event.currentTarget;if(el.scrollHeight-el.scrollTop-el.clientHeight<=48)more();}}>
+      onScroll={()=>{const el=list.current;if(el&&el.scrollHeight-el.scrollTop-el.clientHeight<=48)more();}}>
       {options.map((option,index)=><button key={option.id} id={id+'-'+index} type="button" role="option" aria-selected={value===option.id} disabled={!available(option)} tabIndex={-1}
         onMouseDown={event=>event.preventDefault()} onClick={()=>choose(option)}
         style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,width:'100%',textAlign:'start',minHeight:34,padding:'6px 10px',border:0,color:'inherit',background:index===active||value===option.id?'var(--t-color-gray4)':'transparent',opacity:available(option)?1:.5,cursor:available(option)?'pointer':'default'}}>
