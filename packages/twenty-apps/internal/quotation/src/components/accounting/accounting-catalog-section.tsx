@@ -1,5 +1,5 @@
 import { NativeSettingsTable, NativeSettingsHead, NativeSettingsBody, NativeSettingsRow, NativeSettingsHeader, NativeSettingsCell } from 'src/components/shared/native-settings-table';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { enqueueSnackbar } from 'twenty-sdk/front-component';
 import { SearchableCombobox, localComboboxLoader } from 'src/components/shared/searchable-combobox';
 import { SettingsDialog } from 'src/components/shared/settings-dialog';
@@ -53,6 +53,10 @@ const PAGE_SIZE = 25;
 const APPLY_BATCH_SIZE = 25;
 const TRANSFER_ALL_PAGE_CAP = 1000;
 const BULK_PAGE_SIZE = 100;
+// Fixed so the column never resizes when a row's action label changes.
+const ITEM_ACTIONS_COLUMN_WIDTH = '112px';
+// Text cells stay on one line so every row keeps the native table row height.
+const SINGLE_LINE_TEXT_STYLE: CSSProperties = { display: 'block', minWidth: 0, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' };
 
 type UnitChoice = { unitRecordId: string; kind: 'PRODUCT' | 'SERVICE' | '' };
 type BaseExpectation = NonNullable<DraftPriceTransferRequest['baseExpectations']>[number];
@@ -905,10 +909,10 @@ export const AccountingCatalogSection = ({
 
       {page !== null ? (
         <>
-          <div className="acct-table-scroll" key={`${page.snapshot.snapshotId}:${pageIndex}:${sizeRef.current}:${submittedSearch}`}>
-            <NativeSettingsTable columns="36px 78px minmax(145px, 1.5fr) minmax(85px, .8fr) minmax(80px,.65fr) minmax(118px,1fr) minmax(125px,1.2fr) minmax(145px,1.1fr)"
+          <div className="acct-table-scroll acct-catalog-grid" key={`${page.snapshot.snapshotId}:${pageIndex}:${sizeRef.current}:${submittedSearch}`}>
+            <NativeSettingsTable columns={`36px 78px minmax(145px, 1.5fr) minmax(85px, .8fr) minmax(80px,.65fr) minmax(118px,1fr) minmax(125px,1.2fr) minmax(210px,1.1fr) ${ITEM_ACTIONS_COLUMN_WIDTH}`}
               aria-label="کالاهای نرم‌افزار حسابداری"
-              style={{ ...styles.table, minWidth: '940px' }}
+              style={{ ...styles.table, minWidth: '1117px' }}
             >
               <NativeSettingsHead>
                 <NativeSettingsRow>
@@ -928,6 +932,7 @@ export const AccountingCatalogSection = ({
                   <NativeSettingsHeader style={styles.cell}>قیمت حسابداری</NativeSettingsHeader>
                   <NativeSettingsHeader style={styles.cell}>کالای CRM</NativeSettingsHeader>
                   <NativeSettingsHeader style={styles.cell}>وضعیت</NativeSettingsHeader>
+                  <NativeSettingsHeader style={styles.cell}>عملیات</NativeSettingsHeader>
                 </NativeSettingsRow>
               </NativeSettingsHead>
               <NativeSettingsBody>
@@ -941,6 +946,8 @@ export const AccountingCatalogSection = ({
                       : `${formatMicrosForDisplay(row.priceMicros)} ${moneyUnitLabel}`;
                   const vendorUnit = vendorUnitObservation(row).vendorUnitName;
                   const crmUnit = units.find(unit => unit.id === effectiveUnitId(row, choice))?.name;
+                  const unitLabel = vendorUnit || crmUnit || 'نامشخص';
+                  const unitMismatch = !!effectiveUnitId(row, choice) && !crmUnitCompatible(row, units, choice);
                   const stock = row.observation?.totalStock ?? null;
 
                   return (
@@ -958,21 +965,19 @@ export const AccountingCatalogSection = ({
                         {row.code}
                       </NativeSettingsCell>
                       <NativeSettingsCell style={styles.cell}>
-                        <span style={{minWidth:0,overflowWrap:'anywhere',fontWeight:500}}>{row.name}</span>
+                        <span title={row.name} style={{...SINGLE_LINE_TEXT_STYLE,fontWeight:500}}>{row.name}</span>
                       </NativeSettingsCell>
-                      <NativeSettingsCell style={{...styles.cell,minWidth:0,overflowWrap:'anywhere'}}>
-                        <div style={{display:'grid',gap:4}}>
-                          <span>{vendorUnit || crmUnit || 'نامشخص'}</span>
-                          {row.decision === 'CREATE' && <SecondaryButton label={choice?.unitRecordId ? 'ویرایش' : 'تعیین واحد'} disabled={!canManage || applying || units.length===0} onClick={()=>setMappingRow(row)}/>}
-                          {effectiveUnitId(row,choice) && !crmUnitCompatible(row,units,choice) && <span style={{color:'var(--t-color-red)'}}>واحدها متفاوت‌اند</span>}
-                        </div>
+                      <NativeSettingsCell style={styles.cell}>
+                        <span title={unitMismatch ? `${unitLabel} — واحدها متفاوت‌اند` : unitLabel}
+                          aria-label={unitMismatch ? `${unitLabel}، واحدها متفاوت‌اند` : undefined}
+                          style={{...SINGLE_LINE_TEXT_STYLE,...(unitMismatch ? {color:'var(--t-color-red)'} : {})}}>{unitLabel}</span>
                       </NativeSettingsCell>
                       <NativeSettingsCell style={styles.cell}>{stock===null?'نامشخص':stock.toLocaleString('fa-IR')}</NativeSettingsCell>
                       <NativeSettingsCell style={styles.cell}>{priceLabel}</NativeSettingsCell>
                       <NativeSettingsCell style={styles.cell}>
                         {row.suggestedInternalItemName === null
                           ? '—'
-                          : row.suggestedInternalItemName}
+                          : <span title={row.suggestedInternalItemName} style={SINGLE_LINE_TEXT_STYLE}>{row.suggestedInternalItemName}</span>}
                       </NativeSettingsCell>
                       <NativeSettingsCell style={styles.cell}>
                         <Badge tone={itemStatusTone(row.decision)}>
@@ -980,6 +985,11 @@ export const AccountingCatalogSection = ({
                             DECISION_LABELS[row.decision] ??
                             'نیازمند بررسی'}
                         </Badge>
+                      </NativeSettingsCell>
+                      <NativeSettingsCell style={styles.cell}>
+                        {row.decision === 'CREATE'
+                          ? <SecondaryButton size="compact" label={choice?.unitRecordId ? 'ویرایش واحد' : 'تعیین واحد'} disabled={!canManage || applying || units.length===0} onClick={()=>setMappingRow(row)}/>
+                          : '—'}
                       </NativeSettingsCell>
                     </NativeSettingsRow>
                   );

@@ -210,6 +210,34 @@ describe('base-only receive without a CRM price list', () => {
   });
 });
 
+it('keeps unit actions in the trailing actions column and the unit column to the unit name', async()=>{
+  const original=route.getMockImplementation()!;
+  const created={...row('new',null),decision:'CREATE',suggestedInternalItemId:null,suggestedInternalItemName:null};
+  route.mockImplementation(async(path,body)=>body.action==='preview-items-page'
+    ? reply({page:{rows:[...rows,created],hasNextPage:false,pageSize:100,totalKnown:rows.length+1,snapshot:{snapshotId:'mock',syncStatus:'COMPLETE'},summary:{unlinked:4}}})
+    : original(path,body));
+  await renderReady();
+  const table=screen.getByRole('table',{name:'کالاهای نرم‌افزار حسابداری'});
+  const headers=within(table).getAllByRole('columnheader').map(header=>header.textContent);
+  expect(headers.at(-1)).toBe('عملیات');
+  const newRow=within(table).getAllByRole('row').find(entry=>within(entry).queryByText('Item new')!==null)!;
+  const cells=within(newRow).getAllByRole('cell');
+  expect(cells[headers.indexOf('واحد')].textContent).toBe('عدد');
+  expect(within(cells.at(-1)!).getByRole('button',{name:'تعیین واحد'})).toBeTruthy();
+  const linkedRow=within(table).getAllByRole('row').find(entry=>within(entry).queryByText('Item one')!==null)!;
+  expect(within(linkedRow).getAllByRole('cell').at(-1)!.textContent).toBe('—');
+
+  fireEvent.click(within(cells.at(-1)!).getByRole('button',{name:'تعیین واحد'}));
+  const dialog=await screen.findByRole('dialog',{name:'Item new'});
+  fireEvent.focus(within(dialog).getByRole('combobox'));
+  fireEvent.click(within(dialog).getByRole('option',{name:/عدد/}));
+  fireEvent.click(within(dialog).getByRole('button',{name:'کالا'}));
+  fireEvent.click(within(dialog).getByRole('button',{name:'انجام شد'}));
+  expect(screen.queryByRole('dialog',{name:'Item new'})).toBeNull();
+  expect(within(within(newRow).getAllByRole('cell').at(-1)!).getByRole('button',{name:'ویرایش واحد'})).toBeTruthy();
+  expect(writes()).toHaveLength(0);
+});
+
 it('receives catalog when no price mapping exists without requiring another configuration step', async()=>{
   vi.mocked(loadDraftPriceTransferContext).mockResolvedValueOnce({mappingRevision:'revision',adapterVersion:'1',datasetBindingId:'fixture',commercialCurrencyCode:'IRR',destinations:[]});
   fireEvent.click(await renderReady());

@@ -907,6 +907,12 @@ export const AccountingSettingsPanel = () => {
         }
         .acct-root .acct-numbered-pagination button,
         .acct-root .acct-numbered-pagination input { min-height: 30px; }
+        /* Catalog grid rows keep Twenty's 32px record-table height on a pointer device;
+           its row controls are sized by the compact button, not the panel floor. */
+        @media (min-width: 861px) {
+          .acct-root .acct-catalog-grid [role="row"] button,
+          .acct-root .acct-catalog-grid [role="row"] input[type="checkbox"] { min-height: 0; }
+        }
         /* Very short surfaces: preserve access to wrapped toolbar and footer.
            Release the inner vertical scroll and let the outer panel alone scroll. */
         @media (max-height: 620px) {

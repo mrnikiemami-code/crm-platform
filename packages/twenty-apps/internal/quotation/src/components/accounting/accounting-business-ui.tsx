@@ -517,16 +517,30 @@ export const PrimaryButton = ({
   </button>
 );
 
+// A compact button fills its cell at the 24px control height so a table row keeps the
+// 32px native row height whatever the label.
+const COMPACT_BUTTON_STYLE: CSSProperties = {
+  boxSizing: 'border-box',
+  height: '24px',
+  width: '100%',
+  padding: '0 var(--t-spacing-2)',
+  whiteSpace: 'nowrap',
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+};
+
 export const SecondaryButton = ({
   label,
   onClick,
   disabled = false,
   type = 'button',
+  size = 'default',
 }: {
   label: string;
   onClick: () => void;
   disabled?: boolean;
   type?: 'button' | 'submit';
+  size?: 'default' | 'compact';
 }) => (
   <button
     type={type}
@@ -534,6 +548,7 @@ export const SecondaryButton = ({
     onClick={onClick}
     style={{
       ...styles.button,
+      ...(size === 'compact' ? COMPACT_BUTTON_STYLE : {}),
       ...(disabled ? styles.buttonDisabled : {}),
     }}
   >
