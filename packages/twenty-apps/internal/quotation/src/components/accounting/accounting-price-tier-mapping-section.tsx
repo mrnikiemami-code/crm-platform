@@ -366,11 +366,7 @@ export const AccountingPriceTierMappingSection = ({
     const data=asRecord(response.data);
     if(!response.ok||data?.success!==true||!Array.isArray(data.priceLists))throw Error('خواندن فهرست قیمت ممکن نشد.');
     const rows=data.priceLists.flatMap(raw=>{const row=asRecord(raw);const id=readString(row?.id);return id?[{id,label:readString(row?.name)||id,detail:readString(row?.code)||undefined}]:[];});
-    // The fixed base choice is independent of remote pagination and does not count as a database row.
-    const base = offset===0 && (!search || 'قیمت پایه کالا'.includes(search.trim())) ? [{id:'BASE',label:'قیمت پایه کالا'}] : [];
-    // A fixed option can occupy its own page without shifting server offsets.
-    const options=[...base,...rows];
-    return {options,nextOffset:typeof data.nextOffset==='number'?data.nextOffset:null};
+    return {options:rows,nextOffset:typeof data.nextOffset==='number'?data.nextOffset:null};
   };
   const gridColumns = 'minmax(0,1fr) 24px minmax(0,1.2fr) 66px';
   return (
@@ -418,6 +414,7 @@ export const AccountingPriceTierMappingSection = ({
                 <SearchableCombobox label={`قیمت در CRM ردیف ${index+1}`} value={isBase?'BASE':entry.priceListId??''}
                   selectedLabel={isBase?'قیمت پایه کالا':chosen?.name??(entry.priceListId?'فهرست غیرفعال یا نامعتبر':undefined)}
                   disabled={!canManage||saving} loadPage={loadCrmPrices}
+                  fixedOptions={[{id:'BASE',label:'قیمت پایه کالا'}]}
                   isOptionDisabled={option=>entries.some(other=>other.id!==entry.id&&(option.id==='BASE'?other.destinationKind==='BASE':other.destinationKind==='PRICE_LIST'&&other.priceListId===option.id))}
                   onChange={option=>{
                     if(option.id==='BASE')updateEntry(entry.id,{destinationKind:'BASE',priceListId:null});
