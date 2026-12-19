@@ -90,7 +90,7 @@ export const SearchableCombobox = ({label,value,selectedLabel,placeholder='ان�
   const move=(step:number)=>{
     let index=active;
     do{index+=step;}while(index>=0&&index<options.length&&!available(options[index]));
-    if(index>=0&&index<options.length){setActive(index);document.getElementById(id+'-'+index)?.scrollIntoView({block:'nearest'});}
+    if(index>=0&&index<options.length){setActive(index);document.getElementById(id+'-'+index)?.scrollIntoView?.({block:'nearest'});}
     else if(step>0)more();
   };
   return <div ref={root} dir="rtl" style={{position:'relative',minWidth:0,width:'100%'}}>
@@ -101,7 +101,6 @@ export const SearchableCombobox = ({label,value,selectedLabel,placeholder='ان�
         style={{boxSizing:'border-box',width:'100%',height:36,minWidth:0,padding:'0 10px 0 30px',font:'inherit',border:'1px solid var(--t-color-gray6)',borderRadius:5,background:'var(--t-color-gray1)',color:'var(--t-color-gray12)'}}
         onFocus={()=>{if(!open){setQuery('');setOpen(true);}}}
         onClick={()=>{if(!open){setQuery('');setOpen(true);}}}
-        onBlur={event=>{if(event.relatedTarget instanceof Node&&!root.current?.contains(event.relatedTarget))close();}}
         onChange={event=>{invalidate();setOptions([]);setLoading(true);setActive(-1);setOpen(true);setQuery(event.target.value);}}
         onKeyDown={event=>{
           if(event.key==='Tab'){close();}
