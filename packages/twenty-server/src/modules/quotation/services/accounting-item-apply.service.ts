@@ -66,7 +66,7 @@ const parsePreparedTiers = (value: unknown): PreparedTierPrice[] | null => {
     if (!row || !id(row.sourceKind) || row.sourceKind.length > 64 ||
       !(row.sourcePosition === null || (typeof row.sourcePosition === 'number' && Number.isSafeInteger(row.sourcePosition) && row.sourcePosition >= 1 && row.sourcePosition <= 64)) ||
       !(row.unitPriceExact === null || validPrice(row.unitPriceExact) || (typeof row.unitPriceExact === 'string' && /^\d{1,24}$/.test(row.unitPriceExact))) ||
-      typeof row.currencyCode !== 'string' || !/^[A-Z]{3}$/.test(row.currencyCode)) return null;
+      typeof row.currencyCode !== 'string' || !/^[A-Z]{3}$/.test(row.currencyCode) || (row.invalid !== undefined && typeof row.invalid !== 'boolean')) return null;
     tiers.push({
       sourceKind: row.sourceKind,
       sourcePosition: row.sourcePosition as number | null,
@@ -74,6 +74,7 @@ const parsePreparedTiers = (value: unknown): PreparedTierPrice[] | null => {
         : validPrice(row.unitPriceExact) ? row.unitPriceExact
           : `${row.unitPriceExact}.000000`,
       currencyCode: row.currencyCode,
+      ...(row.invalid === true ? {invalid:true} : {}),
     });
   }
   return tiers;
