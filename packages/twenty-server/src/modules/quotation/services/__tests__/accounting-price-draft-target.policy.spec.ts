@@ -1,4 +1,4 @@
-import { parseDraftPriceTransferRequest, resolveDraftPriceTargets, planDraftPricePatches } from 'src/modules/quotation/services/accounting-price-draft-target.policy';
+import { parseDraftPriceTransferRequest, resolveDraftPriceTargets, planDraftPricePatches, planBasePricePatches } from 'src/modules/quotation/services/accounting-price-draft-target.policy';
 import { priceTierMappingRevision } from 'src/modules/quotation/utils/price-tier-mapping.util';
 
 const mappingId = '11111111-1111-4111-8111-111111111111';
@@ -95,5 +95,33 @@ describe('T09 exact mapped tier patches', () => {
     expect(planDraftPricePatches([sell], 'IRR', [{ itemId, tiers: [tier, tier] }])).toEqual({ ok: false, code: 'PRICE_TIER_BINDING_DUPLICATE' });
     expect(planDraftPricePatches([sell], 'IRR', [{ itemId, tiers: [{ ...tier, unitPriceExact: '1e6' }] }])).toEqual({ ok: false, code: 'INVALID_EXACT_AMOUNT' });
     expect(planDraftPricePatches([sell], 'IRR', [{ itemId, tiers: [{ ...tier, currencyCode: 'USD' }] }])).toEqual({ ok: false, code: 'PRICE_COMMERCIAL_CURRENCY_MISMATCH' });
+  });
+});
+
+describe('independent base price and optional lists', () => {
+  const baseSettings = {...settings, priceTierMappings:{...settings.priceTierMappings,
+    entries:[{...settings.priceTierMappings.entries[0],destinationKind:'BASE',priceListId:null}]}};
+  const baseRequest = {...request,expectedMappingRevision:priceTierMappingRevision(baseSettings),targets:[],baseMappingId:mappingId,skipMissing:true};
+  const itemId = '55555555-5555-4555-8555-555555555555';
+  const source = {sourceKind:'SellPrice',sourcePosition:null};
+  const tier = {...source,currencyCode:'IRR',unitPriceExact:'0.000000'};
+  it('allows explicitly mapped base price with no price list and refuses an unrelated mapping', () => {
+    expect(parseDraftPriceTransferRequest(baseRequest)).toEqual(baseRequest);
+    expect(resolveDraftPriceTargets(baseRequest,{...connection,financialSettings:baseSettings},[],[])).toEqual({ok:true,targets:[],currencyCode:'IRR',base:source});
+    expect(resolveDraftPriceTargets({...baseRequest,baseMappingId:otherId},{...connection,financialSettings:baseSettings},[],[])).toEqual({ok:false,code:'PRICE_TIER_DESTINATION_CHANGED'});
+  });
+  it('keeps missing prices unchanged, preserves explicit zero, and refuses invalid amounts', () => {
+    expect(planBasePricePatches(source,'IRR',[{itemId,tiers:[]}],true)).toEqual({ok:true,patches:[]});
+    expect(planBasePricePatches(source,'IRR',[{itemId,tiers:[tier]}],true)).toEqual({ok:true,patches:[{itemId,unitPriceExact:'0.000000'}]});
+    expect(planBasePricePatches(source,'IRR',[{itemId,tiers:[{...tier,unitPriceExact:null,invalid:true}]}],true)).toEqual({ok:false,code:'INVALID_EXACT_AMOUNT'});
+    expect(planBasePricePatches(source,'IRR',[{itemId,tiers:[{...tier,currencyCode:'USD'}]}],true)).toEqual({ok:false,code:'PRICE_COMMERCIAL_CURRENCY_MISMATCH'});
+  });
+  it('skips absent supplemental prices only when explicitly requested', () => {
+    const targetTier = {...target,sourceKind:'SalesPrice',sourcePosition:1};
+    expect(planDraftPricePatches([targetTier],'IRR',[{itemId,tiers:[tier]}],true)).toEqual({ok:true,patches:[]});
+    expect(planDraftPricePatches([targetTier],'IRR',[{itemId,tiers:[tier]}])).toEqual({ok:false,code:'PRICE_TIER_AMOUNT_MISSING'});
+  });
+  it('rejects an expired list even when a draft id is supplied', () => {
+    expect(resolveDraftPriceTargets(request,connection,[{...lists[0],validTo:'2000-01-01'}],versions)).toEqual({ok:false,code:'PRICE_LIST_UNAVAILABLE'});
   });
 });
