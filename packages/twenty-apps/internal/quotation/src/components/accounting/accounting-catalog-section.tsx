@@ -34,10 +34,8 @@ import {
   readString,
   sharedStyles as styles,
 } from 'src/components/accounting/accounting-shared';
-import { resolveSecondaryUnitRatio } from 'src/domain/unit/secondary-unit-ratio';
 import { assertCrmUnitCompatibleWithVendorObservation } from 'src/domain/unit/vendor-unit-equivalence';
 import { toPersianUiMessage } from 'src/domain/quotation/ui-message';
-import { isProformaVendorFieldSupported } from 'src/domain/quotation/proforma-commercial-wire';
 import { AccountingPriceTierMappingSection } from 'src/components/accounting/accounting-price-tier-mapping-section';
 import {
   applyDraftVersionReceipts,
@@ -63,7 +61,7 @@ type RowFilter = 'ALL' | 'NEEDS_ACTION' | 'UNLINKED' | 'DUPLICATE';
 const ROW_FILTERS: { id: RowFilter; label: string }[] = [
   { id: 'ALL', label: 'همه' },
   { id: 'NEEDS_ACTION', label: 'نیازمند رسیدگی' },
-  { id: 'UNLINKED', label: 'وصل‌نشده' },
+  { id: 'UNLINKED', label: 'بدون ارتباط' },
   { id: 'DUPLICATE', label: 'کد تکراری' },
 ];
 
@@ -134,63 +132,6 @@ const canSelectMappedItem = (
   (row.decision === 'CREATE' || !!row.remoteVersion) &&
   (row.decision !== 'CREATE' || (!!choice?.unitRecordId && !!choice.kind)) &&
   crmUnitCompatible(row, units, choice);
-
-const formatObservationSummary = (row: ItemMappingRow): string[] => {
-  const bits: string[] = [];
-  const observation = row.observation;
-
-  if (!observation) {
-    if (row.vendorUnitName) {
-      bits.push(`واحد مقصد: ${row.vendorUnitName}`);
-    }
-
-    return bits;
-  }
-
-  if (observation.vendorUnitName) {
-    bits.push(`واحد مقصد: ${observation.vendorUnitName}`);
-  }
-
-  const secondary = resolveSecondaryUnitRatio({
-    secondaryUnitName: observation.secondaryUnitName,
-    unitCount: observation.unitCount,
-  });
-
-  if (secondary.ok && secondary.value) {
-    bits.push(
-      `واحد فرعی: ${secondary.value.secondaryUnitName} (${secondary.value.primaryPerSecondary.toLocaleString('fa-IR')})`,
-    );
-  } else if ((observation.secondaryUnitName ?? '').trim() !== '') {
-    bits.push('واحد فرعی: نسبت تأییدنشده — تبدیل انجام نمی‌شود');
-  }
-
-  if (observation.priceUnitsByPosition.length > 0) {
-    const tierLabels = observation.priceUnitsByPosition.map((amount, index) =>
-      amount === ''
-        ? `سطح${(index + 1).toLocaleString('fa-IR')}:نامشخص`
-        : `سطح${(index + 1).toLocaleString('fa-IR')}:${amount === '0' ? '۰ (صریح)' : amount}`,
-    );
-    bits.push(`قیمت‌های سطحی: ${tierLabels.join(' · ')}`);
-  }
-
-  if (observation.totalStock !== null) {
-    bits.push(
-      `موجودی کل: ${observation.totalStock === 0 ? '۰ (صریح)' : observation.totalStock.toLocaleString('fa-IR')}`,
-    );
-  } else {
-    bits.push('موجودی کل: نامشخص');
-  }
-
-  if (observation.stockByPosition.length > 0) {
-    bits.push('موجودی هر انبار: نیازمند دریافت با شناسه تأییدشده انبار');
-  }
-  // Raw serial identifiers are not rendered on the general mapping surface.
-  // A dedicated authorized observation view must own sensitive serial disclosure.
-
-  void isProformaVendorFieldSupported('Serial');
-
-  return bits;
-};
 
 const formatOutcomeReport = (outcome: Record<string, unknown> | null): string => {
   const createdLinks =
@@ -506,7 +447,7 @@ export const AccountingCatalogSection = ({
 
         const outcome = asRecord(response.data.outcome);
         if (typeof outcome?.createdLinks !== 'number' || typeof outcome?.updatedLinks !== 'number' || !Array.isArray(outcome?.refused)) {
-          setTransferError('نتیجه انتقال قابل تأیید نیست؛ قبل از تکرار، فهرست را بارگزاری مجدد کنید.');
+          setTransferError('نتیجه انتقال قابل تأیید نیست؛ قبل از تکرار، فهرست را بارگذاری مجدد کنید.');
           return;
         }
         if (options.applyPrices && draftRequest) {
@@ -542,7 +483,7 @@ export const AccountingCatalogSection = ({
       setCursorStack([null]);
       void loadPage({ atCursor: null, search: submittedSearch, refresh: true });
     } catch {
-      setTransferError('پاسخ انتقال دریافت نشد؛ قبل از تکرار، وضعیت ثبت‌شده را بارگزاری مجدد کنید.');
+      setTransferError('پاسخ انتقال دریافت نشد؛ قبل از تکرار، وضعیت ثبت‌شده را بارگذاری مجدد کنید.');
       await enqueueSnackbar({
         message: 'ارتباط با سرور برقرار نشد.',
         variant: 'error',
@@ -782,7 +723,7 @@ export const AccountingCatalogSection = ({
       setReceiveMode('prices');
       setReceiveOpen(true);
     } catch {
-      setTransferError('انتقال کامل نشد؛ قبل از تکرار، وضعیت ثبت‌شده را بارگزاری مجدد کنید.');
+      setTransferError('انتقال کامل نشد؛ قبل از تکرار، وضعیت ثبت‌شده را بارگذاری مجدد کنید.');
       await enqueueSnackbar({
         message: 'ارتباط با سرور برقرار نشد.',
         variant: 'error',
@@ -813,6 +754,11 @@ export const AccountingCatalogSection = ({
         connectionId={connectionId}
         canManage={canManage}
         previewSample={priceTierPreviewSample}
+        actions={<PrimaryButton
+          label={applying || priceTransferBusy ? 'در حال آماده‌سازی…' : selected.size > 0 ? `دریافت از حسابداری (${selected.size.toLocaleString('fa-IR')})` : 'دریافت همه از حسابداری'}
+          disabled={!canManage || applying || loading || unitsState !== 'ready' || units.length === 0 || priceTransferBusy}
+          onClick={() => selected.size > 0 ? receiveSelected() : void receiveAllEligible()}
+        />}
       />
       <div
         style={{
@@ -867,21 +813,14 @@ export const AccountingCatalogSection = ({
         </div>
 
         <SecondaryButton
-          label={loading ? 'در حال خواندن…' : 'بارگزاری مجدد'}
+          label={loading ? 'در حال خواندن…' : 'بارگذاری مجدد'}
           onClick={() => setReloadToken((token) => token + 1)}
           disabled={loading || applying}
         />
       </div>
-      <div role="group" aria-label="عملیات گروهی" style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:8, flexWrap:'wrap' }}>
-        <span style={styles.meta}>{selected.size > 0 ? selected.size.toLocaleString('fa-IR') + ' کالای انتخاب‌شده' : 'برای دریافت انتخابی، کالاها را علامت بزنید.'}</span>
-        <PrimaryButton
-          label={applying || priceTransferBusy ? 'در حال آماده‌سازی…' : selected.size > 0 ? `دریافت از حسابداری (${selected.size.toLocaleString('fa-IR')})` : 'دریافت همه از حسابداری'}
-          disabled={!canManage || applying || loading || unitsState !== 'ready' || units.length === 0 || priceTransferBusy}
-          onClick={() => selected.size > 0 ? receiveSelected() : void receiveAllEligible()}
-        />
-      </div>
+      <span style={styles.meta}>{selected.size > 0 ? selected.size.toLocaleString('fa-IR') + ' کالای انتخاب‌شده' : 'برای دریافت انتخابی، کالاها را علامت بزنید.'}</span>
 
-      {unitsState === 'error' ? <InlineAlert tone="danger" title="خواندن واحدها انجام نشد">بارگزاری مجدد کنید.</InlineAlert> : unitsState === 'ready' && units.length === 0 ? <InlineAlert tone="warning" title="واحد اندازه‌گیری تعریف نشده است">ابتدا در پیش‌نیازهای حسابداری، واحدهای اندازه‌گیری را تعریف کنید.</InlineAlert> : null}
+      {unitsState === 'error' ? <InlineAlert tone="danger" title="خواندن واحدها انجام نشد">بارگذاری مجدد کنید.</InlineAlert> : unitsState === 'ready' && units.length === 0 ? <InlineAlert tone="warning" title="واحد اندازه‌گیری تعریف نشده است">ابتدا در پیش‌نیازهای حسابداری، واحدهای اندازه‌گیری را تعریف کنید.</InlineAlert> : null}
 
       {transferError !== null ? (
         <InlineAlert tone="danger" title="انتقال انجام نشد">{transferError}</InlineAlert>
@@ -900,9 +839,9 @@ export const AccountingCatalogSection = ({
       {page !== null ? (
         <>
           <div className="acct-table-scroll" key={`${page.snapshot.snapshotId}:${pageIndex}:${sizeRef.current}:${submittedSearch}`}>
-            <NativeSettingsTable columns="40px minmax(100px, 1fr) minmax(160px, 1.5fr) minmax(110px, 1fr) minmax(140px, 1.3fr) minmax(120px, 1fr)"
+            <NativeSettingsTable columns="36px 78px minmax(145px, 1.5fr) minmax(85px, .8fr) minmax(80px,.65fr) minmax(118px,1fr) minmax(125px,1.2fr) minmax(145px,1.1fr)"
               aria-label="کالاهای نرم‌افزار حسابداری"
-              style={{ ...styles.table, minWidth: '720px' }}
+              style={{ ...styles.table, minWidth: '940px' }}
             >
               <NativeSettingsHead>
                 <NativeSettingsRow>
@@ -917,6 +856,8 @@ export const AccountingCatalogSection = ({
                   </NativeSettingsHeader>
                   <NativeSettingsHeader style={styles.cell}>کد کالا</NativeSettingsHeader>
                   <NativeSettingsHeader style={styles.cell}>نام کالا</NativeSettingsHeader>
+                  <NativeSettingsHeader style={styles.cell}>واحد</NativeSettingsHeader>
+                  <NativeSettingsHeader style={styles.cell}>موجودی کل</NativeSettingsHeader>
                   <NativeSettingsHeader style={styles.cell}>قیمت حسابداری</NativeSettingsHeader>
                   <NativeSettingsHeader style={styles.cell}>کالای CRM</NativeSettingsHeader>
                   <NativeSettingsHeader style={styles.cell}>وضعیت</NativeSettingsHeader>
@@ -931,7 +872,9 @@ export const AccountingCatalogSection = ({
                     row.priceMicros === null
                       ? row.planPrice
                       : `${formatMicrosForDisplay(row.priceMicros)} ${moneyUnitLabel}`;
-                  const observationBits = formatObservationSummary(row);
+                  const vendorUnit = vendorUnitObservation(row).vendorUnitName;
+                  const crmUnit = units.find(unit => unit.id === effectiveUnitId(row, choice))?.name;
+                  const stock = row.observation?.totalStock ?? null;
 
                   return (
                     <NativeSettingsRow key={row.externalItemId}>
@@ -948,28 +891,16 @@ export const AccountingCatalogSection = ({
                         {row.code}
                       </NativeSettingsCell>
                       <NativeSettingsCell style={styles.cell}>
-                        {row.name}
-                        {row.decision === 'CREATE' && <div style={{ marginTop: 6 }}>
-                          <SecondaryButton label={choice?.unitRecordId ? 'ویرایش نگاشت' : 'تعیین واحد و نوع'} disabled={!canManage || applying || units.length === 0} onClick={() => setMappingRow(row)} />
-                          {choice?.unitRecordId ? <span style={styles.meta}> {units.find(unit => unit.id === choice.unitRecordId)?.name ?? 'واحد نامعتبر'}</span> : null}
-                        </div>}
-                        {isSelectableItem(row) && row.decision !== 'CREATE' && <div style={styles.meta}>
-                          {units.find(unit => unit.id === row.suggestedUnitRecordId)?.name ?? 'واحد معتبر کالا در CRM تعیین نشده است'}
-                        </div>}
-                        {observationBits.length > 0 ? (
-                          <div style={{ marginTop: 6, fontSize: 12, color: 'var(--t-color-text-secondary, #666)', display: 'flex', flexDirection: 'column', gap: 2 }}>
-                            {observationBits.map((bit) => (
-                              <span key={bit}>{bit}</span>
-                            ))}
-                          </div>
-                        ) : null}
-                        {effectiveUnitId(row, choice) &&
-                        !crmUnitCompatible(row, units, choice) ? (
-                          <div style={{ marginTop: 4, fontSize: 12, color: 'var(--t-color-text-danger, #b42318)' }}>
-                            واحد CRM با واحد اصلی مقصد یکی نیست
-                          </div>
-                        ) : null}
+                        <span style={{minWidth:0,overflowWrap:'anywhere',fontWeight:500}}>{row.name}</span>
                       </NativeSettingsCell>
+                      <NativeSettingsCell style={{...styles.cell,minWidth:0,overflowWrap:'anywhere'}}>
+                        <div style={{display:'grid',gap:4}}>
+                          <span>{vendorUnit || crmUnit || 'نامشخص'}</span>
+                          {row.decision === 'CREATE' && <SecondaryButton label={choice?.unitRecordId ? 'ویرایش' : 'تعیین واحد'} disabled={!canManage || applying || units.length===0} onClick={()=>setMappingRow(row)}/>}
+                          {effectiveUnitId(row,choice) && !crmUnitCompatible(row,units,choice) && <span style={{color:'var(--t-color-red)'}}>واحدها متفاوت‌اند</span>}
+                        </div>
+                      </NativeSettingsCell>
+                      <NativeSettingsCell style={styles.cell}>{stock===null?'نامشخص':stock.toLocaleString('fa-IR')}</NativeSettingsCell>
                       <NativeSettingsCell style={styles.cell}>{priceLabel}</NativeSettingsCell>
                       <NativeSettingsCell style={styles.cell}>
                         {row.suggestedInternalItemName === null
@@ -980,7 +911,7 @@ export const AccountingCatalogSection = ({
                         <Badge tone={itemStatusTone(row.decision)}>
                           {ITEM_STATUS_LABELS[row.decision] ??
                             DECISION_LABELS[row.decision] ??
-                            row.decision}
+                            'نیازمند بررسی'}
                         </Badge>
                       </NativeSettingsCell>
                     </NativeSettingsRow>
@@ -1040,7 +971,7 @@ export const AccountingCatalogSection = ({
         <div role="group" aria-label="نوع کالا">
           {(['PRODUCT', 'SERVICE'] as const).map(kind => <button type="button" key={kind} aria-pressed={unitChoices.get(mappingRow.externalItemId)?.kind === kind} style={{ ...styles.button, ...(unitChoices.get(mappingRow.externalItemId)?.kind === kind ? styles.buttonPrimary : {}) }} onClick={() => changeUnitChoice(mappingRow, { kind })}>{kind === 'PRODUCT' ? 'کالا' : 'خدمت'}</button>)}
         </div>
-        {unitChoices.get(mappingRow.externalItemId)?.unitRecordId && !crmUnitCompatible(mappingRow, units, unitChoices.get(mappingRow.externalItemId)) && <InlineAlert tone="danger" title="واحد ناسازگار">واحد انتخاب‌شده با واحد مقصد سازگار نیست.</InlineAlert>}
+        {unitChoices.get(mappingRow.externalItemId)?.unitRecordId && !crmUnitCompatible(mappingRow, units, unitChoices.get(mappingRow.externalItemId)) && <InlineAlert tone="danger" title="واحد ناسازگار">واحد انتخاب‌شده با واحد حسابداری سازگار نیست.</InlineAlert>}
       </SettingsDialog>}
       {receiveOpen && <SettingsDialog title="دریافت کالا از حسابداری" size="lg" onClose={() => setReceiveOpen(false)}
         footer={<><PrimaryButton label={receiveMode === "info" ? "تأیید و دریافت" : "ادامه"} disabled={!canManage || applying || priceTransferBusy || receiveEntries.size === 0} onClick={() => {
@@ -1055,16 +986,16 @@ export const AccountingCatalogSection = ({
         }} /><SecondaryButton label="انصراف" onClick={() => setReceiveOpen(false)} /></>}>
         <div style={{display:'grid',gap:6}}>
           <strong>{receiveEntries.size.toLocaleString('fa-IR')} کالا برای دریافت</strong>
-          {receiveAll && <span style={styles.meta}>همه کالاهای واجد شرایط اتصال بررسی شده‌اند؛ جست‌وجوی فعلی محدوده این عملیات نیست.</span>}
+          {receiveAll && <span style={styles.meta}>این عملیات شامل همه کالاهای قابل دریافت است، نه فقط نتیجه جست‌وجو.</span>}
           {receiveBlocked > 0 && <InlineAlert tone="warning">{receiveBlocked.toLocaleString('fa-IR')} کالا نیازمند بررسی است و دریافت نمی‌شود.</InlineAlert>}
         </div>
         <div role="radiogroup" aria-label="اطلاعات مورد دریافت" style={{display:'grid',gap:10}}>
-          {([{value:'info',title:'فقط اطلاعات کالا',detail:'نام، کد و واحد کالای جدید دریافت می‌شود؛ قیمت‌های موجود در CRM تغییر نمی‌کنند.'},{value:'prices',title:'اطلاعات کالا و قیمت‌ها',detail:'قیمت‌ها طبق تنظیمات تطبیق، در نسخه‌های پیش‌نویس انتخابی ذخیره می‌شوند.'}] as const).map(mode => <label key={mode.value} style={{display:'flex',alignItems:'flex-start',gap:8,padding:10,border:'1px solid var(--t-border-color-medium)',borderRadius:6}}>
+          {([{value:'info',title:'فقط اطلاعات کالا',detail:'نام، کد و واحد کالای جدید دریافت می‌شود؛ قیمت‌های موجود در CRM تغییر نمی‌کنند.'},{value:'prices',title:'اطلاعات کالا و قیمت‌ها',detail:'قیمت‌های موجود در حسابداری طبق تنظیمات شما دریافت می‌شوند.'}] as const).map(mode => <label key={mode.value} style={{display:'flex',alignItems:'flex-start',gap:8,padding:10,border:'1px solid var(--t-border-color-medium)',borderRadius:6}}>
             <input type="radio" name="receive-kind" checked={receiveMode === mode.value} onChange={() => setReceiveMode(mode.value)}/>
             <span style={{display:'grid',gap:4}}><strong>{mode.title}</strong><span style={styles.meta}>{mode.detail}</span></span>
           </label>)}
         </div>
-        <p style={{...styles.meta,margin:0}}>اطلاعات ثبت‌شده کالاهای موجود بدون مجوز بازنویسی نمی‌شوند.</p>
+        <p style={{...styles.meta,margin:0}}>نام، کد و واحد کالاهای موجود تغییر نمی‌کنند.</p>
       </SettingsDialog>}
       {priceTransferOpen && priceTransferContext ? (
         <SettingsDialog
