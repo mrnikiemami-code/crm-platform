@@ -54,7 +54,8 @@ const TRANSFER_ALL_PAGE_CAP = 1000;
 const BULK_PAGE_SIZE = 100;
 
 type UnitChoice = { unitRecordId: string; kind: 'PRODUCT' | 'SERVICE' | '' };
-type Selection = { displayName: string; internalItemId: string | null; expectedRemoteVersion: string; unitRecordId?: string; kind?: 'PRODUCT' | 'SERVICE' };
+type BaseExpectation = NonNullable<DraftPriceTransferRequest['baseExpectations']>[number];
+type Selection = { baseExpectation?: BaseExpectation; displayName: string; internalItemId: string | null; expectedRemoteVersion: string; unitRecordId?: string; kind?: 'PRODUCT' | 'SERVICE' };
 
 type RowFilter = 'ALL' | 'NEEDS_ACTION' | 'UNLINKED' | 'DUPLICATE';
 
@@ -199,13 +200,16 @@ export const AccountingCatalogSection = ({
   const [priceTransferOpen, setPriceTransferOpen] = useState(false);
   const [priceTransferContext, setPriceTransferContext] = useState<DraftPriceTransferContext | null>(null);
   const [priceDestinations, setPriceDestinations] = useState<DraftPriceTargetSelection[]>([]);
+  const [includeBase, setIncludeBase] = useState(false);
+  const [includeLists, setIncludeLists] = useState(false);
   const [priceTransferBusy, setPriceTransferBusy] = useState(false);
   const [priceReview, setPriceReview] = useState<{
     request: DraftPriceTransferRequest;
     selection: Map<string, Selection>;
     newCount: number;
     existingCount: number;
-    changes: {itemId: string; externalItemId: string; versionId: string; from: string | null; to: string}[];
+    missingCount: number;
+    changes: {itemId: string; externalItemId: string; versionId: string | null; from: string | null; to: string}[];
   } | null>(null);
   const [reviewPage, setReviewPage] = useState(0);
   const priceTransferSelection = useRef<Map<string, Selection> | null>(null);
@@ -387,6 +391,8 @@ export const AccountingCatalogSection = ({
     let createdLinks = 0;
     let updatedLinks = 0;
     let createdPrices = 0;
+    let updatedPrices = 0;
+    let updatedBasePrices = 0;
     let refused = 0;
     let committedBatches = 0;
     let draftRequest = options.draftPriceTransferRequest ?? null;
@@ -402,7 +408,7 @@ export const AccountingCatalogSection = ({
         const batch = batches[batchIndex];
         if (options.applyPrices) {
           if (!draftRequest) {
-            setTransferError('مقصد نسخه پیش‌نویس برای انتقال قیمت مشخص نیست.');
+            setTransferError('محل ثبت قیمت مشخص نیست.');
             return;
           }
         }
@@ -412,7 +418,7 @@ export const AccountingCatalogSection = ({
           allowRemoteVersionUpdate: true,
           applyPrices: options.applyPrices,
           ...(options.applyPrices && draftRequest
-            ? { draftPriceTransferRequest: draftRequest }
+            ? { draftPriceTransferRequest: {...draftRequest, ...(draftRequest.baseMappingId ? {baseExpectations:batch.flatMap(([, selection])=>selection.baseExpectation ? [selection.baseExpectation] : [])} : {})} }
             : {}),
           selections: batch.map(([externalItemId, selection]) => ({
             externalItemId,
@@ -466,6 +472,8 @@ export const AccountingCatalogSection = ({
         createdLinks += typeof outcome?.createdLinks === 'number' ? outcome.createdLinks : 0;
         updatedLinks += typeof outcome?.updatedLinks === 'number' ? outcome.updatedLinks : 0;
         createdPrices += typeof outcome?.createdPrices === 'number' ? outcome.createdPrices : 0;
+        updatedPrices += typeof outcome?.updatedPrices === 'number' ? outcome.updatedPrices : 0;
+        updatedBasePrices += typeof outcome?.updatedBasePrices === 'number' ? outcome.updatedBasePrices : 0;
         refused += Array.isArray(outcome?.refused) ? outcome.refused.length : 0;
         committedBatches += 1;
       }
@@ -474,7 +482,7 @@ export const AccountingCatalogSection = ({
         createdLinks,
         updatedLinks,
         refused: Array.from({ length: refused }),
-      }) + (options.applyPrices ? ` · قیمت: ${createdPrices.toLocaleString('fa-IR')}` : '');
+      }) + (options.applyPrices ? ` · قیمت‌های ثبت یا به‌روز شده: ${(createdPrices+updatedPrices+updatedBasePrices).toLocaleString('fa-IR')}` : '');
       await enqueueSnackbar({
         message: report,
         variant: refused > 0 || createdLinks + updatedLinks === 0 ? 'warning' : 'success',
@@ -524,7 +532,9 @@ export const AccountingCatalogSection = ({
       const context = await loadDraftPriceTransferContext(connectionId);
       priceTransferSelection.current = new Map(entries);
       setPriceTransferContext(context);
-      setPriceDestinations(context.destinations.map((row) => ({ ...row })));
+      setPriceDestinations(context.destinations.filter(row=>!row.unavailableReason).map(row=>({...row})));
+      setIncludeBase(!!context.baseMapping);
+      setIncludeLists(context.destinations.some(row=>!row.unavailableReason));
       setPriceTransferOpen(true);
     } catch (error) {
       const message = error instanceof Error ? error.message : 'آماده‌سازی انتقال قیمت ممکن نشد.';
@@ -538,15 +548,15 @@ export const AccountingCatalogSection = ({
 
   const confirmPriceTransfer = async () => {
     if (!priceTransferContext || !priceTransferSelection.current || connectionId === null) return;
-    if (priceDestinations.some((row) => !row.unavailableReason && !row.selectedVersionId)) {
-      setTransferError('برای هر مقصد قابل‌نوشتن باید نسخه پیش‌نویس را صریحاً انتخاب کنید.');
+    if (includeLists && priceDestinations.some(row => !row.selectedVersionId)) {
+      setTransferError('برای هر فهرست قیمت، نسخه قابل ویرایش را انتخاب کنید.');
       return;
     }
     if (!beginTransfer()) return;
     const reviewedSelection = new Map(priceTransferSelection.current);
     setPriceTransferBusy(true);
     try {
-      const draftPriceTransferRequest = buildDraftPriceTransferRequest(priceTransferContext, priceDestinations);
+      const draftPriceTransferRequest = buildDraftPriceTransferRequest(priceTransferContext, includeLists ? priceDestinations : [], {includeBase,skipMissing:true});
       const selections = [...reviewedSelection.entries()].map(([externalItemId, selection]) => ({
         externalItemId,
         expectedRemoteVersion: selection.expectedRemoteVersion,
@@ -608,6 +618,29 @@ export const AccountingCatalogSection = ({
           identities.set(itemId,externalItemId);
           externalIds.add(externalItemId);
         }
+        if (draftPriceTransferRequest.baseMappingId) {
+          if (!Array.isArray(preview.baseExpectations) || !Array.isArray(preview.baseChanges)) throw new Error('پیش‌نمایش قیمت پایه ناقص است.');
+          const reviewedIds = new Set<string>();
+          for (const value of preview.baseExpectations) {
+            const row = asRecord(value);
+            const itemId = readString(row?.itemId);
+            const externalId = identities.get(itemId);
+            const selection = externalId ? reviewedSelection.get(externalId) : undefined;
+            if (!row || !externalId || !selection || reviewedIds.has(itemId) ||
+              !(row.amount === null || (typeof row.amount==='string' && /^\d+(?:\.\d+)?$/.test(row.amount))) ||
+              !(row.currencyCode===null || typeof row.currencyCode==='string')) throw new Error('پیش‌نمایش قیمت پایه معتبر نیست.');
+            reviewedIds.add(itemId);
+            reviewedSelection.set(externalId,{...selection,baseExpectation:{itemId,amount:row.amount as string|null,currencyCode:row.currencyCode as string|null}});
+          }
+          for (const value of preview.baseChanges) {
+            const row = asRecord(value);
+            const itemId = readString(row?.itemId);
+            const to = readString(row?.to);
+            const from = row?.from === null ? null : readString(row?.from);
+            if (!reviewedIds.has(itemId) || !/^\d+(?:\.\d+)?$/.test(to) || (from!==null&&!/^\d+(?:\.\d+)?$/.test(from))) throw new Error('مبلغ قیمت پایه معتبر نیست.');
+            changes.push({itemId,externalItemId:identities.get(itemId)!,versionId:null,from,to});
+          }
+        }
         for (const [rows, isUpdate] of [[preview.additions, false], [preview.updates, true]] as const) {
           for (const value of rows) {
             const row = asRecord(value);
@@ -626,11 +659,7 @@ export const AccountingCatalogSection = ({
         newCount += preview.newItems;
         existingCount += preview.existingLinkedItems;
       }
-      if (missingAmounts > 0) {
-        setTransferError(`پیش‌نمایش: ${missingAmounts.toLocaleString('fa-IR')} مبلغ ناموجود؛ انتقال قیمت انجام نمی‌شود.`);
-        return;
-      }
-      setPriceReview({request:draftPriceTransferRequest,selection:reviewedSelection,newCount,existingCount,changes});
+      setPriceReview({request:draftPriceTransferRequest,selection:reviewedSelection,newCount,existingCount,changes,missingCount:missingAmounts});
       setReviewPage(0);
     } catch (error) {
       const message = error instanceof Error ? error.message : 'انتقال قیمت انجام نشد.';
@@ -1012,7 +1041,7 @@ export const AccountingCatalogSection = ({
             <>
               <PrimaryButton
                 label={priceReview ? "تأیید و دریافت" : "پیش‌نمایش انتقال"}
-                disabled={priceTransferBusy || applying || priceDestinations.some((row) => !!row.unavailableReason || !row.selectedVersionId)}
+                disabled={priceTransferBusy || applying || (!includeBase && !includeLists) || (includeLists && priceDestinations.some(row=>!row.selectedVersionId))}
                 onClick={() => void (priceReview ? executeReviewedPrices() : confirmPriceTransfer())}
               />
               {priceReview && <SecondaryButton label="بازگشت" disabled={priceTransferBusy || applying} onClick={() => setPriceReview(null)} />}
@@ -1038,17 +1067,18 @@ export const AccountingCatalogSection = ({
               <div><span style={styles.meta}>کالاهای موجود</span><strong style={{display:'block'}}>{priceReview.existingCount.toLocaleString('fa-IR')}</strong></div>
               <div><span style={styles.meta}>تغییرات قیمت</span><strong style={{display:'block'}}>{priceReview.changes.length.toLocaleString('fa-IR')}</strong></div>
             </div>
-            <p style={{...styles.meta,margin:0}}>فقط قیمت‌های زیر ثبت یا تغییر می‌کنند؛ انتشار خودکار انجام نمی‌شود.</p>
+            {priceReview.missingCount>0 && <InlineAlert tone="warning">{priceReview.missingCount.toLocaleString('fa-IR')} قیمت در حسابداری موجود نیست؛ این قیمت‌ها تغییر نمی‌کنند.</InlineAlert>}
+            <p style={{...styles.meta,margin:0}}>قیمت پایه مستقیماً ثبت می‌شود؛ تغییرات فهرست قیمت تا انتشار، وارد فروش نمی‌شوند.</p>
             {priceReview.changes.length === 0 ? <InlineAlert tone="info">قیمت جدیدی برای ثبت وجود ندارد. اطلاعات و ارتباط کالاها طبق بررسی ثبت می‌شوند.</InlineAlert> :
               <div style={{overflowX:'auto'}}>
                 <table aria-label="تغییرات قیمت" style={{width:'100%',borderCollapse:'collapse',fontSize:12}}>
-                  <thead><tr>{['کالا','فهرست قیمت CRM','قیمت فعلی','قیمت جدید'].map(label=><th key={label} style={{...styles.cell,textAlign:'start'}}>{label}</th>)}</tr></thead>
+                  <thead><tr>{['کالا','قیمت در CRM','قیمت فعلی','قیمت جدید'].map(label=><th key={label} style={{...styles.cell,textAlign:'start'}}>{label}</th>)}</tr></thead>
                   <tbody>{priceReview.changes.slice(reviewPage*10,reviewPage*10+10).map((change,index) => {
                     const selectedRow = priceReview.selection.get(change.externalItemId);
                     const destination = priceDestinations.find(row=>row.selectedVersionId===change.versionId);
                     return <tr key={change.itemId+':'+change.versionId+':'+index}>
                       <td style={styles.cell}>{selectedRow?.displayName ?? change.externalItemId}</td>
-                      <td style={styles.cell}>{destination?.priceListName ?? 'فهرست انتخاب‌شده'}</td>
+                      <td style={styles.cell}>{change.versionId===null?'قیمت پایه کالا':destination?.priceListName ?? 'فهرست انتخاب‌شده'}</td>
                       <td style={styles.cell}>{change.from === null ? 'ثبت نشده' : displayAccountingPrice(change.from)}</td>
                       <td style={styles.cell}>{displayAccountingPrice(change.to)}</td>
                     </tr>;
@@ -1061,14 +1091,18 @@ export const AccountingCatalogSection = ({
                 </div>}
               </div>}
           </> : <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            {priceDestinations.map((destination) => (
+            {priceTransferContext.baseMapping && <label style={{display:'flex',gap:8,alignItems:'center'}}><input type="checkbox" checked={includeBase} disabled={priceTransferBusy||applying} onChange={event=>setIncludeBase(event.target.checked)}/> قیمت پایه کالا</label>}
+            {priceDestinations.length>0 && <label style={{display:'flex',gap:8,alignItems:'center'}}><input type="checkbox" checked={includeLists} disabled={priceTransferBusy||applying} onChange={event=>setIncludeLists(event.target.checked)}/> قیمت‌های فهرست فروش</label>}
+            {priceTransferContext.destinations.some(row=>row.unavailableReason) && <InlineAlert tone="warning">فهرست‌های بدون نسخه قابل ویرایش در این دریافت استفاده نمی‌شوند. برای دریافت آن قیمت‌ها، ابتدا نسخه قابل ویرایش ایجاد کنید.</InlineAlert>}
+            {!priceTransferContext.baseMapping && priceDestinations.length===0 && <InlineAlert tone="warning">قیمت قابل دریافت تعریف نشده است. تنظیمات تطبیق قیمت‌ها را بررسی کنید یا فقط اطلاعات کالا را دریافت کنید.</InlineAlert>}
+            {includeLists && priceDestinations.map((destination) => (
               <div key={destination.mappingId} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                 <strong>{draftDestinationLabel(destination)}</strong>
                 {destination.unavailableReason ? (
                   <InlineAlert tone="warning" title="فهرست قابل ثبت نیست">{destination.unavailableReason}</InlineAlert>
                 ) : (
                   <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                    <span>نسخه پیش‌نویس فهرست CRM</span>
+                    <span>نسخه قابل ویرایش</span>
                     <select
                       style={{...styles.input,width:"100%",minHeight:36}}
                       value={destination.selectedVersionId ?? ''}
@@ -1081,7 +1115,7 @@ export const AccountingCatalogSection = ({
                             : row));
                       }}
                     >
-                      <option value="">انتخاب نسخه پیش‌نویس…</option>
+                      <option value="">انتخاب نسخه…</option>
                       {destination.versions.filter((version) => version.state === 'DRAFT').map((version) => (
                         <option key={version.id} value={version.id}>
                           {`${version.name} · ${new Date(version.updatedAt).toLocaleString('fa-IR')}`}
