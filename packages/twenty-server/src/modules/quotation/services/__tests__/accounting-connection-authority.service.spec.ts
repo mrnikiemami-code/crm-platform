@@ -872,4 +872,28 @@ describe('AccountingConnectionAuthorityService', () => {
       ['quotation-accounting-connection:workspace-1'],
     );
   });
+  it('reads only 200 server-matched active price-list options per page plus a lookahead', async () => {
+    const connection=storedRow({financialSettings:{baseCurrency:'IRR'}});
+    const rows=Array.from({length:201},(_,index)=>({id:'list-'+index,name:'Search '+index,code:'S'+index,isActive:true,currencyCode:'IRR',validFrom:null,validTo:null}));
+    const find=jest.fn(async()=>rows);
+    const service=new AccountingConnectionAuthorityService({
+      executeInWorkspaceContext:async(work:()=>Promise<unknown>)=>work(),
+      runInWorkspaceTransaction:async(work:(scope:unknown)=>Promise<unknown>)=>work({
+        getRepository:(name:string)=>name==='accountingConnection'?{findOne:jest.fn(async()=>connection)}:{find},
+        workspaceId:'workspace-1',executeRawQuery:jest.fn(),
+      }),
+    } as unknown as WorkspaceOrmManager,{
+      resolveSettingsAuthority:async()=> 'SETTINGS_ROLE',resolveRoleId:async()=> 'role-1',
+    } as unknown as QuotationPermissionService,{probe:jest.fn()} as unknown as AccountingDestinationProbeService);
+    const first=await service.getPriceTierMappings({connectionId:'connection-1',listPage:{search:'Search',offset:0}},userAuthContext);
+    expect(first).toMatchObject({success:true,nextOffset:200});
+    if(!('priceLists' in first)||!first.priceLists)throw Error('Missing page');
+    expect(first.priceLists).toHaveLength(200);
+    expect(find).toHaveBeenCalledWith(expect.objectContaining({skip:0,take:201,order:{name:'ASC',id:'ASC'},where:expect.arrayContaining([expect.objectContaining({name:expect.anything(),isActive:true,currencyCode:'IRR'})])}));
+    find.mockResolvedValueOnce(rows.slice(200));
+    expect(await service.getPriceTierMappings({connectionId:'connection-1',listPage:{search:'Search',offset:200}},userAuthContext)).toMatchObject({success:true,nextOffset:null,priceLists:[expect.objectContaining({id:'list-200'})]});
+    expect(find).toHaveBeenLastCalledWith(expect.objectContaining({skip:200,take:201}));
+    expect(await service.getPriceTierMappings({connectionId:'connection-1',listPage:{search:'x',offset:-1}},userAuthContext)).toMatchObject({success:false,code:'INVALID_INPUT'});
+  });
+
 });
