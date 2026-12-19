@@ -43,7 +43,7 @@ const setup = (linkFails = false, withDraftPricing = false, settingsOverride: un
   });
   const linkFind = jest.fn(async (_options: unknown): Promise<unknown[]> => []);
   const linkFindOne = jest.fn(async (_options: unknown): Promise<unknown | null> => null);
-  const itemFindOne = jest.fn(async (_options: unknown) => ({ id: 'item-1', sku: '100', isActive: true, unitRecordId: 'unit-1', deletedAt: null as string | null }));
+  const itemFindOne = jest.fn(async (_options: unknown): Promise<{id:string;sku:string;isActive:boolean;unitRecordId:string;deletedAt:string|null;basePriceExact?:string|null;basePriceCurrencyCode?:string|null}> => ({ id: 'item-1', sku: '100', isActive: true, unitRecordId: 'unit-1', deletedAt: null, basePriceExact:null, basePriceCurrencyCode:'IRR' }));
   const linkUpdate = jest.fn(async (_criteria: unknown, _fields: unknown) => ({ affected: 1 }));
   const repositories: Record<string, unknown> = {
     accountingConnection: { findOne: jest.fn(async () => ({
@@ -325,6 +325,26 @@ describe('base-only accounting price receive', () => {
     expect(baseUpdate).toHaveBeenCalledWith(expect.objectContaining({id:expect.any(String)}),expect.objectContaining({basePriceExact:'0.000000',basePriceCurrencyCode:'IRR'}));
     expect(priceInsert).not.toHaveBeenCalled();
     expect(applyAccountingDraftPatchesInScope).not.toHaveBeenCalled();
+  });
+  it('does not call an unchanged price stale merely because the native update affects no row', async () => {
+    const {service,baseUpdate} = setup(false,true,baseSettings);
+    const reviewed = await service.previewPriceTransfer(pricedInput);
+    if (!reviewed.success) throw new Error('base preview failed');
+    baseUpdate.mockResolvedValueOnce({affected:0});
+    expect(await service.apply({...pricedInput,draftPriceTransferRequest:{...request,baseExpectations:reviewed.preview.baseExpectations}})).toMatchObject({success:false,code:'PRICE_BASE_WRITE_FAILED'});
+  });
+  it('still rejects a genuine concurrent price change on an existing item', async () => {
+    const {service,itemFindOne,baseUpdate} = setup(false,true,baseSettings);
+    const itemId='55555555-5555-4555-8555-555555555555';
+    const existing={id:itemId,sku:'100',isActive:true,unitRecordId:'unit-1',deletedAt:null,basePriceExact:'100.000000',basePriceCurrencyCode:'IRR'};
+    itemFindOne.mockResolvedValue(existing);
+    const existingInput={...pricedInput,selections:[{...selection,internalItemId:itemId}],plan:{...pricedPlan,rows:[{...pricedPlan.rows[0],action:'CREATE_LINK',internalItemId:itemId,kind:null}]}};
+    const reviewed=await service.previewPriceTransfer(existingInput);
+    expect(reviewed).toMatchObject({success:true,preview:{baseExpectations:[{itemId,amount:'100.000000',currencyCode:'IRR'}]}});
+    if(!reviewed.success)throw Error('Existing item preview failed');
+    itemFindOne.mockResolvedValue({...existing,basePriceExact:'200.000000'});
+    expect(await service.apply({...existingInput,draftPriceTransferRequest:{...request,baseExpectations:reviewed.preview.baseExpectations}})).toMatchObject({success:false,code:'PRICE_BASE_STALE'});
+    expect(baseUpdate).not.toHaveBeenCalled();
   });
   it('allows catalog receive when the explicitly selected base price is absent without writing a zero', async () => {
     const {service,baseUpdate,priceInsert} = setup(false,true,baseSettings);
