@@ -194,16 +194,19 @@ export const AccountingCatalogSection = ({
   const [transferError, setTransferError] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
   const [receiveOpen, setReceiveOpen] = useState(false);
-  const [receivePricingState,setReceivePricingState]=useState<'loading'|'ready'|'empty'|'error'>('loading');
-  const [receiveMode, setReceiveMode] = useState<'info' | 'prices'>('prices');
+  const [receivePricingState,setReceivePricingState]=useState<'loading'|'ready'|'error'>('loading');
+  const [receiveMode, setReceiveMode] = useState<'info' | 'base' | 'lists'>('info');
   const [receiveEntries, setReceiveEntries] = useState<Map<string, Selection>>(new Map());
   const [receiveBlocked, setReceiveBlocked] = useState(0);
   const [receiveAll, setReceiveAll] = useState(false);
   const [priceTransferOpen, setPriceTransferOpen] = useState(false);
   const [priceTransferContext, setPriceTransferContext] = useState<DraftPriceTransferContext | null>(null);
   const [priceDestinations, setPriceDestinations] = useState<DraftPriceTargetSelection[]>([]);
-  const [includeBase, setIncludeBase] = useState(false);
-  const [includeLists, setIncludeLists] = useState(false);
+  const includeBase = receiveMode === 'base';
+  const includeLists = receiveMode === 'lists';
+  const listsAvailable = receivePricingState==='ready' && !!priceTransferContext?.destinations.some(row=>!row.unavailableReason);
+  const baseAvailable = receivePricingState==='ready' && !!priceTransferContext;
+  const receiveModeAvailable = receiveMode==='info'||(includeBase?baseAvailable:listsAvailable);
   const [priceTransferBusy, setPriceTransferBusy] = useState(false);
   const [priceReview, setPriceReview] = useState<{
     request: DraftPriceTransferRequest;
@@ -223,9 +226,8 @@ export const AccountingCatalogSection = ({
     void loadDraftPriceTransferContext(connectionId).then(context=>{
       if(cancelled)return;
       setPriceTransferContext(context);
-      const available=!!context.baseMapping||context.destinations.some(row=>!row.unavailableReason);
-      setReceivePricingState(available?'ready':'empty');
-      if(!available)setReceiveMode('info');
+      setReceivePricingState('ready');
+      setReceiveMode(previous=>previous==='lists'&&!context.destinations.some(row=>!row.unavailableReason)?'info':previous);
     }).catch(()=>{
       if(cancelled)return;
       setPriceTransferContext(null);
@@ -447,7 +449,7 @@ export const AccountingCatalogSection = ({
           allowRemoteVersionUpdate: true,
           applyPrices: options.applyPrices,
           ...(options.applyPrices && draftRequest
-            ? { draftPriceTransferRequest: {...draftRequest, ...(draftRequest.baseMappingId ? {baseExpectations:batch.flatMap(([, selection])=>selection.baseExpectation ? [selection.baseExpectation] : [])} : {})} }
+            ? { draftPriceTransferRequest: {...draftRequest, ...((draftRequest.baseMappingId || draftRequest.directBasePrice) ? {baseExpectations:batch.flatMap(([, selection])=>selection.baseExpectation ? [selection.baseExpectation] : [])} : {})} }
             : {}),
           selections: batch.map(([externalItemId, selection]) => ({
             externalItemId,
@@ -550,7 +552,7 @@ export const AccountingCatalogSection = ({
     setReceiveAll(false);
     setReceiveBlocked(0);
     setReceivePricingState('loading');
-    setReceiveMode('prices');
+    setReceiveMode('info');
     setReceiveOpen(true);
   };
 
@@ -563,12 +565,11 @@ export const AccountingCatalogSection = ({
     setReviewPage(0);
     try {
       const context = priceTransferContext;
-      if (receivePricingState!=='ready'||!context) {setReceiveMode('info');setReceiveOpen(true);return;}
+      if (!receiveModeAvailable||receiveMode==='info'||!context) {setReceiveOpen(true);return;}
       priceTransferSelection.current = new Map(entries);
       setPriceTransferContext(context);
       setPriceDestinations(context.destinations.filter(row=>!row.unavailableReason).map(row=>({...row})));
-      setIncludeBase(!!context.baseMapping);
-      setIncludeLists(context.destinations.some(row=>!row.unavailableReason));
+
       setPriceTransferOpen(true);
     } catch (error) {
       const message = error instanceof Error ? error.message : 'آماده‌سازی انتقال قیمت ممکن نشد.';
@@ -653,7 +654,7 @@ export const AccountingCatalogSection = ({
           identities.set(itemId,externalItemId);
           externalIds.add(externalItemId);
         }
-        if (draftPriceTransferRequest.baseMappingId) {
+        if (draftPriceTransferRequest.baseMappingId || draftPriceTransferRequest.directBasePrice) {
           if (!Array.isArray(preview.baseExpectations) || !Array.isArray(preview.baseChanges)) throw new Error('پیش‌نمایش قیمت پایه ناقص است.');
           const reviewedIds = new Set<string>();
           for (const value of preview.baseExpectations) {
@@ -785,7 +786,7 @@ export const AccountingCatalogSection = ({
       setReceiveBlocked(blocked);
       setReceiveAll(true);
       setReceivePricingState('loading');
-      setReceiveMode('prices');
+      setReceiveMode('info');
       setReceiveOpen(true);
     } catch {
       setTransferError('انتقال کامل نشد؛ قبل از تکرار، وضعیت ثبت‌شده را بارگذاری مجدد کنید.');
@@ -1039,10 +1040,10 @@ export const AccountingCatalogSection = ({
         {unitChoices.get(mappingRow.externalItemId)?.unitRecordId && !crmUnitCompatible(mappingRow, units, unitChoices.get(mappingRow.externalItemId)) && <InlineAlert tone="danger" title="واحد ناسازگار">واحد انتخاب‌شده با واحد حسابداری سازگار نیست.</InlineAlert>}
       </SettingsDialog>}
       {receiveOpen && <SettingsDialog title="دریافت کالا از حسابداری" size="lg" onClose={() => setReceiveOpen(false)}
-        footer={<><PrimaryButton label={receiveMode === "info" ? "تأیید و دریافت" : "ادامه"} disabled={!canManage || applying || priceTransferBusy || receiveEntries.size === 0 || (receiveMode==='prices'&&receivePricingState!=='ready')} onClick={() => {
+        footer={<><PrimaryButton label={receiveMode === "info" ? "تأیید و دریافت" : "ادامه"} disabled={!canManage || applying || priceTransferBusy || receiveEntries.size === 0 || !receiveModeAvailable} onClick={() => {
           const entries = new Map(receiveEntries);
           setReceiveOpen(false);
-          if (receiveMode === 'prices') { void openPriceTransfer(entries); return; }
+          if (receiveMode !== 'info') { void openPriceTransfer(entries); return; }
           void (async () => {
             if (!beginTransfer()) return;
             try { await applySelections(entries, {applyPrices:false}); }
@@ -1056,12 +1057,12 @@ export const AccountingCatalogSection = ({
           {receiveBlocked > 0 && <InlineAlert tone="warning">{receiveBlocked.toLocaleString('fa-IR')} کالا نیازمند بررسی است و دریافت نمی‌شود.</InlineAlert>}
         </div>
         {receivePricingState==='loading'&&<span role="status" style={styles.meta}>در حال بررسی تنظیمات قیمت…</span>}
-        {receivePricingState==='empty'&&<InlineAlert tone="info">قیمت پایه یا فهرست قیمت قابل دریافت تنظیم نشده است. کالاها بدون تغییر قیمت دریافت می‌شوند.</InlineAlert>}
+        {receivePricingState==='ready'&&!listsAvailable&&<InlineAlert tone="info">فهرست قیمت قابل دریافت تنظیم نشده است. دریافت کالا بدون قیمت یا با قیمت پایه امکان‌پذیر است.</InlineAlert>}
         {receivePricingState==='error'&&<InlineAlert tone="warning">تنظیمات قیمت خوانده نشد. همچنان می‌توانید اطلاعات کالا را دریافت کنید.</InlineAlert>}
         <div role="radiogroup" aria-label="اطلاعات مورد دریافت" style={{display:'grid',gap:10}}>
-          {([{value:'info',title:'فقط اطلاعات کالا',detail:'نام، کد و واحد کالای جدید دریافت می‌شود؛ قیمت‌های موجود در CRM تغییر نمی‌کنند.'},{value:'prices',title:'اطلاعات کالا و قیمت‌ها',detail:'قیمت‌های موجود در حسابداری طبق تنظیمات شما دریافت می‌شوند.'}] as const).map(mode => <label key={mode.value} style={{display:'flex',alignItems:'flex-start',gap:8,padding:10,border:'1px solid var(--t-border-color-medium)',borderRadius:6}}>
-            <input type="radio" name="receive-kind" checked={receiveMode === mode.value} disabled={mode.value==='prices'&&receivePricingState!=='ready'} onChange={() => setReceiveMode(mode.value)}/>
-            <span style={{display:'grid',gap:4}}><strong>{mode.title}</strong><span style={styles.meta}>{mode.detail}</span></span>
+          {([{value:'info',title:'دریافت کالا بدون قیمت',detail:'فقط اطلاعات کالا؛ قیمت‌های موجود تغییر نمی‌کنند.'},{value:'base',title:'دریافت کالا با قیمت',detail:'فقط قیمت پایه کالا؛ بدون نیاز به فهرست قیمت.'},{value:'lists',title:'دریافت کالا با فهرست قیمت',detail:'قیمت‌ها طبق تطبیق فهرست‌های قیمت دریافت می‌شوند؛ قیمت پایه تغییر نمی‌کند.'}] as const).map(mode => <label key={mode.value} style={{display:'flex',alignItems:'flex-start',gap:8,padding:10,border:'1px solid var(--t-border-color-medium)',borderRadius:6}}>
+            <input type="radio" name="receive-kind" checked={receiveMode === mode.value} disabled={mode.value==='base'?!baseAvailable:mode.value==='lists'?!listsAvailable:false} onChange={() => setReceiveMode(mode.value)}/>
+            <span style={{display:'grid',gap:4}}><strong>{mode.title}</strong><span style={styles.meta}>{mode.detail}</span>{mode.value==='lists'&&receivePricingState==='ready'&&!listsAvailable&&<span style={styles.meta}>فهرست قیمت فعال با نسخه قابل ویرایش وجود ندارد.</span>}</span>
           </label>)}
         </div>
         <p style={{...styles.meta,margin:0}}>نام، کد و واحد کالاهای موجود تغییر نمی‌کنند.</p>
@@ -1081,7 +1082,7 @@ export const AccountingCatalogSection = ({
             <>
               <PrimaryButton
                 label={priceReview ? "تأیید و دریافت" : "پیش‌نمایش انتقال"}
-                disabled={priceTransferBusy || applying || (!includeBase && !includeLists) || (includeLists && priceDestinations.some(row=>!row.selectedVersionId))}
+                disabled={priceTransferBusy || applying || (!includeBase && !includeLists) || (includeLists && (priceDestinations.length===0||priceDestinations.some(row=>!row.selectedVersionId)))}
                 onClick={() => void (priceReview ? executeReviewedPrices() : confirmPriceTransfer())}
               />
               <SecondaryButton label="بازگشت" disabled={priceTransferBusy || applying} onClick={() => {setTransferError(null);if(priceReview){setPriceReview(null);}else{setPriceTransferOpen(false);priceTransferSelection.current=null;setReceiveOpen(true);}}} />
@@ -1131,11 +1132,11 @@ export const AccountingCatalogSection = ({
                 </div>}
               </div>}
           </> : <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            {priceTransferContext.baseMapping && <label style={{display:'flex',gap:8,alignItems:'center'}}><input type="checkbox" checked={includeBase} disabled={priceTransferBusy||applying} onChange={event=>setIncludeBase(event.target.checked)}/> قیمت پایه کالا</label>}
-            {priceDestinations.length>0 && <label style={{display:'flex',gap:8,alignItems:'center'}}><input type="checkbox" checked={includeLists} disabled={priceTransferBusy||applying} onChange={event=>setIncludeLists(event.target.checked)}/> قیمت‌های فهرست فروش</label>}
-            {(priceTransferContext.excludedListCount ?? 0)>0 && <InlineAlert tone="warning">{priceTransferContext.excludedListCount!.toLocaleString('fa-IR')} فهرست قیمت دیگر فعال یا معتبر نیست و در این دریافت استفاده نمی‌شود.</InlineAlert>}
-            {priceTransferContext.destinations.some(row=>row.unavailableReason) && <InlineAlert tone="warning">فهرست‌های بدون نسخه قابل ویرایش در این دریافت استفاده نمی‌شوند. برای دریافت آن قیمت‌ها، ابتدا نسخه قابل ویرایش ایجاد کنید.</InlineAlert>}
-            {!priceTransferContext.baseMapping && priceDestinations.length===0 && <InlineAlert tone="warning">قیمت قابل دریافت تعریف نشده است. تنظیمات تطبیق قیمت‌ها را بررسی کنید یا فقط اطلاعات کالا را دریافت کنید.</InlineAlert>}
+            {includeBase && <div style={{display:'grid',gap:4}}><strong>قیمت پایه کالا</strong><span style={styles.meta}>{priceTransferContext.baseMapping?'قیمت پایه طبق تنظیمات تطبیق دریافت می‌شود.':'قیمت فروش اصلی حسابداری به عنوان قیمت پایه کالا دریافت می‌شود.'} هیچ فهرست قیمتی تغییر نمی‌کند.</span></div>}
+            {includeLists && <strong>فهرست‌های قیمت قابل دریافت</strong>}
+            {includeLists && (priceTransferContext.excludedListCount ?? 0)>0 && <InlineAlert tone="warning">{priceTransferContext.excludedListCount!.toLocaleString('fa-IR')} فهرست قیمت دیگر فعال یا معتبر نیست و در این دریافت استفاده نمی‌شود.</InlineAlert>}
+            {includeLists && priceTransferContext.destinations.some(row=>row.unavailableReason) && <InlineAlert tone="warning">فهرست‌های بدون نسخه قابل ویرایش در این دریافت استفاده نمی‌شوند. برای دریافت آن قیمت‌ها، ابتدا نسخه قابل ویرایش ایجاد کنید.</InlineAlert>}
+            {includeLists && priceDestinations.length===0 && <InlineAlert tone="warning">قیمت قابل دریافت تعریف نشده است. تنظیمات تطبیق قیمت‌ها را بررسی کنید یا فقط اطلاعات کالا را دریافت کنید.</InlineAlert>}
             {includeLists && priceDestinations.map((destination) => (
               <div key={destination.mappingId} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                 <strong>{draftDestinationLabel(destination)}</strong>
