@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AccountingCatalogSection } from 'src/components/accounting/accounting-catalog-section';
+import { loadDraftPriceTransferContext } from 'src/components/accounting/accounting-draft-price-transfer';
 
 const { route, confirm, snackbar } = vi.hoisted(() => ({
   route: vi.fn(), confirm: vi.fn(), snackbar: vi.fn(),
@@ -101,7 +102,7 @@ describe('catalog bulk transfer', () => {
     route.mockImplementation(async (path, body) => body.action === 'apply-items' ? reply({}) : original(path, body));
     fireEvent.click(await renderReady());
     await chooseInfoAndReceive();
-    await screen.findByText('نتیجه انتقال قابل تأیید نیست؛ قبل از تکرار، فهرست را بارگزاری مجدد کنید.');
+    await screen.findByText('نتیجه انتقال قابل تأیید نیست؛ قبل از تکرار، فهرست را بارگذاری مجدد کنید.');
     expect(writes()).toHaveLength(1);
     expect(snackbar.mock.calls.some(([arg]) => arg.variant === 'success')).toBe(false);
   });
@@ -160,5 +161,41 @@ describe('bounded price transfer preview', () => {
     expect(previews().map(([, body]) => body.selections.length)).toEqual([25, 1, 25, 1]);
     fireEvent.click(within(review).getByRole('button',{name:'انصراف'}));
     expect(writes()).toHaveLength(0);
+  });
+});
+
+describe('base-only receive without a CRM price list', () => {
+  it('reviews base price without requiring a draft and sends only reviewed prior values', async () => {
+    vi.mocked(loadDraftPriceTransferContext).mockResolvedValueOnce({
+      mappingRevision:'revision', adapterVersion:'1', datasetBindingId:'fixture', commercialCurrencyCode:'IRR',
+      destinations:[],baseMapping:{mappingId:'base-1',sourceKind:'SellPrice',sourcePosition:null},
+    });
+    const original = route.getMockImplementation()!;
+    route.mockImplementation(async (path,body)=>{
+      if (body.action==='preview-price-transfer') return reply({preview:{
+        selectedItems:2,newItems:0,existingLinkedItems:2,
+        itemIdentities:body.selections.map((selection:{externalItemId:string;internalItemId:string})=>({itemId:selection.internalItemId,externalItemId:selection.externalItemId})),
+        additions:[],updates:[],missingAmounts:[{itemId:'crm-two',sourceKind:'SellPrice'}],refused:[],
+        baseExpectations:[{itemId:'crm-one',amount:null,currencyCode:null}],
+        baseChanges:[{itemId:'crm-one',from:null,to:'12345.000000'}],
+        wrotePrices:false,wroteCatalog:false,
+      }});
+      if (body.action==='apply-items') return reply({outcome:{createdLinks:2,updatedLinks:0,createdPrices:0,updatedBasePrices:1,refused:[],draftVersionReceipts:[]}});
+      return original(path,body);
+    });
+    fireEvent.click(await renderReady());
+    const mode = await screen.findByRole('dialog',{name:'دریافت کالا از حسابداری'});
+    fireEvent.click(within(mode).getByRole('button',{name:'ادامه'}));
+    const options = await screen.findByRole('dialog',{name:'دریافت اطلاعات و قیمت کالاها'});
+    expect(within(options).queryByRole('combobox')).toBeNull();
+    expect((within(options).getByRole('checkbox',{name:'قیمت پایه کالا'}) as HTMLInputElement).checked).toBe(true);
+    fireEvent.click(within(options).getByRole('button',{name:'پیش‌نمایش انتقال'}));
+    const review=await screen.findByRole('dialog',{name:'بررسی تغییرات قیمت'});
+    expect(within(review).getByText('۱۲٬۳۴۵')).toBeTruthy();
+    expect(within(review).getByText(/قیمت در حسابداری موجود نیست/)).toBeTruthy();
+    expect(writes()).toHaveLength(0);
+    fireEvent.click(within(review).getByRole('button',{name:'تأیید و دریافت'}));
+    await waitFor(()=>expect(writes()).toHaveLength(1));
+    expect(writes()[0][1].draftPriceTransferRequest).toMatchObject({baseMappingId:'base-1',targets:[],skipMissing:true,baseExpectations:[{itemId:'crm-one',amount:null,currencyCode:null}]});
   });
 });
