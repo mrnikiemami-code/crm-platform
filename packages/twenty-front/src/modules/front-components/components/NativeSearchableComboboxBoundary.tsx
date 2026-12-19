@@ -75,8 +75,9 @@ export const NativeSearchableComboboxBoundary = forwardRef<HTMLDivElement, Props
     };
     const keyboard=(event:KeyboardEvent)=>{
       const anchor=trigger();
-      if(!anchor||!event.composedPath().includes(element))return;
+      if(!anchor)return;
       const panel=popup();
+      if(!event.composedPath().includes(element)&&!(event.key==='Escape'&&panel))return;
       if(event.key==='Escape'&&panel){
         event.preventDefault();event.stopImmediatePropagation();dismiss();anchor.focus({preventScroll:true});return;
       }
