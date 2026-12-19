@@ -45,7 +45,7 @@ const reply = (data: Record<string, unknown>) => ({ ok: true, status: 200, data:
 const writes = () => route.mock.calls.filter(([, body]) => body.action === 'apply-items');
 const chooseInfoAndReceive = async () => {
   const dialog = await screen.findByRole('dialog', { name: 'دریافت کالا از حسابداری' });
-  fireEvent.click(within(dialog).getByRole('radio', { name: /فقط اطلاعات کالا/ }));
+  fireEvent.click(within(dialog).getByRole('radio', { name: /دریافت کالا بدون قیمت/ }));
   fireEvent.click(within(dialog).getByRole('button', { name: 'تأیید و دریافت' }));
 };
 const renderReady = async () => {
@@ -77,7 +77,7 @@ describe('catalog bulk transfer', () => {
     fireEvent.click(transfer);
     const dialog = await screen.findByRole('dialog', { name: 'دریافت کالا از حسابداری' });
     expect(writes()).toHaveLength(0);
-    expect(within(dialog).getByRole('radio', { name: /اطلاعات کالا و قیمت‌ها/ })).toBeTruthy();
+    expect(within(dialog).getByRole('radio', { name: /دریافت کالا با فهرست قیمت/ })).toBeTruthy();
     await chooseInfoAndReceive();
     await waitFor(() => expect(writes()).toHaveLength(1));
     expect(writes()[0][1]).toMatchObject({ connectionId: 'mock-connection', applyPrices: false, selections: [
@@ -143,6 +143,9 @@ describe('bounded price transfer preview', () => {
     confirm.mockResolvedValue(false);
     fireEvent.click(await renderReady());
     const modeDialog = await screen.findByRole('dialog', {name:'دریافت کالا از حسابداری'});
+    const listMode=within(modeDialog).getByRole('radio',{name:/دریافت کالا با فهرست قیمت/});
+    await waitFor(()=>expect((listMode as HTMLInputElement).disabled).toBe(false));
+    fireEvent.click(listMode);
     await waitFor(()=>expect((within(modeDialog).getByRole('button',{name:'ادامه'}) as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(within(modeDialog).getByRole('button', {name:'ادامه'}));
     const dialog = await screen.findByRole('dialog', { name: 'دریافت اطلاعات و قیمت کالاها' });
@@ -154,6 +157,7 @@ describe('bounded price transfer preview', () => {
     let review = await screen.findByRole('dialog', {name:'بررسی تغییرات قیمت'});
     const previews = () => route.mock.calls.filter(([, body]) => body.action === 'preview-price-transfer');
     expect(previews().map(([, body]) => body.selections.length)).toEqual([25, 1]);
+    for(const [,body] of previews()){expect(body.draftPriceTransferRequest.targets).toHaveLength(1);expect(body.draftPriceTransferRequest.baseMappingId).toBeUndefined();expect(body.draftPriceTransferRequest.directBasePrice).toBeUndefined();}
     expect(writes()).toHaveLength(0);
     expect(within(review).getByRole('table',{name:'تغییرات قیمت'})).toBeTruthy();
     fireEvent.click(within(review).getByRole('button',{name:'بازگشت'}));
@@ -187,11 +191,14 @@ describe('base-only receive without a CRM price list', () => {
     });
     fireEvent.click(await renderReady());
     const mode = await screen.findByRole('dialog',{name:'دریافت کالا از حسابداری'});
+    const baseMode=within(mode).getByRole('radio',{name:/دریافت کالا با قیمت/});
+    await waitFor(()=>expect((baseMode as HTMLInputElement).disabled).toBe(false));
+    fireEvent.click(baseMode);
     await waitFor(()=>expect((within(mode).getByRole('button',{name:'ادامه'}) as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(within(mode).getByRole('button',{name:'ادامه'}));
     const options = await screen.findByRole('dialog',{name:'دریافت اطلاعات و قیمت کالاها'});
     expect(within(options).queryByRole('combobox')).toBeNull();
-    expect((within(options).getByRole('checkbox',{name:'قیمت پایه کالا'}) as HTMLInputElement).checked).toBe(true);
+    expect(within(options).getByText('قیمت پایه کالا')).toBeTruthy();
     fireEvent.click(within(options).getByRole('button',{name:'پیش‌نمایش انتقال'}));
     const review=await screen.findByRole('dialog',{name:'بررسی تغییرات قیمت'});
     expect(within(review).getByText('۱۲٬۳۴۵')).toBeTruthy();
@@ -207,11 +214,44 @@ it('receives catalog when no price mapping exists without requiring another conf
   vi.mocked(loadDraftPriceTransferContext).mockResolvedValueOnce({mappingRevision:'revision',adapterVersion:'1',datasetBindingId:'fixture',commercialCurrencyCode:'IRR',destinations:[]});
   fireEvent.click(await renderReady());
   const dialog=await screen.findByRole('dialog',{name:'دریافت کالا از حسابداری'});
-  await within(dialog).findByText(/قیمت پایه یا فهرست قیمت قابل دریافت تنظیم نشده است/);
-  expect((within(dialog).getByRole('radio',{name:/فقط اطلاعات کالا/}) as HTMLInputElement).checked).toBe(true);
-  expect((within(dialog).getByRole('radio',{name:/اطلاعات کالا و قیمت‌ها/}) as HTMLInputElement).disabled).toBe(true);
+  await within(dialog).findByText(/فهرست قیمت قابل دریافت تنظیم نشده است/);
+  expect(within(dialog).getAllByRole('radio')).toHaveLength(3);
+  expect((within(dialog).getByRole('radio',{name:/دریافت کالا با قیمت/}) as HTMLInputElement).disabled).toBe(false);
+  expect((within(dialog).getByRole('radio',{name:/دریافت کالا بدون قیمت/}) as HTMLInputElement).checked).toBe(true);
+  expect((within(dialog).getByRole('radio',{name:/دریافت کالا با فهرست قیمت/}) as HTMLInputElement).disabled).toBe(true);
   expect(writes()).toHaveLength(0);
   fireEvent.click(within(dialog).getByRole('button',{name:'تأیید و دریافت'}));
   await waitFor(()=>expect(writes()).toHaveLength(1));
   expect(writes()[0][1].applyPrices).toBe(false);
+});
+
+it('allows explicit main-price-only receive when no mapping or price list is configured',async()=>{
+  vi.mocked(loadDraftPriceTransferContext).mockResolvedValueOnce({mappingRevision:'revision',adapterVersion:'1',datasetBindingId:'fixture',commercialCurrencyCode:'IRR',destinations:[]});
+  const original=route.getMockImplementation()!;
+  route.mockImplementation(async(path,body)=>{
+    if(body.action==='preview-price-transfer')return reply({preview:{
+      selectedItems:2,newItems:0,existingLinkedItems:2,
+      itemIdentities:body.selections.map((selection:{externalItemId:string;internalItemId:string})=>({itemId:selection.internalItemId,externalItemId:selection.externalItemId})),
+      additions:[],updates:[],missingAmounts:[{itemId:'crm-two',sourceKind:'SellPrice'}],refused:[],
+      baseExpectations:[{itemId:'crm-one',amount:null,currencyCode:null}],baseChanges:[{itemId:'crm-one',from:null,to:'12345.000000'}],
+      wrotePrices:false,wroteCatalog:false,
+    }});
+    if(body.action==='apply-items')return reply({outcome:{createdLinks:2,updatedLinks:0,createdPrices:0,updatedBasePrices:1,refused:[],draftVersionReceipts:[]}});
+    return original(path,body);
+  });
+  fireEvent.click(await renderReady());
+  const mode=await screen.findByRole('dialog',{name:'دریافت کالا از حسابداری'});
+  const radio=within(mode).getByRole('radio',{name:/دریافت کالا با قیمت/});
+  await waitFor(()=>expect((radio as HTMLInputElement).disabled).toBe(false));
+  fireEvent.click(radio);
+  fireEvent.click(within(mode).getByRole('button',{name:'ادامه'}));
+  const options=await screen.findByRole('dialog',{name:'دریافت اطلاعات و قیمت کالاها'});
+  expect(within(options).queryByRole('combobox')).toBeNull();
+  expect(within(options).getByText(/قیمت فروش اصلی حسابداری/)).toBeTruthy();
+  fireEvent.click(within(options).getByRole('button',{name:'پیش‌نمایش انتقال'}));
+  const review=await screen.findByRole('dialog',{name:'بررسی تغییرات قیمت'});
+  expect(writes()).toHaveLength(0);
+  fireEvent.click(within(review).getByRole('button',{name:'تأیید و دریافت'}));
+  await waitFor(()=>expect(writes()).toHaveLength(1));
+  expect(writes()[0][1].draftPriceTransferRequest).toMatchObject({directBasePrice:true,targets:[],skipMissing:true,baseExpectations:[{itemId:'crm-one',amount:null,currencyCode:null}]});
 });
