@@ -986,6 +986,8 @@ export class QuotationUiController {
       if (action === 'accounting-connection-price-tier-mappings-get') {
         return await this.accountingConnectionAuthorityService.getPriceTierMappings({
           connectionId: readText(body.connectionId),
+          mappedOnly: body.mappedOnly === true,
+          ...(body.listPage === true ? {listPage:{search:body.search,offset:body.offset}} : {}),
         }, authContext);
       }
 
