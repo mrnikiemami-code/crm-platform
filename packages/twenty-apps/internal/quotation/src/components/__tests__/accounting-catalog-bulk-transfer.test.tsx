@@ -151,7 +151,7 @@ describe('bounded price transfer preview', () => {
     const dialog = await screen.findByRole('dialog', { name: 'دریافت اطلاعات و قیمت کالاها' });
     const submit = within(dialog).getByRole('button', { name: 'پیش‌نمایش انتقال' });
     expect((submit as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.focus(within(dialog).getByRole('combobox'));
+    fireEvent.click(within(dialog).getByRole('combobox'));
     fireEvent.click(await within(dialog).findByRole('option',{name:/نسخه ۱/}));
     fireEvent.click(submit);
     let review = await screen.findByRole('dialog', {name:'بررسی تغییرات قیمت'});
