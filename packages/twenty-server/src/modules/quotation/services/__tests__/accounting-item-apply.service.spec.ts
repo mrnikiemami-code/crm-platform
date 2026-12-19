@@ -1,3 +1,4 @@
+import { Equal, IsNull, Or } from 'typeorm';
 import { type WorkspaceAuthContext } from 'src/engine/core-modules/auth/types/workspace-auth-context.type';
 import { AccountingItemApplyService, parseAccountingItemPlan, parseAccountingItemSelections } from 'src/modules/quotation/services/accounting-item-apply.service';
 import { priceTierMappingRevision } from 'src/modules/quotation/utils/price-tier-mapping.util';
@@ -43,7 +44,7 @@ const setup = (linkFails = false, withDraftPricing = false, settingsOverride: un
   });
   const linkFind = jest.fn(async (_options: unknown): Promise<unknown[]> => []);
   const linkFindOne = jest.fn(async (_options: unknown): Promise<unknown | null> => null);
-  const itemFindOne = jest.fn(async (_options: unknown): Promise<{id:string;sku:string;isActive:boolean;unitRecordId:string;deletedAt:string|null;basePriceExact?:string|null;basePriceCurrencyCode?:string|null}> => ({ id: 'item-1', sku: '100', isActive: true, unitRecordId: 'unit-1', deletedAt: null, basePriceExact:null, basePriceCurrencyCode:'IRR' }));
+  const itemFindOne = jest.fn(async (_options: unknown): Promise<{id:string;sku:string;isActive:boolean;unitRecordId:string;deletedAt:string|null;basePriceExact?:string|null;basePriceCurrencyCode?:string|null}> => ({ id: 'item-1', sku: '100', isActive: true, unitRecordId: 'unit-1', deletedAt: null, basePriceExact:'', basePriceCurrencyCode:'IRR' }));
   const linkUpdate = jest.fn(async (_criteria: unknown, _fields: unknown) => ({ affected: 1 }));
   const repositories: Record<string, unknown> = {
     accountingConnection: { findOne: jest.fn(async () => ({
@@ -322,10 +323,47 @@ describe('base-only accounting price receive', () => {
     if (!reviewed.success) throw new Error('base preview failed');
     const outcome = await service.apply({...pricedInput,draftPriceTransferRequest:{...request,baseExpectations:reviewed.preview.baseExpectations}});
     expect(outcome).toMatchObject({success:true,outcome:{updatedBasePrices:1,createdPrices:0,draftVersionReceipts:[]}});
-    expect(baseUpdate).toHaveBeenCalledWith(expect.objectContaining({id:expect.any(String)}),expect.objectContaining({basePriceExact:'0.000000',basePriceCurrencyCode:'IRR'}));
+    expect(baseUpdate).toHaveBeenCalledWith(expect.objectContaining({id:expect.any(String),basePriceExact:Or(IsNull(),Equal('')),basePriceCurrencyCode:'IRR'}),expect.objectContaining({basePriceExact:'0.000000',basePriceCurrencyCode:'IRR'}));
     expect(priceInsert).not.toHaveBeenCalled();
     expect(applyAccountingDraftPatchesInScope).not.toHaveBeenCalled();
   });
+  it.each([null, ''])('matches the absent base price predicate for storage value %p', async (storedAmount) => {
+    const {service,itemFindOne,baseUpdate,priceInsert,applyAccountingDraftPatchesInScope} = setup(false,true,baseSettings);
+    const itemId='55555555-5555-4555-8555-555555555555';
+    // Both storage states hydrate to the same TEXT value in Workspace ORM.
+    const existing={id:itemId,sku:'100',isActive:true,unitRecordId:'unit-1',deletedAt:null,basePriceExact:'',basePriceCurrencyCode:'IRR'};
+    itemFindOne.mockResolvedValue(existing);
+    const existingInput={...pricedInput,selections:[{...selection,internalItemId:itemId}],plan:{...pricedPlan,rows:[{...pricedPlan.rows[0],action:'CREATE_LINK',internalItemId:itemId,kind:null}]}};
+    const reviewed=await service.previewPriceTransfer(existingInput);
+    expect(reviewed).toMatchObject({success:true,preview:{baseExpectations:[{itemId,amount:null,currencyCode:'IRR'}]}});
+    if(!reviewed.success)throw Error('Existing unpriced item preview failed');
+    baseUpdate.mockImplementationOnce(async (criteria,fields)=>{
+      // Assert the actual conditional predicate passed to the repository;
+      // an unconditional id-only update or a single empty-string equality fails.
+      expect(criteria).toEqual({id:itemId,isActive:true,basePriceExact:Or(IsNull(),Equal('')),basePriceCurrencyCode:'IRR'});
+      expect(fields).toMatchObject({basePriceExact:'0.000000',basePriceCurrencyCode:'IRR'});
+      const predicate=(criteria as {basePriceExact:ReturnType<typeof Or>}).basePriceExact;
+      const matches=predicate.value.some((operator:{type:string;value:unknown})=>operator.type==='isNull'?storedAmount===null:operator.type==='equal'&&storedAmount===operator.value);
+      return {affected:matches?1:0};
+    });
+    expect(await service.apply({...existingInput,draftPriceTransferRequest:{...request,baseExpectations:reviewed.preview.baseExpectations}})).toMatchObject({success:true,outcome:{updatedBasePrices:1,createdPrices:0}});
+    expect(baseUpdate).toHaveBeenCalledTimes(1);
+    expect(priceInsert).not.toHaveBeenCalled();
+    expect(applyAccountingDraftPatchesInScope).not.toHaveBeenCalled();
+  });
+
+  it('keeps populated prices and currency under exact comparison, including numeric zero', async () => {
+    const {service,itemFindOne,baseUpdate} = setup(false,true,baseSettings);
+    const itemId='55555555-5555-4555-8555-555555555555';
+    itemFindOne.mockResolvedValue({id:itemId,sku:'100',isActive:true,unitRecordId:'unit-1',deletedAt:null,basePriceExact:'0.000000',basePriceCurrencyCode:'IRR'});
+    const existingInput={...pricedInput,selections:[{...selection,internalItemId:itemId}],plan:{...pricedPlan,rows:[{...pricedPlan.rows[0],action:'CREATE_LINK',internalItemId:itemId,kind:null,tiers:[{sourceKind:'SellPrice',sourcePosition:null,unitPriceExact:'12345.000000',currencyCode:'IRR'}]}]}};
+    const reviewed=await service.previewPriceTransfer(existingInput);
+    if(!reviewed.success)throw Error('Existing zero price preview failed');
+    expect(reviewed.preview.baseExpectations).toEqual([{itemId,amount:'0.000000',currencyCode:'IRR'}]);
+    expect(await service.apply({...existingInput,draftPriceTransferRequest:{...request,baseExpectations:reviewed.preview.baseExpectations}})).toMatchObject({success:true,outcome:{updatedBasePrices:1}});
+    expect(baseUpdate).toHaveBeenCalledWith({id:itemId,isActive:true,basePriceExact:'0.000000',basePriceCurrencyCode:'IRR'},expect.objectContaining({basePriceExact:'12345.000000'}));
+  });
+
   it('does not call an unchanged price stale merely because the native update affects no row', async () => {
     const {service,baseUpdate} = setup(false,true,baseSettings);
     const reviewed = await service.previewPriceTransfer(pricedInput);
