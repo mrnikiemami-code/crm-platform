@@ -49,6 +49,7 @@ export const loadDraftPriceTransferContext = async (
   const response = await callAccountingConnectionNestAction({
     action: 'price-tier-mappings-get',
     connectionId,
+    mappedOnly:true,
   });
   const data = asRecord(response.data);
   if (!response.ok || data?.success !== true) {
@@ -142,9 +143,6 @@ export const loadDraftPriceTransferContext = async (
       selectedVersionId,
       unavailableReason,
     });
-  }
-  if (destinations.length === 0 && !baseMapping) {
-    throw new Error('ابتدا در تنظیمات تطبیق قیمت، قیمت حسابداری را به قیمت پایه کالا یا یک فهرست قیمت فعال مرتبط کنید. دریافت فقط اطلاعات کالا همچنان ممکن است.');
   }
   const listCounts = new Map<string, number>();
   for (const destination of destinations) {
