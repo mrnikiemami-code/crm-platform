@@ -35,9 +35,18 @@ export const NativeSearchableComboboxBoundary = forwardRef<HTMLDivElement, Props
       const flip=below<300&&above>below;
       const available=Math.max(80,Math.min(300,flip?above:below));
       const width=Math.min(rect.width,win.innerWidth-16);
-      Object.assign(panel.style,{position:'fixed',insetInlineStart:'auto',left:Math.max(8,Math.min(rect.left,win.innerWidth-width-8))+'px',right:'auto',
-        width:width+'px',top:flip?'auto':rect.bottom+4+'px',bottom:flip?win.innerHeight-rect.top+4+'px':'auto',maxHeight:available+'px',zIndex:'10020'});
+      // A CSS containment/transform ancestor can make fixed coordinates
+      // relative to itself instead of the viewport. Measure the actual origin
+      // in the same layout pass rather than assuming a viewport containing block.
+      // Keep the popup in its owning host tree (remote DOM ownership is unchanged).
+      Object.assign(panel.style,{position:'fixed',insetInlineStart:'auto',left:'0px',right:'auto',
+        width:width+'px',top:'0px',bottom:'auto',maxHeight:available+'px',zIndex:'10020'});
       scrollList.style.maxHeight=Math.max(34,available-48)+'px';
+      const origin=panel.getBoundingClientRect();
+      const desiredLeft=Math.max(8,Math.min(rect.left,win.innerWidth-origin.width-8));
+      const desiredTop=flip?rect.top-4-origin.height:rect.bottom+4;
+      panel.style.left=(desiredLeft-origin.left)+'px';
+      panel.style.top=(desiredTop-origin.top)+'px';
     };
     const requestMore=()=>{
       const scrollList=list(),button=signal('.shared-combobox-more');
