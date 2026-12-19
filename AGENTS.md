@@ -51,4 +51,4 @@ npx nx run twenty-front:graphql:generate      # after GraphQL schema changes (--
 
 ## CRM feature delivery
 
-For CRM development tasks, follow [the outcome-driven CRM feature delivery protocol](docs/CRM_FEATURE_DELIVERY_PROTOCOL.md). It defines end-to-end task ownership, Dev-only autonomy, acceptance criteria, and mandatory STOP_FOR_ARCHITECT boundaries.
+For CRM development tasks, follow [the outcome-driven CRM feature delivery protocol](docs/CRM_FEATURE_DELIVERY_PROTOCOL.md). It defines end-to-end task ownership, the Autonomous Task Closure Policy (single-assignment closure, in-scope self-repair, evidence reuse, and affected-gate verification), Dev-only autonomy, acceptance criteria, and mandatory STOP_FOR_ARCHITECT boundaries.

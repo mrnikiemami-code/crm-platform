@@ -42,6 +42,16 @@ If code or runtime evidence is inaccessible, attempt the available repository/co
 - Run focused tests and one bounded runtime verification. No screenshot requirements, repeated test loops, or speculative rounds of fixes.
 - If a test is blocked, explain the exact blocker and what remains unverified.
 
+## Autonomous Task Closure Policy
+
+- Every task must be executed through implementation, correction, verification, and delivery in one assignment.
+- In-scope technical failures are self-repair obligations, not architect escalation triggers.
+- Preserve all architectural and security guards.
+- Reuse valid acceptance evidence when its underlying implementation remains unchanged.
+- Run only verification gates affected by subsequent corrections.
+- Escalate only genuine architectural conflicts, destructive operations, missing essential access, or unresolved external dependencies.
+- Never transfer routine engineering troubleshooting to the owner.
+
 ## Mandatory STOP_FOR_ARCHITECT
 
 Stop before: changing shared architecture or package contracts; schema/migrations or business invariants; broad permission/security changes; destructive operations or real payment/registration writes; production/intranet deployment or restart; shared infrastructure changes; any action affecting another checkout or environment; or a non-reversible/unbounded fix.

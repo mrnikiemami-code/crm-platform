@@ -1,4 +1,4 @@
-import { Equal, IsNull, Or } from 'typeorm';
+import { Equal, FindOperator, IsNull, Or } from 'typeorm';
 import { type WorkspaceAuthContext } from 'src/engine/core-modules/auth/types/workspace-auth-context.type';
 import { AccountingItemApplyService, parseAccountingItemPlan, parseAccountingItemSelections } from 'src/modules/quotation/services/accounting-item-apply.service';
 import { priceTierMappingRevision } from 'src/modules/quotation/utils/price-tier-mapping.util';
@@ -343,7 +343,7 @@ describe('base-only accounting price receive', () => {
       expect(criteria).toEqual({id:itemId,isActive:true,basePriceExact:Or(IsNull(),Equal('')),basePriceCurrencyCode:'IRR'});
       expect(fields).toMatchObject({basePriceExact:'0.000000',basePriceCurrencyCode:'IRR'});
       const predicate=(criteria as {basePriceExact:ReturnType<typeof Or>}).basePriceExact;
-      const matches=predicate.value.some((operator:{type:string;value:unknown})=>operator.type==='isNull'?storedAmount===null:operator.type==='equal'&&storedAmount===operator.value);
+      const matches=Array.isArray(predicate.value)&&predicate.value.some((operator:unknown)=>operator instanceof FindOperator&&(operator.type==='isNull'?storedAmount===null:operator.type==='equal'&&storedAmount===operator.value));
       return {affected:matches?1:0};
     });
     expect(await service.apply({...existingInput,draftPriceTransferRequest:{...request,baseExpectations:reviewed.preview.baseExpectations}})).toMatchObject({success:true,outcome:{updatedBasePrices:1,createdPrices:0}});
