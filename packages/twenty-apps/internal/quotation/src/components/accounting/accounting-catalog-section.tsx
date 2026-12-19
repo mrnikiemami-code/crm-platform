@@ -464,7 +464,8 @@ export const AccountingCatalogSection = ({
 
         if (!response.ok || response.data.success !== true) {
           const code = readString(response.data.code);
-          const reason = code === 'PRICE_BASE_STALE' ? 'قیمت پایه کالا پس از بررسی تغییر کرده است. دوباره بررسی کنید.'
+          const reason = code === 'PRICE_BASE_STALE' ? 'قیمت پایه یکی از کالاها دیگر با مبلغ بررسی‌شده یکسان نیست. دوباره پیش‌نمایش را بررسی کنید.'
+            : code === 'PRICE_BASE_WRITE_FAILED' ? 'ثبت قیمت پایه انجام نشد. قیمت قبلی تغییر نکرده است؛ خطا را به پشتیبانی گزارش کنید.'
             : code === 'PRICE_BASE_PREVIEW_REQUIRED' ? 'ابتدا تغییرات قیمت پایه را بررسی کنید.'
             : code === 'UNIT_MAPPING_REQUIRED' ? 'واحد معتبر کالا یا تطابق آن با حسابداری را بررسی کنید.'
             : code === 'PRICE_VERSION_TARGET_REQUIRED' ? 'محل ثبت قیمت را در تنظیمات تطبیق قیمت‌ها مشخص کنید.'
