@@ -1,5 +1,5 @@
 import { type WorkspaceAuthContext } from 'src/engine/core-modules/auth/types/workspace-auth-context.type';
-import { AccountingPartyOutboundService, buildPartyOutboundProfile, parsePartyOutboundRequest } from 'src/modules/quotation/services/accounting-party-outbound.service';
+import { AccountingPartyOutboundService, buildPartyOutboundProfile, parsePartyOutboundRequest, partyOutboundProfileIssue } from 'src/modules/quotation/services/accounting-party-outbound.service';
 
 describe('customer outbound request authority', () => {
   it('discards browser-supplied profile and preserves only record identity', () => {
@@ -13,6 +13,12 @@ describe('customer outbound request authority', () => {
       phones: { primaryPhoneNumber: '+989121234567' },
       accountingAddress: { addressStreet1: 'خیابان اول', addressCity: 'تهران', addressPostcode: '0123456789' },
     }, null)).toMatchObject({ fullName: 'علی احمدی', nationalCode: '0012345678', mobile: '09121234567', address: 'خیابان اول، تهران', postalCode: '0123456789' });
+  });
+  it('reports actionable identity input failures without relaxing the existing guard', () => {
+    expect(partyOutboundProfileIssue('PERSON', { name: {} })).toBe('ACCOUNTING_PARTY_NAME_MISSING');
+    expect(partyOutboundProfileIssue('COMPANY', { name: 'شرکت', nationalCode: '0012345678' })).toBe('ACCOUNTING_PARTY_NATIONAL_ID_INVALID');
+    expect(partyOutboundProfileIssue('PERSON', { name: { firstName: 'علی' } })).toBe('ACCOUNTING_PARTY_IDENTITY_MISSING');
+    expect(partyOutboundProfileIssue('COMPANY', { name: 'شرکت', accountingMobile: '09121234567' })).toBeNull();
   });
   it('does not invent a legal identity or send unsupported fields', () => {
     expect(buildPartyOutboundProfile('COMPANY', { name: 'شرکت', nationalCode: '0012345678' }, null)).toBeNull();
@@ -136,6 +142,16 @@ describe('customer outbound durable claim source fixtures (not PostgreSQL proof)
     const [[{ select }]] = repositories.person.findOne.mock.calls as unknown as [[{ select: Record<string, boolean> }]];
     expect(select).toMatchObject({ nameFirstName: true, nameLastName: true, phonesPrimaryPhoneNumber: true, accountingAddressAddressPostcode: true });
     expect(Object.keys(select).filter(key => ['name', 'phones', 'emails', 'accountingAddress'].includes(key))).toEqual([]);
+  });
+  it('refuses missing CRM identity before calling the worker and reports the actual reason', async () => {
+    const { service, worker, repositories, links, operations } = setup();
+    repositories.person.findOne.mockResolvedValueOnce({
+      id: internalPartyId, name: { firstName: 'علی', lastName: 'آزمون' }, nationalCode: '', phones: { primaryPhoneNumber: '' }, emails: { primaryEmail: '' },
+    });
+    expect(await service.run(request, false, authContext, worker)).toMatchObject({ success: false, code: 'ACCOUNTING_PARTY_IDENTITY_MISSING' });
+    expect(worker).not.toHaveBeenCalled();
+    expect(links).toHaveLength(0);
+    expect(operations).toHaveLength(0);
   });
   it('refuses a link whose vendor identity is not a positive integer before any worker call', async () => {
     const { service, worker, links } = setup();

@@ -54,13 +54,22 @@ export const parsePartyOutboundRequest = (raw: unknown): Request | null => {
 
 // This maps existing native CRM fields; unsupported vendor-owned fields are
 // never guessed, and empty CRM fields never authorize clearing a remote value.
+export const partyOutboundProfileIssue = (kind: PartyType, row: Record<string, unknown>): string | null => {
+  const name = obj(row.name);
+  const fullName = kind === 'PERSON' ? [text(name?.firstName), text(name?.lastName)].filter(Boolean).join(' ') : text(row.name);
+  if (!fullName) return 'ACCOUNTING_PARTY_NAME_MISSING';
+  const code = national(row.nationalCode);
+  if (code && !(kind === 'PERSON' ? /^\d{10}$/ : /^\d{11}$/).test(code)) return 'ACCOUNTING_PARTY_NATIONAL_ID_INVALID';
+  const phone = mobile(kind === 'PERSON' ? obj(row.phones)?.primaryPhoneNumber : row.accountingMobile);
+  return code || phone ? null : 'ACCOUNTING_PARTY_IDENTITY_MISSING';
+};
+
 export const buildPartyOutboundProfile = (kind: PartyType, row: Record<string, unknown>, externalPartyId: string | null): Profile | null => {
+  if (partyOutboundProfileIssue(kind, row)) return null;
   const name = obj(row.name);
   const fullName = kind === 'PERSON' ? [text(name?.firstName), text(name?.lastName)].filter(Boolean).join(' ') : text(row.name);
   const rawNational = national(row.nationalCode);
-  if (rawNational && !(kind === 'PERSON' ? /^\d{10}$/ : /^\d{11}$/).test(rawNational)) return null;
   const phone = mobile(kind === 'PERSON' ? obj(row.phones)?.primaryPhoneNumber : row.accountingMobile);
-  if (!fullName || (!rawNational && !phone)) return null;
   const address = obj(kind === 'PERSON' ? row.accountingAddress : row.address);
   const street = [text(address?.addressStreet1), text(address?.addressStreet2), text(address?.addressCity), text(address?.addressState)].filter(Boolean).join('، ');
   return { partyType: kind, externalPartyId, fullName, mobile: phone ? '0' + phone : null,
@@ -257,6 +266,8 @@ export class AccountingPartyOutboundService {
     // A vendor customer is addressed by its positive integer code. A link to any other
     // identity (a synthetic fixture id) is refused before the worker can touch the vendor.
     requireFact(!link || VENDOR_CUSTOMER_ID.test(link.externalPartyId), 'ACCOUNTING_PARTY_REMOTE_ID_INVALID');
+    const profileIssue = partyOutboundProfileIssue(kind, customer!);
+    if (profileIssue) throw new Refusal(profileIssue);
     const profile = buildPartyOutboundProfile(kind, customer!, link?.externalPartyId ?? null);
     requireFact(profile, 'ASAN_CUSTOMER_LOOKUP_REQUIRED');
     // Strong identity collisions include soft-deleted records; disclose only

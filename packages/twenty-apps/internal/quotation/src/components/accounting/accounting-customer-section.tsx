@@ -1,5 +1,6 @@
 import { NativeSettingsTable, NativeSettingsHead, NativeSettingsBody, NativeSettingsRow, NativeSettingsHeader, NativeSettingsCell } from 'src/components/shared/native-settings-table';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { CustomerOutboundGrid } from 'src/components/accounting/accounting-customer-outbound-grid';
 import { enqueueSnackbar } from 'twenty-sdk/front-component';
 import { confirmAccountingAction } from 'src/components/accounting/confirm-accounting-action';
 
@@ -39,7 +40,6 @@ import {
   EMPTY_PARTY_APPLY_COUNTS,
   PARTY_TYPE_LABELS,
   PartyApplyResultPanel,
-  PartyOutboundFlow,
   PartyProfileReview,
   addPartyApplyCounts,
   formatPartyApplyCounts,
@@ -58,6 +58,8 @@ const CANDIDATE_PAGE_SIZE = 10;
 const APPLY_BATCH_SIZE = 25;
 const TRANSFER_ALL_PAGE_CAP = 1000;
 const BULK_PAGE_SIZE = 25;
+const PARTY_ACTIONS_COLUMN_WIDTH = '112px';
+const SINGLE_LINE_TEXT_STYLE: CSSProperties = { display: 'block', minWidth: 0, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' };
 
 type PartySelection = {
   internalPartyId?: string;
@@ -138,6 +140,7 @@ export const AccountingCustomerSection = ({
   const [transferError, setTransferError] = useState<string | null>(null);
   const [outboundOpen, setOutboundOpen] = useState(false);
   const [financeOpen, setFinanceOpen] = useState(false);
+  const [commercialOpen, setCommercialOpen] = useState(false);
   const [pickerFor, setPickerFor] = useState<string | null>(null);
   const [reviewFor, setReviewFor] = useState<PartyMappingRow | null>(null);
   const [reviewMessage, setReviewMessage] = useState<{ tone: 'success' | 'danger'; text: string } | null>(null);
@@ -491,9 +494,16 @@ export const AccountingCustomerSection = ({
       onBack={() => { setFinanceOpen(false); onSubViewChange?.(null); }} />;
   }
 
+  if (commercialOpen) {
+    return <CustomerCommercialPanel key={connectionId} connectionId={connectionId} canManage={canManage}
+      onBack={() => { setCommercialOpen(false); onSubViewChange?.(null); }} />;
+  }
+
   if (outboundOpen) {
-    return <CustomerOutboundPanel key={connectionId} connectionId={connectionId} canManage={canManage}
-      onBack={() => { setOutboundOpen(false); onSubViewChange?.(null); }} />;
+    return <CustomerOutboundGrid key={connectionId} connectionId={connectionId} canManage={canManage}
+      onBack={() => { setOutboundOpen(false); onSubViewChange?.(null); setReloadToken(token => token + 1); }}
+      onFinance={() => { setFinanceOpen(true); onSubViewChange?.('گزارش مالی مشتری'); }}
+      onCommercial={() => { setCommercialOpen(true); onSubViewChange?.('تنظیمات تجاری مشتری'); }} />;
   }
 
   const openPicker = (externalPartyId: string) => {
@@ -576,6 +586,19 @@ export const AccountingCustomerSection = ({
 
   return (
     <div className="acct-list-section" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--t-spacing-3)' }}>
+      <div style={{ ...styles.row, flexWrap: 'wrap', justifyContent: 'space-between' }}>
+        <div role="group" aria-label="جهت انتقال" style={styles.row}>
+          <span aria-current="page" style={{ ...styles.button, ...styles.buttonPrimary }}>دریافت از حسابداری</span>
+          <SecondaryButton label="ارسال به حسابداری" disabled={!canManage || applying || loading} onClick={() => { setOutboundOpen(true); onSubViewChange?.(null); }} />
+        </div>
+        <div role="group" aria-label="عملیات گروهی" style={styles.row}>
+          <SecondaryButton label="تنظیمات تجاری مشتری" disabled={!canManage || applying || loading} onClick={() => { setCommercialOpen(true); onSubViewChange?.('تنظیمات تجاری مشتری'); }} />
+          <SecondaryButton label="گزارش مالی مشتری" disabled={!canManage || applying || loading} onClick={() => { setFinanceOpen(true); onSubViewChange?.('گزارش مالی مشتری'); }} />
+          <PrimaryButton label={applying ? 'در حال دریافت…' : selected.size ? `دریافت از حسابداری (${selected.size.toLocaleString('fa-IR')})` : 'دریافت همه از حسابداری'}
+            disabled={!canManage || applying || loading || page === null} onClick={() => selected.size ? void transferSelected() : void transferAllEligible()} />
+          {selected.size > 0 ? <SecondaryButton label="لغو انتخاب" disabled={applying} onClick={() => setSelected(new Map())} /> : null}
+        </div>
+      </div>
       <div
         style={{
           display: 'flex',
@@ -634,29 +657,6 @@ export const AccountingCustomerSection = ({
           disabled={loading || applying}
         />
       </div>
-      <div role="group" aria-label="عملیات گروهی" style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--t-spacing-2)' }}>
-        <SecondaryButton label="گزارش مالی مشتری" disabled={!canManage || applying || loading} onClick={() => { setFinanceOpen(true); onSubViewChange?.('گزارش مالی مشتری'); }} />
-        <SecondaryButton label="ارسال مشتری CRM به حسابداری" disabled={!canManage || applying || loading} onClick={() => { setOutboundOpen(true); onSubViewChange?.('ارسال مشتری به حسابداری'); }} />
-        {selected.size === 0 ? (
-          <PrimaryButton
-          label={applying ? 'در حال انتقال…' : 'انتقال همه'}
-          onClick={() => void transferAllEligible()}
-          disabled={!canManage || applying || loading}
-          />
-        ) : null}
-        {selected.size > 0 ? (
-          <PrimaryButton
-            label={
-              applying
-                ? 'در حال انتقال…'
-                : `انتقال انتخاب‌شده‌ها (${selected.size.toLocaleString('fa-IR')})`
-            }
-            onClick={transferSelected}
-            disabled={!canManage || applying}
-          />
-        ) : null}
-      </div>
-
       {transferError !== null ? (
         <InlineAlert tone="danger" title="انتقال انجام نشد">{transferError}</InlineAlert>
       ) : null}
@@ -677,8 +677,8 @@ export const AccountingCustomerSection = ({
 
       {page !== null ? (
         <>
-          <div className="acct-table-scroll" key={`${page.snapshot.snapshotId}:${pageIndex}:${sizeRef.current}:${submittedSearch}`}>
-            <NativeSettingsTable columns="40px minmax(100px, 1fr) minmax(130px, 1.3fr) minmax(60px, 0.6fr) minmax(110px, 1fr) minmax(100px, 1fr) minmax(190px, 1.6fr) minmax(110px, 1fr)"
+          <div className="acct-table-scroll acct-catalog-grid" key={`${page.snapshot.snapshotId}:${pageIndex}:${sizeRef.current}:${submittedSearch}`}>
+            <NativeSettingsTable columns={`36px minmax(100px, 1fr) minmax(130px, 1.3fr) minmax(60px, .6fr) minmax(110px,1fr) minmax(100px,1fr) minmax(210px,1.6fr) ${PARTY_ACTIONS_COLUMN_WIDTH}`}
               aria-label="مشتریان نرم‌افزار حسابداری"
               style={{ ...styles.table, minWidth: '840px' }}
             >
@@ -693,7 +693,7 @@ export const AccountingCustomerSection = ({
                   <NativeSettingsHeader style={styles.cell}>کد ملی یا شناسه ملی</NativeSettingsHeader>
                   <NativeSettingsHeader style={styles.cell}>مشتری CRM</NativeSettingsHeader>
                   <NativeSettingsHeader style={styles.cell}>وضعیت</NativeSettingsHeader>
-                  <NativeSettingsHeader style={styles.cell}>عملیات نگاشت</NativeSettingsHeader>
+                  <NativeSettingsHeader style={styles.cell}>عملیات</NativeSettingsHeader>
                 </NativeSettingsRow>
               </NativeSettingsHead>
               <NativeSettingsBody>
@@ -716,23 +716,18 @@ export const AccountingCustomerSection = ({
                         />
                       </NativeSettingsCell>
                       <NativeSettingsCell style={{ ...styles.cell, direction: 'ltr', textAlign: 'right' }}>
-                        {row.code !== '' && row.code !== row.externalPartyId ? `${row.code} (${row.externalPartyId})` : row.externalPartyId}
+                        <span title={row.code !== '' && row.code !== row.externalPartyId ? `${row.code} (${row.externalPartyId})` : row.externalPartyId} style={SINGLE_LINE_TEXT_STYLE}>{row.code !== '' && row.code !== row.externalPartyId ? `${row.code} (${row.externalPartyId})` : row.externalPartyId}</span>
                       </NativeSettingsCell>
-                      <NativeSettingsCell style={styles.cell}>{row.fullName}</NativeSettingsCell>
+                      <NativeSettingsCell style={styles.cell}><span title={row.fullName} style={SINGLE_LINE_TEXT_STYLE}>{row.fullName}</span></NativeSettingsCell>
                       <NativeSettingsCell style={styles.cell}>{PARTY_TYPE_LABELS[row.partyType]}</NativeSettingsCell>
                       <NativeSettingsCell style={styles.cell}>
                         {row.nationalCode === null ? '—' : row.nationalCode}
                       </NativeSettingsCell>
                       <NativeSettingsCell style={styles.cell}>
-                        {selection === undefined
-                          ? linked
-                            ? 'وصل‌شده'
-                            : '—'
-                          : selection.label}
+                        <span style={SINGLE_LINE_TEXT_STYLE} title={selection?.label ?? (linked ? 'وصل‌شده' : '—')}>{selection === undefined ? linked ? 'وصل‌شده' : '—' : selection.label}</span>
                       </NativeSettingsCell>
                       <NativeSettingsCell style={styles.cell}>
-                        {/* The host cell is a flex row; stack the reason under the badge at full cell width. */}
-                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '2px', minWidth: 0, width: '100%' }}>
+                        <div style={{ ...SINGLE_LINE_TEXT_STYLE, width: '100%' }} title={row.conflictCode ? partyReasonMessage(row.conflictCode) : PARTY_STATUS_LABELS[row.decision] ?? DECISION_LABELS[row.decision] ?? row.decision}>
                           <Badge tone={deletedCustomer ? 'warning' : partyStatusTone(row.decision)}>
                             {deletedCustomer ? 'مشتری حذف‌شده؛ بررسی در CRM' : (PARTY_STATUS_LABELS[row.decision] ??
                               DECISION_LABELS[row.decision] ??
@@ -745,14 +740,14 @@ export const AccountingCustomerSection = ({
                       </NativeSettingsCell>
                       <NativeSettingsCell style={styles.cell}>
                         {row.profileChanges.length > 0 && row.suggestedInternalPartyId !== null ? (
-                          <SecondaryButton label="بررسی تغییرات" disabled={!canManage || applying}
+                          <SecondaryButton size="compact" label="بررسی تغییرات" disabled={!canManage || applying}
                             onClick={() => { setReviewFor(row); setReviewMessage(null); onSubViewChange?.('بررسی تغییرات'); }} />
                         ) : deletedCustomer || linked || isAutoTransferable(row) ? (
                           '—'
                         ) : row.decision === 'DUPLICATE_REMOTE_CODE' ? (
                           '—'
                         ) : (
-                          <SecondaryButton
+                          <SecondaryButton size="compact"
                             label={
                               selection === undefined ? 'انتخاب CRM' : 'تغییر'
                             }
@@ -1016,20 +1011,16 @@ const CustomerFinancePanel = ({ connectionId, canManage, onBack }: {
   </div>;
 };
 
-const CustomerOutboundPanel = ({ connectionId, canManage, onBack }: {
+const CustomerCommercialPanel = ({ connectionId, canManage, onBack }: {
   connectionId: string; canManage: boolean; onBack: () => void;
 }) => {
   const [selection, setSelection] = useState<{ id: string; label: string; type: 'PERSON' | 'COMPANY' } | null>(null);
   return <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--t-spacing-3)' }}>
-    <SubViewBar label="ارسال مشتری CRM به حسابداری" backLabel="بازگشت به فهرست مشتریان" onBack={onBack} />
+    <SubViewBar label="تنظیمات تجاری مشتری" backLabel="بازگشت به فهرست مشتریان" onBack={onBack} />
     {!selection ? <CustomerPicker connectionId={connectionId} onPick={(candidate, type) => setSelection({ id: candidate.id, label: candidate.label, type })} /> :
-      <div style={styles.row}>
-        <span>{selection.label}</span>
-        <Badge tone="info">{PARTY_TYPE_LABELS[selection.type]}</Badge>
-        <SecondaryButton label="تغییر مشتری" onClick={() => setSelection(null)} />
-      </div>}
-    {selection && <PartyOutboundFlow key={selection.type + ':' + selection.id} connectionId={connectionId} selection={selection} canManage={canManage} />}
-    {selection && <CustomerPriceGroupMapping key={'price:' + selection.type + ':' + selection.id} connectionId={connectionId} selection={selection} canManage={canManage} />}
+      <><div style={styles.row}><span>{selection.label}</span><Badge tone="info">{PARTY_TYPE_LABELS[selection.type]}</Badge><SecondaryButton label="تغییر مشتری" onClick={() => setSelection(null)} /></div>
+        <CustomerPriceGroupMapping key={selection.type + ':' + selection.id} connectionId={connectionId} selection={selection} canManage={canManage} />
+      </>}
   </div>;
 };
 
