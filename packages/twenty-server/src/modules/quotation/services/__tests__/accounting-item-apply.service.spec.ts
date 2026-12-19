@@ -346,3 +346,19 @@ describe('base-only accounting price receive', () => {
     expect(baseUpdate).not.toHaveBeenCalled();
   });
 });
+
+it('receives the main selling price through explicit base-only mode without any saved price mapping or price list', async () => {
+  const emptySettings={...financialSettings,priceTierMappings:{...financialSettings.priceTierMappings,entries:[]}};
+  const {service,baseUpdate,priceInsert,applyAccountingDraftPatchesInScope}=setup(false,true,emptySettings);
+  const direct={expectedMappingRevision:priceTierMappingRevision(emptySettings),expectedAdapterVersion:'1',
+    expectedDatasetBindingId:'dataset',targets:[],directBasePrice:true as const,skipMissing:true};
+  const directInput={...input,applyPrices:true,plan:{...plan,rows:[{...row,tiers:[{sourceKind:'SellPrice',sourcePosition:null,unitPriceExact:'12345.000000',currencyCode:'IRR'}]}]},draftPriceTransferRequest:direct};
+  const reviewed=await service.previewPriceTransfer(directInput);
+  expect(reviewed).toMatchObject({success:true,preview:{baseChanges:[{from:null,to:'12345.000000'}],wrotePrices:false,wroteCatalog:false}});
+  expect(baseUpdate).not.toHaveBeenCalled();
+  if(!reviewed.success)throw Error('Direct base preview failed');
+  expect(await service.apply({...directInput,draftPriceTransferRequest:{...direct,baseExpectations:reviewed.preview.baseExpectations}})).toMatchObject({success:true,outcome:{updatedBasePrices:1,createdPrices:0,draftVersionReceipts:[]}});
+  expect(baseUpdate).toHaveBeenCalledWith(expect.objectContaining({id:expect.any(String)}),expect.objectContaining({basePriceExact:'12345.000000',basePriceCurrencyCode:'IRR'}));
+  expect(priceInsert).not.toHaveBeenCalled();
+  expect(applyAccountingDraftPatchesInScope).not.toHaveBeenCalled();
+});
