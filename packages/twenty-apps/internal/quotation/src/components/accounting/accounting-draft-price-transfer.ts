@@ -25,6 +25,9 @@ export type DraftPriceTransferRequest = {
     versionId: string;
     expectedUpdatedAt: string;
   }[];
+  baseMappingId?: string;
+  skipMissing?: boolean;
+  baseExpectations?: {itemId:string;amount:string|null;currencyCode:string|null}[];
 };
 
 export type DraftPriceTransferContext = {
@@ -33,6 +36,7 @@ export type DraftPriceTransferContext = {
   datasetBindingId: string | null;
   commercialCurrencyCode: string;
   destinations: DraftPriceTargetSelection[];
+  baseMapping?: {mappingId:string;sourceKind:string;sourcePosition:number|null};
 };
 
 export const draftDestinationLabel = (destination: DraftPriceTargetSelection): string =>
@@ -78,16 +82,26 @@ export const loadDraftPriceTransferContext = async (
     }),
   );
   const destinations: DraftPriceTargetSelection[] = [];
+  let baseMapping: DraftPriceTransferContext['baseMapping'];
   const workspaceCache = new Map<string, Awaited<ReturnType<typeof loadPriceListWorkspace>>>();
   for (const entry of entries) {
     const record = asRecord(entry);
     const mappingId = readString(record?.id);
     const sourceKind = readString(record?.sourceKind);
     const destinationKind = readString(record?.destinationKind);
-    if (!mappingId || !sourceKind || destinationKind !== 'PRICE_LIST') continue;
+    if (!mappingId || !['SellPrice','SalesPrice','SalesPrice10'].includes(sourceKind)) continue;
+    if (destinationKind === 'BASE') {
+      const pos = sourceKind === 'SellPrice' ? null : record?.sourcePosition;
+      if (pos !== null && (typeof pos !== 'number' || !Number.isInteger(pos) || pos<1 || pos>10)) continue;
+      if (baseMapping) throw new Error('بیش از یک تطبیق برای قیمت پایه وجود دارد.');
+      baseMapping = {mappingId,sourceKind,sourcePosition:pos as number|null};
+      continue;
+    }
+    if (destinationKind !== 'PRICE_LIST') continue;
     const priceListId = readString(record?.priceListId);
     if (!priceListId) continue;
     const list = listById.get(priceListId);
+    if (!list) continue; // The server returns only active, currently valid lists.
     const positionRaw = record?.sourcePosition;
     const sourcePosition =
       sourceKind === 'SellPrice'
@@ -101,8 +115,8 @@ export const loadDraftPriceTransferContext = async (
     try {
       const workspace = workspaceCache.get(priceListId) ?? await loadPriceListWorkspace(priceListId);
       workspaceCache.set(priceListId, workspace);
-      versions = workspace.versions;
-      const drafts = versions.filter((version) => version.state === 'DRAFT');
+      versions = workspace.versions.filter(version => version.state === 'DRAFT');
+      const drafts = versions;
       if (!workspace.list.isActive || !workspace.list.code) {
         unavailableReason = 'فهرست قیمت غیرفعال است یا کد ندارد.';
       } else if (workspace.list.currencyCode !== commercialCurrencyCode) {
@@ -128,8 +142,8 @@ export const loadDraftPriceTransferContext = async (
       unavailableReason,
     });
   }
-  if (destinations.length === 0) {
-    throw new Error('ابتدا در تنظیمات تطبیق قیمت، قیمت حسابداری را به یک فهرست قیمت CRM مرتبط کنید. قیمت پایه در این عملیات قابل دریافت نیست.');
+  if (destinations.length === 0 && !baseMapping) {
+    throw new Error('ابتدا در تنظیمات تطبیق قیمت، قیمت حسابداری را به قیمت پایه کالا یا یک فهرست قیمت فعال مرتبط کنید. دریافت فقط اطلاعات کالا همچنان ممکن است.');
   }
   const listCounts = new Map<string, number>();
   for (const destination of destinations) {
@@ -147,12 +161,14 @@ export const loadDraftPriceTransferContext = async (
     datasetBindingId,
     commercialCurrencyCode,
     destinations,
+    ...(baseMapping ? {baseMapping} : {}),
   };
 };
 
 export const buildDraftPriceTransferRequest = (
   context: DraftPriceTransferContext,
   destinations: DraftPriceTargetSelection[],
+  options?: {includeBase:boolean;skipMissing:boolean},
 ): DraftPriceTransferRequest => {
   const targets = [];
   const usedLists = new Set<string>();
@@ -177,14 +193,18 @@ export const buildDraftPriceTransferRequest = (
       expectedUpdatedAt: version.updatedAt,
     });
   }
-  if (targets.length < 1) {
-    throw new Error('هیچ نسخه پیش‌نویس قابل‌نوشتنی انتخاب نشده است.');
+  const baseMappingId = options?.includeBase ? context.baseMapping?.mappingId : undefined;
+  if (options?.includeBase && !baseMappingId) throw new Error('تطبیق قیمت پایه تعریف نشده است.');
+  if (targets.length < 1 && !baseMappingId) {
+    throw new Error('قیمت پایه یا نسخه قابل ویرایش فهرست قیمت را انتخاب کنید.');
   }
   return {
     expectedMappingRevision: context.mappingRevision,
     expectedAdapterVersion: context.adapterVersion,
     expectedDatasetBindingId: context.datasetBindingId,
     targets,
+    ...(baseMappingId ? {baseMappingId} : {}),
+    ...(options ? {skipMissing:options.skipMissing} : {}),
   };
 };
 
