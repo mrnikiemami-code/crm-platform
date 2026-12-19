@@ -1,5 +1,6 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, type CSSProperties, type ReactNode, type ElementType } from 'react';
 import { themeCssVariables } from 'twenty-ui/theme-constants';
+import { NativeSearchableComboboxBoundary } from '@/front-components/components/NativeSearchableComboboxBoundary';
 import { NativeQuotationDateField } from '@/front-components/components/NativeQuotationDateField';
 import { SettingsPaginationControls } from '@/settings/components/SettingsPaginationControls';
 import { Table } from '@/ui/layout/table/components/Table';
@@ -217,6 +218,8 @@ export const NativeActionBoundary = forwardRef<HTMLDivElement, Props>((props, fo
     };
     const keyboard = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.key !== 'Escape') return;
+      // An open combobox owns the first Escape, not the containing dialog.
+      if (element.querySelector('.shared-combobox-popup')) return;
       const close = element.querySelector<HTMLButtonElement>('button.fs-dialog-close');
       if (!close || close.disabled) return;
       event.preventDefault();
@@ -247,5 +250,5 @@ export const nativeSettingsTableResolvers = {
   tr: optIn('twenty-native-settings-row', NativeRow),
   th: optIn('twenty-native-settings-header', NativeHeader),
   td: optIn('twenty-native-settings-cell', NativeCell),
-  div: (props: Readonly<Record<string, unknown>>) => props.className === 'twenty-native-quotation-date' ? NativeQuotationDateField : props.className === 'twenty-native-row-menu-boundary' ? NativeRowMenuBoundary : props.className === 'twenty-native-action-boundary' ? NativeActionBoundary : optIn('twenty-native-settings-pager', NativePager)(props),
+  div: (props: Readonly<Record<string, unknown>>) => props.className === 'twenty-native-searchable-combobox' ? NativeSearchableComboboxBoundary : props.className === 'twenty-native-quotation-date' ? NativeQuotationDateField : props.className === 'twenty-native-row-menu-boundary' ? NativeRowMenuBoundary : props.className === 'twenty-native-action-boundary' ? NativeActionBoundary : optIn('twenty-native-settings-pager', NativePager)(props),
 };
