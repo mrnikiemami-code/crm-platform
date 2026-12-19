@@ -125,3 +125,23 @@ describe('independent base price and optional lists', () => {
     expect(resolveDraftPriceTargets(request,connection,[{...lists[0],validTo:'2000-01-01'}],versions)).toEqual({ok:false,code:'PRICE_LIST_UNAVAILABLE'});
   });
 });
+
+describe('explicit main price without a list or base mapping',()=>{
+  const emptySettings={...settings,priceTierMappings:{...settings.priceTierMappings,entries:[]}};
+  const direct={...request,expectedMappingRevision:priceTierMappingRevision(emptySettings),targets:[],directBasePrice:true as const,skipMissing:true};
+  it('resolves the documented main selling price without a list',()=>{
+    expect(parseDraftPriceTransferRequest(direct)).toEqual(direct);
+    expect(resolveDraftPriceTargets(direct,{...connection,financialSettings:emptySettings},[],[])).toEqual({ok:true,targets:[],currencyCode:'IRR',base:{sourceKind:'SellPrice',sourcePosition:null}});
+    expect(resolveDraftPriceTargets({...direct,expectedMappingRevision:request.expectedMappingRevision},connection,lists,versions)).toEqual({ok:true,targets:[],currencyCode:'IRR',base:{sourceKind:'SellPrice',sourcePosition:null}});
+  });
+  it('refuses a direct request combined with a list or an explicit base mapping',()=>{
+    expect(parseDraftPriceTransferRequest({...direct,targets:[target]})).toBeNull();
+    expect(parseDraftPriceTransferRequest({...direct,baseMappingId:mappingId})).toBeNull();
+    const baseSettings={...settings,priceTierMappings:{...settings.priceTierMappings,entries:[{...settings.priceTierMappings.entries[0],destinationKind:'BASE',priceListId:null}]}};
+    expect(resolveDraftPriceTargets({...direct,expectedMappingRevision:priceTierMappingRevision(baseSettings)},{...connection,financialSettings:baseSettings},[],[])).toEqual({ok:false,code:'PRICE_TIER_DESTINATION_CHANGED'});
+  });
+  it('does not weaken preview or revision checks',()=>{
+    expect(parseDraftPriceTransferRequest({...direct,baseExpectations:[{itemId:otherId,amount:null,currencyCode:null}]})).not.toBeNull();
+    expect(resolveDraftPriceTargets(direct,connection,[],[])).toEqual({ok:false,code:'PRICE_TIER_MAPPING_CHANGED'});
+  });
+});
