@@ -27,12 +27,13 @@ const financialSettings = {
       destinationKind: 'PRICE_LIST', priceListId, label: null }],
   },
 };
-const setup = (linkFails = false, withDraftPricing = false) => {
+const setup = (linkFails = false, withDraftPricing = false, settingsOverride: unknown = financialSettings) => {
   const insert = jest.fn(async (data: { id: string }) => ({ identifiers: [{ id: data.id }] }));
   const priceInsert = jest.fn(async (data: { id: string }) => {
     return { identifiers: [{ id: data.id }] };
   });
   const priceUpdate = jest.fn(async () => ({ affected: 1 }));
+  const baseUpdate = jest.fn(async (_criteria: unknown, _fields: unknown) => ({affected:1}));
   const priceFind = jest.fn(async () => []);
   const priceFindOne = jest.fn(async () => null);
   const versionUpdate = jest.fn(async () => ({ affected: 1 }));
@@ -48,10 +49,10 @@ const setup = (linkFails = false, withDraftPricing = false) => {
     accountingConnection: { findOne: jest.fn(async () => ({
       id: 'c-1', isActive: true, adapterId: 'mock',
       ...(withDraftPricing ? {
-        adapterVersion: '1', datasetBindingId: 'dataset', financialSettings,
+        adapterVersion: '1', datasetBindingId: 'dataset', financialSettings: settingsOverride,
       } : {}),
     })) },
-    catalogItem: { find: jest.fn(async () => []), findOne: itemFindOne, insert },
+    catalogItem: { find: jest.fn(async () => []), findOne: itemFindOne, insert, update:baseUpdate },
     accountingItemLink: { find: linkFind, findOne: linkFindOne, insert: linkInsert, update: linkUpdate },
     quotationUnit: { findOne: jest.fn(async () => ({ id: 'unit-1', name: 'عدد', isActive: true })) },
     priceList: { find: jest.fn(async () => [{ id: priceListId, code: 'TEST-IRR', currencyCode: 'IRR', isActive: true }]) },
@@ -102,6 +103,7 @@ const setup = (linkFails = false, withDraftPricing = false) => {
     insert,
     priceInsert,
     priceUpdate,
+    baseUpdate,
     priceFind,
     linkInsert,
     linkFind,
@@ -301,5 +303,46 @@ describe('Goal 040 versioned draft price transfer', () => {
     })).toMatchObject({ success: false, code: 'PRICE_VERSION_LOCKED' });
     expect(published.applyAccountingDraftPatchesInScope).not.toHaveBeenCalled();
     expect(published.priceInsert).not.toHaveBeenCalled();
+  });
+});
+
+describe('base-only accounting price receive', () => {
+  const baseSettings = {...financialSettings,priceTierMappings:{...financialSettings.priceTierMappings,
+    entries:[{...financialSettings.priceTierMappings.entries[0],destinationKind:'BASE',priceListId:null}]}};
+  const request = {expectedMappingRevision:priceTierMappingRevision(baseSettings),expectedAdapterVersion:'1',
+    expectedDatasetBindingId:'dataset',targets:[],baseMappingId:mappingId,skipMissing:true};
+  const pricedPlan = {...plan,rows:[{...row,tiers:[{sourceKind:'SellPrice',sourcePosition:null,unitPriceExact:'0.000000',currencyCode:'IRR'}]}]};
+  const pricedInput = {...input,applyPrices:true,plan:pricedPlan,draftPriceTransferRequest:request};
+  it('previews zero without writing, then records base price without any price-list version', async () => {
+    const {service,baseUpdate,priceInsert,insert,applyAccountingDraftPatchesInScope} = setup(false,true,baseSettings);
+    const reviewed = await service.previewPriceTransfer(pricedInput);
+    expect(reviewed).toMatchObject({success:true,preview:{wrotePrices:false,wroteCatalog:false,baseChanges:[{from:null,to:'0.000000'}]}});
+    expect(insert).not.toHaveBeenCalled();
+    expect(baseUpdate).not.toHaveBeenCalled();
+    if (!reviewed.success) throw new Error('base preview failed');
+    const outcome = await service.apply({...pricedInput,draftPriceTransferRequest:{...request,baseExpectations:reviewed.preview.baseExpectations}});
+    expect(outcome).toMatchObject({success:true,outcome:{updatedBasePrices:1,createdPrices:0,draftVersionReceipts:[]}});
+    expect(baseUpdate).toHaveBeenCalledWith(expect.objectContaining({id:expect.any(String)}),expect.objectContaining({basePriceExact:'0.000000',basePriceCurrencyCode:'IRR'}));
+    expect(priceInsert).not.toHaveBeenCalled();
+    expect(applyAccountingDraftPatchesInScope).not.toHaveBeenCalled();
+  });
+  it('allows catalog receive when the explicitly selected base price is absent without writing a zero', async () => {
+    const {service,baseUpdate,priceInsert} = setup(false,true,baseSettings);
+    const missingPlan = {...pricedPlan,rows:[{...row,tiers:[]}]};
+    const reviewed = await service.previewPriceTransfer({...pricedInput,plan:missingPlan});
+    expect(reviewed).toMatchObject({success:true,preview:{baseChanges:[],baseExpectations:[],missingAmounts:[{sourceKind:'SellPrice'}]}});
+    expect(await service.apply({...pricedInput,plan:missingPlan,draftPriceTransferRequest:{...request,baseExpectations:[]}})).toMatchObject({success:true,outcome:{updatedBasePrices:0,createdItems:1}});
+    expect(baseUpdate).not.toHaveBeenCalled();
+    expect(priceInsert).not.toHaveBeenCalled();
+  });
+  it('refuses base-price changes without a reviewed value or with a changed value', async () => {
+    const {service,baseUpdate} = setup(false,true,baseSettings);
+    expect(await service.apply(pricedInput)).toMatchObject({success:false,code:'PRICE_BASE_PREVIEW_REQUIRED'});
+    const reviewed = await service.previewPriceTransfer(pricedInput);
+    if (!reviewed.success) throw new Error('base preview failed');
+    const expectation = reviewed.preview.baseExpectations?.[0];
+    if (!expectation) throw new Error('missing base expectation');
+    expect(await service.apply({...pricedInput,draftPriceTransferRequest:{...request,baseExpectations:[{...expectation,amount:'1.000000'}]}})).toMatchObject({success:false,code:'PRICE_BASE_STALE'});
+    expect(baseUpdate).not.toHaveBeenCalled();
   });
 });
