@@ -26,6 +26,7 @@ export type DraftPriceTransferRequest = {
     expectedUpdatedAt: string;
   }[];
   baseMappingId?: string;
+  directBasePrice?: true;
   skipMissing?: boolean;
   baseExpectations?: {itemId:string;amount:string|null;currencyCode:string|null}[];
 };
@@ -194,8 +195,9 @@ export const buildDraftPriceTransferRequest = (
     });
   }
   const baseMappingId = options?.includeBase ? context.baseMapping?.mappingId : undefined;
-  if (options?.includeBase && !baseMappingId) throw new Error('تطبیق قیمت پایه تعریف نشده است.');
-  if (targets.length < 1 && !baseMappingId) {
+  const directBasePrice = options?.includeBase === true && !baseMappingId && targets.length === 0;
+  if (options?.includeBase && !baseMappingId && !directBasePrice) throw new Error('تطبیق قیمت پایه تعریف نشده است.');
+  if (targets.length < 1 && !baseMappingId && !directBasePrice) {
     throw new Error('قیمت پایه یا نسخه قابل ویرایش فهرست قیمت را انتخاب کنید.');
   }
   return {
@@ -204,6 +206,7 @@ export const buildDraftPriceTransferRequest = (
     expectedDatasetBindingId: context.datasetBindingId,
     targets,
     ...(baseMappingId ? {baseMappingId} : {}),
+    ...(directBasePrice ? {directBasePrice:true as const} : {}),
     ...(options ? {skipMissing:options.skipMissing} : {}),
   };
 };
