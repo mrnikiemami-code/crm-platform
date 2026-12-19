@@ -322,6 +322,7 @@ export type PreparedTierPrice = {
   sourcePosition: number | null;
   unitPriceExact: string | null;
   currencyCode: string;
+  invalid?: boolean;
 };
 
 // Exact vendor amounts only. Client-supplied prices never enter this preparation.
@@ -352,12 +353,12 @@ const prepareObservedTiers = (input: {
       continue;
     }
     if (!/^-?\d+(\.\d+)?$/.test(row.amountUnitsText) || row.amountUnitsText.includes('e') || row.amountUnitsText.includes('E')) {
-      tiers.push({ sourceKind: row.sourceKind, sourcePosition: row.sourcePosition, unitPriceExact: null, currencyCode: input.currencyCode });
+      tiers.push({ sourceKind: row.sourceKind, sourcePosition: row.sourcePosition, unitPriceExact: null, currencyCode: input.currencyCode, invalid: true });
       continue;
     }
     const units = Number(row.amountUnitsText);
     if (!Number.isSafeInteger(units) || units < 0) {
-      tiers.push({ sourceKind: row.sourceKind, sourcePosition: row.sourcePosition, unitPriceExact: null, currencyCode: input.currencyCode });
+      tiers.push({ sourceKind: row.sourceKind, sourcePosition: row.sourcePosition, unitPriceExact: null, currencyCode: input.currencyCode, invalid: true });
       continue;
     }
     const converted = asanUnitsToCrmMicros(units, input.moneyUnit);
@@ -365,6 +366,7 @@ const prepareObservedTiers = (input: {
       sourceKind: row.sourceKind,
       sourcePosition: row.sourcePosition,
       unitPriceExact: converted.ok ? formatMicrosExact(converted.value) : null,
+      ...(!converted.ok ? {invalid:true} : {}),
       currencyCode: input.currencyCode,
     });
   }
