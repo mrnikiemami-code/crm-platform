@@ -21,6 +21,9 @@ export type DraftPriceTransferRequest = {
   expectedAdapterVersion: string;
   expectedDatasetBindingId: string | null;
   targets: DraftPriceTarget[];
+  baseMappingId?: string;
+  skipMissing?: boolean;
+  baseExpectations?: { itemId: string; amount: string | null; currencyCode: string | null }[];
 };
 
 const record = (value: unknown): Record<string, unknown> | null =>
@@ -45,7 +48,9 @@ export const parseDraftPriceTransferRequest = (value: unknown): DraftPriceTransf
     !/^[a-f0-9]{64}$/.test(raw.expectedMappingRevision) ||
     !nonempty(raw.expectedAdapterVersion) ||
     !(raw.expectedDatasetBindingId === null || nonempty(raw.expectedDatasetBindingId)) ||
-    !Array.isArray(raw.targets) || raw.targets.length < 1 || raw.targets.length > 64) return null;
+    !Array.isArray(raw.targets) || raw.targets.length > 64 || (raw.targets.length === 0 && !uuid(raw.baseMappingId)) ||
+    (raw.baseMappingId !== undefined && !uuid(raw.baseMappingId)) ||
+    (raw.skipMissing !== undefined && typeof raw.skipMissing !== 'boolean')) return null;
   const targets: DraftPriceTarget[] = [];
   const mappings = new Set<string>();
   const lists = new Set<string>();
@@ -61,9 +66,24 @@ export const parseDraftPriceTransferRequest = (value: unknown): DraftPriceTransf
     targets.push({ mappingId: row.mappingId, priceListId: row.priceListId,
       versionId: row.versionId, expectedUpdatedAt: row.expectedUpdatedAt });
   }
+  if (typeof raw.baseMappingId === 'string' && mappings.has(raw.baseMappingId)) return null;
+  const baseExpectations: NonNullable<DraftPriceTransferRequest['baseExpectations']> = [];
+  if (raw.baseExpectations !== undefined) {
+    if (!raw.baseMappingId || !Array.isArray(raw.baseExpectations) || raw.baseExpectations.length > 25) return null;
+    for (const entry of raw.baseExpectations) {
+      const row = record(entry);
+      if (!row || !uuid(row.itemId) || baseExpectations.some(expectation => expectation.itemId === row.itemId) ||
+        !(row.amount === null || (typeof row.amount === 'string' && canonicalQuotationPrice(row.amount) === row.amount)) ||
+        !(row.currencyCode === null || (typeof row.currencyCode === 'string' && /^[A-Z]{3}$/.test(row.currencyCode)))) return null;
+      baseExpectations.push({itemId:row.itemId,amount:row.amount as string|null,currencyCode:row.currencyCode as string|null});
+    }
+  }
   return { expectedMappingRevision: raw.expectedMappingRevision,
     expectedAdapterVersion: raw.expectedAdapterVersion,
-    expectedDatasetBindingId: raw.expectedDatasetBindingId, targets };
+    expectedDatasetBindingId: raw.expectedDatasetBindingId, targets,
+    ...(typeof raw.baseMappingId === 'string' ? {baseMappingId:raw.baseMappingId} : {}),
+    ...(typeof raw.skipMissing === 'boolean' ? {skipMissing:raw.skipMissing} : {}),
+    ...(raw.baseExpectations !== undefined ? {baseExpectations} : {}) };
 };
 
 type Connection = {
@@ -75,7 +95,8 @@ type Connection = {
 };
 type List = { id: string; code: string | null; isActive: boolean; currencyCode: string };
 type Version = { id: string; priceListId: string; state: string; updatedAt: string | Date };
-export type ResolvedTarget = DraftPriceTarget & { sourceKind: string; sourcePosition: number | null };
+export type ResolvedBase = { sourceKind: string; sourcePosition: number | null };
+export type ResolvedTarget = DraftPriceTarget & ResolvedBase;
 type Refusal = { ok: false; code: string };
 const refused = (code: string): Refusal => ({ ok: false, code });
 
@@ -88,7 +109,7 @@ export const resolveDraftPriceTargets = (
   connection: Connection,
   lists: readonly List[],
   versions: readonly Version[],
-): Refusal | { ok: true; targets: ResolvedTarget[]; currencyCode: string } => {
+): Refusal | { ok: true; targets: ResolvedTarget[]; currencyCode: string; base?: ResolvedBase } => {
   if (!connection.isActive || connection.adapterId !== 'mock') return refused('ASAN_LIVE_IMPORT_NOT_APPROVED');
   // Empty-string datasetBindingId from ORM must match JSON null the same way
   // mapping stale checks already normalize with readString || null.
@@ -131,6 +152,13 @@ export const resolveDraftPriceTargets = (
     if (stamp(version.updatedAt) !== target.expectedUpdatedAt) return refused('PRICE_VERSION_STALE');
     resolved.push({ ...target, sourceKind: mapping.sourceKind, sourcePosition: mapping.sourcePosition });
   }
+  if (request.baseMappingId) {
+    const matches = parsed.value.entries.filter(entry => entry.id === request.baseMappingId);
+    const entry = matches[0];
+    if (matches.length !== 1 || !entry || entry.destinationKind !== 'BASE') return refused('PRICE_TIER_DESTINATION_CHANGED');
+    if (documentedSourceStatus(entry.sourceKind) !== 'documented') return refused('PRICE_TIER_SOURCE_REVIEW_REQUIRED');
+    return {ok:true,targets:resolved,currencyCode,base:{sourceKind:entry.sourceKind,sourcePosition:entry.sourcePosition}};
+  }
   return { ok: true, targets: resolved, currencyCode };
 };
 
@@ -155,6 +183,7 @@ export const planDraftPricePatches = (
   targets: readonly ResolvedTarget[],
   currencyCode: string,
   items: readonly { itemId: string; tiers: readonly PreparedTierPrice[] }[],
+  skipMissing = false,
 ): Refusal | { ok: true; patches: DraftPricePatch[] } => {
   if (!targets.length || targets.length > 64 || !items.length || items.length > 25) return refused('PRICE_VERSION_ROWS_INVALID');
   const seenItems = new Set<string>();
@@ -166,7 +195,10 @@ export const planDraftPricePatches = (
       const matches = item.tiers.filter(tier => tier.sourceKind === target.sourceKind && tier.sourcePosition === target.sourcePosition);
       if (matches.length > 1) return refused('PRICE_TIER_BINDING_DUPLICATE');
       const tier = matches[0];
-      if (!tier || tier.unitPriceExact === null) return refused('PRICE_TIER_AMOUNT_MISSING');
+      if (!tier || tier.unitPriceExact === null) {
+        if (skipMissing) continue;
+        return refused('PRICE_TIER_AMOUNT_MISSING');
+      }
       if (tier.currencyCode !== currencyCode) return refused('PRICE_COMMERCIAL_CURRENCY_MISMATCH');
       const unitPriceExact = canonicalQuotationPrice(tier.unitPriceExact);
       if (unitPriceExact === null) return refused('INVALID_EXACT_AMOUNT');
@@ -174,4 +206,29 @@ export const planDraftPricePatches = (
     }
   }
   return { ok: true, patches };
+};
+
+export const planBasePricePatches = (
+  target: ResolvedBase,
+  currencyCode: string,
+  items: readonly { itemId: string; tiers: readonly PreparedTierPrice[] }[],
+  skipMissing = false,
+): Refusal | { ok: true; patches: {itemId:string;unitPriceExact:string}[] } => {
+  if (!items.length || items.length > 25 || new Set(items.map(item=>item.itemId)).size !== items.length) return refused('PRICE_VERSION_ROWS_INVALID');
+  const patches: {itemId:string;unitPriceExact:string}[] = [];
+  for (const item of items) {
+    if (!uuid(item.itemId)) return refused('PRICE_VERSION_ROWS_INVALID');
+    const matches = item.tiers.filter(tier => tier.sourceKind === target.sourceKind && tier.sourcePosition === target.sourcePosition);
+    if (matches.length > 1) return refused('PRICE_TIER_BINDING_DUPLICATE');
+    const tier = matches[0];
+    if (!tier || tier.unitPriceExact === null) {
+      if (skipMissing) continue;
+      return refused('PRICE_TIER_AMOUNT_MISSING');
+    }
+    if (tier.currencyCode !== currencyCode) return refused('PRICE_COMMERCIAL_CURRENCY_MISMATCH');
+    const unitPriceExact = canonicalQuotationPrice(tier.unitPriceExact);
+    if (unitPriceExact === null) return refused('INVALID_EXACT_AMOUNT');
+    patches.push({itemId:item.itemId,unitPriceExact});
+  }
+  return {ok:true,patches};
 };
