@@ -31,13 +31,13 @@ type PlanRow = {
 type Link = { id: string; connectionId: string; externalItemId: string; itemId: string | null; remoteVersion: string | null; syncStatus: string; observationJson: string | null; deletedAt: string | Date | null };
 type Item = { id: string; sku: string | null; name: string; isActive: boolean; unitRecordId: string | null; kind: string; deletedAt: string | Date | null };
 type BaseItem = {id:string; isActive:boolean; basePriceExact:string|null; basePriceCurrencyCode:string|null};
-const baseSnapshot = (item: BaseItem | null) => ({amount: item?.basePriceExact || null, currencyCode: item?.basePriceCurrencyCode || null});
+const baseSnapshot = (item: BaseItem | null) => ({amount: item?.basePriceExact ? (canonicalQuotationPrice(item.basePriceExact) ?? item.basePriceExact) : null, currencyCode: item?.basePriceCurrencyCode || null});
 type Unit = { id: string; name: string; isActive: boolean; accountingCode: string | null };
 type ConnectionRow = {
   id: string; isActive: boolean; adapterId: string; adapterVersion: string | null;
   datasetBindingId: string | null; financialSettings: unknown;
 };
-type ListRow = { id: string; code: string | null; isActive: boolean; currencyCode: string };
+type ListRow = { id: string; code: string | null; isActive: boolean; currencyCode: string; validFrom?: string|Date|null; validTo?: string|Date|null };
 type VersionRow = { id: string; priceListId: string; state: string; updatedAt: string | Date };
 type PriceRow = { id: string; itemId: string; priceListId: string; priceListVersionId: string | null; unitPriceExact: string };
 
@@ -164,7 +164,7 @@ export class AccountingItemApplyService {
       ? parseDraftPriceTransferRequest(input.draftPriceTransferRequest)
       : null;
     if (applyPrices && draftRequest === null) {
-      return failure('PRICE_VERSION_TARGET_REQUIRED', 'برای انتقال قیمت، فهرست نگاشت‌شده و نسخه پیش‌نویس مشخص لازم است. انتقال قیمت فعلاً انجام نمی‌شود.');
+      return failure('PRICE_VERSION_TARGET_REQUIRED', 'برای دریافت قیمت، تطبیق قیمت پایه یا نسخه قابل ویرایش فهرست قیمت را مشخص کنید.');
     }
     const rows = parseAccountingItemPlan(input.plan, connectionId, selections, applyPrices, allowUpdate);
     if (!rows) return failure('ACCOUNTING_ITEM_PLAN_INVALID', 'اطلاعات انتقال تغییر کرده یا نیازمند تعیین واحد، نوع کالا یا رفع تعارض است.');
@@ -279,7 +279,7 @@ export class AccountingItemApplyService {
             const versionIds = [...new Set(draftRequest.targets.map(target => target.versionId))];
             const lists = listIds.length === 0 ? [] : await scope.getRepository<ListRow>('priceList', { shouldBypassPermissionChecks: true }).find({
               where: { id: In(listIds) },
-              select: { id: true, code: true, isActive: true, currencyCode: true },
+              select: { id: true, code: true, isActive: true, currencyCode: true, validFrom:true, validTo:true },
               take: listIds.length,
             });
             const versions = versionIds.length === 0 ? [] : await scope.getRepository<VersionRow>('priceListVersion', { shouldBypassPermissionChecks: true }).find({
@@ -307,6 +307,8 @@ export class AccountingItemApplyService {
               workspaceMemberId,
             });
             if (resolved.base) {
+              const currencies = await scope.getRepository<{id:string;code:string;isActive:boolean}>('quotationCurrency',{unionOf:[roleId]}).find({where:{code:resolved.currencyCode,isActive:true},select:{id:true},take:2});
+              assert(currencies.length===1,'PRICE_COMMERCIAL_CURRENCY_MISMATCH');
               const basePlan = planBasePricePatches(resolved.base,resolved.currencyCode,preparedItems,draftRequest.skipMissing);
               if (!basePlan.ok) throw new ItemApplyRefusal(basePlan.code);
               const expectations = draftRequest.baseExpectations ?? [];
@@ -322,8 +324,8 @@ export class AccountingItemApplyService {
                 if (old.amount === patch.unitPriceExact && old.currencyCode === resolved.currencyCode) continue;
                 const changed = await baseItems.update({
                   id:patch.itemId,isActive:true,
-                  basePriceExact:current!.basePriceExact === null ? IsNull() : current!.basePriceExact,
-                  basePriceCurrencyCode:current!.basePriceCurrencyCode === null ? IsNull() : current!.basePriceCurrencyCode,
+                  basePriceExact:current!.basePriceExact == null ? IsNull() : current!.basePriceExact,
+                  basePriceCurrencyCode:current!.basePriceCurrencyCode == null ? IsNull() : current!.basePriceCurrencyCode,
                 },{basePriceExact:patch.unitPriceExact,basePriceCurrencyCode:resolved.currencyCode,updatedBy:actor});
                 assert(Number(changed.affected)===1,'PRICE_BASE_STALE');
                 updatedBasePrices++;
@@ -388,7 +390,7 @@ export class AccountingItemApplyService {
     const permission = { unionOf: [roleId] };
     const draftRequest = parseDraftPriceTransferRequest(input.draftPriceTransferRequest);
     if (draftRequest === null) {
-      return failure('PRICE_VERSION_TARGET_REQUIRED', 'برای پیش‌نمایش قیمت، فهرست نگاشت‌شده و نسخه پیش‌نویس مشخص لازم است.');
+      return failure('PRICE_VERSION_TARGET_REQUIRED', 'برای بررسی قیمت، محل ثبت قیمت را مشخص کنید.');
     }
     const rows = parseAccountingItemPlan(input.plan, connectionId, selections, true, allowUpdate);
     if (!rows) return failure('ACCOUNTING_ITEM_PLAN_INVALID', 'اطلاعات انتقال تغییر کرده یا نیازمند تعیین واحد، نوع کالا یا رفع تعارض است.');
@@ -408,7 +410,7 @@ export class AccountingItemApplyService {
           const versionIds = [...new Set(draftRequest.targets.map((target) => target.versionId))];
           const lists = listIds.length === 0 ? [] : await scope.getRepository<ListRow>('priceList', permission).find({
             where: { id: In(listIds) },
-            select: { id: true, code: true, isActive: true, currencyCode: true },
+            select: { id: true, code: true, isActive: true, currencyCode: true, validFrom:true, validTo:true },
             take: listIds.length,
           });
           const versions = versionIds.length === 0 ? [] : await scope.getRepository<VersionRow>('priceListVersion', permission).find({
@@ -444,6 +446,8 @@ export class AccountingItemApplyService {
           const baseExpectations: NonNullable<DraftPriceTransferRequest['baseExpectations']> = [];
           const baseChanges: {itemId:string;from:string|null;to:string}[] = [];
           if (resolved.base) {
+            const currencies = await scope.getRepository<{id:string;code:string;isActive:boolean}>('quotationCurrency',permission).find({where:{code:resolved.currencyCode,isActive:true},select:{id:true},take:2});
+            assert(currencies.length===1,'PRICE_COMMERCIAL_CURRENCY_MISMATCH');
             const basePlan = planBasePricePatches(resolved.base,resolved.currencyCode,preparedItems,draftRequest.skipMissing);
             if (!basePlan.ok) throw new ItemApplyRefusal(basePlan.code);
             const baseItems = scope.getRepository<BaseItem>('catalogItem',permission);
