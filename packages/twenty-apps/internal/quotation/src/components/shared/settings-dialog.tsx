@@ -12,7 +12,7 @@ type SettingsDialogProps = {
   children: ReactNode;
   footer?: ReactNode;
   busy?: boolean;
-  size?: 'md' | 'lg' | 'xl';
+  size?: 'md' | 'lg' | 'xl' | 'wide';
   testId?: string;
   direction?: 'rtl' | 'ltr';
 };
@@ -132,7 +132,7 @@ export const SettingsDialog = ({
       <div
         ref={panelRef}
         className={
-          size === 'xl' ? 'fs-dialog-panel fs-dialog-panel-xl' : size === 'lg' ? 'fs-dialog-panel fs-dialog-panel-lg' : 'fs-dialog-panel'
+          size === 'wide' ? 'fs-dialog-panel fs-dialog-panel-wide' : size === 'xl' ? 'fs-dialog-panel fs-dialog-panel-xl' : size === 'lg' ? 'fs-dialog-panel fs-dialog-panel-lg' : 'fs-dialog-panel'
         }
         data-testid={testId}
         role="dialog"
@@ -208,6 +208,13 @@ const DIALOG_CSS = `
 .fs-dialog-panel-xl {
   width: min(760px, 100%);
 }
+.fs-dialog-panel-wide {
+  width: min(900px, 100%);
+  height: min(660px, calc(100vh - 32px));
+  max-height: min(660px, calc(100vh - 32px));
+}
+.fs-dialog-panel-wide .fs-dialog-body { flex: 1; min-height: 0; align-content: start; }
+.fs-dialog-panel-wide .fs-dialog-head, .fs-dialog-panel-wide .fs-dialog-foot { flex-shrink: 0; }
 .fs-dialog-head {
   display: flex;
   align-items: center;
