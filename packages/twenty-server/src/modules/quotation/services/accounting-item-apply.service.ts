@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
-import { In, IsNull } from 'typeorm';
+import { Equal, In, IsNull, Or } from 'typeorm';
 import { canonicalQuotationPrice } from 'src/modules/quotation/services/quotation-price-resolution.policy';
 import { buildCreatedByFromFullNameMetadata } from 'src/engine/core-modules/actor/utils/build-created-by-from-full-name-metadata.util';
 import { type WorkspaceAuthContext } from 'src/engine/core-modules/auth/types/workspace-auth-context.type';
@@ -336,8 +336,16 @@ export class AccountingItemApplyService {
                 if (old.amount === patch.unitPriceExact && old.currencyCode === resolved.currencyCode) continue;
                 const changed = await baseItems.update({
                   id:patch.itemId,isActive:true,
-                  basePriceExact:current!.basePriceExact == null ? IsNull() : current!.basePriceExact,
-                  basePriceCurrencyCode:current!.basePriceCurrencyCode == null ? IsNull() : current!.basePriceCurrencyCode,
+                  // The Workspace ORM hydrates SQL NULL for TEXT as ''. Both
+                  // represent an absent base price, but neither is numeric zero.
+                  // Keep the comparison in the UPDATE predicate: a populated
+                  // price must still match its exact stored text.
+                  basePriceExact:current!.basePriceExact == null || current!.basePriceExact === ''
+                    ? Or(IsNull(), Equal(''))
+                    : current!.basePriceExact,
+                  basePriceCurrencyCode:current!.basePriceCurrencyCode == null || current!.basePriceCurrencyCode === ''
+                    ? Or(IsNull(), Equal(''))
+                    : current!.basePriceCurrencyCode,
                 },{basePriceExact:patch.unitPriceExact,basePriceCurrencyCode:resolved.currencyCode,updatedBy:actor});
                 if (Number(changed.affected) !== 1) {
                   const latest = await baseItems.findOne({where:{id:patch.itemId},select:{id:true,isActive:true,basePriceExact:true,basePriceCurrencyCode:true}});
