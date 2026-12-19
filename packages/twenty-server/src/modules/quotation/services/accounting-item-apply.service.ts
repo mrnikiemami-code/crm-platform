@@ -1,12 +1,14 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
-import { In } from 'typeorm';
+import { In, IsNull } from 'typeorm';
+import { canonicalQuotationPrice } from 'src/modules/quotation/services/quotation-price-resolution.policy';
 import { buildCreatedByFromFullNameMetadata } from 'src/engine/core-modules/actor/utils/build-created-by-from-full-name-metadata.util';
 import { type WorkspaceAuthContext } from 'src/engine/core-modules/auth/types/workspace-auth-context.type';
 import { WorkspaceOrmManager } from 'src/engine/twenty-orm/workspace-orm.manager';
 import {
   parseDraftPriceTransferRequest,
   planDraftPricePatches,
+  planBasePricePatches,
   resolveDraftPriceTargets,
   type DraftPriceTransferRequest,
   type PreparedTierPrice,
@@ -28,6 +30,8 @@ type PlanRow = {
 };
 type Link = { id: string; connectionId: string; externalItemId: string; itemId: string | null; remoteVersion: string | null; syncStatus: string; observationJson: string | null; deletedAt: string | Date | null };
 type Item = { id: string; sku: string | null; name: string; isActive: boolean; unitRecordId: string | null; kind: string; deletedAt: string | Date | null };
+type BaseItem = {id:string; isActive:boolean; basePriceExact:string|null; basePriceCurrencyCode:string|null};
+const baseSnapshot = (item: BaseItem | null) => ({amount: item?.basePriceExact || null, currencyCode: item?.basePriceCurrencyCode || null});
 type Unit = { id: string; name: string; isActive: boolean; accountingCode: string | null };
 type ConnectionRow = {
   id: string; isActive: boolean; adapterId: string; adapterVersion: string | null;
@@ -126,7 +130,7 @@ export const parseAccountingItemPlan = (value: unknown, connectionId: string, se
     } else return null;
     const tiers = applyPrices ? parsePreparedTiers(row.tiers) : [];
     if (tiers === null) return null;
-    if (applyPrices && tiers.length < 1) return null;
+    // An empty price collection is not a price of zero. The target policy decides whether to skip or refuse missing amounts.
     seen.add(row.externalItemId);
     rows.push({ ...(row as unknown as PlanRow), tiers });
   }
@@ -190,6 +194,7 @@ export class AccountingItemApplyService {
           const links = scope.getRepository<Link>('accountingItemLink', { shouldBypassPermissionChecks: true });
           const units = scope.getRepository<Unit>('quotationUnit', { shouldBypassPermissionChecks: true });
           let createdItems = 0, createdLinks = 0, updatedLinks = 0, createdPrices = 0, updatedPrices = 0;
+          let updatedBasePrices = 0;
           let draftVersionReceipts: { versionId: string; expectedUpdatedAt: string }[] | null = null;
           const at = new Date().toISOString();
           const preparedItems: { itemId: string; tiers: PreparedTierPrice[] }[] = [];
@@ -272,12 +277,12 @@ export class AccountingItemApplyService {
           if (draftRequest && connection) {
             const listIds = [...new Set(draftRequest.targets.map(target => target.priceListId))];
             const versionIds = [...new Set(draftRequest.targets.map(target => target.versionId))];
-            const lists = await scope.getRepository<ListRow>('priceList', { shouldBypassPermissionChecks: true }).find({
+            const lists = listIds.length === 0 ? [] : await scope.getRepository<ListRow>('priceList', { shouldBypassPermissionChecks: true }).find({
               where: { id: In(listIds) },
               select: { id: true, code: true, isActive: true, currencyCode: true },
               take: listIds.length,
             });
-            const versions = await scope.getRepository<VersionRow>('priceListVersion', { shouldBypassPermissionChecks: true }).find({
+            const versions = versionIds.length === 0 ? [] : await scope.getRepository<VersionRow>('priceListVersion', { shouldBypassPermissionChecks: true }).find({
               where: { id: In(versionIds) },
               select: { id: true, priceListId: true, state: true, updatedAt: true },
               take: versionIds.length,
@@ -290,7 +295,7 @@ export class AccountingItemApplyService {
               financialSettings: connection.financialSettings,
             }, lists, versions);
             if (!resolved.ok) throw new ItemApplyRefusal(resolved.code);
-            const patchPlan = planDraftPricePatches(resolved.targets, resolved.currencyCode, preparedItems);
+            const patchPlan = resolved.targets.length ? planDraftPricePatches(resolved.targets, resolved.currencyCode, preparedItems, draftRequest.skipMissing) : {ok:true as const,patches:[]};
             if (!patchPlan.ok) throw new ItemApplyRefusal(patchPlan.code);
             assert(authContext.type === 'user', 'FORBIDDEN');
             const roleId = await this.permissions.resolveRoleId(authContext);
@@ -301,11 +306,35 @@ export class AccountingItemApplyService {
               fullNameMetadata: authContext.workspaceMember.name,
               workspaceMemberId,
             });
-            const priced = await this.priceListVersions.applyAccountingDraftPatchesInScope({
+            if (resolved.base) {
+              const basePlan = planBasePricePatches(resolved.base,resolved.currencyCode,preparedItems,draftRequest.skipMissing);
+              if (!basePlan.ok) throw new ItemApplyRefusal(basePlan.code);
+              const expectations = draftRequest.baseExpectations ?? [];
+              assert(expectations.length === basePlan.patches.length, 'PRICE_BASE_PREVIEW_REQUIRED');
+              const baseItems = scope.getRepository<BaseItem & {updatedBy?: typeof actor}>('catalogItem',{unionOf:[roleId]});
+              for (const patch of basePlan.patches) {
+                const expected = expectations.find(row=>row.itemId===patch.itemId);
+                const current = await baseItems.findOne({where:{id:patch.itemId},select:{id:true,isActive:true,basePriceExact:true,basePriceCurrencyCode:true}});
+                assert(current?.isActive === true && expected, 'PRICE_ITEM_UNAVAILABLE');
+                const old = baseSnapshot(current ?? null);
+                assert(old.amount === expected?.amount && old.currencyCode === expected?.currencyCode,'PRICE_BASE_STALE');
+                assert(old.currencyCode === null || old.currencyCode === resolved.currencyCode,'PRICE_COMMERCIAL_CURRENCY_MISMATCH');
+                if (old.amount === patch.unitPriceExact && old.currencyCode === resolved.currencyCode) continue;
+                const changed = await baseItems.update({
+                  id:patch.itemId,isActive:true,
+                  basePriceExact:current!.basePriceExact === null ? IsNull() : current!.basePriceExact,
+                  basePriceCurrencyCode:current!.basePriceCurrencyCode === null ? IsNull() : current!.basePriceCurrencyCode,
+                },{basePriceExact:patch.unitPriceExact,basePriceCurrencyCode:resolved.currencyCode,updatedBy:actor});
+                assert(Number(changed.affected)===1,'PRICE_BASE_STALE');
+                updatedBasePrices++;
+              }
+            }
+            const priced = draftRequest.targets.length === 0 ? {createdPrices:0,updatedPrices:0,receipts:[]} : await this.priceListVersions.applyAccountingDraftPatchesInScope({
               scope,
               permission: { unionOf: [roleId] },
               actor,
               patches: patchPlan.patches,
+              ...(draftRequest.skipMissing ? {allowMissing:true} : {}),
               versionExpectations: draftRequest.targets.map((target) => ({
                 versionId: target.versionId,
                 priceListId: target.priceListId,
@@ -322,6 +351,7 @@ export class AccountingItemApplyService {
             updatedLinks,
             createdPrices,
             updatedPrices,
+            updatedBasePrices,
             refused: [],
             ...(draftVersionReceipts ? { draftVersionReceipts } : {}),
           };
@@ -376,12 +406,12 @@ export class AccountingItemApplyService {
           const activeConnection = connection!;
           const listIds = [...new Set(draftRequest.targets.map((target) => target.priceListId))];
           const versionIds = [...new Set(draftRequest.targets.map((target) => target.versionId))];
-          const lists = await scope.getRepository<ListRow>('priceList', permission).find({
+          const lists = listIds.length === 0 ? [] : await scope.getRepository<ListRow>('priceList', permission).find({
             where: { id: In(listIds) },
             select: { id: true, code: true, isActive: true, currencyCode: true },
             take: listIds.length,
           });
-          const versions = await scope.getRepository<VersionRow>('priceListVersion', permission).find({
+          const versions = versionIds.length === 0 ? [] : await scope.getRepository<VersionRow>('priceListVersion', permission).find({
             where: { id: In(versionIds) },
             select: { id: true, priceListId: true, state: true, updatedAt: true },
             take: versionIds.length,
@@ -398,21 +428,34 @@ export class AccountingItemApplyService {
             itemId: row.internalItemId ?? stableId('item', connectionId, row.externalItemId),
             tiers: row.tiers,
           }));
-          const patchPlan = planDraftPricePatches(resolved.targets, resolved.currencyCode, preparedItems);
+          const patchPlan = resolved.targets.length ? planDraftPricePatches(resolved.targets, resolved.currencyCode, preparedItems,draftRequest.skipMissing) : {ok:true as const,patches:[]};
           if (!patchPlan.ok) throw new ItemApplyRefusal(patchPlan.code);
           const prices = scope.getRepository<PriceRow>('price', permission);
           const additions: { itemId: string; versionId: string; unitPriceExact: string }[] = [];
           const updates: { itemId: string; versionId: string; from: string; to: string }[] = [];
           const missingAmounts: { itemId: string; sourceKind: string; sourcePosition: number | null }[] = [];
+          const reviewedTargets = [...resolved.targets, ...(resolved.base ? [resolved.base] : [])];
           for (const item of preparedItems) {
-            for (const tier of item.tiers) {
-              if (tier.unitPriceExact === null) {
-                missingAmounts.push({
-                  itemId: item.itemId,
-                  sourceKind: tier.sourceKind,
-                  sourcePosition: tier.sourcePosition,
-                });
-              }
+            for (const target of reviewedTargets) {
+              const tier = item.tiers.find(row=>row.sourceKind===target.sourceKind && row.sourcePosition===target.sourcePosition);
+              if (!tier || tier.unitPriceExact===null) missingAmounts.push({itemId:item.itemId,sourceKind:target.sourceKind,sourcePosition:target.sourcePosition});
+            }
+          }
+          const baseExpectations: NonNullable<DraftPriceTransferRequest['baseExpectations']> = [];
+          const baseChanges: {itemId:string;from:string|null;to:string}[] = [];
+          if (resolved.base) {
+            const basePlan = planBasePricePatches(resolved.base,resolved.currencyCode,preparedItems,draftRequest.skipMissing);
+            if (!basePlan.ok) throw new ItemApplyRefusal(basePlan.code);
+            const baseItems = scope.getRepository<BaseItem>('catalogItem',permission);
+            for (const patch of basePlan.patches) {
+              const isNew = rows.some(row=>row.action==='CREATE_CATALOG_ITEM' && stableId('item',connectionId,row.externalItemId)===patch.itemId);
+              const current = isNew ? null : await baseItems.findOne({where:{id:patch.itemId},select:{id:true,isActive:true,basePriceExact:true,basePriceCurrencyCode:true}});
+              assert(isNew || current?.isActive===true,'PRICE_ITEM_UNAVAILABLE');
+              const old = baseSnapshot(current ?? null);
+              assert(old.amount===null || canonicalQuotationPrice(old.amount)===old.amount,'INVALID_EXACT_AMOUNT');
+              assert(old.currencyCode===null || old.currencyCode===resolved.currencyCode,'PRICE_COMMERCIAL_CURRENCY_MISMATCH');
+              baseExpectations.push({itemId:patch.itemId,...old});
+              if (old.amount!==patch.unitPriceExact || old.currencyCode!==resolved.currencyCode) baseChanges.push({itemId:patch.itemId,from:old.amount,to:patch.unitPriceExact});
             }
           }
           for (const patch of patchPlan.patches) {
@@ -444,6 +487,7 @@ export class AccountingItemApplyService {
             additions,
             updates,
             missingAmounts,
+            ...(resolved.base ? {baseExpectations,baseChanges} : {}),
             refused: [] as { code: string; detail: string }[],
             wrotePrices: false,
             wroteCatalog: false,
