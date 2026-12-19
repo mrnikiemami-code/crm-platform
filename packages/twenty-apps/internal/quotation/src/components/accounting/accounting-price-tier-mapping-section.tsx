@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { enqueueSnackbar } from 'twenty-sdk/front-component';
 import { SettingsDialog } from 'src/components/shared/settings-dialog';
 import { PrimaryButton, SecondaryButton, InlineAlert } from 'src/components/accounting/accounting-business-ui';
@@ -41,6 +41,7 @@ type Props = {
   connectionId: string;
   canManage: boolean;
   previewSample?: PriceTierPreviewSample | null;
+  actions?: ReactNode;
 };
 
 const newId = (): string => {
@@ -67,6 +68,7 @@ export const AccountingPriceTierMappingSection = ({
   connectionId,
   canManage,
   previewSample = null,
+  actions,
 }: Props) => {
   const [open, setOpen] = useState(false);
   const [editingList, setEditingList] = useState<string | null>(null);
@@ -370,32 +372,40 @@ export const AccountingPriceTierMappingSection = ({
     <>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
         <strong style={{fontSize: 'var(--t-font-size-lg)'}}>کالاها و خدمات حسابداری</strong>
-        <SecondaryButton label="تنظیمات تطبیق قیمت" onClick={() => setOpen(true)} />
+        <div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}>
+          <button type="button" style={{...styles.button,display:'flex',alignItems:'center',gap:8,fontWeight:600,minHeight:36}} onClick={() => {setLoading(true);setOpen(true);}}><span aria-hidden="true">⚙</span> تنظیمات تطبیق قیمت‌ها</button>
+          {actions}
+        </div>
       </div>
       {open && <SettingsDialog
-        title="تطبیق قیمت‌های فروش"
-        size="xl"
+        title={editingList ? "انتخاب قیمت در CRM" : "تطبیق قیمت‌های فروش"}
+        size="wide"
         testId="accounting-price-mapping-dialog"
         busy={saving}
         onClose={close}
-        footer={<>
+        footer={editingList ? <SecondaryButton label="بازگشت" onClick={() => {setEditingList(null);setListSearch('');}} /> : <>
           {canManage && <PrimaryButton label={saving ? 'در حال ذخیره…' : 'ذخیره تنظیمات'} disabled={loading || saving || !mappingRevision || !adapterVersion || !commercialCurrencyCode || hasInvalidEntries || !parsed.ok} onClick={() => void save()} />}
           <SecondaryButton label={canManage ? 'انصراف' : 'بستن'} disabled={saving} onClick={close} />
         </>}
       >
-        <p style={{...styles.meta, margin: 0, lineHeight: 1.8}}>مشخص کنید هر قیمت در حسابداری با کدام فهرست قیمت در CRM ارتباط دارد. ذخیره تنظیمات هیچ قیمتی را تغییر نمی‌دهد.</p>
+        <p style={{...styles.meta, margin: 0, lineHeight: 1.8}}>قیمت‌های فروش حسابداری را به قیمت پایه کالا یا فهرست‌های قیمت CRM مرتبط کنید. ذخیره این تنظیمات قیمت‌ها را تغییر نمی‌دهد.</p>
         {commercialCurrencyCode && <span style={styles.meta}>ارز قیمت‌ها: {commercialCurrencyCode === 'IRR' ? 'ریال' : commercialCurrencyCode}</span>}
         {loading ? <p role="status" style={styles.meta}>در حال خواندن تنظیمات…</p> : <>
           {mappingStale && <InlineAlert title="تنظیمات نیازمند بررسی است">تنظیمات قبلی با اتصال فعلی سازگار نیست. تطبیق‌ها را بررسی و دوباره ذخیره کنید.</InlineAlert>}
-          {!datasetBindingId && <p style={{...styles.meta, margin:0}}>این تنظیمات فقط برای اتصال فعلی معتبر است.</p>}
           {error && <div role="alert"><InlineAlert tone="danger">{error}</InlineAlert></div>}
+          {editingList ? <div style={{display:'grid',gap:8}}>
+            <button type="button" style={{...styles.button,textAlign:'start',padding:12,fontWeight:600}} disabled={entries.some(row=>row.id!==editingList && row.destinationKind==='BASE')} onClick={()=>{updateEntry(editingList,{destinationKind:'BASE',priceListId:null});setEditingList(null);setListSearch('');}}>قیمت پایه کالا <span style={styles.meta}>— بدون نیاز به فهرست قیمت</span></button>
+            <input type="search" aria-label="جست‌وجوی فهرست قیمت" placeholder="نام یا کد فهرست قیمت" value={listSearch} onChange={event=>setListSearch(event.target.value)} style={{...styles.input,width:'100%',boxSizing:'border-box',height:36}}/>
+            <div style={{display:'grid',gap:0,maxHeight:360,overflowY:'auto'}}>{matchingLists.map(list=><button type="button" key={list.id} disabled={entries.some(row=>row.id!==editingList && row.destinationKind==='PRICE_LIST' && row.priceListId===list.id)} style={{...styles.button,textAlign:'start',padding:'10px 12px',borderRadius:0}} onClick={()=>{updateEntry(editingList,{destinationKind:'PRICE_LIST',priceListId:list.id});setEditingList(null);setListSearch('');}}>{list.name}{list.code ? <span style={styles.meta}> · <bdi>{list.code}</bdi></span>:null}</button>)}</div>
+            {matchingLists.length===0 && <p style={styles.meta}>فهرست قیمت فعالی یافت نشد. می‌توانید قیمت پایه کالا را انتخاب کنید.</p>}
+          </div> : <>
           <div style={{display:'grid', gap:0}}>
             <div style={{display:'grid', gridTemplateColumns:gridColumns, gap:8, padding:'8px 0', borderBottom:'1px solid var(--t-border-color-medium)', fontWeight:600}}>
-              <span>قیمت در حسابداری</span><span/><span>فهرست قیمت در CRM</span><span>عملیات</span>
+              <span>قیمت در حسابداری</span><span/><span>قیمت در CRM</span><span>عملیات</span>
             </div>
             {entries.map((entry, index) => {
               const chosen = priceLists.find(list => list.id === entry.priceListId);
-              const isLegacyBase = entry.destinationKind === 'BASE';
+              const isBase = entry.destinationKind === 'BASE';
               const currentKey = tierValue(entry.sourceKind, entry.sourcePosition);
               const known = tiers.some(tier => tierValue(tier.kind,tier.position) === currentKey);
               return <div key={entry.id} style={{display:'grid', gridTemplateColumns:gridColumns, gap:8, alignItems:'start', padding:'8px 0', borderBottom:'1px solid var(--t-border-color-light)'}}>
@@ -409,17 +419,9 @@ export const AccountingPriceTierMappingSection = ({
                 <span aria-hidden="true" style={{textAlign:'center',lineHeight:'36px',color:'var(--t-font-color-secondary)'}}>↔</span>
                 <div style={{display:'grid',gap:4,minWidth:0}}>
                   <button type="button" style={{...styles.button,textAlign:'start',minHeight:36,width:'100%',overflowWrap:'anywhere'}} aria-expanded={editingList === entry.id} disabled={!canManage || saving} onClick={() => {setEditingList(editingList === entry.id ? null : entry.id);setListSearch('');}}>
-                    {isLegacyBase ? 'قیمت پایه کالا (تنظیم قبلی)' : chosen ? chosen.name : entry.priceListId ? 'فهرست نامعتبر یا غیرفعال' : 'انتخاب فهرست قیمت…'}
+                    {isBase ? 'قیمت پایه کالا' : chosen ? chosen.name : entry.priceListId ? 'فهرست غیرفعال یا نامعتبر' : 'انتخاب قیمت در CRM…'} <span aria-hidden="true" style={{float:'left'}}>⌄</span>
                   </button>
-                  {isLegacyBase && <span style={styles.meta}>انتقال به قیمت پایه پشتیبانی نمی‌شود. برای انتقال، فهرست قیمت انتخاب کنید.</span>}
-                  {editingList === entry.id && <div style={{display:'grid',gap:4,border:'1px solid var(--t-border-color-medium)',borderRadius:6,padding:6}}>
-                    <input type="search" aria-label="جست‌وجوی فهرست قیمت" placeholder="نام یا کد فهرست قیمت" value={listSearch} onChange={event => setListSearch(event.target.value)} style={{...styles.input,width:'100%',boxSizing:'border-box'}} />
-                    <div style={{maxHeight:200,overflowY:'auto',display:'grid',gap:2}}>
-                      {matchingLists.slice(0,10).map(list => <button type="button" key={list.id} disabled={entries.some(other => other.id !== entry.id && other.destinationKind === 'PRICE_LIST' && other.priceListId === list.id)} style={{...styles.button,textAlign:'start',overflowWrap:'anywhere'}} onClick={() => {updateEntry(entry.id,{destinationKind:'PRICE_LIST',priceListId:list.id});setEditingList(null);setListSearch('');}}>{list.name}{list.code ? <span style={styles.meta}> · <bdi>{list.code}</bdi></span> : null}</button>)}
-                      {matchingLists.length===0 && <span style={styles.meta}>فهرستی یافت نشد.</span>}
-                    </div>
-                    {matchingLists.length>10 && <span style={styles.meta}>برای یافتن فهرست‌های دیگر، جست‌وجو را دقیق‌تر کنید.</span>}
-                  </div>}
+
                 </div>
                 {canManage && <SecondaryButton label="حذف" disabled={saving} onClick={() => {setEntries(rows => rows.filter(row=>row.id!==entry.id));setPreviewRows([]);setPreviewMeta(null);setEditingList(null);}} />}
               </div>;
@@ -442,7 +444,8 @@ export const AccountingPriceTierMappingSection = ({
               <td style={styles.cell}>{row.sourceStatus === 'review-required' ? 'نیازمند بررسی' : row.validation === 'OK' ? 'معتبر' : row.validation === 'MISSING_SOURCE' ? 'مبلغ ناموجود' : 'نیازمند بررسی'}</td>
             </tr>)}</tbody>
           </table></div>}
-          <p style={{...styles.meta,margin:0}}>دریافت قیمت در پیش‌نویس فهرست قیمت انجام می‌شود. ارسال قیمت به حسابداری فقط در محدوده امکانات تأییدشده اتصال مجاز است.</p>
+          </>}
+
         </>}
       </SettingsDialog>}
     </>
