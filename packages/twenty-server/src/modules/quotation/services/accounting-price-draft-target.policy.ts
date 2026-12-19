@@ -22,6 +22,7 @@ export type DraftPriceTransferRequest = {
   expectedDatasetBindingId: string | null;
   targets: DraftPriceTarget[];
   baseMappingId?: string;
+  directBasePrice?: true;
   skipMissing?: boolean;
   baseExpectations?: { itemId: string; amount: string | null; currencyCode: string | null }[];
 };
@@ -48,8 +49,9 @@ export const parseDraftPriceTransferRequest = (value: unknown): DraftPriceTransf
     !/^[a-f0-9]{64}$/.test(raw.expectedMappingRevision) ||
     !nonempty(raw.expectedAdapterVersion) ||
     !(raw.expectedDatasetBindingId === null || nonempty(raw.expectedDatasetBindingId)) ||
-    !Array.isArray(raw.targets) || raw.targets.length > 64 || (raw.targets.length === 0 && !uuid(raw.baseMappingId)) ||
+    !Array.isArray(raw.targets) || raw.targets.length > 64 || (raw.targets.length === 0 && !uuid(raw.baseMappingId) && raw.directBasePrice !== true) ||
     (raw.baseMappingId !== undefined && !uuid(raw.baseMappingId)) ||
+    (raw.directBasePrice !== undefined && (raw.directBasePrice !== true || raw.baseMappingId !== undefined || raw.targets.length !== 0)) ||
     (raw.skipMissing !== undefined && typeof raw.skipMissing !== 'boolean')) return null;
   const targets: DraftPriceTarget[] = [];
   const mappings = new Set<string>();
@@ -69,7 +71,7 @@ export const parseDraftPriceTransferRequest = (value: unknown): DraftPriceTransf
   if (typeof raw.baseMappingId === 'string' && mappings.has(raw.baseMappingId)) return null;
   const baseExpectations: NonNullable<DraftPriceTransferRequest['baseExpectations']> = [];
   if (raw.baseExpectations !== undefined) {
-    if (!raw.baseMappingId || !Array.isArray(raw.baseExpectations) || raw.baseExpectations.length > 25) return null;
+    if ((!raw.baseMappingId && raw.directBasePrice !== true) || !Array.isArray(raw.baseExpectations) || raw.baseExpectations.length > 25) return null;
     for (const entry of raw.baseExpectations) {
       const row = record(entry);
       if (!row || !uuid(row.itemId) || baseExpectations.some(expectation => expectation.itemId === row.itemId) ||
@@ -82,6 +84,7 @@ export const parseDraftPriceTransferRequest = (value: unknown): DraftPriceTransf
     expectedAdapterVersion: raw.expectedAdapterVersion,
     expectedDatasetBindingId: raw.expectedDatasetBindingId, targets,
     ...(typeof raw.baseMappingId === 'string' ? {baseMappingId:raw.baseMappingId} : {}),
+    ...(raw.directBasePrice === true ? {directBasePrice:true as const} : {}),
     ...(typeof raw.skipMissing === 'boolean' ? {skipMissing:raw.skipMissing} : {}),
     ...(raw.baseExpectations !== undefined ? {baseExpectations} : {}) };
 };
@@ -155,6 +158,12 @@ export const resolveDraftPriceTargets = (
     if (version.state !== 'DRAFT') return refused('PRICE_VERSION_LOCKED');
     if (stamp(version.updatedAt) !== target.expectedUpdatedAt) return refused('PRICE_VERSION_STALE');
     resolved.push({ ...target, sourceKind: mapping.sourceKind, sourcePosition: mapping.sourcePosition });
+  }
+  if (request.directBasePrice === true) {
+    // An explicit main-price-only receive is independent of price lists. It
+    // cannot override an existing operator-defined base mapping.
+    if (request.targets.length || request.baseMappingId || parsed.value.entries.some(entry=>entry.destinationKind==='BASE')) return refused('PRICE_TIER_DESTINATION_CHANGED');
+    return {ok:true,targets:[],currencyCode,base:{sourceKind:'SellPrice',sourcePosition:null}};
   }
   if (request.baseMappingId) {
     const matches = parsed.value.entries.filter(entry => entry.id === request.baseMappingId);
