@@ -37,11 +37,11 @@ export type DraftPriceTransferContext = {
   commercialCurrencyCode: string;
   destinations: DraftPriceTargetSelection[];
   baseMapping?: {mappingId:string;sourceKind:string;sourcePosition:number|null};
+  excludedListCount?: number;
 };
 
 export const draftDestinationLabel = (destination: DraftPriceTargetSelection): string =>
-  `${accountingPriceLabel(destination.sourceKind, destination.sourcePosition)} ↔ ${destination.priceListName}` +
-  (destination.priceListCode ? ` (${destination.priceListCode})` : '');
+  `${accountingPriceLabel(destination.sourceKind, destination.sourcePosition)} ↔ ${destination.priceListName}`;
 
 export const loadDraftPriceTransferContext = async (
   connectionId: string,
@@ -52,7 +52,7 @@ export const loadDraftPriceTransferContext = async (
   });
   const data = asRecord(response.data);
   if (!response.ok || data?.success !== true) {
-    throw new Error(readString(data?.message) || 'خواندن نگاشت سطوح قیمت ممکن نشد.');
+    throw new Error(readString(data?.message) || 'خواندن تنظیمات تطبیق قیمت‌ها ممکن نشد.');
   }
   const mappingRevision = readString(data.mappingRevision);
   const adapterVersion = readString(data.adapterVersion);
@@ -60,10 +60,10 @@ export const loadDraftPriceTransferContext = async (
   const datasetBindingId =
     data.datasetBindingId === null ? null : readString(data.datasetBindingId) || null;
   if (!mappingRevision || !adapterVersion || !/^[A-Z]{3}$/.test(commercialCurrencyCode)) {
-    throw new Error('اتصال، ارز عملیاتی یا نگاشت سطوح قیمت برای انتقال قیمت آماده نیست.');
+    throw new Error('تنظیمات اتصال یا ارز قیمت‌ها کامل نیست.');
   }
   if (data.mappingStale === true) {
-    throw new Error('نگاشت سطوح قیمت کهنه است؛ ابتدا تنظیمات اتصال را ذخیره و تازه کنید.');
+    throw new Error('تنظیمات تطبیق قیمت‌ها نیازمند بررسی و ذخیره مجدد است.');
   }
   const mapping = asRecord(data.mapping);
   const entries = Array.isArray(mapping?.entries) ? mapping.entries : [];
@@ -83,6 +83,7 @@ export const loadDraftPriceTransferContext = async (
   );
   const destinations: DraftPriceTargetSelection[] = [];
   let baseMapping: DraftPriceTransferContext['baseMapping'];
+  let excludedListCount = 0;
   const workspaceCache = new Map<string, Awaited<ReturnType<typeof loadPriceListWorkspace>>>();
   for (const entry of entries) {
     const record = asRecord(entry);
@@ -101,7 +102,7 @@ export const loadDraftPriceTransferContext = async (
     const priceListId = readString(record?.priceListId);
     if (!priceListId) continue;
     const list = listById.get(priceListId);
-    if (!list) continue; // The server returns only active, currently valid lists.
+    if (!list) { excludedListCount++; continue; } // The server returns only active, currently valid lists.
     const positionRaw = record?.sourcePosition;
     const sourcePosition =
       sourceKind === 'SellPrice'
@@ -162,6 +163,7 @@ export const loadDraftPriceTransferContext = async (
     commercialCurrencyCode,
     destinations,
     ...(baseMapping ? {baseMapping} : {}),
+    ...(excludedListCount ? {excludedListCount} : {}),
   };
 };
 
