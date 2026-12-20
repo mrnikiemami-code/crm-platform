@@ -10,6 +10,13 @@ const REPORTS: { id: Report; label: string }[] = [
   { id: 'CARDEX', label: 'گردش حساب' },
   { id: 'PROFORMAS', label: 'پیش‌فاکتورهای حسابداری' },
 ];
+const FAILURE_MESSAGES: Record<string, string> = {
+  FORBIDDEN: 'نقش شما مجوز مشاهده گزارش مالی این مشتری را ندارد.',
+  ACCOUNTING_PARTY_IDENTITY_CONFLICT: 'این مشتری به‌صورت یکتا به این اتصال حسابداری وصل نیست؛ ابتدا مشتری را از بخش انتقال مشتریان وصل کنید.',
+  ASAN_TRANSPORT_UNAVAILABLE: 'اتصال انتخاب‌شده برای خواندن گزارش مالی آماده نیست.',
+  ASAN_INCOMPLETE_DATASET: 'پاسخ مقصد کامل یا قابل تطبیق با این مشتری نبود؛ گزارشی نمایش داده نشد.',
+  ACCOUNTING_RUNTIME_UNAVAILABLE: 'سرویس حسابداری در دسترس نیست؛ بعداً دوباره تلاش کنید.',
+};
 const persianDigits = (s: string) => s.replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
 const shown = (v: unknown) => typeof v === 'string' && v !== '' ? persianDigits(v) : 'نامشخص';
 const amount = (v: unknown) => {
@@ -17,6 +24,7 @@ const amount = (v: unknown) => {
   return shown(row?.reportedText);
 };
 const unitLabel = (unit: unknown) => unit === 'RIAL' ? 'ریال' : unit === 'TOMAN' ? 'تومان' : 'واحد پول تأیید نشده';
+const sourceLabel = (adapterId: unknown) => adapterId === 'asan' ? 'آسان' : adapterId === 'mock' ? 'Mock آزمایشی (داده نمونه)' : 'نامشخص';
 const rowsOf = (v: unknown) => Array.isArray(v) ? v.map(asRecord).filter((row): row is Record<string, unknown> => row !== null) : [];
 const displayTime = (value: unknown) => {
   const time = new Date(readString(value));
@@ -53,7 +61,7 @@ export const CustomerFinanceReport = ({ connectionId, selection, canManage }: {
       const observation = asRecord(response.data.observation);
       if (!response.ok || response.data.success !== true || !observation || observation.report !== report ||
           observation.connectionId !== connectionId || observation.certified !== false) {
-        setError('گزارش قابل دریافت نیست؛ اتصال، نگاشت مشتری و مجوز خواندن را بررسی کنید.');
+        setError(FAILURE_MESSAGES[readString(response.data.code)] ?? 'گزارش قابل دریافت نیست؛ اتصال، نگاشت مشتری و مجوز خواندن را بررسی کنید.');
         return;
       }
       setData(observation);
@@ -73,7 +81,7 @@ export const CustomerFinanceReport = ({ connectionId, selection, canManage }: {
     <PrimaryButton label={busy ? 'در حال دریافت…' : 'دریافت گزارش'} disabled={!canManage || busy || (report === 'CARDEX' && !validDates) || (report === 'PROFORMAS' && !validCount)} onClick={() => void load()} />
     {error && <InlineAlert tone="danger" title="دریافت گزارش">{error}</InlineAlert>}
     {data && <>
-      <div style={styles.meta}>منبع: آسان · {unitLabel(data.moneyUnit)} · {displayTime(data.observedAt)}</div>
+      <div style={styles.meta}>منبع: {sourceLabel(data.adapterId)} · واحد پول: {unitLabel(data.moneyUnit)} · زمان مشاهده: {displayTime(data.observedAt)}</div>
       <InlineAlert tone="warning" title="اطلاعات گزارش‌شده">مبالغ و تفسیر مالی هنوز با مقصد واقعی تأیید نشده‌اند؛ این گزارش سند مالی CRM نیست.</InlineAlert>
       {report === 'SUMMARY' && <NativeSettingsTable columns="minmax(140px, 1fr) minmax(100px, 1fr)">
         <NativeSettingsHead><NativeSettingsRow><NativeSettingsHeader>عنوان</NativeSettingsHeader><NativeSettingsHeader>مقدار</NativeSettingsHeader></NativeSettingsRow></NativeSettingsHead>

@@ -5,20 +5,22 @@ import { AccountingCustomerFinanceService, parseCustomerFinanceRequest } from 's
 const connectionId = '11111111-1111-4111-8111-111111111111';
 const internalPartyId = '22222222-2222-4222-8222-222222222222';
 const input = { connectionId, internalPartyId, partyType: 'PERSON' as const, report: 'SUMMARY' as const };
-const auth = { type: 'user', workspace: { id: 'ws-1' }, user: { id: 'u-1' }, userWorkspaceId: 'uw-1' } as WorkspaceAuthContext;
+const auth = { type: 'user', workspace: { id: 'ws-1' }, user: { id: 'u-1' }, userWorkspaceId: 'uw-1', workspaceMemberId: 'wm-1',
+  workspaceMember: { name: { firstName: 'Finance', lastName: 'Reader' } } } as unknown as WorkspaceAuthContext;
 const link = { id: 'link-1', externalPartyId: '42', internalPartyId, partyType: 'PERSON', syncStatus: 'LINKED', remoteVersion: 'v1' };
 const quotationId = '33333333-3333-4333-8333-333333333333';
 const operationId = '44444444-4444-5444-8444-444444444444';
 const payloadSnapshot = JSON.stringify({ schemaVersion: 1 });
 const claim = { id: operationId, connectionId, internalEntityId: quotationId, internalRevision: 1, kind: 'QUOTATION_REVISION_PUSH', correlationId: operationId, state: 'MANUAL_EXPORT_REQUIRED', attempts: 1, payloadFingerprint: createHash('sha256').update(payloadSnapshot).digest('hex'), payloadSnapshot, externalDocumentId: null };
-const setup = (options: { authority?: string | null; visible?: boolean; active?: boolean; links?: typeof link[]; auditFails?: boolean } = {}) => {
+const setup = (options: { authority?: string | null; visible?: boolean; active?: boolean; links?: typeof link[]; auditFails?: boolean; adapterId?: string; datasetBindingId?: string | null } = {}) => {
   const sourceRows = options.links ?? [link];
   const repositories = {
     accountingFinanceAccess: { insert: jest.fn(async (row: Record<string, unknown>) => { if (options.auditFails) throw new Error('audit unavailable'); return { identifiers: [{ id: row.id }] }; }) },
     quotation: { findOne: jest.fn(async () => options.visible === false ? null : { id: quotationId }) },
     accountingSyncOperation: { find: jest.fn(async () => [claim]) },
     person: { findOne: jest.fn(async () => options.visible === false ? null : { id: internalPartyId }) },
-    accountingConnection: { findOne: jest.fn(async () => ({ id: connectionId, isActive: options.active !== false, adapterId: 'asan', datasetBindingId: 'dataset-1' })) },
+    accountingConnection: { findOne: jest.fn(async () => ({ id: connectionId, isActive: options.active !== false, adapterId: options.adapterId ?? 'asan',
+      datasetBindingId: options.datasetBindingId === undefined ? 'dataset-1' : options.datasetBindingId })) },
     accountingPartyLink: { find: jest.fn(async () => sourceRows) },
   };
   const scope = { workspaceId: 'ws-1', executeRawQuery: jest.fn(async () => []), getRepository: jest.fn((name: keyof typeof repositories) => repositories[name]) };
@@ -59,7 +61,8 @@ describe('restricted original-user customer finance authority', () => {
     expect(worker).toHaveBeenCalledWith({ connectionId, externalPartyId: '42', report: 'SUMMARY' });
     const audit = repositories.accountingFinanceAccess.insert;
     expect(audit).toHaveBeenCalledTimes(2);
-    expect(audit.mock.calls[0][0]).toMatchObject({ actorWorkspaceId: 'uw-1', subjectType: 'PERSON', subjectId: internalPartyId, phase: 'REQUESTED', outcomeCode: 'AUTHORIZED' });
+    expect(audit.mock.calls[0][0]).toMatchObject({ actorWorkspaceId: 'uw-1', subjectType: 'PERSON', subjectId: internalPartyId, phase: 'REQUESTED', outcomeCode: 'AUTHORIZED',
+      createdBy: { workspaceMemberId: 'wm-1', name: 'Finance Reader' }, updatedBy: { workspaceMemberId: 'wm-1' } });
     expect(audit.mock.invocationCallOrder[0]).toBeLessThan(worker.mock.invocationCallOrder[0]);
     expect(audit.mock.calls[1][0]).toMatchObject({ requestId: audit.mock.calls[0][0].requestId, phase: 'COMPLETED', outcomeCode: 'OBSERVATION_RETURNED' });
     expect(audit.mock.calls[1][0]).not.toHaveProperty('observation');
@@ -77,6 +80,17 @@ describe('restricted original-user customer finance authority', () => {
       .mockRejectedValueOnce(new Error('audit failed'));
     expect(await service.read(input, auth, worker)).toMatchObject({ success: false });
     expect(worker).toHaveBeenCalledTimes(1);
+  });
+
+  it('reads the Mock destination without a dataset binding and binds the observation to its adapter', async () => {
+    const mock = setup({ adapterId: 'mock', datasetBindingId: null });
+    mock.worker.mockResolvedValueOnce({ success: true, observation: { connectionId, customerExternalId: '42', report: 'SUMMARY', adapterId: 'mock', certified: false } });
+    expect(await mock.service.read(input, auth, mock.worker)).toMatchObject({ success: true, observation: { adapterId: 'mock' } });
+    const spoofed = setup({ adapterId: 'mock', datasetBindingId: null });
+    expect(await spoofed.service.read(input, auth, spoofed.worker)).toMatchObject({ success: false, code: 'ASAN_INCOMPLETE_DATASET' });
+    const unbound = setup({ datasetBindingId: null });
+    expect(await unbound.service.read(input, auth, unbound.worker)).toMatchObject({ success: false, code: 'ASAN_TRANSPORT_UNAVAILABLE' });
+    expect(unbound.worker).not.toHaveBeenCalled();
   });
 
   it('rejects mismatched returned customer or certified claims', async () => {

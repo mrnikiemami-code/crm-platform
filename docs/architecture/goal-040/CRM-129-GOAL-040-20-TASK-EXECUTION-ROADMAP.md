@@ -239,7 +239,7 @@ A01–A20 مطابق ledger 038 باقی می‌مانند؛ T17/T18 disposition
 | T09 | انتقال کالا/تراکنش | READY_FOR_OWNER_R03_UAT | (tip after final-closure push) | final-closure pack in verification-t09/final-closure/; owner R03 pending |
 | T10 | مشتری دوطرفه | READY_FOR_OWNER_T10_UAT | f5736d1f94d |  quotation 0.1.120; G01–G65 65/65 PASS; integration 28/28; browser W01–W15 both viewports; 29/29 dependencies preserved; owner T10 UAT pending (focused handoff, not a numbered review); T11 awaits architect |
 | T11 | فروشنده/صادرکننده | READY_FOR_OWNER_T11_UAT | (see T11 commit) | quotation 0.1.127; Jest 181/181; Vitest 1004/1004; runtime+browser (:3001) 7/7 PASS (`verification-t11/T11-VERIFICATION-REPORT.md`); owner digests byte-identical; T12 next after T11 technical closure; R04 after T12 |
-| T12 | تجاری/مالی مشتری | NOT_STARTED | — | — |
+| T12 | تجاری/مالی مشتری | STOP_FOR_OWNER_R04_REVIEW | (see T12 commit) | quotation 0.1.128; reused T06/T10/T11 authorities; finance audit actor defect fixed; Mock read-only finance fixtures; Jest 9/9; Vitest 82/82 affected; Nest+PG+Mock+browser (:3001) 7/7 PASS (`verification-t12/T12-VERIFICATION-REPORT.md`); owner digests identical; T13 not started |
 | T13 | payload قطعی | NOT_STARTED | — | — |
 | T14 | ارسال Mock | NOT_STARTED | — | — |
 | T15 | مغایرت/تکرار | NOT_STARTED | — | — |
@@ -254,7 +254,7 @@ A01–A20 مطابق ledger 038 باقی می‌مانند؛ T17/T18 disposition
 | R01 | T03 | OWNER_ACCEPTED — CLOSED | 2026-12-07T22:56:15Z; owner confirmed manual scrollbar drag works after 1351682e01e; other UAT previously accepted; automation drag incomplete, not PASS |
 | R02 | T06 | PENDING | — |
 | R03 | T09 | OWNER_ACCEPTED — GAPS_CLOSED | 2026-12-18T04:41Z owner accepted R03; architect authorized T10 on 8b03762; owner/architect disposition: close T09 residual gaps (G04, G12, G16, G17, G18, G24, G29, G30, G31, G37, G39, G41, G45, G50) before T10 implementation. Closed on quotation 0.1.118 (G41/G45 outbound defects and Items-tab table collapse fixed); T09 matrix 52/52 PASS — `verification-t09/gap-closure/T09-GAP-CLOSURE-REPORT.md` |
-| R04 | T12 | PENDING | — |
+| R04 | T12 | AWAITING_OWNER_REVIEW | T12 delivered on quotation 0.1.128 — `verification-t12/T12-VERIFICATION-REPORT.md` |
 | R05 | T15 | PENDING | — |
 | R06 | T18 | PENDING | — |
 | R07 | T20 | PENDING | — |

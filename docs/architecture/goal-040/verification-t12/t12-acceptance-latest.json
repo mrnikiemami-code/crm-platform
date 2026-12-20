@@ -1,0 +1,156 @@
+{
+  "stamp": "1797770401517",
+  "tag": "T12V401517",
+  "results": {
+    "T12-01-customer-transfer-single-and-multiple": {
+      "status": "PASS",
+      "detail": {
+        "decisions": {
+          "DUPLICATE_REMOTE_CODE:false": 4,
+          "LINK_SUGGESTED:true": 16,
+          "NEEDS_CRM_RECORD:false": 2
+        },
+        "limitedRefusal": "FORBIDDEN",
+        "singleCounts": {
+          "createdCustomers": 0,
+          "createdLinks": 1,
+          "updatedLinks": 0,
+          "profileUpdates": 0,
+          "unchanged": 0,
+          "refused": 0,
+          "notProcessed": 0,
+          "reconciledOperations": 0
+        },
+        "multipleCounts": {
+          "createdCustomers": 0,
+          "createdLinks": 2,
+          "updatedLinks": 0,
+          "profileUpdates": 0,
+          "unchanged": 0,
+          "refused": 0,
+          "notProcessed": 0,
+          "reconciledOperations": 0
+        },
+        "repeatCounts": {
+          "createdCustomers": 0,
+          "createdLinks": 0,
+          "updatedLinks": 0,
+          "profileUpdates": 0,
+          "unchanged": 1,
+          "refused": 0,
+          "notProcessed": 0,
+          "reconciledOperations": 0
+        },
+        "linkedRows": 3
+      }
+    },
+    "T12-02-customer-group-price-list-suggestion": {
+      "status": "PASS",
+      "detail": {
+        "groupId": "7",
+        "suggestedList": "T07-UAT-WHOLESALE",
+        "limitedMapRefusal": "FORBIDDEN",
+        "staleGroupRefusal": "RECONCILIATION_REQUIRED",
+        "existingDraftUnchanged": "1|نقد|||"
+      }
+    },
+    "T12-03-payment-terms-and-due-date-independent-of-expiry": {
+      "status": "PASS",
+      "detail": {
+        "dueAfterExpiry": [
+          "نقد ۴۵ روزه",
+          "2027-01-10",
+          "2027-02-15",
+          ""
+        ],
+        "expiryMoved": [
+          "نقد ۴۵ روزه",
+          "2027-01-20",
+          "2027-02-15",
+          ""
+        ],
+        "dueCleared": [
+          "اعتباری",
+          "2027-01-20",
+          "",
+          ""
+        ]
+      }
+    },
+    "T12-04-finance-report-authorization-audit-and-bounds": {
+      "status": "PASS",
+      "detail": {
+        "limitedRefusal": "FORBIDDEN",
+        "audit": "REQUESTED:AUTHORIZED:null,COMPLETED:OBSERVATION_RETURNED:null",
+        "summary": {
+          "moneyUnit": "RIAL",
+          "observedAt": "2026-12-20T12:40:04.980Z",
+          "source": "MOCK_FIXTURE"
+        },
+        "unavailableIndicators": {
+          "bookCredit": null,
+          "settlementDays": null
+        },
+        "cardexRows": 3,
+        "proformaRows": 2,
+        "boundsRefusals": [
+          "INVALID_INPUT",
+          "INVALID_INPUT"
+        ],
+        "unlinkedRefusal": "ACCOUNTING_PARTY_IDENTITY_CONFLICT",
+        "ordinaryProfileKeys": [
+          "canManage",
+          "connections",
+          "customerUpdatedAt",
+          "internalPartyId",
+          "links",
+          "linksVisible",
+          "operations",
+          "partyType",
+          "success"
+        ],
+        "limitedOrdinaryRefusal": "FORBIDDEN"
+      }
+    },
+    "T12-05-workspace-isolation": {
+      "status": "PASS",
+      "detail": {
+        "finance": "FORBIDDEN",
+        "priceList": "FORBIDDEN",
+        "transfer": "CONNECTION_NOT_FOUND"
+      }
+    },
+    "T12-06-browser-walkthrough-3001": {
+      "status": "PASS",
+      "detail": {
+        "financeOutcome": "این مشتری به‌صورت یکتا به این اتصال حسابداری وصل نیست؛ ابتدا مشتری را از بخش انتقال مشتریان وصل کنید.",
+        "paymentTerms": "اعتباری",
+        "limitedFinance": "SECTION_NOT_OFFERED"
+      }
+    },
+    "T12-07-owner-preservation": {
+      "status": "PASS",
+      "detail": {
+        "beforeDigests": {
+          "quotations": "7c874188c840b15e2ac258ede996f04b",
+          "connections": "77e7d865ff3a8f50d32701c79e23c009",
+          "ownerDefaultConn": "661e33550d77cc49f0857fb9b12a39a8",
+          "partyLinks": "cfcc5edc5700df10f34f2908c17788f6",
+          "financeAudit": "bb0a3ec12d510672eb0a77902f130d71",
+          "persons": "c5634c7825b9b792b8524820f171cd44",
+          "priceLists": "4533f9deeb592bfafd1cc15f1d028911"
+        },
+        "afterDigests": {
+          "quotations": "7c874188c840b15e2ac258ede996f04b",
+          "connections": "77e7d865ff3a8f50d32701c79e23c009",
+          "ownerDefaultConn": "661e33550d77cc49f0857fb9b12a39a8",
+          "partyLinks": "cfcc5edc5700df10f34f2908c17788f6",
+          "financeAudit": "bb0a3ec12d510672eb0a77902f130d71",
+          "persons": "c5634c7825b9b792b8524820f171cd44",
+          "priceLists": "4533f9deeb592bfafd1cc15f1d028911"
+        },
+        "keptAppendOnlyAuditRows": "8"
+      }
+    }
+  }
+}

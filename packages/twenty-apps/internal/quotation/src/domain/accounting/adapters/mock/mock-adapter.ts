@@ -8,6 +8,8 @@ import {
   type AccountingAdapter,
   type AdapterHealth,
   type RemoteCatalogItem,
+  type RemoteCustomerFinanceSummary,
+  type RemoteCustomerLedgerRow,
   type RemoteDocument,
   type RemoteItemInput,
   type RemotePage,
@@ -15,6 +17,7 @@ import {
   type RemoteParty,
   type RemotePartyInput,
   type RemoteProformaInput,
+  type RemoteProformaObservation,
 } from 'src/domain/accounting/adapter-contract';
 import {
   type AdapterCapabilities,
@@ -444,6 +447,68 @@ export class MockAccountingAdapter implements AccountingAdapter {
     await this.persist();
 
     return accepted(updated);
+  }
+
+  // Deterministic read-only finance fixtures. Amounts derive from the customer
+  // code so a report is repeatable; customer 106 reports no credit fields so the
+  // UI's unavailable-data state is observable without a vendor.
+  private async financeParty(externalPartyId: string): Promise<Result<number>> {
+    await this.hydrate();
+    if (!/^[1-9]\d{0,8}$/.test(externalPartyId) ||
+        this.parties.filter(party => party.externalPartyId === externalPartyId).length !== 1) {
+      return refused('ASAN_INCOMPLETE_DATASET', 'mock fixture has no unique customer for this code');
+    }
+    return accepted(Number(externalPartyId));
+  }
+
+  async readCustomerFinance(externalPartyId: string): Promise<Result<RemoteCustomerFinanceSummary>> {
+    const party = await this.financeParty(externalPartyId);
+    if (!party.ok) return party;
+    const reported = (value: number) => ({ reportedText: String(value), representation: 'JSON_NUMBER' as const });
+    const withoutCredit = party.value === 106;
+    return accepted({
+      customerExternalId: externalPartyId,
+      remain: reported(party.value * 125_000),
+      bookCredit: withoutCredit ? null : reported(party.value * 1_000_000),
+      chequeCredit: withoutCredit ? null : reported(party.value * 400_000),
+      settlementDays: withoutCredit ? null : 30,
+    });
+  }
+
+  async readCustomerLedger(externalPartyId: string, from: string, to: string): Promise<Result<RemoteCustomerLedgerRow[]>> {
+    const party = await this.financeParty(externalPartyId);
+    if (!party.ok) return party;
+    const start = Date.parse(from + 'T00:00:00.000Z');
+    const end = Date.parse(to + 'T00:00:00.000Z');
+    if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) {
+      return refused('INVALID_INPUT', 'mock ledger needs an ordered date range');
+    }
+    const rows: RemoteCustomerLedgerRow[] = [];
+    let balance = 0;
+    for (let time = start, rowNumber = 1; time <= end && rowNumber <= 10; time += 10 * 86_400_000, rowNumber += 1) {
+      const debit = rowNumber % 2 === 1 ? party.value * 10_000 : 0;
+      const credit = rowNumber % 2 === 0 ? party.value * 6_000 : 0;
+      balance += debit - credit;
+      rows.push({ rowNumber, shownDate: new Date(time).toISOString().slice(0, 10),
+        description: rowNumber % 2 === 1 ? 'فاکتور فروش (آزمایشی)' : 'دریافت وجه (آزمایشی)',
+        documentType: rowNumber % 2 === 1 ? 'فروش' : 'دریافت',
+        debitText: String(debit), creditText: String(credit), balanceText: String(balance) });
+    }
+    return accepted(rows);
+  }
+
+  async listCustomerProformas(externalPartyId: string, count: number): Promise<Result<RemoteProformaObservation[]>> {
+    const party = await this.financeParty(externalPartyId);
+    if (!party.ok) return party;
+    if (!Number.isInteger(count) || count < 1 || count > 100) {
+      return refused('INVALID_INPUT', 'recent document count must be between 1 and 100');
+    }
+    return accepted(Array.from({ length: Math.min(count, 3) }, (_, index) => ({
+      externalDocumentId: String(party.value * 100 + index + 1),
+      customerExternalId: externalPartyId,
+      description: `پیش‌فاکتور آزمایشی ${index + 1}`,
+      rows: [{ externalItemId: '1001', quantity: index + 1, observedPrice: 450_000, storageId: '90' }],
+    })));
   }
 
   async registerProforma(

@@ -348,12 +348,13 @@ const handler = async (event: RoutePayload<unknown>) => {
       // Only Nest supplies the linked customer id after original-user authorization.
       const externalPartyId = readString(body.externalPartyId);
       const report = readString(body.report);
-      if (adapter.value.id !== 'asan' || !adapter.value.readAccessScope || !externalPartyId) {
+      const isMock = adapter.value.id === 'mock' && !adapter.value.isLive;
+      if (!(isMock || (adapter.value.id === 'asan' && adapter.value.readAccessScope)) || !externalPartyId) {
         return failure('ASAN_TRANSPORT_UNAVAILABLE', persianAccountingMessage('ASAN_TRANSPORT_UNAVAILABLE'));
       }
       const observedAt = new Date().toISOString();
       const source = { adapterId: adapter.value.id, connectionId, moneyUnit: activeConnection.settings.moneyUnit,
-        observedAt, certified: false, source: 'ASAN_REPORTED' };
+        observedAt, certified: false, source: isMock ? 'MOCK_FIXTURE' : 'ASAN_REPORTED' };
       if (report === 'SUMMARY' && adapter.value.readCustomerFinance) {
         const result = await adapter.value.readCustomerFinance(externalPartyId);
         if (!result.ok) return failure(result.refusal.code, persianAccountingMessage(result.refusal.code));

@@ -578,6 +578,7 @@ export const QuotationDraftForm = () => {
     id: string;
     name: string;
   } | null>(null);
+  const [customerPriceGroupId, setCustomerPriceGroupId] = useState<string | null>(null);
   const [priceListOptionsError, setPriceListOptionsError] = useState<string | null>(null);
   const [priceListOptionsLoading, setPriceListOptionsLoading] = useState(true);
   const [priceListOptions, setPriceListOptions] = useState<
@@ -1386,6 +1387,7 @@ export const QuotationDraftForm = () => {
       customerType === 'PERSON' ? customerIds.personId : customerIds.companyId;
     let cancelled = false;
     setMappedPriceList(null);
+    setCustomerPriceGroupId(null);
     if (!customerId) return;
     void callAppRoute(ACCOUNTING_CONNECTION_ROUTE, {
       action: 'customer-price-list',
@@ -1402,6 +1404,9 @@ export const QuotationDraftForm = () => {
           typeof response.data.priceListName === 'string'
             ? response.data.priceListName
             : '';
+        if (typeof response.data.groupId === 'string' && response.data.groupId !== '') {
+          setCustomerPriceGroupId(response.data.groupId);
+        }
         if (id && name) setMappedPriceList({ id, name });
       })
       .catch(() => {
@@ -1959,6 +1964,7 @@ export const QuotationDraftForm = () => {
               <input
                 style={styles.input}
                 value={paymentTerms}
+                disabled={isFormLocked}
                 onChange={(event) => setPaymentTerms(event.target.value)}
               />
             </label>
@@ -2005,6 +2011,15 @@ export const QuotationDraftForm = () => {
               {priceListOptionsError ? <span role="alert">{priceListOptionsError}</span> : null}
             </label>
           </div>
+          {customerPriceGroupId !== null ? (
+            <p data-testid="customer-price-group-suggestion" style={styles.meta}>
+              گروه قیمتی مشتری در حسابداری: <bdi>{customerPriceGroupId}</bdi>
+              {' — '}
+              {mappedPriceList
+                ? `فهرست پیشنهادی: ${mappedPriceList.name} (فقط با انتخاب شما اعمال می‌شود)`
+                : 'فهرست قیمتی برای این گروه نگاشت نشده است.'}
+            </p>
+          ) : null}
           {mappedPriceList && mappedPriceList.id !== selectedPriceListId &&
           priceListOptions.some(row => row.id === mappedPriceList.id) ? (
             <button

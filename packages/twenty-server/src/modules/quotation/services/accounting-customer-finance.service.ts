@@ -1,6 +1,8 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
+import { type ActorMetadata } from 'twenty-shared/types';
 
+import { buildCreatedByFromFullNameMetadata } from 'src/engine/core-modules/actor/utils/build-created-by-from-full-name-metadata.util';
 import { type WorkspaceAuthContext } from 'src/engine/core-modules/auth/types/workspace-auth-context.type';
 import { WorkspaceOrmManager } from 'src/engine/twenty-orm/workspace-orm.manager';
 import { QuotationPermissionService } from 'src/modules/quotation/services/quotation-permission.service';
@@ -60,6 +62,7 @@ export class AccountingCustomerFinanceService {
     if (auth.type !== 'user' || await this.permissions.resolveSettingsAuthority(auth, 'accountingConnection') !== 'SETTINGS_ROLE') return failure('FORBIDDEN');
     const role = await this.permissions.resolveRoleId(auth);
     if (!role) return failure('FORBIDDEN');
+    const actor = buildCreatedByFromFullNameMetadata({ fullNameMetadata: auth.workspaceMember.name, workspaceMemberId: auth.workspaceMemberId });
     try {
       return await this.orm.executeInWorkspaceContext(() => this.orm.runInWorkspaceTransaction(async scope => {
         await acquireAccountingConnectionWorkLock(scope);
@@ -68,7 +71,10 @@ export class AccountingCustomerFinanceService {
         if (!visible) return failure('FORBIDDEN');
         const destination = await scope.getRepository<{ id: string; isActive: boolean; adapterId: string; datasetBindingId: string | null }>('accountingConnection', { shouldBypassPermissionChecks: true })
           .findOne({ where: { id: input.connectionId, isActive: true }, select: { id: true, isActive: true, adapterId: true, datasetBindingId: true } });
-        if (!destination || destination.isActive !== true || destination.adapterId !== 'asan' || !destination.datasetBindingId) return failure('ASAN_TRANSPORT_UNAVAILABLE');
+        // The Mock destination answers from deterministic fixtures with no vendor
+        // transport; a live Asan read still needs its bound dataset.
+        if (!destination || destination.isActive !== true ||
+            !(destination.adapterId === 'mock' || (destination.adapterId === 'asan' && destination.datasetBindingId))) return failure('ASAN_TRANSPORT_UNAVAILABLE');
         const links = scope.getRepository<Link>('accountingPartyLink', { shouldBypassPermissionChecks: true });
         const forward = await links.find({ where: { connectionId: input.connectionId, partyType: input.partyType, internalPartyId: input.internalPartyId }, withDeleted: true, take: 2 });
         if (forward.length !== 1 || forward[0].deletedAt || forward[0].syncStatus !== 'LINKED' ||
@@ -91,7 +97,7 @@ export class AccountingCustomerFinanceService {
         // workspace/source lock is still held; no financial contents are logged.
         const requestId = randomUUID();
         const audit = (phase: 'REQUESTED' | 'COMPLETED', outcomeCode: string) =>
-          this.appendAccessEvent(requestId, auth.userWorkspaceId, { connectionId: input.connectionId, subjectType: input.partyType, subjectId: input.internalPartyId, report: input.report }, phase, outcomeCode);
+          this.appendAccessEvent(requestId, auth.userWorkspaceId, actor, { connectionId: input.connectionId, subjectType: input.partyType, subjectId: input.internalPartyId, report: input.report }, phase, outcomeCode);
         await audit('REQUESTED', 'AUTHORIZED');
         let response: Record<string, unknown> | null = null;
         try {
@@ -110,7 +116,7 @@ export class AccountingCustomerFinanceService {
         }
         const report = object(response.observation);
         if (!report || report.customerExternalId !== link.externalPartyId || report.report !== input.report ||
-            report.connectionId !== input.connectionId || report.adapterId !== 'asan' || report.certified !== false ||
+            report.connectionId !== input.connectionId || report.adapterId !== destination.adapterId || report.certified !== false ||
             (input.report === 'CARDEX' && (report.from !== input.from || report.to !== input.to || !Array.isArray(report.rows) || report.rows.length > 500)) ||
             (input.report === 'PROFORMAS' && (report.count !== input.count || !Array.isArray(report.rows) || report.rows.length > (input.count ?? 0)))) {
           await audit('COMPLETED', 'ASAN_INCOMPLETE_DATASET');
@@ -131,6 +137,7 @@ export class AccountingCustomerFinanceService {
     if (auth.type !== 'user' || await this.permissions.resolveSettingsAuthority(auth, 'accountingConnection') !== 'SETTINGS_ROLE') return failure('FORBIDDEN');
     const role = await this.permissions.resolveRoleId(auth);
     if (!role) return failure('FORBIDDEN');
+    const actor = buildCreatedByFromFullNameMetadata({ fullNameMetadata: auth.workspaceMember.name, workspaceMemberId: auth.workspaceMemberId });
     type Claim = { id: string; connectionId: string; internalEntityId: string; internalRevision: number; kind: string; correlationId: string; state: string; attempts: number; payloadFingerprint: string; payloadSnapshot: string; externalDocumentId: string | null; deletedAt?: string | Date | null };
     try {
       return await this.orm.executeInWorkspaceContext(() => this.orm.runInWorkspaceTransaction(async scope => {
@@ -161,7 +168,7 @@ export class AccountingCustomerFinanceService {
         const requestId = randomUUID();
         const subject = { connectionId: input.connectionId, subjectType: 'QUOTATION', subjectId: input.quotationId, report: 'RECONCILIATION', operationId: input.operationId };
         const audit = (phase: 'REQUESTED' | 'COMPLETED', code: string, evidence?: string) =>
-          this.appendAccessEvent(requestId, auth.userWorkspaceId, subject, phase, code, evidence);
+          this.appendAccessEvent(requestId, auth.userWorkspaceId, actor, subject, phase, code, evidence);
         await audit('REQUESTED', 'AUTHORIZED');
         let reply: Record<string, unknown> | null = null;
         try { reply = await worker({ connectionId: input.connectionId, quotationId: input.quotationId, operationId: input.operationId }); }
@@ -195,7 +202,8 @@ export class AccountingCustomerFinanceService {
     } catch { return failure('ACCOUNTING_RUNTIME_UNAVAILABLE'); }
   }
 
-  private async appendAccessEvent(requestId: string, actorWorkspaceId: string, input: { connectionId: string; subjectType: string; subjectId: string; report: string; operationId?: string },
+  private async appendAccessEvent(requestId: string, actorWorkspaceId: string, actor: ActorMetadata,
+    input: { connectionId: string; subjectType: string; subjectId: string; report: string; operationId?: string },
     phase: 'REQUESTED' | 'COMPLETED', outcomeCode: string, evidenceJson?: string): Promise<void> {
     if (!actorWorkspaceId) throw new Error('Missing finance audit actor');
     const id = randomUUID();
@@ -203,7 +211,7 @@ export class AccountingCustomerFinanceService {
       const result = await scope.getRepository<Record<string, unknown>>('accountingFinanceAccess', { shouldBypassPermissionChecks: true }, { shouldSkipEventEmission: true })
         .insert({ id, name: input.report + ' ' + phase, requestId, actorWorkspaceId, connectionId: input.connectionId,
           subjectType: input.subjectType, subjectId: input.subjectId, reportType: input.report, phase, outcomeCode,
-          operationId: input.operationId ?? null, evidenceJson: evidenceJson ?? null });
+          operationId: input.operationId ?? null, evidenceJson: evidenceJson ?? null, createdBy: actor, updatedBy: actor });
       if (result.identifiers.length !== 1 || result.identifiers[0]?.id !== id) throw new Error('Finance audit insert not confirmed');
     });
   }
