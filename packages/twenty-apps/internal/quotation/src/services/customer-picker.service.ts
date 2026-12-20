@@ -24,8 +24,7 @@ export type CustomerPickerPage = {
   // position, so re-using it across a different search term is rejected by the server
   // instead of silently returning rows from the previous term.
   endCursor: string | null;
-  // The server does not aggregate a count on this connection, so the total is honestly
-  // unknown rather than a guess.
+  // Count is requested only by the paginated customer transfer grid.
   totalKnown: number | null;
 };
 
@@ -127,7 +126,7 @@ export const parseCustomerPickerPage = (
     rows,
     hasNextPage: pageInfo?.hasNextPage === true,
     endCursor,
-    totalKnown: null,
+    totalKnown: typeof connection?.totalCount === 'number' && Number.isSafeInteger(connection.totalCount) && connection.totalCount >= 0 ? connection.totalCount : null,
   };
 };
 
@@ -138,12 +137,14 @@ export const searchCustomersForPicker = async (
     recordId = null,
     afterCursor = null,
     pageSize = CUSTOMER_PICKER_PAGE_SIZE,
+    includeTotal = false,
   }: {
     customerType: CustomerKind;
     search: string;
     recordId?: string | null;
     afterCursor?: string | null;
     pageSize?: number;
+    includeTotal?: boolean;
   },
   dependencies: CustomerDependencies,
 ): Promise<CustomerPickerPage> => {
@@ -154,6 +155,7 @@ export const searchCustomersForPicker = async (
       recordId,
       afterCursor,
       first: clampPageSize(pageSize),
+      includeTotal,
     }),
   );
 

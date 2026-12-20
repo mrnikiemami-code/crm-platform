@@ -5,6 +5,7 @@ import {
   Badge,
   EmptyState,
   InlineAlert,
+  Pager,
   PrimaryButton,
   SearchField,
   SecondaryButton,
@@ -40,6 +41,7 @@ import {
   type SalesRepresentative,
   type SalesRepresentativeImportRow,
 } from 'src/domain/accounting/sales-representative-directory';
+import { confirmAccountingAction } from 'src/components/accounting/confirm-accounting-action';
 import { toPersianUiMessage } from 'src/domain/quotation/ui-message';
 
 type AccountingSalesRepresentativesSectionProps = {
@@ -92,6 +94,8 @@ export const AccountingSalesRepresentativesSection = ({
   const [saving, setSaving] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
   const [editor, setEditor] = useState<{
     id: string | null;
@@ -201,6 +205,12 @@ export const AccountingSalesRepresentativesSection = ({
       entry.isActive ? `«${entry.name}» غیرفعال شد.` : `«${entry.name}» فعال شد.`,
     );
 
+  const deleteRepresentative = async (entry: SalesRepresentative) => {
+    if (!manage || saving) return;
+    if (!await confirmAccountingAction(`مسئول فروش «${entry.name}» حذف شود؟ در صورت استفاده در پیش‌فاکتور، حذف امکان‌پذیر نیست.`)) return;
+    await persist(entries.filter(row => row.id !== entry.id), 'مسئول فروش حذف شد.');
+  };
+
   const onImportFile = (payload: SpreadsheetFilePayload) => {
     if (!payload.ok) {
       setImportPreview(null);
@@ -239,6 +249,10 @@ export const AccountingSalesRepresentativesSection = ({
     );
   }, [entries, search, statusFilter]);
 
+  const pageCount = Math.max(1, Math.ceil(visibleEntries.length / pageSize));
+  const currentPage = Math.min(page, pageCount);
+  const pagedEntries = visibleEntries.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+
   if (connectionId === null) {
     return (
       <InlineAlert tone="warning" title="اتصال حسابداری پیش‌فرض تعیین نشده است">
@@ -254,7 +268,7 @@ export const AccountingSalesRepresentativesSection = ({
     <div className="acct-list-section" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--t-spacing-3)' }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--t-spacing-2)', alignItems: 'flex-end' }}>
         <div style={{ flex: '1 1 220px', minWidth: 0 }}>
-          <SearchField label="جست‌وجو" value={search} placeholder="نام یا کد حسابداری" onChange={setSearch} />
+          <SearchField label="جست‌وجو" value={search} placeholder="نام یا کد حسابداری" onChange={value => { setSearch(value); setPage(1); }} />
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
           {STATUS_FILTERS.map((filter) => (
@@ -263,7 +277,7 @@ export const AccountingSalesRepresentativesSection = ({
               type="button"
               aria-pressed={statusFilter === filter.id ? 'true' : 'false'}
               style={{ ...styles.button, ...(statusFilter === filter.id ? styles.buttonPrimary : {}) }}
-              onClick={() => setStatusFilter(filter.id)}
+              onClick={() => { setStatusFilter(filter.id); setPage(1); }}
             >
               {filter.label}
             </button>
@@ -294,7 +308,7 @@ export const AccountingSalesRepresentativesSection = ({
 
       <div className="acct-table-scroll acct-catalog-grid">
         <NativeSettingsTable
-          columns="minmax(180px, 2fr) minmax(110px, 1fr) 96px 176px"
+          columns="minmax(180px, 2fr) minmax(110px, 1fr) 96px 240px"
           aria-label="مسئولان فروش"
           style={{ ...styles.table, minWidth: '600px' }}
         >
@@ -307,7 +321,7 @@ export const AccountingSalesRepresentativesSection = ({
             </NativeSettingsRow>
           </NativeSettingsHead>
           <NativeSettingsBody>
-            {visibleEntries.map((entry) => (
+            {pagedEntries.map((entry) => (
               <NativeSettingsRow key={entry.id}>
                 <NativeSettingsCell style={styles.cell}>
                   <span title={entry.name} style={{ ...SINGLE_LINE, fontWeight: 500 }}>{entry.name}</span>
@@ -321,7 +335,7 @@ export const AccountingSalesRepresentativesSection = ({
                   </Badge>
                 </NativeSettingsCell>
                 <NativeSettingsCell style={styles.cell}>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, width: '100%' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 6, width: '100%' }}>
                     <SecondaryButton
                       size="compact"
                       label="ویرایش"
@@ -334,6 +348,7 @@ export const AccountingSalesRepresentativesSection = ({
                       disabled={!manage || saving}
                       onClick={() => toggleActive(entry)}
                     />
+                    <button type="button" style={{ ...styles.button, color: 'var(--t-color-red9, #c53030)', borderColor: 'var(--t-color-red7, #e53e3e)', padding: '2px 6px', minHeight: 24 }} disabled={!manage || saving} onClick={() => void deleteRepresentative(entry)}>حذف</button>
                   </div>
                 </NativeSettingsCell>
               </NativeSettingsRow>
@@ -347,10 +362,10 @@ export const AccountingSalesRepresentativesSection = ({
           description={entries.length === 0 ? 'مسئولان فروش را دستی اضافه کنید یا از فایل Excel وارد کنید.' : ''}
         />
       ) : null}
-      <span style={styles.meta}>
-        {toPersianDigits(String(entries.filter((entry) => entry.isActive).length))} فعال از{' '}
-        {toPersianDigits(String(entries.length))} مسئول فروش
-      </span>
+      <Pager pageNumber={currentPage} totalKnown={visibleEntries.length} rowCount={pagedEntries.length}
+        pageSize={pageSize} hasNextPage={currentPage < pageCount} hasPreviousPage={currentPage > 1}
+        busy={saving || loading} onPageChange={setPage} onPageSizeChange={size => { setPageSize(size); setPage(1); }}
+        onNext={() => setPage(currentPage + 1)} onPrevious={() => setPage(currentPage - 1)} />
 
       {editor !== null ? (
         <SettingsDialog

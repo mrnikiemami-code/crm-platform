@@ -48,7 +48,7 @@ describe('customer outbound multi-selection', () => {
     fireEvent.click(screen.getByRole('button', { name: 'بعدی' }));
     fireEvent.click(await screen.findByRole('checkbox', { name: 'انتخاب شرکت دوم' }));
     fireEvent.click(screen.getByRole('button', { name: /ارسال انتخاب‌شده‌ها/ }));
-    const dialog = await screen.findByRole('dialog', { name: 'پیش‌نمایش ارسال مشتریان' });
+    const dialog = await screen.findByRole('dialog', { name: 'ارسال مشتریان به حسابداری' });
     expect(requests().filter(body => body.action === 'execute-party-push')).toHaveLength(0);
     expect(within(dialog).getByText('شرکت نخست')).toBeTruthy();
     expect(within(dialog).getByText('شرکت دوم')).toBeTruthy();
@@ -61,11 +61,24 @@ describe('customer outbound multi-selection', () => {
     expect(requests().some(body => body.action === 'customer-price-list' || body.action === 'map-customer-price-group')).toBe(false);
   });
 
+  it('checks a single customer immediately and never opens an empty preview for missing identity', async () => {
+    const original = route.getMockImplementation()!;
+    route.mockImplementation(async (path, body: Record<string, unknown>) =>
+      body.action === 'preview-party-push' ? reply({ success: false, code: 'ACCOUNTING_PARTY_IDENTITY_MISSING' }) : original(path, body));
+    render(<CustomerOutboundGrid connectionId={connectionId} canManage onBack={() => {}} onFinance={() => {}} />);
+    await screen.findByRole('checkbox', { name: 'انتخاب شرکت نخست' });
+    fireEvent.click(screen.getByRole('button', { name: 'ارسال', exact: true }));
+    await waitFor(() => expect(requests().filter(body => body.action === 'preview-party-push')).toHaveLength(1));
+    expect((await screen.findAllByText(/شماره همراه/)).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(requests().filter(body => body.action === 'execute-party-push')).toHaveLength(0);
+  });
+
   it('requires explicitly approving all discovered CRM candidates before sending', async () => {
     render(<CustomerOutboundGrid connectionId={connectionId} canManage onBack={() => {}} onFinance={() => {}} />);
     await screen.findByRole('checkbox', { name: 'انتخاب شرکت نخست' });
     fireEvent.click(screen.getByRole('button', { name: 'ارسال همه به حسابداری' }));
-    const dialog = await screen.findByRole('dialog', { name: 'پیش‌نمایش ارسال مشتریان' });
+    const dialog = await screen.findByRole('dialog', { name: 'ارسال مشتریان به حسابداری' });
     const send = within(dialog).getByRole('button', { name: /تأیید و ارسال/ }) as HTMLButtonElement;
     expect(send.disabled).toBe(true);
     expect(requests().filter(body => body.action === 'preview-party-push')).toHaveLength(2);
@@ -83,7 +96,7 @@ describe('customer outbound multi-selection', () => {
     fireEvent.click(screen.getByRole('button', { name: 'بعدی' }));
     fireEvent.click(await screen.findByRole('checkbox', { name: 'انتخاب شرکت دوم' }));
     fireEvent.click(screen.getByRole('button', { name: /ارسال انتخاب‌شده‌ها/ }));
-    const dialog = await screen.findByRole('dialog', { name: 'پیش‌نمایش ارسال مشتریان' });
+    const dialog = await screen.findByRole('dialog', { name: 'ارسال مشتریان به حسابداری' });
     fireEvent.click(within(dialog).getByRole('button', { name: /تأیید و ارسال/ }));
     const result = await screen.findByRole('dialog', { name: 'نتیجه ارسال مشتریان' });
     expect(within(result).getByText('نتیجه نامشخص')).toBeTruthy();

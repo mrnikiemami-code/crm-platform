@@ -59,12 +59,14 @@ export const buildCustomerPickerQuery = ({
   recordId = null,
   first = CUSTOMER_PICKER_PAGE_SIZE,
   afterCursor = null,
+  includeTotal = false,
 }: {
   customerType: CustomerKind;
   search: string;
   recordId?: string | null;
   first?: number;
   afterCursor?: string | null;
+  includeTotal?: boolean;
 }): string => {
   // `after` is only appended when a cursor exists: an `after: null` literal is rejected by
   // the schema, and an empty string is a cursor the server cannot resolve.
@@ -78,6 +80,7 @@ export const buildCustomerPickerQuery = ({
       companies(${withFilter(buildCompanyFilterLiteral(search, recordId))}${afterArg}first: ${first}) {
         edges { cursor node { ${COMPANY_FIELDS} } }
         pageInfo { hasNextPage endCursor }
+        ${includeTotal ? 'totalCount' : ''}
       }
     }`;
   }
@@ -86,6 +89,7 @@ export const buildCustomerPickerQuery = ({
     people(${withFilter(buildPersonFilterLiteral(search, recordId))}${afterArg}first: ${first}) {
       edges { cursor node { ${PERSON_FIELDS} } }
       pageInfo { hasNextPage endCursor }
+        ${includeTotal ? 'totalCount' : ''}
     }
   }`;
 };

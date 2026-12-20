@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { NativeSettingsTable, NativeSettingsHead, NativeSettingsBody, NativeSettingsRow, NativeSettingsHeader, NativeSettingsCell } from 'src/components/shared/native-settings-table';
 import { SettingsDialog } from 'src/components/shared/settings-dialog';
 import { ACCOUNTING_IMPORT_ROUTE, ACCOUNTING_OUTBOUND_ROUTE, callAppRoute } from 'src/components/quotation-api';
@@ -6,7 +6,7 @@ import { Badge, EmptyState, InlineAlert, Pager, PrimaryButton, SearchField, Seco
 import { confirmAccountingAction } from 'src/components/accounting/confirm-accounting-action';
 import { parsePartyCandidatePage, type PartyCandidatePage, type PartyCandidateRow } from 'src/components/accounting/accounting-mapping-types';
 import { asRecord, readString, sharedStyles as styles } from 'src/components/accounting/accounting-shared';
-import { PARTY_TYPE_LABELS, PartyOutboundFlow, PartyOutboundPreviewView, readPartyOutboundPreview, type PartyOutboundPreviewModel } from 'src/components/accounting/accounting-party-ui';
+import { PARTY_TYPE_LABELS, linkPartyToAccounting, PartyOutboundPreviewView, readPartyOutboundPreview, type PartyOutboundPreviewModel } from 'src/components/accounting/accounting-party-ui';
 import { toPersianAccountingMessage } from 'src/domain/accounting/errors';
 
 type PartyKind = 'PERSON' | 'COMPANY';
@@ -29,9 +29,9 @@ const SAFE_EXECUTE_REFUSALS = new Set([
 const responseMessage = (data: Record<string, unknown>, fallback: string) =>
   toPersianAccountingMessage(data.code, readString(data.message) || fallback);
 
-const readPage = async (connectionId: string, type: PartyKind, search: string, cursor: string | null): Promise<PartyCandidatePage> => {
+const readPage = async (connectionId: string, type: PartyKind, search: string, cursor: string | null, pageSize = PAGE_SIZE): Promise<PartyCandidatePage> => {
   const response = await callAppRoute(ACCOUNTING_IMPORT_ROUTE, {
-    action: 'search-party-candidates', connectionId, partyType: type, search, cursor, pageSize: PAGE_SIZE,
+    action: 'search-party-candidates', connectionId, partyType: type, search, cursor, pageSize,
   });
   if (!response.ok || response.data.success !== true) {
     throw new Error(responseMessage(response.data, 'خواندن مشتریان CRM انجام نشد.'));
@@ -134,6 +134,20 @@ export const CustomerTransferToolbar = ({ direction, onDirectionChange, tabsDisa
   </div>
 );
 
+// Both transfer directions share the same native table and column layout.
+export const CustomerTransferTable = ({ label, checked, disabled, onSelectPage, children }: {
+  label: string; checked: boolean; disabled: boolean; onSelectPage: () => void; children: ReactNode;
+}) => (
+  <NativeSettingsTable columns="36px minmax(100px,1fr) minmax(130px,1.3fr) minmax(60px,.6fr) minmax(110px,1fr) minmax(100px,1fr) minmax(210px,1.6fr) 148px"
+    aria-label={label} style={{ ...styles.table, minWidth: '840px' }}>
+    <NativeSettingsHead><NativeSettingsRow>
+      <NativeSettingsHeader style={styles.cell}><input type="checkbox" aria-label="انتخاب مشتریان این صفحه" checked={checked} disabled={disabled} onChange={onSelectPage} /></NativeSettingsHeader>
+      {['کد حسابداری', 'نام مشتری', 'نوع', 'اطلاعات مشتری', 'مشتری CRM', 'وضعیت', 'عملیات'].map(label => <NativeSettingsHeader key={label} style={styles.cell}>{label}</NativeSettingsHeader>)}
+    </NativeSettingsRow></NativeSettingsHead>
+    <NativeSettingsBody>{children}</NativeSettingsBody>
+  </NativeSettingsTable>
+);
+
 export const CustomerOutboundGrid = ({ connectionId, canManage, onBack, onFinance }: {
   connectionId: string; canManage: boolean; onBack: () => void; onFinance: () => void;
 }) => {
@@ -141,6 +155,7 @@ export const CustomerOutboundGrid = ({ connectionId, canManage, onBack, onFinanc
   const [draft, setDraft] = useState('');
   const [submitted, setSubmitted] = useState('');
   const [page, setPage] = useState<PartyCandidatePage | null>(null);
+  const [pageSize, setPageSize] = useState(PAGE_SIZE);
   const [cursors, setCursors] = useState<(string | null)[]>([null]);
   const [selected, setSelected] = useState<Map<string, Customer>>(new Map());
   const [receipts, setReceipts] = useState<Map<string, Receipt>>(new Map());
@@ -150,7 +165,7 @@ export const CustomerOutboundGrid = ({ connectionId, canManage, onBack, onFinanc
   const [reviews, setReviews] = useState<Reviewed[] | null>(null);
   const [approved, setApproved] = useState<Set<string>>(new Set());
   const [detail, setDetail] = useState<Reviewed | null>(null);
-  const [manual, setManual] = useState<Customer | null>(null);
+  const [manual, setManual] = useState<Reviewed | null>(null);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState('');
@@ -158,16 +173,23 @@ export const CustomerOutboundGrid = ({ connectionId, canManage, onBack, onFinanc
   const operation = useRef(false);
   const generation = useRef(0);
 
-  const load = useCallback(async (kind: PartyKind, term: string, stack: (string | null)[]) => {
+  const load = useCallback(async (kind: PartyKind, term: string, stack: (string | null)[], requestedPage = stack.length) => {
     const requestId = ++generation.current;
     setLoading(true); setError(null); setPage(null);
     try {
-      const next = await readPage(connectionId, kind, term, stack.at(-1) ?? null);
-      if (requestId === generation.current) { setPage(next); setCursors(stack); }
+      let next = await readPage(connectionId, kind, term, stack.at(-1) ?? null, pageSize);
+      const nextStack = [...stack];
+      while (nextStack.length < requestedPage && next.hasNextPage && next.endCursor) {
+        if (requestId !== generation.current) return;
+        if (nextStack.includes(next.endCursor)) throw new Error('صفحه‌بندی فهرست معتبر نیست.');
+        nextStack.push(next.endCursor);
+        next = await readPage(connectionId, kind, term, next.endCursor, pageSize);
+      }
+      if (requestId === generation.current) { setPage(next); setCursors(nextStack); }
     } catch (cause) {
       if (requestId === generation.current) setError(cause instanceof Error ? cause.message : 'ارتباط با سرور برقرار نشد.');
     } finally { if (requestId === generation.current) setLoading(false); }
-  }, [connectionId]);
+  }, [connectionId, pageSize]);
   useEffect(() => { void load(type, submitted, [null]); return () => { generation.current += 1; }; }, [type, submitted, load]);
 
   const pageRows: Customer[] = (page?.rows ?? []).map(row => ({ ...row, type }));
@@ -234,6 +256,32 @@ export const CustomerOutboundGrid = ({ connectionId, canManage, onBack, onFinanc
     } finally { operation.current = false; setBusy(false); setProgress(''); }
   };
 
+  const reviewSingle = async (customer: Customer) => {
+    if (operation.current || locked || receipts.get(keyFor(customer))?.state === 'UNKNOWN') return;
+    operation.current = true; setBusy(true); setError(null); setProgress('بررسی ' + customer.label);
+    try {
+      const result = await previewOutboundCustomer(connectionId, customer);
+      setReviewedByKey(previous => new Map(previous).set(keyFor(customer), result));
+      if (result.preview?.canExecute || (result.preview?.candidates.length ?? 0) > 0) {
+        setManual(result);
+      } else {
+        setError(customer.label + ': ' + (result.message ?? 'ارسال این مشتری امکان‌پذیر نیست.'));
+      }
+    } finally { operation.current = false; setBusy(false); setProgress(''); }
+  };
+
+  const executeSingle = async (row: Reviewed) => {
+    if (operation.current || !canManage || !row.preview?.canExecute) return;
+    operation.current = true; setBusy(true); setError(null);
+    try {
+      const receipt = await executeReviewedCustomer(connectionId, row);
+      const key = keyFor(row.customer);
+      setReceipts(previous => new Map(previous).set(key, receipt));
+      setLastBatch([row.customer]); setManual(null); setShowResults(true);
+      setSelected(previous => { const next = new Map(previous); next.delete(key); return next; });
+    } finally { operation.current = false; setBusy(false); }
+  };
+
   const ready = (reviews ?? []).filter(row => row.preview?.canExecute === true && approved.has(keyFor(row.customer)));
 
   const execute = async () => {
@@ -265,7 +313,7 @@ export const CustomerOutboundGrid = ({ connectionId, canManage, onBack, onFinanc
     const receipt = receipts.get(keyFor(customer));
     if (!receipt) {
       const review = reviewedByKey.get(keyFor(customer));
-      return !review ? 'بررسی نشده' : review.preview?.canExecute ? (review.preview.mode === 'CREATE' ? 'آماده ارسال' : 'آماده به‌روزرسانی') : 'نیازمند بررسی';
+      return !review ? 'آماده بررسی برای ارسال' : review.preview?.canExecute ? (review.preview.mode === 'CREATE' ? 'آماده ارسال' : 'آماده به‌روزرسانی') : 'نیازمند بررسی';
     }
     return receipt.state === 'DONE' ? 'ارسال تأیید شد' : receipt.state === 'REFUSED' ? 'رد شد' : receipt.state === 'UNKNOWN' ? 'نتیجه نامشخص' : 'ارسال نشد';
   };
@@ -285,23 +333,15 @@ export const CustomerOutboundGrid = ({ connectionId, canManage, onBack, onFinanc
       {(['PERSON', 'COMPANY'] as const).map(kind => <button key={kind} aria-pressed={type === kind} type="button" style={{ ...styles.button, ...(type === kind ? styles.buttonPrimary : {}) }} disabled={locked} onClick={() => setType(kind)}>{kind === 'PERSON' ? 'اشخاص' : 'شرکت‌ها'}</button>)}
       <SecondaryButton label="بارگذاری مجدد" onClick={() => void load(type, submitted, [null])} disabled={locked} />
     </div>
+    <span style={styles.meta}>مشتریان CRM را برای ثبت یا به‌روزرسانی در حسابداری انتخاب کنید؛ هیچ مشتری بدون تأیید ارسال نمی‌شود.</span>
     {progress ? <span role="status" style={styles.meta}>{progress}</span> : null}
     {error ? <InlineAlert tone="danger" title="ارسال مشتریان">{error}</InlineAlert> : null}
     {receipts.size > 0 ? <div role="status" style={styles.row}><span style={styles.meta}>ارسال‌شده: {[...receipts.values()].filter(row => row.state === 'DONE').length.toLocaleString('fa-IR')} — ارسال‌نشده: {[...receipts.values()].filter(row => row.state !== 'DONE').length.toLocaleString('fa-IR')}</span>{lastBatch.length > 0 ? <SecondaryButton label="نتیجه آخرین ارسال" onClick={() => setShowResults(true)} disabled={busy || reviews !== null || manual !== null} /> : null}</div> : null}
     {loading && page === null ? <StateBlock state="loading" title="در حال خواندن مشتریان…" description="" /> : null}
     {page ? <>
       <div className="acct-table-scroll acct-catalog-grid">
-        <NativeSettingsTable columns="36px minmax(180px,1.5fr) minmax(80px,.6fr) minmax(120px,1fr) minmax(100px,.8fr) minmax(160px,1fr) 112px" aria-label="مشتریان CRM" style={{ ...styles.table, minWidth: '760px' }}>
-          <NativeSettingsHead><NativeSettingsRow>
-            <NativeSettingsHeader style={styles.cell}><input type="checkbox" aria-label="انتخاب مشتریان این صفحه" checked={allChecked} disabled={locked || !selectable.length} onChange={selectPage} /></NativeSettingsHeader>
-            <NativeSettingsHeader style={styles.cell}>نام مشتری</NativeSettingsHeader>
-            <NativeSettingsHeader style={styles.cell}>نوع</NativeSettingsHeader>
-            <NativeSettingsHeader style={styles.cell}>اطلاعات مشتری</NativeSettingsHeader>
-            <NativeSettingsHeader style={styles.cell}>کد حسابداری</NativeSettingsHeader>
-            <NativeSettingsHeader style={styles.cell}>وضعیت</NativeSettingsHeader>
-            <NativeSettingsHeader style={styles.cell}>عملیات</NativeSettingsHeader>
-          </NativeSettingsRow></NativeSettingsHead>
-          <NativeSettingsBody>{pageRows.map(customer => {
+        <CustomerTransferTable label="مشتریان CRM" checked={allChecked} disabled={locked || !selectable.length} onSelectPage={selectPage}>
+          {pageRows.map(customer => {
             const key = keyFor(customer);
             const receipt = receipts.get(key);
             const reviewed = reviewedByKey.get(key);
@@ -309,21 +349,27 @@ export const CustomerOutboundGrid = ({ connectionId, canManage, onBack, onFinanc
             const blocked = receipt?.state === 'DONE' || receipt?.state === 'UNKNOWN';
             return <NativeSettingsRow key={key}>
               <NativeSettingsCell style={styles.cell}><input type="checkbox" aria-label={'انتخاب ' + customer.label} checked={selected.has(key)} disabled={locked || blocked} onChange={() => selectRow(customer)} /></NativeSettingsCell>
+              <NativeSettingsCell style={{ ...styles.cell, direction: 'ltr', textAlign: 'right' }}><span style={oneLine} title={receipt?.externalCode ?? code}>{receipt?.externalCode ?? code}</span></NativeSettingsCell>
               <NativeSettingsCell style={styles.cell}><span title={customer.label} style={oneLine}>{customer.label}</span></NativeSettingsCell>
               <NativeSettingsCell style={styles.cell}>{PARTY_TYPE_LABELS[customer.type]}</NativeSettingsCell>
               <NativeSettingsCell style={styles.cell}><span title={customer.detail ?? ''} style={oneLine}>{customer.detail ?? '—'}</span></NativeSettingsCell>
-              <NativeSettingsCell style={styles.cell}><span style={oneLine} title={receipt?.externalCode ?? code}>{receipt?.externalCode ?? code}</span></NativeSettingsCell>
-              <NativeSettingsCell style={styles.cell}><span title={receipt?.message ?? reviewed?.message ?? 'برای تعیین وضعیت، «بررسی» را بزنید'} style={oneLine}><Badge tone={receipt?.state === 'DONE' ? 'success' : receipt ? 'warning' : 'info'}>{formatStatus(customer)}</Badge></span></NativeSettingsCell>
-              <NativeSettingsCell style={styles.cell}><SecondaryButton size="compact" label={receipt?.state === 'UNKNOWN' ? 'بررسی وضعیت' : 'بررسی'} onClick={() => setManual(customer)} disabled={locked || receipt?.state === 'DONE'} /></NativeSettingsCell>
+              <NativeSettingsCell style={styles.cell}>ثبت‌شده</NativeSettingsCell>
+              <NativeSettingsCell style={styles.cell}><span title={receipt?.message ?? reviewed?.message ?? 'برای بررسی و تأیید، «ارسال» را بزنید'} style={oneLine}><Badge tone={receipt?.state === 'DONE' ? 'success' : receipt || reviewed?.message ? 'warning' : 'info'}>{formatStatus(customer)}</Badge>{reviewed?.message && !receipt ? <span style={styles.meta}> {reviewed.message}</span> : null}</span></NativeSettingsCell>
+              <NativeSettingsCell style={styles.cell}><SecondaryButton size="compact" label={receipt?.state === 'UNKNOWN' ? 'نتیجه نامشخص' : 'ارسال'} onClick={() => void reviewSingle(customer)} disabled={locked || blocked} /></NativeSettingsCell>
             </NativeSettingsRow>;
-          })}</NativeSettingsBody>
-        </NativeSettingsTable>
+          })}
+        </CustomerTransferTable>
       </div>
       {!pageRows.length ? <EmptyState title="مشتری‌ای پیدا نشد" description="" /> : null}
-      <Pager pageNumber={cursors.length} totalKnown={page.totalKnown} hasNextPage={page.hasNextPage} hasPreviousPage={cursors.length > 1} busy={locked} rowCount={pageRows.length} onNext={() => { if (page.endCursor) void load(type, submitted, [...cursors, page.endCursor]); }} onPrevious={() => void load(type, submitted, cursors.slice(0, -1))} />
+      <Pager pageNumber={cursors.length} totalKnown={page.totalKnown} hasNextPage={page.hasNextPage} hasPreviousPage={cursors.length > 1} busy={locked} rowCount={pageRows.length}
+        pageSize={pageSize} onPageSizeChange={setPageSize} onPageChange={target => {
+          if (target - cursors.length > 250) { setError('برای پرش به این صفحه، جست‌وجو را محدود کنید.'); return; }
+          if (target !== cursors.length) void load(type, submitted, cursors.slice(0, Math.min(target, cursors.length)), target);
+        }}
+        onNext={() => { if (page.endCursor) void load(type, submitted, [...cursors, page.endCursor]); }} onPrevious={() => void load(type, submitted, cursors.slice(0, -1))} />
     </> : null}
-    {reviews !== null ? <SettingsDialog title="پیش‌نمایش ارسال مشتریان" size="wide" busy={busy} onClose={() => { setReviews(null); setDetail(null); }} footer={<><PrimaryButton label={'تأیید و ارسال (' + ready.length.toLocaleString('fa-IR') + ')'} disabled={busy || !canManage || !ready.length} onClick={() => void execute()} /><SecondaryButton label="انصراف" disabled={busy} onClick={() => { setReviews(null); setDetail(null); }} /></>}>
-      <span style={styles.meta}>موارد تأییدشده: {ready.length.toLocaleString('fa-IR')} از {reviews.length.toLocaleString('fa-IR')} — موارد مسدود ارسال نمی‌شوند.</span>
+    {reviews !== null ? <SettingsDialog title="ارسال مشتریان به حسابداری" size="xl" busy={busy} onClose={() => { setReviews(null); setDetail(null); }} footer={<><PrimaryButton label={'تأیید و ارسال (' + ready.length.toLocaleString('fa-IR') + ')'} disabled={busy || !canManage || !ready.length} onClick={() => void execute()} /><SecondaryButton label="انصراف" disabled={busy} onClick={() => { setReviews(null); setDetail(null); }} /></>}>
+      <span style={styles.meta}>موارد تأییدشده: {ready.length.toLocaleString('fa-IR')} از {reviews.length.toLocaleString('fa-IR')} — موارد دارای مشکل ارسال نمی‌شوند.</span>
       <label style={styles.row}><input type="checkbox" aria-label="تأیید همه مشتریان واجد شرایط برای ارسال" disabled={busy} checked={ready.length > 0 && ready.length === reviews.filter(row => row.preview?.canExecute).length} onChange={() => setApproved(ready.length === reviews.filter(row => row.preview?.canExecute).length ? new Set() : new Set(reviews.filter(row => row.preview?.canExecute).map(row => keyFor(row.customer))))} /> تمام موارد واجد شرایط را به‌عنوان مشتری تأیید می‌کنم</label>
       <NativeSettingsTable columns="36px minmax(130px,1fr) minmax(180px,1.5fr) 112px" aria-label="نتایج پیش‌نمایش" style={styles.table}>
         <NativeSettingsHead><NativeSettingsRow><NativeSettingsHeader style={styles.cell}>تأیید</NativeSettingsHeader><NativeSettingsHeader style={styles.cell}>مشتری</NativeSettingsHeader><NativeSettingsHeader style={styles.cell}>نتیجه</NativeSettingsHeader><NativeSettingsHeader style={styles.cell}>عملیات</NativeSettingsHeader></NativeSettingsRow></NativeSettingsHead>
@@ -342,14 +388,28 @@ export const CustomerOutboundGrid = ({ connectionId, canManage, onBack, onFinanc
         {detail.preview ? <PartyOutboundPreviewView preview={detail.preview} busy={busy} canManage={false} onConfirm={() => {}} onLinkCandidate={() => {}} /> : <InlineAlert tone="warning" title={detail.customer.label}>{detail.message}</InlineAlert>}
       </div> : null}
     </SettingsDialog> : null}
-    {showResults ? <SettingsDialog title="نتیجه ارسال مشتریان" size="wide" onClose={() => setShowResults(false)}>
+    {showResults ? <SettingsDialog title="نتیجه ارسال مشتریان" size="xl" onClose={() => setShowResults(false)}>
       <NativeSettingsTable columns="minmax(135px,1fr) minmax(90px,.6fr) minmax(200px,1.7fr)" aria-label="نتیجه آخرین ارسال" style={styles.table}>
         <NativeSettingsHead><NativeSettingsRow><NativeSettingsHeader style={styles.cell}>مشتری</NativeSettingsHeader><NativeSettingsHeader style={styles.cell}>وضعیت</NativeSettingsHeader><NativeSettingsHeader style={styles.cell}>نتیجه</NativeSettingsHeader></NativeSettingsRow></NativeSettingsHead>
         <NativeSettingsBody>{lastBatch.map(customer => <NativeSettingsRow key={keyFor(customer)}><NativeSettingsCell style={styles.cell}>{customer.label}</NativeSettingsCell><NativeSettingsCell style={styles.cell}>{formatStatus(customer)}</NativeSettingsCell><NativeSettingsCell style={styles.cell}>{receipts.get(keyFor(customer))?.message ?? 'ارسال نشد'}</NativeSettingsCell></NativeSettingsRow>)}</NativeSettingsBody>
       </NativeSettingsTable>
     </SettingsDialog> : null}
-    {manual ? <SettingsDialog title={manual.label} size="wide" onClose={() => setManual(null)}>
-      {receipts.get(keyFor(manual))?.state === 'UNKNOWN' ? <InlineAlert tone="warning" title="نتیجه نامشخص">ابتدا وضعیت عملیات قبلی را در عملیات همگام‌سازی حسابداری بررسی کنید؛ ارسال مجدد مجاز نیست.</InlineAlert> : <PartyOutboundFlow connectionId={connectionId} selection={manual} canManage={canManage} onDone={() => { const key = keyFor(manual); setReceipts(previous => new Map(previous).set(key, { state: 'DONE', message: 'عملیات مشتری تأیید شد.' })); setSelected(previous => { const next = new Map(previous); next.delete(key); return next; }); }} />}
+    {manual?.preview ? <SettingsDialog title={'ارسال به حسابداری — ' + manual.customer.label} size="xl" busy={busy} onClose={() => setManual(null)}>
+      <PartyOutboundPreviewView preview={manual.preview} canManage={canManage} busy={busy}
+        onConfirm={() => void executeSingle(manual)}
+        onLinkCandidate={async candidate => {
+          if (operation.current || !canManage) return;
+          operation.current = true; setBusy(true); setError(null);
+          try {
+            if (!await confirmAccountingAction('مشتری «' + manual.customer.label + '» به مشتری «' + candidate.fullName + '» در حسابداری متصل شود؟')) return;
+            const result = await linkPartyToAccounting({ connectionId, externalPartyId: candidate.externalPartyId, internalPartyId: manual.customer.id, partyType: manual.customer.type });
+            if (!result.ok) { setManual(null); setError(result.message); return; }
+            const key = keyFor(manual.customer);
+            setReceipts(previous => new Map(previous).set(key, { state: 'DONE', message: 'ارتباط مشتری ثبت شد.', externalCode: candidate.code }));
+            setSelected(previous => { const next = new Map(previous); next.delete(key); return next; });
+            setLastBatch([manual.customer]); setManual(null); setShowResults(true);
+          } finally { operation.current = false; setBusy(false); }
+        }} />
     </SettingsDialog> : null}
   </div>;
 };

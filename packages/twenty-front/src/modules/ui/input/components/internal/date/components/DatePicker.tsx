@@ -83,6 +83,7 @@ type DatePickerProps = {
   instanceId: string;
   isRelative?: boolean;
   hideHeaderInput?: boolean;
+  nativeHeaderSelects?: boolean;
   plainDateString: Nullable<string>;
   relativeDate?: RelativeDateFilter & {
     start: string;
@@ -134,6 +135,7 @@ export const DatePicker = ({
   relativeDate,
   onRelativeDateChange,
   hideHeaderInput,
+  nativeHeaderSelects,
 }: DatePickerProps) => {
   const { theme } = useContext(ThemeContext);
   const { calendar } = useDateTimeFormat();
@@ -294,6 +296,7 @@ export const DatePicker = ({
         prevMonthButtonDisabled={prevMonthButtonDisabled}
         nextMonthButtonDisabled={nextMonthButtonDisabled}
         hideInput={hideHeaderInput}
+        nativeSelects={nativeHeaderSelects}
       />
     );
 

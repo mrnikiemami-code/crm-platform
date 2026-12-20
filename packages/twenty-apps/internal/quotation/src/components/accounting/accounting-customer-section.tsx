@@ -1,6 +1,6 @@
-import { NativeSettingsTable, NativeSettingsHead, NativeSettingsBody, NativeSettingsRow, NativeSettingsHeader, NativeSettingsCell } from 'src/components/shared/native-settings-table';
+import { NativeSettingsRow, NativeSettingsCell } from 'src/components/shared/native-settings-table';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { CustomerOutboundGrid, CustomerTransferToolbar } from 'src/components/accounting/accounting-customer-outbound-grid';
+import { CustomerOutboundGrid, CustomerTransferTable, CustomerTransferToolbar } from 'src/components/accounting/accounting-customer-outbound-grid';
 import { enqueueSnackbar } from 'twenty-sdk/front-component';
 import { confirmAccountingAction } from 'src/components/accounting/confirm-accounting-action';
 
@@ -57,7 +57,6 @@ const CANDIDATE_PAGE_SIZE = 10;
 const APPLY_BATCH_SIZE = 25;
 const TRANSFER_ALL_PAGE_CAP = 1000;
 const BULK_PAGE_SIZE = 25;
-const PARTY_ACTIONS_COLUMN_WIDTH = '112px';
 const SINGLE_LINE_TEXT_STYLE: CSSProperties = { display: 'block', minWidth: 0, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' };
 
 type PartySelection = {
@@ -372,7 +371,7 @@ export const AccountingCustomerSection = ({
     const confirmedSelection = new Map(selected);
     try {
       if (!await confirmAccountingAction(
-        `انتقال ${confirmedSelection.size.toLocaleString('fa-IR')} مشتری انتخاب‌شده انجام شود؟`,
+        `دریافت ${confirmedSelection.size.toLocaleString('fa-IR')} مشتری انتخاب‌شده از حسابداری در CRM انجام شود؟`,
       )) return;
       await applySelections(confirmedSelection);
     } catch {
@@ -380,6 +379,15 @@ export const AccountingCustomerSection = ({
     } finally {
       finishTransfer();
     }
+  };
+
+  const receiveOne = async (row: PartyMappingRow) => {
+    const choice = selected.get(row.externalPartyId) ?? selectionFromSuggested(row);
+    if (!choice || !beginTransfer()) return;
+    try {
+      if (!await confirmAccountingAction('دریافت مشتری «' + row.fullName + '» از حسابداری در CRM انجام شود؟')) return;
+      await applySelections(new Map([[row.externalPartyId, choice]]));
+    } finally { finishTransfer(); }
   };
 
   const transferAllEligible = async () => {
@@ -455,7 +463,7 @@ export const AccountingCustomerSection = ({
 
       if (
         !await confirmAccountingAction(
-          `انتقال همه: ${collected.size.toLocaleString('fa-IR')} مشتری واجد شرایط. موارد نیازمند بررسی دستی: ${skipped.toLocaleString('fa-IR')}. ادامه؟`,
+          `دریافت از حسابداری در CRM: ${collected.size.toLocaleString('fa-IR')} مشتری آماده دریافت هستند. ${skipped.toLocaleString('fa-IR')} مورد نیازمند بررسی دریافت نمی‌شوند. ادامه؟`,
         )
       ) {
         return;
@@ -645,6 +653,7 @@ export const AccountingCustomerSection = ({
           disabled={loading || applying}
         />
       </div>
+      <span style={styles.meta}>مشتریان حسابداری را برای ایجاد یا اتصال به مشتری CRM انتخاب کنید.</span>
       {transferError !== null ? (
         <InlineAlert tone="danger" title="انتقال انجام نشد">{transferError}</InlineAlert>
       ) : null}
@@ -666,25 +675,7 @@ export const AccountingCustomerSection = ({
       {page !== null ? (
         <>
           <div className="acct-table-scroll acct-catalog-grid" key={`${page.snapshot.snapshotId}:${pageIndex}:${sizeRef.current}:${submittedSearch}`}>
-            <NativeSettingsTable columns={`36px minmax(100px, 1fr) minmax(130px, 1.3fr) minmax(60px, .6fr) minmax(110px,1fr) minmax(100px,1fr) minmax(210px,1.6fr) ${PARTY_ACTIONS_COLUMN_WIDTH}`}
-              aria-label="مشتریان نرم‌افزار حسابداری"
-              style={{ ...styles.table, minWidth: '840px' }}
-            >
-              <NativeSettingsHead>
-                <NativeSettingsRow>
-                  <NativeSettingsHeader style={styles.cell}>
-                    <input type="checkbox" aria-label="انتخاب مشتریان این صفحه" checked={allPageSelected} disabled={!canManage || applying || pageSelectable.length === 0} onChange={togglePage} />
-                  </NativeSettingsHeader>
-                  <NativeSettingsHeader style={styles.cell}>کد حسابداری</NativeSettingsHeader>
-                  <NativeSettingsHeader style={styles.cell}>نام مشتری</NativeSettingsHeader>
-                  <NativeSettingsHeader style={styles.cell}>نوع</NativeSettingsHeader>
-                  <NativeSettingsHeader style={styles.cell}>کد ملی یا شناسه ملی</NativeSettingsHeader>
-                  <NativeSettingsHeader style={styles.cell}>مشتری CRM</NativeSettingsHeader>
-                  <NativeSettingsHeader style={styles.cell}>وضعیت</NativeSettingsHeader>
-                  <NativeSettingsHeader style={styles.cell}>عملیات</NativeSettingsHeader>
-                </NativeSettingsRow>
-              </NativeSettingsHead>
-              <NativeSettingsBody>
+            <CustomerTransferTable label="مشتریان نرم‌افزار حسابداری" checked={allPageSelected} disabled={!canManage || applying || pageSelectable.length === 0} onSelectPage={togglePage}>
                 {visibleRows.map((row) => {
                   const selection = selected.get(row.externalPartyId);
                   const linked =
@@ -730,7 +721,12 @@ export const AccountingCustomerSection = ({
                         {row.profileChanges.length > 0 && row.suggestedInternalPartyId !== null ? (
                           <SecondaryButton size="compact" label="بررسی تغییرات" disabled={!canManage || applying}
                             onClick={() => { setReviewFor(row); setReviewMessage(null); onSubViewChange?.('بررسی تغییرات'); }} />
-                        ) : deletedCustomer || linked || isAutoTransferable(row) ? (
+                        ) : !deletedCustomer && !linked && canCheck ? (
+                          <div style={{ display: 'flex', gap: 4 }}>
+                            <SecondaryButton size="compact" label="دریافت" disabled={!canManage || applying} onClick={() => void receiveOne(row)} />
+                            {!isAutoTransferable(row) && selection !== undefined ? <SecondaryButton size="compact" label="تغییر" disabled={!canManage || applying} onClick={() => openPicker(row.externalPartyId)} /> : null}
+                          </div>
+                        ) : deletedCustomer || linked ? (
                           '—'
                         ) : row.decision === 'DUPLICATE_REMOTE_CODE' ? (
                           '—'
@@ -747,8 +743,7 @@ export const AccountingCustomerSection = ({
                     </NativeSettingsRow>
                   );
                 })}
-              </NativeSettingsBody>
-            </NativeSettingsTable>
+              </CustomerTransferTable>
           </div>
 
           {visibleRows.length === 0 ? (

@@ -2220,9 +2220,6 @@ export const QuotationDraftForm = () => {
               </label>
             ) : null}
           </div>
-          <p className="qd-section-note">
-            واحد نمایش، ارز سند را تغییر نمی‌دهد. تخفیف کل پس از تخفیف ردیف‌ها اعمال می‌شود.
-          </p>
         </section>
 
         <section style={formSectionStyle} className="qd-section qd-lines">

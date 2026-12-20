@@ -49,6 +49,7 @@ type DatePickerHeaderProps = {
   prevMonthButtonDisabled: boolean;
   nextMonthButtonDisabled: boolean;
   hideInput?: boolean;
+  nativeSelects?: boolean;
 };
 
 export const DatePickerHeader = ({
@@ -61,6 +62,7 @@ export const DatePickerHeader = ({
   prevMonthButtonDisabled,
   nextMonthButtonDisabled,
   hideInput = false,
+  nativeSelects = false,
 }: DatePickerHeaderProps) => {
   const currentWorkspaceMember = useAtomStateValue(currentWorkspaceMemberState);
   const userLocale = currentWorkspaceMember?.locale ?? SOURCE_LOCALE;
@@ -73,44 +75,58 @@ export const DatePickerHeader = ({
       )
     : null;
 
+  const monthOptions = isPersianCalendar
+    ? getPersianMonthSelectOptions(userLocale)
+    : getMonthSelectOptions(userLocale);
+  const yearOptions = isPersianCalendar ? getJalaliYearSelectOptions() : YEARS_SELECT_OPTIONS;
+
   return (
     <>
       {!hideInput && <DatePickerInput date={date} onChange={onChange} />}
       <StyledCustomDatePickerHeader>
-        <ClickOutsideListenerContext.Provider
-          value={{
-            excludedClickOutsideId: MONTH_AND_YEAR_DROPDOWN_MONTH_SELECT_ID,
-          }}
-        >
-          <Select
-            dropdownId={MONTH_AND_YEAR_DROPDOWN_MONTH_SELECT_ID}
-            options={
-              isPersianCalendar
-                ? getPersianMonthSelectOptions(userLocale)
-                : getMonthSelectOptions(userLocale)
-            }
-            onChange={onChangeMonth}
-            value={dateParsed?.month}
-            fullWidth
-          />
-        </ClickOutsideListenerContext.Provider>
-        <ClickOutsideListenerContext.Provider
-          value={{
-            excludedClickOutsideId: MONTH_AND_YEAR_DROPDOWN_YEAR_SELECT_ID,
-          }}
-        >
-          <Select
-            dropdownId={MONTH_AND_YEAR_DROPDOWN_YEAR_SELECT_ID}
-            onChange={onChangeYear}
-            value={dateParsed?.year}
-            options={
-              isPersianCalendar
-                ? getJalaliYearSelectOptions()
-                : YEARS_SELECT_OPTIONS
-            }
-            fullWidth
-          />
-        </ClickOutsideListenerContext.Provider>
+        {nativeSelects ? (
+          <>
+            <select aria-label="ماه" value={dateParsed?.month ?? ''}
+              onChange={event => onChangeMonth(Number(event.target.value))}
+              style={{ minWidth: 88, padding: 4, color: 'inherit', background: themeCssVariables.background.primary, border: '1px solid ' + themeCssVariables.border.color.medium, borderRadius: 6 }}>
+              {monthOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+            </select>
+            <select aria-label="سال" value={dateParsed?.year ?? ''}
+              onChange={event => onChangeYear(Number(event.target.value))}
+              style={{ minWidth: 72, padding: 4, color: 'inherit', background: themeCssVariables.background.primary, border: '1px solid ' + themeCssVariables.border.color.medium, borderRadius: 6 }}>
+              {yearOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+            </select>
+          </>
+        ) : (
+          <>
+            <ClickOutsideListenerContext.Provider
+              value={{
+                excludedClickOutsideId: MONTH_AND_YEAR_DROPDOWN_MONTH_SELECT_ID,
+              }}
+            >
+              <Select
+                dropdownId={MONTH_AND_YEAR_DROPDOWN_MONTH_SELECT_ID}
+                options={monthOptions}
+                onChange={onChangeMonth}
+                value={dateParsed?.month}
+                fullWidth
+              />
+            </ClickOutsideListenerContext.Provider>
+            <ClickOutsideListenerContext.Provider
+              value={{
+                excludedClickOutsideId: MONTH_AND_YEAR_DROPDOWN_YEAR_SELECT_ID,
+              }}
+            >
+              <Select
+                dropdownId={MONTH_AND_YEAR_DROPDOWN_YEAR_SELECT_ID}
+                onChange={onChangeYear}
+                value={dateParsed?.year}
+                options={yearOptions}
+                fullWidth
+              />
+            </ClickOutsideListenerContext.Provider>
+          </>
+        )}
         <LightIconButton
           className={DATE_PICKER_NAVIGATION_BUTTON_CLASS_NAME}
           onClick={onSubtractMonth}

@@ -536,6 +536,7 @@ export const searchPartyCandidates = async (
       search,
       afterCursor: cursor,
       pageSize,
+      includeTotal: true,
     },
     { execute },
   );

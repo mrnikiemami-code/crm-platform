@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 
 import { type WorkspaceTransactionScope } from 'src/engine/twenty-orm/types/workspace-transaction-scope.type';
+import { acquireAccountingConnectionWorkLock } from 'src/modules/quotation/utils/accounting-connection-lock.util';
 import { normalizeDigitsToAscii } from 'src/modules/quotation/utils/visitor-mapping.util';
 
 export type SalesRepresentativeEntry = {
@@ -217,6 +218,8 @@ export const resolveSalesRepresentativeInScope = async (
     );
   }
 
+  // A new draft selection or seal must finish before a directory deletion can proceed.
+  await acquireAccountingConnectionWorkLock(scope);
   const connections = await scope
     .getRepository<DirectoryConnectionRow>('accountingConnection', {
       shouldBypassPermissionChecks: true,

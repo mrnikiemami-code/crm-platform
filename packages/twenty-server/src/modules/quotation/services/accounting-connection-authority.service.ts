@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable, Optional } from '@nestjs/common';
 import { isNonEmptyString } from '@sniptt/guards';
-import { ILike, In, IsNull, LessThanOrEqual, MoreThanOrEqual } from 'typeorm';
+import { ILike, In, IsNull, LessThanOrEqual, MoreThan, MoreThanOrEqual } from 'typeorm';
 import { isDefined } from 'twenty-shared/utils';
 
 import { type ActorMetadata, FieldActorSource } from 'twenty-shared/types';
@@ -2288,7 +2288,7 @@ export class AccountingConnectionAuthorityService {
   }
 
   // Whole-directory replace guarded by a revision: two administrators editing at once
-  // cannot silently overwrite each other, and a row once used can only be deactivated.
+  // cannot silently overwrite each other. A referenced row can only be deactivated.
   async saveSalesRepresentatives(
     input: { connectionId: unknown; entries: unknown; expectedRevision: unknown },
     authContext: WorkspaceAuthContext,
@@ -2364,16 +2364,25 @@ export class AccountingConnectionAuthorityService {
         );
         const submittedIds = new Set(parsed.value.map((entry) => entry.id));
 
-        if (
-          current.ok &&
-          belongsToConnection(current.value, connection.id) &&
-          current.value.entries.some((entry) => !submittedIds.has(entry.id))
-        ) {
+        if (!current.ok || !belongsToConnection(current.value, connection.id)) {
+          return {
+            success: false,
+            code: 'SALES_REP_DIRECTORY_INVALID',
+            message: 'فهرست مسئولان فروش معتبر نیست؛ ابتدا آن را بازخوانی کنید.',
+          };
+        }
+
+        const removedIds = current.value.entries
+          .filter((entry) => !submittedIds.has(entry.id))
+          .map((entry) => entry.id);
+
+        // Under the same exclusive workspace connection lock that protects the directory.
+        // Include deleted drafts and historical revisions; a sealed document is never edited.
+        if (removedIds.length > 0 && await this.hasSalesRepresentativeReferences(scope, removedIds)) {
           return {
             success: false,
             code: 'SALES_REP_REMOVAL_FORBIDDEN',
-            message:
-              'مسئول فروش ثبت‌شده حذف نمی‌شود؛ برای توقف استفاده آن را غیرفعال کنید.',
+            message: 'این مسئول فروش در پیش‌فاکتور استفاده شده است؛ امکان حذف وجود ندارد. می‌توانید او را غیرفعال کنید.',
           };
         }
 
@@ -3133,6 +3142,49 @@ export class AccountingConnectionAuthorityService {
       work,
       authContext,
     );
+  }
+
+  private async hasSalesRepresentativeReferences(
+    scope: WorkspaceTransactionScope,
+    removedIds: string[],
+  ): Promise<boolean> {
+    const quotation = await scope.getRepository<{ id: string; salesRepresentativeId: string | null }>('quotation', {
+      shouldBypassPermissionChecks: true,
+    }).findOne({
+      where: { salesRepresentativeId: In(removedIds) } as never,
+      select: { id: true },
+      withDeleted: true,
+    });
+
+    if (quotation !== null) return true;
+
+    // RAW_JSON is a Workspace ORM field. Page through only the historical snapshots,
+    // not whole quotation objects, with a bounded keyset cursor.
+    const revisions = scope.getRepository<{ id: string; snapshotJson: unknown }>('quotationRevision', {
+      shouldBypassPermissionChecks: true,
+    });
+    const removed = new Set(removedIds);
+    let after: string | null = null;
+    for (;;) {
+      const rows: { id: string; snapshotJson: unknown }[] = await revisions.find({
+        ...(after === null ? {} : { where: { id: MoreThan(after) } as never }),
+        select: { id: true, snapshotJson: true },
+        order: { id: 'ASC' },
+        take: 200,
+        withDeleted: true,
+      });
+      for (const row of rows) {
+        const snapshot = asRecord(row.snapshotJson);
+        // An undecodable historical snapshot cannot establish that the rep is unused.
+        if (snapshot === null) return true;
+        const id = readText(asRecord(snapshot.salesRepresentativeSnapshot)?.id).toLowerCase();
+        if (removed.has(id)) return true;
+      }
+      if (rows.length < 200) return false;
+      const next = rows[rows.length - 1].id;
+      if (next === after) return true;
+      after = next;
+    }
   }
 
   private runLocked<T>(

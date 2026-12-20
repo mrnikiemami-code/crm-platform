@@ -15,9 +15,9 @@ type Props = {
   onClick?: (event: unknown) => void;
 };
 
-// Above the side panel (21) and below dropdown portals (38) so the calendar's own
-// month/year selects still render on top of it.
-const CALENDAR_OVERLAY_Z_INDEX = 30;
+// The quotation/SettingsDialog overlay uses z-index 10000. Mount at the
+// same viewport-overlay layer as the searchable combobox, not below the modal.
+const CALENDAR_OVERLAY_Z_INDEX = 10020;
 const VIEWPORT_MARGIN = 8;
 
 const parseValue = (value: unknown): string | null => {
@@ -63,7 +63,8 @@ export const NativeQuotationDateField = forwardRef<HTMLDivElement, Props>((props
       const below = win.innerHeight - anchorRect.bottom - VIEWPORT_MARGIN;
       const above = anchorRect.top - VIEWPORT_MARGIN;
       const flip = below < panelRect.height && above > below;
-      const top = flip ? Math.max(VIEWPORT_MARGIN, anchorRect.top - 4 - panelRect.height) : anchorRect.bottom + 4;
+      const preferredTop = flip ? anchorRect.top - 4 - panelRect.height : anchorRect.bottom + 4;
+      const top = Math.max(VIEWPORT_MARGIN, Math.min(preferredTop, win.innerHeight - VIEWPORT_MARGIN - panelRect.height));
       const right = Math.max(VIEWPORT_MARGIN, win.innerWidth - anchorRect.right);
       const left = Math.max(VIEWPORT_MARGIN, win.innerWidth - right - panelRect.width);
       setPanelStyle({ top, left });
@@ -71,7 +72,9 @@ export const NativeQuotationDateField = forwardRef<HTMLDivElement, Props>((props
     position();
     win.addEventListener('resize', position);
     win.addEventListener('scroll', position, true);
-    return () => { win.removeEventListener('resize', position); win.removeEventListener('scroll', position, true); };
+    const observer = new ResizeObserver(position);
+    if (panel.current) observer.observe(panel.current);
+    return () => { observer.disconnect(); win.removeEventListener('resize', position); win.removeEventListener('scroll', position, true); };
   }, [open]);
 
   useEffect(() => {
@@ -111,11 +114,13 @@ export const NativeQuotationDateField = forwardRef<HTMLDivElement, Props>((props
         <div ref={panel} role="dialog" aria-label={label} data-testid="quotation-date-overlay"
           style={{
             position: 'fixed', zIndex: CALENDAR_OVERLAY_Z_INDEX, top: 0, left: 0,
+            direction: 'rtl', maxHeight: 'calc(100vh - 16px)', overflow: 'auto',
             background: themeCssVariables.background.primary, borderRadius: 8,
             boxShadow: themeCssVariables.boxShadow.strong, ...panelStyle,
           }}>
           <DatePicker instanceId={instanceId} plainDateString={anchor}
             hideHeaderInput
+            nativeHeaderSelects
             onChange={setAnchor}
             onClose={commit}
             onClear={() => commit(null)} />

@@ -5,6 +5,8 @@ import { type AccountingDestinationProbeService } from 'src/modules/quotation/se
 import { type QuotationPermissionService } from 'src/modules/quotation/services/quotation-permission.service';
 import { type TaxSettingsAuthority } from 'src/modules/quotation/types/tax-policy.type';
 
+import { salesRepresentativeDirectoryRevision } from 'src/modules/quotation/utils/sales-representative-directory.util';
+
 const userAuthContext = {
   type: 'user',
   workspace: { id: 'workspace-1' },
@@ -42,12 +44,14 @@ const buildService = ({
   rows,
   probe,
   history = null,
+  revisionSnapshots = [],
 }: {
   authority: TaxSettingsAuthority | null;
   row?: Record<string, unknown> | null;
   rows?: Record<string, unknown>[];
   probe?: jest.Mock;
   history?: { id: string } | null;
+  revisionSnapshots?: { id: string; snapshotJson: unknown }[];
 }) => {
   const update = jest.fn();
   const insert = jest.fn();
@@ -78,7 +82,7 @@ const buildService = ({
     async (work: (scope: unknown) => Promise<unknown>) =>
       work({
         getRepository: (name: string) => name === 'accountingConnection'
-          ? repository : { findOne: jest.fn(async () => history) },
+          ? repository : { findOne: jest.fn(async () => history), find: jest.fn(async () => revisionSnapshots) },
         executeRawQuery,
         workspaceId: 'workspace-1',
       }),
@@ -108,6 +112,30 @@ const buildService = ({
 };
 
 describe('AccountingConnectionAuthorityService', () => {
+  it.each(['unused', 'draft', 'sealed'] as const)('protects representative deletion for usage state %s', async (usage) => {
+    const connectionId = '11111111-1111-4111-8111-111111111111';
+    const representative = { id: '22222222-2222-4222-8222-222222222222', name: 'مسئول فروش', code: '122', isActive: true };
+    const financialSettings = { salesRepresentatives: { connectionId, entries: [representative], updatedAt: null } };
+    const { service, update, executeRawQuery } = buildService({
+      authority: 'SETTINGS_ROLE',
+      row: storedRow({ id: connectionId, financialSettings }),
+      history: usage === 'draft' ? { id: 'draft' } : null,
+      revisionSnapshots: usage === 'sealed' ? [{ id: 'revision', snapshotJson: { salesRepresentativeSnapshot: representative } }] : [],
+    });
+    update.mockResolvedValue({ affected: 1 });
+    const result = await service.saveSalesRepresentatives({
+      connectionId, entries: [], expectedRevision: salesRepresentativeDirectoryRevision(financialSettings),
+    }, userAuthContext);
+    expect(executeRawQuery).toHaveBeenCalled();
+    if (usage === 'unused') {
+      expect(result).toMatchObject({ success: true, entries: [] });
+      expect(update).toHaveBeenCalledTimes(1);
+    } else {
+      expect(result).toMatchObject({ success: false, code: 'SALES_REP_REMOVAL_FORBIDDEN' });
+      expect(update).not.toHaveBeenCalled();
+    }
+  });
+
   it('refuses a save from a caller without settings authority, with zero repository access', async () => {
     const { service, getRepository, runInWorkspaceTransaction } = buildService({
       authority: null,

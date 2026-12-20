@@ -100,10 +100,12 @@ export const AccountingPriceGroupMapping = ({ connectionId, canManage }: {
 
   const loadOptions = localComboboxLoader(priceLists.map((list) => ({ id: list.id, label: list.name })));
 
+  if (groups.length === 0 && error === null) return null;
+
   return (
     <section data-testid="accounting-price-group-mapping" style={{ display: 'flex', flexDirection: 'column', gap: 8, borderTop: '1px solid var(--t-border-color-medium)', paddingTop: 12 }}>
-      <strong>فهرست قیمت پیشنهادی گروه‌های مشتری</strong>
-      <span style={styles.meta}>هر گروه قیمت حسابداری یک بار به یک فهرست قیمت CRM مرتبط می‌شود. در پیش‌فاکتور فقط پیشنهاد داده می‌شود.</span>
+      <strong>تطبیق گروه قیمت مشتریان حسابداری</strong>
+      <span style={styles.meta}>گروه‌های قیمت شناخته‌شده در حسابداری به فهرست قیمت CRM مرتبط می‌شوند؛ انتخاب فهرست در پیش‌فاکتور اختیاری است.</span>
       {error !== null ? <InlineAlert tone="danger">{error}</InlineAlert> : null}
       {loading ? <p role="status" style={styles.meta}>در حال خواندن گروه‌ها…</p> : groups.length === 0 ? (
         <p style={styles.meta}>هنوز مشتری متصلی با گروه قیمت حسابداری وجود ندارد.</p>
