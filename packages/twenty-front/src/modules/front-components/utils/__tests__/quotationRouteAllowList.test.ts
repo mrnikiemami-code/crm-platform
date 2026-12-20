@@ -22,6 +22,17 @@ describe('quotationRouteAllowList', () => {
     expect(isAllowedQuotationAction('price-list-version-create')).toBe(true);
     expect(isAllowedQuotationAction('price-list-version-save')).toBe(true);
     expect(isAllowedQuotationAction('price-list-version-publish')).toBe(true);
+    expect(isAllowedQuotationAction('quotation-issuer-profile-get')).toBe(true);
+    expect(isAllowedQuotationAction('quotation-issuer-profile-save')).toBe(
+      true,
+    );
+    expect(isAllowedQuotationAction('quotation-seller-picker-page')).toBe(true);
+    expect(
+      isAllowedQuotationAction('accounting-connection-visitor-mappings-get'),
+    ).toBe(true);
+    expect(
+      isAllowedQuotationAction('accounting-connection-visitor-mappings-save'),
+    ).toBe(true);
     expect(isAllowedQuotationAction('price-list-version-destroy')).toBe(false);
     expect(isAllowedQuotationAction('price-list-member-destroy')).toBe(false);
     expect(isAllowedQuotationAction('delete-everything')).toBe(false);

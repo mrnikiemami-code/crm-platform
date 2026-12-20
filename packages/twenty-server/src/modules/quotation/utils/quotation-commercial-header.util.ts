@@ -1,23 +1,34 @@
 import { type QuotationDraftSaveHeader } from 'src/modules/quotation/types/quotation-draft-save.type';
-import { mergeIssuerFieldsWithEnvDefaults } from 'src/modules/quotation/utils/quotation-issuer-defaults.util';
+import {
+  EMPTY_QUOTATION_ISSUER_PROFILE,
+  type QuotationIssuerProfile,
+} from 'src/modules/quotation/utils/quotation-issuer-profile.util';
+
+export type ResolvedDraftCommercialIdentity = {
+  issuerProfile: QuotationIssuerProfile;
+  sellerWorkspaceMemberId: string | null;
+  visitorName: string | null;
+};
 
 export const commercialColumnsFromDraftHeader = (
   header: QuotationDraftSaveHeader,
-): Record<string, unknown> => {
-  const issuer = mergeIssuerFieldsWithEnvDefaults(header);
-
-  return {
-    expiresAt: header.expiresAt ?? null,
-    paymentDueDate: header.paymentDueDate ?? null,
-    deliveryTerms: header.deliveryTerms ?? null,
-    documentNotes: header.documentNotes ?? null,
-    issuerLegalName: issuer.issuerLegalName,
-    issuerNationalId: issuer.issuerNationalId,
-    issuerEconomicCode: issuer.issuerEconomicCode,
-    issuerAddress: issuer.issuerAddress,
-    issuerPhone: issuer.issuerPhone,
-    visitorName: header.visitorName ?? null,
-    selectedPriceListId: header.selectedPriceListId ?? null,
-    selectedPriceListName: header.selectedPriceListName ?? null,
-  };
-};
+  identity: ResolvedDraftCommercialIdentity = {
+    issuerProfile: EMPTY_QUOTATION_ISSUER_PROFILE,
+    sellerWorkspaceMemberId: null,
+    visitorName: null,
+  },
+): Record<string, unknown> => ({
+  expiresAt: header.expiresAt ?? null,
+  paymentDueDate: header.paymentDueDate ?? null,
+  deliveryTerms: header.deliveryTerms ?? null,
+  documentNotes: header.documentNotes ?? null,
+  issuerLegalName: identity.issuerProfile.legalName,
+  issuerNationalId: identity.issuerProfile.nationalId,
+  issuerEconomicCode: identity.issuerProfile.economicCode,
+  issuerAddress: identity.issuerProfile.address,
+  issuerPhone: identity.issuerProfile.phone,
+  sellerWorkspaceMemberId: identity.sellerWorkspaceMemberId,
+  visitorName: identity.visitorName,
+  selectedPriceListId: header.selectedPriceListId ?? null,
+  selectedPriceListName: header.selectedPriceListName ?? null,
+});

@@ -125,6 +125,12 @@ const readIssuedSeal = async (quotationId: string, dependencies: CustomerLinkDep
   if (!snapshot || snapshot.quotationId !== quotationId || snapshot.currencyCode !== 'IRR' ||
     !hash || hashQuotationRevision(snapshot) !== hash ||
     !parseInstant(snapshot.issuedAt) || !validateRevisionFinancialFacts(snapshot).ok ||
+    (snapshot.sellerSnapshot !== undefined &&
+      (!snapshot.sellerSnapshot ||
+        typeof snapshot.sellerSnapshot.workspaceMemberId !== 'string' ||
+        !snapshot.sellerSnapshot.workspaceMemberId.trim() ||
+        typeof snapshot.sellerSnapshot.name !== 'string' ||
+        !snapshot.sellerSnapshot.name.trim())) ||
     (snapshot.schemaVersion === 2 && (snapshot.revisionNumber !== row.version ||
       !snapshot.customerSnapshot || snapshot.customerSnapshot.id !== snapshot.customerRef ||
       typeof snapshot.customerSnapshot.name !== 'string' || !snapshot.customerSnapshot.name.trim()))) return null;
@@ -371,7 +377,7 @@ export const resolveCustomerQuotationView = async (
     paymentDueDisplay: formatSealedValidity(snapshot.paymentDueDate ?? null),
     deliveryTerms: snapshot.deliveryTerms ?? null,
     documentNotes: snapshot.documentNotes ?? null,
-    visitorName: snapshot.visitorName ?? null,
+    visitorName: snapshot.sellerSnapshot?.name ?? snapshot.visitorName ?? null,
     priceListName: snapshot.selectedPriceListName ?? null,
     issuerDisplay: snapshot.issuerSnapshot?.legalName ?? null,
     // Public projection only: do not include national IDs, contacts, CRM IDs or the raw seal.

@@ -63,6 +63,13 @@ export type DocumentPreviewInput = {
   flags: { outboundEnabled: boolean; documentExportEnabled: boolean };
   customerExternalId: string | null;
   lineLinks: { lineId: string; externalItemId: string | null }[];
+  sellerMapping?: {
+    required: boolean;
+    ok: boolean;
+    visitorId: number | null;
+    errorCode?: string;
+    errorDetail?: string;
+  };
 };
 
 const toVendorId = (value: string | null): number | null => {
@@ -243,6 +250,9 @@ export const buildQuotationDocumentPreview = (
       : [{ code: 'TAX_CODE_VERIFIED', ok: taxCodeMatch.kind === 'MATCH' }]),
     { code: 'DUTY_POLICY_SUPPORTED', ok: dutyReady },
     { code: 'CURRENCY_MAPPING', ok: currencyReady },
+    ...(input.sellerMapping?.required
+      ? [{ code: 'SELLER_VISITOR_MAPPED', ok: input.sellerMapping.ok }]
+      : []),
     {
       code: 'ALL_LINES_LINKED',
       ok:
@@ -318,6 +328,17 @@ export const buildQuotationDocumentPreview = (
     };
   }
 
+  if (input.sellerMapping?.required && !input.sellerMapping.ok) {
+    return {
+      ...base,
+      document: null,
+      documentError: {
+        code: input.sellerMapping.errorCode ?? 'SELLER_MAPPING_REQUIRED',
+        detail: input.sellerMapping.errorDetail ?? '',
+      },
+    };
+  }
+
   const productCodeByLineId: Record<string, number> = {};
   let linkMissing = false;
 
@@ -353,6 +374,9 @@ export const buildQuotationDocumentPreview = (
     ...(input.asanWire || taxVendorCode.trim() === '' ? {} : { taxVendorCode }),
     description: input.descriptionOverride ?? (input.quotationName === '' ? revision.quotationNumber : input.quotationName),
     ...(storageId === null ? {} : { storageId }),
+    ...(input.sellerMapping?.ok && input.sellerMapping.visitorId !== null
+      ? { visitorId: input.sellerMapping.visitorId }
+      : {}),
     moneyUnit: settings.moneyUnit,
   });
 

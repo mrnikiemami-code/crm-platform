@@ -1,0 +1,89 @@
+{
+  "stamp": "1797768316681",
+  "tag": "T11V316681",
+  "results": {
+    "T11-01-issuer-profile-authority-and-isolation": {
+      "status": "PASS",
+      "detail": {
+        "limitedRefusal": "ISSUER_SETTINGS_FORBIDDEN",
+        "ws1LegalName": "شرکت آزمایشی T11V316681 اول",
+        "ws2LegalName": "شرکت ایزوله T11V316681 دوم"
+      }
+    },
+    "T11-02-seller-picker-paging-and-refusals": {
+      "status": "PASS",
+      "detail": {
+        "page0Id": "110640ae-34d6-4a32-97da-e82eb0cb737c",
+        "page1Id": "027d9706-5b53-48cd-be31-d06f82fec3ee",
+        "forgedLabelCode": "SELLER_LABEL_FORGED",
+        "foreignMemberCode": "SELLER_MEMBER_NOT_AVAILABLE",
+        "issuerOverrideCode": "ISSUER_CLIENT_OVERRIDE_FORBIDDEN"
+      }
+    },
+    "T11-03-draft-issue-seal-pdf-immutability-and-legacy": {
+      "status": "PASS",
+      "detail": {
+        "issuedQuotationId": "668f6611-b504-412a-a43a-51e1e76b380f",
+        "staleIssueRefusal": "ISSUER_PROFILE_REFRESH_REQUIRED",
+        "sealedSeller": {
+          "name": "reza reza",
+          "workspaceMemberId": "027d9706-5b53-48cd-be31-d06f82fec3ee"
+        },
+        "sealedIssuer": "شرکت آزمایشی T11V316681 ویرایش‌شده",
+        "hashUnchangedAfterProfileEdit": true,
+        "legacyPdfOk": true
+      }
+    },
+    "T11-04-generic-graphql-write-guards": {
+      "status": "PASS",
+      "detail": {
+        "createRefused": "QUOTATION_DRAFT_SAVE_REQUIRED: use canonical draft save to set pricing, financial totals, issuer, or seller identity",
+        "updateRefused": "QUOTATION_DRAFT_SAVE_REQUIRED: use canonical draft save to change pricing or financial totals"
+      }
+    },
+    "T11-05-visitor-mapping-and-export-prerequisite": {
+      "status": "PASS",
+      "detail": {
+        "beforeMappingBlocked": "SELLER_MAPPING_REQUIRED",
+        "sellerlessVisitorId": 0,
+        "mappedVisitorIdA": 305,
+        "destBBlockedCode": "SELLER_MAPPING_REQUIRED",
+        "staleAdapterBlockedCode": "SELLER_MAPPING_STALE",
+        "limitedRefusal": "FORBIDDEN"
+      }
+    },
+    "T11-06-real-browser-3001-ui": {
+      "status": "PASS",
+      "detail": {
+        "issuerReloadedValue": "شرکت رابط کاربری T11V316681",
+        "draftReadonlyCardVerified": true,
+        "sellerComboboxVisible": true,
+        "visitorDialogOpened": true,
+        "limitedIssuerReadOnly": true
+      }
+    },
+    "T11-07-owner-preservation": {
+      "status": "PASS",
+      "detail": {
+        "beforeDigests": {
+          "quotations": "7c874188c840b15e2ac258ede996f04b",
+          "revisions": "d904222c9586a7530d6cb2353275411e",
+          "connections": "77e7d865ff3a8f50d32701c79e23c009",
+          "ownerDefaultConn": "661e33550d77cc49f0857fb9b12a39a8",
+          "catalogItems": "1d13ef22fac0f19bf7dee42455617ff1",
+          "persons": "c5634c7825b9b792b8524820f171cd44",
+          "legacyHash": "642928c62248ccb84d9459b7699ac961017014b46aa63fd966e93d24229cb72f"
+        },
+        "afterDigests": {
+          "quotations": "7c874188c840b15e2ac258ede996f04b",
+          "revisions": "d904222c9586a7530d6cb2353275411e",
+          "connections": "77e7d865ff3a8f50d32701c79e23c009",
+          "ownerDefaultConn": "661e33550d77cc49f0857fb9b12a39a8",
+          "catalogItems": "1d13ef22fac0f19bf7dee42455617ff1",
+          "persons": "c5634c7825b9b792b8524820f171cd44",
+          "legacyHash": "642928c62248ccb84d9459b7699ac961017014b46aa63fd966e93d24229cb72f"
+        }
+      }
+    }
+  }
+}

@@ -36,6 +36,7 @@ export type AccountingConnectionRecord = {
   isActive: boolean;
   isDefault: boolean;
   settings: ConnectionSettings;
+  rawVisitorMappings?: unknown;
   capabilities: unknown;
   healthState: string;
   lastHealthCheckAt: string | null;
@@ -95,6 +96,8 @@ export const parseConnectionRecord = (
     return null;
   }
 
+  const rawVisitorMappings = asRecord(node.financialSettings)?.visitorMappings;
+
   return {
     id,
     name: readString(node.name),
@@ -103,6 +106,9 @@ export const parseConnectionRecord = (
     isActive: node.isActive === true,
     isDefault: node.isDefault === true,
     settings: connectionSettingsFromRecord(node),
+    ...(rawVisitorMappings !== undefined && rawVisitorMappings !== null
+      ? { rawVisitorMappings }
+      : {}),
     capabilities: node.capabilities ?? null,
     healthState: readString(node.healthState) || 'UNKNOWN',
     lastHealthCheckAt: readString(node.lastHealthCheckAt) || null,

@@ -4,7 +4,7 @@ import { toGraphqlLiteral, type GraphqlValue } from 'src/data/graphql-literal';
 export const buildExportHeaderAndLinesQuery = (quotationId: string, after: string | null = null): string =>
   `query QuotationForAccounting {
     quotation(filter: { id: { eq: ${toGraphqlLiteral(quotationId)} } }) {
-      id name status version currencyCode person { id } company { id }
+      id name status version currencyCode sellerWorkspaceMemberId person { id } company { id }
     }
     quotationLines(filter: { quotationId: { eq: ${toGraphqlLiteral(quotationId)} } },
       orderBy: [{ sortOrder: AscNullsLast }], first: 100${after === null ? '' : ', after: ' + toGraphqlLiteral(after)}) {

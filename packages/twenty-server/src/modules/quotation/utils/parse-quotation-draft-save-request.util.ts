@@ -28,10 +28,7 @@ const refused = (
   message: string,
 ): QuotationDraftSaveParseOutcome => ({ ok: false, code, message });
 
-const readText = (
-  value: unknown,
-  maxLength = MAX_TEXT_LENGTH,
-): string | null =>
+const readText = (value: unknown, maxLength = MAX_TEXT_LENGTH): string | null =>
   typeof value === 'string' &&
   value.trim().length > 0 &&
   value.trim().length <= maxLength
@@ -144,7 +141,8 @@ const parseLine = (raw: unknown): QuotationDraftSaveLine | null => {
     kind === null ||
     unit === null ||
     discountKind === null ||
-    !itemId.ok || !unitRecordId.ok
+    !itemId.ok ||
+    !unitRecordId.ok
   ) {
     return null;
   }
@@ -168,7 +166,13 @@ const parseLine = (raw: unknown): QuotationDraftSaveLine | null => {
   const dutyRateBasisPoints = readTaxRateBasisPoints(raw.dutyRateBasisPoints);
   const selectedPriceValidFrom = readOptionalDate(raw.selectedPriceValidFrom);
   const priceSourceKind = raw.priceSourceKind ?? null;
-  if (priceSourceKind !== null && priceSourceKind !== 'BASE' && priceSourceKind !== 'LIST' && priceSourceKind !== 'MANUAL') return null;
+  if (
+    priceSourceKind !== null &&
+    priceSourceKind !== 'BASE' &&
+    priceSourceKind !== 'LIST' &&
+    priceSourceKind !== 'MANUAL'
+  )
+    return null;
 
   if (
     taxRateBasisPoints === undefined ||
@@ -182,7 +186,8 @@ const parseLine = (raw: unknown): QuotationDraftSaveLine | null => {
   if (
     raw.taxAccountingCode !== undefined ||
     raw.taxPolicyRecordId !== undefined ||
-    raw.unitCode !== undefined || raw.unitAccountingCode !== undefined
+    raw.unitCode !== undefined ||
+    raw.unitAccountingCode !== undefined
   ) {
     return null;
   }
@@ -277,6 +282,22 @@ const parseHeader = (raw: unknown): QuotationDraftSaveHeader | null => {
     return null;
   }
 
+  const rawSellerMemberId = raw.sellerWorkspaceMemberId;
+
+  if (
+    rawSellerMemberId !== undefined &&
+    rawSellerMemberId !== null &&
+    (typeof rawSellerMemberId !== 'string' ||
+      rawSellerMemberId.trim().length > 64)
+  ) {
+    return null;
+  }
+
+  const sellerWorkspaceMemberId =
+    typeof rawSellerMemberId === 'string' && rawSellerMemberId.trim() !== ''
+      ? rawSellerMemberId.trim()
+      : null;
+
   return {
     name,
     customerType,
@@ -312,6 +333,11 @@ const parseHeader = (raw: unknown): QuotationDraftSaveHeader | null => {
     issuerAddress: readNullableText(raw.issuerAddress),
     issuerPhone: readNullableText(raw.issuerPhone),
     visitorName: readNullableText(raw.visitorName),
+    sellerWorkspaceMemberId,
+    ...(raw.refreshIssuerFromProfile === true
+      ? { refreshIssuerFromProfile: true }
+      : {}),
+    ...(raw.clearLegacySeller === true ? { clearLegacySeller: true } : {}),
     selectedPriceListId: readNullableText(raw.selectedPriceListId, 64),
     selectedPriceListName: readNullableText(raw.selectedPriceListName),
   };

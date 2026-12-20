@@ -1,12 +1,21 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { isDefined } from 'twenty-shared/utils';
-import { In } from 'typeorm';
+import { In, IsNull } from 'typeorm';
 
 import { type WorkspaceTransactionScope } from 'src/engine/twenty-orm/types/workspace-transaction-scope.type';
 import {
   QuotationQueryValidationException,
   QuotationQueryValidationExceptionCode,
 } from 'src/modules/quotation/exceptions/quotation-query-validation.exception';
+import { QuotationIssuerAuthorityService } from 'src/modules/quotation/services/quotation-issuer-authority.service';
+import {
+  QuotationSellerAuthorityService,
+  formatWorkspaceMemberDisplayName,
+} from 'src/modules/quotation/services/quotation-seller-authority.service';
+import {
+  draftStoredIssuerProfile,
+  issuerProfilesMatch,
+} from 'src/modules/quotation/utils/quotation-issuer-profile.util';
 import {
   buildQuotationRevisionSnapshot,
   hashQuotationRevision,
@@ -19,7 +28,10 @@ import { readSealedQuotation } from 'src/modules/quotation/utils/quotation-seale
 
 type PartySealRow = {
   id: string;
-  name?: string | { firstName?: string | null; lastName?: string | null } | null;
+  name?:
+    | string
+    | { firstName?: string | null; lastName?: string | null }
+    | null;
   nationalCode?: string | null;
   economicCode?: string | null;
   registrationNumber?: string | null;
@@ -39,20 +51,33 @@ type PartySealRow = {
 const optionalText = (value: unknown): string | null =>
   typeof value === 'string' && value.trim() !== '' ? value.trim() : null;
 
-const buildCustomerSeal = async (scope: WorkspaceTransactionScope, header: QuotationRevisionHeaderRow): Promise<SealedQuotationCustomer> => {
+const buildCustomerSeal = async (
+  scope: WorkspaceTransactionScope,
+  header: QuotationRevisionHeaderRow,
+): Promise<SealedQuotationCustomer> => {
   const id = header.companyId ?? header.personId;
-  if (!id || (!!header.companyId === !!header.personId)) {
-    throw new QuotationQueryValidationException('REVISION_MISMATCH: exactly one customer is required', QuotationQueryValidationExceptionCode.FORBIDDEN);
+  if (!id || !!header.companyId === !!header.personId) {
+    throw new QuotationQueryValidationException(
+      'REVISION_MISMATCH: exactly one customer is required',
+      QuotationQueryValidationExceptionCode.FORBIDDEN,
+    );
   }
   const company = !!header.companyId;
-  const row = await scope.getRepository<PartySealRow>(company ? 'company' : 'person', {
-    shouldBypassPermissionChecks: true,
-  }).findOne({ where: { id } });
-  const nativeName = typeof row?.name === 'string' ? row.name :
-    [row?.name?.firstName, row?.name?.lastName].filter(Boolean).join(' ');
+  const row = await scope
+    .getRepository<PartySealRow>(company ? 'company' : 'person', {
+      shouldBypassPermissionChecks: true,
+    })
+    .findOne({ where: { id } });
+  const nativeName =
+    typeof row?.name === 'string'
+      ? row.name
+      : [row?.name?.firstName, row?.name?.lastName].filter(Boolean).join(' ');
   const name = optionalText(nativeName);
   if (!row || row.id !== id || !name) {
-    throw new QuotationQueryValidationException('REVISION_MISMATCH: customer identity is unavailable', QuotationQueryValidationExceptionCode.FORBIDDEN);
+    throw new QuotationQueryValidationException(
+      'REVISION_MISMATCH: customer identity is unavailable',
+      QuotationQueryValidationExceptionCode.FORBIDDEN,
+    );
   }
   const address = company ? row.address : row.accountingAddress;
   return {
@@ -64,11 +89,15 @@ const buildCustomerSeal = async (scope: WorkspaceTransactionScope, header: Quota
     registrationNumber: company ? optionalText(row.registrationNumber) : null,
     accountingCode: optionalText(row.accountingCode),
     customerCode: optionalText(row.customerCode),
-    mobile: optionalText(company ? row.accountingMobile : row.phones?.primaryPhoneNumber),
+    mobile: optionalText(
+      company ? row.accountingMobile : row.phones?.primaryPhoneNumber,
+    ),
     phone: optionalText(row.accountingPhone),
     secondPhone: optionalText(row.accountingSecondPhone),
     fax: optionalText(row.accountingFax),
-    email: optionalText(company ? row.accountingEmail : row.emails?.primaryEmail),
+    email: optionalText(
+      company ? row.accountingEmail : row.emails?.primaryEmail,
+    ),
     address: {
       street1: optionalText(address?.addressStreet1),
       street2: optionalText(address?.addressStreet2),
@@ -102,39 +131,77 @@ type SealedRevision = {
 // written, the first time they move through an issued state.
 @Injectable()
 export class QuotationRevisionService {
+  constructor(
+    @Optional()
+    private readonly quotationIssuerAuthorityService?: QuotationIssuerAuthorityService,
+    @Optional()
+    private readonly quotationSellerAuthorityService?: QuotationSellerAuthorityService,
+  ) {}
+
   // Invoked before the version claim and number allocation. Existing seals
   // are historical authority and never depend on today's catalog or permissions.
   async assertPriceAuthorityBeforeFirstSeal({
-    transactionScope, quotationId, pricingDay, resolveRoleId,
+    transactionScope,
+    quotationId,
+    pricingDay,
+    resolveRoleId,
   }: {
     transactionScope: WorkspaceTransactionScope;
     quotationId: string;
     pricingDay: string;
     resolveRoleId: () => Promise<string | null>;
   }): Promise<void> {
-    const revisions = await transactionScope.getRepository<QuotationRevisionRow>(
-      'quotationRevision', { shouldBypassPermissionChecks: true },
-    ).find({ where: { quotationId }, select: { id: true, status: true } });
-    if (revisions.some(revision => revision.status === 'ISSUED')) return;
-    const header = await transactionScope.getRepository<QuotationRevisionHeaderRow>(
-      'quotation', { shouldBypassPermissionChecks: true },
-    ).findOne({ where: { id: quotationId }, select: {
-      id: true, currencyCode: true, selectedPriceListId: true, selectedPriceListName: true,
-    } });
-    const refuse = () => new QuotationQueryValidationException(
-      'PRICE_PROVENANCE_INVALID: قیمت یا فهرست معتبر نیست؛ پیش‌نویس را بازبینی و ذخیره کنید.',
-      QuotationQueryValidationExceptionCode.FORBIDDEN,
-    );
+    const revisions = await transactionScope
+      .getRepository<QuotationRevisionRow>('quotationRevision', {
+        shouldBypassPermissionChecks: true,
+      })
+      .find({ where: { quotationId }, select: { id: true, status: true } });
+    if (revisions.some((revision) => revision.status === 'ISSUED')) return;
+    const header = await transactionScope
+      .getRepository<QuotationRevisionHeaderRow>('quotation', {
+        shouldBypassPermissionChecks: true,
+      })
+      .findOne({
+        where: { id: quotationId },
+        select: {
+          id: true,
+          currencyCode: true,
+          selectedPriceListId: true,
+          selectedPriceListName: true,
+        },
+      });
+    const refuse = () =>
+      new QuotationQueryValidationException(
+        'PRICE_PROVENANCE_INVALID: قیمت یا فهرست معتبر نیست؛ پیش‌نویس را بازبینی و ذخیره کنید.',
+        QuotationQueryValidationExceptionCode.FORBIDDEN,
+      );
     if (!header) throw refuse();
-    const lines = await transactionScope.getRepository<QuotationRevisionLineRow>(
-      'quotationLine', { shouldBypassPermissionChecks: true },
-    ).find({ where: { quotationId }, select: {
-      id: true, itemId: true, unitPriceExact: true,
-      selectedPriceListId: true, selectedPriceId: true, selectedPriceValidFrom: true, priceSourceKind: true,
-    } });
-    const roleId = header.selectedPriceListId || lines.some(line => !!line.itemId) ? await resolveRoleId() : null;
+    const lines = await transactionScope
+      .getRepository<QuotationRevisionLineRow>('quotationLine', {
+        shouldBypassPermissionChecks: true,
+      })
+      .find({
+        where: { quotationId },
+        select: {
+          id: true,
+          itemId: true,
+          unitPriceExact: true,
+          selectedPriceListId: true,
+          selectedPriceId: true,
+          selectedPriceValidFrom: true,
+          priceSourceKind: true,
+        },
+      });
+    const roleId =
+      header.selectedPriceListId || lines.some((line) => !!line.itemId)
+        ? await resolveRoleId()
+        : null;
     const result = await validateQuotationPriceProvenance(
-      transactionScope, header, lines, roleId, pricingDay,
+      transactionScope,
+      header,
+      lines,
+      roleId,
+      pricingDay,
     );
     if (!result.ok) throw refuse();
   }
@@ -197,6 +264,7 @@ export class QuotationRevisionService {
         issuerAddress: true,
         issuerPhone: true,
         visitorName: true,
+        sellerWorkspaceMemberId: true,
         selectedPriceListId: true,
         selectedPriceListName: true,
         grossExact: true,
@@ -278,29 +346,147 @@ export class QuotationRevisionService {
       );
     }
 
+    if (this.quotationIssuerAuthorityService) {
+      const authoritativeProfile =
+        await this.quotationIssuerAuthorityService.readProfileForWorkspace(
+          transactionScope.workspaceId,
+        );
+
+      if (!authoritativeProfile.legalName?.trim()) {
+        throw new QuotationQueryValidationException(
+          'ISSUER_REQUIRED: configure the workspace issuer legal profile before issuing a quotation',
+          QuotationQueryValidationExceptionCode.FORBIDDEN,
+        );
+      }
+
+      if (
+        !issuerProfilesMatch(
+          draftStoredIssuerProfile(header),
+          authoritativeProfile,
+        )
+      ) {
+        throw new QuotationQueryValidationException(
+          'ISSUER_PROFILE_REFRESH_REQUIRED: stored draft issuer differs from the workspace legal profile; refresh and save before issuing',
+          QuotationQueryValidationExceptionCode.FORBIDDEN,
+        );
+      }
+    }
+
+    let sellerSeal: { workspaceMemberId: string; name: string } | null = null;
+    const rawSellerMemberId = (header.sellerWorkspaceMemberId ?? '').trim();
+
+    if (rawSellerMemberId !== '') {
+      if (this.quotationSellerAuthorityService) {
+        const resolvedSeller =
+          await this.quotationSellerAuthorityService.resolveActiveSellerInScope(
+            {
+              transactionScope,
+              workspaceId: transactionScope.workspaceId,
+              roleId: null,
+              workspaceMemberId: rawSellerMemberId,
+            },
+          );
+
+        if (!resolvedSeller) {
+          throw new QuotationQueryValidationException(
+            'SELLER_MEMBER_NOT_AVAILABLE: selected seller workspaceMember is not active in this workspace',
+            QuotationQueryValidationExceptionCode.FORBIDDEN,
+          );
+        }
+
+        sellerSeal = {
+          workspaceMemberId: resolvedSeller.id,
+          name: resolvedSeller.label,
+        };
+      } else {
+        const memberRepo = transactionScope.getRepository<{
+          id: string;
+          deletedAt?: Date | string | null;
+          userEmail?: string | null;
+          nameFirstName?: string | null;
+          nameLastName?: string | null;
+        }>('workspaceMember', { shouldBypassPermissionChecks: true });
+        const rawMember = await memberRepo.findOne({
+          where: { id: rawSellerMemberId, deletedAt: IsNull() },
+        });
+        const label = rawMember
+          ? formatWorkspaceMemberDisplayName(rawMember)
+          : null;
+
+        if (!rawMember || rawMember.deletedAt || !label) {
+          throw new QuotationQueryValidationException(
+            'SELLER_MEMBER_NOT_AVAILABLE: selected seller workspaceMember is not active in this workspace',
+            QuotationQueryValidationExceptionCode.FORBIDDEN,
+          );
+        }
+
+        sellerSeal = { workspaceMemberId: rawMember.id, name: label };
+      }
+
+      if ((header.visitorName ?? '').trim() !== sellerSeal.name) {
+        await headerRepository.update({ id: quotationId }, {
+          visitorName: sellerSeal.name,
+        } as never);
+        header.visitorName = sellerSeal.name;
+      }
+    }
+
     const customer = await buildCustomerSeal(transactionScope, header);
-    const itemIds = [...new Set(lines.flatMap((line) => line.itemId ? [line.itemId] : []))];
-    const items = itemIds.length === 0 ? [] :
-      await transactionScope.getRepository<{ id: string; sku: string | null; accountingCode: string | null }>(
-        'catalogItem', { shouldBypassPermissionChecks: true },
-      ).find({ where: { id: In(itemIds) }, select: { id: true, sku: true, accountingCode: true } });
+    const itemIds = [
+      ...new Set(lines.flatMap((line) => (line.itemId ? [line.itemId] : []))),
+    ];
+    const items =
+      itemIds.length === 0
+        ? []
+        : await transactionScope
+            .getRepository<{
+              id: string;
+              sku: string | null;
+              accountingCode: string | null;
+            }>('catalogItem', { shouldBypassPermissionChecks: true })
+            .find({
+              where: { id: In(itemIds) },
+              select: { id: true, sku: true, accountingCode: true },
+            });
     const itemById = new Map(items.map((item) => [item.id, item]));
     if (itemIds.some((id) => !itemById.has(id))) {
-      throw new QuotationQueryValidationException('REVISION_MISMATCH: a referenced item is unavailable', QuotationQueryValidationExceptionCode.FORBIDDEN);
+      throw new QuotationQueryValidationException(
+        'REVISION_MISMATCH: a referenced item is unavailable',
+        QuotationQueryValidationExceptionCode.FORBIDDEN,
+      );
     }
     // Newly issued documents require resolved units; historical issued seals are unchanged.
-    if (lines.some(line => !line.unitRecordId || !line.unitCode?.trim() || !line.unit?.trim() || typeof line.unitAccountingCode !== 'string')) {
-      throw new QuotationQueryValidationException('UNIT_MAPPING_REQUIRED: save the draft with resolved unit references before issuing', QuotationQueryValidationExceptionCode.FORBIDDEN);
+    if (
+      lines.some(
+        (line) =>
+          !line.unitRecordId ||
+          !line.unitCode?.trim() ||
+          !line.unit?.trim() ||
+          typeof line.unitAccountingCode !== 'string',
+      )
+    ) {
+      throw new QuotationQueryValidationException(
+        'UNIT_MAPPING_REQUIRED: save the draft with resolved unit references before issuing',
+        QuotationQueryValidationExceptionCode.FORBIDDEN,
+      );
     }
     const built = buildQuotationRevisionSnapshot({
       header,
       lines: lines.map((line) => {
         const item = line.itemId ? itemById.get(line.itemId) : undefined;
-        return { ...line, itemSku: item?.sku ?? null, itemAccountingCode: item?.accountingCode ?? null };
+        return {
+          ...line,
+          itemSku: item?.sku ?? null,
+          itemAccountingCode: item?.accountingCode ?? null,
+        };
       }),
       version,
       issuedAt,
-      identity: { revisionNumber: revisionVersion, customer },
+      identity: {
+        revisionNumber: revisionVersion,
+        customer,
+        ...(sellerSeal ? { seller: sellerSeal } : {}),
+      },
     });
 
     if (!built.ok) {

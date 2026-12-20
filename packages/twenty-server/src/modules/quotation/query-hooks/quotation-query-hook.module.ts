@@ -1,7 +1,27 @@
 import { Module } from '@nestjs/common';
-import { AccountingFinanceAccessCreateOnePreQueryHook, AccountingFinanceAccessCreateManyPreQueryHook, AccountingFinanceAccessUpdateOnePreQueryHook, AccountingFinanceAccessUpdateManyPreQueryHook, AccountingFinanceAccessDeleteOnePreQueryHook, AccountingFinanceAccessDeleteManyPreQueryHook, AccountingFinanceAccessDestroyOnePreQueryHook, AccountingFinanceAccessDestroyManyPreQueryHook, AccountingFinanceAccessRestoreOnePreQueryHook, AccountingFinanceAccessRestoreManyPreQueryHook, AccountingFinanceAccessMergeManyPreQueryHook } from 'src/modules/quotation/query-hooks/accounting-finance-access-write.pre-query.hook';
+import {
+  AccountingFinanceAccessCreateOnePreQueryHook,
+  AccountingFinanceAccessCreateManyPreQueryHook,
+  AccountingFinanceAccessUpdateOnePreQueryHook,
+  AccountingFinanceAccessUpdateManyPreQueryHook,
+  AccountingFinanceAccessDeleteOnePreQueryHook,
+  AccountingFinanceAccessDeleteManyPreQueryHook,
+  AccountingFinanceAccessDestroyOnePreQueryHook,
+  AccountingFinanceAccessDestroyManyPreQueryHook,
+  AccountingFinanceAccessRestoreOnePreQueryHook,
+  AccountingFinanceAccessRestoreManyPreQueryHook,
+  AccountingFinanceAccessMergeManyPreQueryHook,
+} from 'src/modules/quotation/query-hooks/accounting-finance-access-write.pre-query.hook';
 
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { ApplicationVariableEntity } from 'src/engine/core-modules/application/application-variable/application-variable.entity';
+import { ApplicationVariableEntityModule } from 'src/engine/core-modules/application/application-variable/application-variable.module';
+import { SecretEncryptionModule } from 'src/engine/core-modules/secret-encryption/secret-encryption.module';
+import { UserWorkspaceEntity } from 'src/engine/core-modules/user-workspace/user-workspace.entity';
 import { WorkspaceCacheModule } from 'src/engine/workspace-cache/workspace-cache.module';
+import { provideWorkspaceScopedRepository } from 'src/engine/twenty-orm/workspace-scoped-repository/provide-workspace-scoped-repository';
+import { QuotationIssuerAuthorityService } from 'src/modules/quotation/services/quotation-issuer-authority.service';
+import { QuotationSellerAuthorityService } from 'src/modules/quotation/services/quotation-seller-authority.service';
 import { AccountingConnectionCreateManyPreQueryHook } from 'src/modules/quotation/query-hooks/accounting-connection-create-many.pre-query.hook';
 import { AccountingConnectionCreateOnePreQueryHook } from 'src/modules/quotation/query-hooks/accounting-connection-create-one.pre-query.hook';
 import { AccountingConnectionDeleteManyPreQueryHook } from 'src/modules/quotation/query-hooks/accounting-connection-delete-many.pre-query.hook';
@@ -13,11 +33,20 @@ import { AccountingConnectionRestoreManyPreQueryHook } from 'src/modules/quotati
 import { AccountingConnectionRestoreOnePreQueryHook } from 'src/modules/quotation/query-hooks/accounting-connection-restore-one.pre-query.hook';
 import { AccountingConnectionUpdateManyPreQueryHook } from 'src/modules/quotation/query-hooks/accounting-connection-update-many.pre-query.hook';
 import { AccountingConnectionUpdateOnePreQueryHook } from 'src/modules/quotation/query-hooks/accounting-connection-update-one.pre-query.hook';
+import {
+  QuotationCreateManyPreQueryHook,
+  QuotationCreateOnePreQueryHook,
+} from 'src/modules/quotation/query-hooks/quotation-create-one.pre-query.hook';
 import { QuotationDeleteManyPreQueryHook } from 'src/modules/quotation/query-hooks/quotation-delete-many.pre-query.hook';
 import { QuotationDeleteOnePreQueryHook } from 'src/modules/quotation/query-hooks/quotation-delete-one.pre-query.hook';
 import { QuotationDestroyManyPreQueryHook } from 'src/modules/quotation/query-hooks/quotation-destroy-many.pre-query.hook';
 import { QuotationDestroyOnePreQueryHook } from 'src/modules/quotation/query-hooks/quotation-destroy-one.pre-query.hook';
-import { QuotationLineRestoreOnePreQueryHook, QuotationLineRestoreManyPreQueryHook, QuotationLineDestroyManyPreQueryHook, QuotationLineMergeManyPreQueryHook } from 'src/modules/quotation/query-hooks/quotation-line-lifecycle-write.pre-query.hook';
+import {
+  QuotationLineRestoreOnePreQueryHook,
+  QuotationLineRestoreManyPreQueryHook,
+  QuotationLineDestroyManyPreQueryHook,
+  QuotationLineMergeManyPreQueryHook,
+} from 'src/modules/quotation/query-hooks/quotation-line-lifecycle-write.pre-query.hook';
 import { QuotationLineCreateManyPreQueryHook } from 'src/modules/quotation/query-hooks/quotation-line-create-many.pre-query.hook';
 import { QuotationLineCreateOnePreQueryHook } from 'src/modules/quotation/query-hooks/quotation-line-create-one.pre-query.hook';
 import { QuotationLineDeleteManyPreQueryHook } from 'src/modules/quotation/query-hooks/quotation-line-delete-many.pre-query.hook';
@@ -112,14 +141,74 @@ import { AccountingCompanyRestoreOnePreQueryHook } from 'src/modules/quotation/q
 import { AccountingCompanyRestoreManyPreQueryHook } from 'src/modules/quotation/query-hooks/accounting-company-restore-many.pre-query.hook';
 
 import { PriceListWriteGuardService } from 'src/modules/quotation/services/price-list-write-guard.service';
-import { PriceListVersionCreateOneHook, PriceListVersionCreateManyHook, PriceListVersionUpdateOneHook, PriceListVersionUpdateManyHook, PriceListVersionDeleteOneHook, PriceListVersionDeleteManyHook, PriceListVersionDestroyOneHook, PriceListVersionDestroyManyHook, PriceListVersionRestoreOneHook, PriceListVersionRestoreManyHook, PriceListVersionMergeManyHook } from 'src/modules/quotation/query-hooks/price-list-version-write.pre-query.hook';
-import { PriceListCreateOneHook, PriceListUpdateOneHook, PriceListCreateManyHook, PriceListUpdateManyHook, PriceListDeleteManyHook, PriceListDestroyOneHook, PriceListDestroyManyHook, PriceListRestoreOneHook, PriceListRestoreManyHook, PriceListMergeManyHook, PriceListDeleteOneHook, PriceCreateOneHook, PriceUpdateOneHook, PriceDeleteOneHook, PriceCreateManyHook, PriceUpdateManyHook, PriceDeleteManyHook, PriceDestroyOneHook, PriceDestroyManyHook, PriceRestoreOneHook, PriceRestoreManyHook, PriceMergeManyHook, CatalogPriceInverseCreateOneHook, CatalogPriceInverseCreateManyHook, CatalogPriceInverseUpdateOneHook, CatalogPriceInverseUpdateManyHook, CatalogPriceHistoryDestroyOneHook, CatalogPriceHistoryMergeManyHook, CatalogPriceHistoryDestroyManyHook } from 'src/modules/quotation/query-hooks/price-list-write.pre-query.hook';
+import {
+  PriceListVersionCreateOneHook,
+  PriceListVersionCreateManyHook,
+  PriceListVersionUpdateOneHook,
+  PriceListVersionUpdateManyHook,
+  PriceListVersionDeleteOneHook,
+  PriceListVersionDeleteManyHook,
+  PriceListVersionDestroyOneHook,
+  PriceListVersionDestroyManyHook,
+  PriceListVersionRestoreOneHook,
+  PriceListVersionRestoreManyHook,
+  PriceListVersionMergeManyHook,
+} from 'src/modules/quotation/query-hooks/price-list-version-write.pre-query.hook';
+import {
+  PriceListCreateOneHook,
+  PriceListUpdateOneHook,
+  PriceListCreateManyHook,
+  PriceListUpdateManyHook,
+  PriceListDeleteManyHook,
+  PriceListDestroyOneHook,
+  PriceListDestroyManyHook,
+  PriceListRestoreOneHook,
+  PriceListRestoreManyHook,
+  PriceListMergeManyHook,
+  PriceListDeleteOneHook,
+  PriceCreateOneHook,
+  PriceUpdateOneHook,
+  PriceDeleteOneHook,
+  PriceCreateManyHook,
+  PriceUpdateManyHook,
+  PriceDeleteManyHook,
+  PriceDestroyOneHook,
+  PriceDestroyManyHook,
+  PriceRestoreOneHook,
+  PriceRestoreManyHook,
+  PriceMergeManyHook,
+  CatalogPriceInverseCreateOneHook,
+  CatalogPriceInverseCreateManyHook,
+  CatalogPriceInverseUpdateOneHook,
+  CatalogPriceInverseUpdateManyHook,
+  CatalogPriceHistoryDestroyOneHook,
+  CatalogPriceHistoryMergeManyHook,
+  CatalogPriceHistoryDestroyManyHook,
+} from 'src/modules/quotation/query-hooks/price-list-write.pre-query.hook';
 import { CatalogBasePriceWriteGuardService } from 'src/modules/quotation/services/catalog-base-price-write-guard.service';
-import { CatalogBasePriceCreateOneHook, CatalogBasePriceCreateManyHook, CatalogBasePriceUpdateOneHook, CatalogBasePriceUpdateManyHook, CatalogBasePriceMergeManyHook, CatalogAvailabilityDeleteOneHook, CatalogAvailabilityDeleteManyHook, CatalogAvailabilityRestoreOneHook, CatalogAvailabilityRestoreManyHook } from 'src/modules/quotation/query-hooks/catalog-base-price-write.pre-query.hook';
+import {
+  CatalogBasePriceCreateOneHook,
+  CatalogBasePriceCreateManyHook,
+  CatalogBasePriceUpdateOneHook,
+  CatalogBasePriceUpdateManyHook,
+  CatalogBasePriceMergeManyHook,
+  CatalogAvailabilityDeleteOneHook,
+  CatalogAvailabilityDeleteManyHook,
+  CatalogAvailabilityRestoreOneHook,
+  CatalogAvailabilityRestoreManyHook,
+} from 'src/modules/quotation/query-hooks/catalog-base-price-write.pre-query.hook';
 
 @Module({
-  imports: [WorkspaceCacheModule],
+  imports: [
+    TypeOrmModule.forFeature([UserWorkspaceEntity, ApplicationVariableEntity]),
+    ApplicationVariableEntityModule,
+    SecretEncryptionModule,
+    WorkspaceCacheModule,
+  ],
   providers: [
+    provideWorkspaceScopedRepository(ApplicationVariableEntity),
+    QuotationIssuerAuthorityService,
+    QuotationSellerAuthorityService,
     PriceListWriteGuardService,
     PriceListCreateOneHook,
     PriceListUpdateOneHook,
@@ -207,6 +296,8 @@ import { CatalogBasePriceCreateOneHook, CatalogBasePriceCreateManyHook, CatalogB
     QuotationCurrencyWriteGuardService,
     QuotationUnitWriteGuardService,
     RoundingRuleWriteGuardService,
+    QuotationCreateOnePreQueryHook,
+    QuotationCreateManyPreQueryHook,
     QuotationUpdateOnePreQueryHook,
     QuotationUpdateManyPreQueryHook,
     QuotationDeleteOnePreQueryHook,
@@ -298,6 +389,8 @@ import { CatalogBasePriceCreateOneHook, CatalogBasePriceCreateManyHook, CatalogB
     QuotationPermissionService,
     QuotationNumberService,
     QuotationImmutabilityService,
+    QuotationIssuerAuthorityService,
+    QuotationSellerAuthorityService,
   ],
 })
 export class QuotationQueryHookModule {}

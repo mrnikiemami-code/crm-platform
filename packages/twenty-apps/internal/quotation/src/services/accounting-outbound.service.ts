@@ -39,6 +39,7 @@ import {
 } from 'src/domain/accounting/sync-operation';
 import { type ConnectionSettings } from 'src/domain/accounting/adapter-contract';
 import { canonicalizeForHash, hashQuotationRevision, parseRevisionMicros, validateRevisionFinancialFacts, type QuotationRevisionSnapshot } from 'src/domain/quotation/revision';
+import { resolveDestinationVisitorForExport } from 'src/domain/accounting/visitor-mapping-config';
 import { accepted, refused, type Result } from 'src/domain/shared/result';
 import { formatMicrosExact, parseMicrosExact } from 'src/domain/money/micros';
 
@@ -747,6 +748,7 @@ type QuotationContext = {
     status: string;
     version: number;
     currencyCode: string;
+    sellerWorkspaceMemberId: string | null;
     personId: string | null;
     companyId: string | null;
   };
@@ -805,6 +807,7 @@ const loadQuotationContext = async (
   const header: QuotationContext['quotation'] = {
     id: quotationId, name: readString(quotation.name), status: readString(quotation.status),
     version: readNumber(quotation.version) ?? 0, currencyCode: readString(quotation.currencyCode),
+    sellerWorkspaceMemberId: readString(quotation.sellerWorkspaceMemberId) || null,
     personId: readString(asRecord(quotation.person)?.id) || null,
     companyId: readString(asRecord(quotation.company)?.id) || null,
   };
@@ -853,6 +856,9 @@ const loadQuotationContext = async (
       !Number.isSafeInteger(snapshot.version) || snapshot.version < 1 ||
       snapshot.quotationId !== quotationId || snapshot.currencyCode !== header.currencyCode ||
       !customerId || (!!header.companyId === !!header.personId) || snapshot.customerRef !== customerId ||
+      (snapshot.sellerSnapshot?.workspaceMemberId !== undefined &&
+        header.sellerWorkspaceMemberId !== null &&
+        snapshot.sellerSnapshot.workspaceMemberId.toLowerCase() !== header.sellerWorkspaceMemberId.toLowerCase()) ||
       (snapshot.schemaVersion === 2 && (snapshot.revisionNumber !== revisionNumber ||
         snapshot.version > header.version || snapshot.customerSnapshot?.id !== customerId ||
         snapshot.customerSnapshot?.kind !== (header.companyId ? 'COMPANY' : 'PERSON'))) ||
@@ -997,6 +1003,12 @@ export type QuotationExportPreview = {
   claim: { fingerprint: string; snapshot: string; payload: AsanFactorViewModel } | null;
 };
 
+export type DestinationBindingContext = {
+  adapterVersion: string | null;
+  datasetBindingId: string | null;
+  rawVisitorMappings: unknown;
+};
+
 export const previewQuotationExport = async (
   {
     connectionId,
@@ -1004,12 +1016,14 @@ export const previewQuotationExport = async (
     adapter,
     settings,
     flags,
+    destinationBinding,
   }: {
     connectionId: string;
     quotationId: string;
     adapter: AccountingAdapter;
     settings: ConnectionSettings;
     flags: OutboundFlags;
+    destinationBinding?: DestinationBindingContext;
   },
   dependencies: OutboundDependencies = {},
 ): Promise<Result<QuotationExportPreview>> => {
@@ -1046,6 +1060,21 @@ export const previewQuotationExport = async (
       reconciled: adapter.isLive && !adapter.capabilities.documents.remoteIdempotency ? false : flags.reconciled,
   });
 
+  const sealedSellerMemberId =
+    context.value.revision?.snapshot.sellerSnapshot?.workspaceMemberId ??
+    context.value.quotation.sellerWorkspaceMemberId ??
+    null;
+  const sellerResolution = resolveDestinationVisitorForExport({
+    sellerWorkspaceMemberId: sealedSellerMemberId,
+    connectionId,
+    adapterVersion:
+      destinationBinding !== undefined
+        ? destinationBinding.adapterVersion
+        : adapter.contractVersion,
+    datasetBindingId: destinationBinding?.datasetBindingId ?? null,
+    rawVisitorMappings: destinationBinding?.rawVisitorMappings ?? null,
+  });
+
   const documentPreview = buildQuotationDocumentPreview({
     revision: context.value.revision?.snapshot ?? null,
     quotationStatus: context.value.quotation.status,
@@ -1064,6 +1093,26 @@ export const previewQuotationExport = async (
     },
     customerExternalId,
     lineLinks,
+    sellerMapping:
+      sealedSellerMemberId !== null
+        ? sellerResolution.ok
+          ? {
+              required: true,
+              ok: true,
+              visitorId: sellerResolution.visitorId,
+            }
+          : {
+              required: true,
+              ok: false,
+              visitorId: null,
+              errorCode: sellerResolution.code,
+              errorDetail: sellerResolution.detail,
+            }
+        : {
+            required: false,
+            ok: true,
+            visitorId: null,
+          },
   });
 
   const sealed = context.value.revision;
@@ -1092,6 +1141,14 @@ export const previewQuotationExport = async (
     schemaVersion: 1, connectionId, adapterId: adapter.id, adapterVersion: adapter.contractVersion,
     baseUrl: settings.baseUrl, remoteUserId: settings.remoteUserId, moneyUnit: settings.moneyUnit,
     ...(adapter.readAccessScope ? { readAccessScope: adapter.readAccessScope } : {}),
+    ...(sellerResolution.ok && sellerResolution.workspaceMemberId !== null
+      ? {
+          sellerVisitorMapping: {
+            workspaceMemberId: sellerResolution.workspaceMemberId,
+            visitorId: sellerResolution.visitorId,
+          },
+        }
+      : {}),
     revisionNumber: sealed.version, revisionHash: sealed.snapshotHash,
     party: bindings.party, lineBindings: bindings.lineBindings, payload,
   }) : null;
@@ -1156,8 +1213,14 @@ export const executeQuotationExport = async (
     return refused('ASAN_LIVE_WRITE_NOT_APPROVED', 'the configured adapter is read-only');
   }
 
+  const activeBinding: DestinationBindingContext = {
+    adapterVersion: active.value.adapterVersion,
+    datasetBindingId: active.value.datasetBindingId ?? null,
+    rawVisitorMappings: active.value.rawVisitorMappings ?? null,
+  };
+
   const preview = await previewQuotationExport(
-    { connectionId, quotationId, adapter, settings, flags },
+    { connectionId, quotationId, adapter, settings, flags, destinationBinding: activeBinding },
     dependencies,
   );
 
@@ -1186,7 +1249,7 @@ export const executeQuotationExport = async (
   const initial = preview.value.claim;
   const revisionNumber = preview.value.revisionVersion;
   if (initial === null || revisionNumber === null) return refused('REVISION_MISMATCH', 'no verified payload to claim');
-  const fresh = await previewQuotationExport({ connectionId, quotationId, adapter, settings, flags }, dependencies);
+  const fresh = await previewQuotationExport({ connectionId, quotationId, adapter, settings, flags, destinationBinding: activeBinding }, dependencies);
   if (!fresh.ok) return fresh;
   if (fresh.value.decision.kind !== 'READY' || fresh.value.decision.operationId !== decision.operationId ||
       fresh.value.revisionVersion !== revisionNumber || fresh.value.claim?.fingerprint !== initial.fingerprint) {
@@ -1229,7 +1292,17 @@ export const executeQuotationExport = async (
         !verifyClaimReceipt(rows[0], claim, 'IN_FLIGHT', null, null)) {
       return refused('RECONCILIATION_REQUIRED', 'exact persisted claim no longer confirmed; no vendor call made');
     }
-    const claimedPreview = await previewQuotationExport({ connectionId, quotationId, adapter, settings, flags }, dependencies);
+    const cutoff = await requireActiveAccountingConnection(connectionId, { execute });
+    if (!cutoff.ok) {
+      await finish('CANCELLED', null, cutoff.refusal.code);
+      return cutoff;
+    }
+    const cutoffBinding: DestinationBindingContext = {
+      adapterVersion: cutoff.value.adapterVersion,
+      datasetBindingId: cutoff.value.datasetBindingId ?? null,
+      rawVisitorMappings: cutoff.value.rawVisitorMappings ?? null,
+    };
+    const claimedPreview = await previewQuotationExport({ connectionId, quotationId, adapter, settings, flags, destinationBinding: cutoffBinding }, dependencies);
     if (!claimedPreview.ok || claimedPreview.value.decision.kind !== 'IN_PROGRESS' ||
         claimedPreview.value.decision.operationId !== claim.id) {
       // Never overwrite a ledger that no longer reports our in-flight claim.
@@ -1241,14 +1314,10 @@ export const executeQuotationExport = async (
       await finish('CANCELLED', null, 'REVISION_MISMATCH');
       return refused('REVISION_MISMATCH', 'document or binding changed after persistence; no vendor call made');
     }
-    const cutoff = await requireActiveAccountingConnection(connectionId, { execute });
-    if (!cutoff.ok) {
-      await finish('CANCELLED', null, cutoff.refusal.code);
-      return cutoff;
-    }
     if (cutoff.value.adapterId !== active.value.adapterId ||
         cutoff.value.adapterVersion !== active.value.adapterVersion ||
-        canonicalizeForHash(cutoff.value.settings) !== canonicalizeForHash(active.value.settings)) {
+        canonicalizeForHash(cutoff.value.settings) !== canonicalizeForHash(active.value.settings) ||
+        canonicalizeForHash(cutoff.value.rawVisitorMappings ?? null) !== canonicalizeForHash(active.value.rawVisitorMappings ?? null)) {
       await finish('CANCELLED', null, 'CONNECTION_CHANGED');
       return refused('RECONCILIATION_REQUIRED', 'destination settings changed after claim; no vendor call made');
     }

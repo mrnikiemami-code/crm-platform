@@ -25,7 +25,11 @@ import {
   toPersianDigits,
 } from 'src/modules/quotation/utils/quotation-pdf-display.util';
 
-import { decodeRevisionLine, formatSealedMicros, readSealedQuotation } from 'src/modules/quotation/utils/quotation-sealed-display.util';
+import {
+  decodeRevisionLine,
+  formatSealedMicros,
+  readSealedQuotation,
+} from 'src/modules/quotation/utils/quotation-sealed-display.util';
 
 type QuotationPdfRow = {
   status: string;
@@ -113,29 +117,34 @@ export class QuotationPdfService {
   }): Promise<QuotationPdfResult> {
     let stage = 'load';
     try {
-    const { quotation, lines, customerName } = await this.loadQuotationContext(
-      authContext,
-      quotationId,
-    );
+      const { quotation, lines, customerName } =
+        await this.loadQuotationContext(authContext, quotationId);
 
-    stage = 'format';
-    const currencyLabel = resolveCurrencyLabel(quotation.currencyCode);
-    const pdfInput = this.buildPdfInput({
-      quotation,
-      lines,
-      customerName,
-      currencyLabel,
-    });
-    stage = 'render';
-    const buffer = await renderQuotationPdf(pdfInput);
-    const fileName = this.buildFileName(quotation);
+      stage = 'format';
+      const currencyLabel = resolveCurrencyLabel(quotation.currencyCode);
+      const pdfInput = this.buildPdfInput({
+        quotation,
+        lines,
+        customerName,
+        currencyLabel,
+      });
+      stage = 'render';
+      const buffer = await renderQuotationPdf(pdfInput);
+      const fileName = this.buildFileName(quotation);
 
-    return { buffer, fileName };
+      return { buffer, fileName };
     } catch (error) {
       // No document content, customer data, credentials, messages or raw stack.
-      const kind = error instanceof QuotationQueryValidationException ? 'Validation' :
-        error instanceof TypeError ? 'TypeError' : error instanceof RangeError ? 'RangeError' :
-        error instanceof Error ? 'Error' : 'Unknown';
+      const kind =
+        error instanceof QuotationQueryValidationException
+          ? 'Validation'
+          : error instanceof TypeError
+            ? 'TypeError'
+            : error instanceof RangeError
+              ? 'RangeError'
+              : error instanceof Error
+                ? 'Error'
+                : 'Unknown';
       this.logger.warn('Quotation PDF failed at ' + stage + ' (' + kind + ')');
       throw error;
     }
@@ -149,17 +158,22 @@ export class QuotationPdfService {
     lines: QuotationLinePdfRow[];
     customerName: string;
   }> {
-    const roleId = await this.quotationPermissionService.resolveRoleId(authContext);
-    const forbidden = () => new QuotationQueryValidationException(
-      'PERMISSION_MISSING: full quotation document read access is required',
-      QuotationQueryValidationExceptionCode.FORBIDDEN,
-    );
+    const roleId =
+      await this.quotationPermissionService.resolveRoleId(authContext);
+    const forbidden = () =>
+      new QuotationQueryValidationException(
+        'PERMISSION_MISSING: full quotation document read access is required',
+        QuotationQueryValidationExceptionCode.FORBIDDEN,
+      );
     if (!roleId) throw forbidden();
     const permissions = { unionOf: [roleId] };
 
     return this.workspaceOrmManager.executeInWorkspaceContext(async () => {
       const quotationRepository =
-        this.workspaceOrmManager.getRepository<QuotationPdfRow>('quotation', permissions);
+        this.workspaceOrmManager.getRepository<QuotationPdfRow>(
+          'quotation',
+          permissions,
+        );
       const quotation = await quotationRepository.findOne({
         where: { id: quotationId },
         select: {
@@ -203,72 +217,146 @@ export class QuotationPdfService {
       // revision or count is returned to the caller. Do not fall back to an
       // editable draft PDF when a sealed revision exists but is not readable.
       const expectedRevisionCount = await this.workspaceOrmManager
-        .getRepository('quotationRevision', { shouldBypassPermissionChecks: true })
+        .getRepository('quotationRevision', {
+          shouldBypassPermissionChecks: true,
+        })
         .count({ where: revisionWhere });
       if (expectedRevisionCount > 1) throw forbidden();
-      const revisions = expectedRevisionCount === 0 ? [] :
-        await this.workspaceOrmManager.getRepository<{
-          id: string; version: number | null; snapshotJson: unknown; snapshotHash: string;
-        }>('quotationRevision', permissions).find({
-          where: revisionWhere,
-          select: { id: true, version: true, snapshotJson: true, snapshotHash: true },
-          take: 2,
-        });
+      const revisions =
+        expectedRevisionCount === 0
+          ? []
+          : await this.workspaceOrmManager
+              .getRepository<{
+                id: string;
+                version: number | null;
+                snapshotJson: unknown;
+                snapshotHash: string;
+              }>('quotationRevision', permissions)
+              .find({
+                where: revisionWhere,
+                select: {
+                  id: true,
+                  version: true,
+                  snapshotJson: true,
+                  snapshotHash: true,
+                },
+                take: 2,
+              });
       if (revisions.length !== expectedRevisionCount) throw forbidden();
-      if (revisions.length > 0 || !['DRAFT', 'PENDING_INTERNAL_APPROVAL', 'CANCELLED'].includes(quotation.status)) {
+      if (
+        revisions.length > 0 ||
+        !['DRAFT', 'PENDING_INTERNAL_APPROVAL', 'CANCELLED'].includes(
+          quotation.status,
+        )
+      ) {
         const row = revisions.length === 1 ? revisions[0] : undefined;
-        const sealed = row && readSealedQuotation(row.snapshotJson, row.snapshotHash, quotationId, row.version);
+        const sealed =
+          row &&
+          readSealedQuotation(
+            row.snapshotJson,
+            row.snapshotHash,
+            quotationId,
+            row.version,
+          );
         if (!sealed) {
-          throw new QuotationQueryValidationException('REVISION_MISMATCH: issued PDF requires one valid sealed revision', QuotationQueryValidationExceptionCode.FORBIDDEN);
+          throw new QuotationQueryValidationException(
+            'REVISION_MISMATCH: issued PDF requires one valid sealed revision',
+            QuotationQueryValidationExceptionCode.FORBIDDEN,
+          );
         }
         let lineDiscount = BigInt(0);
         let documentDiscount = BigInt(0);
         const lines = sealed.lines.map((line, index): QuotationLinePdfRow => {
           const decoded = decodeRevisionLine(line);
-          if (!decoded.ok) throw new QuotationQueryValidationException('TOTALS_INCONSISTENT: invalid sealed line', QuotationQueryValidationExceptionCode.FORBIDDEN);
+          if (!decoded.ok)
+            throw new QuotationQueryValidationException(
+              'TOTALS_INCONSISTENT: invalid sealed line',
+              QuotationQueryValidationExceptionCode.FORBIDDEN,
+            );
           const value = decoded.value;
           lineDiscount += value.lineDiscount;
           documentDiscount += value.documentDiscount;
           return {
-            id: line.lineId, name: line.name ?? null,
-            description: [line.name, line.description === line.name ? null : line.description, line.itemSku ? 'کد کالا: ' + line.itemSku : null].filter(Boolean).join(' — '),
-            unit: line.unit, quantityExact: formatSealedMicros(value.quantity),
+            id: line.lineId,
+            name: line.name ?? null,
+            description: [
+              line.name,
+              line.description === line.name ? null : line.description,
+              line.itemSku ? 'کد کالا: ' + line.itemSku : null,
+            ]
+              .filter(Boolean)
+              .join(' — '),
+            unit: line.unit,
+            quantityExact: formatSealedMicros(value.quantity),
             unitPriceExact: formatSealedMicros(value.unitPrice),
-            discountExact: formatSealedMicros(value.lineDiscount + value.documentDiscount),
-            taxExact: formatSealedMicros(value.tax), totalExact: formatSealedMicros(value.total),
+            discountExact: formatSealedMicros(
+              value.lineDiscount + value.documentDiscount,
+            ),
+            taxExact: formatSealedMicros(value.tax),
+            totalExact: formatSealedMicros(value.total),
             sortOrder: index,
           };
         });
-        const exact = (value: string | undefined) => formatSealedMicros(BigInt(value ?? '0'));
+        const exact = (value: string | undefined) =>
+          formatSealedMicros(BigInt(value ?? '0'));
         const customer = sealed.customerSnapshot;
-        const customerDetails = customer ? [
-          customer.nationalCode ? 'شناسه/کد ملی: ' + customer.nationalCode : '',
-          customer.economicCode ? 'کد اقتصادی: ' + customer.economicCode : '',
-          customer.registrationNumber ? 'شماره ثبت: ' + customer.registrationNumber : '',
-          [customer.address?.state, customer.address?.city, customer.address?.street1, customer.address?.street2, customer.address?.postcode].filter(Boolean).join('، '),
-        ].filter(Boolean) : [];
+        const customerDetails = customer
+          ? [
+              customer.nationalCode
+                ? 'شناسه/کد ملی: ' + customer.nationalCode
+                : '',
+              customer.economicCode
+                ? 'کد اقتصادی: ' + customer.economicCode
+                : '',
+              customer.registrationNumber
+                ? 'شماره ثبت: ' + customer.registrationNumber
+                : '',
+              [
+                customer.address?.state,
+                customer.address?.city,
+                customer.address?.street1,
+                customer.address?.street2,
+                customer.address?.postcode,
+              ]
+                .filter(Boolean)
+                .join('، '),
+            ].filter(Boolean)
+          : [];
         return {
-          quotation: { ...quotation, name: sealed.documentTitle ?? 'پیش‌فاکتور',
-            quotationNumber: sealed.quotationNumber, currencyCode: sealed.currencyCode,
+          quotation: {
+            ...quotation,
+            name: sealed.documentTitle ?? 'پیش‌فاکتور',
+            quotationNumber: sealed.quotationNumber,
+            currencyCode: sealed.currencyCode,
             paymentTerms: sealed.paymentTerms,
             paymentDueDate: sealed.paymentDueDate ?? null,
             deliveryTerms: sealed.deliveryTerms ?? null,
             documentNotes: sealed.documentNotes ?? null,
-            visitorName: sealed.visitorName ?? null,
+            visitorName:
+              sealed.sellerSnapshot?.name ?? sealed.visitorName ?? null,
             selectedPriceListName: sealed.selectedPriceListName ?? null,
             issuerLegalName: sealed.issuerSnapshot?.legalName ?? null,
             issuerNationalId: sealed.issuerSnapshot?.nationalId ?? null,
             issuerEconomicCode: sealed.issuerSnapshot?.economicCode ?? null,
             issuerAddress: sealed.issuerSnapshot?.address ?? null,
             issuerPhone: sealed.issuerSnapshot?.phone ?? null,
-            sentAt: sealed.issuedAt, expiresAt: sealed.expiresAt ?? null,
-            grossExact: exact(sealed.totals.grossMicros), lineDiscountExact: formatSealedMicros(lineDiscount),
-            documentDiscountExact: formatSealedMicros(documentDiscount), netExact: exact(sealed.totals.netMicros),
-            taxExact: exact(sealed.totals.taxMicros), dutyExact: exact(sealed.totals.dutyMicros),
-            roundingExact: exact(sealed.totals.roundingMicros), totalExact: exact(sealed.totals.totalMicros),
-            taxRateBasisPoints: sealed.taxRateBasisPoints, dutyRateBasisPoints: sealed.dutyRateBasisPoints ?? null,
-            roundingStepRials: sealed.roundingStepRials ?? null, customerDetails,
-            identityNote: customer ? undefined : 'نسخه قدیمی: مشخصات مشتری در نسخه قطعی ثبت نشده است.',
+            sentAt: sealed.issuedAt,
+            expiresAt: sealed.expiresAt ?? null,
+            grossExact: exact(sealed.totals.grossMicros),
+            lineDiscountExact: formatSealedMicros(lineDiscount),
+            documentDiscountExact: formatSealedMicros(documentDiscount),
+            netExact: exact(sealed.totals.netMicros),
+            taxExact: exact(sealed.totals.taxMicros),
+            dutyExact: exact(sealed.totals.dutyMicros),
+            roundingExact: exact(sealed.totals.roundingMicros),
+            totalExact: exact(sealed.totals.totalMicros),
+            taxRateBasisPoints: sealed.taxRateBasisPoints,
+            dutyRateBasisPoints: sealed.dutyRateBasisPoints ?? null,
+            roundingStepRials: sealed.roundingStepRials ?? null,
+            customerDetails,
+            identityNote: customer
+              ? undefined
+              : 'نسخه قدیمی: مشخصات مشتری در نسخه قطعی ثبت نشده است.',
           },
           lines,
           customerName: customer?.name ?? '—',
@@ -276,7 +364,10 @@ export class QuotationPdfService {
       }
 
       // Only an editable document uses the current customer and its ACL.
-      const liveCustomerName = await this.tryResolveCustomerName(quotation, roleId);
+      const liveCustomerName = await this.tryResolveCustomerName(
+        quotation,
+        roleId,
+      );
       if (liveCustomerName === null) {
         throw new QuotationQueryValidationException(
           'PERMISSION_MISSING: quotation customer is not readable',
@@ -408,22 +499,29 @@ export class QuotationPdfService {
       title,
       // For a sealed document sentAt is populated exclusively from sealed.issuedAt.
       // Supplying both PDF dates prevents the renderer's default wall-clock metadata.
-      documentTimestamp: sentAt && Number.isFinite(Date.parse(sentAt)) ? sentAt : undefined,
+      documentTimestamp:
+        sentAt && Number.isFinite(Date.parse(sentAt)) ? sentAt : undefined,
       quotationNumber,
       customerName,
       jalaliDate,
-      validUntil: quotation.expiresAt ? formatJalaliDateFromInstant(quotation.expiresAt instanceof Date ? quotation.expiresAt.toISOString() : quotation.expiresAt) ?? undefined : undefined,
+      validUntil: quotation.expiresAt
+        ? (formatJalaliDateFromInstant(
+            quotation.expiresAt instanceof Date
+              ? quotation.expiresAt.toISOString()
+              : quotation.expiresAt,
+          ) ?? undefined)
+        : undefined,
       customerDetails: quotation.customerDetails,
       identityNote: quotation.identityNote,
       paymentTerms: isNonEmptyString(quotation.paymentTerms)
         ? quotation.paymentTerms
         : undefined,
       paymentDueDate: quotation.paymentDueDate
-        ? formatJalaliDateFromInstant(
+        ? (formatJalaliDateFromInstant(
             quotation.paymentDueDate instanceof Date
               ? quotation.paymentDueDate.toISOString()
               : quotation.paymentDueDate,
-          ) ?? undefined
+          ) ?? undefined)
         : undefined,
       deliveryTerms: isNonEmptyString(quotation.deliveryTerms)
         ? quotation.deliveryTerms
@@ -507,7 +605,9 @@ export class QuotationPdfService {
 
     const pdfLine: QuotationPdfLine = {
       description,
-      quantity: isNonEmptyString(line.unit) ? quantity + ' ' + line.unit : quantity,
+      quantity: isNonEmptyString(line.unit)
+        ? quantity + ' ' + line.unit
+        : quantity,
       unitPrice,
     };
 

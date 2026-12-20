@@ -118,6 +118,7 @@ export const QUOTATION_FIELDS = {
   issuerAddress: '875ec2b9-4b97-593d-b019-edf315af525b',
   issuerPhone: '082331c8-012f-543f-acf8-877cbe9d1374',
   visitorName: '2c94a410-ff54-5b7f-be76-79a786ba80ba',
+  sellerWorkspaceMemberId: 'd10d4477-6dbd-5c4c-b1d4-c5ca8b536c82',
   selectedPriceListId: 'adc703ea-d690-5472-aac2-deae632ee023',
   selectedPriceListName: 'fadb8b17-d3a1-5186-9456-51cd62b8b61b',
   totalExact: '30552386-2860-5833-9731-0082e6e1ed16',

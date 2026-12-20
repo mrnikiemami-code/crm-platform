@@ -50,14 +50,23 @@ const buildController = ({
 }) => {
   const taxPolicyAuthorityService = {
     resolveAuthority: jest.fn(async () => authority),
-    savePolicy: savePolicy ?? jest.fn(async () => ({ kind: 'OK', policies: [], message: '' })),
+    savePolicy:
+      savePolicy ??
+      jest.fn(async () => ({ kind: 'OK', policies: [], message: '' })),
     listPolicies:
-      listPolicies ?? jest.fn(async () => ({ kind: 'OK', policies: [], message: '' })),
+      listPolicies ??
+      jest.fn(async () => ({ kind: 'OK', policies: [], message: '' })),
     bootstrap:
-      bootstrap ?? jest.fn(async () => ({ kind: 'OK', policies: [], message: '' })),
+      bootstrap ??
+      jest.fn(async () => ({ kind: 'OK', policies: [], message: '' })),
     setDefaultPolicy:
-      setDefaultPolicy ?? jest.fn(async () => ({ kind: 'OK', policies: [], message: '' })),
-    deactivatePolicy: jest.fn(async () => ({ kind: 'OK', policies: [], message: '' })),
+      setDefaultPolicy ??
+      jest.fn(async () => ({ kind: 'OK', policies: [], message: '' })),
+    deactivatePolicy: jest.fn(async () => ({
+      kind: 'OK',
+      policies: [],
+      message: '',
+    })),
   };
 
   const quotationCurrencyAuthorityService = {
@@ -89,8 +98,16 @@ const buildController = ({
     listRules: jest.fn(async () => ({ kind: 'OK', rules: [], message: '' })),
     bootstrap: jest.fn(async () => ({ kind: 'OK', rules: [], message: '' })),
     saveRule: jest.fn(async () => ({ kind: 'OK', rules: [], message: '' })),
-    setDefaultRule: jest.fn(async () => ({ kind: 'OK', rules: [], message: '' })),
-    deactivateRule: jest.fn(async () => ({ kind: 'OK', rules: [], message: '' })),
+    setDefaultRule: jest.fn(async () => ({
+      kind: 'OK',
+      rules: [],
+      message: '',
+    })),
+    deactivateRule: jest.fn(async () => ({
+      kind: 'OK',
+      rules: [],
+      message: '',
+    })),
     deleteRule: jest.fn(async () => ({ kind: 'OK', rules: [], message: '' })),
   };
 
@@ -100,8 +117,14 @@ const buildController = ({
   };
 
   const controller = new QuotationUiController(
-    { toPersianFailure: jest.fn(() => ({ success: false, code: 'PERSISTENCE_FAILED' })),
-      assertDocumentActionAccess, listCustomerDocuments } as never,
+    {
+      toPersianFailure: jest.fn(() => ({
+        success: false,
+        code: 'PERSISTENCE_FAILED',
+      })),
+      assertDocumentActionAccess,
+      listCustomerDocuments,
+    } as never,
     { generateQuotationPdf } as never,
     {} as never,
     {} as never,
@@ -116,9 +139,15 @@ const buildController = ({
     {} as never,
     { dispatch: jest.fn(async () => ({ success: true })) } as never,
     { page: catalogPage, listOptions: catalogLists } as never,
+    { getProfile: jest.fn(), saveProfile: jest.fn() } as never,
+    { listActiveSellersPage: jest.fn() } as never,
   );
 
-  return { controller, taxPolicyAuthorityService, quotationCurrencyAuthorityService };
+  return {
+    controller,
+    taxPolicyAuthorityService,
+    quotationCurrencyAuthorityService,
+  };
 };
 
 const policy = {
@@ -165,9 +194,14 @@ describe('QuotationUiController tax settings boundary', () => {
     const bootstrap = jest.fn();
     const { controller } = buildController({ authority: null, bootstrap });
 
-    const response = await controller.actions({ action: 'tax-policy-bootstrap' });
+    const response = await controller.actions({
+      action: 'tax-policy-bootstrap',
+    });
 
-    expect(response).toMatchObject({ success: false, code: 'TAX_SETTINGS_FORBIDDEN' });
+    expect(response).toMatchObject({
+      success: false,
+      code: 'TAX_SETTINGS_FORBIDDEN',
+    });
     expect(bootstrap).not.toHaveBeenCalled();
   });
 
@@ -233,7 +267,9 @@ describe('QuotationUiController tax settings boundary', () => {
       setDefaultPolicy,
     });
 
-    const response = await controller.actions({ action: 'tax-policy-set-default' });
+    const response = await controller.actions({
+      action: 'tax-policy-set-default',
+    });
 
     expect(response).toMatchObject({
       success: false,
@@ -247,7 +283,9 @@ describe('QuotationUiController tax settings boundary', () => {
       authority: null,
     });
 
-    const response = await controller.actions({ action: 'tax-policy-anything' });
+    const response = await controller.actions({
+      action: 'tax-policy-anything',
+    });
 
     expect(response).toMatchObject({ success: false, code: 'INVALID_INPUT' });
     expect(taxPolicyAuthorityService.resolveAuthority).not.toHaveBeenCalled();
@@ -255,44 +293,94 @@ describe('QuotationUiController tax settings boundary', () => {
 });
 
 describe('QuotationUiController document register authority', () => {
-  beforeEach(() => { mockedGetAuthContext.mockReturnValue(userAuthContext); });
+  beforeEach(() => {
+    mockedGetAuthContext.mockReturnValue(userAuthContext);
+  });
 
   it('does not call PDF generation when the original caller cannot read the record', async () => {
-    const assertDocumentActionAccess = jest.fn().mockRejectedValue(new Error('denied'));
+    const assertDocumentActionAccess = jest
+      .fn()
+      .mockRejectedValue(new Error('denied'));
     const generateQuotationPdf = jest.fn();
-    const { controller } = buildController({ authority: null, assertDocumentActionAccess, generateQuotationPdf });
-    expect(await controller.actions({ action: 'generate-pdf', quotationId: 'hidden' }))
-      .toMatchObject({ success: false });
-    expect(assertDocumentActionAccess).toHaveBeenCalledWith(userAuthContext, 'hidden', false);
+    const { controller } = buildController({
+      authority: null,
+      assertDocumentActionAccess,
+      generateQuotationPdf,
+    });
+    expect(
+      await controller.actions({
+        action: 'generate-pdf',
+        quotationId: 'hidden',
+      }),
+    ).toMatchObject({ success: false });
+    expect(assertDocumentActionAccess).toHaveBeenCalledWith(
+      userAuthContext,
+      'hidden',
+      false,
+    );
     expect(generateQuotationPdf).not.toHaveBeenCalled();
   });
 
   it('does not save an existing draft when the record update policy denies it', async () => {
-    const assertDocumentActionAccess = jest.fn().mockRejectedValue(new Error('denied'));
+    const assertDocumentActionAccess = jest
+      .fn()
+      .mockRejectedValue(new Error('denied'));
     const saveDraft = jest.fn();
-    const { controller } = buildController({ authority: null, assertDocumentActionAccess, saveDraft });
-    expect(await controller.actions({ action: 'save-draft', quotationId: 'hidden' }))
-      .toMatchObject({ success: false });
-    expect(assertDocumentActionAccess).toHaveBeenCalledWith(userAuthContext, 'hidden', true);
+    const { controller } = buildController({
+      authority: null,
+      assertDocumentActionAccess,
+      saveDraft,
+    });
+    expect(
+      await controller.actions({ action: 'save-draft', quotationId: 'hidden' }),
+    ).toMatchObject({ success: false });
+    expect(assertDocumentActionAccess).toHaveBeenCalledWith(
+      userAuthContext,
+      'hidden',
+      true,
+    );
     expect(saveDraft).not.toHaveBeenCalled();
   });
 
   it('forwards query and original authentication and returns the server page', async () => {
     const listCustomerDocuments = jest.fn().mockResolvedValue({
-      documents: [], total: 0, page: 1, pageCount: 1, pageSize: 20,
+      documents: [],
+      total: 0,
+      page: 1,
+      pageCount: 1,
+      pageSize: 20,
     });
-    const { controller } = buildController({ authority: null, listCustomerDocuments });
-    expect(await controller.actions({
-      action: 'accounting-documents-list', personId: 'person-1',
-      search: 'QT', status: 'SENT', type: 'QUOTATION', sort: 'DATE_ASC', page: 2, pageSize: 20,
-    })).toMatchObject({ success: true, total: 0, page: 1, pageSize: 20 });
+    const { controller } = buildController({
+      authority: null,
+      listCustomerDocuments,
+    });
+    expect(
+      await controller.actions({
+        action: 'accounting-documents-list',
+        personId: 'person-1',
+        search: 'QT',
+        status: 'SENT',
+        type: 'QUOTATION',
+        sort: 'DATE_ASC',
+        page: 2,
+        pageSize: 20,
+      }),
+    ).toMatchObject({ success: true, total: 0, page: 1, pageSize: 20 });
     expect(listCustomerDocuments).toHaveBeenCalledWith({
-      authContext: userAuthContext, personId: 'person-1', companyId: null,
-      query: { search: 'QT', status: 'SENT', type: 'QUOTATION', sort: 'DATE_ASC', page: 2, pageSize: 20 },
+      authContext: userAuthContext,
+      personId: 'person-1',
+      companyId: null,
+      query: {
+        search: 'QT',
+        status: 'SENT',
+        type: 'QUOTATION',
+        sort: 'DATE_ASC',
+        page: 2,
+        pageSize: 20,
+      },
     });
   });
 });
-
 
 describe('QuotationUiController native catalog picker', () => {
   it('dispatches the explicit pricing context with the authenticated actor', async () => {
@@ -300,7 +388,13 @@ describe('QuotationUiController native catalog picker', () => {
     const result = { success: true, items: [], hasNextPage: false };
     const catalogPage = jest.fn().mockResolvedValue(result);
     const { controller } = buildController({ authority: null, catalogPage });
-    const body = { action: 'catalog-picker-page', priceListId: null, pageSize: 100, search: '', currencyCode: 'IRR' };
+    const body = {
+      action: 'catalog-picker-page',
+      priceListId: null,
+      pageSize: 100,
+      search: '',
+      currencyCode: 'IRR',
+    };
     expect(await controller.actions(body)).toEqual(result);
     expect(catalogPage).toHaveBeenCalledWith(body, userAuthContext);
   });

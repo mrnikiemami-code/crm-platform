@@ -73,6 +73,9 @@ export type AtomicSaveHeaderPayload = {
   issuerAddress?: string | null;
   issuerPhone?: string | null;
   visitorName?: string | null;
+  sellerWorkspaceMemberId?: string | null;
+  refreshIssuerFromProfile?: boolean;
+  clearLegacySeller?: boolean;
   selectedPriceListId?: string | null;
   selectedPriceListName?: string | null;
 };

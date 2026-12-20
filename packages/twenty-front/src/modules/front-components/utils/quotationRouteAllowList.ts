@@ -24,6 +24,11 @@ export const ALLOWED_QUOTATION_ACTIONS = [
   'price-list-version-create',
   'price-list-version-save',
   'price-list-version-publish',
+  'quotation-issuer-profile-get',
+  'quotation-issuer-profile-save',
+  'quotation-seller-picker-page',
+  'accounting-connection-visitor-mappings-get',
+  'accounting-connection-visitor-mappings-save',
 ] as const;
 
 export type AllowedQuotationAction = (typeof ALLOWED_QUOTATION_ACTIONS)[number];

@@ -152,6 +152,15 @@ const UNIT_APP_ACTION_TO_NEST: Record<string, string> = {
   deactivate: 'quotation-unit-deactivate',
 };
 
+const ISSUER_PROFILE_APP_ACTION_TO_NEST: Record<string, string> = {
+  get: 'quotation-issuer-profile-get',
+  save: 'quotation-issuer-profile-save',
+};
+
+const SELLER_PICKER_APP_ACTION_TO_NEST: Record<string, string> = {
+  page: 'quotation-seller-picker-page',
+};
+
 export const callRoundingRulesNestAction = (
   body: Record<string, unknown>,
 ): Promise<AppRouteResponse> =>
@@ -174,6 +183,16 @@ export const callQuotationUnitsNestAction = (
 ): Promise<AppRouteResponse> =>
   callQuotationNestAction(UNIT_APP_ACTION_TO_NEST, body);
 
+export const callQuotationIssuerProfileNestAction = (
+  body: Record<string, unknown>,
+): Promise<AppRouteResponse> =>
+  callQuotationNestAction(ISSUER_PROFILE_APP_ACTION_TO_NEST, body);
+
+export const callQuotationSellerPickerNestAction = (
+  body: Record<string, unknown>,
+): Promise<AppRouteResponse> =>
+  callQuotationNestAction(SELLER_PICKER_APP_ACTION_TO_NEST, body);
+
 // The accounting connection previously called the Logic Function /s route, which is not
 // served by the Dev worker. The Nest controller already owns these six operations and
 // performs the workspace/role checks. Never silently fall back to /s for financial writes.
@@ -190,6 +209,8 @@ const ACCOUNTING_CONNECTION_APP_ACTION_TO_NEST: Record<string, string> = {
   'price-tier-mappings-save': 'accounting-connection-price-tier-mappings-save',
   'price-tier-mappings-preview':
     'accounting-connection-price-tier-mappings-preview',
+  'visitor-mappings-get': 'accounting-connection-visitor-mappings-get',
+  'visitor-mappings-save': 'accounting-connection-visitor-mappings-save',
 };
 
 export const callAccountingConnectionNestAction = (

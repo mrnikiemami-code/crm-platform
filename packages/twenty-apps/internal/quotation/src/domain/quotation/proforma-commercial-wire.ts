@@ -1,13 +1,13 @@
-// Asan Factor wire fields that CRM quotation/proforma must not invent.
+// Asan Factor wire fields that CRM quotation/proforma must not invent without explicit mapping.
 // Guide: proforma does not record serial; header StorageID ignored for proforma;
-// VisitorID=0 means none. CRM may keep a human visitor label without mapping to
-// a vendor VisitorID until architect confirms an approved identity seam.
+// VisitorID=0 means none. Free-text visitorName alone never fabricates a VisitorID;
+// non-zero VisitorID travels only via an explicit destination-scoped workspaceMember -> VisitorID mapping.
 
 export const PROFORMA_UNSUPPORTED_VENDOR_FIELDS = [
   {
     wireField: 'VisitorID',
     reason:
-      'CRM visitorName is a label only; no vendor VisitorID is fabricated for proforma',
+      'CRM visitorName is a label only; no vendor VisitorID is fabricated without explicit destination workspaceMember mapping',
   },
   {
     wireField: 'StorageID',

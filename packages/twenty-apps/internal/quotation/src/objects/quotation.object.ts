@@ -340,7 +340,7 @@ export default defineObject({
       isNullable: true,
     },
     {
-      // Workspace issuer snapshot; defaults from application variables on save when empty.
+      // Workspace issuer snapshot; populated from workspace legal profile authority.
       universalIdentifier: QUOTATION_FIELDS.issuerLegalName,
       type: FieldType.TEXT,
       name: 'issuerLegalName',
@@ -348,6 +348,7 @@ export default defineObject({
       description: 'نام حقوقی صادرکننده در لحظهٔ ذخیره.',
       icon: 'IconBuildingSkyscraper',
       isNullable: true,
+      isUIEditable: false,
     },
     {
       universalIdentifier: QUOTATION_FIELDS.issuerNationalId,
@@ -357,6 +358,7 @@ export default defineObject({
       description: 'شناسه ملی صادرکننده (اسنپ‌شات).',
       icon: 'IconId',
       isNullable: true,
+      isUIEditable: false,
     },
     {
       universalIdentifier: QUOTATION_FIELDS.issuerEconomicCode,
@@ -366,6 +368,7 @@ export default defineObject({
       description: 'کد اقتصادی صادرکننده (اسنپ‌شات).',
       icon: 'IconHash',
       isNullable: true,
+      isUIEditable: false,
     },
     {
       universalIdentifier: QUOTATION_FIELDS.issuerAddress,
@@ -375,6 +378,7 @@ export default defineObject({
       description: 'نشانی صادرکننده برای چاپ.',
       icon: 'IconMapPin',
       isNullable: true,
+      isUIEditable: false,
     },
     {
       universalIdentifier: QUOTATION_FIELDS.issuerPhone,
@@ -384,9 +388,10 @@ export default defineObject({
       description: 'تلفن تماس صادرکننده روی سند.',
       icon: 'IconPhone',
       isNullable: true,
+      isUIEditable: false,
     },
     {
-      // CRM-only visitor label; no Asan VisitorID is inferred here.
+      // Historical/display seller label; resolved server-side from workspaceMember on new saves.
       universalIdentifier: QUOTATION_FIELDS.visitorName,
       type: FieldType.TEXT,
       name: 'visitorName',
@@ -394,6 +399,18 @@ export default defineObject({
       description: 'نام نماینده فروش در CRM؛ فقط نمایش داخلی و چاپ.',
       icon: 'IconUser',
       isNullable: true,
+      isUIEditable: false,
+    },
+    {
+      universalIdentifier: QUOTATION_FIELDS.sellerWorkspaceMemberId,
+      type: FieldType.TEXT,
+      name: 'sellerWorkspaceMemberId',
+      label: 'شناسه فروشنده',
+      description:
+        'شناسه عضو فعال فضای کاری (فروشنده) در لحظهٔ ثبت؛ فقط توسط سرور تأیید و ثبت می‌شود.',
+      icon: 'IconUserCheck',
+      isNullable: true,
+      isUIEditable: false,
     },
     {
       universalIdentifier: QUOTATION_FIELDS.selectedPriceListId,

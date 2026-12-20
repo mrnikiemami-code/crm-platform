@@ -87,10 +87,19 @@ const buildScope = ({
   };
   const quotationRepository = {
     findOne: jest.fn().mockResolvedValue(headerRow),
+    update: jest.fn().mockResolvedValue({ affected: 1 }),
   };
   const lineRepository = { find: jest.fn().mockResolvedValue(lineRows) };
-  const partyRepository = { findOne: jest.fn().mockResolvedValue({ id: 'c-1', name: 'شرکت نمونه' }) };
-  const catalogRepository = { find: jest.fn().mockResolvedValue([{ id: 'item-1', sku: 'SKU1', accountingCode: '100' }]) };
+  const partyRepository = {
+    findOne: jest.fn().mockResolvedValue({ id: 'c-1', name: 'شرکت نمونه' }),
+  };
+  const catalogRepository = {
+    find: jest
+      .fn()
+      .mockResolvedValue([
+        { id: 'item-1', sku: 'SKU1', accountingCode: '100' },
+      ]),
+  };
 
   const scope = {
     workspaceId: 'workspace-1',
@@ -114,7 +123,13 @@ const buildScope = ({
     }),
   } as unknown as WorkspaceTransactionScope;
 
-  return { scope, inserted, revisionRepository, lineRepository, catalogRepository };
+  return {
+    scope,
+    inserted,
+    revisionRepository,
+    lineRepository,
+    catalogRepository,
+  };
 };
 
 const seal = ({
@@ -133,22 +148,34 @@ const seal = ({
 
 describe('QuotationRevisionService', () => {
   it('does not consult the current catalog for an existing issued revision', async () => {
-    const { scope } = buildScope({ existingRevisions: [{ id: 'old', version: 1, status: 'ISSUED' }] });
+    const { scope } = buildScope({
+      existingRevisions: [{ id: 'old', version: 1, status: 'ISSUED' }],
+    });
     const resolveRoleId = jest.fn();
     await new QuotationRevisionService().assertPriceAuthorityBeforeFirstSeal({
-      transactionScope: scope, quotationId: 'q-1', pricingDay: '2026-11-21', resolveRoleId,
+      transactionScope: scope,
+      quotationId: 'q-1',
+      pricingDay: '2026-11-21',
+      resolveRoleId,
     });
     expect(resolveRoleId).not.toHaveBeenCalled();
-    expect(scope.getRepository).not.toHaveBeenCalledWith('quotation', expect.anything());
+    expect(scope.getRepository).not.toHaveBeenCalledWith(
+      'quotation',
+      expect.anything(),
+    );
   });
 
   it('refuses an unowned named-list claim before first issuance', async () => {
     const namedHeader = { ...header, selectedPriceListId: 'list-1' };
     const { scope, inserted } = buildScope({ headerRow: namedHeader });
-    await expect(new QuotationRevisionService().assertPriceAuthorityBeforeFirstSeal({
-      transactionScope: scope, quotationId: 'q-1', pricingDay: '2026-11-21',
-      resolveRoleId: async () => null,
-    })).rejects.toThrow(/PRICE_PROVENANCE_INVALID/);
+    await expect(
+      new QuotationRevisionService().assertPriceAuthorityBeforeFirstSeal({
+        transactionScope: scope,
+        quotationId: 'q-1',
+        pricingDay: '2026-11-21',
+        resolveRoleId: async () => null,
+      }),
+    ).rejects.toThrow(/PRICE_PROVENANCE_INVALID/);
     expect(inserted).toHaveLength(0);
   });
 
@@ -158,21 +185,33 @@ describe('QuotationRevisionService', () => {
     });
     catalogRepository.find.mockResolvedValueOnce([]);
     const resolveRoleId = jest.fn().mockResolvedValue('role-1');
-    const validate = () => new QuotationRevisionService().assertPriceAuthorityBeforeFirstSeal({
-      transactionScope: scope, quotationId: 'q-1', pricingDay: '2026-11-21', resolveRoleId,
-    });
+    const validate = () =>
+      new QuotationRevisionService().assertPriceAuthorityBeforeFirstSeal({
+        transactionScope: scope,
+        quotationId: 'q-1',
+        pricingDay: '2026-11-21',
+        resolveRoleId,
+      });
     await expect(validate()).rejects.toThrow(/PRICE_PROVENANCE_INVALID/);
-    expect(scope.getRepository).toHaveBeenCalledWith('catalogItem', { unionOf: ['role-1'] });
-    catalogRepository.find.mockResolvedValueOnce([{ id: 'item-1', isActive: true, sku: 'SKU1', accountingCode: '100' }]);
+    expect(scope.getRepository).toHaveBeenCalledWith('catalogItem', {
+      unionOf: ['role-1'],
+    });
+    catalogRepository.find.mockResolvedValueOnce([
+      { id: 'item-1', isActive: true, sku: 'SKU1', accountingCode: '100' },
+    ]);
     await expect(validate()).resolves.toBeUndefined();
   });
 
   it('preserves legacy no-list issuance without guessing a price source', async () => {
     const { scope } = buildScope();
-    await expect(new QuotationRevisionService().assertPriceAuthorityBeforeFirstSeal({
-      transactionScope: scope, quotationId: 'q-1', pricingDay: '2026-11-21',
-      resolveRoleId: async () => null,
-    })).resolves.toBeUndefined();
+    await expect(
+      new QuotationRevisionService().assertPriceAuthorityBeforeFirstSeal({
+        transactionScope: scope,
+        quotationId: 'q-1',
+        pricingDay: '2026-11-21',
+        resolveRoleId: async () => null,
+      }),
+    ).resolves.toBeUndefined();
   });
 
   it('seals the approved content with its hash and the post-update version', async () => {
@@ -196,9 +235,17 @@ describe('QuotationRevisionService', () => {
     });
     expect(inserted[0].snapshotJson.totals.totalMicros).toBe('1090000000');
     expect(inserted[0].snapshotJson).toMatchObject({
-      schemaVersion: 2, revisionNumber: 1, version: 3,
+      schemaVersion: 2,
+      revisionNumber: 1,
+      version: 3,
       customerSnapshot: { id: 'c-1', kind: 'COMPANY', name: 'شرکت نمونه' },
-      issuerSnapshot: { legalName: 'Synthetic issuer', nationalId: 'TEST-NATIONAL', economicCode: 'TEST-ECONOMIC', address: 'Synthetic address', phone: 'TEST-PHONE' },
+      issuerSnapshot: {
+        legalName: 'Synthetic issuer',
+        nationalId: 'TEST-NATIONAL',
+        economicCode: 'TEST-ECONOMIC',
+        address: 'Synthetic address',
+        phone: 'TEST-PHONE',
+      },
       lines: [{ grossMicros: '1000000000', documentDiscountMicros: '0' }],
     });
   });
@@ -327,5 +374,102 @@ describe('QuotationRevisionService', () => {
     await seal({ scope, issuedBy: null });
 
     expect(inserted[0].issuedBy).toBeNull();
+  });
+
+  it('seals sellerSnapshot with active workspaceMemberId + frozen name and refuses stale issuer or inactive seller', async () => {
+    const sellerId = '11111111-1111-4111-8111-111111111111';
+    const { scope: staleScope } = buildScope({
+      headerRow: { ...header, issuerLegalName: 'Old Issuer' },
+    });
+    (staleScope as unknown as { workspaceId: string }).workspaceId = 'ws-1';
+
+    const issuerService = {
+      readProfileForWorkspace: jest.fn(async () => ({
+        legalName: 'Current Workspace Legal Name',
+        nationalId: '10101234567',
+        economicCode: '411123456789',
+        address: 'Tehran',
+        phone: '02188001122',
+      })),
+    };
+    const sellerService = {
+      resolveActiveSellerInScope: jest.fn(
+        async ({ workspaceMemberId }: { workspaceMemberId: string }) =>
+          workspaceMemberId === sellerId
+            ? { id: sellerId, label: 'رضا رضایی', detail: null }
+            : null,
+      ),
+    };
+
+    const service = new QuotationRevisionService(
+      issuerService as never,
+      sellerService as never,
+    );
+
+    await expect(
+      service.sealIfMissing({
+        transactionScope: staleScope,
+        quotationId: 'q-1',
+        issuedBy: 'member-1',
+        issuedAt: new Date('2026-11-21T08:00:00.000Z'),
+      }),
+    ).rejects.toThrow(/ISSUER_PROFILE_REFRESH_REQUIRED/);
+
+    const { scope: inactiveSellerScope } = buildScope({
+      headerRow: {
+        ...header,
+        issuerLegalName: 'Current Workspace Legal Name',
+        issuerNationalId: '10101234567',
+        issuerEconomicCode: '411123456789',
+        issuerAddress: 'Tehran',
+        issuerPhone: '02188001122',
+        sellerWorkspaceMemberId: '99999999-9999-4999-8999-999999999999',
+      } as typeof header,
+    });
+    (inactiveSellerScope as unknown as { workspaceId: string }).workspaceId =
+      'ws-1';
+
+    await expect(
+      service.sealIfMissing({
+        transactionScope: inactiveSellerScope,
+        quotationId: 'q-1',
+        issuedBy: 'member-1',
+        issuedAt: new Date('2026-11-21T08:00:00.000Z'),
+      }),
+    ).rejects.toThrow(/SELLER_MEMBER_NOT_AVAILABLE/);
+
+    const { scope: validScope, inserted } = buildScope({
+      headerRow: {
+        ...header,
+        issuerLegalName: 'Current Workspace Legal Name',
+        issuerNationalId: '10101234567',
+        issuerEconomicCode: '411123456789',
+        issuerAddress: 'Tehran',
+        issuerPhone: '02188001122',
+        sellerWorkspaceMemberId: sellerId,
+        visitorName: 'رضا رضایی',
+      } as typeof header,
+    });
+    (validScope as unknown as { workspaceId: string }).workspaceId = 'ws-1';
+
+    await service.sealIfMissing({
+      transactionScope: validScope,
+      quotationId: 'q-1',
+      issuedBy: 'member-1',
+      issuedAt: new Date('2026-11-21T08:00:00.000Z'),
+    });
+
+    expect(inserted).toHaveLength(1);
+    expect(inserted[0].snapshotJson).toMatchObject({
+      visitorName: 'رضا رضایی',
+      sellerSnapshot: {
+        workspaceMemberId: sellerId,
+        name: 'رضا رضایی',
+      },
+      issuerSnapshot: {
+        legalName: 'Current Workspace Legal Name',
+        nationalId: '10101234567',
+      },
+    });
   });
 });

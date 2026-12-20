@@ -396,6 +396,11 @@ const handler = async (event: RoutePayload<unknown>) => {
         adapter: adapter.value,
         settings: activeConnection.settings,
         flags,
+        destinationBinding: {
+          adapterVersion: activeConnection.adapterVersion,
+          datasetBindingId: activeConnection.datasetBindingId ?? null,
+          rawVisitorMappings: activeConnection.rawVisitorMappings ?? null,
+        },
       });
 
       if (!preview.ok) {

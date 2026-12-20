@@ -149,6 +149,7 @@ export type AsanMappingInput = {
   dutyVendorCode?: string;
   description: string;
   storageId?: number;
+  visitorId?: number;
   // The unit Asan stores amounts in. Absent keeps the legacy rial assumption for callers that
   // predate the connection setting; a connection ALWAYS passes the confirmed unit, and the
   // export planner refuses to reach here with UNCONFIRMED.
@@ -279,12 +280,25 @@ export const mapRevisionToAsanFactor = (
     return specialResult;
   }
 
+  const resolvedVisitorId = input.visitorId ?? 0;
+
+  if (
+    !Number.isInteger(resolvedVisitorId) ||
+    resolvedVisitorId < 0 ||
+    resolvedVisitorId > 2147483647
+  ) {
+    return refused(
+      'SELLER_VISITOR_ID_INVALID',
+      'VisitorID must be 0 or a positive 32-bit integer',
+    );
+  }
+
   return accepted({
     UserID: input.userId,
     CustomerID: input.customerCode,
     FactorDate: factorDate.value,
     Description: input.description,
-    VisitorID: 0,
+    VisitorID: resolvedVisitorId,
     FactorNumber: ASAN_AUTO_FACTOR_NUMBER,
     FactorDetails: details,
   });
@@ -347,7 +361,8 @@ export const validateAsanDocumentPayable = ({
   const financial = validateRevisionFinancialFacts(revision);
   if (!financial.ok) return refused('ASAN_DOCUMENT_TOTAL_MISMATCH', financial.refusal.detail);
   const validInt = (value: number) => Number.isInteger(value) && value > 0 && value <= 2147483647;
-  if (!validInt(factor.CustomerID) || !validInt(factor.UserID) || factor.FactorNumber !== 0 || factor.FactorDetails.length === 0) return refused('ASAN_DOCUMENT_ID_INVALID', 'customer/user id or document numbering is invalid');
+  const validNonNegativeInt = (value: number) => Number.isInteger(value) && value >= 0 && value <= 2147483647;
+  if (!validInt(factor.CustomerID) || !validInt(factor.UserID) || !validNonNegativeInt(factor.VisitorID) || factor.FactorNumber !== 0 || factor.FactorDetails.length === 0) return refused('ASAN_DOCUMENT_ID_INVALID', 'customer/user/visitor id or document numbering is invalid');
   const codes = Object.fromEntries((['discount', 'duty', 'tax'] as const).map((kind) => [kind, (specialItemCodes?.[kind] ?? '').trim() || ASAN_SPECIAL_ITEM_CODES[kind]])) as Record<'discount' | 'duty' | 'tax', string>;
   if (Object.values(codes).some((code) => !/^\d+$/.test(code) || !validInt(Number(code))) || new Set(Object.values(codes).map(Number)).size !== 3) return refused('ASAN_SPECIAL_CODE_INVALID', 'special codes must be distinct positive int identifiers');
   const reserved = new Set(Object.values(codes).map(Number));

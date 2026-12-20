@@ -15,22 +15,44 @@ import {
   stripAccountingSnapshotFields,
 } from 'src/modules/quotation/utils/quotation-accounting-snapshot.util';
 
-// Pricing and financial headers must be validated with their complete line set.
-const CANONICAL_DRAFT_FIELDS = new Set([
-  'selectedPriceListId', 'selectedPriceListName', 'currencyCode',
-  'taxPolicy', 'taxRateBasisPoints', 'dutyRateBasisPoints',
-  'documentDiscountKind', 'documentDiscountInputExact',
-  'grossExact', 'lineDiscountExact', 'documentDiscountExact', 'netExact',
-  'taxExact', 'dutyExact', 'roundingExact', 'totalExact',
-  'roundingRuleCode', 'roundingRuleName', 'roundingStepRials',
-  'preRoundTotalExact', 'roundingRuleRecordId', 'totalDisplay', 'lines',
+// Pricing, financial headers, and server-resolved issuer/seller identities must
+// travel through the canonical atomic draft save so generic GraphQL/REST cannot bypass them.
+export const CANONICAL_DRAFT_FIELDS = new Set([
+  'selectedPriceListId',
+  'selectedPriceListName',
+  'currencyCode',
+  'taxPolicy',
+  'taxRateBasisPoints',
+  'dutyRateBasisPoints',
+  'documentDiscountKind',
+  'documentDiscountInputExact',
+  'grossExact',
+  'lineDiscountExact',
+  'documentDiscountExact',
+  'netExact',
+  'taxExact',
+  'dutyExact',
+  'roundingExact',
+  'totalExact',
+  'roundingRuleCode',
+  'roundingRuleName',
+  'roundingStepRials',
+  'preRoundTotalExact',
+  'roundingRuleRecordId',
+  'totalDisplay',
+  'lines',
+  'sellerWorkspaceMemberId',
+  'visitorName',
+  'issuerLegalName',
+  'issuerNationalId',
+  'issuerEconomicCode',
+  'issuerAddress',
+  'issuerPhone',
 ]);
 
 @Injectable()
 @WorkspaceQueryHook('quotation.updateOne')
-export class QuotationUpdateOnePreQueryHook
-  implements WorkspacePreQueryHookInstance
-{
+export class QuotationUpdateOnePreQueryHook implements WorkspacePreQueryHookInstance {
   constructor(
     private readonly quotationImmutabilityService: QuotationImmutabilityService,
   ) {}
@@ -49,7 +71,11 @@ export class QuotationUpdateOnePreQueryHook
       );
     }
 
-    if (Object.keys(rawPatch).some(key => CANONICAL_DRAFT_FIELDS.has(key) && rawPatch[key] !== undefined)) {
+    if (
+      Object.keys(rawPatch).some(
+        (key) => CANONICAL_DRAFT_FIELDS.has(key) && rawPatch[key] !== undefined,
+      )
+    ) {
       throw new QuotationQueryValidationException(
         'QUOTATION_DRAFT_SAVE_REQUIRED: use canonical draft save to change pricing or financial totals',
         QuotationQueryValidationExceptionCode.FORBIDDEN,

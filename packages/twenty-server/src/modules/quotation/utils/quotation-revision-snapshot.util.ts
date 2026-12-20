@@ -26,7 +26,14 @@ export type SealedQuotationCustomer = {
   secondPhone: string | null;
   fax: string | null;
   email: string | null;
-  address: { street1: string | null; street2: string | null; city: string | null; state: string | null; postcode: string | null; country: string | null };
+  address: {
+    street1: string | null;
+    street2: string | null;
+    city: string | null;
+    state: string | null;
+    postcode: string | null;
+    country: string | null;
+  };
 };
 
 export type QuotationRevisionLine = {
@@ -93,6 +100,10 @@ export type QuotationRevisionSnapshot = {
     address: string | null;
     phone: string | null;
   };
+  sellerSnapshot?: {
+    workspaceMemberId: string;
+    name: string;
+  };
   visitorName?: string | null;
   selectedPriceListName?: string | null;
   lines: QuotationRevisionLine[];
@@ -139,6 +150,7 @@ export type QuotationRevisionHeaderRow = {
   issuerAddress?: string | null;
   issuerPhone?: string | null;
   visitorName?: string | null;
+  sellerWorkspaceMemberId?: string | null;
   selectedPriceListId?: string | null;
   selectedPriceListName?: string | null;
   grossExact: string | null;
@@ -227,7 +239,9 @@ export const hashQuotationRevision = (
 const microsOf = (value: string | null): bigint | null =>
   isExactAmountText(value) ? parseExactAmountToMicros(value) : null;
 
-const readDateStamp = (value: string | Date | null | undefined): string | null => {
+const readDateStamp = (
+  value: string | Date | null | undefined,
+): string | null => {
   if (value === null || value === undefined) {
     return null;
   }
@@ -252,7 +266,11 @@ export const buildQuotationRevisionSnapshot = ({
   identity,
 }: {
   // Transactional writer always supplies V2 identity; legacy encoding retained for hash compatibility tests.
-  identity?: { revisionNumber: number; customer: SealedQuotationCustomer };
+  identity?: {
+    revisionNumber: number;
+    customer: SealedQuotationCustomer;
+    seller?: { workspaceMemberId: string; name: string } | null;
+  };
   header: QuotationRevisionHeaderRow;
   lines: QuotationRevisionLineRow[];
   version: number;
@@ -310,12 +328,23 @@ export const buildQuotationRevisionSnapshot = ({
   }
 
   const customerRef = (header.companyId ?? header.personId ?? '').trim();
-  if (identity && (!customerRef || (!!header.companyId === !!header.personId) ||
-    identity.customer.id !== customerRef ||
-    identity.customer.kind !== (header.companyId ? 'COMPANY' : 'PERSON') ||
-    !identity.customer.name.trim() || !Number.isSafeInteger(identity.revisionNumber) || identity.revisionNumber < 1 ||
-    !Number.isSafeInteger(version) || version < 1)) {
-    return { ok: false, code: 'REVISION_MISMATCH', detail: 'issued customer or revision identity is not authoritative' };
+  if (
+    identity &&
+    (!customerRef ||
+      !!header.companyId === !!header.personId ||
+      identity.customer.id !== customerRef ||
+      identity.customer.kind !== (header.companyId ? 'COMPANY' : 'PERSON') ||
+      !identity.customer.name.trim() ||
+      !Number.isSafeInteger(identity.revisionNumber) ||
+      identity.revisionNumber < 1 ||
+      !Number.isSafeInteger(version) ||
+      version < 1)
+  ) {
+    return {
+      ok: false,
+      code: 'REVISION_MISMATCH',
+      detail: 'issued customer or revision identity is not authoritative',
+    };
   }
   const sealedLines: QuotationRevisionLine[] = [];
   let lineGross = BigInt(0);
@@ -357,13 +386,25 @@ export const buildQuotationRevisionSnapshot = ({
       total,
     } = lineAmounts as Record<keyof typeof lineAmounts, bigint>;
 
-    if (identity && (quantity <= BigInt(0) || unitPrice < BigInt(0) || gross < BigInt(0) ||
-      discount < BigInt(0) || documentDiscount < BigInt(0) || tax < BigInt(0) ||
-      discount + documentDiscount > gross ||
-      gross !== (quantity * unitPrice + BigInt(500000)) / BigInt(1000000) ||
-      total !== gross - discount - documentDiscount + tax ||
-      !line.id || sealedLines.some((entry) => entry.lineId === line.id))) {
-      return { ok: false, code: 'TOTALS_INCONSISTENT', detail: 'line financial facts do not add up: ' + line.id };
+    if (
+      identity &&
+      (quantity <= BigInt(0) ||
+        unitPrice < BigInt(0) ||
+        gross < BigInt(0) ||
+        discount < BigInt(0) ||
+        documentDiscount < BigInt(0) ||
+        tax < BigInt(0) ||
+        discount + documentDiscount > gross ||
+        gross !== (quantity * unitPrice + BigInt(500000)) / BigInt(1000000) ||
+        total !== gross - discount - documentDiscount + tax ||
+        !line.id ||
+        sealedLines.some((entry) => entry.lineId === line.id))
+    ) {
+      return {
+        ok: false,
+        code: 'TOTALS_INCONSISTENT',
+        detail: 'line financial facts do not add up: ' + line.id,
+      };
     }
     lineGross += gross;
     lineDiscount += discount;
@@ -377,18 +418,29 @@ export const buildQuotationRevisionSnapshot = ({
 
     sealedLines.push({
       lineId: line.id,
-      ...(identity ? {
-        itemId: line.itemId ?? null,
-        name: (line.name ?? '').trim(),
-        kind: line.kind === 'SERVICE' ? 'SERVICE' as const : 'PRODUCT' as const,
-        itemSku: line.itemSku ?? null,
-        itemAccountingCode: line.itemAccountingCode ?? null,
-        ...(line.unitRecordId ? { unitRecordId: line.unitRecordId, unitCode: (line.unitCode ?? '').trim(), unitAccountingCode: (line.unitAccountingCode ?? '').trim() } : {}),
-        taxPolicyRecordId: line.taxPolicyRecordId ?? null,
-        taxAccountingCode: (line.taxAccountingCode ?? '').trim(),
-        grossMicros: gross.toString(),
-        documentDiscountMicros: documentDiscount.toString(),
-      } : {}),
+      ...(identity
+        ? {
+            itemId: line.itemId ?? null,
+            name: (line.name ?? '').trim(),
+            kind:
+              line.kind === 'SERVICE'
+                ? ('SERVICE' as const)
+                : ('PRODUCT' as const),
+            itemSku: line.itemSku ?? null,
+            itemAccountingCode: line.itemAccountingCode ?? null,
+            ...(line.unitRecordId
+              ? {
+                  unitRecordId: line.unitRecordId,
+                  unitCode: (line.unitCode ?? '').trim(),
+                  unitAccountingCode: (line.unitAccountingCode ?? '').trim(),
+                }
+              : {}),
+            taxPolicyRecordId: line.taxPolicyRecordId ?? null,
+            taxAccountingCode: (line.taxAccountingCode ?? '').trim(),
+            grossMicros: gross.toString(),
+            documentDiscountMicros: documentDiscount.toString(),
+          }
+        : {}),
       description: (line.description ?? line.name ?? '').trim(),
       unit: (line.unit ?? '').trim(),
       quantityScaled: quantity.toString(),
@@ -396,7 +448,7 @@ export const buildQuotationRevisionSnapshot = ({
       discountMicros: discount.toString(),
       taxMicros: tax.toString(),
       totalMicros: total.toString(),
-        ...(lineTaxPolicy !== ''
+      ...(lineTaxPolicy !== ''
         ? {
             taxPolicy: lineTaxPolicy,
             taxRateBasisPoints: /^\d{1,5}$/.test(lineTaxRate)
@@ -407,8 +459,11 @@ export const buildQuotationRevisionSnapshot = ({
               : null,
           }
         : {}),
-      ...(line.priceSourceKind === 'BASE' || line.priceSourceKind === 'LIST' || line.priceSourceKind === 'MANUAL'
-        ? { priceSourceKind: line.priceSourceKind } : {}),
+      ...(line.priceSourceKind === 'BASE' ||
+      line.priceSourceKind === 'LIST' ||
+      line.priceSourceKind === 'MANUAL'
+        ? { priceSourceKind: line.priceSourceKind }
+        : {}),
       ...((line.selectedPriceListId ?? '').trim() === ''
         ? {}
         : {
@@ -431,7 +486,8 @@ export const buildQuotationRevisionSnapshot = ({
   // saved before the split has no duty field and seals with zero, which is exactly what
   // its stored tax already meant.
   const headerDutyText = (header.dutyExact ?? '').trim();
-  const headerDuty = headerDutyText === '' ? BigInt(0) : microsOf(headerDutyText);
+  const headerDuty =
+    headerDutyText === '' ? BigInt(0) : microsOf(headerDutyText);
 
   if (headerDuty === null) {
     return {
@@ -500,18 +556,24 @@ export const buildQuotationRevisionSnapshot = ({
   return {
     ok: true,
     snapshot: {
-      ...(identity ? {
-        schemaVersion: 2 as const,
-        revisionNumber: identity.revisionNumber,
-        documentTitle: (header.name ?? '').trim(),
-        customerSnapshot: identity.customer,
-        expiresAt: header.expiresAt instanceof Date
-          ? header.expiresAt.toISOString().slice(0, 10) : header.expiresAt ?? null,
-        taxPolicyRecordId: header.taxPolicyRecordId ?? null,
-        taxAccountingCode: (header.taxAccountingCode ?? '').trim(),
-        currencyRecordId: header.quotationCurrencyRecordId ?? null,
-        currencyAccountingCode: (header.currencyAccountingCode ?? '').trim(),
-      } : {}),
+      ...(identity
+        ? {
+            schemaVersion: 2 as const,
+            revisionNumber: identity.revisionNumber,
+            documentTitle: (header.name ?? '').trim(),
+            customerSnapshot: identity.customer,
+            expiresAt:
+              header.expiresAt instanceof Date
+                ? header.expiresAt.toISOString().slice(0, 10)
+                : (header.expiresAt ?? null),
+            taxPolicyRecordId: header.taxPolicyRecordId ?? null,
+            taxAccountingCode: (header.taxAccountingCode ?? '').trim(),
+            currencyRecordId: header.quotationCurrencyRecordId ?? null,
+            currencyAccountingCode: (
+              header.currencyAccountingCode ?? ''
+            ).trim(),
+          }
+        : {}),
       quotationId: header.id,
       version,
       quotationNumber,
@@ -549,8 +611,17 @@ export const buildQuotationRevisionSnapshot = ({
                     phone: (header.issuerPhone ?? '').trim() || null,
                   },
                 }),
-            visitorName:
-              (header.visitorName ?? '').trim() === ''
+            ...(identity.seller
+              ? {
+                  sellerSnapshot: {
+                    workspaceMemberId: identity.seller.workspaceMemberId,
+                    name: identity.seller.name,
+                  },
+                }
+              : {}),
+            visitorName: identity.seller
+              ? identity.seller.name
+              : (header.visitorName ?? '').trim() === ''
                 ? null
                 : (header.visitorName as string).trim(),
             selectedPriceListName:
@@ -562,7 +633,12 @@ export const buildQuotationRevisionSnapshot = ({
       lines: sealedLines,
       totals: {
         grossMicros: headerGross.toString(),
-        ...(identity ? { lineDiscountMicros: headerLineDiscount.toString(), documentDiscountMicros: headerDocumentDiscount.toString() } : {}),
+        ...(identity
+          ? {
+              lineDiscountMicros: headerLineDiscount.toString(),
+              documentDiscountMicros: headerDocumentDiscount.toString(),
+            }
+          : {}),
         // Every discount the customer received: line-level plus the document-level share.
         discountMicros: (
           headerLineDiscount + headerDocumentDiscount
@@ -583,9 +659,7 @@ export const buildQuotationRevisionSnapshot = ({
         ...((header.preRoundTotalExact ?? '').trim() === ''
           ? {}
           : {
-              preRoundTotalMicros: (
-                headerNet + headerTax
-              ).toString(),
+              preRoundTotalMicros: (headerNet + headerTax).toString(),
             }),
         totalMicros: headerTotal.toString(),
       },

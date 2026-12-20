@@ -8,11 +8,17 @@ import { AccountingCustomerFinanceService } from 'src/modules/quotation/services
 import { AccountingPartyOutboundService } from 'src/modules/quotation/services/accounting-party-outbound.service';
 import { AccountingPartyApplyService } from 'src/modules/quotation/services/accounting-party-apply.service';
 
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { ApplicationVariableEntity } from 'src/engine/core-modules/application/application-variable/application-variable.entity';
+import { ApplicationVariableEntityModule } from 'src/engine/core-modules/application/application-variable/application-variable.module';
+import { SecretEncryptionModule } from 'src/engine/core-modules/secret-encryption/secret-encryption.module';
+import { UserWorkspaceEntity } from 'src/engine/core-modules/user-workspace/user-workspace.entity';
 import { LogicFunctionExecutorModule } from 'src/engine/core-modules/logic-function/logic-function-executor/logic-function-executor.module';
 import { AccountingOperationDispatchService } from 'src/modules/quotation/services/accounting-operation-dispatch.service';
 import { AuthModule } from 'src/engine/core-modules/auth/auth.module';
 import { WorkspaceCacheStorageModule } from 'src/engine/workspace-cache-storage/workspace-cache-storage.module';
 import { WorkspaceCacheModule } from 'src/engine/workspace-cache/workspace-cache.module';
+import { provideWorkspaceScopedRepository } from 'src/engine/twenty-orm/workspace-scoped-repository/provide-workspace-scoped-repository';
 import { QuotationUiController } from 'src/modules/quotation/controllers/quotation-ui.controller';
 import { QuotationQueryHookModule } from 'src/modules/quotation/query-hooks/quotation-query-hook.module';
 import { QuotationCommunicationOutboundService } from 'src/modules/quotation/services/quotation-communication-outbound.service';
@@ -21,6 +27,8 @@ import { QuotationDraftPersistenceService } from 'src/modules/quotation/services
 import { QuotationPdfService } from 'src/modules/quotation/services/quotation-pdf.service';
 import { QuotationShareService } from 'src/modules/quotation/services/quotation-share.service';
 import { QuotationUiService } from 'src/modules/quotation/services/quotation-ui.service';
+import { QuotationIssuerAuthorityService } from 'src/modules/quotation/services/quotation-issuer-authority.service';
+import { QuotationSellerAuthorityService } from 'src/modules/quotation/services/quotation-seller-authority.service';
 import { TaxPolicyAuthorityService } from 'src/modules/quotation/services/tax-policy-authority.service';
 import { RoundingRuleAuthorityService } from 'src/modules/quotation/services/rounding-rule-authority.service';
 import { QuotationCurrencyAuthorityService } from 'src/modules/quotation/services/quotation-currency-authority.service';
@@ -30,6 +38,9 @@ import { AccountingDestinationProbeService } from 'src/modules/quotation/service
 
 @Module({
   imports: [
+    TypeOrmModule.forFeature([UserWorkspaceEntity, ApplicationVariableEntity]),
+    ApplicationVariableEntityModule,
+    SecretEncryptionModule,
     AuthModule,
     CoreCommonApiModule,
     LogicFunctionExecutorModule,
@@ -39,6 +50,7 @@ import { AccountingDestinationProbeService } from 'src/modules/quotation/service
   ],
   controllers: [QuotationUiController],
   providers: [
+    provideWorkspaceScopedRepository(ApplicationVariableEntity),
     PriceListVersionService,
     PriceListMembershipService,
     QuotationCatalogPickerService,
@@ -48,6 +60,8 @@ import { AccountingDestinationProbeService } from 'src/modules/quotation/service
     QuotationCommunicationOutboundService,
     QuotationShareService,
     QuotationDraftPersistenceService,
+    QuotationIssuerAuthorityService,
+    QuotationSellerAuthorityService,
     TaxPolicyAuthorityService,
     RoundingRuleAuthorityService,
     QuotationCurrencyAuthorityService,

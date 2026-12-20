@@ -100,6 +100,10 @@ export type QuotationRevisionSnapshot = {
     address: string | null;
     phone: string | null;
   };
+  sellerSnapshot?: {
+    workspaceMemberId: string;
+    name: string;
+  };
   visitorName?: string | null;
   selectedPriceListName?: string | null;
   lines: QuotationRevisionLine[];

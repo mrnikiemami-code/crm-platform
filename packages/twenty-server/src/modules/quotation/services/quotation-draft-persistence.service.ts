@@ -1,5 +1,5 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { In } from 'typeorm';
+import { Injectable, Logger, Optional } from '@nestjs/common';
+import { In, IsNull } from 'typeorm';
 import { isNonEmptyString } from '@sniptt/guards';
 import { isDefined } from 'twenty-shared/utils';
 
@@ -7,7 +7,12 @@ import { type WorkspaceAuthContext } from 'src/engine/core-modules/auth/types/wo
 import { WorkspaceOrmManager } from 'src/engine/twenty-orm/workspace-orm.manager';
 import { type WorkspaceTransactionScope } from 'src/engine/twenty-orm/types/workspace-transaction-scope.type';
 import { validateQuotationPriceProvenance } from 'src/modules/quotation/utils/quotation-price-provenance.util';
+import { QuotationIssuerAuthorityService } from 'src/modules/quotation/services/quotation-issuer-authority.service';
 import { QuotationPermissionService } from 'src/modules/quotation/services/quotation-permission.service';
+import {
+  QuotationSellerAuthorityService,
+  formatWorkspaceMemberDisplayName,
+} from 'src/modules/quotation/services/quotation-seller-authority.service';
 import {
   type QuotationDraftSaveHeader,
   type QuotationDraftSaveLine,
@@ -43,10 +48,27 @@ import {
   type QuotationAccountingSnapshot,
 } from 'src/modules/quotation/utils/quotation-accounting-snapshot.util';
 import { evaluateDocumentCurrencyForSave } from 'src/modules/quotation/utils/quotation-document-currency.util';
-import { commercialColumnsFromDraftHeader } from 'src/modules/quotation/utils/quotation-commercial-header.util';
+import {
+  commercialColumnsFromDraftHeader,
+  type ResolvedDraftCommercialIdentity,
+} from 'src/modules/quotation/utils/quotation-commercial-header.util';
+import {
+  EMPTY_QUOTATION_ISSUER_PROFILE,
+  draftStoredIssuerProfile,
+  isIssuerProfileEmpty,
+  issuerProfilesMatch,
+} from 'src/modules/quotation/utils/quotation-issuer-profile.util';
 
-type UnitSnapshot = { unitRecordId: string; unitCode: string; unit: string; unitAccountingCode: string };
-type LineAccountingSnapshot = UnitSnapshot & { taxPolicyRecordId: string | null; taxAccountingCode: string };
+type UnitSnapshot = {
+  unitRecordId: string;
+  unitCode: string;
+  unit: string;
+  unitAccountingCode: string;
+};
+type LineAccountingSnapshot = UnitSnapshot & {
+  taxPolicyRecordId: string | null;
+  taxAccountingCode: string;
+};
 
 type QuotationHeaderRow = {
   id: string;
@@ -55,6 +77,13 @@ type QuotationHeaderRow = {
   taxPolicy?: string | null;
   taxRateBasisPoints?: string | null;
   dutyRateBasisPoints?: string | null;
+  issuerLegalName?: string | null;
+  issuerNationalId?: string | null;
+  issuerEconomicCode?: string | null;
+  issuerAddress?: string | null;
+  issuerPhone?: string | null;
+  visitorName?: string | null;
+  sellerWorkspaceMemberId?: string | null;
 };
 
 type QuotationLineIdRow = {
@@ -98,6 +127,10 @@ export class QuotationDraftPersistenceService {
   constructor(
     private readonly workspaceOrmManager: WorkspaceOrmManager,
     private readonly quotationPermissionService: QuotationPermissionService,
+    @Optional()
+    private readonly quotationIssuerAuthorityService?: QuotationIssuerAuthorityService,
+    @Optional()
+    private readonly quotationSellerAuthorityService?: QuotationSellerAuthorityService,
   ) {}
 
   async saveDraft({
@@ -126,8 +159,13 @@ export class QuotationDraftPersistenceService {
       );
     }
 
-    const roleId = await this.quotationPermissionService.resolveRoleId(authContext);
-    if (!roleId) return rejected('PERMISSION_MISSING', 'quotation draft requires an actor role');
+    const roleId =
+      await this.quotationPermissionService.resolveRoleId(authContext);
+    if (!roleId)
+      return rejected(
+        'PERMISSION_MISSING',
+        'quotation draft requires an actor role',
+      );
 
     try {
       return await this.workspaceOrmManager.executeInWorkspaceContext(
@@ -149,7 +187,11 @@ export class QuotationDraftPersistenceService {
                 return rejected(totals.code, totals.message);
               }
 
-              const priceRejection = await this.assertPriceProvenance(transactionScope, request, roleId);
+              const priceRejection = await this.assertPriceProvenance(
+                transactionScope,
+                request,
+                roleId,
+              );
               if (priceRejection) return priceRejection;
 
               return isNonEmptyString(request.quotationId)
@@ -211,6 +253,17 @@ export class QuotationDraftPersistenceService {
       return accountingSnapshot.rejection;
     }
 
+    const identity = await this.resolveCommercialIdentity({
+      transactionScope,
+      request,
+      roleId,
+      existing: null,
+    });
+
+    if (!identity.ok) {
+      return identity.rejection;
+    }
+
     const quotationRepository = transactionScope.getRepository('quotation', {
       unionOf: [roleId],
     });
@@ -219,6 +272,7 @@ export class QuotationDraftPersistenceService {
         request.header,
         customerName,
         accountingSnapshot.value.header,
+        identity.value,
       ),
       // A draft is born without a document number: only issuance claims one.
       status: 'DRAFT',
@@ -249,7 +303,10 @@ export class QuotationDraftPersistenceService {
       );
     }
 
-    await this.lockUsedUnitCodes(transactionScope, accountingSnapshot.value.lines);
+    await this.lockUsedUnitCodes(
+      transactionScope,
+      accountingSnapshot.value.lines,
+    );
     return { kind: 'SAVED', quotationId, version: 1, status: 'DRAFT' };
   }
 
@@ -277,6 +334,13 @@ export class QuotationDraftPersistenceService {
         dutyRateBasisPoints: true,
         personId: true,
         companyId: true,
+        issuerLegalName: true,
+        issuerNationalId: true,
+        issuerEconomicCode: true,
+        issuerAddress: true,
+        issuerPhone: true,
+        visitorName: true,
+        sellerWorkspaceMemberId: true,
       },
     });
 
@@ -288,15 +352,29 @@ export class QuotationDraftPersistenceService {
 
     // A reassignment must not turn an inaccessible old customer into an editable
     // quotation. Check both its stored party and the requested destination.
-    const oldPerson = typeof existing.personId === 'string' ? existing.personId : null;
-    const oldCompany = typeof existing.companyId === 'string' ? existing.companyId : null;
+    const oldPerson =
+      typeof existing.personId === 'string' ? existing.personId : null;
+    const oldCompany =
+      typeof existing.companyId === 'string' ? existing.companyId : null;
     if ((oldPerson === null) === (oldCompany === null)) {
-      return rejected('PERMISSION_MISSING', 'quotation customer authority is missing');
+      return rejected(
+        'PERMISSION_MISSING',
+        'quotation customer authority is missing',
+      );
     }
     const oldParty = await transactionScope
-      .getRepository<{ id: string }>(oldPerson ? 'person' : 'company', { unionOf: [roleId] })
-      .findOne({ where: { id: oldPerson ?? oldCompany }, select: { id: true } });
-    if (!oldParty) return rejected('PERMISSION_MISSING', 'quotation customer is not readable');
+      .getRepository<{ id: string }>(oldPerson ? 'person' : 'company', {
+        unionOf: [roleId],
+      })
+      .findOne({
+        where: { id: oldPerson ?? oldCompany },
+        select: { id: true },
+      });
+    if (!oldParty)
+      return rejected(
+        'PERMISSION_MISSING',
+        'quotation customer is not readable',
+      );
 
     if (!canEditQuotationContent(row.status)) {
       return rejected(
@@ -368,6 +446,17 @@ export class QuotationDraftPersistenceService {
       return accountingSnapshot.rejection;
     }
 
+    const identity = await this.resolveCommercialIdentity({
+      transactionScope,
+      request,
+      roleId,
+      existing: row,
+    });
+
+    if (!identity.ok) {
+      return identity.rejection;
+    }
+
     // The conditional update is the concurrency gate: a parallel save that bumps
     // the version, or a lifecycle transition that freezes the content, makes this
     // statement match zero rows and the whole transaction is abandoned.
@@ -382,13 +471,19 @@ export class QuotationDraftPersistenceService {
           request.header,
           customerName,
           accountingSnapshot.value.header,
+          identity.value,
         ),
         version: currentVersion + 1,
       },
     );
 
     if (updated.affected === 0) {
-      return this.describeLostClaim({ transactionScope, quotationId, row, roleId });
+      return this.describeLostClaim({
+        transactionScope,
+        quotationId,
+        row,
+        roleId,
+      });
     }
 
     await this.reconcileLines({
@@ -399,7 +494,10 @@ export class QuotationDraftPersistenceService {
       documentCurrencyCode: accountingSnapshot.value.documentCurrencyCode,
     });
 
-    await this.lockUsedUnitCodes(transactionScope, accountingSnapshot.value.lines);
+    await this.lockUsedUnitCodes(
+      transactionScope,
+      accountingSnapshot.value.lines,
+    );
     return {
       kind: 'SAVED',
       quotationId,
@@ -495,8 +593,7 @@ export class QuotationDraftPersistenceService {
     const checkedCodes = new Set<string>();
 
     for (const [index, line] of request.lines.entries()) {
-      const lineCode =
-        (line.taxPolicy ?? '').trim() || headerCode;
+      const lineCode = (line.taxPolicy ?? '').trim() || headerCode;
 
       if (lineCode === '' || checkedCodes.has(lineCode)) {
         if (lineCode === '') {
@@ -586,8 +683,7 @@ export class QuotationDraftPersistenceService {
       const matchesApprovedHeader =
         reusesHeaderPolicy &&
         declaredRate === (request.header.taxRateBasisPoints ?? '').trim() &&
-        declaredDuty ===
-          (request.header.dutyRateBasisPoints ?? '0').trim();
+        declaredDuty === (request.header.dutyRateBasisPoints ?? '0').trim();
 
       if (!matchesCatalog && !matchesApprovedHeader) {
         return rejected(
@@ -628,7 +724,10 @@ export class QuotationDraftPersistenceService {
     const resolveTaxPolicyRow = async (
       taxPolicyCode: string,
     ): Promise<
-      | { ok: true; value: { taxPolicyRecordId: string; taxAccountingCode: string } }
+      | {
+          ok: true;
+          value: { taxPolicyRecordId: string; taxAccountingCode: string };
+        }
       | { ok: false; rejection: QuotationDraftSaveOutcome }
     > => {
       const cached = policyCache.get(taxPolicyCode);
@@ -706,8 +805,7 @@ export class QuotationDraftPersistenceService {
     }> = [];
 
     for (const line of request.lines) {
-      const lineCode =
-        (line.taxPolicy ?? '').trim() || taxPolicyCode;
+      const lineCode = (line.taxPolicy ?? '').trim() || taxPolicyCode;
 
       if (lineCode === '') {
         lineSnapshots.push({
@@ -726,7 +824,9 @@ export class QuotationDraftPersistenceService {
       lineSnapshots.push(resolved.value);
     }
 
-    const currencyCode = (request.header.currencyCode ?? '').trim().toUpperCase();
+    const currencyCode = (request.header.currencyCode ?? '')
+      .trim()
+      .toUpperCase();
 
     if (currencyCode === '') {
       return {
@@ -792,7 +892,10 @@ export class QuotationDraftPersistenceService {
     for (const [index, line] of request.lines.entries()) {
       const lineCurrency = (line.currencyCode ?? '').trim().toUpperCase();
 
-      if (lineCurrency !== '' && lineCurrency !== currencyDecision.currencyCode) {
+      if (
+        lineCurrency !== '' &&
+        lineCurrency !== currencyDecision.currencyCode
+      ) {
         return {
           ok: false,
           rejection: rejected(
@@ -803,7 +906,10 @@ export class QuotationDraftPersistenceService {
       }
     }
 
-    const unitSnapshots = await this.resolveUnitSnapshots(transactionScope, request.lines);
+    const unitSnapshots = await this.resolveUnitSnapshots(
+      transactionScope,
+      request.lines,
+    );
     if (!unitSnapshots.ok) return unitSnapshots;
 
     return {
@@ -815,7 +921,10 @@ export class QuotationDraftPersistenceService {
           quotationCurrencyRecordId: currencyRow.id,
           currencyAccountingCode: (currencyRow.accountingCode ?? '').trim(),
         }),
-        lines: lineSnapshots.map((snapshot, index) => ({ ...snapshot, ...unitSnapshots.value[index] })),
+        lines: lineSnapshots.map((snapshot, index) => ({
+          ...snapshot,
+          ...unitSnapshots.value[index],
+        })),
         documentCurrencyCode: currencyDecision.currencyCode,
       },
     };
@@ -830,53 +939,134 @@ export class QuotationDraftPersistenceService {
     roleId: string,
   ): Promise<QuotationDraftSaveOutcome | null> {
     const result = await validateQuotationPriceProvenance(
-      scope, request.header, request.lines, roleId, new Date().toISOString().slice(0, 10),
+      scope,
+      request.header,
+      request.lines,
+      roleId,
+      new Date().toISOString().slice(0, 10),
     );
-    if (!result.ok) return rejected('PRICE_PROVENANCE_INVALID', 'فهرست یا قیمت انتخاب‌شده معتبر نیست؛ کالا را مجدداً انتخاب کنید.');
+    if (!result.ok)
+      return rejected(
+        'PRICE_PROVENANCE_INVALID',
+        'فهرست یا قیمت انتخاب‌شده معتبر نیست؛ کالا را مجدداً انتخاب کنید.',
+      );
     request.header.selectedPriceListName = result.listName;
     return null;
   }
 
   // Resolve the selected unit from the workspace, not from the client's label.
   // Catalog items must use their configured primary unit; no guessed legacy mapping.
-  private async resolveUnitSnapshots(scope: WorkspaceTransactionScope, lines: QuotationDraftSaveLine[]): Promise<
-    { ok: true; value: UnitSnapshot[] } | { ok: false; rejection: QuotationDraftSaveOutcome }
+  private async resolveUnitSnapshots(
+    scope: WorkspaceTransactionScope,
+    lines: QuotationDraftSaveLine[],
+  ): Promise<
+    | { ok: true; value: UnitSnapshot[] }
+    | { ok: false; rejection: QuotationDraftSaveOutcome }
   > {
-    const fail = (code: string, message: string) => ({ ok: false as const, rejection: rejected(code, message) });
-    const unitIds = [...new Set(lines.flatMap(line => line.unitRecordId ? [line.unitRecordId] : []))];
-    if (lines.some(line => !line.unitRecordId)) return fail('UNIT_MAPPING_REQUIRED', 'واحد اندازه‌گیری هر ردیف را تعیین کنید.');
-    const itemIds = [...new Set(lines.flatMap(line => line.itemId ? [line.itemId] : []))];
-    const units = await scope.getRepository<WorkspaceQuotationUnitRow>('quotationUnit', { shouldBypassPermissionChecks: true })
-      .find({ where: { id: In(unitIds) }, select: { id: true, code: true, name: true, accountingCode: true, isActive: true } });
-    const items = itemIds.length ? await scope.getRepository<{ id: string; unitRecordId: string | null; isActive: boolean }>('catalogItem', { shouldBypassPermissionChecks: true })
-      .find({ where: { id: In(itemIds) }, select: { id: true, unitRecordId: true, isActive: true } }) : [];
-    const unitById = new Map(units.map(unit => [unit.id, unit]));
-    const itemById = new Map(items.map(item => [item.id, item]));
+    const fail = (code: string, message: string) => ({
+      ok: false as const,
+      rejection: rejected(code, message),
+    });
+    const unitIds = [
+      ...new Set(
+        lines.flatMap((line) => (line.unitRecordId ? [line.unitRecordId] : [])),
+      ),
+    ];
+    if (lines.some((line) => !line.unitRecordId))
+      return fail(
+        'UNIT_MAPPING_REQUIRED',
+        'واحد اندازه‌گیری هر ردیف را تعیین کنید.',
+      );
+    const itemIds = [
+      ...new Set(lines.flatMap((line) => (line.itemId ? [line.itemId] : []))),
+    ];
+    const units = await scope
+      .getRepository<WorkspaceQuotationUnitRow>('quotationUnit', {
+        shouldBypassPermissionChecks: true,
+      })
+      .find({
+        where: { id: In(unitIds) },
+        select: {
+          id: true,
+          code: true,
+          name: true,
+          accountingCode: true,
+          isActive: true,
+        },
+      });
+    const items = itemIds.length
+      ? await scope
+          .getRepository<{
+            id: string;
+            unitRecordId: string | null;
+            isActive: boolean;
+          }>('catalogItem', { shouldBypassPermissionChecks: true })
+          .find({
+            where: { id: In(itemIds) },
+            select: { id: true, unitRecordId: true, isActive: true },
+          })
+      : [];
+    const unitById = new Map(units.map((unit) => [unit.id, unit]));
+    const itemById = new Map(items.map((item) => [item.id, item]));
     const result: UnitSnapshot[] = [];
     for (const line of lines) {
       const unit = unitById.get(line.unitRecordId ?? '');
-      if (!unit || unit.isActive !== true || !unit.code?.trim() || !unit.name?.trim()) {
-        return fail('UNIT_MAPPING_REQUIRED', 'واحد اندازه‌گیری معتبر و فعال انتخاب کنید.');
+      if (
+        !unit ||
+        unit.isActive !== true ||
+        !unit.code?.trim() ||
+        !unit.name?.trim()
+      ) {
+        return fail(
+          'UNIT_MAPPING_REQUIRED',
+          'واحد اندازه‌گیری معتبر و فعال انتخاب کنید.',
+        );
       }
       if (line.itemId) {
         const item = itemById.get(line.itemId);
         if (!item || item.isActive !== true || item.unitRecordId !== unit.id) {
-          return fail('UNIT_MAPPING_REQUIRED', 'واحد ردیف با واحد اصلی کالای فعال کاتالوگ یکسان نیست.');
+          return fail(
+            'UNIT_MAPPING_REQUIRED',
+            'واحد ردیف با واحد اصلی کالای فعال کاتالوگ یکسان نیست.',
+          );
         }
       }
-      result.push({ unitRecordId: unit.id, unitCode: unit.code.trim(), unit: unit.name.trim(), unitAccountingCode: (unit.accountingCode ?? '').trim() });
+      result.push({
+        unitRecordId: unit.id,
+        unitCode: unit.code.trim(),
+        unit: unit.name.trim(),
+        unitAccountingCode: (unit.accountingCode ?? '').trim(),
+      });
     }
     return { ok: true, value: result };
   }
 
-  private async lockUsedUnitCodes(scope: WorkspaceTransactionScope, snapshots: UnitSnapshot[]): Promise<void> {
-    const ids = [...new Set(snapshots.filter(unit => unit.unitAccountingCode !== '').map(unit => unit.unitRecordId))].sort();
+  private async lockUsedUnitCodes(
+    scope: WorkspaceTransactionScope,
+    snapshots: UnitSnapshot[],
+  ): Promise<void> {
+    const ids = [
+      ...new Set(
+        snapshots
+          .filter((unit) => unit.unitAccountingCode !== '')
+          .map((unit) => unit.unitRecordId),
+      ),
+    ].sort();
     if (ids.length === 0) return;
-    const repository = scope.getRepository<WorkspaceQuotationUnitRow>('quotationUnit', { shouldBypassPermissionChecks: true });
+    const repository = scope.getRepository<WorkspaceQuotationUnitRow>(
+      'quotationUnit',
+      { shouldBypassPermissionChecks: true },
+    );
     // Monotonic durable flag; the entire save rolls back if this write fails.
     for (const id of ids) {
-      const updated = await repository.update({ id }, { accountingCodeLocked: true });
-      if (updated.affected !== 1) throw new Error('UNIT_MAPPING_REQUIRED: unit first-use lock not persisted');
+      const updated = await repository.update(
+        { id },
+        { accountingCodeLocked: true },
+      );
+      if (updated.affected !== 1)
+        throw new Error(
+          'UNIT_MAPPING_REQUIRED: unit first-use lock not persisted',
+        );
     }
   }
 
@@ -989,10 +1179,232 @@ export class QuotationDraftPersistenceService {
     }
   }
 
+  private async resolveCommercialIdentity({
+    transactionScope,
+    request,
+    roleId,
+    existing,
+  }: {
+    transactionScope: WorkspaceTransactionScope;
+    request: QuotationDraftSaveRequest;
+    roleId: string;
+    existing: QuotationHeaderRow | null;
+  }): Promise<
+    | { ok: true; value: ResolvedDraftCommercialIdentity }
+    | { ok: false; rejection: QuotationDraftSaveOutcome }
+  > {
+    const workspaceProfile = this.quotationIssuerAuthorityService
+      ? await this.quotationIssuerAuthorityService.readProfileForWorkspace(
+          transactionScope.workspaceId,
+        )
+      : { ...EMPTY_QUOTATION_ISSUER_PROFILE };
+
+    const clientIssuer = draftStoredIssuerProfile(request.header);
+    let issuerProfile = workspaceProfile;
+
+    if (existing === null) {
+      if (
+        !isIssuerProfileEmpty(clientIssuer) &&
+        !issuerProfilesMatch(clientIssuer, workspaceProfile)
+      ) {
+        return {
+          ok: false,
+          rejection: rejected(
+            'ISSUER_CLIENT_OVERRIDE_FORBIDDEN',
+            'issuer fields cannot override the workspace legal profile',
+          ),
+        };
+      }
+    } else {
+      const storedIssuer = draftStoredIssuerProfile(existing);
+
+      if (request.header.refreshIssuerFromProfile === true) {
+        if (
+          !isIssuerProfileEmpty(clientIssuer) &&
+          !issuerProfilesMatch(clientIssuer, workspaceProfile) &&
+          !issuerProfilesMatch(clientIssuer, storedIssuer)
+        ) {
+          return {
+            ok: false,
+            rejection: rejected(
+              'ISSUER_CLIENT_OVERRIDE_FORBIDDEN',
+              'issuer fields cannot override the workspace legal profile',
+            ),
+          };
+        }
+
+        issuerProfile = workspaceProfile;
+      } else {
+        if (
+          !isIssuerProfileEmpty(clientIssuer) &&
+          !issuerProfilesMatch(clientIssuer, storedIssuer)
+        ) {
+          return {
+            ok: false,
+            rejection: rejected(
+              'ISSUER_CLIENT_OVERRIDE_FORBIDDEN',
+              'issuer fields cannot be edited per document',
+            ),
+          };
+        }
+
+        issuerProfile = storedIssuer;
+      }
+    }
+
+    const requestedMemberId =
+      (request.header.sellerWorkspaceMemberId ?? '').trim() || null;
+    const clientVisitorName = (request.header.visitorName ?? '').trim() || null;
+    const uuidPattern =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+    if (requestedMemberId !== null) {
+      if (!uuidPattern.test(requestedMemberId)) {
+        return {
+          ok: false,
+          rejection: rejected(
+            'SELLER_MEMBER_INVALID',
+            'sellerWorkspaceMemberId is not a valid UUID',
+          ),
+        };
+      }
+
+      let resolvedMember: { id: string; label: string } | null = null;
+
+      if (this.quotationSellerAuthorityService) {
+        resolvedMember =
+          await this.quotationSellerAuthorityService.resolveActiveSellerInScope(
+            {
+              transactionScope,
+              workspaceId: transactionScope.workspaceId,
+              roleId,
+              workspaceMemberId: requestedMemberId,
+            },
+          );
+      } else {
+        const repo = transactionScope.getRepository<{
+          id: string;
+          deletedAt?: Date | string | null;
+          userEmail?: string | null;
+          name?: { firstName?: string | null; lastName?: string | null } | null;
+          nameFirstName?: string | null;
+          nameLastName?: string | null;
+        }>('workspaceMember', { unionOf: [roleId] });
+
+        const rawMember = repo
+          ? await repo.findOne({
+              where: { id: requestedMemberId, deletedAt: IsNull() },
+              select: {
+                id: true,
+                deletedAt: true,
+                nameFirstName: true,
+                nameLastName: true,
+                userEmail: true,
+              },
+            })
+          : null;
+        const label = rawMember
+          ? formatWorkspaceMemberDisplayName(rawMember)
+          : null;
+
+        resolvedMember =
+          rawMember && !rawMember.deletedAt && label
+            ? { id: rawMember.id, label }
+            : null;
+      }
+
+      if (resolvedMember === null) {
+        return {
+          ok: false,
+          rejection: rejected(
+            'SELLER_MEMBER_NOT_AVAILABLE',
+            'selected workspaceMember is not active or visible in this workspace',
+          ),
+        };
+      }
+
+      if (
+        clientVisitorName !== null &&
+        clientVisitorName !== resolvedMember.label
+      ) {
+        return {
+          ok: false,
+          rejection: rejected(
+            'SELLER_LABEL_FORGED',
+            'client visitorName does not match the resolved workspaceMember display name',
+          ),
+        };
+      }
+
+      return {
+        ok: true,
+        value: {
+          issuerProfile,
+          sellerWorkspaceMemberId: resolvedMember.id,
+          visitorName: resolvedMember.label,
+        },
+      };
+    }
+
+    if (existing !== null) {
+      const existingMemberId =
+        (existing.sellerWorkspaceMemberId ?? '').trim() || null;
+      const existingVisitorName = (existing.visitorName ?? '').trim() || null;
+
+      if (
+        existingMemberId === null &&
+        existingVisitorName !== null &&
+        request.header.clearLegacySeller !== true
+      ) {
+        if (
+          clientVisitorName !== null &&
+          clientVisitorName !== existingVisitorName
+        ) {
+          return {
+            ok: false,
+            rejection: rejected(
+              'SELLER_LABEL_FORGED',
+              'free-text seller label cannot be modified; choose an active workspaceMember',
+            ),
+          };
+        }
+
+        return {
+          ok: true,
+          value: {
+            issuerProfile,
+            sellerWorkspaceMemberId: null,
+            visitorName: existingVisitorName,
+          },
+        };
+      }
+    }
+
+    if (clientVisitorName !== null) {
+      return {
+        ok: false,
+        rejection: rejected(
+          'SELLER_LABEL_FORGED',
+          'free-text visitorName is forbidden without an active workspaceMember',
+        ),
+      };
+    }
+
+    return {
+      ok: true,
+      value: {
+        issuerProfile,
+        sellerWorkspaceMemberId: null,
+        visitorName: null,
+      },
+    };
+  }
+
   private buildHeaderColumns(
     header: QuotationDraftSaveHeader,
     customerName: string | null,
     accountingSnapshot: QuotationAccountingSnapshot,
+    identity: ResolvedDraftCommercialIdentity,
   ): Record<string, unknown> {
     return {
       name: header.name,
@@ -1030,7 +1442,7 @@ export class QuotationDraftPersistenceService {
         header.totalExact,
         resolveCurrencyLabel(header.currencyCode),
       ),
-      ...commercialColumnsFromDraftHeader(header),
+      ...commercialColumnsFromDraftHeader(header, identity),
     };
   }
 
@@ -1074,7 +1486,8 @@ export class QuotationDraftPersistenceService {
       // drafts do not all land at position 0 in object views.
       position: sortOrder,
       itemId: line.itemId,
-      priceSourceKind: line.priceSourceKind ?? (line.selectedPriceId ? 'LIST' : 'MANUAL'),
+      priceSourceKind:
+        line.priceSourceKind ?? (line.selectedPriceId ? 'LIST' : 'MANUAL'),
       selectedPriceListId: line.selectedPriceListId ?? null,
       selectedPriceId: line.selectedPriceId ?? null,
       selectedPriceValidFrom: line.selectedPriceValidFrom ?? null,

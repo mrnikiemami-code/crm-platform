@@ -13,7 +13,6 @@ import {
   type DraftDiscountInput,
   type DraftQuotationInput,
 } from 'src/domain/quotation/draft-quotation';
-import { mergeIssuerSnapshotWithDefaults } from 'src/domain/quotation/issuer-defaults';
 import { persistDraftQuotation } from 'src/services/quotation-persist.service';
 import { loadTaxPolicies } from 'src/services/tax-policy.service';
 import {
@@ -65,22 +64,35 @@ const handler = async (event: RoutePayload<unknown>) => {
   const body = asRecord(event.body);
   const linesRaw = Array.isArray(body.lines) ? body.lines : [];
 
-  const issuerMerged = mergeIssuerSnapshotWithDefaults(
-    {
-      issuerLegalName: readString(body.issuerLegalName) || null,
-      issuerNationalId: readString(body.issuerNationalId) || null,
-      issuerEconomicCode: readString(body.issuerEconomicCode) || null,
-      issuerAddress: readString(body.issuerAddress) || null,
-      issuerPhone: readString(body.issuerPhone) || null,
-    },
-    {
-      QUOTATION_ISSUER_LEGAL_NAME: process.env.QUOTATION_ISSUER_LEGAL_NAME,
-      QUOTATION_ISSUER_NATIONAL_ID: process.env.QUOTATION_ISSUER_NATIONAL_ID,
-      QUOTATION_ISSUER_ECONOMIC_CODE: process.env.QUOTATION_ISSUER_ECONOMIC_CODE,
-      QUOTATION_ISSUER_ADDRESS: process.env.QUOTATION_ISSUER_ADDRESS,
-      QUOTATION_ISSUER_PHONE: process.env.QUOTATION_ISSUER_PHONE,
-    },
-  );
+  const clientIssuerFields = [
+    readString(body.issuerLegalName),
+    readString(body.issuerNationalId),
+    readString(body.issuerEconomicCode),
+    readString(body.issuerAddress),
+    readString(body.issuerPhone),
+  ].filter((value) => value !== '');
+
+  if (clientIssuerFields.length > 0) {
+    return {
+      success: false,
+      code: 'ISSUER_CLIENT_OVERRIDE_FORBIDDEN',
+      message:
+        'مشخصات حقوقی صادرکننده از نمایه فضای کاری خوانده می‌شود و قابل ارسال دستی نیست.',
+    };
+  }
+
+  const sellerWorkspaceMemberId =
+    readString(body.sellerWorkspaceMemberId) || null;
+  const clientVisitorName = readString(body.visitorName) || null;
+
+  if (sellerWorkspaceMemberId === null && clientVisitorName !== null && !readString(body.quotationId)) {
+    return {
+      success: false,
+      code: 'SELLER_LABEL_FORGED',
+      message:
+        'نام فروشنده فقط از عضو فعال فضای کاری خوانده می‌شود و ثبت یا جعل متن آزاد مجاز نیست.',
+    };
+  }
 
   const input: DraftQuotationInput = {
     quotationId: readString(body.quotationId) || null,
@@ -98,8 +110,12 @@ const handler = async (event: RoutePayload<unknown>) => {
     paymentDueDate: readString(body.paymentDueDate) || null,
     deliveryTerms: readString(body.deliveryTerms) || null,
     documentNotes: readString(body.documentNotes) || null,
-    ...issuerMerged,
-    visitorName: readString(body.visitorName) || null,
+    visitorName: clientVisitorName,
+    sellerWorkspaceMemberId,
+    ...(body.refreshIssuerFromProfile === true
+      ? { refreshIssuerFromProfile: true }
+      : {}),
+    ...(body.clearLegacySeller === true ? { clearLegacySeller: true } : {}),
     selectedPriceListId: readString(body.selectedPriceListId) || null,
     selectedPriceListName: readString(body.selectedPriceListName) || null,
     taxPolicy: readString(body.taxPolicy) || DEFAULT_TAX_POLICY_ID,

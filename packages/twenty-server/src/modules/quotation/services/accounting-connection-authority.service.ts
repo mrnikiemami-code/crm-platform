@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { ILike, In, IsNull, LessThanOrEqual, MoreThanOrEqual } from 'typeorm';
 
 import { type ActorMetadata, FieldActorSource } from 'twenty-shared/types';
@@ -12,6 +12,7 @@ import { type WorkspaceRepository } from 'src/engine/twenty-orm/repository/works
 import { type WorkspaceTransactionScope } from 'src/engine/twenty-orm/types/workspace-transaction-scope.type';
 import { WorkspaceOrmManager } from 'src/engine/twenty-orm/workspace-orm.manager';
 import { QuotationPermissionService } from 'src/modules/quotation/services/quotation-permission.service';
+import { QuotationSellerAuthorityService } from 'src/modules/quotation/services/quotation-seller-authority.service';
 import {
   type AccountingConnectionOutcome,
   type AccountingConnectionView,
@@ -54,6 +55,16 @@ import {
   type PriceTierMappingDocument,
   type TierSampleObservationInput,
 } from 'src/modules/quotation/utils/price-tier-mapping.util';
+import {
+  EMPTY_VISITOR_MAPPING_DOCUMENT,
+  isVisitorMappingBindingStale,
+  isVisitorMappingCrossDestination,
+  mergeFinancialSettingsWithVisitorMapping,
+  parseVisitorMappingDocument,
+  readVisitorMappingFromFinancialSettings,
+  visitorMappingRevision,
+  type VisitorMappingDocument,
+} from 'src/modules/quotation/utils/visitor-mapping.util';
 
 const CONNECTION_COLUMNS = {
   id: true,
@@ -91,7 +102,11 @@ const isActiveCommercialList = (
   currencyCode: string,
   pricingDay: string,
 ): boolean => {
-  if (!list.isActive || !list.code?.trim() || list.currencyCode !== currencyCode) {
+  if (
+    !list.isActive ||
+    !list.code?.trim() ||
+    list.currencyCode !== currencyCode
+  ) {
     return false;
   }
 
@@ -149,9 +164,7 @@ const readSpecialCodes = (
     discount: raw.discount === true,
     duty: raw.duty === true,
     tax: raw.tax === true,
-    ...(Object.keys(specialItemCodes).length === 0
-      ? {}
-      : { specialItemCodes }),
+    ...(Object.keys(specialItemCodes).length === 0 ? {} : { specialItemCodes }),
     ...(Object.keys(mappings).length === 0
       ? {}
       : {
@@ -166,7 +179,9 @@ const readSpecialCodes = (
   };
 };
 
-const readMoneyUnit = (value: string | null): AccountingConnectionSettings['moneyUnit'] =>
+const readMoneyUnit = (
+  value: string | null,
+): AccountingConnectionSettings['moneyUnit'] =>
   value === 'RIAL' || value === 'TOMAN' ? value : 'UNCONFIRMED';
 
 const readFinancialSettings = (
@@ -210,7 +225,9 @@ const readFinancialSettings = (
   };
 };
 
-const toView = (row: WorkspaceAccountingConnectionRow): AccountingConnectionView => ({
+const toView = (
+  row: WorkspaceAccountingConnectionRow,
+): AccountingConnectionView => ({
   recordId: row.id,
   name: readText(row.name) || readText(row.adapterId),
   adapterId: readText(row.adapterId),
@@ -263,6 +280,8 @@ export class AccountingConnectionAuthorityService {
     private readonly workspaceOrmManager: WorkspaceOrmManager,
     private readonly quotationPermissionService: QuotationPermissionService,
     private readonly destinationProbe: AccountingDestinationProbeService,
+    @Optional()
+    private readonly quotationSellerAuthorityService?: QuotationSellerAuthorityService,
   ) {}
 
   private connectionRepositoryForActor(
@@ -279,16 +298,27 @@ export class AccountingConnectionAuthorityService {
   private clearedPriceTierFinancialSettings(
     financialSettings: unknown,
   ): Record<string, unknown> {
+    const nowIso = new Date().toISOString();
+    const withClearedTier = mergeFinancialSettingsWithPriceTierMapping(
+      asRecord(financialSettings) ?? {},
+      financialSettings,
+      {
+        ...EMPTY_PRICE_TIER_MAPPING_DOCUMENT,
+        updatedAt: nowIso,
+      },
+    );
+
     return {
-      ...mergeFinancialSettingsWithPriceTierMapping(
-        asRecord(financialSettings) ?? {},
-        financialSettings,
+      ...mergeFinancialSettingsWithVisitorMapping(
+        withClearedTier,
+        withClearedTier,
         {
-          ...EMPTY_PRICE_TIER_MAPPING_DOCUMENT,
-          updatedAt: new Date().toISOString(),
+          ...EMPTY_VISITOR_MAPPING_DOCUMENT,
+          updatedAt: nowIso,
         },
       ),
       priceTierMappingRevision: randomUUID(),
+      visitorMappingRevision: randomUUID(),
     };
   }
 
@@ -373,10 +403,11 @@ export class AccountingConnectionAuthorityService {
 
     return this.inWorkspace(authContext, () =>
       this.runLocked(async (scope) => {
-        const repository = scope.getRepository<WorkspaceAccountingConnectionRow>(
-          'accountingConnection',
-          { shouldBypassPermissionChecks: true },
-        );
+        const repository =
+          scope.getRepository<WorkspaceAccountingConnectionRow>(
+            'accountingConnection',
+            { shouldBypassPermissionChecks: true },
+          );
         const existing =
           input.recordId === null
             ? null
@@ -394,25 +425,44 @@ export class AccountingConnectionAuthorityService {
 
         // A bound connection owns its remote identities and its history. Repointing
         // it to another vendor or dataset would silently reinterpret every mapping.
-        if (existing !== null && (
-          readText(existing.adapterId) !== adapterId ||
-          readText(existing.baseUrl).replace(/\/+$/, '') !== settings.value.baseUrl ||
-          (adapterId === 'asan' && readText(existing.remoteUserId) !== settings.value.remoteUserId) ||
-          (adapterId === 'mock' && readFinancialSettings(existing.financialSettings).mockProfile !== settings.value.financial.mockProfile) ||
-          (readMoneyUnit(existing.moneyUnit) !== 'UNCONFIRMED' &&
-            readMoneyUnit(existing.moneyUnit) !== settings.value.moneyUnit)
-        )) {
-          if (readText(existing.datasetBindingId)) return refused('ACCOUNTING_DATASET_REBIND_REQUIRED', 'هویت مجموعه داده این اتصال قفل شده است؛ اتصال جدید ایجاد کنید.');
-          for (const object of ['accountingItemLink', 'accountingPartyLink', 'accountingSyncOperation']) {
-            const history = scope.getRepository<{ id: string; connectionId: string }>(
-              object, { shouldBypassPermissionChecks: true },
+        if (
+          existing !== null &&
+          (readText(existing.adapterId) !== adapterId ||
+            readText(existing.baseUrl).replace(/\/+$/, '') !==
+              settings.value.baseUrl ||
+            (adapterId === 'asan' &&
+              readText(existing.remoteUserId) !==
+                settings.value.remoteUserId) ||
+            (adapterId === 'mock' &&
+              readFinancialSettings(existing.financialSettings).mockProfile !==
+                settings.value.financial.mockProfile) ||
+            (readMoneyUnit(existing.moneyUnit) !== 'UNCONFIRMED' &&
+              readMoneyUnit(existing.moneyUnit) !== settings.value.moneyUnit))
+        ) {
+          if (readText(existing.datasetBindingId))
+            return refused(
+              'ACCOUNTING_DATASET_REBIND_REQUIRED',
+              'هویت مجموعه داده این اتصال قفل شده است؛ اتصال جدید ایجاد کنید.',
             );
+          for (const object of [
+            'accountingItemLink',
+            'accountingPartyLink',
+            'accountingSyncOperation',
+          ]) {
+            const history = scope.getRepository<{
+              id: string;
+              connectionId: string;
+            }>(object, { shouldBypassPermissionChecks: true });
             const linked = await history.findOne({
-              where: { connectionId: existing.id }, withDeleted: true, select: { id: true },
+              where: { connectionId: existing.id },
+              withDeleted: true,
+              select: { id: true },
             });
             if (linked !== null) {
-              return refused('ACCOUNTING_DATASET_REBIND_REQUIRED',
-                'این اتصال دارای سوابق است؛ برای تغییر مقصد، هویت داده یا واحد پول، اتصال جدید ایجاد کنید.');
+              return refused(
+                'ACCOUNTING_DATASET_REBIND_REQUIRED',
+                'این اتصال دارای سوابق است؛ برای تغییر مقصد، هویت داده یا واحد پول، اتصال جدید ایجاد کنید.',
+              );
             }
           }
         }
@@ -423,14 +473,22 @@ export class AccountingConnectionAuthorityService {
           existing === null ||
           (readText(existing.adapterVersion) === contract.contractVersion &&
             readText(existing.adapterId) === adapterId &&
-            readText(existing.baseUrl).replace(/\/+$/, '') === settings.value.baseUrl &&
-            (adapterId !== 'asan' || readText(existing.remoteUserId) === settings.value.remoteUserId) &&
-            (adapterId !== 'mock' || readFinancialSettings(existing.financialSettings).mockProfile === settings.value.financial.mockProfile) &&
+            readText(existing.baseUrl).replace(/\/+$/, '') ===
+              settings.value.baseUrl &&
+            (adapterId !== 'asan' ||
+              readText(existing.remoteUserId) ===
+                settings.value.remoteUserId) &&
+            (adapterId !== 'mock' ||
+              readFinancialSettings(existing.financialSettings).mockProfile ===
+                settings.value.financial.mockProfile) &&
             readMoneyUnit(existing.moneyUnit) === settings.value.moneyUnit &&
             readConnectionCommercialCurrency(existing.financialSettings) ===
               readConnectionCommercialCurrency(settings.value.financial));
-        const nextFinancialSettings = mergeFinancialSettingsWithPriceTierMapping(
-          settings.value.financial as unknown as Record<string, unknown>,
+        const nextFinancialSettings = mergeFinancialSettingsWithVisitorMapping(
+          mergeFinancialSettingsWithPriceTierMapping(
+            settings.value.financial as unknown as Record<string, unknown>,
+            existing?.financialSettings ?? null,
+          ),
           existing?.financialSettings ?? null,
         );
         // An identity or currency change invalidates old mappings without
@@ -460,13 +518,10 @@ export class AccountingConnectionAuthorityService {
             updatedBy: actor,
           } as never);
         } else {
-          await repository.update(
-            { id: existing.id },
-            {
-              ...values,
-              updatedBy: actor,
-            } as never,
-          );
+          await repository.update({ id: existing.id }, {
+            ...values,
+            updatedBy: actor,
+          } as never);
         }
 
         return {
@@ -493,92 +548,318 @@ export class AccountingConnectionAuthorityService {
     if (typeof sourceProfile !== 'string') return null;
     try {
       const group = JSON.parse(sourceProfile)?.sourceObservation;
-      return group?.version === '1' && typeof group.priceListId === 'string' &&
-        /^(0|[1-9]\d{0,18})$/.test(group.priceListId) ? group.priceListId : null;
-    } catch { return null; }
+      return group?.version === '1' &&
+        typeof group.priceListId === 'string' &&
+        /^(0|[1-9]\d{0,18})$/.test(group.priceListId)
+        ? group.priceListId
+        : null;
+    } catch {
+      return null;
+    }
   }
 
   private parseGroupMappings(value: unknown): Record<string, string> | null {
     if (value == null) return {};
     if (typeof value !== 'object' || Array.isArray(value)) return null;
     const entries = Object.entries(value);
-    if (entries.length > 1000 || entries.some(([key, id]) => !/^(0|[1-9]\d{0,18})$/.test(key) ||
-      typeof id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))) return null;
+    if (
+      entries.length > 1000 ||
+      entries.some(
+        ([key, id]) =>
+          !/^(0|[1-9]\d{0,18})$/.test(key) ||
+          typeof id !== 'string' ||
+          !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+            id,
+          ),
+      )
+    )
+      return null;
     return Object.fromEntries(entries) as Record<string, string>;
   }
 
-  async resolveCustomerPriceList(input: { partyType: string; internalPartyId: string; connectionId?: string }, authContext: WorkspaceAuthContext) {
-    if (authContext.type !== 'user' && authContext.type !== 'apiKey') return { success: false, code: 'FORBIDDEN' };
-    const role = await this.quotationPermissionService.resolveRoleId(authContext);
-    if (!role || !['PERSON', 'COMPANY'].includes(input.partyType) || !input.internalPartyId) return { success: false, code: 'FORBIDDEN' };
-    return this.inWorkspace(authContext, () => this.workspaceOrmManager.runInWorkspaceTransaction(async scope => {
-      const visible = await scope.getRepository<{ id: string }>(input.partyType === 'PERSON' ? 'person' : 'company', { unionOf: [role] })
-        .findOne({ where: { id: input.internalPartyId }, select: { id: true } });
-      if (!visible) return { success: false, code: 'FORBIDDEN' };
-      const destinations = await scope.getRepository<WorkspaceAccountingConnectionRow>('accountingConnection', { shouldBypassPermissionChecks: true })
-        .find({ where: input.connectionId ? { id: input.connectionId, isActive: true } : { isDefault: true, isActive: true }, select: CONNECTION_COLUMNS, take: 2 });
-      if (destinations.length > 1) return { success: false, code: 'ACCOUNTING_DESTINATION_REQUIRED' };
-      const destination = destinations[0];
-      if (!destination) return { success: true, groupId: null, priceListId: null, priceListName: null };
-      const links = await scope.getRepository<{ id: string; sourceProfile: string; syncStatus: string; remoteVersion: string; deletedAt?: string | Date | null }>('accountingPartyLink', { shouldBypassPermissionChecks: true })
-        .find({ where: { connectionId: destination.id, partyType: input.partyType, internalPartyId: input.internalPartyId }, withDeleted: true, take: 2 });
-      if (links.length > 1 || links[0]?.deletedAt || (links[0] && (links[0].syncStatus !== 'LINKED' || !links[0].remoteVersion))) return { success: false, code: 'ACCOUNTING_PARTY_IDENTITY_CONFLICT' };
-      const groupId = this.observedPriceGroup(links[0]?.sourceProfile);
-      const mappings = this.parseGroupMappings(destination.priceGroupMappings);
-      if (!mappings) return { success: false, code: 'PRICE_PROVENANCE_INVALID' };
-      const listId = groupId === null ? null : mappings[groupId] ?? null;
-      if (!listId) return { success: true, groupId, priceListId: null, priceListName: null };
-      const currencyCode = readConnectionCommercialCurrency(destination.financialSettings);
-      if (!currencyCode) return { success: false, code: 'PRICE_COMMERCIAL_CURRENCY_MISSING' };
-      const list = await scope.getRepository<QuotationPricingList & { name: string }>('priceList', { unionOf: [role] })
-        .findOne({ where: { id: listId, currencyCode, isActive: true }, select: { id: true, name: true, code: true, currencyCode: true, isActive: true, validFrom: true, validTo: true } });
-      if (!list || !isActiveCommercialList(list, currencyCode, new Date().toISOString().slice(0, 10))) return { success: false, code: 'PRICE_PROVENANCE_INVALID' };
-      return { success: true, groupId, priceListId: list.id, priceListName: list.name };
-    }));
+  async resolveCustomerPriceList(
+    input: {
+      partyType: string;
+      internalPartyId: string;
+      connectionId?: string;
+    },
+    authContext: WorkspaceAuthContext,
+  ) {
+    if (authContext.type !== 'user' && authContext.type !== 'apiKey')
+      return { success: false, code: 'FORBIDDEN' };
+    const role =
+      await this.quotationPermissionService.resolveRoleId(authContext);
+    if (
+      !role ||
+      !['PERSON', 'COMPANY'].includes(input.partyType) ||
+      !input.internalPartyId
+    )
+      return { success: false, code: 'FORBIDDEN' };
+    return this.inWorkspace(authContext, () =>
+      this.workspaceOrmManager.runInWorkspaceTransaction(async (scope) => {
+        const visible = await scope
+          .getRepository<{ id: string }>(
+            input.partyType === 'PERSON' ? 'person' : 'company',
+            { unionOf: [role] },
+          )
+          .findOne({
+            where: { id: input.internalPartyId },
+            select: { id: true },
+          });
+        if (!visible) return { success: false, code: 'FORBIDDEN' };
+        const destinations = await scope
+          .getRepository<WorkspaceAccountingConnectionRow>(
+            'accountingConnection',
+            { shouldBypassPermissionChecks: true },
+          )
+          .find({
+            where: input.connectionId
+              ? { id: input.connectionId, isActive: true }
+              : { isDefault: true, isActive: true },
+            select: CONNECTION_COLUMNS,
+            take: 2,
+          });
+        if (destinations.length > 1)
+          return { success: false, code: 'ACCOUNTING_DESTINATION_REQUIRED' };
+        const destination = destinations[0];
+        if (!destination)
+          return {
+            success: true,
+            groupId: null,
+            priceListId: null,
+            priceListName: null,
+          };
+        const links = await scope
+          .getRepository<{
+            id: string;
+            sourceProfile: string;
+            syncStatus: string;
+            remoteVersion: string;
+            deletedAt?: string | Date | null;
+          }>('accountingPartyLink', { shouldBypassPermissionChecks: true })
+          .find({
+            where: {
+              connectionId: destination.id,
+              partyType: input.partyType,
+              internalPartyId: input.internalPartyId,
+            },
+            withDeleted: true,
+            take: 2,
+          });
+        if (
+          links.length > 1 ||
+          links[0]?.deletedAt ||
+          (links[0] &&
+            (links[0].syncStatus !== 'LINKED' || !links[0].remoteVersion))
+        )
+          return { success: false, code: 'ACCOUNTING_PARTY_IDENTITY_CONFLICT' };
+        const groupId = this.observedPriceGroup(links[0]?.sourceProfile);
+        const mappings = this.parseGroupMappings(
+          destination.priceGroupMappings,
+        );
+        if (!mappings)
+          return { success: false, code: 'PRICE_PROVENANCE_INVALID' };
+        const listId = groupId === null ? null : (mappings[groupId] ?? null);
+        if (!listId)
+          return {
+            success: true,
+            groupId,
+            priceListId: null,
+            priceListName: null,
+          };
+        const currencyCode = readConnectionCommercialCurrency(
+          destination.financialSettings,
+        );
+        if (!currencyCode)
+          return { success: false, code: 'PRICE_COMMERCIAL_CURRENCY_MISSING' };
+        const list = await scope
+          .getRepository<QuotationPricingList & { name: string }>('priceList', {
+            unionOf: [role],
+          })
+          .findOne({
+            where: { id: listId, currencyCode, isActive: true },
+            select: {
+              id: true,
+              name: true,
+              code: true,
+              currencyCode: true,
+              isActive: true,
+              validFrom: true,
+              validTo: true,
+            },
+          });
+        if (
+          !list ||
+          !isActiveCommercialList(
+            list,
+            currencyCode,
+            new Date().toISOString().slice(0, 10),
+          )
+        )
+          return { success: false, code: 'PRICE_PROVENANCE_INVALID' };
+        return {
+          success: true,
+          groupId,
+          priceListId: list.id,
+          priceListName: list.name,
+        };
+      }),
+    );
   }
 
-  async mapCustomerPriceGroup(input: { connectionId: string; partyType: string; internalPartyId: string; priceListId: string; expectedGroupId: string }, authContext: WorkspaceAuthContext) {
-    if (authContext.type !== 'user' || await this.resolveAuthority(authContext) !== 'SETTINGS_ROLE') return { success: false, code: 'FORBIDDEN' };
-    const role = await this.quotationPermissionService.resolveRoleId(authContext);
-    if (!role || !['PERSON', 'COMPANY'].includes(input.partyType) || !input.internalPartyId || !input.connectionId || !input.priceListId) return { success: false, code: 'INVALID_INPUT' };
-    return this.inWorkspace(authContext, () => this.runLocked(async scope => {
-      const visible = await scope.getRepository<{ id: string }>(input.partyType === 'PERSON' ? 'person' : 'company', { unionOf: [role] })
-        .findOne({ where: { id: input.internalPartyId }, select: { id: true } });
-      if (!visible) return { success: false, code: 'FORBIDDEN' };
-      const repository = this.connectionRepositoryForActor(scope, authContext, role);
-      const connection = await repository.findOne({ where: { id: input.connectionId, isActive: true }, select: CONNECTION_COLUMNS });
-      if (!connection) return { success: false, code: 'CONNECTION_INACTIVE' };
-      const links = await scope.getRepository<{ id: string; sourceProfile: string; syncStatus: string; remoteVersion: string; deletedAt?: string | Date | null }>('accountingPartyLink', { shouldBypassPermissionChecks: true })
-        .find({ where: { connectionId: connection.id, internalPartyId: input.internalPartyId, partyType: input.partyType }, withDeleted: true, take: 2 });
-      const groupId = this.observedPriceGroup(links[0]?.sourceProfile);
-      if (links.length !== 1 || links[0].deletedAt || links[0].syncStatus !== 'LINKED' || !links[0].remoteVersion || groupId === null || groupId !== input.expectedGroupId) return { success: false, code: 'RECONCILIATION_REQUIRED' };
-      const currencyCode = readConnectionCommercialCurrency(connection.financialSettings);
-      if (!currencyCode) return { success: false, code: 'PRICE_COMMERCIAL_CURRENCY_MISSING' };
-      const list = await scope.getRepository<QuotationPricingList & { name: string }>('priceList', { unionOf: [role] })
-        .findOne({ where: { id: input.priceListId, currencyCode, isActive: true }, select: { id: true, name: true, code: true, currencyCode: true, isActive: true, validFrom: true, validTo: true } });
-      const mappings = this.parseGroupMappings(connection.priceGroupMappings);
-      if (!list || !isActiveCommercialList(list, currencyCode, new Date().toISOString().slice(0, 10)) || !mappings || (Object.keys(mappings).length >= 1000 && !mappings[groupId])) return { success: false, code: 'PRICE_PROVENANCE_INVALID' };
-      const changed = await repository.update({ id: connection.id }, { priceGroupMappings: { ...mappings, [groupId]: list.id }, updatedBy: this.actorFor(authContext) } as never);
-      return changed.affected === 1 ? { success: true, groupId, priceListId: list.id, priceListName: list.name } : { success: false, code: 'ACCOUNTING_CONNECTION_CHANGED' };
-    }));
+  async mapCustomerPriceGroup(
+    input: {
+      connectionId: string;
+      partyType: string;
+      internalPartyId: string;
+      priceListId: string;
+      expectedGroupId: string;
+    },
+    authContext: WorkspaceAuthContext,
+  ) {
+    if (
+      authContext.type !== 'user' ||
+      (await this.resolveAuthority(authContext)) !== 'SETTINGS_ROLE'
+    )
+      return { success: false, code: 'FORBIDDEN' };
+    const role =
+      await this.quotationPermissionService.resolveRoleId(authContext);
+    if (
+      !role ||
+      !['PERSON', 'COMPANY'].includes(input.partyType) ||
+      !input.internalPartyId ||
+      !input.connectionId ||
+      !input.priceListId
+    )
+      return { success: false, code: 'INVALID_INPUT' };
+    return this.inWorkspace(authContext, () =>
+      this.runLocked(async (scope) => {
+        const visible = await scope
+          .getRepository<{ id: string }>(
+            input.partyType === 'PERSON' ? 'person' : 'company',
+            { unionOf: [role] },
+          )
+          .findOne({
+            where: { id: input.internalPartyId },
+            select: { id: true },
+          });
+        if (!visible) return { success: false, code: 'FORBIDDEN' };
+        const repository = this.connectionRepositoryForActor(
+          scope,
+          authContext,
+          role,
+        );
+        const connection = await repository.findOne({
+          where: { id: input.connectionId, isActive: true },
+          select: CONNECTION_COLUMNS,
+        });
+        if (!connection) return { success: false, code: 'CONNECTION_INACTIVE' };
+        const links = await scope
+          .getRepository<{
+            id: string;
+            sourceProfile: string;
+            syncStatus: string;
+            remoteVersion: string;
+            deletedAt?: string | Date | null;
+          }>('accountingPartyLink', { shouldBypassPermissionChecks: true })
+          .find({
+            where: {
+              connectionId: connection.id,
+              internalPartyId: input.internalPartyId,
+              partyType: input.partyType,
+            },
+            withDeleted: true,
+            take: 2,
+          });
+        const groupId = this.observedPriceGroup(links[0]?.sourceProfile);
+        if (
+          links.length !== 1 ||
+          links[0].deletedAt ||
+          links[0].syncStatus !== 'LINKED' ||
+          !links[0].remoteVersion ||
+          groupId === null ||
+          groupId !== input.expectedGroupId
+        )
+          return { success: false, code: 'RECONCILIATION_REQUIRED' };
+        const currencyCode = readConnectionCommercialCurrency(
+          connection.financialSettings,
+        );
+        if (!currencyCode)
+          return { success: false, code: 'PRICE_COMMERCIAL_CURRENCY_MISSING' };
+        const list = await scope
+          .getRepository<QuotationPricingList & { name: string }>('priceList', {
+            unionOf: [role],
+          })
+          .findOne({
+            where: { id: input.priceListId, currencyCode, isActive: true },
+            select: {
+              id: true,
+              name: true,
+              code: true,
+              currencyCode: true,
+              isActive: true,
+              validFrom: true,
+              validTo: true,
+            },
+          });
+        const mappings = this.parseGroupMappings(connection.priceGroupMappings);
+        if (
+          !list ||
+          !isActiveCommercialList(
+            list,
+            currencyCode,
+            new Date().toISOString().slice(0, 10),
+          ) ||
+          !mappings ||
+          (Object.keys(mappings).length >= 1000 && !mappings[groupId])
+        )
+          return { success: false, code: 'PRICE_PROVENANCE_INVALID' };
+        const changed = await repository.update({ id: connection.id }, {
+          priceGroupMappings: { ...mappings, [groupId]: list.id },
+          updatedBy: this.actorFor(authContext),
+        } as never);
+        return changed.affected === 1
+          ? {
+              success: true,
+              groupId,
+              priceListId: list.id,
+              priceListName: list.name,
+            }
+          : { success: false, code: 'ACCOUNTING_CONNECTION_CHANGED' };
+      }),
+    );
   }
 
   async getPriceTierMappings(
-    input: { connectionId: string; mappedOnly?: boolean; listPage?: {search: unknown; offset: unknown} },
+    input: {
+      connectionId: string;
+      mappedOnly?: boolean;
+      listPage?: { search: unknown; offset: unknown };
+    },
     authContext: WorkspaceAuthContext,
   ) {
     if (authContext.type !== 'user' && authContext.type !== 'apiKey') {
       return { success: false, code: 'FORBIDDEN' };
     }
 
-    const role = await this.quotationPermissionService.resolveRoleId(authContext);
+    const role =
+      await this.quotationPermissionService.resolveRoleId(authContext);
 
     if (!role || !input.connectionId) {
       return { success: false, code: 'INVALID_INPUT' };
     }
 
     const page = input.listPage;
-    if (page && (typeof page.search !== 'string' || page.search.length > 100 || typeof page.offset !== 'number' || !Number.isSafeInteger(page.offset) || page.offset < 0 || page.offset > 1_000_000)) return {success:false,code:'INVALID_INPUT'};
+    if (
+      page &&
+      (typeof page.search !== 'string' ||
+        page.search.length > 100 ||
+        typeof page.offset !== 'number' ||
+        !Number.isSafeInteger(page.offset) ||
+        page.offset < 0 ||
+        page.offset > 1_000_000)
+    )
+      return { success: false, code: 'INVALID_INPUT' };
     return this.inWorkspace(authContext, () =>
       this.workspaceOrmManager.runInWorkspaceTransaction(async (scope) => {
         const connectionRepository = this.connectionRepositoryForActor(
@@ -607,8 +888,9 @@ export class AccountingConnectionAuthorityService {
           return { success: false, code: 'CONNECTION_INACTIVE' };
         }
 
-        const commercialCurrencyCode =
-          readConnectionCommercialCurrency(connection.financialSettings);
+        const commercialCurrencyCode = readConnectionCommercialCurrency(
+          connection.financialSettings,
+        );
         const adapterVersion = readText(connection.adapterVersion) || null;
         const datasetBindingId = readText(connection.datasetBindingId) || null;
         const connectionBinding = { adapterVersion, datasetBindingId };
@@ -624,34 +906,84 @@ export class AccountingConnectionAuthorityService {
 
         // Never reuse stale positional mappings. Return a fresh, empty draft
         // with the current revision so the operator can explicitly rebuild it.
-        const mappingStale = isPriceTierMappingBindingStale(parsed.value, connectionBinding);
+        const mappingStale = isPriceTierMappingBindingStale(
+          parsed.value,
+          connectionBinding,
+        );
 
         const pricingDay = new Date().toISOString().slice(0, 10);
-        const repository = scope.getRepository<QuotationPricingList & { name: string }>('priceList', {unionOf:[role]});
-        const select = {id:true,name:true,code:true,currencyCode:true,isActive:true,validFrom:true,validTo:true} as const;
-        const mapping = mappingStale ? {...EMPTY_PRICE_TIER_MAPPING_DOCUMENT,...connectionBinding} : parsed.value;
-        const mappedIds = [...new Set(mapping.entries.flatMap(entry => entry.destinationKind==='PRICE_LIST' && entry.priceListId ? [entry.priceListId] : []))];
+        const repository = scope.getRepository<
+          QuotationPricingList & { name: string }
+        >('priceList', { unionOf: [role] });
+        const select = {
+          id: true,
+          name: true,
+          code: true,
+          currencyCode: true,
+          isActive: true,
+          validFrom: true,
+          validTo: true,
+        } as const;
+        const mapping = mappingStale
+          ? { ...EMPTY_PRICE_TIER_MAPPING_DOCUMENT, ...connectionBinding }
+          : parsed.value;
+        const mappedIds = [
+          ...new Set(
+            mapping.entries.flatMap((entry) =>
+              entry.destinationKind === 'PRICE_LIST' && entry.priceListId
+                ? [entry.priceListId]
+                : [],
+            ),
+          ),
+        ];
         let nextOffset: number | null = null;
-        let listRows: (QuotationPricingList & {name:string})[] = [];
+        let listRows: (QuotationPricingList & { name: string })[] = [];
         if (commercialCurrencyCode !== null) {
-          const base = {currencyCode:commercialCurrencyCode,isActive:true};
+          const base = { currencyCode: commercialCurrencyCode, isActive: true };
           if (page) {
             const search = (page.search as string).trim();
             // Escape LIKE wildcards: the search is literal and stays parameterized.
-            const pattern = '%' + search.replace(/[\\%_]/g, character => '\\' + character) + '%';
-            const searchClauses = search ? [{name:ILike(pattern)},{code:ILike(pattern)}] : [{}];
-            const where = searchClauses.flatMap(clause =>
-              [IsNull(),LessThanOrEqual(pricingDay)].flatMap(validFrom =>
-                [IsNull(),MoreThanOrEqual(pricingDay)].map(validTo => ({...base,...clause,validFrom,validTo}))));
+            const pattern =
+              '%' +
+              search.replace(/[\\%_]/g, (character) => '\\' + character) +
+              '%';
+            const searchClauses = search
+              ? [{ name: ILike(pattern) }, { code: ILike(pattern) }]
+              : [{}];
+            const where = searchClauses.flatMap((clause) =>
+              [IsNull(), LessThanOrEqual(pricingDay)].flatMap((validFrom) =>
+                [IsNull(), MoreThanOrEqual(pricingDay)].map((validTo) => ({
+                  ...base,
+                  ...clause,
+                  validFrom,
+                  validTo,
+                })),
+              ),
+            );
             const offset = page.offset as number;
-            const rows = await repository.find({where,select,order:{name:'ASC',id:'ASC'},skip:offset,take:201});
-            listRows = rows.slice(0,200);
-            nextOffset = rows.length>200 ? offset+200 : null;
+            const rows = await repository.find({
+              where,
+              select,
+              order: { name: 'ASC', id: 'ASC' },
+              skip: offset,
+              take: 201,
+            });
+            listRows = rows.slice(0, 200);
+            nextOffset = rows.length > 200 ? offset + 200 : null;
           } else if (input.mappedOnly) {
-            if (mappedIds.length) listRows = await repository.find({where:{...base,id:In(mappedIds)},select,take:mappedIds.length});
+            if (mappedIds.length)
+              listRows = await repository.find({
+                where: { ...base, id: In(mappedIds) },
+                select,
+                take: mappedIds.length,
+              });
           } else {
             // Compatibility for existing non-picker callers.
-            listRows = await repository.find({where:base,select,take:500});
+            listRows = await repository.find({
+              where: base,
+              select,
+              take: 500,
+            });
           }
         }
 
@@ -670,12 +1002,14 @@ export class AccountingConnectionAuthorityService {
           datasetBindingId,
           commercialCurrencyCode,
           documentedSourceKinds: ['SellPrice', 'SalesPrice', 'SalesPrice10'],
-          mappingRevision: priceTierMappingRevision(connection.financialSettings),
+          mappingRevision: priceTierMappingRevision(
+            connection.financialSettings,
+          ),
           mappingStale,
           mapping: mappingStale
             ? { ...EMPTY_PRICE_TIER_MAPPING_DOCUMENT, ...connectionBinding }
             : parsed.value,
-          ...(page ? {nextOffset} : {}),
+          ...(page ? { nextOffset } : {}),
           priceLists: lists.map((row) => ({
             id: row.id,
             name: row.name,
@@ -704,7 +1038,8 @@ export class AccountingConnectionAuthorityService {
       return { success: false, code: 'FORBIDDEN' };
     }
 
-    const role = await this.quotationPermissionService.resolveRoleId(authContext);
+    const role =
+      await this.quotationPermissionService.resolveRoleId(authContext);
 
     if (!role || !input.connectionId) {
       return { success: false, code: 'INVALID_INPUT' };
@@ -743,10 +1078,13 @@ export class AccountingConnectionAuthorityService {
         const adapterVersion = readText(connection.adapterVersion) || null;
         const datasetBindingId = readText(connection.datasetBindingId) || null;
         const connectionBinding = { adapterVersion, datasetBindingId };
-        const commercialCurrencyCode =
-          readConnectionCommercialCurrency(connection.financialSettings);
+        const commercialCurrencyCode = readConnectionCommercialCurrency(
+          connection.financialSettings,
+        );
         const expectedAdapterVersion = readText(input.expectedAdapterVersion);
-        const expectedDatasetBindingId = readText(input.expectedDatasetBindingId);
+        const expectedDatasetBindingId = readText(
+          input.expectedDatasetBindingId,
+        );
 
         // Optimistic concurrency needs a real adapter stamp; empty===empty would
         // silently allow two clients to overwrite each other after a metadata-less get.
@@ -773,15 +1111,23 @@ export class AccountingConnectionAuthorityService {
         );
 
         if (!storedMapping.ok) {
-          return { success: false, code: storedMapping.code, message: storedMapping.message };
+          return {
+            success: false,
+            code: storedMapping.code,
+            message: storedMapping.message,
+          };
         }
 
         // This compare is inside the same exclusive transaction as the write.
-        if (input.expectedMappingRevision !== priceTierMappingRevision(connection.financialSettings)) {
+        if (
+          input.expectedMappingRevision !==
+          priceTierMappingRevision(connection.financialSettings)
+        ) {
           return {
             success: false,
             code: 'PRICE_TIER_MAPPING_CHANGED',
-            message: 'نگاشت توسط کاربر دیگری تغییر کرده است؛ آن را دوباره بارگذاری کنید',
+            message:
+              'نگاشت توسط کاربر دیگری تغییر کرده است؛ آن را دوباره بارگذاری کنید',
           };
         }
 
@@ -802,10 +1148,9 @@ export class AccountingConnectionAuthorityService {
         for (const entry of parsed.value.entries) {
           if (entry.destinationKind === 'PRICE_LIST' && entry.priceListId) {
             const list = await scope
-              .getRepository<QuotationPricingList>(
-                'priceList',
-                { unionOf: [role] },
-              )
+              .getRepository<QuotationPricingList>('priceList', {
+                unionOf: [role],
+              })
               .findOne({
                 where: {
                   id: entry.priceListId,
@@ -822,7 +1167,10 @@ export class AccountingConnectionAuthorityService {
                 },
               });
 
-            if (!list || !isActiveCommercialList(list, commercialCurrencyCode, pricingDay)) {
+            if (
+              !list ||
+              !isActiveCommercialList(list, commercialCurrencyCode, pricingDay)
+            ) {
               return {
                 success: false,
                 code: 'PRICE_LIST_UNAVAILABLE',
@@ -846,13 +1194,10 @@ export class AccountingConnectionAuthorityService {
           ),
           priceTierMappingRevision: randomUUID(),
         };
-        const changed = await repository.update(
-          { id: connection.id },
-          {
-            financialSettings: financial,
-            updatedBy: this.actorFor(authContext),
-          } as never,
-        );
+        const changed = await repository.update({ id: connection.id }, {
+          financialSettings: financial,
+          updatedBy: this.actorFor(authContext),
+        } as never);
 
         if (changed.affected !== 1) {
           return { success: false, code: 'ACCOUNTING_CONNECTION_CHANGED' };
@@ -884,7 +1229,8 @@ export class AccountingConnectionAuthorityService {
       return { success: false, code: 'FORBIDDEN' };
     }
 
-    const role = await this.quotationPermissionService.resolveRoleId(authContext);
+    const role =
+      await this.quotationPermissionService.resolveRoleId(authContext);
 
     if (!role || !input.connectionId) {
       return { success: false, code: 'INVALID_INPUT' };
@@ -908,8 +1254,9 @@ export class AccountingConnectionAuthorityService {
         const adapterVersion = readText(connection.adapterVersion) || null;
         const datasetBindingId = readText(connection.datasetBindingId) || null;
         const connectionBinding = { adapterVersion, datasetBindingId };
-        const commercialCurrencyCode =
-          readConnectionCommercialCurrency(connection.financialSettings);
+        const commercialCurrencyCode = readConnectionCommercialCurrency(
+          connection.financialSettings,
+        );
 
         if (commercialCurrencyCode === null) {
           return {
@@ -929,7 +1276,10 @@ export class AccountingConnectionAuthorityService {
           return { success: false, code: stored.code, message: stored.message };
         }
 
-        if (input.mapping === undefined && isPriceTierMappingBindingStale(stored.value, connectionBinding)) {
+        if (
+          input.mapping === undefined &&
+          isPriceTierMappingBindingStale(stored.value, connectionBinding)
+        ) {
           return { success: false, code: 'PRICE_TIER_MAPPING_STALE' };
         }
 
@@ -946,29 +1296,38 @@ export class AccountingConnectionAuthorityService {
           };
         }
 
-        if (isPriceTierMappingBindingStale(mappingParse.value, connectionBinding)) {
+        if (
+          isPriceTierMappingBindingStale(mappingParse.value, connectionBinding)
+        ) {
           return { success: false, code: 'PRICE_TIER_MAPPING_STALE' };
         }
 
         const sample = input.sampleItem;
-        if (sample?.currencyCode != null && readText(sample.currencyCode).toUpperCase() !== commercialCurrencyCode) {
-          return { success: false, code: 'PRICE_COMMERCIAL_CURRENCY_MISMATCH', message: 'ارز نمونه با ارز عملیاتی اتصال هم‌خوان نیست' };
+        if (
+          sample?.currencyCode != null &&
+          readText(sample.currencyCode).toUpperCase() !== commercialCurrencyCode
+        ) {
+          return {
+            success: false,
+            code: 'PRICE_COMMERCIAL_CURRENCY_MISMATCH',
+            message: 'ارز نمونه با ارز عملیاتی اتصال هم‌خوان نیست',
+          };
         }
 
         if (!hasObservedTierSampleInput(sample)) {
           return {
             success: false,
             code: 'SAMPLE_REQUIRED',
-            message: 'برای پیش‌نمایش، مشاهدهٔ واقعی سطح قیمت از کالای مقصد لازم است',
+            message:
+              'برای پیش‌نمایش، مشاهدهٔ واقعی سطح قیمت از کالای مقصد لازم است',
           };
         }
 
         const pricingDay = new Date().toISOString().slice(0, 10);
         const listRows = await scope
-          .getRepository<QuotationPricingList & { name: string }>(
-            'priceList',
-            { unionOf: [role] },
-          )
+          .getRepository<QuotationPricingList & { name: string }>('priceList', {
+            unionOf: [role],
+          })
           .find({
             where: {
               currencyCode: commercialCurrencyCode,
@@ -1031,24 +1390,43 @@ export class AccountingConnectionAuthorityService {
               ),
             ),
           ];
-          const priceRepository = scope.getRepository<QuotationPricingMember>('price', { unionOf: [role] });
+          const priceRepository = scope.getRepository<QuotationPricingMember>(
+            'price',
+            { unionOf: [role] },
+          );
           const memberQuery = {
             where: { itemId: catalogItemId, priceListId: In(listIds) },
             take: 500,
           };
           let members: QuotationPricingMember[] = [];
-          let versions: Awaited<ReturnType<typeof readPriceListVersions>> = null;
+          let versions: Awaited<ReturnType<typeof readPriceListVersions>> =
+            null;
           if (listIds.length > 0) {
             try {
               members = await priceRepository.find({
                 ...memberQuery,
-                select: { id: true, itemId: true, priceListId: true, unitPriceExact: true, validFrom: true, validTo: true, priceListVersionId: true },
+                select: {
+                  id: true,
+                  itemId: true,
+                  priceListId: true,
+                  unitPriceExact: true,
+                  validFrom: true,
+                  validTo: true,
+                  priceListVersionId: true,
+                },
               });
               versions = await readPriceListVersions(scope, listIds);
             } catch {
               members = await priceRepository.find({
                 ...memberQuery,
-                select: { id: true, itemId: true, priceListId: true, unitPriceExact: true, validFrom: true, validTo: true },
+                select: {
+                  id: true,
+                  itemId: true,
+                  priceListId: true,
+                  unitPriceExact: true,
+                  validFrom: true,
+                  validTo: true,
+                },
               });
               versions = null;
             }
@@ -1131,7 +1509,10 @@ export class AccountingConnectionAuthorityService {
             validation = 'REVIEW_REQUIRED';
           } else if (!observedRow || observedRow.isMissing) {
             validation = 'MISSING_SOURCE';
-          } else if (entry.destinationKind === 'PRICE_LIST' && (!entry.priceListId || !listNameById.has(entry.priceListId))) {
+          } else if (
+            entry.destinationKind === 'PRICE_LIST' &&
+            (!entry.priceListId || !listNameById.has(entry.priceListId))
+          ) {
             validation = 'CONFLICT';
           }
 
@@ -1188,37 +1569,516 @@ export class AccountingConnectionAuthorityService {
     );
   }
 
-  async bindDataset(input: { recordId: string; datasetId: string; expectedBaseUrl: string; expectedRemoteUserId: string; confirmed: boolean }, authContext: WorkspaceAuthContext): Promise<AccountingConnectionOutcome> {
-    if (authContext.type !== 'user' || await this.resolveAuthority(authContext) !== 'SETTINGS_ROLE') return refused('FORBIDDEN', 'تأیید هویت مقصد فقط با مجوز مدیر تنظیمات امکان‌پذیر است.');
-    if (!input.confirmed || !/^[A-Za-z0-9_-]{1,128}$/.test(input.datasetId) || !input.recordId || !input.expectedBaseUrl) return refused('INVALID_INPUT', 'هویت مجموعه داده و تأیید صریح بررسی مقصد الزامی است.');
-    return this.inWorkspace(authContext, () => this.runLocked(async scope => {
-      const repository = scope.getRepository<WorkspaceAccountingConnectionRow>('accountingConnection', { shouldBypassPermissionChecks: true });
-      const row = await repository.findOne({ where: { id: input.recordId }, select: CONNECTION_COLUMNS });
-      if (!row || row.adapterId !== 'asan' || row.isActive !== true ||
-          readText(row.baseUrl).replace(/\/+$/, '') !== input.expectedBaseUrl.replace(/\/+$/, '') ||
-          readText(row.remoteUserId) !== input.expectedRemoteUserId) return refused('ACCOUNTING_CONNECTION_CHANGED', 'مقصد یا کاربر اتصال تغییر کرده است.');
-      const bound = readText(row.datasetBindingId);
-      if (bound && bound !== input.datasetId) return refused('ACCOUNTING_DATASET_REBIND_REQUIRED', 'تغییر هویت مقصد مجاز نیست؛ اتصال جدید ایجاد کنید.');
-      if (!bound) {
-        for (const object of ['accountingItemLink', 'accountingPartyLink', 'accountingSyncOperation']) {
-          const history = await scope.getRepository<{ id: string; connectionId: string }>(object, { shouldBypassPermissionChecks: true })
-            .findOne({ where: { connectionId: row.id }, withDeleted: true, select: { id: true } });
-          if (history) return refused('ACCOUNTING_DATASET_REBIND_REQUIRED', 'اتصال دارای سابقه بدون هویت تأییدشده است؛ ابتدا سوابق را مستقل بررسی کنید.');
-        }
-        const changed = await repository.update(
-          { id: row.id },
+  async getVisitorMappings(
+    input: {
+      connectionId: unknown;
+      search?: unknown;
+      offset?: unknown;
+      limit?: unknown;
+      selectedId?: unknown;
+      includeMemberPage?: unknown;
+    },
+    authContext: WorkspaceAuthContext,
+  ): Promise<Record<string, unknown>> {
+    const connectionId = readText(input.connectionId);
+    const uuidPattern =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+    if (!uuidPattern.test(connectionId)) {
+      return {
+        success: false,
+        code: 'INVALID_INPUT',
+        message: 'شناسه اتصال حسابداری معتبر نیست.',
+      };
+    }
+
+    const role =
+      await this.quotationPermissionService.resolveRoleId(authContext);
+
+    if (role === null) {
+      return {
+        success: false,
+        code: 'FORBIDDEN',
+        message:
+          'دسترسی مشاهده تنظیمات نگاشت فروشندگان در این فضای کاری مجاز نیست.',
+      };
+    }
+
+    const canManage =
+      authContext.type === 'user' &&
+      (await this.resolveAuthority(authContext)) === 'SETTINGS_ROLE';
+
+    let memberPagePayload: {
+      items: Array<{ id: string; label: string }>;
+      nextOffset: number | null;
+      selectedOption: { id: string; label: string } | null;
+    } | null = null;
+
+    if (
+      input.includeMemberPage === true &&
+      this.quotationSellerAuthorityService
+    ) {
+      const pageOutcome =
+        await this.quotationSellerAuthorityService.listActiveSellersPage(
           {
+            search: input.search,
+            offset: input.offset,
+            limit: input.limit,
+            selectedId: input.selectedId,
+          },
+          authContext,
+        );
+
+      if (!pageOutcome.success) {
+        return {
+          success: false,
+          code: pageOutcome.code,
+          message: pageOutcome.message,
+        };
+      }
+
+      memberPagePayload = {
+        items: pageOutcome.options.map((item) => ({
+          id: item.id,
+          label: item.label,
+        })),
+        nextOffset: pageOutcome.nextOffset,
+        selectedOption: pageOutcome.selectedOption
+          ? {
+              id: pageOutcome.selectedOption.id,
+              label: pageOutcome.selectedOption.label,
+            }
+          : null,
+      };
+    }
+
+    return this.inWorkspace(authContext, () =>
+      this.workspaceOrmManager.runInWorkspaceTransaction(async (scope) => {
+        const connectionRepo = this.connectionRepositoryForActor(
+          scope,
+          authContext,
+          role,
+        );
+
+        const connection = await connectionRepo
+          .findOne({
+            where: {
+              id: connectionId,
+              isActive: true,
+              deletedAt: IsNull(),
+            } as never,
+            select: CONNECTION_COLUMNS,
+          })
+          .catch(() => null);
+
+        if (!connection) {
+          return {
+            success: false,
+            code: 'CONNECTION_NOT_FOUND',
+            message: 'اتصال حسابداری فعال در این فضای کاری یافت نشد.',
+          };
+        }
+
+        const rawMapping = readVisitorMappingFromFinancialSettings(
+          connection.financialSettings,
+        );
+        const parsed = parseVisitorMappingDocument(rawMapping);
+        const document: VisitorMappingDocument = parsed.ok
+          ? parsed.value
+          : { ...EMPTY_VISITOR_MAPPING_DOCUMENT };
+        const adapterVersion = readText(connection.adapterVersion) || null;
+        const datasetBindingId = readText(connection.datasetBindingId) || null;
+        const crossDestination =
+          parsed.ok &&
+          isVisitorMappingCrossDestination(document, connection.id);
+        const mappingStale =
+          !parsed.ok ||
+          crossDestination ||
+          isVisitorMappingBindingStale(document, {
+            connectionId: connection.id,
+            adapterVersion,
+            datasetBindingId,
+          });
+
+        const resolvedMembers: Record<
+          string,
+          { id: string; label: string; isActive: boolean }
+        > = {};
+
+        if (
+          document.entries.length > 0 &&
+          this.quotationSellerAuthorityService !== undefined
+        ) {
+          const activeById =
+            await this.quotationSellerAuthorityService.resolveActiveSellersByIdsInScope(
+              {
+                transactionScope: scope,
+                workspaceId: authContext.workspace.id,
+                roleId: role,
+                workspaceMemberIds: document.entries.map(
+                  (entry) => entry.workspaceMemberId,
+                ),
+              },
+            );
+
+          for (const entry of document.entries) {
+            const active = activeById.get(entry.workspaceMemberId);
+
+            if (active) {
+              resolvedMembers[entry.workspaceMemberId] = {
+                id: active.id,
+                label: active.label,
+                isActive: true,
+              };
+            } else {
+              resolvedMembers[entry.workspaceMemberId] = {
+                id: entry.workspaceMemberId,
+                label: entry.label ?? entry.workspaceMemberId,
+                isActive: false,
+              };
+            }
+          }
+        }
+
+        return {
+          success: true,
+          connectionId: connection.id,
+          connectionName: readText(connection.name),
+          adapterId: readText(connection.adapterId),
+          adapterVersion,
+          datasetBindingId,
+          canManage,
+          mapping: document,
+          mappingValid: parsed.ok && !crossDestination,
+          mappingStale,
+          mappingRevision: visitorMappingRevision(connection.financialSettings),
+          resolvedMembers,
+          ...(memberPagePayload ? { memberPage: memberPagePayload } : {}),
+        };
+      }),
+    );
+  }
+
+  async saveVisitorMappings(
+    input: {
+      connectionId: unknown;
+      mapping: unknown;
+      expectedAdapterVersion?: unknown;
+      expectedDatasetBindingId?: unknown;
+      expectedMappingRevision?: unknown;
+    },
+    authContext: WorkspaceAuthContext,
+  ): Promise<Record<string, unknown>> {
+    if (
+      authContext.type !== 'user' ||
+      (await this.resolveAuthority(authContext)) !== 'SETTINGS_ROLE'
+    ) {
+      return {
+        success: false,
+        code: 'FORBIDDEN',
+        message:
+          'ذخیره نگاشت فروشندگان به کد ویزیتور فقط با مجوز تنظیمات امکان‌پذیر است.',
+      };
+    }
+
+    const connectionId = readText(input.connectionId);
+    const uuidPattern =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+    if (!uuidPattern.test(connectionId)) {
+      return {
+        success: false,
+        code: 'INVALID_INPUT',
+        message: 'شناسه اتصال حسابداری معتبر نیست.',
+      };
+    }
+
+    const role =
+      await this.quotationPermissionService.resolveRoleId(authContext);
+
+    if (role === null) {
+      return {
+        success: false,
+        code: 'FORBIDDEN',
+        message: 'نقش کاربر در این فضای کاری شناسایی نشد.',
+      };
+    }
+
+    if (
+      typeof input.expectedMappingRevision !== 'string' ||
+      input.expectedMappingRevision.trim() === ''
+    ) {
+      return {
+        success: false,
+        code: 'VISITOR_MAPPING_REVISION_REQUIRED',
+        message:
+          'نسخه فعلی نگاشت فروشندگان ارسال نشده است؛ صفحه را بازخوانی کنید.',
+      };
+    }
+
+    const parsed = parseVisitorMappingDocument(input.mapping);
+
+    if (!parsed.ok) {
+      return {
+        success: false,
+        code: parsed.code,
+        message: parsed.message,
+      };
+    }
+
+    if (isVisitorMappingCrossDestination(parsed.value, connectionId)) {
+      return {
+        success: false,
+        code: 'SELLER_MAPPING_CROSS_DESTINATION',
+        message: 'نگاشت ارسالی متعلق به اتصال حسابداری دیگری است.',
+      };
+    }
+
+    if (
+      !this.quotationSellerAuthorityService &&
+      parsed.value.entries.length > 0
+    ) {
+      return {
+        success: false,
+        code: 'SELLER_AUTHORITY_UNAVAILABLE',
+        message: 'سرویس اعتبارسنجی اعضای فضای کاری در دسترس نیست.',
+      };
+    }
+
+    return this.inWorkspace(authContext, () =>
+      this.runLocked(async (scope) => {
+        const activeSellers =
+          parsed.value.entries.length > 0 &&
+          this.quotationSellerAuthorityService
+            ? await this.quotationSellerAuthorityService.resolveActiveSellersByIdsInScope(
+                {
+                  transactionScope: scope,
+                  workspaceId: authContext.workspace.id,
+                  roleId: role,
+                  workspaceMemberIds: parsed.value.entries.map(
+                    (entry) => entry.workspaceMemberId,
+                  ),
+                },
+              )
+            : new Map<
+                string,
+                { id: string; label: string; detail: string | null }
+              >();
+
+        for (const entry of parsed.value.entries) {
+          if (!activeSellers.has(entry.workspaceMemberId)) {
+            return {
+              success: false,
+              code: 'SELLER_MEMBER_NOT_AVAILABLE',
+              message:
+                'فقط اعضای فعال و قابل‌مشاهده این فضای کاری می‌توانند به کد ویزیتور مقصد نگاشت شوند.',
+            };
+          }
+        }
+
+        const connectionRepo =
+          scope.getRepository<WorkspaceAccountingConnectionRow>(
+            'accountingConnection',
+            { shouldBypassPermissionChecks: true },
+          );
+
+        const connection = await connectionRepo.findOne({
+          where: {
+            id: connectionId,
+            isActive: true,
+            deletedAt: IsNull(),
+          } as never,
+          select: CONNECTION_COLUMNS,
+        });
+
+        if (!connection) {
+          return {
+            success: false,
+            code: 'CONNECTION_NOT_FOUND',
+            message: 'اتصال حسابداری فعال یافت نشد.',
+          };
+        }
+
+        const currentAdapter = readText(connection.adapterVersion) || null;
+        const currentDataset = readText(connection.datasetBindingId) || null;
+        const expectedAdapter =
+          input.expectedAdapterVersion === undefined
+            ? currentAdapter
+            : readText(input.expectedAdapterVersion) || null;
+        const expectedDataset =
+          input.expectedDatasetBindingId === undefined
+            ? currentDataset
+            : readText(input.expectedDatasetBindingId) || null;
+
+        if (
+          expectedAdapter !== currentAdapter ||
+          expectedDataset !== currentDataset ||
+          input.expectedMappingRevision !==
+            visitorMappingRevision(connection.financialSettings)
+        ) {
+          return {
+            success: false,
+            code: 'VISITOR_MAPPING_CHANGED',
+            message:
+              'تنظیمات اتصال یا نگاشت فروشندگان تغییر کرده است؛ لطفاً بازخوانی و دوباره ذخیره کنید.',
+          };
+        }
+
+        const nowIso = new Date().toISOString();
+        const stampedEntries = parsed.value.entries.map((entry) => {
+          const resolved = activeSellers.get(entry.workspaceMemberId);
+
+          return {
+            id: entry.id,
+            workspaceMemberId: entry.workspaceMemberId,
+            visitorId: entry.visitorId,
+            label: resolved?.label ?? entry.label,
+          };
+        });
+
+        const nextDocument: VisitorMappingDocument = {
+          connectionId: connection.id.toLowerCase(),
+          datasetBindingId: currentDataset,
+          adapterVersion: currentAdapter,
+          entries: stampedEntries,
+          updatedAt: nowIso,
+        };
+
+        const mergedSettings = {
+          ...mergeFinancialSettingsWithVisitorMapping(
+            asRecord(connection.financialSettings) ?? {},
+            connection.financialSettings,
+            nextDocument,
+          ),
+          visitorMappingRevision: randomUUID(),
+        };
+
+        const updated = await connectionRepo.update({ id: connection.id }, {
+          financialSettings: mergedSettings,
+          updatedBy: this.actorFor(authContext),
+        } as never);
+
+        if (updated.affected !== 1) {
+          return {
+            success: false,
+            code: 'ACCOUNTING_CONNECTION_CHANGED',
+            message: 'ذخیره نگاشت فروشندگان تأیید نشد.',
+          };
+        }
+
+        return {
+          success: true,
+          connectionId: connection.id,
+          adapterVersion: currentAdapter,
+          datasetBindingId: currentDataset,
+          mapping: nextDocument,
+          mappingStale: false,
+          mappingRevision: visitorMappingRevision(mergedSettings),
+          message: 'نگاشت فروشندگان به کد ویزیتور مقصد ذخیره شد.',
+        };
+      }),
+    );
+  }
+
+  async bindDataset(
+    input: {
+      recordId: string;
+      datasetId: string;
+      expectedBaseUrl: string;
+      expectedRemoteUserId: string;
+      confirmed: boolean;
+    },
+    authContext: WorkspaceAuthContext,
+  ): Promise<AccountingConnectionOutcome> {
+    if (
+      authContext.type !== 'user' ||
+      (await this.resolveAuthority(authContext)) !== 'SETTINGS_ROLE'
+    )
+      return refused(
+        'FORBIDDEN',
+        'تأیید هویت مقصد فقط با مجوز مدیر تنظیمات امکان‌پذیر است.',
+      );
+    if (
+      !input.confirmed ||
+      !/^[A-Za-z0-9_-]{1,128}$/.test(input.datasetId) ||
+      !input.recordId ||
+      !input.expectedBaseUrl
+    )
+      return refused(
+        'INVALID_INPUT',
+        'هویت مجموعه داده و تأیید صریح بررسی مقصد الزامی است.',
+      );
+    return this.inWorkspace(authContext, () =>
+      this.runLocked(async (scope) => {
+        const repository =
+          scope.getRepository<WorkspaceAccountingConnectionRow>(
+            'accountingConnection',
+            { shouldBypassPermissionChecks: true },
+          );
+        const row = await repository.findOne({
+          where: { id: input.recordId },
+          select: CONNECTION_COLUMNS,
+        });
+        if (
+          !row ||
+          row.adapterId !== 'asan' ||
+          row.isActive !== true ||
+          readText(row.baseUrl).replace(/\/+$/, '') !==
+            input.expectedBaseUrl.replace(/\/+$/, '') ||
+          readText(row.remoteUserId) !== input.expectedRemoteUserId
+        )
+          return refused(
+            'ACCOUNTING_CONNECTION_CHANGED',
+            'مقصد یا کاربر اتصال تغییر کرده است.',
+          );
+        const bound = readText(row.datasetBindingId);
+        if (bound && bound !== input.datasetId)
+          return refused(
+            'ACCOUNTING_DATASET_REBIND_REQUIRED',
+            'تغییر هویت مقصد مجاز نیست؛ اتصال جدید ایجاد کنید.',
+          );
+        if (!bound) {
+          for (const object of [
+            'accountingItemLink',
+            'accountingPartyLink',
+            'accountingSyncOperation',
+          ]) {
+            const history = await scope
+              .getRepository<{ id: string; connectionId: string }>(object, {
+                shouldBypassPermissionChecks: true,
+              })
+              .findOne({
+                where: { connectionId: row.id },
+                withDeleted: true,
+                select: { id: true },
+              });
+            if (history)
+              return refused(
+                'ACCOUNTING_DATASET_REBIND_REQUIRED',
+                'اتصال دارای سابقه بدون هویت تأییدشده است؛ ابتدا سوابق را مستقل بررسی کنید.',
+              );
+          }
+          const changed = await repository.update({ id: row.id }, {
             datasetBindingId: input.datasetId,
             financialSettings: this.clearedPriceTierFinancialSettings(
               row.financialSettings,
             ),
             updatedBy: this.actorFor(authContext),
-          } as never,
-        );
-        if (changed.affected !== 1) return refused('ACCOUNTING_CONNECTION_CHANGED', 'ثبت هویت مقصد تأیید نشد.');
-      }
-      return { kind: 'OK', connections: await this.findAll(repository), affectedRecordId: row.id, message: 'هویت مقصد ثبت شد؛ مجوز مستقل اتصال واقعی همچنان لازم است.' };
-    }));
+          } as never);
+          if (changed.affected !== 1)
+            return refused(
+              'ACCOUNTING_CONNECTION_CHANGED',
+              'ثبت هویت مقصد تأیید نشد.',
+            );
+        }
+        return {
+          kind: 'OK',
+          connections: await this.findAll(repository),
+          affectedRecordId: row.id,
+          message: 'هویت مقصد ثبت شد؛ مجوز مستقل اتصال واقعی همچنان لازم است.',
+        };
+      }),
+    );
   }
 
   async setDefaultConnection(
@@ -1244,10 +2104,11 @@ export class AccountingConnectionAuthorityService {
 
     return this.inWorkspace(authContext, () =>
       this.runLocked(async (scope) => {
-        const repository = scope.getRepository<WorkspaceAccountingConnectionRow>(
-          'accountingConnection',
-          { shouldBypassPermissionChecks: true },
-        );
+        const repository =
+          scope.getRepository<WorkspaceAccountingConnectionRow>(
+            'accountingConnection',
+            { shouldBypassPermissionChecks: true },
+          );
         const rows = await this.findAll(repository);
         const chosen = rows.find((row) => row.recordId === id);
 
@@ -1266,11 +2127,14 @@ export class AccountingConnectionAuthorityService {
         }
 
         await this.clearDefaults(repository, rows, id, actor);
-        await repository.update(
-          { id },
-          { isDefault: true, updatedBy: actor } as never,
+        await repository.update({ id }, {
+          isDefault: true,
+          updatedBy: actor,
+        } as never);
+        const repaired = await this.enforceSingleActiveDefault(
+          repository,
+          actor,
         );
-        const repaired = await this.enforceSingleActiveDefault(repository, actor);
 
         return {
           kind: 'OK' as const,
@@ -1309,10 +2173,11 @@ export class AccountingConnectionAuthorityService {
 
     return this.inWorkspace(authContext, () =>
       this.runLocked(async (scope) => {
-        const repository = scope.getRepository<WorkspaceAccountingConnectionRow>(
-          'accountingConnection',
-          { shouldBypassPermissionChecks: true },
-        );
+        const repository =
+          scope.getRepository<WorkspaceAccountingConnectionRow>(
+            'accountingConnection',
+            { shouldBypassPermissionChecks: true },
+          );
         const rows = await this.findAll(repository);
         const chosen = rows.find((row) => row.recordId === id);
 
@@ -1333,17 +2198,17 @@ export class AccountingConnectionAuthorityService {
 
         const wasDefault = chosen.isDefault === true;
 
-        await repository.update(
-          { id },
-          {
-            isActive: false,
-            // Retiring the default must not leave an inactive default badge, and must not
-            // invent a replacement — the workspace stays without a default until set-default.
-            ...(wasDefault ? { isDefault: false } : {}),
-            updatedBy: actor,
-          } as never,
+        await repository.update({ id }, {
+          isActive: false,
+          // Retiring the default must not leave an inactive default badge, and must not
+          // invent a replacement — the workspace stays without a default until set-default.
+          ...(wasDefault ? { isDefault: false } : {}),
+          updatedBy: actor,
+        } as never);
+        const repaired = await this.enforceSingleActiveDefault(
+          repository,
+          actor,
         );
-        const repaired = await this.enforceSingleActiveDefault(repository, actor);
 
         return {
           kind: 'OK' as const,
@@ -1383,10 +2248,11 @@ export class AccountingConnectionAuthorityService {
 
     return this.inWorkspace(authContext, () =>
       this.runLocked(async (scope) => {
-        const repository = scope.getRepository<WorkspaceAccountingConnectionRow>(
-          'accountingConnection',
-          { shouldBypassPermissionChecks: true },
-        );
+        const repository =
+          scope.getRepository<WorkspaceAccountingConnectionRow>(
+            'accountingConnection',
+            { shouldBypassPermissionChecks: true },
+          );
         const rows = await this.findAll(repository);
         const chosen = rows.find((row) => row.recordId === id);
 
@@ -1405,15 +2271,12 @@ export class AccountingConnectionAuthorityService {
           };
         }
 
-        await repository.update(
-          { id },
-          {
-            isActive: true,
-            // Explicit false: a corrupt inactive+default row must not come back as default.
-            isDefault: false,
-            updatedBy: actor,
-          } as never,
-        );
+        await repository.update({ id }, {
+          isActive: true,
+          // Explicit false: a corrupt inactive+default row must not come back as default.
+          isDefault: false,
+          updatedBy: actor,
+        } as never);
         await this.enforceSingleActiveDefault(repository, actor);
 
         return {
@@ -1472,14 +2335,18 @@ export class AccountingConnectionAuthorityService {
         );
       }
 
-      const probe = await this.destinationProbe.probe({
-        adapterId: readText(existing.adapterId),
-        isLive: contract.isLive,
-        healthProbe: contract.healthProbe,
-        baseUrl: readText(existing.baseUrl),
-        transportApproved: existing.transportApproved === true,
-        allowlist: readPrivateDestinationAllowlist(),
-      }, authContext, existing.id);
+      const probe = await this.destinationProbe.probe(
+        {
+          adapterId: readText(existing.adapterId),
+          isLive: contract.isLive,
+          healthProbe: contract.healthProbe,
+          baseUrl: readText(existing.baseUrl),
+          transportApproved: existing.transportApproved === true,
+          allowlist: readPrivateDestinationAllowlist(),
+        },
+        authContext,
+        existing.id,
+      );
 
       // A live vendor is not "verified" because it answered a read: nothing here proves
       // an accepted write or a mapped document, so the state stays LIVE_UNVERIFIED.
@@ -1509,32 +2376,40 @@ export class AccountingConnectionAuthorityService {
           );
 
         const current = await transactionalRepository.findOne({
-          where: { id: existing.id }, select: CONNECTION_COLUMNS,
+          where: { id: existing.id },
+          select: CONNECTION_COLUMNS,
         });
-        if (current === null || readText(current.adapterId) !== readText(existing.adapterId) ||
+        if (
+          current === null ||
+          readText(current.adapterId) !== readText(existing.adapterId) ||
           readText(current.baseUrl) !== readText(existing.baseUrl) ||
-          readText(current.adapterVersion) !== readText(existing.adapterVersion) ||
+          readText(current.adapterVersion) !==
+            readText(existing.adapterVersion) ||
           current.transportApproved !== existing.transportApproved ||
           current.isActive !== existing.isActive ||
           readText(current.moneyUnit) !== readText(existing.moneyUnit) ||
-          readText(current.lastHealthCheckAt) !== readText(existing.lastHealthCheckAt) ||
-          readText(current.lastHealthMessage) !== readText(existing.lastHealthMessage)) return false;
+          readText(current.lastHealthCheckAt) !==
+            readText(existing.lastHealthCheckAt) ||
+          readText(current.lastHealthMessage) !==
+            readText(existing.lastHealthMessage)
+        )
+          return false;
 
-        await transactionalRepository.update(
-          { id: existing.id },
-          {
-            healthState: probe.healthState,
-            lastHealthMessage: probe.detail.slice(0, 2_000),
-            lastHealthCheckAt: probe.checkedAt,
-            verificationState,
-            updatedBy: actor,
-          } as never,
-        );
+        await transactionalRepository.update({ id: existing.id }, {
+          healthState: probe.healthState,
+          lastHealthMessage: probe.detail.slice(0, 2_000),
+          lastHealthCheckAt: probe.checkedAt,
+          verificationState,
+          updatedBy: actor,
+        } as never);
         return true;
       });
 
-      if (!stored) return refused('ACCOUNTING_CONNECTION_CHANGED',
-        'تنظیمات اتصال هنگام آزمایش تغییر کرد؛ آزمایش را دوباره انجام دهید.');
+      if (!stored)
+        return refused(
+          'ACCOUNTING_CONNECTION_CHANGED',
+          'تنظیمات اتصال هنگام آزمایش تغییر کرد؛ آزمایش را دوباره انجام دهید.',
+        );
       return {
         kind: 'OK' as const,
         connections: await this.findAll(repository),
@@ -1548,7 +2423,10 @@ export class AccountingConnectionAuthorityService {
     authContext: WorkspaceAuthContext,
     work: () => Promise<T>,
   ): Promise<T> {
-    return this.workspaceOrmManager.executeInWorkspaceContext(work, authContext);
+    return this.workspaceOrmManager.executeInWorkspaceContext(
+      work,
+      authContext,
+    );
   }
 
   private runLocked<T>(
@@ -1587,10 +2465,10 @@ export class AccountingConnectionAuthorityService {
   ): Promise<void> {
     for (const row of rows) {
       if (row.isDefault && row.recordId !== keepRecordId) {
-        await repository.update(
-          { id: row.recordId },
-          { isDefault: false, updatedBy: actor } as never,
-        );
+        await repository.update({ id: row.recordId }, {
+          isDefault: false,
+          updatedBy: actor,
+        } as never);
       }
     }
   }
@@ -1613,10 +2491,10 @@ export class AccountingConnectionAuthorityService {
 
     for (const row of rows) {
       if (row.isDefault && row.isActive !== true) {
-        await repository.update(
-          { id: row.recordId },
-          { isDefault: false, updatedBy: actor } as never,
-        );
+        await repository.update({ id: row.recordId }, {
+          isDefault: false,
+          updatedBy: actor,
+        } as never);
         repaired = true;
       }
     }
@@ -1628,10 +2506,10 @@ export class AccountingConnectionAuthorityService {
     const keepId = validDefaults[0].recordId;
 
     for (const row of validDefaults.slice(1)) {
-      await repository.update(
-        { id: row.recordId },
-        { isDefault: false, updatedBy: actor } as never,
-      );
+      await repository.update({ id: row.recordId }, {
+        isDefault: false,
+        updatedBy: actor,
+      } as never);
       repaired = true;
     }
 

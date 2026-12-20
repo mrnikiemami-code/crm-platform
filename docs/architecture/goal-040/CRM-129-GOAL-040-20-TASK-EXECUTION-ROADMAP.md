@@ -238,7 +238,7 @@ A01–A20 مطابق ledger 038 باقی می‌مانند؛ T17/T18 disposition
 | T08 | نسخه‌بندی فهرست (AD-G040-001) + مشاهده کالا/انبار | TECH_VERIFIED_OWNER_UAT_OPEN | (see verification-t08-final/) | AD-G040-001 technical gates; owner visual acceptance open |
 | T09 | انتقال کالا/تراکنش | READY_FOR_OWNER_R03_UAT | (tip after final-closure push) | final-closure pack in verification-t09/final-closure/; owner R03 pending |
 | T10 | مشتری دوطرفه | READY_FOR_OWNER_T10_UAT | f5736d1f94d |  quotation 0.1.120; G01–G65 65/65 PASS; integration 28/28; browser W01–W15 both viewports; 29/29 dependencies preserved; owner T10 UAT pending (focused handoff, not a numbered review); T11 awaits architect |
-| T11 | فروشنده/صادرکننده | AUTHORIZED — NOT_STARTED | c2a07e7eb0c | Architect execution contract below; T10 reported evidence retained, R04 owner review open |
+| T11 | فروشنده/صادرکننده | READY_FOR_OWNER_T11_UAT | (see T11 commit) | quotation 0.1.127; Jest 181/181; Vitest 1004/1004; runtime+browser (:3001) 7/7 PASS (`verification-t11/T11-VERIFICATION-REPORT.md`); owner digests byte-identical; T12 next after T11 technical closure; R04 after T12 |
 | T12 | تجاری/مالی مشتری | NOT_STARTED | — | — |
 | T13 | payload قطعی | NOT_STARTED | — | — |
 | T14 | ارسال Mock | NOT_STARTED | — | — |

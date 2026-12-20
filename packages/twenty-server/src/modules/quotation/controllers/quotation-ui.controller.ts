@@ -13,16 +13,26 @@ import { isNonEmptyString } from 'twenty-shared/utils';
 import { getWorkspaceAuthContext } from 'src/engine/core-modules/auth/storage/workspace-auth-context.storage';
 import { type WorkspaceAuthContext } from 'src/engine/core-modules/auth/types/workspace-auth-context.type';
 import { AuthRestApiExceptionFilter } from 'src/engine/core-modules/auth/filters/auth-rest-api-exception.filter';
+import { CustomPermissionGuard } from 'src/engine/guards/custom-permission.guard';
 import { JwtAuthGuard } from 'src/engine/guards/jwt-auth.guard';
 import { WorkspaceAuthGuard } from 'src/engine/guards/workspace-auth.guard';
 import { QuotationCustomerLinkService } from 'src/modules/quotation/services/quotation-customer-link.service';
-import { AccountingOperationDispatchService, ACCOUNTING_OPERATION_ACTIONS } from 'src/modules/quotation/services/accounting-operation-dispatch.service';
+import {
+  AccountingOperationDispatchService,
+  ACCOUNTING_OPERATION_ACTIONS,
+} from 'src/modules/quotation/services/accounting-operation-dispatch.service';
 import { AccountingConnectionAuthorityService } from 'src/modules/quotation/services/accounting-connection-authority.service';
 import { QuotationDraftPersistenceService } from 'src/modules/quotation/services/quotation-draft-persistence.service';
 import { QuotationPdfService } from 'src/modules/quotation/services/quotation-pdf.service';
 import { QuotationShareService } from 'src/modules/quotation/services/quotation-share.service';
-import { PriceListMembershipService, PRICE_LIST_MEMBERSHIP_ACTIONS } from 'src/modules/quotation/services/price-list-membership.service';
-import { PriceListVersionService, PRICE_LIST_VERSION_ACTIONS } from 'src/modules/quotation/services/price-list-version.service';
+import {
+  PriceListMembershipService,
+  PRICE_LIST_MEMBERSHIP_ACTIONS,
+} from 'src/modules/quotation/services/price-list-membership.service';
+import {
+  PriceListVersionService,
+  PRICE_LIST_VERSION_ACTIONS,
+} from 'src/modules/quotation/services/price-list-version.service';
 import { QuotationCatalogPickerService } from 'src/modules/quotation/services/quotation-catalog-picker.service';
 import { QuotationUiService } from 'src/modules/quotation/services/quotation-ui.service';
 import { QuotationPermissionService } from 'src/modules/quotation/services/quotation-permission.service';
@@ -30,6 +40,8 @@ import { QuotationCurrencyAuthorityService } from 'src/modules/quotation/service
 import { QuotationUnitAuthorityService } from 'src/modules/quotation/services/quotation-unit-authority.service';
 import { TaxPolicyAuthorityService } from 'src/modules/quotation/services/tax-policy-authority.service';
 import { RoundingRuleAuthorityService } from 'src/modules/quotation/services/rounding-rule-authority.service';
+import { QuotationIssuerAuthorityService } from 'src/modules/quotation/services/quotation-issuer-authority.service';
+import { QuotationSellerAuthorityService } from 'src/modules/quotation/services/quotation-seller-authority.service';
 import { type TaxPolicyMutationOutcome } from 'src/modules/quotation/types/tax-policy.type';
 import { type RoundingRuleMutationOutcome } from 'src/modules/quotation/types/rounding-rule.type';
 import { type QuotationCurrencyMutationOutcome } from 'src/modules/quotation/types/quotation-currency.type';
@@ -85,6 +97,10 @@ type QuotationUiActionBody = {
   mappedOnly?: unknown;
   listPage?: unknown;
   offset?: unknown;
+  limit?: unknown;
+  selectedId?: unknown;
+  includeMemberPage?: unknown;
+  issuerProfile?: unknown;
   sampleItem?: unknown;
 };
 
@@ -121,6 +137,9 @@ const ALLOWED_ACTIONS = new Set([
   'quotation-unit-list',
   'quotation-unit-save',
   'quotation-unit-deactivate',
+  'quotation-issuer-profile-get',
+  'quotation-issuer-profile-save',
+  'quotation-seller-picker-page',
   'accounting-settings-authority',
   'accounting-documents-list',
   'accounting-connection-list',
@@ -131,6 +150,8 @@ const ALLOWED_ACTIONS = new Set([
   'accounting-connection-price-tier-mappings-get',
   'accounting-connection-price-tier-mappings-save',
   'accounting-connection-price-tier-mappings-preview',
+  'accounting-connection-visitor-mappings-get',
+  'accounting-connection-visitor-mappings-save',
   'accounting-connection-test',
   'accounting-connection-set-default',
   'accounting-connection-deactivate',
@@ -171,7 +192,7 @@ const readText = (value: unknown): string =>
   typeof value === 'string' ? value.trim() : '';
 
 @Controller(`${ApiPath.Rest}/quotation`)
-@UseGuards(JwtAuthGuard, WorkspaceAuthGuard)
+@UseGuards(JwtAuthGuard, WorkspaceAuthGuard, CustomPermissionGuard)
 @UseFilters(AuthRestApiExceptionFilter)
 export class QuotationUiController {
   constructor(
@@ -190,6 +211,8 @@ export class QuotationUiController {
     private readonly priceListMembershipService: PriceListMembershipService,
     private readonly priceListVersionService: PriceListVersionService,
     private readonly quotationCatalogPickerService: QuotationCatalogPickerService,
+    private readonly quotationIssuerAuthorityService: QuotationIssuerAuthorityService,
+    private readonly quotationSellerAuthorityService: QuotationSellerAuthorityService,
   ) {}
 
   @Post('actions')
@@ -211,7 +234,10 @@ export class QuotationUiController {
 
     if (action === 'catalog-picker-lists') {
       try {
-        return await this.quotationCatalogPickerService.listOptions(body, authContext);
+        return await this.quotationCatalogPickerService.listOptions(
+          body,
+          authContext,
+        );
       } catch (error) {
         return this.quotationUiService.toPersianFailure(error);
       }
@@ -219,7 +245,10 @@ export class QuotationUiController {
 
     if (action === 'catalog-picker-transition-preview') {
       try {
-        return await this.quotationCatalogPickerService.transitionPreview(body, authContext);
+        return await this.quotationCatalogPickerService.transitionPreview(
+          body,
+          authContext,
+        );
       } catch (error) {
         return this.quotationUiService.toPersianFailure(error);
       }
@@ -235,7 +264,11 @@ export class QuotationUiController {
 
     if ((PRICE_LIST_VERSION_ACTIONS as readonly string[]).includes(action)) {
       try {
-        return await this.priceListVersionService.dispatch(action, body, authContext);
+        return await this.priceListVersionService.dispatch(
+          action,
+          body,
+          authContext,
+        );
       } catch (error) {
         return this.quotationUiService.toPersianFailure(error);
       }
@@ -243,7 +276,11 @@ export class QuotationUiController {
 
     if ((PRICE_LIST_MEMBERSHIP_ACTIONS as readonly string[]).includes(action)) {
       try {
-        return await this.priceListMembershipService.dispatch(action, body, authContext);
+        return await this.priceListMembershipService.dispatch(
+          action,
+          body,
+          authContext,
+        );
       } catch (error) {
         return this.quotationUiService.toPersianFailure(error);
       }
@@ -265,6 +302,91 @@ export class QuotationUiController {
       return this.handleQuotationUnitAction({ action, body, authContext });
     }
 
+    if (action === 'quotation-issuer-profile-get') {
+      try {
+        const outcome =
+          await this.quotationIssuerAuthorityService.getProfile(authContext);
+
+        if (outcome.kind !== 'OK') {
+          return {
+            success: false,
+            code: outcome.code,
+            message: outcome.message,
+          };
+        }
+
+        return {
+          success: true,
+          profile: outcome.profile,
+          canManage: outcome.canManage,
+        };
+      } catch (error) {
+        return this.quotationUiService.toPersianFailure(error);
+      }
+    }
+
+    if (action === 'quotation-issuer-profile-save') {
+      try {
+        const outcome = await this.quotationIssuerAuthorityService.saveProfile(
+          body.issuerProfile,
+          authContext,
+        );
+
+        if (outcome.kind !== 'OK') {
+          return {
+            success: false,
+            code: outcome.code,
+            message: outcome.message,
+          };
+        }
+
+        return {
+          success: true,
+          profile: outcome.profile,
+          canManage: outcome.canManage,
+          message: outcome.message,
+        };
+      } catch (error) {
+        return this.quotationUiService.toPersianFailure(error);
+      }
+    }
+
+    if (action === 'quotation-seller-picker-page') {
+      try {
+        const outcome =
+          await this.quotationSellerAuthorityService.listActiveSellersPage(
+            {
+              search: body.search,
+              offset: body.offset,
+              limit: body.limit,
+              selectedId: body.selectedId,
+            },
+            authContext,
+          );
+
+        if (!outcome.success) {
+          return {
+            success: false,
+            code: outcome.code,
+            message: outcome.message,
+          };
+        }
+
+        return {
+          success: true,
+          items: outcome.options.map((item) => ({
+            id: item.id,
+            label: item.label,
+            ...(item.detail ? { email: item.detail } : {}),
+          })),
+          nextOffset: outcome.nextOffset,
+          selectedOption: outcome.selectedOption,
+        };
+      } catch (error) {
+        return this.quotationUiService.toPersianFailure(error);
+      }
+    }
+
     // Read-only authority probe for the standalone settings page. It answers whether the
     // current caller may edit the accounting destination at all; the page hides the form
     // on a refusal, and every write route re-checks on its own.
@@ -279,11 +401,19 @@ export class QuotationUiController {
     }
 
     if (ACCOUNTING_OPERATION_ACTIONS.includes(action)) {
-      return this.accountingOperationDispatchService.dispatch(action, body, authContext);
+      return this.accountingOperationDispatchService.dispatch(
+        action,
+        body,
+        authContext,
+      );
     }
 
     if (action.startsWith('accounting-connection-')) {
-      return this.handleAccountingConnectionAction({ action, body, authContext });
+      return this.handleAccountingConnectionAction({
+        action,
+        body,
+        authContext,
+      });
     }
 
     // A new draft has no id yet, so this action cannot sit behind the shared
@@ -293,14 +423,15 @@ export class QuotationUiController {
         const existingId = readText(body.quotationId);
         if (existingId) {
           await this.quotationUiService.assertDocumentActionAccess(
-            authContext, existingId, true,
+            authContext,
+            existingId,
+            true,
           );
         }
-        const outcome =
-          await this.quotationDraftPersistenceService.saveDraft({
-            authContext,
-            body,
-          });
+        const outcome = await this.quotationDraftPersistenceService.saveDraft({
+          authContext,
+          body,
+        });
 
         if (outcome.kind !== 'SAVED') {
           return {
@@ -335,7 +466,8 @@ export class QuotationUiController {
 
     try {
       await this.quotationUiService.assertDocumentActionAccess(
-        authContext, quotationId,
+        authContext,
+        quotationId,
         action !== 'get-lifecycle' && action !== 'generate-pdf',
       );
       if (action === 'get-lifecycle') {
@@ -567,14 +699,20 @@ export class QuotationUiController {
     }
 
     if (action === 'tax-policy-set-default') {
-      return this.taxPolicyAuthorityService.setDefaultPolicy(recordId, authContext);
+      return this.taxPolicyAuthorityService.setDefaultPolicy(
+        recordId,
+        authContext,
+      );
     }
 
     if (action === 'tax-policy-delete') {
       return this.taxPolicyAuthorityService.deletePolicy(recordId, authContext);
     }
 
-    return this.taxPolicyAuthorityService.deactivatePolicy(recordId, authContext);
+    return this.taxPolicyAuthorityService.deactivatePolicy(
+      recordId,
+      authContext,
+    );
   }
 
   private async handleRoundingRuleAction({
@@ -595,8 +733,7 @@ export class QuotationUiController {
           return {
             success: false,
             code: 'ROUNDING_SETTINGS_FORBIDDEN',
-            message:
-              'تغییر قواعد رُند فقط برای مدیر فضای کاری مجاز است',
+            message: 'تغییر قواعد رُند فقط برای مدیر فضای کاری مجاز است',
           };
         }
       }
@@ -679,7 +816,10 @@ export class QuotationUiController {
     }
 
     if (action === 'rounding-rule-delete') {
-      return this.roundingRuleAuthorityService.deleteRule(recordId, authContext);
+      return this.roundingRuleAuthorityService.deleteRule(
+        recordId,
+        authContext,
+      );
     }
 
     return this.roundingRuleAuthorityService.deactivateRule(
@@ -700,7 +840,9 @@ export class QuotationUiController {
     try {
       if (QUOTATION_UNIT_MUTATING_ACTIONS.has(action)) {
         const authority =
-          await this.quotationUnitAuthorityService.resolveAuthority(authContext);
+          await this.quotationUnitAuthorityService.resolveAuthority(
+            authContext,
+          );
 
         if (authority === null) {
           return {
@@ -926,8 +1068,12 @@ export class QuotationUiController {
         personId: typeof body.personId === 'string' ? body.personId : null,
         companyId: typeof body.companyId === 'string' ? body.companyId : null,
         query: {
-          search: body.search, status: body.status, type: body.type,
-          sort: body.sort, page: body.page, pageSize: body.pageSize,
+          search: body.search,
+          status: body.status,
+          type: body.type,
+          sort: body.sort,
+          page: body.page,
+          pageSize: body.pageSize,
         },
       });
 
@@ -963,7 +1109,8 @@ export class QuotationUiController {
         return this.describeAccountingOutcome(
           await this.accountingConnectionAuthorityService.saveConnection(
             {
-              recordId: readText(body.recordId) || readText(body.connectionId) || null,
+              recordId:
+                readText(body.recordId) || readText(body.connectionId) || null,
               name: readText(body.name),
               adapterId: readText(body.adapterId),
               settings: body.settings,
@@ -975,76 +1122,134 @@ export class QuotationUiController {
       }
 
       if (action === 'accounting-connection-customer-price-list') {
-        return await this.accountingConnectionAuthorityService.resolveCustomerPriceList({
-          partyType: readText(body.partyType), internalPartyId: readText(body.internalPartyId), connectionId: readText(body.connectionId) || undefined,
-        }, authContext);
+        return await this.accountingConnectionAuthorityService.resolveCustomerPriceList(
+          {
+            partyType: readText(body.partyType),
+            internalPartyId: readText(body.internalPartyId),
+            connectionId: readText(body.connectionId) || undefined,
+          },
+          authContext,
+        );
       }
       if (action === 'accounting-connection-map-customer-price-group') {
-        return await this.accountingConnectionAuthorityService.mapCustomerPriceGroup({
-          connectionId: readText(body.connectionId), partyType: readText(body.partyType), internalPartyId: readText(body.internalPartyId),
-          priceListId: readText(body.priceListId), expectedGroupId: readText(body.expectedGroupId),
-        }, authContext);
+        return await this.accountingConnectionAuthorityService.mapCustomerPriceGroup(
+          {
+            connectionId: readText(body.connectionId),
+            partyType: readText(body.partyType),
+            internalPartyId: readText(body.internalPartyId),
+            priceListId: readText(body.priceListId),
+            expectedGroupId: readText(body.expectedGroupId),
+          },
+          authContext,
+        );
       }
 
       if (action === 'accounting-connection-price-tier-mappings-get') {
-        return await this.accountingConnectionAuthorityService.getPriceTierMappings({
-          connectionId: readText(body.connectionId),
-          mappedOnly: body.mappedOnly === true,
-          ...(body.listPage === true ? {listPage:{search:body.search,offset:body.offset}} : {}),
-        }, authContext);
+        return await this.accountingConnectionAuthorityService.getPriceTierMappings(
+          {
+            connectionId: readText(body.connectionId),
+            mappedOnly: body.mappedOnly === true,
+            ...(body.listPage === true
+              ? { listPage: { search: body.search, offset: body.offset } }
+              : {}),
+          },
+          authContext,
+        );
       }
 
       if (action === 'accounting-connection-price-tier-mappings-save') {
-        return await this.accountingConnectionAuthorityService.savePriceTierMappings({
-          connectionId: readText(body.connectionId),
-          mapping: body.mapping,
-          expectedAdapterVersion:
-            body.expectedAdapterVersion === undefined
-              ? undefined
-              : typeof body.expectedAdapterVersion === 'string'
-                ? body.expectedAdapterVersion
+        return await this.accountingConnectionAuthorityService.savePriceTierMappings(
+          {
+            connectionId: readText(body.connectionId),
+            mapping: body.mapping,
+            expectedAdapterVersion:
+              body.expectedAdapterVersion === undefined
+                ? undefined
+                : typeof body.expectedAdapterVersion === 'string'
+                  ? body.expectedAdapterVersion
+                  : null,
+            expectedDatasetBindingId:
+              body.expectedDatasetBindingId === undefined
+                ? undefined
+                : typeof body.expectedDatasetBindingId === 'string'
+                  ? body.expectedDatasetBindingId
+                  : null,
+            expectedMappingRevision:
+              typeof body.expectedMappingRevision === 'string'
+                ? body.expectedMappingRevision
                 : null,
-          expectedDatasetBindingId:
-            body.expectedDatasetBindingId === undefined
-              ? undefined
-              : typeof body.expectedDatasetBindingId === 'string'
-                ? body.expectedDatasetBindingId
-                : null,
-          expectedMappingRevision: typeof body.expectedMappingRevision === 'string'
-            ? body.expectedMappingRevision
-            : null,
-        }, authContext);
+          },
+          authContext,
+        );
       }
 
       if (action === 'accounting-connection-price-tier-mappings-preview') {
-        return await this.accountingConnectionAuthorityService.previewPriceTierMappings({
-          connectionId: readText(body.connectionId),
-          mapping: body.mapping,
-          sampleItem:
-            body.sampleItem !== null &&
-            typeof body.sampleItem === 'object' &&
-            !Array.isArray(body.sampleItem)
-              ? (body.sampleItem as {
-                  sellPriceUnits?: Array<number | string | null>;
-                  salesPriceUnits?: Array<number | string | null>;
-                  priceUnitsByPosition?: Array<string | null>;
-                  currencyCode?: string | null;
-                  catalogItemId?: string | null;
-                })
-              : undefined,
-        }, authContext);
+        return await this.accountingConnectionAuthorityService.previewPriceTierMappings(
+          {
+            connectionId: readText(body.connectionId),
+            mapping: body.mapping,
+            sampleItem:
+              body.sampleItem !== null &&
+              typeof body.sampleItem === 'object' &&
+              !Array.isArray(body.sampleItem)
+                ? (body.sampleItem as {
+                    sellPriceUnits?: Array<number | string | null>;
+                    salesPriceUnits?: Array<number | string | null>;
+                    priceUnitsByPosition?: Array<string | null>;
+                    currencyCode?: string | null;
+                    catalogItemId?: string | null;
+                  })
+                : undefined,
+          },
+          authContext,
+        );
+      }
+
+      if (action === 'accounting-connection-visitor-mappings-get') {
+        return await this.accountingConnectionAuthorityService.getVisitorMappings(
+          {
+            connectionId: body.connectionId,
+            search: body.search,
+            offset: body.offset,
+            limit: body.limit,
+            selectedId: body.selectedId,
+            includeMemberPage: body.includeMemberPage,
+          },
+          authContext,
+        );
+      }
+
+      if (action === 'accounting-connection-visitor-mappings-save') {
+        return await this.accountingConnectionAuthorityService.saveVisitorMappings(
+          {
+            connectionId: body.connectionId,
+            mapping: body.mapping,
+            expectedAdapterVersion: body.expectedAdapterVersion,
+            expectedDatasetBindingId: body.expectedDatasetBindingId,
+            expectedMappingRevision: body.expectedMappingRevision,
+          },
+          authContext,
+        );
       }
 
       if (action === 'accounting-connection-bind-dataset') {
-        return this.describeAccountingOutcome(await this.accountingConnectionAuthorityService.bindDataset({
-          recordId: readText(body.recordId), datasetId: readText(body.datasetId), expectedBaseUrl: readText(body.expectedBaseUrl),
-          expectedRemoteUserId: readText(body.expectedRemoteUserId), confirmed: body.confirmed === true,
-        }, authContext), authContext);
+        return this.describeAccountingOutcome(
+          await this.accountingConnectionAuthorityService.bindDataset(
+            {
+              recordId: readText(body.recordId),
+              datasetId: readText(body.datasetId),
+              expectedBaseUrl: readText(body.expectedBaseUrl),
+              expectedRemoteUserId: readText(body.expectedRemoteUserId),
+              confirmed: body.confirmed === true,
+            },
+            authContext,
+          ),
+          authContext,
+        );
       }
 
       if (action === 'accounting-connection-set-default') {
-        const recordId =
-          readText(body.recordId) || readText(body.connectionId);
+        const recordId = readText(body.recordId) || readText(body.connectionId);
 
         if (recordId === '') {
           return {
@@ -1064,8 +1269,7 @@ export class QuotationUiController {
       }
 
       if (action === 'accounting-connection-deactivate') {
-        const recordId =
-          readText(body.recordId) || readText(body.connectionId);
+        const recordId = readText(body.recordId) || readText(body.connectionId);
 
         if (recordId === '') {
           return {
@@ -1085,8 +1289,7 @@ export class QuotationUiController {
       }
 
       if (action === 'accounting-connection-reactivate') {
-        const recordId =
-          readText(body.recordId) || readText(body.connectionId);
+        const recordId = readText(body.recordId) || readText(body.connectionId);
 
         if (recordId === '') {
           return {
@@ -1156,11 +1359,13 @@ export class QuotationUiController {
 
         return contract === null
           ? []
-          : [{
-              id,
-              contractVersion: contract.contractVersion,
-              isLive: contract.isLive,
-            }];
+          : [
+              {
+                id,
+                contractVersion: contract.contractVersion,
+                isLive: contract.isLive,
+              },
+            ];
       }),
       ...(outcome.affectedRecordId === undefined
         ? {}

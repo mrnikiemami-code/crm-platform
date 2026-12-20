@@ -9,9 +9,11 @@ import {
 import { TaxLedger } from 'src/components/financial-settings/tax-ledger';
 import { callTaxPoliciesNestAction } from 'src/components/quotation-api';
 import {
+  callQuotationIssuerProfileNestAction,
   callQuotationUnitsNestAction,
   callRoundingRulesNestAction,
 } from 'src/components/quotation-api';
+import { IssuerProfileSettingsSection } from 'src/components/issuer-profile-settings-section';
 import { QuotationCurrencySettingsSection } from 'src/components/quotation-currency-settings-section';
 import {
   QuotationUnitSettingsSection,
@@ -199,13 +201,17 @@ const usageLine = (row: TaxPolicyRow): string => {
   return `${toPersianDigits(String(row.quotationCount))} سند وابسته`;
 };
 
-type SettingsTab = 'tax' | 'currencies' | 'units' | 'rounding';
+type SettingsTab = 'tax' | 'currencies' | 'units' | 'rounding' | 'issuer';
 type TaxFilterId = 'all' | 'active' | 'default';
 
 export const TaxPolicySettingsPanel = () => {
   const [activeTab, setActiveTab] = useState<SettingsTab>('tax');
   const [unitCount, setUnitCount] = useState(0);
   const [roundingCount, setRoundingCount] = useState(0);
+  const [issuerStatus, setIssuerStatus] = useState({
+    configured: false,
+    complete: false,
+  });
   const [unitSummary, setUnitSummary] = useState({
     activeCount: 0,
     usedCount: 0,
@@ -243,6 +249,32 @@ export const TaxPolicySettingsPanel = () => {
         }
       } catch {
         // keep the last known badge count
+      }
+      try {
+        const issuerResponse = await callQuotationIssuerProfileNestAction({
+          action: 'get',
+        });
+        const profile = issuerResponse.data.profile as
+          | Record<string, unknown>
+          | undefined;
+        if (!cancelled && profile && typeof profile === 'object') {
+          const configured =
+            typeof profile.legalName === 'string' &&
+            profile.legalName.trim() !== '';
+          const complete =
+            configured &&
+            typeof profile.nationalId === 'string' &&
+            profile.nationalId.trim() !== '' &&
+            typeof profile.economicCode === 'string' &&
+            profile.economicCode.trim() !== '' &&
+            typeof profile.phone === 'string' &&
+            profile.phone.trim() !== '' &&
+            typeof profile.address === 'string' &&
+            profile.address.trim() !== '';
+          setIssuerStatus({ configured, complete });
+        }
+      } catch {
+        // keep advisory status
       }
     };
     void readCounts();
@@ -641,6 +673,11 @@ export const TaxPolicySettingsPanel = () => {
       label: 'قواعد رُند کردن',
       count: roundingCount,
     },
+    {
+      id: 'issuer',
+      label: 'مشخصات صادرکننده',
+      count: issuerStatus.configured ? 1 : 0,
+    },
   ];
 
   const taxStats = [
@@ -667,7 +704,7 @@ export const TaxPolicySettingsPanel = () => {
       <style>{PANEL_CSS}</style>
       <SettingsShell
         title="پیش‌نیازهای حسابداری"
-        subtitle="سیاست مالیات، ارز، واحد و قواعد رُند"
+        subtitle="سیاست مالیات، ارز، واحد، قواعد رُند و مشخصات حقوقی صادرکننده"
         tabs={shellTabs}
         activeTabId={activeTab}
         onTabChange={(id) => setActiveTab(id as SettingsTab)}
@@ -678,7 +715,9 @@ export const TaxPolicySettingsPanel = () => {
               ? 'نمای ارز'
               : activeTab === 'units'
                 ? 'نمای واحد'
-                : 'نمای رُند'
+                : activeTab === 'issuer'
+                  ? 'نمای صادرکننده'
+                  : 'نمای رُند'
         }
         stats={
           activeTab === 'tax'
@@ -709,16 +748,27 @@ export const TaxPolicySettingsPanel = () => {
                       value: toPersianDigits(String(unitSummary.usedCount)),
                     },
                   ]
-                : [
-                    {
-                      label: 'قواعد',
-                      value: toPersianDigits(String(roundingCount)),
-                    },
-                    {
-                      label: 'وضعیت',
-                      value: 'فعال',
-                    },
-                  ]
+                : activeTab === 'issuer'
+                  ? [
+                      {
+                        label: 'وضعیت نمایه',
+                        value: issuerStatus.configured ? 'ثبت‌شده' : 'خالی',
+                      },
+                      {
+                        label: 'تکمیل مشخصات',
+                        value: issuerStatus.complete ? 'کامل' : 'ناقص',
+                      },
+                    ]
+                  : [
+                      {
+                        label: 'قواعد',
+                        value: toPersianDigits(String(roundingCount)),
+                      },
+                      {
+                        label: 'وضعیت',
+                        value: 'فعال',
+                      },
+                    ]
         }
         primaryAction={
           activeTab === 'tax' && error === null && !loading
@@ -798,6 +848,12 @@ export const TaxPolicySettingsPanel = () => {
             <>
               نام واحد باید یکتا باشد و کد حسابداری اختیاری است. کد حسابداری
               پس از اولین ثبت در سند قفل می‌شود.
+            </>
+          ) : activeTab === 'issuer' ? (
+            <>
+              مشخصات حقوقی صادرکننده در سطح فضای کاری نگهداری می‌شود و در
+              پیش‌نویس‌های جدید و نسخه صادرشده (PDF) ثبت می‌گردد. تغییر این
+              مشخصات، اسناد صادرشده قبلی را تغییر نمی‌دهد.
             </>
           ) : (
             <>
@@ -885,6 +941,12 @@ export const TaxPolicySettingsPanel = () => {
             ref={roundingRef}
             alwaysOpen
             onCountChange={setRoundingCount}
+          />
+        ) : null}
+        {activeTab === 'issuer' ? (
+          <IssuerProfileSettingsSection
+            key={`issuer:${tabEpoch}`}
+            onStatusChange={setIssuerStatus}
           />
         ) : null}
       </SettingsShell>

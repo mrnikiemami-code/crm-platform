@@ -44,6 +44,7 @@ import {
   connectionFormFields,
   validateConnectionForm,
 } from 'src/components/accounting/accounting-connection-rules';
+import { AccountingVisitorMappingSection } from 'src/components/accounting/accounting-visitor-mapping-section';
 import { matchTaxPolicyToDestinationCode } from 'src/domain/accounting/tax-code-contract';
 import { ASAN_SPECIAL_ITEM_CODES } from 'src/domain/accounting/adapters/asan/asan-capabilities';
 
@@ -441,6 +442,19 @@ export const ConnectionEditForm = ({
           </span>
         </div>
       </Card>
+
+      {savedConnection !== null ? (
+        <Card>
+          <SectionHeading
+            index=""
+            title="تطبیق فروشندگان فضای کاری با VisitorID مقصد"
+          />
+          <AccountingVisitorMappingSection
+            connectionId={savedConnection.id}
+            canManage={effectiveCanManage}
+          />
+        </Card>
+      ) : null}
 
       {SHOW_CONNECTION_FINANCIAL_UI ? (
         <>

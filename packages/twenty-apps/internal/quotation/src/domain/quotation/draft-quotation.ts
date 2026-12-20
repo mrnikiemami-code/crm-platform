@@ -110,6 +110,9 @@ export type DraftQuotationInput = {
   issuerAddress?: string | null;
   issuerPhone?: string | null;
   visitorName?: string | null;
+  sellerWorkspaceMemberId?: string | null;
+  refreshIssuerFromProfile?: boolean;
+  clearLegacySeller?: boolean;
   selectedPriceListId?: string | null;
   selectedPriceListName?: string | null;
   lines: DraftLineInput[];
@@ -195,6 +198,9 @@ export type DraftQuotationPlan = {
   issuerAddress: string | null;
   issuerPhone: string | null;
   visitorName: string | null;
+  sellerWorkspaceMemberId: string | null;
+  refreshIssuerFromProfile?: boolean;
+  clearLegacySeller?: boolean;
   selectedPriceListId: string | null;
   selectedPriceListName: string | null;
   lines: DraftLineRecord[];
@@ -727,6 +733,11 @@ export const buildDraftQuotationPlan = (
     issuerAddress: input.issuerAddress?.trim() || null,
     issuerPhone: input.issuerPhone?.trim() || null,
     visitorName: input.visitorName?.trim() || null,
+    sellerWorkspaceMemberId: input.sellerWorkspaceMemberId?.trim() || null,
+    ...(input.refreshIssuerFromProfile === true
+      ? { refreshIssuerFromProfile: true }
+      : {}),
+    ...(input.clearLegacySeller === true ? { clearLegacySeller: true } : {}),
     selectedPriceListId: input.selectedPriceListId?.trim() || null,
     selectedPriceListName: input.selectedPriceListName?.trim() || null,
     lines,

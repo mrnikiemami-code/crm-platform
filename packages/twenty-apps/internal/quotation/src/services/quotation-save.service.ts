@@ -153,12 +153,12 @@ export const buildDraftQuotationSaveRequest = (
     paymentDueDate: plan.paymentDueDate,
     deliveryTerms: plan.deliveryTerms,
     documentNotes: plan.documentNotes,
-    issuerLegalName: plan.issuerLegalName,
-    issuerNationalId: plan.issuerNationalId,
-    issuerEconomicCode: plan.issuerEconomicCode,
-    issuerAddress: plan.issuerAddress,
-    issuerPhone: plan.issuerPhone,
-    visitorName: plan.visitorName,
+    ...(plan.visitorName ? { visitorName: plan.visitorName } : {}),
+    sellerWorkspaceMemberId: plan.sellerWorkspaceMemberId,
+    ...(plan.refreshIssuerFromProfile === true
+      ? { refreshIssuerFromProfile: true }
+      : {}),
+    ...(plan.clearLegacySeller === true ? { clearLegacySeller: true } : {}),
     selectedPriceListId: plan.selectedPriceListId,
     selectedPriceListName: plan.selectedPriceListName,
   },
