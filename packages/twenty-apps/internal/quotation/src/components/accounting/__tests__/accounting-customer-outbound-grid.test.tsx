@@ -43,7 +43,7 @@ afterEach(cleanup);
 
 describe('customer outbound multi-selection', () => {
   it('retains selected customers across pages, confirms reviewed identities and never requests price-group settings', async () => {
-    render(<CustomerOutboundGrid connectionId={connectionId} canManage onBack={() => {}} onCommercial={() => {}} onFinance={() => {}} />);
+    render(<CustomerOutboundGrid connectionId={connectionId} canManage onBack={() => {}} onFinance={() => {}} />);
     fireEvent.click(await screen.findByRole('checkbox', { name: 'انتخاب شرکت نخست' }));
     fireEvent.click(screen.getByRole('button', { name: 'بعدی' }));
     fireEvent.click(await screen.findByRole('checkbox', { name: 'انتخاب شرکت دوم' }));
@@ -62,9 +62,9 @@ describe('customer outbound multi-selection', () => {
   });
 
   it('requires explicitly approving all discovered CRM candidates before sending', async () => {
-    render(<CustomerOutboundGrid connectionId={connectionId} canManage onBack={() => {}} onCommercial={() => {}} onFinance={() => {}} />);
+    render(<CustomerOutboundGrid connectionId={connectionId} canManage onBack={() => {}} onFinance={() => {}} />);
     await screen.findByRole('checkbox', { name: 'انتخاب شرکت نخست' });
-    fireEvent.click(screen.getByRole('button', { name: 'ارسال همه نتایج' }));
+    fireEvent.click(screen.getByRole('button', { name: 'ارسال همه به حسابداری' }));
     const dialog = await screen.findByRole('dialog', { name: 'پیش‌نمایش ارسال مشتریان' });
     const send = within(dialog).getByRole('button', { name: /تأیید و ارسال/ }) as HTMLButtonElement;
     expect(send.disabled).toBe(true);
@@ -78,7 +78,7 @@ describe('customer outbound multi-selection', () => {
     const original = route.getMockImplementation()!;
     route.mockImplementation(async (path, body: Record<string, unknown>) =>
       body.action === 'execute-party-push' ? reply({ success: true, outcome: {} }) : original(path, body));
-    render(<CustomerOutboundGrid connectionId={connectionId} canManage onBack={() => {}} onCommercial={() => {}} onFinance={() => {}} />);
+    render(<CustomerOutboundGrid connectionId={connectionId} canManage onBack={() => {}} onFinance={() => {}} />);
     fireEvent.click(await screen.findByRole('checkbox', { name: 'انتخاب شرکت نخست' }));
     fireEvent.click(screen.getByRole('button', { name: 'بعدی' }));
     fireEvent.click(await screen.findByRole('checkbox', { name: 'انتخاب شرکت دوم' }));

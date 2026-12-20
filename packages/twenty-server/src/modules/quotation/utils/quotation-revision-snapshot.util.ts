@@ -68,6 +68,13 @@ export type QuotationRevisionLine = {
   priceSourceKind?: 'BASE' | 'LIST' | 'MANUAL';
 };
 
+export type SealedSalesRepresentative = {
+  id: string;
+  name: string;
+  accountingCode: string;
+  connectionId: string;
+};
+
 export type QuotationRevisionSnapshot = {
   // Absent on historical seals, which also used integer micros.
   schemaVersion?: 2;
@@ -104,6 +111,7 @@ export type QuotationRevisionSnapshot = {
     workspaceMemberId: string;
     name: string;
   };
+  salesRepresentativeSnapshot?: SealedSalesRepresentative;
   visitorName?: string | null;
   selectedPriceListName?: string | null;
   lines: QuotationRevisionLine[];
@@ -151,6 +159,9 @@ export type QuotationRevisionHeaderRow = {
   issuerPhone?: string | null;
   visitorName?: string | null;
   sellerWorkspaceMemberId?: string | null;
+  salesRepresentativeId?: string | null;
+  salesRepresentativeCode?: string | null;
+  salesRepresentativeConnectionId?: string | null;
   selectedPriceListId?: string | null;
   selectedPriceListName?: string | null;
   grossExact: string | null;
@@ -270,6 +281,7 @@ export const buildQuotationRevisionSnapshot = ({
     revisionNumber: number;
     customer: SealedQuotationCustomer;
     seller?: { workspaceMemberId: string; name: string } | null;
+    salesRepresentative?: SealedSalesRepresentative | null;
   };
   header: QuotationRevisionHeaderRow;
   lines: QuotationRevisionLineRow[];
@@ -619,7 +631,12 @@ export const buildQuotationRevisionSnapshot = ({
                   },
                 }
               : {}),
-            visitorName: identity.seller
+            ...(identity.salesRepresentative
+              ? { salesRepresentativeSnapshot: identity.salesRepresentative }
+              : {}),
+            visitorName: identity.salesRepresentative
+              ? identity.salesRepresentative.name
+              : identity.seller
               ? identity.seller.name
               : (header.visitorName ?? '').trim() === ''
                 ? null

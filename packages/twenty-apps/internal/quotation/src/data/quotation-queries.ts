@@ -99,6 +99,7 @@ export const buildQuotationDraftEditQuery = (quotationId: string): string =>
       issuerPhone
       visitorName
       sellerWorkspaceMemberId
+      salesRepresentativeId
       selectedPriceListId
       selectedPriceListName
       taxPolicy

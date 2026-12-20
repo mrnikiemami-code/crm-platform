@@ -89,8 +89,53 @@ export const executeReviewedCustomer = async (connectionId: string, reviewed: Re
   }
 };
 
-export const CustomerOutboundGrid = ({ connectionId, canManage, onBack, onCommercial, onFinance }: {
-  connectionId: string; canManage: boolean; onBack: () => void; onCommercial: () => void; onFinance: () => void;
+export type CustomerTransferDirection = 'INCOMING' | 'OUTGOING';
+
+const TRANSFER_TABS: { id: CustomerTransferDirection; label: string; arrow: string }[] = [
+  { id: 'INCOMING', label: 'دریافت از حسابداری', arrow: '↓' },
+  { id: 'OUTGOING', label: 'ارسال به حسابداری', arrow: '↑' },
+];
+
+const tabStyle = (active: boolean): CSSProperties => ({
+  ...styles.button,
+  border: 'none',
+  borderBottom: active ? '2px solid var(--t-color-blue)' : '2px solid transparent',
+  borderRadius: 0,
+  background: 'transparent',
+  color: active ? 'var(--t-font-color-primary)' : 'var(--t-font-color-secondary)',
+  fontWeight: active ? 600 : 500,
+  display: 'flex',
+  alignItems: 'center',
+  gap: 6,
+});
+
+// Shared by both directions so the tabs and the action buttons never move
+// when the operator switches between incoming and outgoing transfers.
+export const CustomerTransferToolbar = ({ direction, onDirectionChange, tabsDisabled, selectedCount, primaryLabel, primaryDisabled, onPrimary, onClearSelection, clearDisabled, onFinance, financeDisabled }: {
+  direction: CustomerTransferDirection; onDirectionChange: (direction: CustomerTransferDirection) => void; tabsDisabled: boolean;
+  selectedCount: number; primaryLabel: string; primaryDisabled: boolean; onPrimary: () => void;
+  onClearSelection: () => void; clearDisabled: boolean; onFinance: () => void; financeDisabled: boolean;
+}) => (
+  <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-end', gap: 8, borderBottom: '1px solid var(--t-border-color-medium)' }}>
+    <div role="tablist" aria-label="جهت انتقال مشتری" style={{ display: 'flex', gap: 4 }}>
+      {TRANSFER_TABS.map(tab => (
+        <button key={tab.id} type="button" role="tab" aria-selected={direction === tab.id}
+          disabled={tabsDisabled && direction !== tab.id} style={tabStyle(direction === tab.id)}
+          onClick={() => { if (direction !== tab.id) onDirectionChange(tab.id); }}>
+          <span aria-hidden="true">{tab.arrow}</span>{tab.label}
+        </button>
+      ))}
+    </div>
+    <div role="group" aria-label="عملیات" style={{ ...styles.row, paddingBottom: 6 }}>
+      <SecondaryButton label="گزارش مالی مشتری" onClick={onFinance} disabled={financeDisabled} />
+      <SecondaryButton label={selectedCount > 0 ? 'لغو انتخاب (' + selectedCount.toLocaleString('fa-IR') + ')' : 'لغو انتخاب'} onClick={onClearSelection} disabled={clearDisabled || selectedCount === 0} />
+      <span style={{ display: 'inline-flex', minWidth: 190 }}><PrimaryButton label={primaryLabel} onClick={onPrimary} disabled={primaryDisabled} /></span>
+    </div>
+  </div>
+);
+
+export const CustomerOutboundGrid = ({ connectionId, canManage, onBack, onFinance }: {
+  connectionId: string; canManage: boolean; onBack: () => void; onFinance: () => void;
 }) => {
   const [type, setType] = useState<PartyKind>('COMPANY');
   const [draft, setDraft] = useState('');
@@ -220,24 +265,18 @@ export const CustomerOutboundGrid = ({ connectionId, canManage, onBack, onCommer
     const receipt = receipts.get(keyFor(customer));
     if (!receipt) {
       const review = reviewedByKey.get(keyFor(customer));
-      return !review ? 'بررسی نشده' : review.preview?.canExecute ? (review.preview.mode === 'CREATE' ? 'آماده ایجاد' : 'متصل؛ آماده به‌روزرسانی') : 'نیازمند بررسی';
+      return !review ? 'بررسی نشده' : review.preview?.canExecute ? (review.preview.mode === 'CREATE' ? 'آماده ارسال' : 'آماده به‌روزرسانی') : 'نیازمند بررسی';
     }
     return receipt.state === 'DONE' ? 'ارسال تأیید شد' : receipt.state === 'REFUSED' ? 'رد شد' : receipt.state === 'UNKNOWN' ? 'نتیجه نامشخص' : 'ارسال نشد';
   };
 
   return <div className="acct-list-section" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--t-spacing-3)' }}>
-    <div style={{ ...styles.row, flexWrap: 'wrap', justifyContent: 'space-between' }}>
-      <div role="group" aria-label="جهت انتقال" style={styles.row}>
-        <SecondaryButton label="دریافت از حسابداری" onClick={onBack} disabled={busy || reviews !== null || manual !== null} />
-        <span aria-current="page" style={{ ...styles.button, ...styles.buttonPrimary }}>ارسال به حسابداری</span>
-      </div>
-      <div style={styles.row}>
-        <SecondaryButton label="تنظیمات تجاری مشتری" onClick={onCommercial} disabled={locked} />
-        <SecondaryButton label="گزارش مالی مشتری" onClick={onFinance} disabled={locked} />
-        <PrimaryButton label={busy ? 'در حال بررسی…' : selected.size ? 'ارسال انتخاب‌شده‌ها (' + selected.size.toLocaleString('fa-IR') + ')' : 'ارسال همه نتایج'} onClick={() => void prepare(selected.size === 0)} disabled={locked || !page} />
-        {selected.size > 0 ? <SecondaryButton label="لغو انتخاب" onClick={() => setSelected(new Map())} disabled={locked} /> : null}
-      </div>
-    </div>
+    <CustomerTransferToolbar direction="OUTGOING" onDirectionChange={onBack} tabsDisabled={busy || reviews !== null || manual !== null}
+      selectedCount={selected.size}
+      primaryLabel={busy ? 'در حال بررسی…' : selected.size ? 'ارسال انتخاب‌شده‌ها (' + selected.size.toLocaleString('fa-IR') + ')' : 'ارسال همه به حسابداری'}
+      primaryDisabled={locked || !page} onPrimary={() => void prepare(selected.size === 0)}
+      onClearSelection={() => setSelected(new Map())} clearDisabled={locked}
+      onFinance={onFinance} financeDisabled={locked} />
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--t-spacing-2)', alignItems: 'flex-end' }}>
       <form style={{ display: 'flex', flex: '1 1 240px', gap: 'var(--t-spacing-2)', alignItems: 'flex-end' }} onSubmit={event => { event.preventDefault(); if (!locked) submitSearch(); }}>
         <div style={{ flex: '1 1 180px', minWidth: 0 }}><SearchField label="جست‌وجو" placeholder="نام شرکت، نام شخص یا ایمیل" value={draft} onChange={setDraft} /></div>
@@ -248,7 +287,7 @@ export const CustomerOutboundGrid = ({ connectionId, canManage, onBack, onCommer
     </div>
     {progress ? <span role="status" style={styles.meta}>{progress}</span> : null}
     {error ? <InlineAlert tone="danger" title="ارسال مشتریان">{error}</InlineAlert> : null}
-    {receipts.size > 0 ? <div role="status" style={styles.row}><span style={styles.meta}>ثبت تأییدشده: {[...receipts.values()].filter(row => row.state === 'DONE').length.toLocaleString('fa-IR')} — سایر نتایج: {[...receipts.values()].filter(row => row.state !== 'DONE').length.toLocaleString('fa-IR')}</span>{lastBatch.length > 0 ? <SecondaryButton label="نتیجه آخرین ارسال" onClick={() => setShowResults(true)} disabled={busy || reviews !== null || manual !== null} /> : null}</div> : null}
+    {receipts.size > 0 ? <div role="status" style={styles.row}><span style={styles.meta}>ارسال‌شده: {[...receipts.values()].filter(row => row.state === 'DONE').length.toLocaleString('fa-IR')} — ارسال‌نشده: {[...receipts.values()].filter(row => row.state !== 'DONE').length.toLocaleString('fa-IR')}</span>{lastBatch.length > 0 ? <SecondaryButton label="نتیجه آخرین ارسال" onClick={() => setShowResults(true)} disabled={busy || reviews !== null || manual !== null} /> : null}</div> : null}
     {loading && page === null ? <StateBlock state="loading" title="در حال خواندن مشتریان…" description="" /> : null}
     {page ? <>
       <div className="acct-table-scroll acct-catalog-grid">
@@ -274,7 +313,7 @@ export const CustomerOutboundGrid = ({ connectionId, canManage, onBack, onCommer
               <NativeSettingsCell style={styles.cell}>{PARTY_TYPE_LABELS[customer.type]}</NativeSettingsCell>
               <NativeSettingsCell style={styles.cell}><span title={customer.detail ?? ''} style={oneLine}>{customer.detail ?? '—'}</span></NativeSettingsCell>
               <NativeSettingsCell style={styles.cell}><span style={oneLine} title={receipt?.externalCode ?? code}>{receipt?.externalCode ?? code}</span></NativeSettingsCell>
-              <NativeSettingsCell style={styles.cell}><span title={receipt?.message ?? reviewed?.message ?? 'پیش‌نمایش برای تعیین وضعیت اتصال لازم است'} style={oneLine}><Badge tone={receipt?.state === 'DONE' ? 'success' : receipt ? 'warning' : 'info'}>{formatStatus(customer)}</Badge></span></NativeSettingsCell>
+              <NativeSettingsCell style={styles.cell}><span title={receipt?.message ?? reviewed?.message ?? 'برای تعیین وضعیت، «بررسی» را بزنید'} style={oneLine}><Badge tone={receipt?.state === 'DONE' ? 'success' : receipt ? 'warning' : 'info'}>{formatStatus(customer)}</Badge></span></NativeSettingsCell>
               <NativeSettingsCell style={styles.cell}><SecondaryButton size="compact" label={receipt?.state === 'UNKNOWN' ? 'بررسی وضعیت' : 'بررسی'} onClick={() => setManual(customer)} disabled={locked || receipt?.state === 'DONE'} /></NativeSettingsCell>
             </NativeSettingsRow>;
           })}</NativeSettingsBody>

@@ -39,7 +39,10 @@ import {
 } from 'src/domain/accounting/sync-operation';
 import { type ConnectionSettings } from 'src/domain/accounting/adapter-contract';
 import { canonicalizeForHash, hashQuotationRevision, parseRevisionMicros, validateRevisionFinancialFacts, type QuotationRevisionSnapshot } from 'src/domain/quotation/revision';
-import { resolveDestinationVisitorForExport } from 'src/domain/accounting/visitor-mapping-config';
+import {
+  resolveDestinationVisitorForExport,
+  resolveSealedSalesRepresentativeForExport,
+} from 'src/domain/accounting/visitor-mapping-config';
 import { accepted, refused, type Result } from 'src/domain/shared/result';
 import { formatMicrosExact, parseMicrosExact } from 'src/domain/money/micros';
 
@@ -1060,20 +1063,32 @@ export const previewQuotationExport = async (
       reconciled: adapter.isLive && !adapter.capabilities.documents.remoteIdempotency ? false : flags.reconciled,
   });
 
+  const sealedRepresentative =
+    context.value.revision?.snapshot.salesRepresentativeSnapshot;
   const sealedSellerMemberId =
-    context.value.revision?.snapshot.sellerSnapshot?.workspaceMemberId ??
-    context.value.quotation.sellerWorkspaceMemberId ??
-    null;
-  const sellerResolution = resolveDestinationVisitorForExport({
-    sellerWorkspaceMemberId: sealedSellerMemberId,
-    connectionId,
-    adapterVersion:
-      destinationBinding !== undefined
-        ? destinationBinding.adapterVersion
-        : adapter.contractVersion,
-    datasetBindingId: destinationBinding?.datasetBindingId ?? null,
-    rawVisitorMappings: destinationBinding?.rawVisitorMappings ?? null,
-  });
+    sealedRepresentative !== undefined
+      ? null
+      : (context.value.revision?.snapshot.sellerSnapshot?.workspaceMemberId ??
+        context.value.quotation.sellerWorkspaceMemberId ??
+        null);
+  const sellerResolution =
+    sealedRepresentative !== undefined
+      ? resolveSealedSalesRepresentativeForExport({
+          sealed: sealedRepresentative,
+          connectionId,
+        })
+      : resolveDestinationVisitorForExport({
+          sellerWorkspaceMemberId: sealedSellerMemberId,
+          connectionId,
+          adapterVersion:
+            destinationBinding !== undefined
+              ? destinationBinding.adapterVersion
+              : adapter.contractVersion,
+          datasetBindingId: destinationBinding?.datasetBindingId ?? null,
+          rawVisitorMappings: destinationBinding?.rawVisitorMappings ?? null,
+        });
+  const sellerRequired =
+    sealedRepresentative !== undefined || sealedSellerMemberId !== null;
 
   const documentPreview = buildQuotationDocumentPreview({
     revision: context.value.revision?.snapshot ?? null,
@@ -1094,7 +1109,7 @@ export const previewQuotationExport = async (
     customerExternalId,
     lineLinks,
     sellerMapping:
-      sealedSellerMemberId !== null
+      sellerRequired
         ? sellerResolution.ok
           ? {
               required: true,
@@ -1145,6 +1160,14 @@ export const previewQuotationExport = async (
       ? {
           sellerVisitorMapping: {
             workspaceMemberId: sellerResolution.workspaceMemberId,
+            visitorId: sellerResolution.visitorId,
+          },
+        }
+      : {}),
+    ...(sellerResolution.ok && sealedRepresentative !== undefined
+      ? {
+          salesRepresentative: {
+            id: sealedRepresentative.id,
             visitorId: sellerResolution.visitorId,
           },
         }

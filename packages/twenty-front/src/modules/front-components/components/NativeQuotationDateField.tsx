@@ -1,6 +1,8 @@
-import { forwardRef, useId, useState } from 'react';
+import { forwardRef, useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { createPortal } from 'react-dom';
 import { Temporal } from 'temporal-polyfill';
 import { IconCalendar } from 'twenty-ui/icon';
+import { themeCssVariables } from 'twenty-ui/theme-constants';
 import { DatePicker } from '@/ui/input/components/internal/date/components/DatePicker';
 import { useDateTimeFormat } from '@/localization/hooks/useDateTimeFormat';
 import { DateFormat } from '@/localization/constants/DateFormat';
@@ -13,6 +15,11 @@ type Props = {
   onClick?: (event: unknown) => void;
 };
 
+// Above the side panel (21) and below dropdown portals (38) so the calendar's own
+// month/year selects still render on top of it.
+const CALENDAR_OVERLAY_Z_INDEX = 30;
+const VIEWPORT_MARGIN = 8;
+
 const parseValue = (value: unknown): string | null => {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
   try { return Temporal.PlainDate.from(value).toString(); } catch { return null; }
@@ -21,12 +28,17 @@ const parseValue = (value: unknown): string | null => {
 export const NativeQuotationDateField = forwardRef<HTMLDivElement, Props>((props, ref) => {
   const { calendar } = useDateTimeFormat();
   const instanceId = useId();
+  const root = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  useImperativeHandle(ref, () => root.current!, []);
   let config: { value?: unknown; disabled?: boolean } = {};
   try { config = JSON.parse(props.title ?? '{}') ?? {}; } catch {}
   const initial = parseValue(config.value);
   const [selected, setSelected] = useState(initial);
   const [anchor, setAnchor] = useState(initial);
   const [open, setOpen] = useState(false);
+  const [panelStyle, setPanelStyle] = useState<CSSProperties>({ visibility: 'hidden' });
   const label = props['aria-label'] ?? 'تاریخ';
   const display = selected === null ? 'انتخاب تاریخ…' : calendar === 'persian'
     ? formatDigitsAsPersian(formatJalaliDateInputString({ isoPlainDate: selected, dateFormat: DateFormat.YEAR_FIRST }))
@@ -39,31 +51,76 @@ export const NativeQuotationDateField = forwardRef<HTMLDivElement, Props>((props
     setOpen(false);
     props.onClick?.({ type: 'click', target: { value: next ?? '' } });
   };
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    const win = root.current?.ownerDocument.defaultView;
+    if (!win) return;
+    const position = () => {
+      const anchorRect = trigger.current?.getBoundingClientRect();
+      const panelRect = panel.current?.getBoundingClientRect();
+      if (!anchorRect || !panelRect) return;
+      const below = win.innerHeight - anchorRect.bottom - VIEWPORT_MARGIN;
+      const above = anchorRect.top - VIEWPORT_MARGIN;
+      const flip = below < panelRect.height && above > below;
+      const top = flip ? Math.max(VIEWPORT_MARGIN, anchorRect.top - 4 - panelRect.height) : anchorRect.bottom + 4;
+      const right = Math.max(VIEWPORT_MARGIN, win.innerWidth - anchorRect.right);
+      const left = Math.max(VIEWPORT_MARGIN, win.innerWidth - right - panelRect.width);
+      setPanelStyle({ top, left });
+    };
+    position();
+    win.addEventListener('resize', position);
+    win.addEventListener('scroll', position, true);
+    return () => { win.removeEventListener('resize', position); win.removeEventListener('scroll', position, true); };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const doc = root.current?.ownerDocument;
+    if (!doc) return;
+    const outside = (event: MouseEvent) => {
+      const target = event.target as Node | null;
+      if (target === null) return;
+      if (root.current?.contains(target) || panel.current?.contains(target)) return;
+      if (target instanceof Element && target.closest('[data-floating-ui-portal]') !== null) return;
+      setOpen(false);
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') { event.stopPropagation(); setOpen(false); trigger.current?.focus(); }
+    };
+    doc.addEventListener('mousedown', outside, true);
+    doc.addEventListener('keydown', escape, true);
+    return () => { doc.removeEventListener('mousedown', outside, true); doc.removeEventListener('keydown', escape, true); };
+  }, [open]);
+
   return (
-    <div ref={ref} className="qd-native-date" style={{ minWidth: 0 }}>
-      <button type="button" aria-label={label} aria-expanded={open} disabled={config.disabled}
-        onClick={() => { setAnchor(selected); setOpen((value) => !value); }}
+    <div ref={root} className="qd-native-date" style={{ minWidth: 0 }}>
+      <button ref={trigger} type="button" aria-label={label} aria-expanded={open} disabled={config.disabled}
+        onClick={() => { setAnchor(selected); setPanelStyle({ visibility: 'hidden' }); setOpen((value) => !value); }}
         style={{
           width: '100%', boxSizing: 'border-box', minHeight: 'var(--qd-control-height, 36px)',
-          border: '1px solid var(--qd-border, #d0d0d0)', borderRadius: 6,
-          background: 'var(--qd-surface, white)', color: 'var(--qd-text, #202832)',
+          border: `1px solid ${themeCssVariables.border.color.medium}`, borderRadius: 6,
+          background: themeCssVariables.background.primary, color: themeCssVariables.font.color.primary,
           fontFamily: 'inherit', fontSize: 13, padding: '6px 9px',
           display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8,
         }}>
         <span dir={selected === null ? undefined : 'ltr'}>{display}</span>
         <IconCalendar size={16} />
       </button>
-      {open && !config.disabled && (
-        <div style={{ marginBlockStart: 4, maxWidth: '100%', overflowX: 'auto' }}
-          onKeyDown={(event) => {
-            if (event.key === 'Escape') { event.stopPropagation(); setOpen(false); }
+      {open && !config.disabled && root.current !== null && createPortal(
+        <div ref={panel} role="dialog" aria-label={label} data-testid="quotation-date-overlay"
+          style={{
+            position: 'fixed', zIndex: CALENDAR_OVERLAY_Z_INDEX, top: 0, left: 0,
+            background: themeCssVariables.background.primary, borderRadius: 8,
+            boxShadow: themeCssVariables.boxShadow.strong, ...panelStyle,
           }}>
           <DatePicker instanceId={instanceId} plainDateString={anchor}
             hideHeaderInput
             onChange={setAnchor}
             onClose={commit}
             onClear={() => commit(null)} />
-        </div>
+        </div>,
+        root.current.ownerDocument.body,
       )}
     </div>
   );

@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable, Optional } from '@nestjs/common';
+import { isNonEmptyString } from '@sniptt/guards';
 import { ILike, In, IsNull, LessThanOrEqual, MoreThanOrEqual } from 'typeorm';
+import { isDefined } from 'twenty-shared/utils';
 
 import { type ActorMetadata, FieldActorSource } from 'twenty-shared/types';
 
@@ -11,6 +13,7 @@ import { type WorkspaceAuthContext } from 'src/engine/core-modules/auth/types/wo
 import { type WorkspaceRepository } from 'src/engine/twenty-orm/repository/workspace-repository';
 import { type WorkspaceTransactionScope } from 'src/engine/twenty-orm/types/workspace-transaction-scope.type';
 import { WorkspaceOrmManager } from 'src/engine/twenty-orm/workspace-orm.manager';
+import { exactLong } from 'src/modules/quotation/services/accounting-customer-finance.service';
 import { QuotationPermissionService } from 'src/modules/quotation/services/quotation-permission.service';
 import { QuotationSellerAuthorityService } from 'src/modules/quotation/services/quotation-seller-authority.service';
 import {
@@ -65,6 +68,13 @@ import {
   visitorMappingRevision,
   type VisitorMappingDocument,
 } from 'src/modules/quotation/utils/visitor-mapping.util';
+import {
+  belongsToConnection,
+  isUuid,
+  parseSalesRepresentativeEntries,
+  readSalesRepresentativeDirectory,
+  salesRepresentativeDirectoryRevision,
+} from 'src/modules/quotation/utils/sales-representative-directory.util';
 
 const CONNECTION_COLUMNS = {
   id: true,
@@ -825,6 +835,226 @@ export class AccountingConnectionAuthorityService {
               priceListId: list.id,
               priceListName: list.name,
             }
+          : { success: false, code: 'ACCOUNTING_CONNECTION_CHANGED' };
+      }),
+    );
+  }
+
+  // One row per accounting price group observed on linked customers. A group is mapped
+  // once for the connection; every customer in it gets the same suggestion.
+  async getPriceGroupMappings(
+    input: { connectionId: unknown },
+    authContext: WorkspaceAuthContext,
+  ): Promise<Record<string, unknown>> {
+    const connectionId = readText(input.connectionId).toLowerCase();
+    const role =
+      await this.quotationPermissionService.resolveRoleId(authContext);
+
+    if (role === null || !isUuid(connectionId)) {
+      return { success: false, code: 'FORBIDDEN' };
+    }
+
+    const canManage =
+      authContext.type === 'user' &&
+      (await this.resolveAuthority(authContext)) === 'SETTINGS_ROLE';
+
+    return this.inWorkspace(authContext, () =>
+      this.workspaceOrmManager.runInWorkspaceTransaction(async (scope) => {
+        const connection = await this.connectionRepositoryForActor(
+          scope,
+          authContext,
+          role,
+        ).findOne({
+          where: { id: connectionId, isActive: true },
+          select: CONNECTION_COLUMNS,
+        });
+
+        if (!connection) return { success: false, code: 'CONNECTION_INACTIVE' };
+
+        const links = await scope
+          .getRepository<{ sourceProfile: string | null }>(
+            'accountingPartyLink',
+            { shouldBypassPermissionChecks: true },
+          )
+          .find({
+            where: { connectionId: connection.id, syncStatus: 'LINKED' },
+            select: { sourceProfile: true },
+            take: 50000,
+          });
+        const customerCountByGroup = new Map<string, number>();
+
+        for (const link of links) {
+          const groupId = this.observedPriceGroup(link.sourceProfile);
+
+          if (groupId !== null) {
+            customerCountByGroup.set(
+              groupId,
+              (customerCountByGroup.get(groupId) ?? 0) + 1,
+            );
+          }
+        }
+
+        const mappings =
+          this.parseGroupMappings(connection.priceGroupMappings) ?? {};
+        const currencyCode = readConnectionCommercialCurrency(
+          connection.financialSettings,
+        );
+        const pricingDay = new Date().toISOString().slice(0, 10);
+        const lists =
+          currencyCode === null
+            ? []
+            : (
+                await scope
+                  .getRepository<QuotationPricingList & { name: string }>(
+                    'priceList',
+                    { unionOf: [role] },
+                  )
+                  .find({
+                    where: { currencyCode, isActive: true },
+                    select: {
+                      id: true,
+                      name: true,
+                      code: true,
+                      currencyCode: true,
+                      isActive: true,
+                      validFrom: true,
+                      validTo: true,
+                    },
+                    order: { name: 'ASC' } as never,
+                    take: 500,
+                  })
+              ).filter((list) =>
+                isActiveCommercialList(list, currencyCode, pricingDay),
+              );
+        const listNameById = new Map(lists.map((list) => [list.id, list.name]));
+        const groupIds = [
+          ...new Set([...customerCountByGroup.keys(), ...Object.keys(mappings)]),
+        ].sort((left, right) =>
+          left.length === right.length
+            ? left.localeCompare(right)
+            : left.length - right.length,
+        );
+
+        return {
+          success: true,
+          canManage,
+          currencyCode,
+          priceLists: lists.map((list) => ({ id: list.id, name: list.name })),
+          groups: groupIds.map((groupId) => {
+            const priceListId = mappings[groupId] ?? null;
+
+            return {
+              groupId,
+              customerCount: customerCountByGroup.get(groupId) ?? 0,
+              priceListId,
+              priceListName:
+                priceListId === null
+                  ? null
+                  : (listNameById.get(priceListId) ?? null),
+              mappingAvailable:
+                priceListId === null || listNameById.has(priceListId),
+            };
+          }),
+        };
+      }),
+    );
+  }
+
+  async savePriceGroupMapping(
+    input: { connectionId: unknown; groupId: unknown; priceListId: unknown },
+    authContext: WorkspaceAuthContext,
+  ): Promise<Record<string, unknown>> {
+    if (
+      authContext.type !== 'user' ||
+      (await this.resolveAuthority(authContext)) !== 'SETTINGS_ROLE'
+    )
+      return { success: false, code: 'FORBIDDEN' };
+    const role =
+      await this.quotationPermissionService.resolveRoleId(authContext);
+    const connectionId = readText(input.connectionId).toLowerCase();
+    const groupId = readText(input.groupId);
+    const priceListId = readText(input.priceListId).toLowerCase();
+
+    if (
+      !role ||
+      !isUuid(connectionId) ||
+      !/^(0|[1-9]\d{0,18})$/.test(groupId) ||
+      (priceListId !== '' && !isUuid(priceListId))
+    )
+      return { success: false, code: 'INVALID_INPUT' };
+
+    return this.inWorkspace(authContext, () =>
+      this.runLocked(async (scope) => {
+        const repository = this.connectionRepositoryForActor(
+          scope,
+          authContext,
+          role,
+        );
+        const connection = await repository.findOne({
+          where: { id: connectionId, isActive: true },
+          select: CONNECTION_COLUMNS,
+        });
+
+        if (!connection) return { success: false, code: 'CONNECTION_INACTIVE' };
+
+        const mappings = this.parseGroupMappings(connection.priceGroupMappings);
+
+        if (!mappings) return { success: false, code: 'PRICE_PROVENANCE_INVALID' };
+
+        if (priceListId === '') {
+          const { [groupId]: _removed, ...rest } = mappings;
+          const cleared = await repository.update({ id: connection.id }, {
+            priceGroupMappings: rest,
+            updatedBy: this.actorFor(authContext),
+          } as never);
+
+          return cleared.affected === 1
+            ? { success: true, groupId, priceListId: null, priceListName: null }
+            : { success: false, code: 'ACCOUNTING_CONNECTION_CHANGED' };
+        }
+
+        const currencyCode = readConnectionCommercialCurrency(
+          connection.financialSettings,
+        );
+
+        if (!currencyCode)
+          return { success: false, code: 'PRICE_COMMERCIAL_CURRENCY_MISSING' };
+
+        const list = await scope
+          .getRepository<QuotationPricingList & { name: string }>('priceList', {
+            unionOf: [role],
+          })
+          .findOne({
+            where: { id: priceListId, currencyCode, isActive: true },
+            select: {
+              id: true,
+              name: true,
+              code: true,
+              currencyCode: true,
+              isActive: true,
+              validFrom: true,
+              validTo: true,
+            },
+          });
+
+        if (
+          !list ||
+          !isActiveCommercialList(
+            list,
+            currencyCode,
+            new Date().toISOString().slice(0, 10),
+          ) ||
+          (Object.keys(mappings).length >= 1000 && !mappings[groupId])
+        )
+          return { success: false, code: 'PRICE_PROVENANCE_INVALID' };
+
+        const changed = await repository.update({ id: connection.id }, {
+          priceGroupMappings: { ...mappings, [groupId]: list.id },
+          updatedBy: this.actorFor(authContext),
+        } as never);
+
+        return changed.affected === 1
+          ? { success: true, groupId, priceListId: list.id, priceListName: list.name }
           : { success: false, code: 'ACCOUNTING_CONNECTION_CHANGED' };
       }),
     );
@@ -1975,6 +2205,482 @@ export class AccountingConnectionAuthorityService {
           mappingStale: false,
           mappingRevision: visitorMappingRevision(mergedSettings),
           message: 'نگاشت فروشندگان به کد ویزیتور مقصد ذخیره شد.',
+        };
+      }),
+    );
+  }
+
+  async getSalesRepresentatives(
+    input: { connectionId: unknown },
+    authContext: WorkspaceAuthContext,
+  ): Promise<Record<string, unknown>> {
+    const connectionId = readText(input.connectionId).toLowerCase();
+
+    if (!isUuid(connectionId)) {
+      return {
+        success: false,
+        code: 'INVALID_INPUT',
+        message: 'شناسه اتصال حسابداری معتبر نیست.',
+      };
+    }
+
+    const role =
+      await this.quotationPermissionService.resolveRoleId(authContext);
+
+    if (role === null) {
+      return {
+        success: false,
+        code: 'FORBIDDEN',
+        message: 'دسترسی مشاهده مسئولان فروش در این فضای کاری مجاز نیست.',
+      };
+    }
+
+    const canManage =
+      authContext.type === 'user' &&
+      (await this.resolveAuthority(authContext)) === 'SETTINGS_ROLE';
+
+    return this.inWorkspace(authContext, () =>
+      this.workspaceOrmManager.runInWorkspaceTransaction(async (scope) => {
+        const connection = await this.connectionRepositoryForActor(
+          scope,
+          authContext,
+          role,
+        )
+          .findOne({
+            where: { id: connectionId, isActive: true } as never,
+            select: CONNECTION_COLUMNS,
+          })
+          .catch(() => null);
+
+        if (!connection) {
+          return {
+            success: false,
+            code: 'CONNECTION_NOT_FOUND',
+            message: 'اتصال حسابداری فعال در این فضای کاری یافت نشد.',
+          };
+        }
+
+        const directory = readSalesRepresentativeDirectory(
+          connection.financialSettings,
+        );
+        const valid =
+          directory.ok && belongsToConnection(directory.value, connection.id);
+
+        return {
+          success: true,
+          connectionId: connection.id,
+          connectionName: readText(connection.name),
+          canManage,
+          directoryValid: valid,
+          entries: valid && directory.ok ? directory.value.entries : [],
+          revision: salesRepresentativeDirectoryRevision(
+            connection.financialSettings,
+          ),
+          ...(valid
+            ? {}
+            : {
+                message:
+                  'فهرست ذخیره‌شده مسئولان فروش خوانا نیست؛ با ذخیرهٔ دوباره بازسازی می‌شود.',
+              }),
+        };
+      }),
+    );
+  }
+
+  // Whole-directory replace guarded by a revision: two administrators editing at once
+  // cannot silently overwrite each other, and a row once used can only be deactivated.
+  async saveSalesRepresentatives(
+    input: { connectionId: unknown; entries: unknown; expectedRevision: unknown },
+    authContext: WorkspaceAuthContext,
+  ): Promise<Record<string, unknown>> {
+    if (
+      authContext.type !== 'user' ||
+      (await this.resolveAuthority(authContext)) !== 'SETTINGS_ROLE'
+    ) {
+      return {
+        success: false,
+        code: 'FORBIDDEN',
+        message: 'ویرایش مسئولان فروش فقط با مجوز تنظیمات امکان‌پذیر است.',
+      };
+    }
+
+    const connectionId = readText(input.connectionId).toLowerCase();
+
+    if (!isUuid(connectionId)) {
+      return {
+        success: false,
+        code: 'INVALID_INPUT',
+        message: 'شناسه اتصال حسابداری معتبر نیست.',
+      };
+    }
+
+    if (readText(input.expectedRevision) === '') {
+      return {
+        success: false,
+        code: 'SALES_REP_REVISION_REQUIRED',
+        message: 'نسخهٔ فعلی فهرست ارسال نشده است؛ صفحه را بازخوانی کنید.',
+      };
+    }
+
+    const parsed = parseSalesRepresentativeEntries(input.entries);
+
+    if (!parsed.ok) {
+      return { success: false, code: parsed.code, message: parsed.message };
+    }
+
+    return this.inWorkspace(authContext, () =>
+      this.runLocked(async (scope) => {
+        const repository = scope.getRepository<WorkspaceAccountingConnectionRow>(
+          'accountingConnection',
+          { shouldBypassPermissionChecks: true },
+        );
+        const connection = await repository.findOne({
+          where: { id: connectionId, isActive: true } as never,
+          select: CONNECTION_COLUMNS,
+        });
+
+        if (!connection) {
+          return {
+            success: false,
+            code: 'CONNECTION_NOT_FOUND',
+            message: 'اتصال حسابداری فعال یافت نشد.',
+          };
+        }
+
+        if (
+          readText(input.expectedRevision) !==
+          salesRepresentativeDirectoryRevision(connection.financialSettings)
+        ) {
+          return {
+            success: false,
+            code: 'SALES_REP_DIRECTORY_CHANGED',
+            message:
+              'فهرست مسئولان فروش هم‌زمان تغییر کرده است؛ بازخوانی کنید و دوباره ذخیره کنید.',
+          };
+        }
+
+        const current = readSalesRepresentativeDirectory(
+          connection.financialSettings,
+        );
+        const submittedIds = new Set(parsed.value.map((entry) => entry.id));
+
+        if (
+          current.ok &&
+          belongsToConnection(current.value, connection.id) &&
+          current.value.entries.some((entry) => !submittedIds.has(entry.id))
+        ) {
+          return {
+            success: false,
+            code: 'SALES_REP_REMOVAL_FORBIDDEN',
+            message:
+              'مسئول فروش ثبت‌شده حذف نمی‌شود؛ برای توقف استفاده آن را غیرفعال کنید.',
+          };
+        }
+
+        const financialSettings = {
+          ...(asRecord(connection.financialSettings) ?? {}),
+          salesRepresentatives: {
+            connectionId: connection.id.toLowerCase(),
+            entries: parsed.value,
+            updatedAt: new Date().toISOString(),
+          },
+          salesRepresentativeRevision: randomUUID(),
+        };
+        const updated = await repository.update({ id: connection.id }, {
+          financialSettings,
+          updatedBy: this.actorFor(authContext),
+        } as never);
+
+        if (updated.affected !== 1) {
+          return {
+            success: false,
+            code: 'ACCOUNTING_CONNECTION_CHANGED',
+            message: 'ذخیرهٔ فهرست مسئولان فروش تأیید نشد.',
+          };
+        }
+
+        return {
+          success: true,
+          connectionId: connection.id,
+          entries: parsed.value,
+          revision: salesRepresentativeDirectoryRevision(financialSettings),
+          message: 'فهرست مسئولان فروش ذخیره شد.',
+        };
+      }),
+    );
+  }
+
+  // The quotation picker: active representatives of the workspace default connection.
+  // The selected row is returned even when inactive so a saved draft still shows its name.
+  async listSalesRepresentativesPage(
+    input: { search?: unknown; offset?: unknown; limit?: unknown; selectedId?: unknown },
+    authContext: WorkspaceAuthContext,
+  ): Promise<Record<string, unknown>> {
+    const role =
+      await this.quotationPermissionService.resolveRoleId(authContext);
+
+    if (role === null) {
+      return {
+        success: false,
+        code: 'FORBIDDEN',
+        message: 'دسترسی مشاهده مسئولان فروش مجاز نیست.',
+      };
+    }
+
+    const search = readText(input.search).toLocaleLowerCase();
+    const offset =
+      typeof input.offset === 'number' &&
+      Number.isSafeInteger(input.offset) &&
+      input.offset >= 0
+        ? input.offset
+        : 0;
+    const limit =
+      typeof input.limit === 'number' &&
+      Number.isSafeInteger(input.limit) &&
+      input.limit > 0
+        ? Math.min(input.limit, 100)
+        : 50;
+    const selectedId = readText(input.selectedId).toLowerCase();
+
+    return this.inWorkspace(authContext, () =>
+      this.workspaceOrmManager.runInWorkspaceTransaction(async (scope) => {
+        const connections = await scope
+          .getRepository<WorkspaceAccountingConnectionRow>(
+            'accountingConnection',
+            { shouldBypassPermissionChecks: true },
+          )
+          .find({
+            where: { isDefault: true, isActive: true },
+            select: CONNECTION_COLUMNS,
+            take: 2,
+          });
+
+        if (connections.length !== 1) {
+          return {
+            success: true,
+            items: [],
+            nextOffset: null,
+            selectedOption: null,
+            connectionAvailable: false,
+          };
+        }
+
+        const directory = readSalesRepresentativeDirectory(
+          connections[0].financialSettings,
+        );
+        const entries =
+          directory.ok && belongsToConnection(directory.value, connections[0].id)
+            ? directory.value.entries
+            : [];
+        const matching = entries.filter(
+          (entry) =>
+            entry.isActive &&
+            (search === '' ||
+              `${entry.name} ${entry.code}`
+                .toLocaleLowerCase()
+                .includes(search)),
+        );
+        const selected =
+          selectedId === ''
+            ? undefined
+            : entries.find((entry) => entry.id === selectedId);
+
+        return {
+          success: true,
+          connectionAvailable: true,
+          items: matching
+            .slice(offset, offset + limit)
+            .map((entry) => ({ id: entry.id, label: entry.name, code: entry.code })),
+          nextOffset: offset + limit < matching.length ? offset + limit : null,
+          selectedOption:
+            selected === undefined
+              ? null
+              : {
+                  id: selected.id,
+                  label: selected.name,
+                  code: selected.code,
+                  isActive: selected.isActive,
+                },
+        };
+      }),
+    );
+  }
+
+  // Customers eligible for a financial report: exactly one live link on this
+  // connection, and readable through the caller's own role.
+  async listLinkedCustomersPage(
+    input: {
+      connectionId?: unknown;
+      search?: unknown;
+      offset?: unknown;
+      limit?: unknown;
+    },
+    authContext: WorkspaceAuthContext,
+  ): Promise<Record<string, unknown>> {
+    if (
+      authContext.type !== 'user' ||
+      (await this.resolveAuthority(authContext)) !== 'SETTINGS_ROLE'
+    ) {
+      return { success: false, code: 'FORBIDDEN' };
+    }
+
+    const role =
+      await this.quotationPermissionService.resolveRoleId(authContext);
+    const connectionId = readText(input.connectionId).toLowerCase();
+
+    if (role === null || !isUuid(connectionId)) {
+      return { success: false, code: 'INVALID_INPUT' };
+    }
+
+    const search = readText(input.search).toLocaleLowerCase();
+    const offset =
+      typeof input.offset === 'number' &&
+      Number.isSafeInteger(input.offset) &&
+      input.offset >= 0
+        ? input.offset
+        : 0;
+    const limit =
+      typeof input.limit === 'number' &&
+      Number.isSafeInteger(input.limit) &&
+      input.limit > 0
+        ? Math.min(input.limit, 100)
+        : 50;
+
+    return this.inWorkspace(authContext, () =>
+      this.workspaceOrmManager.runInWorkspaceTransaction(async (scope) => {
+        const links = await scope
+          .getRepository<{
+            internalPartyId: string | null;
+            partyType: string | null;
+            externalPartyId: string | null;
+            externalCode: string | null;
+            syncStatus: string | null;
+            remoteVersion: string | null;
+            deletedAt: Date | string | null;
+          }>('accountingPartyLink', { shouldBypassPermissionChecks: true })
+          .find({
+            where: { connectionId },
+            select: {
+              internalPartyId: true,
+              partyType: true,
+              externalPartyId: true,
+              externalCode: true,
+              syncStatus: true,
+              remoteVersion: true,
+              deletedAt: true,
+            },
+            // The finance read refuses a customer with any second link row,
+            // including a retired one, so the picker must count those too.
+            withDeleted: true,
+            take: 20000,
+          });
+        const linkCountByParty = new Map<string, number>();
+        const linkCountByExternalParty = new Map<string, number>();
+
+        for (const link of links) {
+          const key = `${link.partyType}:${link.internalPartyId}`;
+
+          linkCountByParty.set(key, (linkCountByParty.get(key) ?? 0) + 1);
+          linkCountByExternalParty.set(
+            link.externalPartyId ?? '',
+            (linkCountByExternalParty.get(link.externalPartyId ?? '') ?? 0) + 1,
+          );
+        }
+
+        // Mirrors the finance read's identity checks so the picker never
+        // offers a customer whose report would be refused.
+        const eligible = links.filter(
+          (link) =>
+            !isDefined(link.deletedAt) &&
+            link.syncStatus === 'LINKED' &&
+            isNonEmptyString(link.remoteVersion) &&
+            exactLong(link.externalPartyId) &&
+            linkCountByExternalParty.get(link.externalPartyId) === 1 &&
+            isUuid(link.internalPartyId ?? '') &&
+            (link.partyType === 'PERSON' || link.partyType === 'COMPANY') &&
+            linkCountByParty.get(`${link.partyType}:${link.internalPartyId}`) ===
+              1,
+        );
+        const personIds = eligible
+          .filter((link) => link.partyType === 'PERSON')
+          .map((link) => link.internalPartyId as string);
+        const companyIds = eligible
+          .filter((link) => link.partyType === 'COMPANY')
+          .map((link) => link.internalPartyId as string);
+        const names = new Map<string, string>();
+
+        if (personIds.length > 0) {
+          const people = await scope
+            .getRepository<{
+              id: string;
+              name?: {
+                firstName?: string | null;
+                lastName?: string | null;
+              } | null;
+              nameFirstName?: string | null;
+              nameLastName?: string | null;
+            }>('person', { unionOf: [role] })
+            // A person has no `name` column; the ORM only reads the composite
+            // sub-columns and re-assembles them into `name`.
+            .find({
+              where: { id: In(personIds) },
+              select: { id: true, nameFirstName: true, nameLastName: true },
+            });
+
+          for (const person of people) {
+            const fullName = [
+              person.name?.firstName ?? person.nameFirstName,
+              person.name?.lastName ?? person.nameLastName,
+            ]
+              .filter(isNonEmptyString)
+              .join(' ')
+              .trim();
+
+            names.set(`PERSON:${person.id}`, fullName);
+          }
+        }
+
+        if (companyIds.length > 0) {
+          const companies = await scope
+            .getRepository<{ id: string; name: string | null }>('company', {
+              unionOf: [role],
+            })
+            .find({ where: { id: In(companyIds) }, select: { id: true, name: true } });
+
+          for (const company of companies) {
+            names.set(`COMPANY:${company.id}`, company.name ?? '');
+          }
+        }
+
+        const rows = eligible
+          .flatMap((link) => {
+            const key = `${link.partyType}:${link.internalPartyId}`;
+            const name = names.get(key);
+
+            if (name === undefined) return [];
+
+            const code = link.externalCode || link.externalPartyId || '';
+
+            return [
+              {
+                id: link.internalPartyId as string,
+                partyType: link.partyType,
+                label: name === '' ? `مشتری ${code}` : name,
+                code,
+              },
+            ];
+          })
+          .filter(
+            (row) =>
+              search === '' ||
+              `${row.label} ${row.code}`.toLocaleLowerCase().includes(search),
+          )
+          .sort((left, right) => left.label.localeCompare(right.label, 'fa'));
+
+        return {
+          success: true,
+          items: rows.slice(offset, offset + limit),
+          nextOffset: offset + limit < rows.length ? offset + limit : null,
         };
       }),
     );

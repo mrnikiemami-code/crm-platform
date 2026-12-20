@@ -192,6 +192,15 @@ export const readSealedQuotation = (
         !snapshot.sellerSnapshot.workspaceMemberId.trim() ||
         typeof snapshot.sellerSnapshot.name !== 'string' ||
         !snapshot.sellerSnapshot.name.trim())) ||
+    (snapshot.salesRepresentativeSnapshot !== undefined &&
+      (!snapshot.salesRepresentativeSnapshot ||
+        typeof snapshot.salesRepresentativeSnapshot.name !== 'string' ||
+        !snapshot.salesRepresentativeSnapshot.name.trim() ||
+        typeof snapshot.salesRepresentativeSnapshot.accountingCode !==
+          'string' ||
+        !/^[1-9]\d{0,9}$/.test(
+          snapshot.salesRepresentativeSnapshot.accountingCode,
+        ))) ||
     (snapshot.schemaVersion === 2 &&
       (snapshot.revisionNumber !== revisionNumber ||
         !snapshot.customerSnapshot ||

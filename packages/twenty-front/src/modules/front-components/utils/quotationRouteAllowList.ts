@@ -29,6 +29,9 @@ export const ALLOWED_QUOTATION_ACTIONS = [
   'quotation-seller-picker-page',
   'accounting-connection-visitor-mappings-get',
   'accounting-connection-visitor-mappings-save',
+  'accounting-connection-sales-representatives-get',
+  'accounting-connection-sales-representatives-save',
+  'quotation-sales-representative-page',
 ] as const;
 
 export type AllowedQuotationAction = (typeof ALLOWED_QUOTATION_ACTIONS)[number];

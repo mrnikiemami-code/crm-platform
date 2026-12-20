@@ -80,6 +80,22 @@ import { buildDraftQuotationSaveRequest } from 'src/services/quotation-save.serv
 
 type DiscountKind = 'NONE' | 'RATE' | 'AMOUNT';
 
+type IssuerFields = {
+  legalName: string;
+  nationalId: string;
+  economicCode: string;
+  address: string;
+  phone: string;
+};
+
+const ISSUER_FIELD_LABELS: Array<{ key: keyof IssuerFields; label: string; ltr?: boolean }> = [
+  { key: 'legalName', label: 'نام قانونی' },
+  { key: 'nationalId', label: 'شناسه ملی', ltr: true },
+  { key: 'economicCode', label: 'کد اقتصادی', ltr: true },
+  { key: 'phone', label: 'تلفن', ltr: true },
+  { key: 'address', label: 'نشانی' },
+];
+
 type LineDraft = {
   clientLineId: string;
   catalogItemId: string | null;
@@ -565,15 +581,25 @@ export const QuotationDraftForm = () => {
     phone: '',
     loaded: false,
   });
-  const [storedDraftIssuer, setStoredDraftIssuer] = useState<{
-    legalName: string;
-    nationalId: string;
-    economicCode: string;
-    address: string;
-    phone: string;
-  } | null>(null);
-  const [refreshIssuerFromProfile, setRefreshIssuerFromProfile] =
-    useState(false);
+  // null until the editor changes something: the draft then shows the workspace defaults.
+  const [issuerDraft, setIssuerDraft] = useState<IssuerFields | null>(null);
+  const effectiveIssuer: IssuerFields = useMemo(
+    () =>
+      issuerDraft ?? {
+        legalName: workspaceIssuerProfile.legalName,
+        nationalId: workspaceIssuerProfile.nationalId,
+        economicCode: workspaceIssuerProfile.economicCode,
+        address: workspaceIssuerProfile.address,
+        phone: workspaceIssuerProfile.phone,
+      },
+    [issuerDraft, workspaceIssuerProfile],
+  );
+  const [salesRepresentativeId, setSalesRepresentativeId] = useState<
+    string | null
+  >(null);
+  const [salesRepresentativeLabel, setSalesRepresentativeLabel] = useState<
+    string | null
+  >(null);
   const [mappedPriceList, setMappedPriceList] = useState<{
     id: string;
     name: string;
@@ -955,20 +981,30 @@ export const QuotationDraftForm = () => {
         setDeliveryTerms(draft.deliveryTerms ?? '');
         setDocumentNotes(draft.documentNotes ?? '');
         const memberId = (draft.sellerWorkspaceMemberId ?? '').trim() || null;
+        const representativeId =
+          (draft.salesRepresentativeId ?? '').trim() || null;
         const storedVisitor = (draft.visitorName ?? '').trim() || null;
-        setSellerWorkspaceMemberId(memberId);
-        setSellerSelectedLabel(memberId !== null ? storedVisitor : null);
-        setLegacyVisitorName(memberId === null ? storedVisitor : null);
+        setSalesRepresentativeId(representativeId);
+        setSalesRepresentativeLabel(
+          representativeId !== null ? storedVisitor : null,
+        );
+        setSellerWorkspaceMemberId(representativeId === null ? memberId : null);
+        setSellerSelectedLabel(
+          representativeId === null && memberId !== null ? storedVisitor : null,
+        );
+        setLegacyVisitorName(
+          representativeId === null && memberId === null ? storedVisitor : null,
+        );
         setClearLegacySeller(false);
-        setStoredDraftIssuer({
+        const storedIssuer: IssuerFields = {
           legalName: (draft.issuerLegalName ?? '').trim(),
           nationalId: (draft.issuerNationalId ?? '').trim(),
           economicCode: (draft.issuerEconomicCode ?? '').trim(),
           address: (draft.issuerAddress ?? '').trim(),
           phone: (draft.issuerPhone ?? '').trim(),
-        });
-        setRefreshIssuerFromProfile(false);
-        if (memberId !== null && storedVisitor === null) {
+        };
+        setIssuerDraft(storedIssuer.legalName === '' ? null : storedIssuer);
+        if (representativeId === null && memberId !== null && storedVisitor === null) {
           void callQuotationSellerPickerNestAction({
             action: 'page',
             selectedId: memberId,
@@ -1321,14 +1357,15 @@ export const QuotationDraftForm = () => {
       paymentDueDate: paymentDueDate.trim() || null,
       deliveryTerms: deliveryTerms.trim() || null,
       documentNotes: documentNotes.trim() || null,
-      issuerLegalName: null,
-      issuerNationalId: null,
-      issuerEconomicCode: null,
-      issuerAddress: null,
-      issuerPhone: null,
+      issuerLegalName: effectiveIssuer.legalName || null,
+      issuerNationalId: effectiveIssuer.nationalId || null,
+      issuerEconomicCode: effectiveIssuer.economicCode || null,
+      issuerAddress: effectiveIssuer.address || null,
+      issuerPhone: effectiveIssuer.phone || null,
       visitorName: null,
-      sellerWorkspaceMemberId,
-      refreshIssuerFromProfile,
+      sellerWorkspaceMemberId:
+        salesRepresentativeId === null ? sellerWorkspaceMemberId : null,
+      salesRepresentativeId,
       clearLegacySeller,
       selectedPriceListId,
       selectedPriceListName,
@@ -1357,7 +1394,8 @@ export const QuotationDraftForm = () => {
     deliveryTerms,
     documentNotes,
     sellerWorkspaceMemberId,
-    refreshIssuerFromProfile,
+    salesRepresentativeId,
+    effectiveIssuer,
     clearLegacySeller,
     selectedPriceListId,
     selectedPriceListName,
@@ -1642,19 +1680,14 @@ export const QuotationDraftForm = () => {
       }
 
       setRecordVersion(savedVersion);
-      if (refreshIssuerFromProfile) {
-        setStoredDraftIssuer({
-          legalName: workspaceIssuerProfile.legalName,
-          nationalId: workspaceIssuerProfile.nationalId,
-          economicCode: workspaceIssuerProfile.economicCode,
-          address: workspaceIssuerProfile.address,
-          phone: workspaceIssuerProfile.phone,
-        });
-        setRefreshIssuerFromProfile(false);
-      }
-      if (clearLegacySeller || sellerWorkspaceMemberId !== null) {
+      setIssuerDraft(effectiveIssuer);
+      if (clearLegacySeller || salesRepresentativeId !== null) {
         setLegacyVisitorName(null);
         setClearLegacySeller(false);
+      }
+      if (salesRepresentativeId !== null) {
+        setSellerWorkspaceMemberId(null);
+        setSellerSelectedLabel(null);
       }
       enqueueSnackbar({
         message: 'تغییرات پیش‌نویس ذخیره شد',
@@ -1683,43 +1716,34 @@ export const QuotationDraftForm = () => {
     ? { ...styles.section, opacity: 0.6, pointerEvents: 'none' }
     : styles.section;
 
-  const effectiveIssuer =
-    !isRecordEdit || refreshIssuerFromProfile || storedDraftIssuer === null
-      ? workspaceIssuerProfile
-      : storedDraftIssuer;
   const issuerDiffersFromWorkspace =
-    isRecordEdit &&
-    !refreshIssuerFromProfile &&
-    storedDraftIssuer !== null &&
     workspaceIssuerProfile.loaded &&
-    (storedDraftIssuer.legalName !== workspaceIssuerProfile.legalName ||
-      storedDraftIssuer.nationalId !== workspaceIssuerProfile.nationalId ||
-      storedDraftIssuer.economicCode !== workspaceIssuerProfile.economicCode ||
-      storedDraftIssuer.address !== workspaceIssuerProfile.address ||
-      storedDraftIssuer.phone !== workspaceIssuerProfile.phone);
+    ISSUER_FIELD_LABELS.some(
+      ({ key }) => effectiveIssuer[key] !== workspaceIssuerProfile[key],
+    );
 
-  const loadActiveSellerOptions: ComboboxLoader = async (search, offset) => {
+  const loadSalesRepresentativeOptions: ComboboxLoader = async (
+    search,
+    offset,
+  ) => {
     const response = await callQuotationSellerPickerNestAction({
-      action: 'page',
+      action: 'sales-representative-page',
       search,
       offset,
-      limit: 20,
-      ...(sellerWorkspaceMemberId ? { selectedId: sellerWorkspaceMemberId } : {}),
+      limit: 50,
     });
     const data = asRecord(response.data);
     if (!response.ok || data?.success !== true || !Array.isArray(data.items)) {
-      throw new Error('دریافت فهرست فروشندگان انجام نشد.');
+      throw new Error('دریافت فهرست مسئولان فروش انجام نشد.');
     }
     const options = data.items.flatMap((raw) => {
       const row = asRecord(raw);
-      const id =
-        typeof row?.id === 'string' ? row.id.trim().toLowerCase() : '';
+      const id = typeof row?.id === 'string' ? row.id.trim().toLowerCase() : '';
       const label = typeof row?.label === 'string' ? row.label.trim() : '';
-      const email =
-        typeof row?.email === 'string' && row.email.trim() !== ''
-          ? row.email.trim()
-          : undefined;
-      return id ? [{ id, label: label || id, detail: email }] : [];
+      const code = typeof row?.code === 'string' ? row.code.trim() : '';
+      return id && label
+        ? [{ id, label, ...(code ? { detail: `کد ${code}` } : {}) }]
+        : [];
     });
     return {
       options,
@@ -1811,29 +1835,35 @@ export const QuotationDraftForm = () => {
           </div>
           <div className="qd-grid qd-grid-2">
             <div style={styles.label} className="qd-field">
-              <span>بازدیدکننده / فروشنده (اعضای فعال فضای کاری)</span>
+              <span>مسئول فروش</span>
               <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <SearchableCombobox
-                    label="بازدیدکننده / فروشنده"
-                    value={sellerWorkspaceMemberId ?? ''}
-                    selectedLabel={sellerSelectedLabel ?? undefined}
-                    placeholder="انتخاب از اعضای فعال فضای کاری…"
+                    label="مسئول فروش"
+                    value={salesRepresentativeId ?? ''}
+                    selectedLabel={
+                      salesRepresentativeLabel ??
+                      sellerSelectedLabel ??
+                      (clearLegacySeller ? undefined : legacyVisitorName) ??
+                      undefined
+                    }
+                    placeholder="انتخاب مسئول فروش…"
                     disabled={isFormLocked}
-                    loadPage={loadActiveSellerOptions}
+                    loadPage={loadSalesRepresentativeOptions}
                     onChange={(option) => {
-                      setSellerWorkspaceMemberId(option.id);
-                      setSellerSelectedLabel(option.label);
+                      setSalesRepresentativeId(option.id);
+                      setSalesRepresentativeLabel(option.label);
                       setClearLegacySeller(false);
                     }}
                   />
                 </div>
                 {!isFormLocked &&
-                (sellerWorkspaceMemberId !== null ||
+                (salesRepresentativeId !== null ||
+                  sellerWorkspaceMemberId !== null ||
                   (legacyVisitorName !== null && !clearLegacySeller)) ? (
                   <button
                     type="button"
-                    aria-label="حذف انتخاب فروشنده"
+                    aria-label="حذف مسئول فروش"
                     style={{
                       ...styles.input,
                       width: 'auto',
@@ -1842,6 +1872,8 @@ export const QuotationDraftForm = () => {
                       whiteSpace: 'nowrap',
                     }}
                     onClick={() => {
+                      setSalesRepresentativeId(null);
+                      setSalesRepresentativeLabel(null);
                       setSellerWorkspaceMemberId(null);
                       setSellerSelectedLabel(null);
                       if (legacyVisitorName !== null) {
@@ -1849,17 +1881,10 @@ export const QuotationDraftForm = () => {
                       }
                     }}
                   >
-                    حذف فروشنده
+                    حذف
                   </button>
                 ) : null}
               </div>
-              {sellerWorkspaceMemberId === null &&
-              legacyVisitorName !== null &&
-              !clearLegacySeller ? (
-                <span style={styles.meta}>
-                  فروشنده ثبت‌شده قبلی (متنی): «{legacyVisitorName}» — با ذخیره بدون تغییر حفظ می‌شود یا عضو فعالی انتخاب کنید.
-                </span>
-              ) : null}
             </div>
             <label style={styles.label}>
               یادداشت سند
@@ -1872,7 +1897,7 @@ export const QuotationDraftForm = () => {
           </div>
 
           <div
-            data-testid="draft-issuer-readonly-card"
+            data-testid="draft-issuer-card"
             style={{
               marginTop: 8,
               padding: '10px 12px',
@@ -1893,13 +1918,11 @@ export const QuotationDraftForm = () => {
                 flexWrap: 'wrap',
               }}
             >
-              <strong style={{ fontSize: 12 }}>
-                مشخصات حقوقی صادرکننده (فقط خواندنی — از تنظیمات فضای کاری)
-              </strong>
+              <strong style={{ fontSize: 12 }}>مشخصات صادرکننده</strong>
               {!isFormLocked && issuerDiffersFromWorkspace ? (
                 <button
                   type="button"
-                  data-testid="refresh-issuer-from-profile"
+                  data-testid="restore-issuer-defaults"
                   style={{
                     ...styles.input,
                     width: 'auto',
@@ -1908,49 +1931,45 @@ export const QuotationDraftForm = () => {
                     fontSize: 12,
                     cursor: 'pointer',
                   }}
-                  onClick={() => setRefreshIssuerFromProfile(true)}
+                  onClick={() => setIssuerDraft(null)}
                 >
-                  بروزرسانی از نمایه حقوقی فضای کاری
+                  بازگردانی پیش‌فرض فضای کاری
                 </button>
               ) : null}
-              {!isFormLocked && refreshIssuerFromProfile ? (
-                <span style={{ fontSize: 11, color: 'var(--qd-accent-text)' }}>
-                  با ذخیره پیش‌نویس، نمایه فعلی فضای کاری اعمال می‌شود.
-                </span>
-              ) : null}
             </div>
-            {effectiveIssuer.legalName === '' ? (
+            <div className="qd-grid qd-grid-4">
+              {ISSUER_FIELD_LABELS.map(({ key, label, ltr }) => (
+                <label
+                  key={key}
+                  style={{
+                    ...styles.label,
+                    ...(key === 'address' ? { gridColumn: '1 / -1' } : {}),
+                  }}
+                >
+                  {label}
+                  <input
+                    style={{
+                      ...styles.input,
+                      ...(ltr ? { direction: 'ltr', textAlign: 'right' } : {}),
+                    }}
+                    value={effectiveIssuer[key]}
+                    disabled={isFormLocked}
+                    aria-label={`${label} صادرکننده`}
+                    onChange={(event) =>
+                      setIssuerDraft({
+                        ...effectiveIssuer,
+                        [key]: event.target.value,
+                      })
+                    }
+                  />
+                </label>
+              ))}
+            </div>
+            {effectiveIssuer.legalName.trim() === '' ? (
               <span style={{ ...styles.meta, color: '#b45309' }}>
-                نام قانونی صادرکننده در تنظیمات فضای کاری ثبت نشده است. ذخیره پیش‌نویس مجاز است، اما پیش از صدور قطعی باید در بخش «تنظیمات پیش‌نیازهای حسابداری ← مشخصات صادرکننده» تکمیل شود.
+                برای صدور پیش‌فاکتور، نام قانونی صادرکننده لازم است.
               </span>
-            ) : (
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-                  gap: '4px 12px',
-                  fontSize: 12,
-                }}
-              >
-                <span>
-                  نام قانونی: <strong>{effectiveIssuer.legalName}</strong>
-                </span>
-                <span>
-                  شناسه ملی:{' '}
-                  <bdi>{effectiveIssuer.nationalId || '—'}</bdi>
-                </span>
-                <span>
-                  کد اقتصادی:{' '}
-                  <bdi>{effectiveIssuer.economicCode || '—'}</bdi>
-                </span>
-                <span>
-                  تلفن: <bdi>{effectiveIssuer.phone || '—'}</bdi>
-                </span>
-                <span style={{ gridColumn: '1 / -1' }}>
-                  نشانی: {effectiveIssuer.address || '—'}
-                </span>
-              </div>
-            )}
+            ) : null}
           </div>
         </section>
 
@@ -2011,13 +2030,9 @@ export const QuotationDraftForm = () => {
               {priceListOptionsError ? <span role="alert">{priceListOptionsError}</span> : null}
             </label>
           </div>
-          {customerPriceGroupId !== null ? (
+          {customerPriceGroupId !== null && mappedPriceList ? (
             <p data-testid="customer-price-group-suggestion" style={styles.meta}>
-              گروه قیمتی مشتری در حسابداری: <bdi>{customerPriceGroupId}</bdi>
-              {' — '}
-              {mappedPriceList
-                ? `فهرست پیشنهادی: ${mappedPriceList.name} (فقط با انتخاب شما اعمال می‌شود)`
-                : 'فهرست قیمتی برای این گروه نگاشت نشده است.'}
+              فهرست پیشنهادی برای این مشتری: {mappedPriceList.name}
             </p>
           ) : null}
           {mappedPriceList && mappedPriceList.id !== selectedPriceListId &&

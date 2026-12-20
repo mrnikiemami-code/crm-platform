@@ -7,7 +7,6 @@ import {
   ACCOUNTING_OUTBOUND_ROUTE,
   callAppRoute,
 } from 'src/components/quotation-api';
-import { AccountingVisitorMappingSection } from 'src/components/accounting/accounting-visitor-mapping-section';
 import {
   Badge,
   Pager,
@@ -445,10 +444,6 @@ export const AccountingDocumentsSection = ({
             onReload();
           }}
           disabled={loading || sending || busy}
-        />
-        <AccountingVisitorMappingSection
-          connectionId={connectionId}
-          canManage={canManage}
         />
       </div>
       <div role="group" aria-label="عملیات گروهی" style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--t-spacing-2)' }}>

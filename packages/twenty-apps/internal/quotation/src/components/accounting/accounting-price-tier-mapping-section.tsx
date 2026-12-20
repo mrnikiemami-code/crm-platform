@@ -4,6 +4,7 @@ import { SearchableCombobox, localComboboxLoader, type ComboboxLoader } from 'sr
 import { SettingsDialog } from 'src/components/shared/settings-dialog';
 import { PrimaryButton, SecondaryButton, InlineAlert } from 'src/components/accounting/accounting-business-ui';
 import { accountingPriceLabel, displayAccountingPrice } from 'src/components/accounting/accounting-price-labels';
+import { AccountingPriceGroupMapping } from 'src/components/accounting/accounting-price-group-mapping';
 
 import { callAccountingConnectionNestAction } from 'src/components/quotation-api';
 import { asRecord, readString, sharedStyles as styles } from 'src/components/accounting/accounting-shared';
@@ -441,6 +442,7 @@ export const AccountingPriceTierMappingSection = ({
               <td style={styles.cell}>{row.sourceStatus === 'review-required' ? 'نیازمند بررسی' : row.validation === 'OK' ? 'معتبر' : row.validation === 'MISSING_SOURCE' ? 'مبلغ ناموجود' : 'نیازمند بررسی'}</td>
             </tr>)}</tbody>
           </table></div>}
+          <AccountingPriceGroupMapping connectionId={connectionId} canManage={canManage} />
         </>}
       </SettingsDialog>}
     </>

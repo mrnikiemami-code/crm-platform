@@ -104,6 +104,12 @@ export type QuotationRevisionSnapshot = {
     workspaceMemberId: string;
     name: string;
   };
+  salesRepresentativeSnapshot?: {
+    id: string;
+    name: string;
+    accountingCode: string;
+    connectionId: string;
+  };
   visitorName?: string | null;
   selectedPriceListName?: string | null;
   lines: QuotationRevisionLine[];

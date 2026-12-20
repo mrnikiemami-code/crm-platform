@@ -1,6 +1,5 @@
 import { asRecord, readString } from 'src/components/accounting/accounting-shared';
 import {
-  formatMicrosExact,
   parseMicrosExact,
   MICROS_PER_UNIT,
 } from 'src/domain/money/micros';
@@ -409,12 +408,12 @@ export const ITEM_STATUS_LABELS: Record<string, string> = {
 };
 
 export const PARTY_STATUS_LABELS: Record<string, string> = {
-  IN_SYNC: 'وصل شده و هم‌خوان است',
-  REMOTE_CHANGED: 'در حسابداری تغییر کرده',
-  LINK_SUGGESTED: 'پیشنهاد اتصال به مشتری موجود',
-  NEEDS_CRM_RECORD: 'ثبت‌نشده در CRM',
-  AMBIGUOUS_CRM_MATCH: 'چند مشتری متناظر؛ انتخاب لازم است',
-  DUPLICATE_REMOTE_CODE: 'شناسهٔ تکراری در حسابداری',
+  IN_SYNC: 'متصل',
+  REMOTE_CHANGED: 'تغییر در حسابداری',
+  LINK_SUGGESTED: 'آماده اتصال',
+  NEEDS_CRM_RECORD: 'آماده دریافت',
+  AMBIGUOUS_CRM_MATCH: 'نیازمند انتخاب مشتری',
+  DUPLICATE_REMOTE_CODE: 'کد تکراری در حسابداری',
 };
 
 export const itemStatusTone = (

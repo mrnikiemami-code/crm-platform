@@ -102,6 +102,9 @@ type QuotationUiActionBody = {
   includeMemberPage?: unknown;
   issuerProfile?: unknown;
   sampleItem?: unknown;
+  entries?: unknown;
+  expectedRevision?: unknown;
+  groupId?: unknown;
 };
 
 const ALLOWED_ACTIONS = new Set([
@@ -152,6 +155,12 @@ const ALLOWED_ACTIONS = new Set([
   'accounting-connection-price-tier-mappings-preview',
   'accounting-connection-visitor-mappings-get',
   'accounting-connection-visitor-mappings-save',
+  'accounting-connection-linked-customers-page',
+  'accounting-connection-sales-representatives-get',
+  'accounting-connection-sales-representatives-save',
+  'quotation-sales-representative-page',
+  'accounting-connection-price-group-mappings-get',
+  'accounting-connection-price-group-mappings-save',
   'accounting-connection-test',
   'accounting-connection-set-default',
   'accounting-connection-deactivate',
@@ -346,6 +355,22 @@ export class QuotationUiController {
           canManage: outcome.canManage,
           message: outcome.message,
         };
+      } catch (error) {
+        return this.quotationUiService.toPersianFailure(error);
+      }
+    }
+
+    if (action === 'quotation-sales-representative-page') {
+      try {
+        return await this.accountingConnectionAuthorityService.listSalesRepresentativesPage(
+          {
+            search: body.search,
+            offset: body.offset,
+            limit: body.limit,
+            selectedId: body.selectedId,
+          },
+          authContext,
+        );
       } catch (error) {
         return this.quotationUiService.toPersianFailure(error);
       }
@@ -1227,6 +1252,54 @@ export class QuotationUiController {
             expectedAdapterVersion: body.expectedAdapterVersion,
             expectedDatasetBindingId: body.expectedDatasetBindingId,
             expectedMappingRevision: body.expectedMappingRevision,
+          },
+          authContext,
+        );
+      }
+
+      if (action === 'accounting-connection-linked-customers-page') {
+        return await this.accountingConnectionAuthorityService.listLinkedCustomersPage(
+          {
+            connectionId: body.connectionId,
+            search: body.search,
+            offset: body.offset,
+            limit: body.limit,
+          },
+          authContext,
+        );
+      }
+
+      if (action === 'accounting-connection-sales-representatives-get') {
+        return await this.accountingConnectionAuthorityService.getSalesRepresentatives(
+          { connectionId: body.connectionId },
+          authContext,
+        );
+      }
+
+      if (action === 'accounting-connection-sales-representatives-save') {
+        return await this.accountingConnectionAuthorityService.saveSalesRepresentatives(
+          {
+            connectionId: body.connectionId,
+            entries: body.entries,
+            expectedRevision: body.expectedRevision,
+          },
+          authContext,
+        );
+      }
+
+      if (action === 'accounting-connection-price-group-mappings-get') {
+        return await this.accountingConnectionAuthorityService.getPriceGroupMappings(
+          { connectionId: body.connectionId },
+          authContext,
+        );
+      }
+
+      if (action === 'accounting-connection-price-group-mappings-save') {
+        return await this.accountingConnectionAuthorityService.savePriceGroupMapping(
+          {
+            connectionId: body.connectionId,
+            groupId: body.groupId,
+            priceListId: body.priceListId,
           },
           authContext,
         );

@@ -30,6 +30,7 @@ import {
 import { AccountingCatalogSection } from 'src/components/accounting/accounting-catalog-section';
 import { AccountingConnectionsSection } from 'src/components/accounting/accounting-connections-section';
 import { AccountingCustomerSection } from 'src/components/accounting/accounting-customer-section';
+import { AccountingSalesRepresentativesSection } from 'src/components/accounting/accounting-sales-representatives-section';
 import { AccountingDocumentsSection } from 'src/components/accounting/accounting-documents-section';
 import { AccountingOverviewSection } from 'src/components/accounting/accounting-overview-section';
 import {
@@ -57,7 +58,13 @@ import {
 import { findValidWorkspaceDefaultConnection } from 'src/domain/accounting/resolve-destination';
 import { toPersianUiMessage } from 'src/domain/quotation/ui-message';
 
-type SectionId = 'overview' | 'connections' | 'catalog' | 'customers' | 'documents';
+type SectionId =
+  | 'overview'
+  | 'connections'
+  | 'catalog'
+  | 'customers'
+  | 'salesRepresentatives'
+  | 'documents';
 
 // The workspace accounting settings page.
 //
@@ -97,6 +104,10 @@ const SECTION_COPY: Record<SectionId, { label: string; description: string }> = 
     label: 'مشتریان',
     description: 'برای هر مشتری حسابداری، مشتری CRM را انتخاب کنید.',
   },
+  salesRepresentatives: {
+    label: 'مسئولان فروش',
+    description: 'نام و کد حسابداری مسئولان فروش این اتصال.',
+  },
   documents: {
     label: 'اسناد',
     description: 'آمادگی ارسال سند و تاریخچهٔ عملیات.',
@@ -108,6 +119,7 @@ const SECTION_ORDER: SectionId[] = [
   'connections',
   'catalog',
   'customers',
+  'salesRepresentatives',
   'documents',
 ];
 
@@ -854,6 +866,7 @@ export const AccountingSettingsPanel = () => {
   const breadcrumbLabel = innerViewLabel ?? sectionCopy.label;
 
   const listMode = section === 'catalog' || section === 'documents' ||
+    section === 'salesRepresentatives' ||
     (section === 'connections' && connectionView === 'list') ||
     (section === 'customers' && customerView === null);
 
@@ -1071,6 +1084,17 @@ export const AccountingSettingsPanel = () => {
                 onPendingCountChange={setPendingCustomers}
                 onGoToConnections={() => goTo('connections')}
                 onSubViewChange={setCustomerView}
+              />
+            ) : null}
+          </div>
+
+          <div className="acct-list-panel" style={{ display: section === 'salesRepresentatives' ? 'flex' : 'none' }}>
+            {visited.has('salesRepresentatives') ? (
+              <AccountingSalesRepresentativesSection
+                key={activeConnectionId ?? 'none'}
+                connectionId={activeConnectionId}
+                canManage={data.canManage}
+                onGoToConnections={() => goTo('connections')}
               />
             ) : null}
           </div>

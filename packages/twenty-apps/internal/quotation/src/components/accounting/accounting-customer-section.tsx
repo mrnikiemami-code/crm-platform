@@ -1,11 +1,10 @@
 import { NativeSettingsTable, NativeSettingsHead, NativeSettingsBody, NativeSettingsRow, NativeSettingsHeader, NativeSettingsCell } from 'src/components/shared/native-settings-table';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { CustomerOutboundGrid } from 'src/components/accounting/accounting-customer-outbound-grid';
+import { CustomerOutboundGrid, CustomerTransferToolbar } from 'src/components/accounting/accounting-customer-outbound-grid';
 import { enqueueSnackbar } from 'twenty-sdk/front-component';
 import { confirmAccountingAction } from 'src/components/accounting/confirm-accounting-action';
 
 import {
-  ACCOUNTING_CONNECTION_ROUTE,
   ACCOUNTING_IMPORT_ROUTE,
   callAppRoute,
 } from 'src/components/quotation-api';
@@ -35,7 +34,8 @@ import {
   readString,
   sharedStyles as styles,
 } from 'src/components/accounting/accounting-shared';
-import { CustomerFinanceReport } from 'src/components/accounting/customer-finance-report';
+import { CustomerFinanceReport, loadLinkedFinanceCustomers, parseFinanceOption, type FinanceCustomerSelection } from 'src/components/accounting/customer-finance-report';
+import { SearchableCombobox } from 'src/components/shared/searchable-combobox';
 import {
   EMPTY_PARTY_APPLY_COUNTS,
   PARTY_TYPE_LABELS,
@@ -50,7 +50,6 @@ import {
   type PartyApplyRowResult,
 } from 'src/components/accounting/accounting-party-ui';
 import { toPersianAccountingMessage } from 'src/domain/accounting/errors';
-import { loadIrrPriceListOptions } from 'src/services/quotation-price-list-picker.service';
 import { toPersianUiMessage } from 'src/domain/quotation/ui-message';
 
 const PAGE_SIZE = 25;
@@ -140,7 +139,6 @@ export const AccountingCustomerSection = ({
   const [transferError, setTransferError] = useState<string | null>(null);
   const [outboundOpen, setOutboundOpen] = useState(false);
   const [financeOpen, setFinanceOpen] = useState(false);
-  const [commercialOpen, setCommercialOpen] = useState(false);
   const [pickerFor, setPickerFor] = useState<string | null>(null);
   const [reviewFor, setReviewFor] = useState<PartyMappingRow | null>(null);
   const [reviewMessage, setReviewMessage] = useState<{ tone: 'success' | 'danger'; text: string } | null>(null);
@@ -494,16 +492,10 @@ export const AccountingCustomerSection = ({
       onBack={() => { setFinanceOpen(false); onSubViewChange?.(null); }} />;
   }
 
-  if (commercialOpen) {
-    return <CustomerCommercialPanel key={connectionId} connectionId={connectionId} canManage={canManage}
-      onBack={() => { setCommercialOpen(false); onSubViewChange?.(null); }} />;
-  }
-
   if (outboundOpen) {
     return <CustomerOutboundGrid key={connectionId} connectionId={connectionId} canManage={canManage}
       onBack={() => { setOutboundOpen(false); onSubViewChange?.(null); setReloadToken(token => token + 1); }}
-      onFinance={() => { setFinanceOpen(true); onSubViewChange?.('گزارش مالی مشتری'); }}
-      onCommercial={() => { setCommercialOpen(true); onSubViewChange?.('تنظیمات تجاری مشتری'); }} />;
+      onFinance={() => { setFinanceOpen(true); onSubViewChange?.('گزارش مالی مشتری'); }} />;
   }
 
   const openPicker = (externalPartyId: string) => {
@@ -586,19 +578,15 @@ export const AccountingCustomerSection = ({
 
   return (
     <div className="acct-list-section" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--t-spacing-3)' }}>
-      <div style={{ ...styles.row, flexWrap: 'wrap', justifyContent: 'space-between' }}>
-        <div role="group" aria-label="جهت انتقال" style={styles.row}>
-          <span aria-current="page" style={{ ...styles.button, ...styles.buttonPrimary }}>دریافت از حسابداری</span>
-          <SecondaryButton label="ارسال به حسابداری" disabled={!canManage || applying || loading} onClick={() => { setOutboundOpen(true); onSubViewChange?.(null); }} />
-        </div>
-        <div role="group" aria-label="عملیات گروهی" style={styles.row}>
-          <SecondaryButton label="تنظیمات تجاری مشتری" disabled={!canManage || applying || loading} onClick={() => { setCommercialOpen(true); onSubViewChange?.('تنظیمات تجاری مشتری'); }} />
-          <SecondaryButton label="گزارش مالی مشتری" disabled={!canManage || applying || loading} onClick={() => { setFinanceOpen(true); onSubViewChange?.('گزارش مالی مشتری'); }} />
-          <PrimaryButton label={applying ? 'در حال دریافت…' : selected.size ? `دریافت از حسابداری (${selected.size.toLocaleString('fa-IR')})` : 'دریافت همه از حسابداری'}
-            disabled={!canManage || applying || loading || page === null} onClick={() => selected.size ? void transferSelected() : void transferAllEligible()} />
-          {selected.size > 0 ? <SecondaryButton label="لغو انتخاب" disabled={applying} onClick={() => setSelected(new Map())} /> : null}
-        </div>
-      </div>
+      <CustomerTransferToolbar direction="INCOMING" tabsDisabled={!canManage || applying}
+        onDirectionChange={() => { setOutboundOpen(true); onSubViewChange?.(null); }}
+        selectedCount={selected.size}
+        primaryLabel={applying ? 'در حال دریافت…' : selected.size ? `دریافت انتخاب‌شده‌ها (${selected.size.toLocaleString('fa-IR')})` : 'دریافت همه از حسابداری'}
+        primaryDisabled={!canManage || applying || loading || page === null}
+        onPrimary={() => selected.size ? void transferSelected() : void transferAllEligible()}
+        onClearSelection={() => setSelected(new Map())} clearDisabled={applying}
+        onFinance={() => { setFinanceOpen(true); onSubViewChange?.('گزارش مالی مشتری'); }}
+        financeDisabled={!canManage || applying || loading} />
       <div
         style={{
           display: 'flex',
@@ -716,7 +704,7 @@ export const AccountingCustomerSection = ({
                         />
                       </NativeSettingsCell>
                       <NativeSettingsCell style={{ ...styles.cell, direction: 'ltr', textAlign: 'right' }}>
-                        <span title={row.code !== '' && row.code !== row.externalPartyId ? `${row.code} (${row.externalPartyId})` : row.externalPartyId} style={SINGLE_LINE_TEXT_STYLE}>{row.code !== '' && row.code !== row.externalPartyId ? `${row.code} (${row.externalPartyId})` : row.externalPartyId}</span>
+                        <span title={row.code || row.externalPartyId} style={SINGLE_LINE_TEXT_STYLE}>{row.code || row.externalPartyId}</span>
                       </NativeSettingsCell>
                       <NativeSettingsCell style={styles.cell}><span title={row.fullName} style={SINGLE_LINE_TEXT_STYLE}>{row.fullName}</span></NativeSettingsCell>
                       <NativeSettingsCell style={styles.cell}>{PARTY_TYPE_LABELS[row.partyType]}</NativeSettingsCell>
@@ -774,7 +762,6 @@ export const AccountingCustomerSection = ({
             />
           ) : null}
 
-          {filter !== 'ALL' ? <span style={styles.meta}>فیلتر وضعیت فقط روی این صفحه اعمال می‌شود؛ تعداد و صفحه‌بندی بر اساس کل نتیجهٔ جست‌وجو است.</span> : null}
           <Pager
             pageNumber={pageIndex + 1}
             totalKnown={page.totalKnown}
@@ -999,75 +986,20 @@ const CustomerPicker = ({
 const CustomerFinancePanel = ({ connectionId, canManage, onBack }: {
   connectionId: string; canManage: boolean; onBack: () => void;
 }) => {
-  const [selection, setSelection] = useState<{ id: string; label: string; type: 'PERSON' | 'COMPANY' } | null>(null);
+  const [selection, setSelection] = useState<FinanceCustomerSelection | null>(null);
   return <div dir="rtl" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--t-spacing-3)' }}>
     <SubViewBar label="گزارش مالی مشتری" backLabel="بازگشت به فهرست مشتریان" onBack={onBack} />
-    {!canManage ? <InlineAlert tone="danger" title="دسترسی محدود">مجوز تنظیمات حسابداری لازم است.</InlineAlert> :
-      !selection ? <CustomerPicker connectionId={connectionId} onPick={(candidate, type) => setSelection({ id: candidate.id, label: candidate.label, type })} /> :
-      <>
-        <div style={styles.row}><span>{selection.label}</span><SecondaryButton label="تغییر مشتری" onClick={() => setSelection(null)} /></div>
-        <CustomerFinanceReport key={selection.type + ':' + selection.id} connectionId={connectionId} selection={selection} canManage={canManage} />
-      </>}
-  </div>;
-};
-
-const CustomerCommercialPanel = ({ connectionId, canManage, onBack }: {
-  connectionId: string; canManage: boolean; onBack: () => void;
-}) => {
-  const [selection, setSelection] = useState<{ id: string; label: string; type: 'PERSON' | 'COMPANY' } | null>(null);
-  return <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--t-spacing-3)' }}>
-    <SubViewBar label="تنظیمات تجاری مشتری" backLabel="بازگشت به فهرست مشتریان" onBack={onBack} />
-    {!selection ? <CustomerPicker connectionId={connectionId} onPick={(candidate, type) => setSelection({ id: candidate.id, label: candidate.label, type })} /> :
-      <><div style={styles.row}><span>{selection.label}</span><Badge tone="info">{PARTY_TYPE_LABELS[selection.type]}</Badge><SecondaryButton label="تغییر مشتری" onClick={() => setSelection(null)} /></div>
-        <CustomerPriceGroupMapping key={selection.type + ':' + selection.id} connectionId={connectionId} selection={selection} canManage={canManage} />
-      </>}
-  </div>;
-};
-
-const CustomerPriceGroupMapping = ({ connectionId, selection, canManage }: {
-  connectionId: string; selection: { id: string; type: 'PERSON' | 'COMPANY' }; canManage: boolean;
-}) => {
-  const [groupId, setGroupId] = useState<string | null>(null);
-  const [lists, setLists] = useState<{ id: string; name: string }[]>([]);
-  const [selected, setSelected] = useState('');
-  const [message, setMessage] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    let cancelled = false;
-    void Promise.all([
-      callAppRoute(ACCOUNTING_CONNECTION_ROUTE, { action: 'customer-price-list', connectionId, partyType: selection.type, internalPartyId: selection.id }),
-      loadIrrPriceListOptions(),
-    ]).then(([response, rows]) => {
-      if (cancelled) return;
-      if (!response.ok || response.data.success !== true) { setMessage('نگاشت گروه قیمتی قابل خواندن نیست.'); return; }
-      setGroupId(readString(response.data.groupId) || null);
-      setSelected(readString(response.data.priceListId));
-      setLists(rows);
-    }).catch(() => { if (!cancelled) setMessage('نگاشت گروه قیمتی قابل خواندن نیست.'); });
-    return () => { cancelled = true; };
-  }, [connectionId, selection.type, selection.id]);
-  const save = async () => {
-    if (!groupId || !selected || busy || !canManage) return;
-    if (!await confirmAccountingAction('این نگاشت برای تمام مشتریان دارای همین گروه در این اتصال اعمال می‌شود. ادامه؟')) return;
-    setBusy(true); setMessage(null);
-    try {
-      const response = await callAppRoute(ACCOUNTING_CONNECTION_ROUTE, { action: 'map-customer-price-group',
-        connectionId, partyType: selection.type, internalPartyId: selection.id, expectedGroupId: groupId, priceListId: selected });
-      setMessage(response.ok && response.data.success === true ? 'نگاشت گروه قیمتی ثبت شد.' : 'نگاشت ثبت نشد؛ هویت گروه یا فهرست را بررسی کنید.');
-    } catch { setMessage('ارتباط با سرور برقرار نشد.'); }
-    finally { setBusy(false); }
-  };
-  return <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-    {groupId !== null ? <>
-      <span>گروه قیمتی حسابداری: {groupId}</span>
-      <label style={styles.label}>فهرست قیمت CRM
-        <select style={styles.input} value={selected} disabled={busy || !canManage} onChange={event => { setSelected(event.target.value); setMessage(null); }}>
-          <option value="">انتخاب فهرست قیمت</option>
-          {lists.map(list => <option key={list.id} value={list.id}>{list.name}</option>)}
-        </select>
-      </label>
-      <SecondaryButton label="ثبت نگاشت گروه قیمتی" onClick={() => void save()} disabled={busy || !selected || !canManage} />
-    </> : <span style={styles.meta}>گروه قیمتی تأییدشده برای این مشتری موجود نیست.</span>}
-    {message && <span role="status">{message}</span>}
+    {!canManage ? <InlineAlert tone="danger" title="دسترسی محدود">مجوز تنظیمات حسابداری لازم است.</InlineAlert> : <>
+      <div style={{ ...styles.label, maxWidth: 420 }}>
+        <span>مشتری متصل به حسابداری</span>
+        <SearchableCombobox label="مشتری متصل به حسابداری" value={selection ? selection.type + ':' + selection.id : ''}
+          selectedLabel={selection?.label} placeholder="جست‌وجوی نام یا کد حسابداری…"
+          loadPage={loadLinkedFinanceCustomers(connectionId)}
+          onChange={option => { const next = parseFinanceOption(option); if (next) setSelection(next); }} />
+      </div>
+      {selection
+        ? <CustomerFinanceReport key={selection.type + ':' + selection.id} connectionId={connectionId} selection={selection} canManage={canManage} />
+        : <span style={styles.meta}>فقط مشتریانی که به این اتصال حسابداری متصل‌اند در فهرست نمایش داده می‌شوند.</span>}
+    </>}
   </div>;
 };

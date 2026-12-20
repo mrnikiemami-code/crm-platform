@@ -376,12 +376,14 @@ describe('QuotationRevisionService', () => {
     expect(inserted[0].issuedBy).toBeNull();
   });
 
-  it('seals sellerSnapshot with active workspaceMemberId + frozen name and refuses stale issuer or inactive seller', async () => {
+  it('seals sellerSnapshot with active workspaceMemberId + frozen name, keeps a draft-specific issuer and refuses an inactive seller', async () => {
     const sellerId = '11111111-1111-4111-8111-111111111111';
-    const { scope: staleScope } = buildScope({
-      headerRow: { ...header, issuerLegalName: 'Old Issuer' },
-    });
-    (staleScope as unknown as { workspaceId: string }).workspaceId = 'ws-1';
+    const { scope: draftIssuerScope, inserted: draftIssuerInserted } =
+      buildScope({
+        headerRow: { ...header, issuerLegalName: 'Draft Issuer' },
+      });
+    (draftIssuerScope as unknown as { workspaceId: string }).workspaceId =
+      'ws-1';
 
     const issuerService = {
       readProfileForWorkspace: jest.fn(async () => ({
@@ -406,14 +408,16 @@ describe('QuotationRevisionService', () => {
       sellerService as never,
     );
 
-    await expect(
-      service.sealIfMissing({
-        transactionScope: staleScope,
-        quotationId: 'q-1',
-        issuedBy: 'member-1',
-        issuedAt: new Date('2026-11-21T08:00:00.000Z'),
-      }),
-    ).rejects.toThrow(/ISSUER_PROFILE_REFRESH_REQUIRED/);
+    await service.sealIfMissing({
+      transactionScope: draftIssuerScope,
+      quotationId: 'q-1',
+      issuedBy: 'member-1',
+      issuedAt: new Date('2026-11-21T08:00:00.000Z'),
+    });
+
+    expect(draftIssuerInserted[0].snapshotJson).toMatchObject({
+      issuerSnapshot: { legalName: 'Draft Issuer' },
+    });
 
     const { scope: inactiveSellerScope } = buildScope({
       headerRow: {

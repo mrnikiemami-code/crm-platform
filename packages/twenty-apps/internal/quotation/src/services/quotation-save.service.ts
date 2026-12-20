@@ -155,6 +155,12 @@ export const buildDraftQuotationSaveRequest = (
     documentNotes: plan.documentNotes,
     ...(plan.visitorName ? { visitorName: plan.visitorName } : {}),
     sellerWorkspaceMemberId: plan.sellerWorkspaceMemberId,
+    salesRepresentativeId: plan.salesRepresentativeId,
+    issuerLegalName: plan.issuerLegalName,
+    issuerNationalId: plan.issuerNationalId,
+    issuerEconomicCode: plan.issuerEconomicCode,
+    issuerAddress: plan.issuerAddress,
+    issuerPhone: plan.issuerPhone,
     ...(plan.refreshIssuerFromProfile === true
       ? { refreshIssuerFromProfile: true }
       : {}),

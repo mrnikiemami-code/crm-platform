@@ -4,10 +4,17 @@ import {
   type QuotationIssuerProfile,
 } from 'src/modules/quotation/utils/quotation-issuer-profile.util';
 
+export type ResolvedDraftSalesRepresentative = {
+  id: string;
+  code: string;
+  connectionId: string;
+};
+
 export type ResolvedDraftCommercialIdentity = {
   issuerProfile: QuotationIssuerProfile;
   sellerWorkspaceMemberId: string | null;
   visitorName: string | null;
+  salesRepresentative?: ResolvedDraftSalesRepresentative | null;
 };
 
 export const commercialColumnsFromDraftHeader = (
@@ -29,6 +36,10 @@ export const commercialColumnsFromDraftHeader = (
   issuerPhone: identity.issuerProfile.phone,
   sellerWorkspaceMemberId: identity.sellerWorkspaceMemberId,
   visitorName: identity.visitorName,
+  salesRepresentativeId: identity.salesRepresentative?.id ?? null,
+  salesRepresentativeCode: identity.salesRepresentative?.code ?? null,
+  salesRepresentativeConnectionId:
+    identity.salesRepresentative?.connectionId ?? null,
   selectedPriceListId: header.selectedPriceListId ?? null,
   selectedPriceListName: header.selectedPriceListName ?? null,
 });

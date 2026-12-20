@@ -56,8 +56,9 @@ import {
   EMPTY_QUOTATION_ISSUER_PROFILE,
   draftStoredIssuerProfile,
   isIssuerProfileEmpty,
-  issuerProfilesMatch,
+  parseQuotationIssuerProfileInput,
 } from 'src/modules/quotation/utils/quotation-issuer-profile.util';
+import { resolveSalesRepresentativeInScope } from 'src/modules/quotation/utils/sales-representative-directory.util';
 
 type UnitSnapshot = {
   unitRecordId: string;
@@ -84,6 +85,9 @@ type QuotationHeaderRow = {
   issuerPhone?: string | null;
   visitorName?: string | null;
   sellerWorkspaceMemberId?: string | null;
+  salesRepresentativeId?: string | null;
+  salesRepresentativeCode?: string | null;
+  salesRepresentativeConnectionId?: string | null;
 };
 
 type QuotationLineIdRow = {
@@ -341,6 +345,9 @@ export class QuotationDraftPersistenceService {
         issuerPhone: true,
         visitorName: true,
         sellerWorkspaceMemberId: true,
+        salesRepresentativeId: true,
+        salesRepresentativeCode: true,
+        salesRepresentativeConnectionId: true,
       },
     });
 
@@ -1199,57 +1206,90 @@ export class QuotationDraftPersistenceService {
         )
       : { ...EMPTY_QUOTATION_ISSUER_PROFILE };
 
+    // Workspace defaults seed the draft; an editor may adjust this one document. The
+    // global profile is never written from here, and a sealed revision keeps its copy.
     const clientIssuer = draftStoredIssuerProfile(request.header);
     let issuerProfile = workspaceProfile;
 
-    if (existing === null) {
+    if (request.header.refreshIssuerFromProfile === true) {
+      issuerProfile = workspaceProfile;
+    } else if (!isIssuerProfileEmpty(clientIssuer)) {
+      const parsedIssuer = parseQuotationIssuerProfileInput(clientIssuer);
+
+      if (!parsedIssuer.ok) {
+        return {
+          ok: false,
+          rejection: rejected(parsedIssuer.code, parsedIssuer.message),
+        };
+      }
+
+      issuerProfile = parsedIssuer.value;
+    } else if (existing !== null) {
+      const storedIssuer = draftStoredIssuerProfile(existing);
+
+      issuerProfile = isIssuerProfileEmpty(storedIssuer)
+        ? workspaceProfile
+        : storedIssuer;
+    }
+
+    const requestedRepresentativeId =
+      (request.header.salesRepresentativeId ?? '').trim().toLowerCase() || null;
+
+    if (requestedRepresentativeId !== null) {
       if (
-        !isIssuerProfileEmpty(clientIssuer) &&
-        !issuerProfilesMatch(clientIssuer, workspaceProfile)
+        existing !== null &&
+        (existing.salesRepresentativeId ?? '').trim().toLowerCase() ===
+          requestedRepresentativeId &&
+        (existing.salesRepresentativeCode ?? '').trim() !== '' &&
+        (existing.salesRepresentativeConnectionId ?? '').trim() !== ''
       ) {
+        return {
+          ok: true,
+          value: {
+            issuerProfile,
+            sellerWorkspaceMemberId: null,
+            visitorName: (existing.visitorName ?? '').trim() || null,
+            salesRepresentative: {
+              id: requestedRepresentativeId,
+              code: (existing.salesRepresentativeCode as string).trim(),
+              connectionId: (
+                existing.salesRepresentativeConnectionId as string
+              ).trim(),
+            },
+          },
+        };
+      }
+
+      const representative = await resolveSalesRepresentativeInScope(
+        transactionScope,
+        requestedRepresentativeId,
+      );
+
+      if (!representative.ok || !representative.value.isActive) {
         return {
           ok: false,
           rejection: rejected(
-            'ISSUER_CLIENT_OVERRIDE_FORBIDDEN',
-            'issuer fields cannot override the workspace legal profile',
+            representative.ok ? 'SALES_REP_INACTIVE' : representative.code,
+            representative.ok
+              ? 'مسئول فروش انتخاب‌شده غیرفعال است.'
+              : representative.message,
           ),
         };
       }
-    } else {
-      const storedIssuer = draftStoredIssuerProfile(existing);
 
-      if (request.header.refreshIssuerFromProfile === true) {
-        if (
-          !isIssuerProfileEmpty(clientIssuer) &&
-          !issuerProfilesMatch(clientIssuer, workspaceProfile) &&
-          !issuerProfilesMatch(clientIssuer, storedIssuer)
-        ) {
-          return {
-            ok: false,
-            rejection: rejected(
-              'ISSUER_CLIENT_OVERRIDE_FORBIDDEN',
-              'issuer fields cannot override the workspace legal profile',
-            ),
-          };
-        }
-
-        issuerProfile = workspaceProfile;
-      } else {
-        if (
-          !isIssuerProfileEmpty(clientIssuer) &&
-          !issuerProfilesMatch(clientIssuer, storedIssuer)
-        ) {
-          return {
-            ok: false,
-            rejection: rejected(
-              'ISSUER_CLIENT_OVERRIDE_FORBIDDEN',
-              'issuer fields cannot be edited per document',
-            ),
-          };
-        }
-
-        issuerProfile = storedIssuer;
-      }
+      return {
+        ok: true,
+        value: {
+          issuerProfile,
+          sellerWorkspaceMemberId: null,
+          visitorName: representative.value.name,
+          salesRepresentative: {
+            id: representative.value.id,
+            code: representative.value.code,
+            connectionId: representative.value.connectionId,
+          },
+        },
+      };
     }
 
     const requestedMemberId =
@@ -1353,6 +1393,7 @@ export class QuotationDraftPersistenceService {
 
       if (
         existingMemberId === null &&
+        (existing.salesRepresentativeId ?? '').trim() === '' &&
         existingVisitorName !== null &&
         request.header.clearLegacySeller !== true
       ) {

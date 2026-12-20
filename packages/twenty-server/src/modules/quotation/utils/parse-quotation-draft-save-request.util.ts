@@ -334,6 +334,7 @@ const parseHeader = (raw: unknown): QuotationDraftSaveHeader | null => {
     issuerPhone: readNullableText(raw.issuerPhone),
     visitorName: readNullableText(raw.visitorName),
     sellerWorkspaceMemberId,
+    salesRepresentativeId: readNullableText(raw.salesRepresentativeId, 64),
     ...(raw.refreshIssuerFromProfile === true
       ? { refreshIssuerFromProfile: true }
       : {}),

@@ -64,23 +64,6 @@ const handler = async (event: RoutePayload<unknown>) => {
   const body = asRecord(event.body);
   const linesRaw = Array.isArray(body.lines) ? body.lines : [];
 
-  const clientIssuerFields = [
-    readString(body.issuerLegalName),
-    readString(body.issuerNationalId),
-    readString(body.issuerEconomicCode),
-    readString(body.issuerAddress),
-    readString(body.issuerPhone),
-  ].filter((value) => value !== '');
-
-  if (clientIssuerFields.length > 0) {
-    return {
-      success: false,
-      code: 'ISSUER_CLIENT_OVERRIDE_FORBIDDEN',
-      message:
-        'مشخصات حقوقی صادرکننده از نمایه فضای کاری خوانده می‌شود و قابل ارسال دستی نیست.',
-    };
-  }
-
   const sellerWorkspaceMemberId =
     readString(body.sellerWorkspaceMemberId) || null;
   const clientVisitorName = readString(body.visitorName) || null;
@@ -112,6 +95,12 @@ const handler = async (event: RoutePayload<unknown>) => {
     documentNotes: readString(body.documentNotes) || null,
     visitorName: clientVisitorName,
     sellerWorkspaceMemberId,
+    salesRepresentativeId: readString(body.salesRepresentativeId) || null,
+    issuerLegalName: readString(body.issuerLegalName) || null,
+    issuerNationalId: readString(body.issuerNationalId) || null,
+    issuerEconomicCode: readString(body.issuerEconomicCode) || null,
+    issuerAddress: readString(body.issuerAddress) || null,
+    issuerPhone: readString(body.issuerPhone) || null,
     ...(body.refreshIssuerFromProfile === true
       ? { refreshIssuerFromProfile: true }
       : {}),

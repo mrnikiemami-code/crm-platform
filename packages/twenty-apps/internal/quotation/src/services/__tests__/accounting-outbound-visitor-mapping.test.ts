@@ -26,8 +26,16 @@ const baseSettings = (): ConnectionSettings => ({
   },
 });
 
+const SEALED_REPRESENTATIVE = {
+  id: '33333333-3333-4333-8333-333333333333',
+  name: 'مریم کریمی',
+  accountingCode: '512',
+  connectionId: CONN_A,
+};
+
 const buildSealedSnapshot = (
   withSeller: boolean,
+  withRepresentative = false,
 ): QuotationRevisionSnapshot => ({
   schemaVersion: 2,
   revisionNumber: 2,
@@ -80,6 +88,12 @@ const buildSealedSnapshot = (
         },
       }
     : {}),
+  ...(withRepresentative
+    ? {
+        visitorName: SEALED_REPRESENTATIVE.name,
+        salesRepresentativeSnapshot: SEALED_REPRESENTATIVE,
+      }
+    : {}),
   lines: [
     {
       lineId: 'line-1',
@@ -111,8 +125,12 @@ const buildSealedSnapshot = (
   },
 });
 
-const buildExecute = (connectionId: string, withSeller: boolean) => {
-  const seal = buildSealedSnapshot(withSeller);
+const buildExecute = (
+  connectionId: string,
+  withSeller: boolean,
+  withRepresentative = false,
+) => {
+  const seal = buildSealedSnapshot(withSeller, withRepresentative);
   const hash = hashQuotationRevision(seal);
 
   return vi.fn(async (query: string) => {
@@ -358,6 +376,38 @@ describe('T11 destination-specific workspaceMember -> VisitorID export prerequis
       ok: true,
       value: {
         decision: { kind: 'BLOCKED', code: 'SELLER_MAPPING_STALE' },
+      },
+    });
+  });
+
+  it('exports the sealed sales representative code as VisitorID only on its own connection', async () => {
+    const binding = {
+      adapterVersion: adapter.contractVersion,
+      datasetBindingId: null,
+      rawVisitorMappings: null,
+    };
+    const sameConnection = await previewQuotationExport(
+      { connectionId: CONN_A, quotationId: 'q-1', adapter, settings: baseSettings(), flags, destinationBinding: binding },
+      { execute: buildExecute(CONN_A, false, true) },
+    );
+
+    expect(sameConnection).toMatchObject({
+      ok: true,
+      value: {
+        decision: { kind: 'READY' },
+        documentPreview: { document: { VisitorID: 512 } },
+      },
+    });
+
+    const otherConnection = await previewQuotationExport(
+      { connectionId: CONN_B, quotationId: 'q-1', adapter, settings: baseSettings(), flags, destinationBinding: binding },
+      { execute: buildExecute(CONN_B, false, true) },
+    );
+
+    expect(otherConnection).toMatchObject({
+      ok: true,
+      value: {
+        decision: { kind: 'BLOCKED', code: 'SALES_REP_CONNECTION_MISMATCH' },
       },
     });
   });

@@ -2,6 +2,7 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, type CSSProperties,
 import { themeCssVariables } from 'twenty-ui/theme-constants';
 import { NativeSearchableComboboxBoundary } from '@/front-components/components/NativeSearchableComboboxBoundary';
 import { NativeQuotationDateField } from '@/front-components/components/NativeQuotationDateField';
+import { NativeSpreadsheetFileField } from '@/front-components/components/NativeSpreadsheetFileField';
 import { SettingsPaginationControls } from '@/settings/components/SettingsPaginationControls';
 import { Table } from '@/ui/layout/table/components/Table';
 import { TableBody } from '@/ui/layout/table/components/TableBody';
@@ -250,5 +251,5 @@ export const nativeSettingsTableResolvers = {
   tr: optIn('twenty-native-settings-row', NativeRow),
   th: optIn('twenty-native-settings-header', NativeHeader),
   td: optIn('twenty-native-settings-cell', NativeCell),
-  div: (props: Readonly<Record<string, unknown>>) => props.className === 'twenty-native-searchable-combobox' ? NativeSearchableComboboxBoundary : props.className === 'twenty-native-quotation-date' ? NativeQuotationDateField : props.className === 'twenty-native-row-menu-boundary' ? NativeRowMenuBoundary : props.className === 'twenty-native-action-boundary' ? NativeActionBoundary : optIn('twenty-native-settings-pager', NativePager)(props),
+  div: (props: Readonly<Record<string, unknown>>) => props.className === 'twenty-native-searchable-combobox' ? NativeSearchableComboboxBoundary : props.className === 'twenty-native-quotation-date' ? NativeQuotationDateField : props.className === 'twenty-native-spreadsheet-file' ? NativeSpreadsheetFileField : props.className === 'twenty-native-row-menu-boundary' ? NativeRowMenuBoundary : props.className === 'twenty-native-action-boundary' ? NativeActionBoundary : optIn('twenty-native-settings-pager', NativePager)(props),
 };

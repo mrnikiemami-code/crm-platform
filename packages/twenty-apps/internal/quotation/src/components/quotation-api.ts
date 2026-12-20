@@ -159,6 +159,7 @@ const ISSUER_PROFILE_APP_ACTION_TO_NEST: Record<string, string> = {
 
 const SELLER_PICKER_APP_ACTION_TO_NEST: Record<string, string> = {
   page: 'quotation-seller-picker-page',
+  'sales-representative-page': 'quotation-sales-representative-page',
 };
 
 export const callRoundingRulesNestAction = (
@@ -211,6 +212,13 @@ const ACCOUNTING_CONNECTION_APP_ACTION_TO_NEST: Record<string, string> = {
     'accounting-connection-price-tier-mappings-preview',
   'visitor-mappings-get': 'accounting-connection-visitor-mappings-get',
   'visitor-mappings-save': 'accounting-connection-visitor-mappings-save',
+  'sales-representatives-get':
+    'accounting-connection-sales-representatives-get',
+  'sales-representatives-save':
+    'accounting-connection-sales-representatives-save',
+  'price-group-mappings-get': 'accounting-connection-price-group-mappings-get',
+  'linked-customers-page': 'accounting-connection-linked-customers-page',
+  'price-group-mappings-save': 'accounting-connection-price-group-mappings-save',
 };
 
 export const callAccountingConnectionNestAction = (

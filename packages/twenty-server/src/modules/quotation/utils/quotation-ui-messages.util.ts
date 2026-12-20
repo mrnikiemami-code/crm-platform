@@ -133,6 +133,12 @@ const MESSAGE_BY_CODE: Record<string, string> = {
   CUSTOMER_LINK_CREATE_FAILED: 'صدور لینک مشتری انجام نشد.',
   API_URL_MISSING: 'آدرس عمومی سامانه برای ساخت لینک تنظیم نشده است.',
   DUPLICATE_SHARE: 'این پیش‌فاکتور قبلاً از همین کانال با موفقیت ارسال شده است.',
+  SALES_REP_INACTIVE:
+    'مسئول فروش این پیش‌فاکتور غیرفعال شده است؛ مسئول فروش فعالی انتخاب کنید.',
+  SALES_REP_NOT_FOUND:
+    'مسئول فروش این پیش‌فاکتور در فهرست حسابداری یافت نشد؛ دوباره انتخاب کنید.',
+  SALES_REP_CONNECTION_UNAVAILABLE:
+    'اتصال حسابداری پیش‌فرض برای مسئول فروش در دسترس نیست.',
 };
 
 export const persianMessageForQuotationCode = (

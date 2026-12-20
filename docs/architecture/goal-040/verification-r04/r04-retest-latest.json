@@ -1,0 +1,113 @@
+{
+  "stamp": "1797777219482",
+  "tag": "R04V219482",
+  "results": {
+    "R04-01-sales-representative-directory-persisted": {
+      "status": "PASS",
+      "detail": {
+        "storedEntries": [
+          {
+            "id": "9a0a0a0a-0000-4000-8000-000000009101",
+            "code": "9101",
+            "name": "مسئول آزمایشی الف",
+            "isActive": true
+          },
+          {
+            "id": "9a0a0a0a-0000-4000-8000-000000009102",
+            "code": "9102",
+            "name": "مسئول آزمایشی ب",
+            "isActive": false
+          }
+        ],
+        "refusals": {
+          "limited": "FORBIDDEN",
+          "duplicate": "SALES_REP_CODE_DUPLICATE",
+          "stale": "SALES_REP_DIRECTORY_CHANGED",
+          "removal": "SALES_REP_REMOVAL_FORBIDDEN"
+        }
+      }
+    },
+    "R04-02-quotation-sales-representative-resolved-by-server-only": {
+      "status": "PASS",
+      "detail": {
+        "foreignRefusal": "SALES_REP_NOT_FOUND",
+        "defaultDirectoryItems": 0,
+        "storedAfterRefusal": "|"
+      }
+    },
+    "R04-03-price-group-mapping-once-per-group": {
+      "status": "PASS",
+      "detail": {
+        "group": {
+          "groupId": "7",
+          "customerCount": 1,
+          "priceListId": null,
+          "priceListName": null,
+          "mappingAvailable": true
+        },
+        "storedMapping": "a7e07107-0007-4000-8000-000000000071",
+        "suggestion": "T07-UAT-WHOLESALE",
+        "noGroup": null,
+        "limited": "FORBIDDEN"
+      }
+    },
+    "R04-04-finance-picker-linked-only": {
+      "status": "PASS",
+      "detail": {
+        "items": [
+          {
+            "id": "b66fe846-ef42-4d29-8353-0f7e4f6f3aa0",
+            "partyType": "PERSON",
+            "label": "پویا آریایی فر",
+            "code": "105"
+          },
+          {
+            "id": "2da25004-f99c-4202-a6c3-6d94c170bebb",
+            "partyType": "PERSON",
+            "label": "علی مهران نژاد",
+            "code": "106"
+          }
+        ],
+        "limited": "FORBIDDEN",
+        "ownerConnectionEligible": 0
+      }
+    },
+    "R04-05-browser-walkthrough-3001": {
+      "status": "PASS",
+      "detail": {
+        "importSummary": "R04V219482-sales-representatives.xlsx: ۵ ردیف، ۲ ردیف جدید",
+        "groupSection": "فهرست قیمت پیشنهادی گروه‌های مشتری\nهر گروه قیمت حسابداری یک بار به یک فهرست قیمت CRM مرتبط می‌شود. در پیش‌فاکتور فقط پیشنهاد داده می‌شود.\n\nدر حال خواندن گروه‌ها…",
+        "financePickerOptions": 0,
+        "customerPopupPosition": "fixed",
+        "storedIssuer": "R04V219482 صادرکننده پیش‌نویس"
+      }
+    },
+    "R04-06-workspace-issuer-defaults-unchanged": {
+      "status": "PASS",
+      "detail": {
+        "unchanged": true
+      }
+    },
+    "R04-07-owner-preservation": {
+      "status": "PASS",
+      "detail": {
+        "beforeDigests": {
+          "quotations": "f9c750d466615e2008ed1e27cee1badc",
+          "connections": "77e7d865ff3a8f50d32701c79e23c009",
+          "ownerDefaultConn": "661e33550d77cc49f0857fb9b12a39a8",
+          "partyLinks": "cfcc5edc5700df10f34f2908c17788f6",
+          "persons": "c5634c7825b9b792b8524820f171cd44",
+          "priceLists": "4533f9deeb592bfafd1cc15f1d028911"
+        },
+        "afterDigests": {
+          "quotations": "f9c750d466615e2008ed1e27cee1badc",
+          "connections": "77e7d865ff3a8f50d32701c79e23c009",
+          "ownerDefaultConn": "661e33550d77cc49f0857fb9b12a39a8",
+          "partyLinks": "cfcc5edc5700df10f34f2908c17788f6",
+          "persons": "c5634c7825b9b792b8524820f171cd44",
+          "priceLists": "4533f9deeb592bfafd1cc15f1d028911"
+        }
+      }
+    }
+  }
+}

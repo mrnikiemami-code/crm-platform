@@ -12,12 +12,10 @@ import {
   QuotationSellerAuthorityService,
   formatWorkspaceMemberDisplayName,
 } from 'src/modules/quotation/services/quotation-seller-authority.service';
-import {
-  draftStoredIssuerProfile,
-  issuerProfilesMatch,
-} from 'src/modules/quotation/utils/quotation-issuer-profile.util';
+import { resolveSalesRepresentativeInScope } from 'src/modules/quotation/utils/sales-representative-directory.util';
 import {
   buildQuotationRevisionSnapshot,
+  type SealedSalesRepresentative,
   hashQuotationRevision,
   type QuotationRevisionHeaderRow,
   type QuotationRevisionLineRow,
@@ -133,7 +131,8 @@ type SealedRevision = {
 export class QuotationRevisionService {
   constructor(
     @Optional()
-    private readonly quotationIssuerAuthorityService?: QuotationIssuerAuthorityService,
+    // Kept in the signature for DI/test ordering; a draft's own issuer is what gets sealed.
+    _quotationIssuerAuthorityService?: QuotationIssuerAuthorityService,
     @Optional()
     private readonly quotationSellerAuthorityService?: QuotationSellerAuthorityService,
   ) {}
@@ -265,6 +264,9 @@ export class QuotationRevisionService {
         issuerPhone: true,
         visitorName: true,
         sellerWorkspaceMemberId: true,
+        salesRepresentativeId: true,
+        salesRepresentativeCode: true,
+        salesRepresentativeConnectionId: true,
         selectedPriceListId: true,
         selectedPriceListName: true,
         grossExact: true,
@@ -346,36 +348,49 @@ export class QuotationRevisionService {
       );
     }
 
-    if (this.quotationIssuerAuthorityService) {
-      const authoritativeProfile =
-        await this.quotationIssuerAuthorityService.readProfileForWorkspace(
-          transactionScope.workspaceId,
-        );
+    let sellerSeal: { workspaceMemberId: string; name: string } | null = null;
+    let salesRepresentativeSeal: SealedSalesRepresentative | null = null;
+    const rawSellerMemberId = (header.sellerWorkspaceMemberId ?? '').trim();
+    const rawRepresentativeId = (header.salesRepresentativeId ?? '').trim();
 
-      if (!authoritativeProfile.legalName?.trim()) {
+    if (rawRepresentativeId !== '') {
+      // The code sent to accounting is fixed here, from the directory as it stands at
+      // issue time; later directory edits never reach an issued document.
+      const representative = await resolveSalesRepresentativeInScope(
+        transactionScope,
+        rawRepresentativeId,
+        header.salesRepresentativeConnectionId,
+      );
+
+      if (!representative.ok || !representative.value.isActive) {
         throw new QuotationQueryValidationException(
-          'ISSUER_REQUIRED: configure the workspace issuer legal profile before issuing a quotation',
+          representative.ok
+            ? 'SALES_REP_INACTIVE: the quotation sales representative is inactive'
+            : `${representative.code}: ${representative.message}`,
           QuotationQueryValidationExceptionCode.FORBIDDEN,
         );
       }
+
+      salesRepresentativeSeal = {
+        id: representative.value.id,
+        name: representative.value.name,
+        accountingCode: representative.value.code,
+        connectionId: representative.value.connectionId,
+      };
 
       if (
-        !issuerProfilesMatch(
-          draftStoredIssuerProfile(header),
-          authoritativeProfile,
-        )
+        (header.visitorName ?? '').trim() !== salesRepresentativeSeal.name ||
+        (header.salesRepresentativeCode ?? '').trim() !==
+          salesRepresentativeSeal.accountingCode
       ) {
-        throw new QuotationQueryValidationException(
-          'ISSUER_PROFILE_REFRESH_REQUIRED: stored draft issuer differs from the workspace legal profile; refresh and save before issuing',
-          QuotationQueryValidationExceptionCode.FORBIDDEN,
-        );
+        await headerRepository.update({ id: quotationId }, {
+          visitorName: salesRepresentativeSeal.name,
+          salesRepresentativeCode: salesRepresentativeSeal.accountingCode,
+        } as never);
+        header.visitorName = salesRepresentativeSeal.name;
+        header.salesRepresentativeCode = salesRepresentativeSeal.accountingCode;
       }
-    }
-
-    let sellerSeal: { workspaceMemberId: string; name: string } | null = null;
-    const rawSellerMemberId = (header.sellerWorkspaceMemberId ?? '').trim();
-
-    if (rawSellerMemberId !== '') {
+    } else if (rawSellerMemberId !== '') {
       if (this.quotationSellerAuthorityService) {
         const resolvedSeller =
           await this.quotationSellerAuthorityService.resolveActiveSellerInScope(
@@ -486,6 +501,9 @@ export class QuotationRevisionService {
         revisionNumber: revisionVersion,
         customer,
         ...(sellerSeal ? { seller: sellerSeal } : {}),
+        ...(salesRepresentativeSeal
+          ? { salesRepresentative: salesRepresentativeSeal }
+          : {}),
       },
     });
 

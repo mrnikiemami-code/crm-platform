@@ -148,6 +148,46 @@ export const parseVisitorMappingDocument = (
   };
 };
 
+export type SealedSalesRepresentative = {
+  id: string;
+  name: string;
+  accountingCode: string;
+  connectionId: string;
+};
+
+// The code was fixed when the quotation was issued. It belongs to one connection's
+// directory, so a different destination must not reuse it.
+export const resolveSealedSalesRepresentativeForExport = ({
+  sealed,
+  connectionId,
+}: {
+  sealed: SealedSalesRepresentative;
+  connectionId: string;
+}): VisitorMappingResolution => {
+  if (
+    (sealed.connectionId ?? '').trim().toLowerCase() !==
+    connectionId.trim().toLowerCase()
+  ) {
+    return {
+      ok: false,
+      code: 'SALES_REP_CONNECTION_MISMATCH',
+      detail: 'the sealed sales representative belongs to another accounting connection',
+    };
+  }
+
+  const visitorId = parseVendorVisitorIdNumber(sealed.accountingCode ?? '');
+
+  if (visitorId === null) {
+    return {
+      ok: false,
+      code: 'SELLER_VISITOR_ID_INVALID',
+      detail: 'the sealed sales representative accounting code is invalid',
+    };
+  }
+
+  return { ok: true, visitorId, workspaceMemberId: null };
+};
+
 // Resolves a quotation's sealed seller (or null) against a specific destination's explicit
 // workspaceMember -> VisitorID mapping. Never infers from names or user IDs.
 export const resolveDestinationVisitorForExport = ({

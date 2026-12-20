@@ -111,6 +111,7 @@ export type DraftQuotationInput = {
   issuerPhone?: string | null;
   visitorName?: string | null;
   sellerWorkspaceMemberId?: string | null;
+  salesRepresentativeId?: string | null;
   refreshIssuerFromProfile?: boolean;
   clearLegacySeller?: boolean;
   selectedPriceListId?: string | null;
@@ -199,6 +200,7 @@ export type DraftQuotationPlan = {
   issuerPhone: string | null;
   visitorName: string | null;
   sellerWorkspaceMemberId: string | null;
+  salesRepresentativeId: string | null;
   refreshIssuerFromProfile?: boolean;
   clearLegacySeller?: boolean;
   selectedPriceListId: string | null;
@@ -734,6 +736,7 @@ export const buildDraftQuotationPlan = (
     issuerPhone: input.issuerPhone?.trim() || null,
     visitorName: input.visitorName?.trim() || null,
     sellerWorkspaceMemberId: input.sellerWorkspaceMemberId?.trim() || null,
+    salesRepresentativeId: input.salesRepresentativeId?.trim() || null,
     ...(input.refreshIssuerFromProfile === true
       ? { refreshIssuerFromProfile: true }
       : {}),

@@ -84,6 +84,7 @@ export type EditableDraft = {
   issuerPhone: string | null;
   visitorName: string | null;
   sellerWorkspaceMemberId: string | null;
+  salesRepresentativeId: string | null;
   selectedPriceListId: string | null;
   selectedPriceListName: string | null;
   lines: EditableDraftLine[];
@@ -429,6 +430,7 @@ export const parseDraftForEdit = (
     issuerPhone: readNullableText(quotation.issuerPhone),
     visitorName: readNullableText(quotation.visitorName),
     sellerWorkspaceMemberId: readNullableText(quotation.sellerWorkspaceMemberId),
+    salesRepresentativeId: readNullableText(quotation.salesRepresentativeId),
     selectedPriceListId: readNullableText(quotation.selectedPriceListId),
     selectedPriceListName: readNullableText(quotation.selectedPriceListName),
     lines,
