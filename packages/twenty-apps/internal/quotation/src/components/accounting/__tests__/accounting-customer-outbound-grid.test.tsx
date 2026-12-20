@@ -67,7 +67,7 @@ describe('customer outbound multi-selection', () => {
       body.action === 'preview-party-push' ? reply({ success: false, code: 'ACCOUNTING_PARTY_IDENTITY_MISSING' }) : original(path, body));
     render(<CustomerOutboundGrid connectionId={connectionId} canManage onBack={() => {}} onFinance={() => {}} />);
     await screen.findByRole('checkbox', { name: 'انتخاب شرکت نخست' });
-    fireEvent.click(screen.getByRole('button', { name: 'ارسال', exact: true }));
+    fireEvent.click(screen.getByRole('button', { name: /^ارسال$/ }));
     await waitFor(() => expect(requests().filter(body => body.action === 'preview-party-push')).toHaveLength(1));
     expect((await screen.findAllByText(/شماره همراه/)).length).toBeGreaterThan(0);
     expect(screen.queryByRole('dialog')).toBeNull();

@@ -37,3 +37,7 @@ The browser run does not save to the sales-representative directory or price-gro
 
 - The default connection's directory is empty: add representatives in «مسئولان فروش» (manually or from Excel) before selecting one in a quotation.
 - All 50 links on the default connection use fixture ids such as `UAT-000005`, which the finance read refuses, so the finance picker is empty there by design. A customer received with a numeric accounting id becomes selectable.
+
+## Follow-up retest on `9ac206bda79` (quotation 0.1.130)
+
+Architect source corrections verified: typecheck server/front/app exit 0 (outbound grid test used an unsupported `exact` option on `getByRole`; replaced with an anchored name). Customer outbound grid Vitest 5/5; accounting connection authority Jest 31/31. One Fast Build (SHA-256 identical on host, server, worker); quotation 0.1.130 applied with `--no-delete`, follow-up plan "No changes". `scripts/verify-r04-retest-b.cjs` on :3001 against an isolated fixture Mock connection (browser requests for the default connection rerouted to the fixture): receive and send tables page forward; single send without identity shows the reason inline with no dialog; single send of an eligible customer shows a populated review and persists a LINKED link; unused representative deleted, referenced one refused; both quotation date fields (سررسید پرداخت, اعتبار پیش‌فاکتور تا) open as overlays and accept a day without resizing the form. Fixtures removed; owner digests identical (`r04b-retest-latest.json`).

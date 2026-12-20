@@ -1,0 +1,43 @@
+{
+  "stamp": "1797810827801",
+  "tag": "R04B827801",
+  "results": {
+    "R04B-browser-walkthrough-3001": {
+      "status": "PASS",
+      "detail": {
+        "directoryAfterDelete": [
+          "مسئول دارای سند:9302"
+        ],
+        "incomingPaged": true,
+        "outgoingPaged": true,
+        "noIdentityMessage": "آزمون مشتری 000060: برای این مشتری در CRM کد ملی یا شناسه ملی معتبر یا شماره همراه معتبر ثبت کنید.",
+        "singleSendLink": "LINKED|1116844604",
+        "dates": [
+          {
+            "label": "سررسید پرداخت",
+            "value": "۱۴۰۵/۰۹/۱۵"
+          },
+          {
+            "label": "اعتبار پیش‌فاکتور تا",
+            "value": "۱۴۰۵/۰۹/۱۵"
+          }
+        ],
+        "rewrittenRequests": 16
+      }
+    },
+    "R04B-owner-preservation": {
+      "status": "PASS",
+      "detail": {
+        "afterDigests": {
+          "quotations": "f9c750d466615e2008ed1e27cee1badc",
+          "revisions": "d904222c9586a7530d6cb2353275411e",
+          "connections": "e4b4855b75450aecfa50b447aac5470e",
+          "partyLinks": "cfcc5edc5700df10f34f2908c17788f6",
+          "syncOperations": "da667470788dbe863aad827e7946480d",
+          "persons": "c5634c7825b9b792b8524820f171cd44",
+          "mockState": "f16e3261980845f5e20bf0ecf63628ee"
+        }
+      }
+    }
+  }
+}
