@@ -363,7 +363,6 @@ export const CustomerOutboundGrid = ({ connectionId, canManage, onBack, onFinanc
       {!pageRows.length ? <EmptyState title="مشتری‌ای پیدا نشد" description="" /> : null}
       <Pager pageNumber={cursors.length} totalKnown={page.totalKnown} hasNextPage={page.hasNextPage} hasPreviousPage={cursors.length > 1} busy={locked} rowCount={pageRows.length}
         pageSize={pageSize} onPageSizeChange={setPageSize} onPageChange={target => {
-          if (target - cursors.length > 250) { setError('برای پرش به این صفحه، جست‌وجو را محدود کنید.'); return; }
           if (target !== cursors.length) void load(type, submitted, cursors.slice(0, Math.min(target, cursors.length)), target);
         }}
         onNext={() => { if (page.endCursor) void load(type, submitted, [...cursors, page.endCursor]); }} onPrevious={() => void load(type, submitted, cursors.slice(0, -1))} />
