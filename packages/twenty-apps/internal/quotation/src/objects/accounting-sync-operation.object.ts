@@ -28,8 +28,8 @@ export default defineObject({
   universalIdentifier: ACCOUNTING_SYNC_OPERATION_OBJECT_UNIVERSAL_IDENTIFIER,
   nameSingular: 'accountingSyncOperation',
   namePlural: 'accountingSyncOperations',
-  labelSingular: 'عملیات همگام‌سازی حسابداری',
-  labelPlural: 'عملیات همگام‌سازی حسابداری',
+  labelSingular: 'سابقه تبادل اطلاعات حسابداری',
+  labelPlural: 'سوابق تبادل اطلاعات حسابداری',
   description:
     'یک تلاش نوشتن به سامانه حسابداری، با کلید یکتایی، تعداد تلاش و نتیجه.',
   icon: 'IconArrowsExchange',

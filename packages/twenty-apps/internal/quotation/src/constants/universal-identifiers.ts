@@ -590,6 +590,19 @@ export const ACCOUNTING_SETTINGS_PAGE_LAYOUT_WIDGET_UNIVERSAL_IDENTIFIER =
 export const ACCOUNTING_SETTINGS_NAVIGATION_MENU_ITEM_UNIVERSAL_IDENTIFIER =
   '9e0fb635-4a2b-5df8-bc5b-3af21062167c';
 
+// Read-only register over the accounting sync ledger; replaces the raw object entry
+// in the accounting folder. Same v5 derivation (app namespace + path).
+export const ACCOUNTING_SYNC_HISTORY_PAGE_FRONT_COMPONENT_UNIVERSAL_IDENTIFIER =
+  '4e3320ae-92e1-570c-ba0c-14252e79fb87';
+export const ACCOUNTING_SYNC_HISTORY_PAGE_LAYOUT_UNIVERSAL_IDENTIFIER =
+  '14595cda-f638-54df-8639-68f9b795b451';
+export const ACCOUNTING_SYNC_HISTORY_PAGE_LAYOUT_TAB_UNIVERSAL_IDENTIFIER =
+  'c0a0c365-dbd3-5418-b50b-b66a65cce33a';
+export const ACCOUNTING_SYNC_HISTORY_PAGE_LAYOUT_WIDGET_UNIVERSAL_IDENTIFIER =
+  '46ea4d09-cb25-5be9-9294-d5c75583ae58';
+export const ACCOUNTING_SYNC_HISTORY_NAVIGATION_MENU_ITEM_UNIVERSAL_IDENTIFIER =
+  'cc1792a8-39bf-535c-acb3-0de1e0a1f031';
+
 // Accounting documents tabs on the standard person / company record pages.
 // Position 25 sits after timeline (20) and before tasks (30). Same v5-style
 // derivation as every other app-owned id above.

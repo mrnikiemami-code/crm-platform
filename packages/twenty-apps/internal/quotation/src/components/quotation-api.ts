@@ -189,6 +189,18 @@ export const callQuotationIssuerProfileNestAction = (
 ): Promise<AppRouteResponse> =>
   callQuotationNestAction(ISSUER_PROFILE_APP_ACTION_TO_NEST, body);
 
+const ACCOUNTING_SYNC_HISTORY_APP_ACTION_TO_NEST: Record<string, string> = {
+  page: 'accounting-sync-history-page',
+};
+
+export const callAccountingSyncHistoryNestAction = (
+  body: Record<string, unknown>,
+): Promise<AppRouteResponse> =>
+  callQuotationNestAction(ACCOUNTING_SYNC_HISTORY_APP_ACTION_TO_NEST, {
+    ...body,
+    action: 'page',
+  });
+
 export const callQuotationSellerPickerNestAction = (
   body: Record<string, unknown>,
 ): Promise<AppRouteResponse> =>

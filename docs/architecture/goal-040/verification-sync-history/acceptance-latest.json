@@ -1,0 +1,94 @@
+{
+  "stamp": "1797864414749",
+  "tag": "SH414749",
+  "results": {
+    "AT-01-AT-10-menu-names": {
+      "status": "PASS",
+      "detail": {
+        "menuEntry": "سوابق تبادل اطلاعات حسابداری",
+        "pageHeading": "سوابق تبادل اطلاعات حسابداری",
+        "oldLabelAbsent": true,
+        "removedAbsent": [
+          "اتصال‌های حسابداری",
+          "نگاشت کالاها",
+          "نگاشت اشخاص"
+        ],
+        "url": "http://localhost:3001/page/7072f588-bb79-43a3-a65b-e919e034201e"
+      }
+    },
+    "AT-05-search-and-filters-on-full-set": {
+      "status": "PASS",
+      "detail": {
+        "unfiltered": 96,
+        "ledger": 96,
+        "connection": 32,
+        "failed": 1,
+        "kind": 1,
+        "referenceCode": 1,
+        "resolvedName": 1,
+        "futureRange": 0,
+        "lastWeek": 32,
+        "unknownKind": "INVALID_INPUT"
+      }
+    },
+    "AT-06-pagination-and-sort": {
+      "status": "PASS",
+      "detail": {
+        "page1": 25,
+        "page2": 7,
+        "distinct": 32,
+        "newestFirst": true
+      }
+    },
+    "AT-07-direct-edit-and-delete-impossible": {
+      "status": "PASS",
+      "detail": {
+        "update": "ACCOUNTING_SYNC_OPERATION_WRITE_FORBIDDEN",
+        "delete": "ACCOUNTING_SYNC_OPERATION_REMOVAL_FORBIDDEN",
+        "destroy": "ACCOUNTING_SYNC_OPERATION_REMOVAL_FORBIDDEN",
+        "create": "ACCOUNTING_SYNC_OPERATION_WRITE_FORBIDDEN",
+        "rowUnchanged": true,
+        "limitedRole": "PERMISSION_DENIED"
+      }
+    },
+    "AT-02-AT-03-readable-rows-without-technical-data": {
+      "status": "PASS",
+      "detail": {
+        "headers": 8,
+        "uuidVisible": false,
+        "rawEnumVisible": false,
+        "jalaliPersianDigits": true,
+        "resolvedName": "خدمات پشتیبانی ماهانه",
+        "writeControls": 0
+      }
+    },
+    "AT-04-success-and-failure-details": {
+      "status": "PASS",
+      "detail": {
+        "success": "readable + folded technical",
+        "failure": "Persian cause + technical code folded",
+        "tableStable": true
+      }
+    },
+    "AT-09-settings-and-prerequisites-open": {
+      "status": "PASS",
+      "detail": {
+        "settings": true,
+        "prerequisites": true,
+        "prerequisitesUrl": "http://localhost:3001/page/3eb639f7-d39c-4705-9685-c0330b1c7c0d"
+      }
+    },
+    "cleanup": {
+      "timeline": "0",
+      "connectionLeft": "0",
+      "fixtureRowsLeft": "0"
+    },
+    "AT-08-history-rows-preserved": {
+      "status": "PASS",
+      "detail": {
+        "before": "64:da667470788dbe863aad827e7946480d",
+        "after": "64:da667470788dbe863aad827e7946480d"
+      }
+    }
+  }
+}

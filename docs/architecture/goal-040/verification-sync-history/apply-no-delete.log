@@ -1,0 +1,105 @@
+Using remote: dev-crm129
+Applying application manifest on dev-crm129...
+App path: D:\CrmSource\twenty-g040-phase1\packages\twenty-apps\internal\quotation
+
+Checking server...
+Building manifest...
+Building application files...
+Running typecheck...
+Computing metadata plan...
+
+Twenty will perform the following actions:
+
+  # objectMetadata "accountingSyncOperation" will be updated in-place
+  ~ labelPlural   = "عملیات همگام‌سازی حسابداری" -> "سوابق تبادل اطلاعات حسابداری"
+  ~ labelSingular = "عملیات همگام‌سازی حسابداری" -> "سابقه تبادل اطلاعات حسابداری"
+
+  # view "سوابق تبادل اطلاعات حسابداری" will be updated in-place
+  ~ name = "عملیات همگام‌سازی حسابداری" -> "سوابق تبادل اطلاعات حسابداری"
+
+  # frontComponent "accounting-sync-history-page" will be created
+  + applicationUniversalIdentifier = "e7bcb5ba-01f9-57f2-80df-fb6f596ba1fb"
+  + builtComponentChecksum         = "827c6aea345246c3de9c5db8fde9ac70bb6c1e3f605ed108b9e6fb571904ec2b"
+  + builtComponentPath             = "src/components/accounting-sync-history.front-component.mjs"
+  + componentName                  = "AccountingSyncHistoryPanel"
+  + description                    = "سوابق تبادل اطلاعات با نرم‌افزار حسابداری: فقط خواندنی، با جست‌وجو، فیلتر و جز…
+  + isHeadless                     = false
+  + name                           = "accounting-sync-history-page"
+  + sourceComponentPath            = "src/components/accounting-sync-history.front-component.tsx"
+  + usesSdkClient                  = false
+
+  # frontComponent "مالیات و عوارض" will be updated in-place
+  ~ builtComponentChecksum = "8956c770f14e826a298f860c61efc3364bfe5e9b738b64ef02db7959714ff693" -> "a6f3798ef39338a6121f3da50bf1472e5da2f9b07cf3feedf18a20d46a507924"
+
+  # frontComponent "مالیات و عوارض" will be updated in-place
+  ~ builtComponentChecksum = "f36412bd5a06d294030327807534a46b58514456b32a4685df0082f21a374318" -> "b1814f057c354554dcc25586cc2da1376a1061558a8877ca1b9d6b772f6e0eda"
+
+  # frontComponent "accounting-connection-panel" will be updated in-place
+  ~ builtComponentChecksum = "508c8da6f09d22ece9b999979bbabfbf493a40257184039ae0630b97217d224a" -> "40562bd033b62eb6bfe2d8390fb0319a0458cf5aae77f6a0e926e7e878d1f0c0"
+
+  # frontComponent "accounting-documents" will be updated in-place
+  ~ builtComponentChecksum = "b5118bb20a4ddb0538ea0d75a814c0491a83288a727c0bc967c558fac59c08ee" -> "fc2b91173d9d917b087251afa3ba728bb4c969a418dd4a075fe299807226ef13"
+
+  # frontComponent "accounting-settings-page" will be updated in-place
+  ~ builtComponentChecksum = "f8294c726a1c4f66e1c7577f69da587136d8543b5583a3b5874260ceba1b5914" -> "c7748d667eb978eef040bfc5388ea0279de6f447f59d21eba654d691947ebd5a"
+
+  # frontComponent "catalog-accounting-observation" will be updated in-place
+  ~ builtComponentChecksum = "fd34c02d1d1875ac70e9d9ad01183037a6a77697a50719ffb7ce80b2661b8b4f" -> "506365ac8032182680b25d5143e6fbacfa675b7f8f3b87a1b0a81a6f97a64f90"
+
+  # frontComponent "catalog-item-form" will be updated in-place
+  ~ builtComponentChecksum = "d4149eb28b3dbb4667a8e3f6390fcd71b5b3595576cab08283d29ce7114db064" -> "9aadedb25915676662c35974e8a5b9f207398b3b4194c84b9717f9120274b1f5"
+
+  # frontComponent "price-list-members" will be updated in-place
+  ~ builtComponentChecksum = "1b5790fafef371ee7c444ef516d3b4e45f066c0492b7c2a642b37b8015a24dd4" -> "d9dee38027d2dc628d91ca71b86b47ba38d25c77fec751ed21472eff058d9f39"
+
+  # frontComponent "quotation-draft-form" will be updated in-place
+  ~ builtComponentChecksum = "5251db3fd00bd86bc6fe60c8c8e694f69289b9a72f962ba129d7c9c5b06f37ed" -> "4a999157d0d40f0434af74acce83a400025a72651dcd93069d00f2ababfb1b4a"
+
+  # frontComponent "quotation-lifecycle-panel" will be updated in-place
+  ~ builtComponentChecksum = "521d6a62b18e0ef11bb012a30c35a41cdc8dde5eb0ee5ff1e49ccd9d859e2125" -> "3c6e8b2c4828b038127dca03e91ef3fefa7f46e1738f9797bc920a3a672622c6"
+
+  # pageLayout "سوابق تبادل اطلاعات حسابداری" will be created
+  + applicationUniversalIdentifier = "e7bcb5ba-01f9-57f2-80df-fb6f596ba1fb"
+  + isFirstTabPinned               = true
+  + isSystemSideEffect             = false
+  + name                           = "سوابق تبادل اطلاعات حسابداری"
+  + type                           = "STANDALONE_PAGE"
+
+  # pageLayoutTab "c0a0c365-dbd3-5418-b50b-b66a65cce33a" will be created
+  + applicationUniversalIdentifier = "e7bcb5ba-01f9-57f2-80df-fb6f596ba1fb"
+  + icon                           = "IconArrowsExchange"
+  + isActive                       = true
+  + isSystemSideEffect             = false
+  + layoutMode                     = "VERTICAL_LIST"
+  + pageLayoutUniversalIdentifier  = "14595cda-f638-54df-8639-68f9b795b451"
+  + position                       = 0
+  + title                          = "سوابق تبادل اطلاعات حسابداری"
+
+  # pageLayoutWidget "46ea4d09-cb25-5be9-9294-d5c75583ae58" will be created
+  + applicationUniversalIdentifier   = "e7bcb5ba-01f9-57f2-80df-fb6f596ba1fb"
+  + isActive                         = true
+  + isSystemSideEffect               = false
+  + pageLayoutTabUniversalIdentifier = "c0a0c365-dbd3-5418-b50b-b66a65cce33a"
+  + position                         = {"layoutMode":"VERTICAL_LIST","index":0,"heightBehavior":"TAB_VIEWPORT"}
+  + title                            = "سوابق تبادل اطلاعات حسابداری"
+  + type                             = "FRONT_COMPONENT"
+  + universalConfiguration           = {"configurationType":"FRONT_COMPONENT","frontComponentUniversalIdentifier":"4e3…
+
+  # navigationMenuItem "سوابق تبادل اطلاعات حسابداری" will be created
+  + applicationUniversalIdentifier = "e7bcb5ba-01f9-57f2-80df-fb6f596ba1fb"
+  + folderUniversalIdentifier      = "e3b1a9dd-76d4-55db-8dc0-57e016d5578f"
+  + icon                           = "IconArrowsExchange"
+  + name                           = "سوابق تبادل اطلاعات حسابداری"
+  + pageLayoutUniversalIdentifier  = "14595cda-f638-54df-8639-68f9b795b451"
+  + position                       = 5
+  + type                           = "PAGE_LAYOUT"
+
+Plan: 5 to add, 12 to change, 0 to destroy.
+
+Registering application...
+Uploading 54 files...
+Syncing manifest...
+Generating API client...
+
+✓ Synced پیش‌فاکتور (54 files)
+Output: D:\CrmSource\twenty-g040-phase1\packages\twenty-apps\internal\quotation\.twenty\output

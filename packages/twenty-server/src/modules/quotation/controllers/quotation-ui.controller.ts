@@ -22,6 +22,7 @@ import {
   ACCOUNTING_OPERATION_ACTIONS,
 } from 'src/modules/quotation/services/accounting-operation-dispatch.service';
 import { AccountingConnectionAuthorityService } from 'src/modules/quotation/services/accounting-connection-authority.service';
+import { AccountingSyncHistoryService } from 'src/modules/quotation/services/accounting-sync-history.service';
 import { QuotationDraftPersistenceService } from 'src/modules/quotation/services/quotation-draft-persistence.service';
 import { QuotationPdfService } from 'src/modules/quotation/services/quotation-pdf.service';
 import { QuotationShareService } from 'src/modules/quotation/services/quotation-share.service';
@@ -105,6 +106,10 @@ type QuotationUiActionBody = {
   entries?: unknown;
   expectedRevision?: unknown;
   groupId?: unknown;
+  kinds?: unknown;
+  states?: unknown;
+  createdFrom?: unknown;
+  createdTo?: unknown;
 };
 
 const ALLOWED_ACTIONS = new Set([
@@ -145,6 +150,7 @@ const ALLOWED_ACTIONS = new Set([
   'quotation-seller-picker-page',
   'accounting-settings-authority',
   'accounting-documents-list',
+  'accounting-sync-history-page',
   'accounting-connection-list',
   'accounting-connection-save',
   'accounting-connection-bind-dataset',
@@ -222,6 +228,7 @@ export class QuotationUiController {
     private readonly quotationCatalogPickerService: QuotationCatalogPickerService,
     private readonly quotationIssuerAuthorityService: QuotationIssuerAuthorityService,
     private readonly quotationSellerAuthorityService: QuotationSellerAuthorityService,
+    private readonly accountingSyncHistoryService: AccountingSyncHistoryService,
   ) {}
 
   @Post('actions')
@@ -423,6 +430,26 @@ export class QuotationUiController {
     // has no quotationId and must be answered before the shared requirement below.
     if (action === 'accounting-documents-list') {
       return this.handleAccountingDocumentsList({ body, authContext });
+    }
+
+    if (action === 'accounting-sync-history-page') {
+      try {
+        return await this.accountingSyncHistoryService.page(
+          {
+            search: body.search,
+            kinds: body.kinds,
+            states: body.states,
+            connectionId: body.connectionId,
+            createdFrom: body.createdFrom,
+            createdTo: body.createdTo,
+            page: body.page,
+            pageSize: body.pageSize,
+          },
+          authContext,
+        );
+      } catch (error) {
+        return this.quotationUiService.toPersianFailure(error);
+      }
     }
 
     if (ACCOUNTING_OPERATION_ACTIONS.includes(action)) {

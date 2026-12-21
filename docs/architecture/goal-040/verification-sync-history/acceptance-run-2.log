@@ -1,0 +1,9 @@
+PASS AT-01-AT-10-menu-names
+PASS AT-05-search-and-filters-on-full-set
+PASS AT-06-pagination-and-sort
+PASS AT-07-direct-edit-and-delete-impossible
+PASS AT-02-AT-03-readable-rows-without-technical-data
+PASS AT-04-success-and-failure-details
+PASS AT-09-settings-and-prerequisites-open
+PASS AT-08-history-rows-preserved
+SYNC_HISTORY_OK

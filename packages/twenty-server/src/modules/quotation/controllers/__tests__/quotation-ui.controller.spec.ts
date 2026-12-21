@@ -35,6 +35,7 @@ const buildController = ({
   assertDocumentActionAccess = jest.fn().mockResolvedValue(undefined),
   generateQuotationPdf = jest.fn(),
   listCustomerDocuments = jest.fn(),
+  syncHistoryPage = jest.fn(),
 }: {
   authority: string | null;
   savePolicy?: jest.Mock;
@@ -47,6 +48,7 @@ const buildController = ({
   assertDocumentActionAccess?: jest.Mock;
   generateQuotationPdf?: jest.Mock;
   listCustomerDocuments?: jest.Mock;
+  syncHistoryPage?: jest.Mock;
 }) => {
   const taxPolicyAuthorityService = {
     resolveAuthority: jest.fn(async () => authority),
@@ -141,6 +143,7 @@ const buildController = ({
     { page: catalogPage, listOptions: catalogLists } as never,
     { getProfile: jest.fn(), saveProfile: jest.fn() } as never,
     { listActiveSellersPage: jest.fn() } as never,
+    { page: syncHistoryPage } as never,
   );
 
   return {
@@ -161,6 +164,47 @@ const policy = {
   isExempt: false,
   quotationCount: 0,
 };
+
+describe('QuotationUiController accounting sync history', () => {
+  beforeEach(() => {
+    mockedGetAuthContext.mockReturnValue(userAuthContext);
+  });
+
+  it('forwards only the bounded read filters to the read-only register', async () => {
+    const syncHistoryPage = jest.fn(async () => ({ success: true }));
+    const { controller } = buildController({
+      authority: null,
+      syncHistoryPage,
+    });
+
+    await controller.actions({
+      action: 'accounting-sync-history-page',
+      search: 'کالا',
+      kinds: ['CATALOG_ITEM_CREATE'],
+      states: ['FAILED_FINAL'],
+      connectionId: 'c-1',
+      createdFrom: '2026-12-01T00:00:00.000Z',
+      createdTo: '2026-12-21T00:00:00.000Z',
+      page: 2,
+      pageSize: 50,
+      settings: { injected: true },
+    } as never);
+
+    expect(syncHistoryPage).toHaveBeenCalledWith(
+      {
+        search: 'کالا',
+        kinds: ['CATALOG_ITEM_CREATE'],
+        states: ['FAILED_FINAL'],
+        connectionId: 'c-1',
+        createdFrom: '2026-12-01T00:00:00.000Z',
+        createdTo: '2026-12-21T00:00:00.000Z',
+        page: 2,
+        pageSize: 50,
+      },
+      userAuthContext,
+    );
+  });
+});
 
 describe('QuotationUiController tax settings boundary', () => {
   beforeEach(() => {

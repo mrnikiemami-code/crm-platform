@@ -185,3 +185,14 @@ Baseline `28da908d81b` with the architect's link-guard decision. Quotation `0.1.
 ## 2026-12-21 — Accounting navigation repair deployed; STOP_FOR_OWNER_NAVIGATION_RETEST
 
 Architect commit `5991540face`. Quotation `0.1.137` installed. `--no-delete` alone kept the stale entries; the read-only deletion plan isolated exactly the three OBJECT entries (اتصال‌های حسابداری، نگاشت کالاها، نگاشت اشخاص; 0 add, 0 change, 3 destroy), which were removed with the targeted `deleteManyNavigationMenuItems` mutation, then `apply --no-delete`; the follow-up deletion plan reports "No changes". Objects, fields, views, connections, sync operation history, links, quotations, sequence and variables unchanged by digest; navigation 33 → 30. Mock smoke 5/5 (connection create/edit/test, items/customers, generic link and connection writes refused, menu, settings sections). No server build or real Asan call. Open T18 closeout items unchanged (P09 check, authorized P07 rotation not yet executed, A18 run with status-filter deferral, A20 deferred to R07). Evidence: `verification-nav-repair/NAV-REPAIR-REPORT.md`.
+
+## 2026-12-21 — Accounting sync history register deployed; STOP_FOR_OWNER_SYNC_HISTORY_UAT
+
+Owner-approved report page «سوابق تبادل اطلاعات حسابداری» replaces the raw ledger object entry in the accounting folder.
+- **Server:** one read-only Nest action, `accounting-sync-history-page`. Search, filters (kind, state, connection, date range), newest-first ordering and paging run in SQL over the whole ledger under the caller's role. Names are resolved with one batched query per object type; records that no longer exist get the honest «کالای / مشتری / سند حذف‌شده» fallback.
+- **Page:** a read-only details dialog with a folded technical section. No schema change, no data rewrite; ledger guards unchanged.
+- **Install:** Quotation `0.1.138` via `apply --no-delete`; the old OBJECT nav row was removed with targeted `deleteManyNavigationMenuItems` (deletion plan afterwards: "No changes"). One server Fast Build (server and worker, identical hashes).
+- **Verification:** ledger 64 rows and all data digests unchanged. Acceptance 10/10 PASS on an isolated fixture (cleaned up).
+- **T18:** not closed by this, and R07 is not approved; open T18 items unchanged.
+
+Evidence: `verification-sync-history/SYNC-HISTORY-REPORT.md`.

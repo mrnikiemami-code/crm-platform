@@ -35,6 +35,7 @@ import { QuotationCurrencyAuthorityService } from 'src/modules/quotation/service
 import { QuotationUnitAuthorityService } from 'src/modules/quotation/services/quotation-unit-authority.service';
 import { AccountingConnectionAuthorityService } from 'src/modules/quotation/services/accounting-connection-authority.service';
 import { AccountingDestinationProbeService } from 'src/modules/quotation/services/accounting-destination-probe.service';
+import { AccountingSyncHistoryService } from 'src/modules/quotation/services/accounting-sync-history.service';
 
 @Module({
   imports: [
@@ -73,6 +74,7 @@ import { AccountingDestinationProbeService } from 'src/modules/quotation/service
     AccountingPartyOutboundService,
     AccountingCustomerFinanceService,
     AccountingItemApplyService,
+    AccountingSyncHistoryService,
   ],
 })
 export class QuotationModule {}
