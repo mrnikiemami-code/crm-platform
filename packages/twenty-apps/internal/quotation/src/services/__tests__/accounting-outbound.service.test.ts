@@ -326,6 +326,27 @@ describe('item push preview', () => {
     });
   });
 
+  it('finds the link of an item past the first hundred links and refuses a doubled link', async () => {
+    const linkFor = (index: number) => ({ id: `link-${index}`, externalItemId: String(5_000 + index),
+      remoteVersion: 'v1', syncStatus: 'LINKED', item: { id: `item-${index}` } });
+    const connectionLinks = Array.from({ length: 150 }, (_, index) => linkFor(index));
+    const linkQueries: string[] = [];
+    const executeWith = (links: Record<string, unknown>[]) => vi.fn(async (query: string) => {
+      if (!query.includes('accountingItemLinks')) return edges('accountingSyncOperations', []);
+      linkQueries.push(query);
+      const wanted = JSON.parse(/itemId: \{ in: (\[[^\]]*\]) \}/.exec(query)?.[1] ?? '[]') as string[];
+      return edges('accountingItemLinks', links.filter((link) => wanted.includes((link.item as { id: string }).id)));
+    });
+    const input = { connectionId: 'conn-1', internalItemId: 'item-140', changedFields: ['price'],
+      adapter: new MockAccountingAdapter(), settings: settings(), flags: flags(), itemCode: '9001' };
+    const preview = await previewItemPush(input, { execute: executeWith(connectionLinks) });
+    expect(linkQueries[0]).toContain('itemId: { in: ["item-140"] }');
+    expect(preview).toMatchObject({ ok: true, value: { link: { linkId: 'link-140', externalItemId: '5140' } } });
+    expect(preview.ok && preview.value.decision.kind).not.toBe('CREATE');
+    const doubled = [...connectionLinks, { ...linkFor(140), id: 'link-140-copy', externalItemId: '6140' }];
+    await expect(previewItemPush(input, { execute: executeWith(doubled) })).rejects.toThrow('more than one accounting link');
+  });
+
   it('never plans a create without a CRM code to check against the vendor', async () => {
     const execute = vi.fn(async (query: string) =>
       query.includes('accountingItemLinks')

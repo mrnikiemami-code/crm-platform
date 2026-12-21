@@ -104,52 +104,111 @@ const readCreatedId = (
   return node === null ? '' : readString(node.id);
 };
 
+// A keyed lookup asks for at most this many keys per query, so a page of the mapping
+// screen costs a fixed number of reads however many links the connection holds.
+export const LINK_LOOKUP_MAX_KEYS = 100;
+
+// Narrows a link read to the given keys. Absent means every link of the connection.
+export type ItemLinkScope = { externalItemIds?: string[]; itemIds?: string[] };
+
+type LinkKeyChunk<TKey extends string> = { key: TKey; values: string[] } | null;
+
+const chunkScope = <TKey extends string>(key: TKey, values: string[] | undefined): LinkKeyChunk<TKey>[] => {
+  if (values === undefined) return [null];
+  const unique = [...new Set(values.map((value) => value.trim()).filter((value) => value !== ''))];
+  const chunks: LinkKeyChunk<TKey>[] = [];
+  for (let index = 0; index < unique.length; index += LINK_LOOKUP_MAX_KEYS) {
+    chunks.push({ key, values: unique.slice(index, index + LINK_LOOKUP_MAX_KEYS) });
+  }
+  return chunks;
+};
+
+// Every page must be whole and every link must answer the keys that were asked for;
+// a short or foreign answer is refused rather than read as "not linked".
+const readCompleteLinks = async <TLink>({
+  execute,
+  rootName,
+  chunks,
+  buildQuery,
+  readKey,
+  toLink,
+}: {
+  execute: (query: string) => Promise<Record<string, unknown>>;
+  rootName: string;
+  chunks: LinkKeyChunk<string>[];
+  buildQuery: (chunk: LinkKeyChunk<string>, afterCursor: string | null) => string;
+  readKey: (node: Record<string, unknown>, key: string) => string;
+  toLink: (node: Record<string, unknown>, linkId: string) => TLink;
+}): Promise<TLink[]> => {
+  const links: TLink[] = [];
+  const seenLinkIds = new Set<string>();
+  for (const chunk of chunks) {
+    const requested = chunk === null ? null : new Set(chunk.values);
+    const seenCursors = new Set<string>();
+    let afterCursor: string | null = null;
+    for (;;) {
+      const page = completeLinkPage(await execute(buildQuery(chunk, afterCursor)), rootName);
+      for (const node of page.rows) {
+        const linkId = readString(node.id);
+        if (!linkId || seenLinkIds.has(linkId)) throw new RecordApiError('INVALID_RESPONSE', `Invalid or repeated ${rootName} identity`);
+        if (chunk !== null && !requested?.has(readKey(node, chunk.key))) {
+          throw new RecordApiError('INVALID_RESPONSE', `Unexpected ${rootName} outside the requested keys`);
+        }
+        seenLinkIds.add(linkId);
+        links.push(toLink(node, linkId));
+      }
+      if (!page.hasNextPage) break;
+      const next = page.cursor;
+      if (!next || !page.rows.length || seenCursors.has(next) || seenCursors.size >= 1000) {
+        throw new RecordApiError('INVALID_RESPONSE', `${rootName} could not be read completely`);
+      }
+      seenCursors.add(next);
+      afterCursor = next;
+    }
+  }
+  return links;
+};
+
 export const loadItemLinks = async (
   connectionId: string,
   dependencies: ImportDependencies = {},
+  scope: ItemLinkScope = {},
 ): Promise<ExistingItemLink[]> => {
-  const execute = dependencies.execute ?? executeRecordGraphql;
-  const links: ExistingItemLink[] = [];
-  let afterCursor: string | null = null;
-  const seen = new Set<string>();
-  const seenLinkIds = new Set<string>();
-  for (;;) {
-    const data = await execute(buildAccountingItemLinksQuery({ connectionId, afterCursor }));
-    const page = completeLinkPage(data, 'accountingItemLinks');
-    for (const node of page.rows) {
-      const linkId = readString(node.id);
-      if (!linkId || seenLinkIds.has(linkId)) throw new RecordApiError('INVALID_RESPONSE', 'Invalid or repeated item link identity');
-      seenLinkIds.add(linkId);
-      links.push({ linkId, externalItemId: readString(node.externalItemId) || null,
-        internalItemId: readString(asRecord(node.item)?.id) || null,
-        remoteVersion: readString(node.remoteVersion) || null, syncStatus: readString(node.syncStatus) || 'LINKED' });
-    }
-    if (!page.hasNextPage) break;
-    const next = page.cursor;
-    if (!next || !page.rows.length || seen.has(next) || seen.size >= 1000) throw new RecordApiError('INVALID_RESPONSE', 'Incomplete item links');
-    seen.add(next); afterCursor = next;
+  if (scope.externalItemIds !== undefined && scope.itemIds !== undefined) {
+    throw new RecordApiError('INVALID_RESPONSE', 'An item link lookup is scoped by one key at a time');
   }
-  return links;
+  return readCompleteLinks({
+    execute: dependencies.execute ?? executeRecordGraphql,
+    rootName: 'accountingItemLinks',
+    chunks: scope.itemIds !== undefined ? chunkScope('itemId', scope.itemIds) : chunkScope('externalItemId', scope.externalItemIds),
+    buildQuery: (chunk, afterCursor) => buildAccountingItemLinksQuery({
+      connectionId, afterCursor,
+      ...(chunk?.key === 'externalItemId' ? { externalItemIds: chunk.values } : {}),
+      ...(chunk?.key === 'itemId' ? { itemIds: chunk.values } : {}),
+    }),
+    readKey: (node, key) => (key === 'itemId' ? readString(asRecord(node.item)?.id) : readString(node.externalItemId)),
+    toLink: (node, linkId): ExistingItemLink => ({ linkId, externalItemId: readString(node.externalItemId) || null,
+      internalItemId: readString(asRecord(node.item)?.id) || null,
+      remoteVersion: readString(node.remoteVersion) || null, syncStatus: readString(node.syncStatus) || 'LINKED' }),
+  });
 };
 
 export const loadPartyLinks = async (
   connectionId: string,
   dependencies: ImportDependencies = {},
-): Promise<ExistingPartyLink[]> => {
-  const execute = dependencies.execute ?? executeRecordGraphql;
-  const links: ExistingPartyLink[] = [];
-  let afterCursor: string | null = null;
-  const seen = new Set<string>();
-  const seenLinkIds = new Set<string>();
-  for (;;) {
-    const data = await execute(buildAccountingPartyLinksQuery({ connectionId, afterCursor }));
-    const page = completeLinkPage(data, 'accountingPartyLinks');
-    for (const node of page.rows) {
-      const linkId = readString(node.id);
-      if (!linkId || seenLinkIds.has(linkId)) throw new RecordApiError('INVALID_RESPONSE', 'Invalid or repeated party link identity');
-      seenLinkIds.add(linkId);
+  scope: { externalPartyIds?: string[] } = {},
+): Promise<ExistingPartyLink[]> =>
+  readCompleteLinks({
+    execute: dependencies.execute ?? executeRecordGraphql,
+    rootName: 'accountingPartyLinks',
+    chunks: chunkScope('externalPartyId', scope.externalPartyIds),
+    buildQuery: (chunk, afterCursor) => buildAccountingPartyLinksQuery({
+      connectionId, afterCursor, ...(chunk === null ? {} : { externalPartyIds: chunk.values }),
+    }),
+    readKey: (node) => readString(node.externalPartyId),
+    toLink: (node, linkId): ExistingPartyLink => {
       const kind = readString(node.partyType);
-      links.push({
+      return {
         linkId,
         externalPartyId: readString(node.externalPartyId) || null,
         internalPartyId: readString(node.internalPartyId) || null,
@@ -157,18 +216,9 @@ export const loadPartyLinks = async (
         sourceProfile: readString(node.sourceProfile) || null,
         syncStatus: readString(node.syncStatus) || 'LINKED',
         ...(kind === 'PERSON' || kind === 'COMPANY' ? { partyType: kind } : {}),
-      });
-    }
-    if (!page.hasNextPage) break;
-    const next = page.cursor;
-    if (!next || !page.rows.length || seen.has(next) || seen.size >= 1000) {
-      throw new RecordApiError('INVALID_RESPONSE', 'Accounting party links could not be read completely');
-    }
-    seen.add(next);
-    afterCursor = next;
-  }
-  return links;
-};
+      };
+    },
+  });
 
 // A person's full name is stored as two fields; the candidate list is displayed, never used
 // to match, so a joined label is enough.
@@ -226,7 +276,9 @@ export const previewItemImport = async (
     return remote;
   }
 
-  const links = await loadItemLinks(connectionId, dependencies);
+  // Rows are decided by their own external id, so the selected ids are all the links need.
+  const links = await loadItemLinks(connectionId, dependencies,
+    onlyExternalIds === null ? {} : { externalItemIds: onlyExternalIds });
 
   // Planned WITHOUT the CRM catalog: the plan's destination-side facts (duplicate codes,
   // numeric ids, price units) do not depend on it, and reading the catalog to find them was
@@ -673,6 +725,7 @@ export const preparePartyImport = async (
   dependencies: ImportDependencies = {},
 ): Promise<PreparedPartyImport> => {
   const execute = dependencies.execute ?? executeRecordGraphql;
+  // Reverse-link conflicts need every link of the connection, not only the selected ids.
   const links = await loadPartyLinks(connectionId, dependencies);
   const requested = new Set(selections.map((selection) => selection.externalPartyId));
   const selectedRemote = remoteParties.filter((party) => requested.has(party.externalPartyId));

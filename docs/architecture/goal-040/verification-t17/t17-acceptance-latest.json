@@ -1,0 +1,385 @@
+{
+  "stamp": "1797857393990",
+  "tag": "T17V393990",
+  "installed": "0.1.136",
+  "fixture": {
+    "items": 130,
+    "customers": 130,
+    "quotationLines": 121,
+    "ambiguousRow": 116
+  },
+  "metrics": {
+    "itemsColdFullRead": {
+      "pages": 6,
+      "ms": 1140
+    },
+    "itemApplyBatches": {
+      "batches": 5,
+      "ms": [
+        499,
+        392,
+        368,
+        412,
+        348
+      ],
+      "p50": 392,
+      "p95": 499
+    },
+    "partyApplyBatches": {
+      "batches": 5,
+      "ms": [
+        738,
+        635,
+        621,
+        631,
+        615
+      ],
+      "p50": 631,
+      "p95": 738
+    },
+    "itemPage": {
+      "warm": {
+        "samples": 20,
+        "p50": 170,
+        "p95": 209,
+        "pages": [
+          1,
+          6
+        ]
+      },
+      "refresh": {
+        "samples": 5,
+        "p50": 238,
+        "p95": 254
+      },
+      "warmScans": {
+        "ms": 168,
+        "httpRequests": 1,
+        "tableScans": {
+          "_catalogItem": 2,
+          "_accountingConnection": 1
+        },
+        "tableScansTotal": 3
+      },
+      "coldScans": {
+        "ms": 240,
+        "httpRequests": 1,
+        "tableScans": {
+          "_catalogItem": 6,
+          "_accountingItemLink": 4,
+          "_accountingConnection": 1
+        },
+        "tableScansTotal": 11
+      }
+    },
+    "partyPageRefreshScans": {
+      "ms": 302,
+      "httpRequests": 1,
+      "tableScans": {
+        "company": 2,
+        "person": 2,
+        "_accountingConnection": 1,
+        "_accountingPartyLink": 2
+      },
+      "tableScansTotal": 7
+    },
+    "bulkQuotation": {
+      "saveAndIssueMs": 370
+    }
+  },
+  "results": {
+    "P04-items-exact-pages-beyond-100": {
+      "status": "PASS",
+      "detail": {
+        "rows": 130,
+        "pages": 6,
+        "snapshot": "COMPLETE",
+        "ambiguousOnPage": 5,
+        "decisions": {
+          "CREATE": 127,
+          "LINK_SUGGESTED": 2,
+          "LINK_AMBIGUOUS": 1
+        }
+      }
+    },
+    "P04-items-apply-in-batches-exact-links": {
+      "status": "PASS",
+      "detail": {
+        "links": 124,
+        "batches": 5,
+        "repeatedBatch": "ACCOUNTING_ITEM_PLAN_INVALID"
+      }
+    },
+    "P04-items-relinked-pages-and-search-scope": {
+      "status": "PASS",
+      "detail": {
+        "linkedBeyond100": 24,
+        "searchRows": 11,
+        "decisions": {
+          "REMOTE_CHANGED": 124,
+          "LINK_AMBIGUOUS": 1,
+          "CREATE": 4,
+          "LINK_SUGGESTED": 1
+        }
+      }
+    },
+    "P04-parties-exact-pages-and-apply": {
+      "status": "PASS",
+      "detail": {
+        "rows": 130,
+        "pages": 6,
+        "links": 125,
+        "linkedRowsBeyond100": 25
+      }
+    },
+    "P04-page-latency-and-query-counts": {
+      "status": "PASS",
+      "detail": {
+        "warm": {
+          "samples": 20,
+          "p50": 170,
+          "p95": 209,
+          "pages": [
+            1,
+            6
+          ]
+        },
+        "refresh": {
+          "samples": 5,
+          "p50": 238,
+          "p95": 254
+        },
+        "warmTableScans": 3,
+        "coldTableScans": 11,
+        "partyColdTableScans": 7,
+        "snapshotReused": true
+      }
+    },
+    "P04-outbound-item-push-beyond-100": {
+      "status": "PASS",
+      "detail": {
+        "linkPosition": 113,
+        "linkedDecision": "CONFLICT",
+        "linkedExecute": "PRICE_NOT_SET",
+        "concurrentCustomerCreate": [
+          "OK",
+          "OK"
+        ],
+        "ledger": [
+          "SUCCEEDED:PARTY_CREATE"
+        ],
+        "partyLinksTotal": 126
+      }
+    },
+    "P04-121-line-quotation-sealed-and-sent-once": {
+      "status": "PASS",
+      "detail": {
+        "quotation": "QT-1405-000086",
+        "lines": 121,
+        "total": "131890.000000",
+        "outcomes": [
+          "OK",
+          "ALREADY_SUCCEEDED"
+        ],
+        "vendorDocumentRows": 123,
+        "vendorDocumentKeys": [
+          "rows",
+          "description",
+          "customerExternalId",
+          "externalDocumentId"
+        ]
+      }
+    },
+    "P04-unpaged-snapshot-ceiling-is-explicit": {
+      "status": "PASS",
+      "detail": {
+        "ms": 969,
+        "snapshot": {
+          "syncStatus": "INCOMPLETE",
+          "incompleteReason": "SNAPSHOT_LIMIT_REACHED",
+          "truncation": {
+            "kind": "BOUNDED",
+            "taken": 20000,
+            "limit": 20000,
+            "declaredTotal": 20001
+          }
+        },
+        "hardMaximumRefusal": "REMOTE_DATASET_TOO_LARGE above ACCOUNTING_REMOTE_SNAPSHOT_HARD_MAX (env-only; unit test accounting-read-strategy.test.ts)"
+      }
+    },
+    "P05-same-item-and-customer-received-twice": {
+      "status": "PASS",
+      "detail": {
+        "item": [
+          "ACCOUNTING_LINK_CONFLICT",
+          "OK"
+        ],
+        "customer": [
+          "OK",
+          "OK"
+        ]
+      }
+    },
+    "P05-link-versus-catalog-save": {
+      "status": "PASS",
+      "detail": {
+        "link": "OK",
+        "save": "OK"
+      }
+    },
+    "P05-failure-after-first-write-rolls-back": {
+      "status": "PASS",
+      "detail": {
+        "refused": "CATALOG_IDENTITY_CONFLICT",
+        "retried": "OK"
+      }
+    },
+    "P06-draft-save-versus-issue": {
+      "status": "PASS",
+      "detail": {
+        "outcomes": [
+          "QUOTATION_VERSION_CONFLICT",
+          "OK"
+        ],
+        "final": {
+          "status": "PENDING_INTERNAL_APPROVAL",
+          "name": "T17V393990 save vs issue",
+          "version": 2
+        }
+      }
+    },
+    "P06-limited-user-and-foreign-destination-refused": {
+      "status": "PASS",
+      "detail": {
+        "limited": {
+          "applyItems": "FORBIDDEN",
+          "applyParties": "FORBIDDEN",
+          "exportQuotation": "FORBIDDEN",
+          "pushItem": "FORBIDDEN"
+        },
+        "otherDestination": {
+          "preview": "QUOTATION_EXPORTED_ELSEWHERE",
+          "execute": "QUOTATION_EXPORT_PREVIEW_STALE"
+        }
+      }
+    },
+    "P06-generic-write-guards": {
+      "status": "PASS",
+      "detail": {
+        "graphql": {
+          "accountingSyncOperation.updateMany": "FORBIDDEN: ACCOUNTING_SYNC_OPERATION_WRITE_FORBIDDEN",
+          "accountingSyncOperation.deleteOne": "FORBIDDEN: ACCOUNTING_SYNC_OPERATION_REMOVAL_FORBIDDEN",
+          "accountingSyncOperation.restoreMany": "FORBIDDEN: ACCOUNTING_SYNC_OPERATION_REMOVAL_FORBIDDEN",
+          "accountingSyncOperation.mergeMany": "BAD_USER_INPUT: Merge is only available for objects with duplicate criteria. Object 'accountingSyncOperati",
+          "accountingConnection.updateMany": "FORBIDDEN: ACCOUNTING_CONNECTION_WRITE_FORBIDDEN: edited on accountingConnection is not an API operat",
+          "accountingConnection.deleteOne": "FORBIDDEN: ACCOUNTING_CONNECTION_WRITE_FORBIDDEN: deleted on accountingConnection is not an API opera",
+          "accountingConnection.mergeMany": "BAD_USER_INPUT: Merge is only available for objects with duplicate criteria. Object 'accountingConnection'",
+          "quotationRevision.updateMany": "FORBIDDEN: REVISION_IMMUTABLE: a sealed revision cannot be edited; issue the quotation again to seal ",
+          "quotationRevision.deleteOne": "FORBIDDEN: REVISION_IMMUTABLE: a sealed revision cannot be deleted; issue the quotation again to seal",
+          "quotationRevision.restoreOne": "FORBIDDEN: REVISION_IMMUTABLE: a sealed revision cannot be restored; issue the quotation again to sea",
+          "accountingItemLink.updateMany (read-back only)": "ALLOWED"
+        },
+        "rest": {
+          "PATCH accountingSyncOperations/:id": 400,
+          "DELETE accountingConnections/:id": 400
+        },
+        "itemLinkChanged": true,
+        "apiKey": "NOT_RUN: creating an API key would add a workspace credential; the guards key on the Quotation application principal, so an API key is refused by the same check"
+      }
+    },
+    "R05-draft-one-rial-action-3001": {
+      "status": "PASS",
+      "detail": {
+        "draft": "QT-1405-000088",
+        "stored": {
+          "total": "8764800.000000",
+          "step": "1",
+          "code": "NO_COMMERCIAL_ROUNDING",
+          "recordId": null,
+          "rounding": "0.000000",
+          "tax": "796800.000000",
+          "duty": "318720.000000",
+          "discount": "452000.000000",
+          "version": 2
+        },
+        "sentTotal": "8764800.000000",
+        "roundingOptions": [
+          "بدون رند کردن (تا ریال)",
+          "مبنای ۱۰ ریال (۱۰ ریال)",
+          "مبنای ۱۰۰۰ ریال (۱٬۰۰۰ ریال)",
+          "مبنای ۱۰۰ ریال (۱۰۰ ریال)",
+          "رُند ۹۹ ریال (۹۹ ریال)"
+        ],
+        "roundedMode": {
+          "header": {
+            "total": "8764000.000000",
+            "preRound": "8764800.000000",
+            "rounding": "-800.000000",
+            "step": "1000"
+          },
+          "transfer": "DOCUMENT_ROUNDING_NOT_TRANSFERABLE"
+        },
+        "reservedChoiceRefused": {
+          "largerStep": "ROUNDING_MISMATCH",
+          "withStoredRecord": "ROUNDING_MISMATCH"
+        }
+      }
+    },
+    "P04-grid-pages-search-select-all-3001": {
+      "status": "PASS",
+      "detail": {
+        "pages": 6,
+        "rowsPerPage": [
+          25,
+          25,
+          25,
+          25,
+          25,
+          5
+        ],
+        "reachable": 130,
+        "lastPage": 5,
+        "selectAllChecked": 3
+      }
+    },
+    "P06-send-versus-retire-destination": {
+      "status": "PASS",
+      "detail": {
+        "send": "OK",
+        "retire": "OK",
+        "vendorDocuments": 1,
+        "claims": [
+          "SUCCEEDED:QUOTATION_REVISION_PUSH"
+        ],
+        "afterRetire": "CONNECTION_INACTIVE"
+      }
+    },
+    "T17-owner-preservation": {
+      "status": "PASS",
+      "detail": {
+        "sequence": "QUOTATION:1405:85",
+        "counts": {
+          "person": "249",
+          "company": "59",
+          "_catalogItem": "402",
+          "_accountingItemLink": "453",
+          "_accountingPartyLink": "122",
+          "_accountingSyncOperation": "64",
+          "_accountingConnection": "24",
+          "_quotation": "371",
+          "_quotationLine": "191",
+          "_quotationRevision": "39",
+          "timelineActivity": "10099"
+        },
+        "cleanup": {
+          "timeline": 669,
+          "snapshotRows": 45,
+          "snapshotLeft": "0",
+          "persons": 127,
+          "items": 130,
+          "orphanTimeline": 0
+        }
+      }
+    }
+  }
+}

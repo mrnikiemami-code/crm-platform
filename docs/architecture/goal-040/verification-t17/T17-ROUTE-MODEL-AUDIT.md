@@ -83,3 +83,34 @@ Every documented model retained without speculative wire values. For exact field
 - Unpaged catalog/customer/price/store reads: no invented page argument; transport byte ceiling; explicit bounded snapshot status and no unsafe complete claim. Check actual response/parser refusal on oversized or malformed rows in T17 only when impacted.
 - Count-limited document reads cap at 100, no fabricated paging and no absence-based retry. Link and CRM queries are separate bounded pages; exact identities or explicit refusal.
 - `OneProduct` is allowlisted but uncalled; no serial capability claim. No new API routes enabled, no live reads/writes. Rotation remains BLOCKED_EXTERNAL, G1/G2 NOT_AUTHORIZED.
+
+## P15 — evidence per implemented route (T17 close-out, quotation 0.1.136)
+
+No route was called against real Asan; every implemented route is `NOT_RUN_EXTERNAL` for live behaviour. The columns below name what was actually exercised. "Wire test" is a Vitest file under `src/domain/accounting/adapters/asan/__tests__` (or `src/services/__tests__`) that builds or parses that exact path. "Mock runtime" is the same CRM operation run on :3001 against the Mock adapter, which proves CRM-side completeness, ordering and idempotency but not the Asan wire. "Source only" means the path is reached only through adapter source plus the T16 route policy and parity tests; no test names it directly.
+
+| Route | Status after T17 | Wire / policy evidence | Mock runtime evidence |
+|---|---|---|---|
+| POST `PishFactors/RegisterPishFactor` | FIXTURE_WRITE_VERIFIED / NOT_RUN_EXTERNAL | `asan-approved-transport.test.ts`, `asan-approved-transport-tls.test.ts`, `asan-fixture-write-transport.test.ts` (five-route parity, one invocation per claim) | T17 `P04-121-line-quotation-sealed-and-sent-once` (121 lines, one document, replay `ALREADY_SUCCEEDED`), `R05-draft-one-rial-action-3001` (unrounded mode sent once; rounded mode refused before any write), `P06-send-versus-retire-destination`; T15 six-way race; T16 R05 |
+| GET `PishFactorsNew/LastPishFactors` | READ_TESTED / NOT_RUN_EXTERNAL | `asan-http-adapter.test.ts`, `asan-approved-transport.test.ts` | T15 reconciliation (`verification-t15/T15-VERIFICATION-REPORT.md`) |
+| POST `PishFactorsNew/LastCustomerPishFactors` | READ_TESTED / NOT_RUN_EXTERNAL | `asan-customer-finance.test.ts`, `asan-http-adapter.test.ts`, `asan-approved-transport-tls.test.ts` | T14/T16 finance audit (original actor) |
+| POST `Customers/postCustomer` | FIXTURE_WRITE_POLICY / SOURCE_ONLY wire / NOT_RUN_EXTERNAL | `asan-fixture-write-transport.test.ts` parity only | T17 `P04-outbound-item-push-beyond-100` (concurrent new-customer push from two sessions: one vendor customer, one link, one `SUCCEEDED:PARTY_CREATE`); T10 party integration |
+| POST `Customers2/postCustomer` | FIXTURE_WRITE_POLICY / SOURCE_ONLY wire / NOT_RUN_EXTERNAL | `asan-fixture-write-transport.test.ts` parity only | T10 party integration (update of a linked customer) |
+| GET `CustomersNew/AllCustomers` | READ_TESTED / NOT_RUN_EXTERNAL | `accounting-read-strategy.test.ts` (unpaged snapshot strategy) | T17 `P04-parties-exact-pages-and-apply` (130 rows, 6 pages, 125 links, 25 linked beyond row 100) |
+| GET `CustomersNew/OneCustomer` | READ_TESTED / NOT_RUN_EXTERNAL | `asan-http-adapter.test.ts`, `asan-approved-transport.test.ts` | T16 finance (restricted path) |
+| GET `CustomersNew/CustomerWithNationalCode` | SOURCE_ONLY / NOT_RUN_EXTERNAL | no direct test | — |
+| GET `CustomersNew/CustomerWithMobile` | SOURCE_ONLY / NOT_RUN_EXTERNAL | no direct test | — |
+| GET `CustomerCardex` | READ_TESTED / NOT_RUN_EXTERNAL | `asan-customer-finance.test.ts` | T16 finance audit |
+| GET `ProductsNew/AllProducts` | READ_TESTED / NOT_RUN_EXTERNAL | `asan-http-adapter.test.ts`, `asan-approved-transport.test.ts`, `accounting-read-strategy.test.ts` | T17 `P04-items-exact-pages-beyond-100`, `P04-unpaged-snapshot-ceiling-is-explicit` (20,001 rows → `INCOMPLETE`, taken 20,000) |
+| GET `ProductsNew/OneProductWithoutSerial` | READ_TESTED / NOT_RUN_EXTERNAL | `asan-approved-transport.test.ts` | — |
+| GET `ProductsNew/LastProducts` | READ_TESTED / NOT_RUN_EXTERNAL | `asan-approved-transport.test.ts` | T16 connection test (refused without approval, zero sockets) |
+| POST `Products4/AddProduct` | FIXTURE_WRITE_POLICY / NOT_RUN_EXTERNAL | `asan-http-adapter.test.ts`, `asan-fixture-write-transport.test.ts` | T09/T10 G30 and G45–G52 (concurrent outbound). Not rerun in T17: a new CRM item needs a published price, and publishing one would change the owner's price list |
+| POST `Products3/EditProduct` | FIXTURE_WRITE_POLICY / NOT_RUN_EXTERNAL | `accounting.test.ts`, `asan-fixture-write-transport.test.ts` | T17 `P04-outbound-item-push-beyond-100` (a link at position 113 found; no second vendor item); T09/T10 |
+| GET `ProductPriceNew/GetAllPrice` | SOURCE_ONLY / NOT_RUN_EXTERNAL | no direct test | T09 price transfer (Mock prices) |
+| GET `ProductsNew/ProductStock` | READ_TESTED / NOT_RUN_EXTERNAL | `asan-approved-transport.test.ts` | — |
+| GET `Stores/GetStores` | READ_TESTED / NOT_RUN_EXTERNAL | `asan-approved-transport.test.ts`, `asan-approved-transport-tls.test.ts` | — |
+
+The other 29 operations keep their status from the 47-operation table: 9 `BLOCKED / NOT_RUN_EXTERNAL_OR_NO_CALLER` and 20 `OUT_OF_SCOPE / DISABLED`. No caller exists for them, and none were exercised.
+
+- **Count cap.** The cap of 100 on `LastPishFactors` / `LastCustomerPishFactors` is a CRM transport and adapter bound, not a documented vendor maximum. Absence from that window is never treated as proof that a document was not registered.
+- **Credential rotation.** Remains `BLOCKED_EXTERNAL / NOT_RUN_EXTERNAL`.
+- **Owner gates.** R02 and R05 stay open until the owner gives an explicit disposition.

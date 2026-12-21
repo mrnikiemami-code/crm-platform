@@ -75,6 +75,21 @@ describe('link loading', () => {
   });
 });
 
+describe('keyed link retrieval', () => {
+  it('asks for at most 100 keys per query and refuses a link it did not ask for', async () => {
+    const keys = Array.from({ length: 150 }, (_, index) => String(index));
+    const execute = vi.fn(async (query: string) => {
+      const wanted = JSON.parse(/externalItemId: \{ in: (\[[^\]]*\]) \}/.exec(query)?.[1] ?? '[]') as string[];
+      return edges('accountingItemLinks', wanted.slice(0, 1).map((externalItemId) => ({ id: 'link-' + externalItemId, externalItemId })));
+    });
+    expect((await loadItemLinks('conn-1', { execute }, { externalItemIds: [...keys, '0'] })).map((link) => link.externalItemId)).toEqual(['0', '100']);
+    expect(execute).toHaveBeenCalledTimes(2);
+    const foreign = async () => edges('accountingPartyLinks', [{ id: 'link-x', externalPartyId: 'not-asked' }]);
+    await expect(loadPartyLinks('conn-1', { execute: foreign }, { externalPartyIds: ['101'] })).rejects.toThrow('outside the requested keys');
+    await expect(loadItemLinks('conn-1', { execute }, { externalItemIds: ['1'], itemIds: ['crm-1'] })).rejects.toThrow('one key at a time');
+  });
+});
+
 describe('bounded link retrieval', () => {
   it('completes item and party links across 100-record pages and rejects incomplete responses', async () => {
     for (const [root, load] of [

@@ -1,7 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 
 import {
-  buildAccountingItemLinksQuery,
   buildAccountingOperationsQuery,
   buildCreateAccountingItemLinkMutation,
   buildCreateAccountingOperationMutation,
@@ -13,6 +12,7 @@ import { buildExportHeaderAndLinesQuery, buildExportIssuedRevisionQuery, buildEx
   buildQuotationClaimMutation, buildQuotationClaimReadQuery, buildQuotationFinishMutation, buildSealedRevisionListQuery } from 'src/data/quotation-export-queries';
 import { RecordApiError, executeRecordGraphql } from 'src/data/record-api';
 import { requireActiveAccountingConnection } from 'src/services/accounting-connection.service';
+import { loadItemLinks as loadImportedItemLinks } from 'src/services/accounting-import.service';
 import {
   type AccountingAdapter,
   type AccountingMoneyUnit,
@@ -153,29 +153,24 @@ type ItemLinkRow = {
   remoteVersion: string | null;
 };
 
-const loadItemLinks = async (
+// The one link of this item on this connection, read completely. A connection with
+// hundreds of links must not make a linked item look unlinked and be created twice.
+const loadItemLink = async (
   connectionId: string,
+  internalItemId: string,
   execute: (query: string) => Promise<Record<string, unknown>>,
-): Promise<ItemLinkRow[]> =>
-  readRows(
-    await execute(buildAccountingItemLinksQuery({ connectionId })),
-    'accountingItemLinks',
-  ).flatMap((node) => {
-    const linkId = readString(node.id);
+): Promise<ItemLinkRow | null> => {
+  const links = await loadImportedItemLinks(connectionId, { execute }, { itemIds: [internalItemId] });
 
-    if (linkId === '') {
-      return [];
-    }
+  if (links.length > 1) {
+    throw new RecordApiError('INVALID_RESPONSE', 'The item has more than one accounting link on this connection');
+  }
 
-    return [
-      {
-        linkId,
-        externalItemId: readString(node.externalItemId) || null,
-        internalItemId: readString(asRecord(node.item)?.id) || null,
-        remoteVersion: readString(node.remoteVersion) || null,
-      },
-    ];
-  });
+  return links[0] === undefined
+    ? null
+    : { linkId: links[0].linkId, externalItemId: links[0].externalItemId,
+        internalItemId: links[0].internalItemId, remoteVersion: links[0].remoteVersion };
+};
 
 export const operationName = ({
   kind,
@@ -386,13 +381,10 @@ export const previewItemPush = async (
   dependencies: OutboundDependencies = {},
 ): Promise<Result<ItemPushPreview>> => {
   const execute = dependencies.execute ?? executeRecordGraphql;
-  const [links, operations] = await Promise.all([
-    loadItemLinks(connectionId, execute),
+  const [link, operations] = await Promise.all([
+    loadItemLink(connectionId, internalItemId, execute),
     loadOperations(connectionId, dependencies, internalItemId),
   ]);
-
-  const link =
-    links.find((row) => row.internalItemId === internalItemId) ?? null;
 
   if (adapter.writesEnabled === false) {
     return accepted({ link, decision: { kind: 'BLOCKED', code: 'ASAN_LIVE_WRITE_NOT_APPROVED',
@@ -666,9 +658,7 @@ export const executeItemPush = async (
       : vendorResult;
   }
 
-  const linkRows = await loadItemLinks(connectionId, execute);
-  const existingLink =
-    linkRows.find((row) => row.internalItemId === internalItemId) ?? null;
+  const existingLink = await loadItemLink(connectionId, internalItemId, execute);
   const syncedAt = (dependencies.now ?? (() => new Date()))().toISOString();
   const externalItemId = vendorResult.value.externalItemId || null;
 

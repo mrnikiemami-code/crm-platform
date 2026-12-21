@@ -358,22 +358,46 @@ export const partyProfileChanges = (remote: IdentityInput, target: CrmPartyIdent
 type PartyLinkIndex = { externalPartyId: string | null; internalPartyId: string | null; partyType?: Kind }[];
 
 // Live links on this connection that already point at one of the suggested CRM records.
+// A missed reverse link would offer a CRM record that is already mapped, so every page is read
+// and a short or stalled answer is refused.
+const REVERSE_LINK_IDS_PER_QUERY = 100;
 const loadReverseLinks = async (connectionId: string, internalIds: string[], execute: Execute): Promise<PartyLinkIndex> => {
   const ids = unique(internalIds);
-  if (!ids.length) return [];
-  const response = await execute(`query AccountingPartyReverseLinks {
-    accountingPartyLinks(first: 200, filter: ${toGraphqlLiteral({ connectionId: { eq: connectionId }, internalPartyId: { in: ids } })}) {
-      edges { node { externalPartyId internalPartyId partyType } }
+  const links: PartyLinkIndex = [];
+  for (let offset = 0; offset < ids.length; offset += REVERSE_LINK_IDS_PER_QUERY) {
+    const chunk = ids.slice(offset, offset + REVERSE_LINK_IDS_PER_QUERY);
+    const seenCursors = new Set<string>();
+    let after = '';
+    for (;;) {
+      const response = await execute(`query AccountingPartyReverseLinks {
+        accountingPartyLinks(first: 100, filter: ${toGraphqlLiteral({ connectionId: { eq: connectionId }, internalPartyId: { in: chunk } })}${after}) {
+          edges { node { externalPartyId internalPartyId partyType } }
+          pageInfo { hasNextPage endCursor }
+        }
+      }`);
+      const connection = record(response.accountingPartyLinks);
+      const pageInfo = record(connection?.pageInfo);
+      if (connection === null || !Array.isArray(connection.edges) || pageInfo === null || typeof pageInfo.hasNextPage !== 'boolean') {
+        throw new RecordApiError('INVALID_RESPONSE', 'Accounting party links could not be read');
+      }
+      for (const edge of connection.edges) {
+        const node = record(record(edge)?.node);
+        const internalPartyId = text(node?.internalPartyId);
+        if (node === null || !chunk.includes(internalPartyId)) throw new RecordApiError('INVALID_RESPONSE', 'Unexpected accounting party link');
+        const partyType = text(node.partyType);
+        links.push({ externalPartyId: text(node.externalPartyId) || null, internalPartyId,
+          ...(partyType === 'PERSON' || partyType === 'COMPANY' ? { partyType } : {}) });
+      }
+      if (!pageInfo.hasNextPage) break;
+      const cursor = text(pageInfo.endCursor);
+      if (!cursor || !connection.edges.length || seenCursors.has(cursor) || seenCursors.size >= 1000) {
+        throw new RecordApiError('INVALID_RESPONSE', 'Accounting party links could not be read completely');
+      }
+      seenCursors.add(cursor);
+      after = `, after: ${toGraphqlLiteral(cursor)}`;
     }
-  }`);
-  const connection = record(response.accountingPartyLinks);
-  if (connection === null || !Array.isArray(connection.edges)) throw new RecordApiError('INVALID_RESPONSE', 'Accounting party links could not be read');
-  return connection.edges.flatMap((edge) => {
-    const node = record(record(edge)?.node);
-    const partyType = text(node?.partyType);
-    return node === null ? [] : [{ externalPartyId: text(node.externalPartyId) || null, internalPartyId: text(node.internalPartyId) || null,
-      ...(partyType === 'PERSON' || partyType === 'COMPANY' ? { partyType } : {}) }];
-  });
+  }
+  return links;
 };
 
 // Each row's candidates come from the already-targeted CRM lookup, not a global

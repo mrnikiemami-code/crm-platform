@@ -58,13 +58,18 @@ describe('accounting CRM identity authority', () => {
       [{ ...person, economicCode: '990099001234' }, { ...person, id: 'p2', economicCode: '990099001234' }])).toEqual({ kind: 'CONFLICT', reason: 'ECONOMIC_CODE_CONFLICT' });
   });
   it('reports CRM field differences without applying them and detects reverse links', async () => {
-    const execute = async (query: string) => query.includes('AccountingPartyReverseLinks')
-      ? { accountingPartyLinks: { edges: [{ node: { externalPartyId: 'OTHER', internalPartyId: person.id, partyType: 'PERSON' } }] } }
-      : { people: { edges: [{ node: { id: person.id, name: { firstName: 'علی', lastName: 'قدیمی' }, nationalCode: '0012345678', phones: { primaryPhoneNumber: '9120000000' } } }], pageInfo: { hasNextPage: false } },
-          companies: { edges: [], pageInfo: { hasNextPage: false } } };
+    const crmPeople = { people: { edges: [{ node: { id: person.id, name: { firstName: 'علی', lastName: 'قدیمی' }, nationalCode: '0012345678', phones: { primaryPhoneNumber: '9120000000' } } }], pageInfo: { hasNextPage: false } },
+      companies: { edges: [], pageInfo: { hasNextPage: false } } };
+    // The reverse link arrives on the second page, after an unrelated first page.
+    const execute = async (query: string) => !query.includes('AccountingPartyReverseLinks') ? crmPeople
+      : query.includes('after:')
+        ? { accountingPartyLinks: { edges: [{ node: { externalPartyId: 'OTHER', internalPartyId: person.id, partyType: 'PERSON' } }], pageInfo: { hasNextPage: false } } }
+        : { accountingPartyLinks: { edges: [{ node: { externalPartyId: 'THIRD', internalPartyId: person.id, partyType: 'COMPANY' } }], pageInfo: { hasNextPage: true, endCursor: 'next' } } };
     const preview = planPartyImport({ remoteParties: [{ ...MOCK_PARTY_UAT_100[0], ...remote, externalPartyId: 'R1', legalNationalId: null, partyType: 'PERSON' }], links: [], crmParties: [] });
     const [row] = await enrichPartyRows(preview.rows, execute, 'conn');
     expect(row).toMatchObject({ decision: 'AMBIGUOUS_CRM_MATCH', conflictCode: 'REVERSE_LINK_CONFLICT', suggestedInternalPartyId: null });
+    const unpaged = async (query: string) => query.includes('AccountingPartyReverseLinks') ? { accountingPartyLinks: { edges: [] } } : crmPeople;
+    await expect(enrichPartyRows(preview.rows, unpaged, 'conn')).rejects.toThrow('could not be read');
     const [free] = await enrichPartyRows(preview.rows, execute, 'conn', []);
     expect(free).toMatchObject({ decision: 'LINK_SUGGESTED', suggestedInternalPartyId: person.id, suggestedInternalPartyType: 'PERSON', resolvedPartyType: 'PERSON' });
     expect(free.profileChanges).toEqual(expect.arrayContaining([

@@ -52,14 +52,20 @@ export const buildAccountingItemLinksQuery = ({
   connectionId,
   limit = 100,
   afterCursor = null,
+  externalItemIds,
+  itemIds,
 }: {
   connectionId: string;
   limit?: number;
   afterCursor?: string | null;
+  externalItemIds?: string[];
+  itemIds?: string[];
 }): string =>
   `query AccountingItemLinks {
     accountingItemLinks(
-      filter: { connectionId: { eq: ${toGraphqlLiteral(connectionId)} } }
+      filter: { connectionId: { eq: ${toGraphqlLiteral(connectionId)} }${
+        externalItemIds === undefined ? '' : `, externalItemId: { in: ${toGraphqlLiteral(externalItemIds)} }`}${
+        itemIds === undefined ? '' : `, itemId: { in: ${toGraphqlLiteral(itemIds)} }`} }
       first: ${limit}${afterCursor === null ? '' : `, after: ${toGraphqlLiteral(afterCursor)}`}
     ) {
       edges {
@@ -93,14 +99,17 @@ export const buildAccountingPartyLinksQuery = ({
   connectionId,
   limit = 100,
   afterCursor = null,
+  externalPartyIds,
 }: {
   connectionId: string;
   limit?: number;
   afterCursor?: string | null;
+  externalPartyIds?: string[];
 }): string =>
   `query AccountingPartyLinks {
     accountingPartyLinks(
-      filter: { connectionId: { eq: ${toGraphqlLiteral(connectionId)} } }
+      filter: { connectionId: { eq: ${toGraphqlLiteral(connectionId)} }${
+        externalPartyIds === undefined ? '' : `, externalPartyId: { in: ${toGraphqlLiteral(externalPartyIds)} }`} }
       first: ${limit}${afterCursor === null ? '' : `, after: ${toGraphqlLiteral(afterCursor)}`}
     ) {
       edges {

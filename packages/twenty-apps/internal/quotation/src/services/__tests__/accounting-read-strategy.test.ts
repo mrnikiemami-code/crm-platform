@@ -156,6 +156,43 @@ describe('remote read strategies', () => {
       })).rejects.toMatchObject({ code: 'ACCOUNTING_MATCHES_INCOMPLETE' });
     }
   });
+  it('reads only the links of the page, at a cost that does not grow with the connection', async () => {
+    const linkNode = (index: number, externalId: string) => ({ node: {
+      id: `link-${index}`, externalItemId: externalId, remoteVersion: `v-${Number(externalId) - 1_000}`, syncStatus: 'LINKED', item: { id: `crm-${index}` },
+    } });
+    const itemLinks = Array.from({ length: 1_000 }, (_, index) => linkNode(index, String(1_000 + index)));
+    const partyLinks = [0, 1].map((index) => ({ node: { id: `party-link-${index}`, externalPartyId: '2950', internalPartyId: `person-${index}`,
+      remoteVersion: 'p-950', syncStatus: 'LINKED', partyType: 'PERSON' } }));
+    const linkQueries: string[] = [];
+    const scopedExecute = async (query: string) => {
+      const base = await execute();
+      const keys = /(?:externalItemId|externalPartyId): \{ in: (\[[^\]]*\]) \}/.exec(query);
+      if (query.includes('accountingItemLinks(') || query.includes('accountingPartyLinks(')) {
+        linkQueries.push(query);
+        const wanted = new Set(JSON.parse(keys?.[1] ?? 'null') as string[] | null ?? []);
+        const isItem = query.includes('accountingItemLinks(');
+        const edges = (isItem ? itemLinks : partyLinks).filter((edge) =>
+          keys === null || wanted.has(isItem ? (edge.node as { externalItemId: string }).externalItemId : (edge.node as { externalPartyId: string }).externalPartyId));
+        const offset = Number(/after: "(\d+)"/.exec(query)?.[1] ?? 0);
+        const page = { edges: edges.slice(offset, offset + 100), pageInfo: { hasNextPage: offset + 100 < edges.length, endCursor: String(offset + 100) } };
+        return { ...base, [isItem ? 'accountingItemLinks' : 'accountingPartyLinks']: page };
+      }
+      return base;
+    };
+    const adapter = new MockAccountingAdapter({ items: items(1_200), parties: Array.from({ length: 1_000 }, (_, index) => party(index)), readStrategy: 'REMOTE_PAGED' });
+    const farPage = await loadItemMappingPage(itemInput(adapter, { request: request({ pageSize: 25, search: '1990' }) }), { execute: scopedExecute, storage: storage() });
+    expect(linkQueries).toHaveLength(1);
+    expect(linkQueries[0]).toContain('externalItemId: { in: ["1990"] }');
+    expect(farPage.rows.map((row) => [row.externalItemId, row.existingLinkId])).toEqual([['1990', 'link-990']]);
+    expect(farPage.rows[0]?.decision).not.toBe('CREATE');
+    linkQueries.length = 0;
+    const unlinked = await loadItemMappingPage(itemInput(adapter, { request: request({ pageSize: 25, search: '2150' }) }), { execute: scopedExecute, storage: storage() });
+    expect(linkQueries).toHaveLength(1);
+    expect(unlinked.rows.map((row) => row.decision)).toEqual(['CREATE']);
+    const duplicate = await loadPartyMappingPage(partyInput(adapter, { request: request({ pageSize: 25, search: '2950' }) }), { execute: scopedExecute, storage: storage() });
+    expect(duplicate.rows.map((row) => [row.externalPartyId, row.decision])).toEqual([['2950', 'DUPLICATE_REMOTE_CODE']]);
+  });
+
   it('declares Asan as REMOTE_UNPAGED, because its guide documents no cursor', () => {
     // AllProducts/AllCustomers take no parameters and LastProducts/LastCustomers take only
     // Count — "the last N". Declaring either as paged would be a false capability.

@@ -237,8 +237,11 @@ export const loadItemMappingPage = async (
       throw new SnapshotRefusal(remote.refusal.code, remote.refusal.detail);
     }
 
+    // Decisions on a page read links by the page's own external ids only.
     const links = await loadLinks({
-      load: () => loadItemLinks(input.connectionId, { execute }),
+      load: () => loadItemLinks(input.connectionId, { execute }, {
+        externalItemIds: remote.value.rows.map((row) => row.externalItemId),
+      }),
     });
     const built = buildItemPageFromRemote({
       nowMs: nowMs(),
@@ -415,7 +418,9 @@ export const loadPartyMappingPage = async (
     }
 
     const links = await loadLinks({
-      load: () => loadPartyLinks(input.connectionId, { execute }),
+      load: () => loadPartyLinks(input.connectionId, { execute }, {
+        externalPartyIds: remote.value.rows.map((row) => row.externalPartyId),
+      }),
     });
     const built = buildPartyPageFromRemote({
       nowMs: nowMs(),
