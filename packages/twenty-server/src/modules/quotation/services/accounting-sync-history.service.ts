@@ -167,7 +167,12 @@ export const parseAccountingSyncHistoryQuery = (input: {
   page?: unknown;
   pageSize?: unknown;
 }): AccountingSyncHistoryQuery | null => {
-  if (input.search !== undefined && typeof input.search !== 'string') {
+  if (
+    (input.search !== undefined && typeof input.search !== 'string') ||
+    [input.connectionId, input.createdFrom, input.createdTo].some(
+      (value) => value !== undefined && value !== null && typeof value !== 'string',
+    )
+  ) {
     return null;
   }
 
@@ -355,7 +360,7 @@ export class AccountingSyncHistoryService {
           row.internalEntityId,
         )
           ? 'MISSING'
-          : subjects.unavailable.has(family)
+          : subjects.unavailable.has(family) && subject === undefined
             ? 'UNAVAILABLE'
             : subject === undefined
               ? 'MISSING'
@@ -536,9 +541,12 @@ export class AccountingSyncHistoryService {
     // A customer id is either a person (composite name) or a company (text name).
     record(
       'CUSTOMER',
-      people === null || companies === null ? null : [...people, ...companies],
+      [...(people ?? []), ...(companies ?? [])],
       (row) => personName(row) || readText(row.name),
     );
+    if (people === null || companies === null) {
+      unavailable.add('CUSTOMER');
+    }
     record('DOCUMENT', quotations, (row) =>
       readText(row.quotationNumber) || readText(row.name),
     );
