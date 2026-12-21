@@ -84,6 +84,17 @@ const readRows = (
   });
 };
 
+const completeLinkPage = (data: Record<string, unknown>, rootName: string) => {
+  const root = asRecord(data[rootName]);
+  const pageInfo = asRecord(root?.pageInfo);
+  const rows = readRows(data, rootName);
+  if (!Array.isArray(root?.edges) || root.edges.length !== rows.length ||
+      typeof pageInfo?.hasNextPage !== 'boolean') {
+    throw new RecordApiError('INVALID_RESPONSE', 'Incomplete ' + rootName + ' response');
+  }
+  return { rows, hasNextPage: pageInfo.hasNextPage, cursor: readString(pageInfo.endCursor) };
+};
+
 const readCreatedId = (
   data: Record<string, unknown>,
   root: string,
@@ -101,19 +112,21 @@ export const loadItemLinks = async (
   const links: ExistingItemLink[] = [];
   let afterCursor: string | null = null;
   const seen = new Set<string>();
+  const seenLinkIds = new Set<string>();
   for (;;) {
     const data = await execute(buildAccountingItemLinksQuery({ connectionId, afterCursor }));
-    for (const node of readRows(data, 'accountingItemLinks')) {
+    const page = completeLinkPage(data, 'accountingItemLinks');
+    for (const node of page.rows) {
       const linkId = readString(node.id);
-      if (!linkId) continue;
+      if (!linkId || seenLinkIds.has(linkId)) throw new RecordApiError('INVALID_RESPONSE', 'Invalid or repeated item link identity');
+      seenLinkIds.add(linkId);
       links.push({ linkId, externalItemId: readString(node.externalItemId) || null,
         internalItemId: readString(asRecord(node.item)?.id) || null,
         remoteVersion: readString(node.remoteVersion) || null, syncStatus: readString(node.syncStatus) || 'LINKED' });
     }
-    const page = asRecord(asRecord(data.accountingItemLinks)?.pageInfo);
-    if (page?.hasNextPage !== true) break;
-    const next = readString(page.endCursor);
-    if (!next || seen.has(next) || seen.size >= 1000) throw new RecordApiError('INVALID_RESPONSE', 'Incomplete item links');
+    if (!page.hasNextPage) break;
+    const next = page.cursor;
+    if (!next || !page.rows.length || seen.has(next) || seen.size >= 1000) throw new RecordApiError('INVALID_RESPONSE', 'Incomplete item links');
     seen.add(next); afterCursor = next;
   }
   return links;
@@ -127,11 +140,14 @@ export const loadPartyLinks = async (
   const links: ExistingPartyLink[] = [];
   let afterCursor: string | null = null;
   const seen = new Set<string>();
+  const seenLinkIds = new Set<string>();
   for (;;) {
     const data = await execute(buildAccountingPartyLinksQuery({ connectionId, afterCursor }));
-    for (const node of readRows(data, 'accountingPartyLinks')) {
+    const page = completeLinkPage(data, 'accountingPartyLinks');
+    for (const node of page.rows) {
       const linkId = readString(node.id);
-      if (linkId === '') continue;
+      if (!linkId || seenLinkIds.has(linkId)) throw new RecordApiError('INVALID_RESPONSE', 'Invalid or repeated party link identity');
+      seenLinkIds.add(linkId);
       const kind = readString(node.partyType);
       links.push({
         linkId,
@@ -143,10 +159,9 @@ export const loadPartyLinks = async (
         ...(kind === 'PERSON' || kind === 'COMPANY' ? { partyType: kind } : {}),
       });
     }
-    const page = asRecord(asRecord(data.accountingPartyLinks)?.pageInfo);
-    if (page?.hasNextPage !== true) break;
-    const next = readString(page.endCursor);
-    if (!next || seen.has(next) || seen.size >= 1000) {
+    if (!page.hasNextPage) break;
+    const next = page.cursor;
+    if (!next || !page.rows.length || seen.has(next) || seen.size >= 1000) {
       throw new RecordApiError('INVALID_RESPONSE', 'Accounting party links could not be read completely');
     }
     seen.add(next);

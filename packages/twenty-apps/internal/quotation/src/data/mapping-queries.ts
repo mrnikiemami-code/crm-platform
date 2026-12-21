@@ -22,6 +22,7 @@ const PRICE_SELECTION = `
         priceList { id isDefault }
       }
     }
+    pageInfo { hasNextPage endCursor }
   }
 `;
 
@@ -32,10 +33,12 @@ export const buildMappingCrmItemsQuery = ({
   skus,
   ids,
   priceListId,
+  afterCursor = null,
 }: {
   skus: string[];
   ids: string[];
   priceListId: string | null;
+  afterCursor?: string | null;
 }): string => {
   const arms: GraphqlValue[] = [];
 
@@ -58,7 +61,7 @@ export const buildMappingCrmItemsQuery = ({
       : '';
 
   return `query MappingCrmItems {
-    catalogItems(filter: ${filter}, first: ${MAPPING_LOOKUP_MAX_IDS}) {
+    catalogItems(filter: ${filter}, first: ${MAPPING_LOOKUP_MAX_IDS}${afterCursor === null ? '' : ', after: ' + toGraphqlLiteral(afterCursor)}) {
       edges {
         node {
           id
@@ -68,6 +71,7 @@ export const buildMappingCrmItemsQuery = ({
           ${PRICE_SELECTION}
         }
       }
+      pageInfo { hasNextPage endCursor }
     }
     ${priceListRoot}
   }`;

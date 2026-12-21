@@ -126,9 +126,9 @@ const loadLinks = async <TLink>({
   try {
     return await load();
   } catch {
-    // Links are the CRM's own rows. A failure to read them must not make the destination
-    // look empty; the page is still useful without link decisions.
-    return [];
+    // Missing links are not evidence that the destination records are unlinked.
+    // Never present create/attach decisions from an incomplete CRM relationship set.
+    throw new SnapshotRefusal('ACCOUNTING_LINKS_INCOMPLETE', 'CRM accounting links could not be read completely');
   }
 };
 
@@ -298,7 +298,7 @@ export const loadItemMappingPage = async (
     // decision histogram, which the screen reads as zeros. Rebuild those once.
     isUnusable: (candidate) => candidate.itemSummary.unlinked === undefined,
     build: async () => {
-      const links = await loadItemLinks(input.connectionId, { execute });
+      const links = await loadLinks({ load: () => loadItemLinks(input.connectionId, { execute }) });
       const remote = await input.adapter.listItems();
 
       return remote.ok
@@ -369,9 +369,12 @@ const enrichPageForItems = async ({
     return rows;
   }
 
-  const index = await loadCrmItemIndex({ skus, ids }, { execute });
-
-  return enrichItemPage({ rows, index });
+  try {
+    const index = await loadCrmItemIndex({ skus, ids }, { execute });
+    return enrichItemPage({ rows, index });
+  } catch {
+    throw new SnapshotRefusal('ACCOUNTING_MATCHES_INCOMPLETE', 'CRM catalog matches could not be read completely');
+  }
 };
 
 export type LoadPartyPageInput = {
@@ -464,7 +467,7 @@ export const loadPartyMappingPage = async (
     dependencies,
     allowFallback: !input.adapter.isLive,
     build: async () => {
-      const links = await loadPartyLinks(input.connectionId, { execute });
+      const links = await loadLinks({ load: () => loadPartyLinks(input.connectionId, { execute }) });
       const remote = await input.adapter.listParties();
 
       return remote.ok

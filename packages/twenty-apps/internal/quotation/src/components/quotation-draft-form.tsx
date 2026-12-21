@@ -1409,6 +1409,7 @@ export const QuotationDraftForm = () => {
     preview.partialPlan && !preview.partialPlan.ok
       ? preview.partialPlan.refusal.detail
       : null;
+  const exactRialRule = roundingRules.find((rule) => rule.isActive && rule.stepRials === 1n);
 
   const updateLine = (clientLineId: string, patch: Partial<LineDraft>) => {
     setLines((current) =>
@@ -2511,6 +2512,27 @@ export const QuotationDraftForm = () => {
                   <strong>{summaryPlan.displayRounding}</strong>
                 </div>
               </div>
+              {!isFormLocked && summaryPlan.currencyCode === 'IRR' &&
+              summaryPlan.totalExact !== summaryPlan.preRoundTotalExact ? (
+                <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+                  <p style={styles.warning}>
+                    این اختلاف ناشی از رند کردن است و در ارسال به آسان قابل انتقال نیست.
+                  </p>
+                  {exactRialRule && summaryPlan.roundingStepRials !== '1' ? (
+                    <button
+                      type="button"
+                      style={styles.secondaryButton}
+                      disabled={saving || transitionBusy || priceTransition !== null}
+                      onClick={() => {
+                        roundingRuleChosenByOperator.current = true;
+                        setRoundingRuleCode(exactRialRule.id);
+                      }}
+                    >
+                      انتخاب مبنای ۱ ریال
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
               {!preview.canSave ? (
                 <p style={styles.meta}>
                   جمع بالا مربوط به ردیف‌های معتبر است. تا تکمیل همهٔ ردیف‌ها

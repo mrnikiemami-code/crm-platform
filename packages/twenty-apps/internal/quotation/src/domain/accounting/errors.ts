@@ -60,6 +60,10 @@ const PERSIAN_MESSAGES: Record<string, string> = {
 
   TRANSPORT_ERROR: 'ارتباط با نرم‌افزار حسابداری برقرار نشد.',
   TIMEOUT: 'نرم‌افزار حسابداری در زمان مجاز پاسخ نداد.',
+  ACCOUNTING_LINKS_INCOMPLETE:
+    'ارتباط مشتریان یا کالاها با حسابداری به‌طور کامل خوانده نشد. انتقال متوقف شد؛ بارگذاری مجدد را امتحان کنید.',
+  ACCOUNTING_MATCHES_INCOMPLETE:
+    'کالاهای متناظر در CRM به‌طور کامل خوانده نشدند. برای جلوگیری از ایجاد کالای تکراری، دوباره بارگذاری کنید.',
   INVALID_RESPONSE:
     'پاسخ نرم‌افزار حسابداری قابل خواندن نبود؛ ممکن است آدرس یا نسخهٔ سرویس اشتباه باشد.',
   // A destination that answers its whole list in one response can hand over more than this

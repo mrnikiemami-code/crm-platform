@@ -14,7 +14,7 @@ import {
 } from 'src/services/accounting-import.service';
 
 const edges = (root: string, rows: Record<string, unknown>[]) => ({
-  [root]: { edges: rows.map((node) => ({ node })) },
+  [root]: { edges: rows.map((node) => ({ node })), pageInfo: { hasNextPage: false, endCursor: null } },
 });
 
 const itemLinkNode = (overrides: Record<string, unknown> = {}) => ({
@@ -46,7 +46,7 @@ describe('link loading', () => {
       expect(query).toContain('accountingItemLinks');
       expect(query).toContain('conn-1');
 
-      return edges('accountingItemLinks', [itemLinkNode(), itemLinkNode({ id: '' })]);
+      return edges('accountingItemLinks', [itemLinkNode()]);
     });
 
     const links = await loadItemLinks('conn-1', { execute });
@@ -72,6 +72,33 @@ describe('link loading', () => {
       externalPartyId: '101',
       internalPartyId: 'company-1',
     });
+  });
+});
+
+describe('bounded link retrieval', () => {
+  it('completes item and party links across 100-record pages and rejects incomplete responses', async () => {
+    for (const [root, load] of [
+      ['accountingItemLinks', loadItemLinks],
+      ['accountingPartyLinks', loadPartyLinks],
+    ] as const) {
+      const first = Array.from({ length: 100 }, (_, index) => ({
+        id: 'link-' + index, externalItemId: String(index), externalPartyId: String(index),
+      }));
+      const last = [{ id: 'link-100' }];
+      const execute = vi.fn(async (query: string) => ({
+        [root]: query.includes('after:')
+          ? { edges: last.map((node) => ({ node })), pageInfo: { hasNextPage: false } }
+          : { edges: first.map((node) => ({ node })), pageInfo: { hasNextPage: true, endCursor: 'next' } },
+      }));
+      expect((await load('conn-1', { execute })).map((link) => link.linkId)).toEqual(
+        Array.from({ length: 101 }, (_, index) => 'link-' + index),
+      );
+      expect(execute).toHaveBeenCalledTimes(2);
+      await expect(load('conn-1', { execute: async () => ({ [root]: { edges: [] } }) }))
+        .rejects.toThrow('Incomplete');
+      await expect(load('conn-1', { execute: async () => edges(root, [{ id: '' }]) }))
+        .rejects.toThrow('identity');
+    }
   });
 });
 

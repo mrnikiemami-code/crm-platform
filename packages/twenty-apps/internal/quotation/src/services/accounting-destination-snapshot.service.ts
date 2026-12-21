@@ -74,6 +74,7 @@ export const snapshotKey = ({
     moneyUnit,
     baseUrl.trim(),
     remoteUserId.trim(),
+    'links-complete-v2',
     ...(readAccessScope === undefined ? [] : ['authorization-v1', readAccessScope]),
   ].join('|');
 

@@ -1,6 +1,6 @@
 import { buildMappingCrmItemsQuery, MAPPING_LOOKUP_MAX_IDS } from 'src/data/mapping-queries';
 import { selectCurrentPriceExact } from 'src/domain/catalog/price-snapshot';
-import { executeRecordGraphql } from 'src/data/record-api';
+import { RecordApiError, executeRecordGraphql } from 'src/data/record-api';
 import {
   buildCrmItemIndex,
   type CrmItemIndex,
@@ -53,6 +53,8 @@ const readEdges = (
 // Compare only prices from the workspace's default IRR list on today's date.
 const readItemPriceMicros = (node: Record<string, unknown>, priceListId: string | null): string | null => {
   if (priceListId === null) return null;
+  // A bounded nested relation can omit the current price; never compare a partial history.
+  if (asRecord(asRecord(node.prices)?.pageInfo)?.hasNextPage !== false) return null;
   const prices = readEdges(node, 'prices').flatMap((price) => {
     if (readString(asRecord(price.priceList)?.id) !== priceListId) return [];
     return [{ unitPriceExact: readString(price.unitPriceExact), validFrom: readNullableString(price.validFrom), validTo: readNullableString(price.validTo) }];
@@ -120,28 +122,59 @@ export const loadCrmItemIndex = async (
   const uniqueSkus = dedupe(skus);
   const uniqueIds = dedupe(ids);
   const matches: CrmItemMatch[] = [];
-  const arms = Math.max(
-    chunk(uniqueSkus, MAPPING_LOOKUP_MAX_IDS).length,
-    chunk(uniqueIds, MAPPING_LOOKUP_MAX_IDS).length,
-  );
+  const skuChunks = chunk(uniqueSkus, MAPPING_LOOKUP_MAX_IDS);
+  const idChunks = chunk(uniqueIds, MAPPING_LOOKUP_MAX_IDS);
+  const arms = Math.max(skuChunks.length, idChunks.length);
 
   for (let arm = 0; arm < arms; arm += 1) {
-    const skuChunk = chunk(uniqueSkus, MAPPING_LOOKUP_MAX_IDS)[arm] ?? [];
-    const idChunk = chunk(uniqueIds, MAPPING_LOOKUP_MAX_IDS)[arm] ?? [];
+    const skuChunk = skuChunks[arm] ?? [];
+    const idChunk = idChunks[arm] ?? [];
 
     if (skuChunk.length === 0 && idChunk.length === 0) {
       continue;
     }
 
-    const payload = await execute(
-      buildMappingCrmItemsQuery({
-        skus: skuChunk,
-        ids: idChunk,
-        priceListId: null,
-      }),
-    );
-
-    matches.push(...readCrmItemMatches(payload));
+    let afterCursor: string | null = null;
+    const seenCursors = new Set<string>();
+    const seenIds = new Set<string>();
+    const requestedSkus = new Set(skuChunk);
+    const requestedIds = new Set(idChunk);
+    // A union of 100 SKU and 100 ID keys can exceed one GraphQL page, even
+    // before duplicate SKUs. A missing candidate must not become a create decision.
+    for (let pageIndex = 0; ; pageIndex += 1) {
+      const payload = await execute(
+        buildMappingCrmItemsQuery({
+          skus: skuChunk,
+          ids: idChunk,
+          priceListId: null,
+          afterCursor,
+        }),
+      );
+      const root = asRecord(payload.catalogItems);
+      const pageInfo = asRecord(root?.pageInfo);
+      const pageMatches = readCrmItemMatches(payload);
+      if (!Array.isArray(root?.edges) || root.edges.length !== pageMatches.length ||
+          pageMatches.length > MAPPING_LOOKUP_MAX_IDS ||
+          typeof pageInfo?.hasNextPage !== 'boolean') {
+        throw new RecordApiError('INVALID_RESPONSE', 'Incomplete CRM item matching page');
+      }
+      for (const match of pageMatches) {
+        if (seenIds.has(match.id) ||
+            (!requestedIds.has(match.id) && !requestedSkus.has(match.sku ?? ''))) {
+          throw new RecordApiError('INVALID_RESPONSE', 'Unexpected or repeated CRM item match');
+        }
+        seenIds.add(match.id);
+        matches.push(match);
+      }
+      if (!pageInfo.hasNextPage) break;
+      const nextCursor = readString(pageInfo.endCursor);
+      if (!nextCursor || seenCursors.has(nextCursor) ||
+          pageMatches.length === 0 || pageIndex >= 19) {
+        throw new RecordApiError('INVALID_RESPONSE', 'Incomplete CRM item matching history');
+      }
+      seenCursors.add(nextCursor);
+      afterCursor = nextCursor;
+    }
   }
 
   return buildCrmItemIndex(matches);

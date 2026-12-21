@@ -18,7 +18,17 @@ import { refused, type Result } from 'src/domain/shared/result';
 // The two read strategies must be invisible to the screen and honest about the destination.
 // These tests use the mock adapter only: no vendor call, no browser, no screenshot.
 
-const execute = async () => ({});
+const execute = async () => {
+  const emptyPage = { edges: [], pageInfo: { hasNextPage: false, endCursor: null } };
+  return {
+    accountingItemLinks: emptyPage,
+    accountingPartyLinks: emptyPage,
+    catalogItems: emptyPage,
+    people: emptyPage,
+    companies: emptyPage,
+    priceLists: emptyPage,
+  };
+};
 const storage = () => createMemorySnapshotStorage();
 
 const item = (index: number): RemoteCatalogItem => ({
@@ -132,6 +142,20 @@ describe('Asan mapping authorization and cached data', () => {
 });
 
 describe('remote read strategies', () => {
+  it('does not present unlinked or create decisions if CRM relationships or matches are incomplete', async () => {
+    for (const readStrategy of ['REMOTE_PAGED', 'REMOTE_UNPAGED'] as const) {
+      const adapter = new MockAccountingAdapter({ items: items(2), parties: [party(0)], readStrategy });
+      const incompleteLinks = { execute: async () => ({}), storage: storage() };
+      await expect(loadItemMappingPage(itemInput(adapter), incompleteLinks))
+        .rejects.toMatchObject({ code: 'ACCOUNTING_LINKS_INCOMPLETE' });
+      await expect(loadPartyMappingPage(partyInput(adapter), incompleteLinks))
+        .rejects.toMatchObject({ code: 'ACCOUNTING_LINKS_INCOMPLETE' });
+      await expect(loadItemMappingPage(itemInput(adapter), {
+        execute: async () => ({ ...(await execute()), catalogItems: { edges: [] } }),
+        storage: storage(),
+      })).rejects.toMatchObject({ code: 'ACCOUNTING_MATCHES_INCOMPLETE' });
+    }
+  });
   it('declares Asan as REMOTE_UNPAGED, because its guide documents no cursor', () => {
     // AllProducts/AllCustomers take no parameters and LastProducts/LastCustomers take only
     // Count — "the last N". Declaring either as paged would be a false capability.
