@@ -3,10 +3,13 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const callAccountingSyncHistoryNestAction = vi.fn();
+const callAccountingSyncHistoryConnectionsNestAction = vi.fn();
 
 vi.mock('src/components/quotation-api', () => ({
   callAccountingSyncHistoryNestAction: (body: Record<string, unknown>) =>
     callAccountingSyncHistoryNestAction(body),
+  callAccountingSyncHistoryConnectionsNestAction: (body: Record<string, unknown>) =>
+    callAccountingSyncHistoryConnectionsNestAction(body),
 }));
 
 import { AccountingSyncHistoryPanel } from 'src/components/accounting/accounting-sync-history-panel';
@@ -21,7 +24,7 @@ const row = (overrides: Record<string, unknown> = {}) => ({
   state: 'SUCCEEDED',
   attempts: 1,
   referenceCode: '912999921',
-  connectionName: 'اتصال آسان',
+  connection: { status: 'FOUND', name: 'اتصال آسان' },
   createdAt: '2026-12-20T10:00:00.000Z',
   updatedAt: '2026-12-20T10:00:01.000Z',
   errorCode: null,
@@ -39,16 +42,27 @@ const respond = (operations: Record<string, unknown>[], total = operations.lengt
   callAccountingSyncHistoryNestAction.mockResolvedValue({
     ok: true,
     status: 200,
+    data: { success: true, total, operations },
+  });
+
+const respondConnections = (hasMore = false) =>
+  callAccountingSyncHistoryConnectionsNestAction.mockResolvedValue({
+    ok: true,
+    status: 200,
     data: {
       success: true,
-      total,
-      operations,
-      connections: [{ id: connectionId, name: 'اتصال آسان' }],
+      hasMore,
+      connections: [
+        { id: connectionId, name: 'اتصال آسان', deleted: false },
+        { id: '33333333-3333-4333-8333-333333333333', name: 'اتصال قدیمی', deleted: true },
+      ],
     },
   });
 
 beforeEach(() => {
   callAccountingSyncHistoryNestAction.mockReset();
+  callAccountingSyncHistoryConnectionsNestAction.mockReset();
+  respondConnections();
 });
 
 afterEach(cleanup);
@@ -198,5 +212,72 @@ describe('AccountingSyncHistoryPanel', () => {
       await screen.findByText('شما به سوابق تبادل اطلاعات حسابداری دسترسی ندارید.'),
     ).toBeTruthy();
     expect(screen.queryByRole('table')).toBeNull();
+  });
+
+  it('names the rejected filter in Persian', async () => {
+    callAccountingSyncHistoryNestAction.mockResolvedValue({
+      ok: true,
+      status: 200,
+      data: { success: false, code: 'INVALID_INPUT', field: 'dateRange' },
+    });
+
+    render(<AccountingSyncHistoryPanel />);
+
+    expect(
+      await screen.findByText('تاریخ شروع بازهٔ زمانی نمی‌تواند بعد از تاریخ پایان باشد.'),
+    ).toBeTruthy();
+  });
+
+  it('keeps technical details away from readers the server did not authorize', async () => {
+    respond([
+      row({ technical: null, state: 'FAILED_FINAL', errorCode: 'SOMETHING_NEW' }),
+    ]);
+
+    render(<AccountingSyncHistoryPanel />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'مشاهده جزئیات' }));
+    const dialog = screen.getByRole('dialog');
+
+    expect(within(dialog).queryByText('اطلاعات فنی')).toBeNull();
+    expect(dialog.textContent).not.toContain('SOMETHING_NEW');
+    expect(dialog.textContent).not.toContain(operationId);
+    expect(
+      within(dialog).getByText(
+        'برای این خطا توضیح فارسی ثبت نشده است؛ برای جزئیات با مدیر تنظیمات حسابداری تماس بگیرید.',
+      ),
+    ).toBeTruthy();
+  });
+
+  it('separates unavailable information from confirmed deletion', async () => {
+    respond([
+      row({ id: 'op-1', subject: { family: 'CUSTOMER', status: 'UNAVAILABLE', name: null } }),
+      row({ id: 'op-2', subject: { family: 'CUSTOMER', status: 'MISSING', name: null }, referenceCode: null }),
+      row({ id: 'op-3', connection: { status: 'DELETED', name: 'اتصال قدیمی' } }),
+      row({ id: 'op-4', connection: { status: 'UNAVAILABLE', name: null } }),
+    ]);
+
+    render(<AccountingSyncHistoryPanel />);
+
+    const table = await screen.findByRole('table');
+
+    expect(within(table).getByText('مشتری (اطلاعات آن برای شما در دسترس نیست)')).toBeTruthy();
+    expect(within(table).getByText('مشتری حذف‌شده')).toBeTruthy();
+    expect(within(table).getByText('اتصال قدیمی (غیرفعال‌شده)')).toBeTruthy();
+    expect(within(table).getByText('اتصال (اطلاعات آن برای شما در دسترس نیست)')).toBeTruthy();
+  });
+
+  it('lists deactivated connections and offers a connection search when the list is longer', async () => {
+    respondConnections(true);
+    respond([row()]);
+
+    render(<AccountingSyncHistoryPanel />);
+    await screen.findByRole('table');
+
+    expect(await screen.findByRole('option', { name: 'اتصال قدیمی (غیرفعال‌شده)' })).toBeTruthy();
+    const connectionSearch = screen.getByRole('textbox', { name: 'جست‌وجوی اتصال حسابداری' });
+
+    fireEvent.change(connectionSearch, { target: { value: 'آسان' } });
+    fireEvent.keyDown(connectionSearch, { key: 'Enter' });
+    expect(callAccountingSyncHistoryConnectionsNestAction).toHaveBeenLastCalledWith({ search: 'آسان' });
   });
 });

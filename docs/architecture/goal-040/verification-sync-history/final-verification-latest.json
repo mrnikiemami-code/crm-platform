@@ -1,0 +1,177 @@
+{
+  "stamp": "1797867698568",
+  "tag": "SF698568",
+  "results": {
+    "F01-search-more-than-200-matches": {
+      "status": "PASS",
+      "detail": {
+        "matches": 230,
+        "pages": 3,
+        "distinct": 230,
+        "documentRowExcluded": true,
+        "sku": 1,
+        "reference": 1
+      }
+    },
+    "F02-F11-2500-rows-filter-and-stable-paging": {
+      "status": "PASS",
+      "detail": {
+        "fixtureRows": 2500,
+        "mainConnectionRows": 2290,
+        "pagesWalked": 23,
+        "sameTimestampNeighbours": 1830,
+        "failedFinal": 293,
+        "partyKinds": 687,
+        "retryableDocuments": 49,
+        "dateRange": 500,
+        "wholeRegister": 2564,
+        "wholeRegisterDistinct": 2564
+      }
+    },
+    "F03-full-name-customer-search": {
+      "status": "PASS",
+      "detail": {
+        "firstLast": 1,
+        "lastFirst": 1,
+        "company": 1,
+        "name": "زهرهSF698568 کاظمیSF698568"
+      }
+    },
+    "F06-more-than-200-connections": {
+      "status": "PASS",
+      "detail": {
+        "options": 231,
+        "fixtureOptions": 207,
+        "hasMore": false,
+        "deactivatedFlagged": true,
+        "connection205": "SF698568 اتصال 205",
+        "deletedConnection": "DELETED",
+        "searchOptions": 6
+      }
+    },
+    "F07-invalid-input-and-date-ranges": {
+      "status": "PASS",
+      "detail": {
+        "rejected": 14,
+        "outcomes": [
+          "search:INVALID_INPUT",
+          "search:INVALID_INPUT",
+          "kinds:INVALID_INPUT",
+          "kinds:INVALID_INPUT",
+          "states:INVALID_INPUT",
+          "connectionId:INVALID_INPUT",
+          "createdFrom:INVALID_INPUT",
+          "createdTo:INVALID_INPUT",
+          "dateRange:INVALID_INPUT",
+          "page:INVALID_INPUT",
+          "page:INVALID_INPUT",
+          "page:INVALID_INPUT",
+          "pageSize:INVALID_INPUT",
+          "pageSize:INVALID_INPUT"
+        ],
+        "validRequestAccepted": true
+      }
+    },
+    "F05a-cross-workspace-denial": {
+      "status": "PASS",
+      "detail": {
+        "foreignRowsPresentInOtherWorkspace": 1,
+        "search": 0,
+        "connection": 0,
+        "options": 0
+      }
+    },
+    "F08a-technical-details-for-settings-admin": {
+      "status": "PASS",
+      "detail": {
+        "canViewTechnical": true,
+        "technicalKeys": [
+          "internalEntityId",
+          "internalRevision",
+          "correlationId",
+          "payloadFingerprint"
+        ]
+      }
+    },
+    "F09a-F10-legacy-object-and-read-only-ledger": {
+      "status": "PASS",
+      "detail": {
+        "restrictedRegister": "PERMISSION_DENIED",
+        "restrictedLegacyQuery": "FORBIDDEN",
+        "writes": {
+          "admin": {
+            "update": "FORBIDDEN:ACCOUNTING_SYNC_OPERATION_WRITE_FORBIDDEN",
+            "delete": "FORBIDDEN:ACCOUNTING_SYNC_OPERATION_REMOVAL_FORBIDDEN",
+            "destroy": "FORBIDDEN:ACCOUNTING_SYNC_OPERATION_REMOVAL_FORBIDDEN",
+            "create": "FORBIDDEN:ACCOUNTING_SYNC_OPERATION_WRITE_FORBIDDEN"
+          },
+          "limited": {
+            "update": "FORBIDDEN:ACCOUNTING_SYNC_OPERATION_WRITE_FORBIDDEN",
+            "delete": "FORBIDDEN:ACCOUNTING_SYNC_OPERATION_REMOVAL_FORBIDDEN",
+            "destroy": "FORBIDDEN:ACCOUNTING_SYNC_OPERATION_REMOVAL_FORBIDDEN",
+            "create": "FORBIDDEN:ACCOUNTING_SYNC_OPERATION_WRITE_FORBIDDEN"
+          }
+        },
+        "rowUnchanged": true
+      }
+    },
+    "F04a-person-restricted-company-allowed": {
+      "status": "PASS",
+      "detail": {
+        "person": "UNAVAILABLE",
+        "company": "FOUND:شرکت نمونه SF698568",
+        "personSearch": 0,
+        "companySearch": 1,
+        "deniedSkuSearch": 0,
+        "itemNameSearch": 11,
+        "technical": null,
+        "canViewTechnical": false
+      }
+    },
+    "F08b-F09b-browser-restricted-role": {
+      "status": "PASS",
+      "detail": {
+        "loggedInAs": "pilot.b (fixture role without Person read)",
+        "subjectLabel": "مشتری (اطلاعات آن برای شما در دسترس نیست)",
+        "technicalSection": "absent"
+      }
+    },
+    "F04b-company-restricted-person-allowed": {
+      "status": "PASS",
+      "detail": {
+        "person": "FOUND:زهرهSF698568 کاظمیSF698568",
+        "company": "UNAVAILABLE",
+        "personSearch": 1,
+        "companySearch": 0,
+        "skuSearch": 1
+      }
+    },
+    "F05b-record-level-restrictions": {
+      "status": "NOT_RUN",
+      "reason": "ROW_LEVEL_PERMISSION_FEATURE_DISABLED: this instance has no Enterprise RLS entitlement, so no isolated predicate role can be created"
+    },
+    "F09c-browser-legacy-url-and-admin-views": {
+      "status": "PASS",
+      "detail": {
+        "legacyUrlLeak": false,
+        "restrictedRegister": "refused in Persian",
+        "adminSearchTotal": 230,
+        "connectionOptions": 231,
+        "writeControls": 0
+      }
+    },
+    "cleanup": {
+      "limitedRole": "4a27616e-688a-4984-8c65-ae55808d42e6",
+      "rolesLeft": "0",
+      "fixturesLeft": "0"
+    },
+    "F12-history-preserved": {
+      "status": "PASS",
+      "detail": {
+        "ownerLedgerBefore": "64:da667470788dbe863aad827e7946480d",
+        "ownerLedgerAfter": "64:da667470788dbe863aad827e7946480d",
+        "foreignLedgerRows": "0"
+      }
+    }
+  }
+}

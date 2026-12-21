@@ -151,6 +151,7 @@ const ALLOWED_ACTIONS = new Set([
   'accounting-settings-authority',
   'accounting-documents-list',
   'accounting-sync-history-page',
+  'accounting-sync-history-connections',
   'accounting-connection-list',
   'accounting-connection-save',
   'accounting-connection-bind-dataset',
@@ -445,6 +446,17 @@ export class QuotationUiController {
             page: body.page,
             pageSize: body.pageSize,
           },
+          authContext,
+        );
+      } catch (error) {
+        return this.quotationUiService.toPersianFailure(error);
+      }
+    }
+
+    if (action === 'accounting-sync-history-connections') {
+      try {
+        return await this.accountingSyncHistoryService.connectionOptions(
+          { search: body.search },
           authContext,
         );
       } catch (error) {

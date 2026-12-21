@@ -1,0 +1,76 @@
+Using remote: dev-crm129
+Planning application apply on dev-crm129...
+App path: D:\CrmSource\twenty-g040-phase1\packages\twenty-apps\internal\quotation
+
+Checking server...
+Building manifest...
+Building application files...
+Running typecheck...
+Computing metadata plan (read-only, nothing will be applied)...
+
+Twenty will perform the following actions:
+
+  # logicFunction "accounting-connection-action" will be updated in-place
+  ~ checksum = "[default-checksum]" -> "e03ae867854f338594ed70050bd43e1f"
+
+  # logicFunction "accounting-import-action" will be updated in-place
+  ~ checksum = "[default-checksum]" -> "88105a20d5c6d591fa13a51744837f2a"
+
+  # logicFunction "accounting-outbound-action" will be updated in-place
+  ~ checksum = "[default-checksum]" -> "5e91490d2764d260495e4309266d3c82"
+
+  # logicFunction "create-customer-link" will be updated in-place
+  ~ checksum = "[default-checksum]" -> "d4fde7bd57e1ce916b14cde227353b5c"
+
+  # logicFunction "quotation-currencies" will be updated in-place
+  ~ checksum = "[default-checksum]" -> "08e9aa60f9108cdcec877044812adf93"
+
+  # logicFunction "quotation-units" will be updated in-place
+  ~ checksum = "[default-checksum]" -> "299021e40a84027fc544631d57631703"
+
+  # logicFunction "revoke-customer-link" will be updated in-place
+  ~ checksum = "[default-checksum]" -> "7727dd01d66387a3269b9e8481e6dfba"
+
+  # logicFunction "rounding-rules" will be updated in-place
+  ~ checksum = "[default-checksum]" -> "ffa68a6677e1f3865d8666c2276ce713"
+
+  # logicFunction "save-catalog-item" will be updated in-place
+  ~ checksum = "[default-checksum]" -> "a54f33202e6a512e71883c2d4f71aca0"
+
+  # logicFunction "save-draft-quotation" will be updated in-place
+  ~ checksum = "[default-checksum]" -> "649ccd527fc38e8ce376fd91b58d2f61"
+
+  # logicFunction "search-catalog-items" will be updated in-place
+  ~ checksum = "[default-checksum]" -> "472ed97d5b0bff393f8bbc01dec6ed92"
+
+  # logicFunction "search-customers" will be updated in-place
+  ~ checksum = "[default-checksum]" -> "2de4ece10329f7cff95d2dff7723a2b3"
+
+  # logicFunction "share-quotation" will be updated in-place
+  ~ checksum = "[default-checksum]" -> "6e0c0debcfb3f153042b192c7cc8bdba"
+
+  # logicFunction "tax-policies" will be updated in-place
+  ~ checksum = "[default-checksum]" -> "f7de451510c0ebc43bf233f2db0fb2d1"
+
+  # logicFunction "view-customer-quotation" will be updated in-place
+  ~ checksum = "[default-checksum]" -> "104e9c5e54535b2f6b064f3a88e61763"
+
+  # frontComponent "accounting-documents" will be updated in-place
+  ~ builtComponentChecksum = "fc2b91173d9d917b087251afa3ba728bb4c969a418dd4a075fe299807226ef13" -> "4829a5b9c39f13aa56294ba35881153a6e3ad25f9335eb33872b59b40c421222"
+
+  # frontComponent "accounting-settings-page" will be updated in-place
+  ~ builtComponentChecksum = "c7748d667eb978eef040bfc5388ea0279de6f447f59d21eba654d691947ebd5a" -> "f8294c726a1c4f66e1c7577f69da587136d8543b5583a3b5874260ceba1b5914"
+
+  # frontComponent "accounting-sync-history-page" will be updated in-place
+  ~ builtComponentChecksum = "73a1d1c23af68cca511a6e287069293c18c951618b01719d248163717149dfb9" -> "80bbfb6c6540368e89c3ae17626f1a0fefe90e7b1514aac631299924cb30d695"
+
+  # frontComponent "catalog-accounting-observation" will be updated in-place
+  ~ builtComponentChecksum = "506365ac8032182680b25d5143e6fbacfa675b7f8f3b87a1b0a81a6f97a64f90" -> "7340a25fd067dfd3a44a0aae365d2c5c6eaf598cfeb2bacf13871204757b03cb"
+
+  # frontComponent "quotation-draft-form" will be updated in-place
+  ~ builtComponentChecksum = "4a999157d0d40f0434af74acce83a400025a72651dcd93069d00f2ababfb1b4a" -> "38eba2f8b6e921751c99da6cc77c4dcbf9c7d50690a1c8e6f071c8960e6194d2"
+
+Plan: 0 to add, 20 to change, 0 to destroy.
+
+
+✓ Plan complete for پیش‌فاکتور — no changes were applied

@@ -25,11 +25,15 @@ import {
   NativeSettingsTable,
 } from 'src/components/shared/native-settings-table';
 import { SettingsDialog } from 'src/components/shared/settings-dialog';
-import { callAccountingSyncHistoryNestAction } from 'src/components/quotation-api';
+import {
+  callAccountingSyncHistoryConnectionsNestAction,
+  callAccountingSyncHistoryNestAction,
+} from 'src/components/quotation-api';
 import { toPersianAccountingMessage } from 'src/domain/accounting/errors';
 
 type SubjectFamily = 'ITEM' | 'CUSTOMER' | 'DOCUMENT' | 'UNKNOWN';
 type SubjectStatus = 'FOUND' | 'DELETED' | 'MISSING' | 'UNAVAILABLE';
+type ConnectionStatus = SubjectStatus | 'NONE';
 
 export type SyncHistoryRow = {
   id: string;
@@ -37,18 +41,21 @@ export type SyncHistoryRow = {
   state: string;
   attempts: number;
   referenceCode: string | null;
-  connectionName: string | null;
+  connection: { status: ConnectionStatus; name: string | null };
   createdAt: string | null;
   updatedAt: string | null;
   errorCode: string | null;
   subject: { family: SubjectFamily; status: SubjectStatus; name: string | null };
+  // Present only for readers who administer the accounting connection.
   technical: {
     internalEntityId: string | null;
     internalRevision: number | null;
     correlationId: string | null;
     payloadFingerprint: string | null;
-  };
+  } | null;
 };
+
+type ConnectionOption = { id: string; name: string; deleted: boolean };
 
 type DateRange = 'ALL' | 'TODAY' | 'DAYS_7' | 'DAYS_30' | 'DAYS_90';
 
@@ -101,10 +108,11 @@ const MISSING_SUBJECT_LABELS: Record<SubjectFamily, string> = {
   UNKNOWN: 'رکورد نامشخص',
 };
 
+// Unavailable is not deleted: the record may exist but sit outside the reader's access.
 const UNAVAILABLE_SUBJECT_LABELS: Record<SubjectFamily, string> = {
-  ITEM: 'کالا (نام آن برای شما قابل مشاهده نیست)',
-  CUSTOMER: 'مشتری (نام آن برای شما قابل مشاهده نیست)',
-  DOCUMENT: 'سند (نام آن برای شما قابل مشاهده نیست)',
+  ITEM: 'کالا (اطلاعات آن برای شما در دسترس نیست)',
+  CUSTOMER: 'مشتری (اطلاعات آن برای شما در دسترس نیست)',
+  DOCUMENT: 'سند (اطلاعات آن برای شما در دسترس نیست)',
   UNKNOWN: 'رکورد نامشخص',
 };
 
@@ -157,6 +165,24 @@ export const syncHistorySubjectName = (row: SyncHistoryRow): string => {
     : `${missing} (کد حسابداری ${row.referenceCode})`;
 };
 
+export const syncHistoryConnectionName = (row: SyncHistoryRow): string => {
+  const { status, name } = row.connection;
+  const label = name !== null && name !== '' ? name : 'اتصال بدون نام';
+
+  switch (status) {
+    case 'FOUND':
+      return label;
+    case 'DELETED':
+      return `${label} (غیرفعال‌شده)`;
+    case 'MISSING':
+      return 'اتصال حذف‌شده';
+    case 'NONE':
+      return 'بدون اتصال';
+    default:
+      return 'اتصال (اطلاعات آن برای شما در دسترس نیست)';
+  }
+};
+
 export const syncHistoryKindLabel = (kind: string): string =>
   SYNC_HISTORY_KIND_LABELS[kind] ?? 'عملیات ناشناخته';
 
@@ -187,12 +213,24 @@ const readSubject = (value: unknown): SyncHistoryRow['subject'] => {
 const readNullableText = (value: unknown): string | null =>
   typeof value === 'string' && value !== '' ? value : null;
 
+const CONNECTION_STATUSES: ConnectionStatus[] = ['FOUND', 'DELETED', 'MISSING', 'UNAVAILABLE', 'NONE'];
+
+const readConnection = (value: unknown): SyncHistoryRow['connection'] => {
+  const connection =
+    value !== null && typeof value === 'object'
+      ? (value as Record<string, unknown>)
+      : {};
+  const status = CONNECTION_STATUSES.find((entry) => entry === connection.status);
+
+  return { status: status ?? 'UNAVAILABLE', name: readNullableText(connection.name) };
+};
+
 export const parseSyncHistoryRows = (value: unknown): SyncHistoryRow[] =>
   readRows(value).map((row) => {
     const technical =
       row.technical !== null && typeof row.technical === 'object'
         ? (row.technical as Record<string, unknown>)
-        : {};
+        : null;
 
     return {
       id: String(row.id ?? ''),
@@ -200,22 +238,34 @@ export const parseSyncHistoryRows = (value: unknown): SyncHistoryRow[] =>
       state: String(row.state ?? ''),
       attempts: typeof row.attempts === 'number' ? row.attempts : 0,
       referenceCode: readNullableText(row.referenceCode),
-      connectionName: readNullableText(row.connectionName),
+      connection: readConnection(row.connection),
       createdAt: readNullableText(row.createdAt),
       updatedAt: readNullableText(row.updatedAt),
       errorCode: readNullableText(row.errorCode),
       subject: readSubject(row.subject),
-      technical: {
-        internalEntityId: readNullableText(technical.internalEntityId),
-        internalRevision:
-          typeof technical.internalRevision === 'number'
-            ? technical.internalRevision
-            : null,
-        correlationId: readNullableText(technical.correlationId),
-        payloadFingerprint: readNullableText(technical.payloadFingerprint),
-      },
+      technical:
+        technical === null
+          ? null
+          : {
+              internalEntityId: readNullableText(technical.internalEntityId),
+              internalRevision:
+                typeof technical.internalRevision === 'number'
+                  ? technical.internalRevision
+                  : null,
+              correlationId: readNullableText(technical.correlationId),
+              payloadFingerprint: readNullableText(technical.payloadFingerprint),
+            },
     };
   });
+
+export const parseSyncHistoryConnections = (value: unknown): ConnectionOption[] =>
+  readRows(value)
+    .map((connection) => ({
+      id: String(connection.id ?? ''),
+      name: readNullableText(connection.name) ?? 'اتصال بدون نام',
+      deleted: connection.deleted === true,
+    }))
+    .filter((connection) => connection.id !== '');
 
 const rangeStart = (range: DateRange): string | null => {
   const option = DATE_RANGE_OPTIONS.find((entry) => entry.id === range);
@@ -236,6 +286,29 @@ const REFUSAL_MESSAGES: Record<string, string> = {
   FORBIDDEN: 'شما به سوابق تبادل اطلاعات حسابداری دسترسی ندارید.',
   PERMISSION_DENIED: 'شما به سوابق تبادل اطلاعات حسابداری دسترسی ندارید.',
   INVALID_INPUT: 'فیلترهای انتخاب‌شده معتبر نیستند؛ آن‌ها را پاک کنید و دوباره تلاش کنید.',
+};
+
+const INVALID_FIELD_MESSAGES: Record<string, string> = {
+  search: 'متن جست‌وجو باید حداکثر ۱۰۰ نویسه و بدون نویسه‌های کنترلی باشد.',
+  kinds: 'نوع عملیات انتخاب‌شده شناخته‌شده نیست.',
+  states: 'نتیجهٔ انتخاب‌شده شناخته‌شده نیست.',
+  connectionId: 'اتصال حسابداری انتخاب‌شده معتبر نیست.',
+  createdFrom: 'تاریخ شروع بازهٔ زمانی معتبر نیست.',
+  createdTo: 'تاریخ پایان بازهٔ زمانی معتبر نیست.',
+  dateRange: 'تاریخ شروع بازهٔ زمانی نمی‌تواند بعد از تاریخ پایان باشد.',
+  page: 'شمارهٔ صفحه معتبر نیست.',
+  pageSize: 'تعداد ردیف هر صفحه معتبر نیست.',
+};
+
+export const syncHistoryFailureMessage = (data: Record<string, unknown>): string => {
+  const code = typeof data.code === 'string' ? data.code : '';
+  const field = typeof data.field === 'string' ? data.field : '';
+
+  if (code === 'INVALID_INPUT' && INVALID_FIELD_MESSAGES[field] !== undefined) {
+    return INVALID_FIELD_MESSAGES[field];
+  }
+
+  return REFUSAL_MESSAGES[code] ?? toPersianAccountingMessage(code, 'خواندن سوابق انجام نشد؛ دوباره تلاش کنید.');
 };
 
 const filterSelectStyle: CSSProperties = { ...styles.input, width: '100%' };
@@ -263,7 +336,7 @@ const SyncHistoryDetails = ({ row, onClose }: { row: SyncHistoryRow; onClose: ()
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--t-spacing-2)' }}>
         <DetailRow label="نام" value={syncHistorySubjectName(row)} />
         <DetailRow label="نوع عملیات" value={syncHistoryKindLabel(row.kind)} />
-        <DetailRow label="اتصال حسابداری" value={row.connectionName ?? 'اتصال نامشخص'} />
+        <DetailRow label="اتصال حسابداری" value={syncHistoryConnectionName(row)} />
         <DetailRow label="نتیجه" value={syncHistoryStateLabel(row.state)} />
         <DetailRow label="زمان عملیات" value={formatSyncHistoryTime(row.createdAt)} />
         <DetailRow label="آخرین تغییر وضعیت" value={formatSyncHistoryTime(row.updatedAt)} />
@@ -283,24 +356,28 @@ const SyncHistoryDetails = ({ row, onClose }: { row: SyncHistoryRow; onClose: ()
             ? 'علت این خطا در سابقهٔ عملیات ثبت نشده است.'
             : toPersianAccountingMessage(
                 row.errorCode,
-                'برای این خطا توضیح فارسی ثبت نشده است؛ کد فنی آن در بخش اطلاعات فنی آمده است.',
+                row.technical === null
+                  ? 'برای این خطا توضیح فارسی ثبت نشده است؛ برای جزئیات با مدیر تنظیمات حسابداری تماس بگیرید.'
+                  : 'برای این خطا توضیح فارسی ثبت نشده است؛ کد فنی آن در بخش اطلاعات فنی آمده است.',
               )}
         </InlineAlert>
       ) : null}
 
-      <Details summary="اطلاعات فنی">
-        <DetailRow label="شناسه عملیات" value={row.id} ltr />
-        <DetailRow label="شناسه رکورد داخلی" value={row.technical.internalEntityId ?? '—'} ltr />
-        <DetailRow
-          label="نسخهٔ داخلی"
-          value={row.technical.internalRevision === null ? '—' : String(row.technical.internalRevision)}
-          ltr
-        />
-        <DetailRow label="شناسه پیگیری" value={row.technical.correlationId ?? '—'} ltr />
-        <DetailRow label="کد فنی خطا" value={row.errorCode ?? '—'} ltr />
-        <DetailRow label="اثر انگشت درخواست" value={row.technical.payloadFingerprint ?? '—'} ltr />
-        <DetailRow label="نوع و وضعیت فنی" value={`${row.kind} / ${row.state}`} ltr />
-      </Details>
+      {row.technical !== null ? (
+        <Details summary="اطلاعات فنی">
+          <DetailRow label="شناسه عملیات" value={row.id} ltr />
+          <DetailRow label="شناسه رکورد داخلی" value={row.technical.internalEntityId ?? '—'} ltr />
+          <DetailRow
+            label="نسخهٔ داخلی"
+            value={row.technical.internalRevision === null ? '—' : String(row.technical.internalRevision)}
+            ltr
+          />
+          <DetailRow label="شناسه پیگیری" value={row.technical.correlationId ?? '—'} ltr />
+          <DetailRow label="کد فنی خطا" value={row.errorCode ?? '—'} ltr />
+          <DetailRow label="اثر انگشت درخواست" value={row.technical.payloadFingerprint ?? '—'} ltr />
+          <DetailRow label="نوع و وضعیت فنی" value={`${row.kind} / ${row.state}`} ltr />
+        </Details>
+      ) : null}
     </SettingsDialog>
   );
 };
@@ -314,11 +391,33 @@ export const AccountingSyncHistoryPanel = () => {
   const [pageSize, setPageSize] = useState(25);
   const [rows, setRows] = useState<SyncHistoryRow[]>([]);
   const [total, setTotal] = useState<number | null>(null);
-  const [connections, setConnections] = useState<{ id: string; name: string }[]>([]);
+  const [connections, setConnections] = useState<ConnectionOption[]>([]);
+  const [connectionsHasMore, setConnectionsHasMore] = useState(false);
+  const [connectionSearch, setConnectionSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [detail, setDetail] = useState<SyncHistoryRow | null>(null);
   const requestSequence = useRef(0);
+  const connectionSequence = useRef(0);
+
+  const loadConnections = async (search: string) => {
+    const sequence = connectionSequence.current + 1;
+
+    connectionSequence.current = sequence;
+
+    try {
+      const response = await callAccountingSyncHistoryConnectionsNestAction({ search });
+
+      if (sequence !== connectionSequence.current || !response.ok || response.data.success !== true) {
+        return;
+      }
+
+      setConnections(parseSyncHistoryConnections(response.data.connections));
+      setConnectionsHasMore(response.data.hasMore === true);
+    } catch {
+      // The connection filter stays as it was; the register itself is unaffected.
+    }
+  };
 
   const load = async (nextFilters: Filters, nextPage: number, nextPageSize: number) => {
     const sequence = requestSequence.current + 1;
@@ -342,9 +441,7 @@ export const AccountingSyncHistoryPanel = () => {
       }
 
       if (!response.ok || response.data.success !== true) {
-        const code = typeof response.data.code === 'string' ? response.data.code : '';
-
-        setError(REFUSAL_MESSAGES[code] ?? toPersianAccountingMessage(code, 'خواندن سوابق انجام نشد؛ دوباره تلاش کنید.'));
+        setError(syncHistoryFailureMessage(response.data));
 
         return;
       }
@@ -352,12 +449,6 @@ export const AccountingSyncHistoryPanel = () => {
       setError(null);
       setRows(parseSyncHistoryRows(response.data.operations));
       setTotal(typeof response.data.total === 'number' ? response.data.total : null);
-      setConnections(
-        readRows(response.data.connections).map((connection) => ({
-          id: String(connection.id ?? ''),
-          name: String(connection.name ?? ''),
-        })),
-      );
     } catch {
       if (sequence === requestSequence.current) {
         setError('ارتباط با سرور برقرار نشد؛ دوباره تلاش کنید.');
@@ -371,6 +462,7 @@ export const AccountingSyncHistoryPanel = () => {
 
   useEffect(() => {
     void load(EMPTY_FILTERS, 1, 25);
+    void loadConnections('');
     // Initial read only; every later read is started by the control that changed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -455,9 +547,26 @@ export const AccountingSyncHistoryPanel = () => {
           <select style={filterSelectStyle} value={filters.connectionId} onChange={(event) => applyFilters({ ...filters, connectionId: event.target.value })}>
             <option value="">همهٔ اتصال‌ها</option>
             {connections.map((connection) => (
-              <option key={connection.id} value={connection.id}>{connection.name}</option>
+              <option key={connection.id} value={connection.id}>
+                {connection.deleted ? `${connection.name} (غیرفعال‌شده)` : connection.name}
+              </option>
             ))}
           </select>
+          {connectionsHasMore ? (
+            <input
+              style={{ ...filterSelectStyle, marginTop: 'var(--t-spacing-1)' }}
+              value={connectionSearch}
+              placeholder="فهرست کامل نیست؛ نام اتصال را جست‌وجو کنید"
+              aria-label="جست‌وجوی اتصال حسابداری"
+              onChange={(event) => setConnectionSearch(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault();
+                  void loadConnections(connectionSearch.trim());
+                }
+              }}
+            />
+          ) : null}
         </label>
         <label style={{ ...styles.field, minWidth: 0 }}>
           <span style={styles.label}>بازهٔ زمانی</span>
@@ -523,8 +632,8 @@ export const AccountingSyncHistoryPanel = () => {
                       {name}
                     </NativeSettingsCell>
                     <NativeSettingsCell style={styles.cell}>{syncHistoryKindLabel(row.kind)}</NativeSettingsCell>
-                    <NativeSettingsCell style={{ ...styles.cell, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={row.connectionName ?? undefined}>
-                      {row.connectionName ?? 'اتصال نامشخص'}
+                    <NativeSettingsCell style={{ ...styles.cell, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={syncHistoryConnectionName(row)}>
+                      {syncHistoryConnectionName(row)}
                     </NativeSettingsCell>
                     <NativeSettingsCell style={styles.cell}>
                       <Badge tone={STATE_TONES[row.state] ?? 'neutral'}>{syncHistoryStateLabel(row.state)}</Badge>

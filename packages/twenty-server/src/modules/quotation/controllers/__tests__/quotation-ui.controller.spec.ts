@@ -36,6 +36,7 @@ const buildController = ({
   generateQuotationPdf = jest.fn(),
   listCustomerDocuments = jest.fn(),
   syncHistoryPage = jest.fn(),
+  syncHistoryConnections = jest.fn(),
 }: {
   authority: string | null;
   savePolicy?: jest.Mock;
@@ -49,6 +50,7 @@ const buildController = ({
   generateQuotationPdf?: jest.Mock;
   listCustomerDocuments?: jest.Mock;
   syncHistoryPage?: jest.Mock;
+  syncHistoryConnections?: jest.Mock;
 }) => {
   const taxPolicyAuthorityService = {
     resolveAuthority: jest.fn(async () => authority),
@@ -143,7 +145,10 @@ const buildController = ({
     { page: catalogPage, listOptions: catalogLists } as never,
     { getProfile: jest.fn(), saveProfile: jest.fn() } as never,
     { listActiveSellersPage: jest.fn() } as never,
-    { page: syncHistoryPage } as never,
+    {
+      page: syncHistoryPage,
+      connectionOptions: syncHistoryConnections,
+    } as never,
   );
 
   return {
@@ -201,6 +206,25 @@ describe('QuotationUiController accounting sync history', () => {
         page: 2,
         pageSize: 50,
       },
+      userAuthContext,
+    );
+  });
+
+  it('forwards only the search text to the connection filter options', async () => {
+    const syncHistoryConnections = jest.fn(async () => ({ success: true }));
+    const { controller } = buildController({
+      authority: null,
+      syncHistoryConnections,
+    });
+
+    await controller.actions({
+      action: 'accounting-sync-history-connections',
+      search: 'آسان',
+      settings: { injected: true },
+    } as never);
+
+    expect(syncHistoryConnections).toHaveBeenCalledWith(
+      { search: 'آسان' },
       userAuthContext,
     );
   });

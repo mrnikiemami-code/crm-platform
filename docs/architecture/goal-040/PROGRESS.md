@@ -196,3 +196,22 @@ Owner-approved report page «سوابق تبادل اطلاعات حسابدار
 - **T18:** not closed by this, and R07 is not approved; open T18 items unchanged.
 
 Evidence: `verification-sync-history/SYNC-HISTORY-REPORT.md`.
+
+## 2026-12-21 — Sync history final repair (Quotation 0.1.139)
+
+Final corrections on architect commit `181eb01c2c2`.
+- **Search:** entity-name search runs as permission-checked SQL subqueries scoped to each entity family. There is no id cap or in-memory accumulation, and person full names match in either order.
+- **Connections:** connections resolve without a row cap. A read-only connection list (id, name, deleted; at most 500, with `hasMore` and a name search) includes deactivated connections.
+- **Unavailable versus deleted:** restricted records are shown as unavailable, never as deleted. Person and Company are resolved independently.
+- **Technical details:** shown only with accounting-settings authority.
+- **Validation:** every input is validated, with a Persian message per field.
+- **No changes to:** schema, ledger, or other metadata. No new menu.
+
+Install and verification:
+- **Install:** one server Fast Build (identical hashes in server and worker). Quotation `0.1.139` via `apply --no-delete`; plan afterwards "No changes". The snapshot is identical apart from the installed version.
+- **Focused verification:** `verify-sync-history-final.cjs` ran on isolated tagged fixtures, all cleaned up, and covered 2,500 ledger rows, 230 search matches, 206 connections, a second workspace and temporary roles. 13 checks PASS, including exact database-order paging across 2,564 rows, Person/Company and field restrictions, cross-workspace denial, the legacy-URL refusal, read-only enforcement and the preserved owner ledger digest.
+- **Not run live:** the record-level predicate check. This instance lacks the Enterprise RLS entitlement (`ROW_LEVEL_PERMISSION_FEATURE_DISABLED`), and the only predicate-bearing role has no ledger read. Unit coverage only.
+- **Tests:** server specs 49/49, app panel tests 8/8, `tsgo` and oxlint clean.
+- **Scope:** T18 remains open; no R02, R05, R06 or G0 closure is claimed.
+
+Evidence: `verification-sync-history/SYNC-HISTORY-REPORT.md` (section "Final repair").
