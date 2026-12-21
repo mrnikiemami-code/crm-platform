@@ -1,3 +1,4 @@
+import { type PartyMatchCandidate } from 'src/domain/accounting/import-plan';
 import { asRecord, readString } from 'src/components/accounting/accounting-shared';
 import {
   parseMicrosExact,
@@ -68,6 +69,8 @@ export type ItemMappingRow = {
 export type PartyFieldChangeView = { field: string; before: string | null; after: string | null };
 
 export type PartyMappingRow = {
+  matchCandidates?: PartyMatchCandidate[];
+  matchCandidatesTruncated?: boolean;
   autoEligible?: boolean;
   externalPartyId: string;
   code: string;
@@ -328,6 +331,20 @@ export const parseItemMappingPage = (value: unknown): MappingPage<ItemMappingRow
   };
 };
 
+const readPartyMatchCandidates = (value: unknown): PartyMatchCandidate[] =>
+  Array.isArray(value) ? value.flatMap((entry) => {
+    const candidate = asRecord(entry);
+    const id = readString(candidate?.id);
+    const label = readString(candidate?.label);
+    const partyType = candidate?.partyType;
+    const matchedBy = readStringArray(candidate?.matchedBy).filter(
+      (reason): reason is PartyMatchCandidate['matchedBy'][number] =>
+        reason === 'NATIONAL_ID' || reason === 'ECONOMIC_CODE' || reason === 'MOBILE' || reason === 'NAME',
+    );
+    return id && label && (partyType === 'PERSON' || partyType === 'COMPANY') && matchedBy.length
+      ? [{ id, label, partyType, matchedBy }] : [];
+  }) : [];
+
 export const parsePartyMappingPage = (value: unknown): MappingPage<PartyMappingRow> => {
   const base = basePage(value);
 
@@ -361,6 +378,7 @@ export const parsePartyMappingPage = (value: unknown): MappingPage<PartyMappingR
           conflictCode: readNullableString(row.conflictCode),
           changeKind: row.changeKind === 'REMOTE_VERSION' || row.changeKind === 'PROFILE_DIFFERS' ? row.changeKind : null,
           profileChanges: readPartyFieldChanges(row.profileChanges),
+          ...(Array.isArray(row.matchCandidates) ? { matchCandidates: readPartyMatchCandidates(row.matchCandidates), matchCandidatesTruncated: row.matchCandidatesTruncated === true } : {}),
           warnings: readStringArray(row.warnings),
         },
       ];

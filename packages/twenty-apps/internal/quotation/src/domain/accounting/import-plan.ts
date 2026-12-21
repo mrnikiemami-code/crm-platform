@@ -557,7 +557,17 @@ export type PartyImportDecision =
   | 'AMBIGUOUS_CRM_MATCH'
   | 'DUPLICATE_REMOTE_CODE';
 
+export type PartyMatchCandidate = {
+  id: string;
+  label: string;
+  partyType: 'PERSON' | 'COMPANY';
+  matchedBy: ('NATIONAL_ID' | 'ECONOMIC_CODE' | 'MOBILE' | 'NAME')[];
+};
+
 export type PartyImportRow = AccountingPartyProfile & {
+  // Read-only suggestions computed from this row's own normalized identity.
+  matchCandidates?: PartyMatchCandidate[];
+  matchCandidatesTruncated?: boolean;
   autoEligible?: boolean;
   externalPartyId: string;
   code: string;

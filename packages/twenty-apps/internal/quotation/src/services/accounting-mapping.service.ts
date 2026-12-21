@@ -426,7 +426,7 @@ export const loadPartyMappingPage = async (
 
     return {
       connectionId: input.connectionId,
-      rows: await enrichPartyRows(built.rows, execute, input.connectionId),
+      rows: await enrichPartyRows(built.rows, execute, input.connectionId, undefined, true),
       nextCursor: built.nextCursor ?? null,
       hasNextPage: built.hasNextPage,
       totalKnown: built.totalKnown,
@@ -491,7 +491,7 @@ export const loadPartyMappingPage = async (
 
   return {
     connectionId: input.connectionId,
-    rows: await enrichPartyRows(page.rows, execute, input.connectionId),
+    rows: await enrichPartyRows(page.rows, execute, input.connectionId, undefined, true),
     nextCursor: page.nextCursor,
     hasNextPage: page.hasNextPage,
     totalKnown: page.totalKnown,

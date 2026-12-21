@@ -34,7 +34,7 @@ import {
   sharedStyles as styles,
 } from 'src/components/accounting/accounting-shared';
 import { CustomerFinanceReport, loadLinkedFinanceCustomers, parseFinanceOption, type FinanceCustomerSelection } from 'src/components/accounting/customer-finance-report';
-import { SearchableCombobox, type ComboboxLoader, type ComboboxOption } from 'src/components/shared/searchable-combobox';
+import { SearchableCombobox, localComboboxLoader, type ComboboxLoader, type ComboboxOption } from 'src/components/shared/searchable-combobox';
 import {
   EMPTY_PARTY_APPLY_COUNTS,
   PARTY_TYPE_LABELS,
@@ -790,8 +790,23 @@ const CustomerMatchDialog = ({ connectionId, row, current, onClose, onPick }: {
   );
   // Keep the accounting-specific authorization and connection scope; only the
   // presentation is shared with the other searchable CRM selectors.
+  const [scope, setScope] = useState<'MATCHED' | 'SEARCH'>('MATCHED');
+  const suggestions = (row.matchCandidates ?? []).filter(candidate => candidate.partyType === partyType);
+  const matchedOptions = suggestions.map(candidate => ({
+    id: candidate.id,
+    label: candidate.label,
+    detail: candidate.matchedBy.map(reason => ({
+      NATIONAL_ID: 'شناسه ملی یکسان',
+      ECONOMIC_CODE: 'کد اقتصادی یکسان',
+      MOBILE: 'شماره همراه یکسان',
+      NAME: 'نام یکسان',
+    })[reason]).join('، '),
+  }));
   const cursors = useRef(new Map<string, string>());
   const loadCandidates: ComboboxLoader = async (search, offset) => {
+    if (scope === 'MATCHED') return localComboboxLoader(matchedOptions)(search, offset);
+    // Broad search is explicitly requested and never runs without a query.
+    if (search.trim().length < 2) return { options: [], nextOffset: null };
     const key = (at: number) => JSON.stringify([partyType, search, at]);
     const cursor = offset === 0 ? null : cursors.current.get(key(offset));
     if (offset > 0 && !cursor) return { options: [], nextOffset: null };
@@ -833,16 +848,27 @@ const CustomerMatchDialog = ({ connectionId, row, current, onClose, onPick }: {
         {(['PERSON', 'COMPANY'] as const).map(type => (
           <label key={type} style={{ ...styles.label, display: 'flex', alignItems: 'center', gap: 4 }}>
             <input type="radio" checked={partyType === type} onChange={() => { setPartyType(type); setChoice(null); }} />
-            {PARTY_TYPE_LABELS[type]}
+            {PARTY_TYPE_LABELS[type]}{scope === 'MATCHED' ? ' (' + (row.matchCandidates ?? []).filter(candidate => candidate.partyType === type).length.toLocaleString('fa-IR') + ')' : ''}
           </label>
         ))}
       </div>
+      <div style={styles.row} role="group" aria-label="فیلتر مشتریان">
+        <button type="button" aria-pressed={scope === 'MATCHED'} style={{ ...styles.button, ...(scope === 'MATCHED' ? styles.buttonPrimary : {}) }} onClick={() => setScope('MATCHED')}>مشتریان متناظر</button>
+        <button type="button" aria-pressed={scope === 'SEARCH'} style={{ ...styles.button, ...(scope === 'SEARCH' ? styles.buttonPrimary : {}) }} onClick={() => setScope('SEARCH')}>جست‌وجوی سایر مشتریان</button>
+      </div>
+      {scope === 'MATCHED' && suggestions.length === 0 ? (
+        <span style={styles.meta}>مشتری متناظر احتمالی در این نوع پیدا نشد. برای انتخاب مشتری دیگر، جست‌وجوی سایر مشتریان را بزنید.</span>
+      ) : scope === 'SEARCH' ? (
+        <span style={styles.meta}>حداقل دو حرف از نام مشتری را جست‌وجو کنید.</span>
+      ) : row.matchCandidatesTruncated ? (
+        <span style={styles.meta}>تا ۵۰ مشتری متناظر در هر نوع نمایش داده می‌شوند؛ برای موارد دیگر جست‌وجو کنید.</span>
+      ) : null}
       <SearchableCombobox
-        key={partyType}
+        key={partyType + ':' + scope}
         label="مشتری متناظر در CRM"
         value={choice?.id ?? ''}
         selectedLabel={choice?.label}
-        placeholder="جست‌وجو و انتخاب مشتری متناظر…"
+        placeholder={scope === 'MATCHED' ? 'انتخاب از مشتریان متناظر…' : 'جست‌وجوی مشتری در CRM…'}
         loadPage={loadCandidates}
         onChange={setChoice}
       />

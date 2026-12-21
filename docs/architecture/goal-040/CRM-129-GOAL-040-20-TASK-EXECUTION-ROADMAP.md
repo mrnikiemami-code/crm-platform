@@ -240,8 +240,8 @@ A01–A20 مطابق ledger 038 باقی می‌مانند؛ T17/T18 disposition
 | T10 | مشتری دوطرفه | READY_FOR_OWNER_T10_UAT | f5736d1f94d |  quotation 0.1.120; G01–G65 65/65 PASS; integration 28/28; browser W01–W15 both viewports; 29/29 dependencies preserved; owner T10 UAT pending (focused handoff, not a numbered review); T11 awaits architect |
 | T11 | فروشنده/صادرکننده | READY_FOR_OWNER_T11_UAT | (see T11 commit) | quotation 0.1.127; Jest 181/181; Vitest 1004/1004; runtime+browser (:3001) 7/7 PASS (`verification-t11/T11-VERIFICATION-REPORT.md`); owner digests byte-identical; T12 next after T11 technical closure; R04 after T12 |
 | T12 | تجاری/مالی مشتری | STOP_FOR_OWNER_R04_RETEST | (see R04 commit) | quotation 0.1.128 → R04 corrections on 0.1.129; Nest+PG+Mock+browser (:3001) 7/7 PASS (`verification-r04/R04-VERIFICATION-REPORT.md`); T12 evidence `verification-t12/T12-VERIFICATION-REPORT.md` retained; owner digests identical; T13 not started |
-| T13 | payload قطعی | NOT_STARTED | — | — |
-| T14 | ارسال Mock | NOT_STARTED | — | — |
+| T13 | payload قطعی | ARCHITECT_REVIEW_STARTED | — | Existing seal/export path identified; execute must bind to the exact operator-reviewed preview. Close T13 before T14. |
+| T14 | ارسال Mock | QUEUED_AFTER_T13 | — | Owner requested continuation; one combined T13→T14 delivery without skipping dependency. |
 | T15 | مغایرت/تکرار | NOT_STARTED | — | — |
 | T16 | امنیت/transport OFF | NOT_STARTED | — | — |
 | T17 | ظرفیت/همزمانی/ممیزی | NOT_STARTED | — | — |
@@ -254,7 +254,7 @@ A01–A20 مطابق ledger 038 باقی می‌مانند؛ T17/T18 disposition
 | R01 | T03 | OWNER_ACCEPTED — CLOSED | 2026-12-07T22:56:15Z; owner confirmed manual scrollbar drag works after 1351682e01e; other UAT previously accepted; automation drag incomplete, not PASS |
 | R02 | T06 | PENDING | — |
 | R03 | T09 | OWNER_ACCEPTED — GAPS_CLOSED | 2026-12-18T04:41Z owner accepted R03; architect authorized T10 on 8b03762; owner/architect disposition: close T09 residual gaps (G04, G12, G16, G17, G18, G24, G29, G30, G31, G37, G39, G41, G45, G50) before T10 implementation. Closed on quotation 0.1.118 (G41/G45 outbound defects and Items-tab table collapse fixed); T09 matrix 52/52 PASS — `verification-t09/gap-closure/T09-GAP-CLOSURE-REPORT.md` |
-| R04 | T12 | AWAITING_OWNER_RETEST | Owner R04 review returned six corrections (transfer grid, group price mapping, finance report, sales-representative directory, per-draft issuer, form overlays); delivered on quotation 0.1.129 from baseline `b9ef9add48e` — `verification-r04/R04-VERIFICATION-REPORT.md` |
+| R04 | T12 | OWNER_ACCEPTED_FOLLOWUP_PENDING_BUILD | Owner R04 review returned six corrections (transfer grid, group price mapping, finance report, sales-representative directory, per-draft issuer, form overlays); delivered on quotation 0.1.129 from baseline `b9ef9add48e` — `verification-r04/R04-VERIFICATION-REPORT.md` |
 | R05 | T15 | PENDING | — |
 | R06 | T18 | PENDING | — |
 | R07 | T20 | PENDING | — |
@@ -342,3 +342,10 @@ Baseline `b9ef9add48ebbc477284ea7163bab01f7a1dd505`. Evidence: [R04 verification
 - **Customer price groups.** A price-group → CRM price list map (`priceGroupMappings`) is kept once per connection inside the existing price-mapping dialog, replacing per-customer configuration. A missing group never blocks transfer or quotation creation; the draft shows a suggestion only.
 - **Issuer.** Workspace legal profile remains the single default; a draft may carry its own issuer values (authorized editors), sealed at issue. Global settings are never written by a draft; seals/PDFs immutable.
 - **Finance report eligibility.** The customer picker applies the finance read's identity rules (one live LINKED link with remote version, numeric accounting id, unique on both sides, role-visible), so it never offers a customer whose report would be refused. The 100-proforma bound is a CRM guard, not a vendor limit.
+
+
+## Owner continuation — R04 final matching filter; T13 → T14 (2026-12-21)
+
+Owner accepted the R04 retest at quotation 0.1.131 (baseline `7ad237daa2dbdbc1bf7990b686da348aa7de2a8d`), conditioned on defaulting the matching dialog to actual identity candidates and requiring explicit search to see other CRM customers. The final filter source is included in 0.1.132; deployment and browser verification remain pending. Candidates reuse the already-targeted identity lookup for the current page, rank national/economic identity before mobile/name, exclude deleted and unrelated records, cap 50 per kind, and never authorize a link. Arbitrary CRM search requires explicit mode and a nonempty query (at least two characters); no empty-query global listing. Existing transfer authority remains unchanged.
+
+Owner requested T14 after this fix. T13 is a hard dependency, so deliver T13 then T14 in one bounded task, no extra owner stop between them. Initial architecture review confirms existing `previewQuotationExport`, `executeQuotationExport`, document mapper, deterministic operation claim and Mock infrastructure must be reused. A concrete gap is that `accounting-documents-section.tsx` currently invokes execute directly after a generic count confirmation, while `accounting-outbound.ts` strips the claim and accepts execute without the fingerprint the operator saw. T13 must expose only the opaque expected fingerprint with the read-only preview, bind the confirmed operator selection to it at execute before claim/remote write, fail closed on stale/missing fingerprint, and show line/totals preview in the actual documents workflow. Keep raw claim snapshot private and no changes to sealed revision/history. T14 then proves single and selected document dispatch to durable Mock, flags/role/destination refusals, independent readback, explicit ACK vs confirmed vs unknown, and no writes from drafts. Preserve owner data, existing branch, :3001, apply --no-delete, one Fast Build after required source changes; only targeted verification. No live Asan or G1/G2 authorization; stop at READY_FOR_OWNER_T14_UAT. T15 not started until this delivery closes.

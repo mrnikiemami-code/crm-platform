@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { crmPartyFields, enrichPartyRows, loadCrmPartyIdentities, resolvePartyIdentity, stableCustomerRecordId, type CrmPartyIdentity } from 'src/services/accounting-party-identity.service';
+import { collectPartyMatchCandidates, crmPartyFields, enrichPartyRows, loadCrmPartyIdentities, resolvePartyIdentity, stableCustomerRecordId, type CrmPartyIdentity } from 'src/services/accounting-party-identity.service';
 import { mergeSourcePartyProfile } from 'src/domain/accounting/party-profile';
 import { MOCK_PARTY_UAT_100 } from 'src/domain/accounting/adapters/mock/mock-dataset';
 import { planPartyImport } from 'src/domain/accounting/import-plan';
@@ -12,6 +12,22 @@ const person: CrmPartyIdentity = {
   phones: { primaryPhoneNumber: '9120000000', primaryPhoneCountryCode: 'IR', primaryPhoneCallingCode: '+98', additionalPhones: [] },
 };
 describe('accounting CRM identity authority', () => {
+  it('lists only this accounting customer’s non-deleted identity matches, strongest first', () => {
+    const [row] = planPartyImport({
+      remoteParties: [{ ...MOCK_PARTY_UAT_100[0], ...remote, externalPartyId: 'R1', partyType: 'PERSON', legalNationalId: null }],
+      links: [], crmParties: [],
+    }).rows;
+    const mobileOnly = { ...person, id: 'mobile-match', name: 'مشتری دوم', nationalCode: null, mobile: '+989121234567' };
+    const unrelated = { ...person, id: 'unrelated', name: 'نام دیگر', nationalCode: null, mobile: '09129999999' };
+    const deleted = { ...person, id: 'deleted', deletedAt: '2026-11-26T12:00:00Z' };
+    expect(collectPartyMatchCandidates(row, [unrelated, mobileOnly, deleted, person])).toEqual({
+      matchCandidates: [
+        { id: person.id, label: person.name, partyType: 'PERSON', matchedBy: ['NATIONAL_ID'] },
+        { id: mobileOnly.id, label: mobileOnly.name, partyType: 'PERSON', matchedBy: ['MOBILE'] },
+      ],
+      matchCandidatesTruncated: false,
+    });
+  });
   it('retains leading zeroes and normalizes Persian and Arabic digits', () => {
     expect(normalizeNationalCode(remote.nationalCode)).toBe('0012345678');
     expect(normalizeNationalCode('٠٠١٢٣٤٥٦٧٨')).toBe('0012345678');

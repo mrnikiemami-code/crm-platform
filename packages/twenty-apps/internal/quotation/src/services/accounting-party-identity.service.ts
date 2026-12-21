@@ -13,7 +13,7 @@ import {
   type PartyIdentityAttributes,
   splitPartyPersonName,
 } from 'src/domain/accounting/party-identity';
-import { type PartyImportRow } from 'src/domain/accounting/import-plan';
+import { type PartyImportRow, type PartyMatchCandidate } from 'src/domain/accounting/import-plan';
 
 type Execute = (query: string) => Promise<Record<string, unknown>>;
 type Kind = 'PERSON' | 'COMPANY';
@@ -376,11 +376,42 @@ const loadReverseLinks = async (connectionId: string, internalIds: string[], exe
   });
 };
 
+// Each row's candidates come from the already-targeted CRM lookup, not a global
+// picker query or another row's identities. Ranking is display-only; it never
+// changes resolvePartyIdentity or grants permission to link a record.
+const MATCH_CANDIDATES_PER_KIND = 50;
+export const collectPartyMatchCandidates = (row: PartyImportRow, crm: CrmPartyIdentity[]): {
+  matchCandidates: PartyMatchCandidate[];
+  matchCandidatesTruncated: boolean;
+} => {
+  const national = partyNationalIdentity(row);
+  const economic = normalizeEconomicCode(row.economicCode);
+  const mobile = normalizeIranMobile(row.mobile);
+  const name = normalizePartyName(partyDisplayName(row));
+  const candidates = crm.flatMap((entry) => {
+    if (entry.deletedAt || !entry.id || !entry.name.trim()) return [];
+    const matchedBy: PartyMatchCandidate['matchedBy'] = [];
+    if (national !== null && normalizeNationalCode(entry.nationalCode) === national) matchedBy.push('NATIONAL_ID');
+    if (economic !== null && normalizeEconomicCode(entry.economicCode) === economic) matchedBy.push('ECONOMIC_CODE');
+    if (mobile !== null && normalizeIranMobile(entry.mobile) === mobile) matchedBy.push('MOBILE');
+    if (name !== '' && normalizePartyName(entry.name) === name) matchedBy.push('NAME');
+    return matchedBy.length ? [{ id: entry.id, label: entry.name, partyType: entry.partyType, matchedBy }] : [];
+  });
+  const score = (candidate: PartyMatchCandidate) =>
+    candidate.matchedBy.reduce((total, key) => total + ({ NATIONAL_ID: 8, ECONOMIC_CODE: 4, MOBILE: 2, NAME: 1 })[key], 0);
+  const ranked = candidates.sort((a, b) => score(b) - score(a) || a.label.localeCompare(b.label, 'fa') || a.id.localeCompare(b.id));
+  const matchCandidates = (['PERSON', 'COMPANY'] as const).flatMap((kind) =>
+    ranked.filter((entry) => entry.partyType === kind).slice(0, MATCH_CANDIDATES_PER_KIND),
+  );
+  return { matchCandidates, matchCandidatesTruncated: ranked.length > matchCandidates.length };
+};
+
 export const enrichPartyRows = async (
   rows: PartyImportRow[],
   execute: Execute = executeRecordGraphql,
   connectionId?: string,
   knownLinks?: PartyLinkIndex,
+  includeMatchCandidates = false,
 ): Promise<PartyImportRow[]> => {
   const eligible = rows.filter((row) => row.decision !== 'DUPLICATE_REMOTE_CODE' &&
     (row.existingLinkId !== null || resolvePartyKind(row) !== null || partyNationalIdentity(row) !== null || normalizeEconomicCode(row.economicCode) !== null || normalizeIranMobile(row.mobile) !== null));
@@ -388,7 +419,12 @@ export const enrichPartyRows = async (
     ...(row.suggestedInternalPartyId ? [row.suggestedInternalPartyId] : []),
     ...(connectionId && row.externalPartyId ? [stableCustomerRecordId(connectionId, row.externalPartyId)] : []),
   ]), execute);
-  const classify = (links: PartyLinkIndex) => rows.map((row) => classifyPartyRow(row, crm, connectionId, links));
+  const classify = (links: PartyLinkIndex) => rows.map((row) => {
+    const classified = classifyPartyRow(row, crm, connectionId, links);
+    return includeMatchCandidates && (classified.decision === 'AMBIGUOUS_CRM_MATCH' || classified.decision === 'NEEDS_CRM_RECORD')
+      ? { ...classified, ...collectPartyMatchCandidates(row, crm) }
+      : classified;
+  });
   const firstPass = classify(knownLinks ?? []);
   if (knownLinks !== undefined || !connectionId) return firstPass;
   const suggested = firstPass.filter((row) => row.decision === 'LINK_SUGGESTED' && row.suggestedInternalPartyId)
