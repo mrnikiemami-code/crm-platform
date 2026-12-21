@@ -1,0 +1,76 @@
+{
+  "stamp": "1797822799243",
+  "tag": "T14V799243",
+  "results": {
+    "T14-browser-walkthrough-3001": {
+      "status": "PASS",
+      "detail": {
+        "matching": {
+          "personTypeLabel": "شخص (۰)",
+          "matchedOptions": 0,
+          "searches": [
+            "فر"
+          ],
+          "searchResults": 12
+        },
+        "single": {
+          "quotation": "QT-1405-000086",
+          "documentNumber": "500"
+        },
+        "bulk": {
+          "sent": "QT-1405-000087",
+          "documentNumber": "501",
+          "blocked": "QT-1405-000088"
+        },
+        "rewrittenRequests": 17,
+        "exportPreviews": 3
+      }
+    },
+    "T14-ledger-and-vendor-readback": {
+      "status": "PASS",
+      "detail": {
+        "ledgerA": "SUCCEEDED:500:64",
+        "ledgerB": "SUCCEEDED:501:64",
+        "vendorCounter": {
+          "before": 500,
+          "after": 502
+        },
+        "historyRows": 1
+      }
+    },
+    "T14-refusals-without-writes": {
+      "status": "PASS",
+      "detail": {
+        "missingFingerprint": "QUOTATION_EXPORT_PREVIEW_STALE",
+        "staleFingerprint": "QUOTATION_EXPORT_PREVIEW_STALE",
+        "draft": "QUOTATION_NOT_APPROVED",
+        "unauthorizedRole": "FORBIDDEN",
+        "invalidDestination": "CONNECTION_NOT_FOUND",
+        "alreadySent": "ALREADY_SUCCEEDED"
+      }
+    },
+    "T14-owner-preservation": {
+      "status": "PASS",
+      "detail": {
+        "afterDigests": {
+          "quotations": "e744c3141ca38c1e1d3fc353d12f6097",
+          "revisions": "d904222c9586a7530d6cb2353275411e",
+          "connections": "af711711d7add6c8406d521d721b964e",
+          "partyLinks": "f56c86f843a20c3e6f333eeb68d11f55",
+          "itemLinks": "d772769a6da5307fa73344d2470fa2e4",
+          "syncOperations": "da667470788dbe863aad827e7946480d",
+          "sequence": "QUOTATION:1405:85",
+          "persons": "d6ab033db268e817afd6c8aef9e421e8",
+          "mockState": "f16e3261980845f5e20bf0ecf63628ee"
+        },
+        "fixtureQuotations": {
+          "A": "QT-1405-000086",
+          "B": "QT-1405-000087",
+          "D": "QT-1405-000088",
+          "E": "QT-1405-000089",
+          "C": "DRAFT"
+        }
+      }
+    }
+  }
+}

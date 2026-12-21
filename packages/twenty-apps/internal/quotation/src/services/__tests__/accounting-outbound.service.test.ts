@@ -190,13 +190,14 @@ const quotationExecute = ({
       const payloadSnapshot = snapshotLiteral ? JSON.parse(snapshotLiteral) : null;
       claimed = { id, payloadSnapshot, kind: 'QUOTATION_REVISION_PUSH', state: 'IN_FLIGHT',
         internalEntityId: quotationId, internalRevision: 2, attempts: 1, correlationId: id,
-        connection: { id: 'conn-1' }, externalDocumentId: null, errorCode: null, payloadFingerprint: fingerprint };
+        // The record API echoes unset text fields as '' rather than null.
+        connection: { id: 'conn-1' }, externalDocumentId: '', errorCode: '', payloadFingerprint: fingerprint };
       return { createAccountingSyncOperation: claimed };
     }
     if (query.includes('FinishQuotationClaim')) {
       const state = /state: "([^"]+)"/.exec(query)?.[1];
-      const externalDocumentId = /externalDocumentId: "([^"]+)"/.exec(query)?.[1] ?? null;
-      const errorCode = /errorCode: "([^"]+)"/.exec(query)?.[1] ?? null;
+      const externalDocumentId = /externalDocumentId: "([^"]+)"/.exec(query)?.[1] ?? '';
+      const errorCode = /errorCode: "([^"]+)"/.exec(query)?.[1] ?? '';
       if (claimed?.state !== 'IN_FLIGHT') return { updateAccountingSyncOperations: [] };
       expect(query).toContain('state: { eq: "IN_FLIGHT" }');
       expect(query).toContain('payloadFingerprint: { eq:');
@@ -721,6 +722,13 @@ describe('Asan primary unit authority', () => {
 });
 
 describe('quotation export', () => {
+  const reviewedFingerprint = async (execute: ReturnType<typeof quotationExecute>) => {
+    const preview = await previewQuotationExport({
+      connectionId: 'conn-1', quotationId: 'q-1', adapter: new MockAccountingAdapter(), settings: settings(), flags: flags(),
+    }, { execute });
+    return preview.ok ? preview.value.claim?.fingerprint ?? '' : '';
+  };
+
   it('previews a ready, approved, rial quotation without writing', async () => {
     const execute = quotationExecute();
     const preview = await previewQuotationExport(
@@ -785,6 +793,44 @@ describe('quotation export', () => {
     });
   });
 
+  it('exposes sealed totals and an amount reconciliation check in the preview', async () => {
+    const preview = await previewQuotationExport({
+      connectionId: 'conn-1', quotationId: 'q-1', adapter: new MockAccountingAdapter(), settings: settings(), flags: flags(),
+    }, { execute: quotationExecute() });
+    expect(preview.ok && preview.value.documentPreview.checks).toContainEqual({ code: 'AMOUNT_RECONCILED', ok: true });
+    expect(preview.ok && preview.value.documentPreview.totals.total).not.toBeNull();
+    expect(preview.ok && preview.value.claim?.fingerprint).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it.each([
+    ['missing', ''],
+    ['malformed', 'not-a-digest'],
+    ['stale', 'a'.repeat(64)],
+  ])('refuses a %s reviewed fingerprint before any claim or vendor call', async (_label, expectedFingerprint) => {
+    const execute = quotationExecute();
+    const adapter = new MockAccountingAdapter();
+    const dispatch = vi.spyOn(adapter, 'registerProforma');
+    const outcome = await executeQuotationExport({
+      connectionId: 'conn-1', quotationId: 'q-1', adapter, settings: settings(), flags: flags(), expectedFingerprint,
+    }, { execute });
+    expect(outcome).toMatchObject({ ok: false, refusal: { code: 'QUOTATION_EXPORT_PREVIEW_STALE' } });
+    expect(dispatch).not.toHaveBeenCalled();
+    expect(execute.mock.calls.some(([query]) => String(query).includes('mutation'))).toBe(false);
+  });
+
+  it('refuses when the document changed after the operator reviewed it', async () => {
+    const reviewed = await reviewedFingerprint(quotationExecute());
+    const execute = quotationExecute();
+    const adapter = new MockAccountingAdapter();
+    const dispatch = vi.spyOn(adapter, 'registerProforma');
+    const outcome = await executeQuotationExport({
+      connectionId: 'conn-1', quotationId: 'q-1', adapter, settings: settings({ defaultStorageId: '9' }), flags: flags(), expectedFingerprint: reviewed,
+    }, { execute });
+    expect(outcome).toMatchObject({ ok: false, refusal: { code: 'QUOTATION_EXPORT_PREVIEW_STALE' } });
+    expect(dispatch).not.toHaveBeenCalled();
+    expect(execute.mock.calls.some(([query]) => String(query).includes('mutation'))).toBe(false);
+  });
+
   it('registers the document only for an approved quotation and records the operation', async () => {
     const execute = quotationExecute();
 
@@ -795,6 +841,7 @@ describe('quotation export', () => {
         adapter: new MockAccountingAdapter(),
         settings: settings(),
         flags: flags(),
+        expectedFingerprint: await reviewedFingerprint(execute),
       },
       { execute },
     );
@@ -822,6 +869,7 @@ describe('quotation export', () => {
     const dispatch = vi.spyOn(adapter, 'registerProforma');
     const outcome = await executeQuotationExport({
       connectionId: 'conn-1', quotationId: 'q-1', adapter, settings: settings(), flags: flags(),
+      expectedFingerprint: await reviewedFingerprint(quotationExecute()),
     }, { execute });
     expect(outcome).toMatchObject({ ok: false, refusal: { code } });
     expect(dispatch).not.toHaveBeenCalled();
@@ -833,7 +881,8 @@ describe('quotation export', () => {
     const execute = quotationExecute();
     const adapter = new MockAccountingAdapter();
     const dispatch = vi.spyOn(adapter, 'registerProforma').mockRejectedValueOnce(new Error('transport disconnected'));
-    const input = { connectionId: 'conn-1', quotationId: 'q-1', adapter, settings: settings(), flags: flags() };
+    const input = { connectionId: 'conn-1', quotationId: 'q-1', adapter, settings: settings(), flags: flags(),
+      expectedFingerprint: await reviewedFingerprint(quotationExecute()) };
     const outcome = await executeQuotationExport(input, { execute });
     expect(outcome).toMatchObject({ ok: false, refusal: { code: 'RECONCILIATION_REQUIRED' } });
     expect(execute.mock.calls.some(([query]) => query.includes('FinishQuotationClaim') && query.includes('"MANUAL_EXPORT_REQUIRED"'))).toBe(true);
@@ -851,6 +900,7 @@ describe('quotation export', () => {
         adapter: new MockAccountingAdapter(),
         settings: settings(),
         flags: flags(),
+        expectedFingerprint: await reviewedFingerprint(quotationExecute()),
       },
       { execute },
     );

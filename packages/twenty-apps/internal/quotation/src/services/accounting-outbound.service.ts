@@ -1194,10 +1194,12 @@ type QuotationClaimIdentity = { id: string; connectionId: string; quotationId: s
 const verifyClaimReceipt = (node: unknown, claim: QuotationClaimIdentity, state: AccountingOperationState,
   externalDocumentId: string | null, errorCode: string | null): boolean => {
   const row = asRecord(node);
+  // The record API returns an unset text field as '' rather than null.
+  const nullableText = (value: unknown) => (value === '' ? null : value);
   return !!row && row.id === claim.id && row.kind === 'QUOTATION_REVISION_PUSH' &&
     row.internalEntityId === claim.quotationId && row.internalRevision === claim.revisionNumber &&
-    row.state === state && row.attempts === 1 && row.externalDocumentId === externalDocumentId &&
-    row.errorCode === errorCode && row.correlationId === claim.id &&
+    row.state === state && row.attempts === 1 && nullableText(row.externalDocumentId) === externalDocumentId &&
+    nullableText(row.errorCode) === errorCode && row.correlationId === claim.id &&
     row.payloadFingerprint === claim.fingerprint && row.payloadSnapshot === claim.snapshot &&
     asRecord(row.connection)?.id === claim.connectionId;
 };
@@ -1209,12 +1211,15 @@ export const executeQuotationExport = async (
     adapter,
     settings,
     flags,
+    expectedFingerprint,
   }: {
     connectionId: string;
     quotationId: string;
     adapter: AccountingAdapter;
     settings: ConnectionSettings;
     flags: OutboundFlags;
+    // The opaque fingerprint of the preview the operator reviewed.
+    expectedFingerprint: string;
   },
   dependencies: OutboundDependencies = {},
 ): Promise<
@@ -1224,6 +1229,9 @@ export const executeQuotationExport = async (
     documentNumber: string;
   }>
 > => {
+  if (!/^[0-9a-f]{64}$/.test(expectedFingerprint)) {
+    return refused('QUOTATION_EXPORT_PREVIEW_STALE', 'no reviewed document preview; nothing was claimed');
+  }
   const active = await requireActiveAccountingConnection(connectionId, {
     execute: dependencies.execute,
   });
@@ -1272,6 +1280,10 @@ export const executeQuotationExport = async (
   const initial = preview.value.claim;
   const revisionNumber = preview.value.revisionVersion;
   if (initial === null || revisionNumber === null) return refused('REVISION_MISMATCH', 'no verified payload to claim');
+  // The operator approved one exact payload; anything else must be reviewed again.
+  if (initial.fingerprint !== expectedFingerprint) {
+    return refused('QUOTATION_EXPORT_PREVIEW_STALE', 'document differs from the reviewed preview; nothing was claimed');
+  }
   const fresh = await previewQuotationExport({ connectionId, quotationId, adapter, settings, flags, destinationBinding: activeBinding }, dependencies);
   if (!fresh.ok) return fresh;
   if (fresh.value.decision.kind !== 'READY' || fresh.value.decision.operationId !== decision.operationId ||
@@ -1469,7 +1481,9 @@ export type ExportableQuotationRow = {
   issuedAt: string | null;
   totalExact: string | null;
   revisionVersion: number | null;
-  sendState: 'PENDING' | 'SENT' | 'IN_FLIGHT' | 'FAILED';
+  // SENT is destination-confirmed; ACKNOWLEDGED kept a document number that still needs
+  // reconciliation; UNKNOWN has no observable outcome. Only PENDING may be dispatched.
+  sendState: 'PENDING' | 'SENT' | 'ACKNOWLEDGED' | 'UNKNOWN' | 'IN_FLIGHT' | 'FAILED';
   lastErrorCode: string | null;
   externalDocumentId: string | null;
 };
@@ -1601,20 +1615,27 @@ export const listExportableQuotations = async (
       const state = readString(operation.state);
       return state === 'IN_FLIGHT' || state === 'PENDING';
     });
-    const failed = matching.find((operation) => {
+    const manual = matching.find(
+      (operation) => readString(operation.state) === 'MANUAL_EXPORT_REQUIRED',
+    );
+    const failed = manual ?? matching.find((operation) => {
       const state = readString(operation.state);
       return (
         state === 'FAILED_RETRYABLE' ||
         state === 'FAILED_FINAL' ||
-        state === 'MANUAL_EXPORT_REQUIRED'
+        state === 'CANCELLED'
       );
     });
+    const manualDocumentId =
+      manual === undefined ? '' : readString(manual.externalDocumentId);
 
     let sendState: ExportableQuotationRow['sendState'] = 'PENDING';
     if (succeeded !== undefined) {
       sendState = 'SENT';
     } else if (inFlight !== undefined) {
       sendState = 'IN_FLIGHT';
+    } else if (manual !== undefined) {
+      sendState = manualDocumentId === '' ? 'UNKNOWN' : 'ACKNOWLEDGED';
     } else if (failed !== undefined) {
       sendState = 'FAILED';
     }
@@ -1635,7 +1656,7 @@ export const listExportableQuotations = async (
         failed === undefined ? null : readString(failed.errorCode) || null,
       externalDocumentId:
         succeeded === undefined
-          ? null
+          ? manualDocumentId || null
           : readString(succeeded.externalDocumentId) || null,
     });
   }

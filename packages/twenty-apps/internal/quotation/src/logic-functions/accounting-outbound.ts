@@ -411,8 +411,13 @@ const handler = async (event: RoutePayload<unknown>) => {
         );
       }
 
-      const { claim: _privateClaim, ...publicPreview } = preview.value;
-      return { success: true, preview: publicPreview, flags };
+      // Only the opaque digest leaves the worker; the claim snapshot stays private.
+      const { claim, ...publicPreview } = preview.value;
+      return {
+        success: true,
+        preview: { ...publicPreview, expectedFingerprint: claim?.fingerprint ?? null },
+        flags,
+      };
     }
 
     if (action === 'execute-quotation-export') {
@@ -422,6 +427,7 @@ const handler = async (event: RoutePayload<unknown>) => {
         adapter: adapter.value,
         settings: activeConnection.settings,
         flags,
+        expectedFingerprint: readString(body.expectedFingerprint),
       });
 
       if (!outcome.ok) {

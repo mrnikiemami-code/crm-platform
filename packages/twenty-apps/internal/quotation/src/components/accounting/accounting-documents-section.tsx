@@ -1,7 +1,6 @@
 import { NativeSettingsTable, NativeSettingsHead, NativeSettingsBody, NativeSettingsRow, NativeSettingsHeader, NativeSettingsCell } from 'src/components/shared/native-settings-table';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { enqueueSnackbar } from 'twenty-sdk/front-component';
-import { confirmAccountingAction } from 'src/components/accounting/confirm-accounting-action';
+import { SettingsDialog } from 'src/components/shared/settings-dialog';
 
 import {
   ACCOUNTING_OUTBOUND_ROUTE,
@@ -16,9 +15,12 @@ import {
   SearchField,
   SecondaryButton,
   StateBlock,
+  type Tone,
 } from 'src/components/accounting/accounting-business-ui';
 import {
   type ConnectionRecord,
+  type DocumentPreview,
+  DocumentPreviewPanel,
   type OperationRow,
   OPERATION_STATE_LABELS,
   OperationTable,
@@ -26,10 +28,13 @@ import {
   readString,
   sharedStyles as styles,
 } from 'src/components/accounting/accounting-shared';
+import { toPersianAccountingMessage } from 'src/domain/accounting/errors';
 import { formatExactAmountWithCurrency } from 'src/domain/money/display-format';
 import { toPersianUiMessage } from 'src/domain/quotation/ui-message';
 
 type QueueTab = 'PENDING' | 'SENT';
+
+type SendState = 'PENDING' | 'SENT' | 'ACKNOWLEDGED' | 'UNKNOWN' | 'IN_FLIGHT' | 'FAILED';
 
 type ExportableRow = {
   quotationId: string;
@@ -38,17 +43,43 @@ type ExportableRow = {
   customerName: string;
   issuedAt: string | null;
   totalExact: string | null;
-  sendState: 'PENDING' | 'SENT' | 'IN_FLIGHT' | 'FAILED';
+  sendState: SendState;
   lastErrorCode: string | null;
   externalDocumentId: string | null;
 };
 
-const SEND_STATE_LABELS: Record<ExportableRow['sendState'], string> = {
-  PENDING: 'در انتظار ارسال',
-  SENT: 'ارسال‌شده',
-  IN_FLIGHT: 'در حال ارسال',
-  FAILED: 'ناموفق',
+type ReviewResult = { tone: Tone; message: string };
+
+type ReviewEntry = {
+  row: ExportableRow;
+  preview: DocumentPreview | null;
+  expectedFingerprint: string | null;
+  blockedMessage: string | null;
+  result: ReviewResult | null;
 };
+
+// One review covers at most one page of the queue; each document needs its own preview.
+const MAX_REVIEW_DOCUMENTS = 50;
+
+const SEND_STATE_LABELS: Record<SendState, string> = {
+  PENDING: 'در انتظار ارسال',
+  SENT: 'ثبت‌شده در حسابداری',
+  ACKNOWLEDGED: 'شماره دریافت شد؛ نیازمند تطبیق',
+  UNKNOWN: 'نتیجه نامشخص؛ نیازمند بررسی',
+  IN_FLIGHT: 'در حال ارسال',
+  FAILED: 'ارسال نشد',
+};
+
+const SEND_STATE_TONES: Record<SendState, Tone> = {
+  PENDING: 'info',
+  SENT: 'success',
+  ACKNOWLEDGED: 'warning',
+  UNKNOWN: 'warning',
+  IN_FLIGHT: 'warning',
+  FAILED: 'danger',
+};
+
+const SEND_STATES = new Set<string>(Object.keys(SEND_STATE_LABELS));
 
 const parseExportableRows = (value: unknown): ExportableRow[] => {
   const page = asRecord(value);
@@ -63,12 +94,6 @@ const parseExportableRows = (value: unknown): ExportableRow[] => {
       return [];
     }
     const sendStateRaw = readString(row.sendState);
-    const sendState: ExportableRow['sendState'] =
-      sendStateRaw === 'SENT' ||
-      sendStateRaw === 'IN_FLIGHT' ||
-      sendStateRaw === 'FAILED'
-        ? sendStateRaw
-        : 'PENDING';
     return [
       {
         quotationId,
@@ -77,12 +102,20 @@ const parseExportableRows = (value: unknown): ExportableRow[] => {
         customerName: readString(row.customerName) || '—',
         issuedAt: readString(row.issuedAt) || null,
         totalExact: readString(row.totalExact) || null,
-        sendState,
+        sendState: SEND_STATES.has(sendStateRaw) ? (sendStateRaw as SendState) : 'PENDING',
         lastErrorCode: readString(row.lastErrorCode) || null,
         externalDocumentId: readString(row.externalDocumentId) || null,
       },
     ];
   });
+};
+
+const parseDocumentPreview = (value: unknown): DocumentPreview | null => {
+  const preview = asRecord(value);
+  return preview !== null && Array.isArray(preview.checks) && Array.isArray(preview.lines) &&
+    Array.isArray(preview.warnings) && asRecord(preview.totals) !== null
+    ? (preview as DocumentPreview)
+    : null;
 };
 
 const formatIssuedAt = (iso: string | null): string => {
@@ -103,6 +136,8 @@ const formatIssuedAt = (iso: string | null): string => {
     return iso.slice(0, 10);
   }
 };
+
+const formatCount = (count: number) => count.toLocaleString('fa-IR');
 
 export const AccountingDocumentsSection = ({
   connection,
@@ -137,9 +172,13 @@ export const AccountingDocumentsSection = ({
   const [searchDraft, setSearchDraft] = useState('');
   const [submittedSearch, setSubmittedSearch] = useState('');
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [sending, setSending] = useState(false);
   const [reloadToken, setReloadToken] = useState(0);
-  const [inFlightIds, setInFlightIds] = useState<Set<string>>(new Set());
+  const [review, setReview] = useState<ReviewEntry[] | null>(null);
+  const [reviewNotice, setReviewNotice] = useState<string | null>(null);
+  const [reviewing, setReviewing] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [approved, setApproved] = useState<Set<string>>(new Set());
+  const [detailId, setDetailId] = useState<string | null>(null);
 
   const connectionId = connection?.id ?? null;
   const [readiness, setReadiness] = useState<{ connectionId: string; outboundEnabled: boolean; documentExportEnabled: boolean; destinationWritable: boolean } | null>(null);
@@ -148,6 +187,7 @@ export const AccountingDocumentsSection = ({
   const disabledReason = currentReadiness === null ? 'آمادگی ارسال تأیید نشده است.' :
     !currentReadiness.destinationWritable ? 'ارسال به این مقصد مجاز نیست.' :
     !currentReadiness.outboundEnabled || !currentReadiness.documentExportEnabled ? 'مجوز ارسال اسناد فعال نیست.' : '';
+  const working = reviewing || sending;
 
   const loadQueue = useCallback(async () => {
     if (connectionId === null) {
@@ -208,20 +248,13 @@ export const AccountingDocumentsSection = ({
   }, [loadQueue, reloadToken]);
 
   const visibleRows = useMemo(() => {
-    const needle = submittedSearch.trim();
+    const needle = submittedSearch.trim().toLowerCase();
     return rows.filter((row) => {
-      if (tab === 'PENDING') {
-        if (row.sendState === 'SENT') {
-          return false;
-        }
-      } else if (row.sendState !== 'SENT') {
+      const documented = row.sendState === 'SENT' || row.sendState === 'ACKNOWLEDGED';
+      if ((tab === 'SENT') !== documented) {
         return false;
       }
-      if (needle === '') {
-        return true;
-      }
-      const haystack = `${row.quotationNumber} ${row.customerName}`.toLowerCase();
-      return haystack.includes(needle.toLowerCase());
+      return needle === '' || `${row.quotationNumber} ${row.customerName}`.toLowerCase().includes(needle);
     });
   }, [rows, tab, submittedSearch]);
 
@@ -229,14 +262,8 @@ export const AccountingDocumentsSection = ({
   const pageRows = useMemo(() => visibleRows.slice((currentPage - 1) * pageSize, currentPage * pageSize), [visibleRows, currentPage, pageSize]);
   useEffect(() => { setPageNumber(1); }, [connectionId, tab, submittedSearch, reloadToken]);
 
-  const selectableRows = useMemo(
-    () =>
-      pageRows.filter(
-        (row) =>
-          row.sendState === 'PENDING' || row.sendState === 'FAILED',
-      ),
-    [pageRows],
-  );
+  // Only a never-attempted document can be sent; any earlier attempt is resolved by reconciliation.
+  const selectableRows = useMemo(() => pageRows.filter((row) => row.sendState === 'PENDING'), [pageRows]);
 
   const allSelected =
     selectableRows.length > 0 &&
@@ -245,119 +272,104 @@ export const AccountingDocumentsSection = ({
   const togglePage = () => {
     setSelected((current) => {
       const next = new Set(current);
-      if (allSelected) {
-        for (const row of selectableRows) {
-          next.delete(row.quotationId);
-        }
-        return next;
-      }
       for (const row of selectableRows) {
-        next.add(row.quotationId);
+        if (allSelected) next.delete(row.quotationId);
+        else next.add(row.quotationId);
       }
       return next;
     });
   };
 
-  const inspectReadiness = async (quotationId: string) => {
-    if (!connectionId || !canManage || sending) return;
-    try {
-      const response = await callAppRoute(ACCOUNTING_OUTBOUND_ROUTE, { action: 'preview-quotation-export', connectionId, quotationId });
-      const decision = asRecord(asRecord(response.data.preview)?.decision);
-      const code = readString(decision?.code) || readString(response.data.code);
-      await enqueueSnackbar({ message: code ? toPersianUiMessage(code, disabledReason || 'سند نیازمند بررسی است.') :
-        (disabledReason || 'آمادگی سند بررسی شد.'), variant: 'info' });
-    } catch { await enqueueSnackbar({ message: 'بررسی آمادگی سند انجام نشد.', variant: 'error' }); }
-  };
-
-  const sendQuotations = async (quotationIds: string[]) => {
-    if (connectionId === null || quotationIds.length === 0 || sending || outboundDisabled || !canManage) {
+  const openReview = async (targets: ExportableRow[]) => {
+    if (connectionId === null || targets.length === 0 || working) {
       return;
     }
-
-    setSending(true);
-    let succeeded = 0;
-    let failed = 0;
-    let rejected = 0;
-
+    const limited = targets.slice(0, MAX_REVIEW_DOCUMENTS);
+    setReviewNotice(targets.length > limited.length
+      ? `در هر ارسال حداکثر ${formatCount(MAX_REVIEW_DOCUMENTS)} سند بررسی می‌شود؛ ${formatCount(limited.length)} سند اول نمایش داده شده است.`
+      : null);
+    setReviewing(true);
+    setDetailId(limited.length === 1 ? limited[0].quotationId : null);
+    setReview(limited.map((row) => ({ row, preview: null, expectedFingerprint: null, blockedMessage: null, result: null })));
+    const entries: ReviewEntry[] = [];
     try {
-      for (const quotationId of quotationIds) {
-        if (inFlightIds.has(quotationId)) {
-          rejected += 1;
-          continue;
-        }
-
-        setInFlightIds((current) => new Set(current).add(quotationId));
-
+      for (const row of limited) {
+        let entry: ReviewEntry = { row, preview: null, expectedFingerprint: null, blockedMessage: null, result: null };
         try {
           const response = await callAppRoute(ACCOUNTING_OUTBOUND_ROUTE, {
-            action: 'execute-quotation-export',
-            connectionId,
-            quotationId,
+            action: 'preview-quotation-export', connectionId, quotationId: row.quotationId,
           });
-
-          if (!response.ok || response.data.success !== true) {
-            const code = readString(response.data.code);
-            if (code === 'ALREADY_SUCCEEDED' || code === 'OPERATION_IN_PROGRESS') {
-              rejected += 1;
-            } else {
-              failed += 1;
-            }
-            continue;
+          const payload = asRecord(response.data.preview);
+          const decision = asRecord(payload?.decision);
+          const preview = parseDocumentPreview(payload?.documentPreview);
+          const fingerprint = readString(payload?.expectedFingerprint);
+          if (!response.ok || response.data.success !== true || preview === null) {
+            entry = { ...entry, blockedMessage: toPersianUiMessage(readString(response.data.message), 'پیش‌نمایش این سند خوانده نشد.') };
+          } else if (decision?.kind !== 'READY' || preview.document === null || !/^[0-9a-f]{64}$/.test(fingerprint)) {
+            entry = { ...entry, preview, blockedMessage: toPersianAccountingMessage(readString(decision?.code) || preview.documentError?.code, 'این سند در وضعیت فعلی قابل ارسال نیست.') };
+          } else {
+            entry = { ...entry, preview, expectedFingerprint: fingerprint };
           }
-          succeeded += 1;
         } catch {
-          failed += 1;
+          entry = { ...entry, blockedMessage: 'پیش‌نمایش این سند خوانده نشد.' };
         }
+        entries.push(entry);
+        setReview([...entries, ...limited.slice(entries.length).map((pending) => ({ row: pending, preview: null, expectedFingerprint: null, blockedMessage: null, result: null }))]);
       }
+      setApproved(new Set(entries.filter((entry) => entry.expectedFingerprint !== null).map((entry) => entry.row.quotationId)));
+    } finally {
+      setReviewing(false);
+    }
+  };
 
-      await enqueueSnackbar({
-        message: `موفق: ${succeeded.toLocaleString('fa-IR')} · ناموفق: ${failed.toLocaleString('fa-IR')} · ردشده: ${rejected.toLocaleString('fa-IR')}`,
-        variant:
-          succeeded === 0 && failed + rejected > 0 ? 'warning' : 'success',
-      });
+  const closeReview = () => {
+    if (working) return;
+    const sent = review?.some((entry) => entry.result !== null) === true;
+    setReview(null);
+    setApproved(new Set());
+    setDetailId(null);
+    setReviewNotice(null);
+    if (sent) {
       setSelected(new Set());
       setReloadToken((token) => token + 1);
       onReload();
+    }
+  };
+
+  const sendApproved = async () => {
+    if (connectionId === null || review === null || working || outboundDisabled || !canManage) {
+      return;
+    }
+    setSending(true);
+    const next = [...review];
+    try {
+      for (const [index, entry] of next.entries()) {
+        if (entry.expectedFingerprint === null || !approved.has(entry.row.quotationId) || entry.result !== null) {
+          continue;
+        }
+        let result: ReviewResult;
+        try {
+          const response = await callAppRoute(ACCOUNTING_OUTBOUND_ROUTE, {
+            action: 'execute-quotation-export', connectionId,
+            quotationId: entry.row.quotationId, expectedFingerprint: entry.expectedFingerprint,
+          });
+          const outcome = asRecord(response.data.outcome);
+          const documentNumber = readString(outcome?.documentNumber) || readString(outcome?.externalDocumentId);
+          const code = readString(response.data.code);
+          result = response.ok && response.data.success === true && documentNumber !== ''
+            ? { tone: 'success', message: `ثبت شد — شماره سند ${documentNumber}` }
+            : code === 'RECONCILIATION_REQUIRED'
+              ? { tone: 'warning', message: toPersianAccountingMessage(code, 'نتیجه نامشخص است؛ دوباره ارسال نکنید.') }
+              : { tone: 'danger', message: toPersianUiMessage(readString(response.data.message), 'ارسال این سند انجام نشد.') };
+        } catch {
+          result = { tone: 'warning', message: 'پاسخ ارسال دریافت نشد؛ پیش از تلاش دوباره، وضعیت سند را در فهرست بررسی کنید.' };
+        }
+        next[index] = { ...entry, result };
+        setReview([...next]);
+      }
     } finally {
       setSending(false);
-      setInFlightIds(new Set());
     }
-  };
-
-  const sendSelected = async () => {
-    if (selected.size === 0) {
-      return;
-    }
-    const confirmedSelection = [...selected];
-    if (
-      !await confirmAccountingAction(
-        `ارسال ${selected.size.toLocaleString('fa-IR')} سند انتخاب‌شده انجام شود؟`,
-      )
-    ) {
-      return;
-    }
-    void sendQuotations(confirmedSelection);
-  };
-
-  const sendAllPending = async () => {
-    const ids = rows
-      .filter((row) => row.sendState === 'PENDING' || row.sendState === 'FAILED')
-      .map((row) => row.quotationId);
-    if (ids.length === 0) {
-      void enqueueSnackbar({
-        message: 'سندی برای ارسال در صف نیست.',
-        variant: 'info',
-      });
-      return;
-    }
-    if (
-      !await confirmAccountingAction(
-        `ارسال همه: ${ids.length.toLocaleString('fa-IR')} سند. ادامه؟`,
-      )
-    ) {
-      return;
-    }
-    void sendQuotations(ids);
   };
 
   if (connectionId === null) {
@@ -373,6 +385,13 @@ export const AccountingDocumentsSection = ({
       />
     );
   }
+
+  const readyEntries = review?.filter((entry) => entry.expectedFingerprint !== null) ?? [];
+  const approvedPending = readyEntries.filter((entry) => approved.has(entry.row.quotationId) && entry.result === null);
+  const blockedCount = review === null ? 0 : review.filter((entry) => entry.blockedMessage !== null).length;
+  const finished = review !== null && review.some((entry) => entry.result !== null) && approvedPending.length === 0;
+  const detail = review?.find((entry) => entry.row.quotationId === detailId) ?? null;
+  const pendingRows = rows.filter((row) => row.sendState === 'PENDING');
 
   return (
     <div className="acct-list-section" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--t-spacing-3)' }}>
@@ -434,7 +453,7 @@ export const AccountingDocumentsSection = ({
           <SecondaryButton
             label="جست‌وجو"
             onClick={() => setSubmittedSearch(searchDraft.trim())}
-            disabled={loading || sending}
+            disabled={loading || working}
           />
         </form>
         <SecondaryButton
@@ -443,26 +462,22 @@ export const AccountingDocumentsSection = ({
             setReloadToken((token) => token + 1);
             onReload();
           }}
-          disabled={loading || sending || busy}
+          disabled={loading || working || busy}
         />
       </div>
       <div role="group" aria-label="عملیات گروهی" style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--t-spacing-2)' }}>
-        {tab === 'PENDING' && !outboundDisabled && selected.size === 0 ? (
+        {tab === 'PENDING' && !outboundDisabled && selected.size === 0 && pendingRows.length > 0 ? (
           <SecondaryButton
-            label={sending ? 'در حال ارسال…' : 'ارسال همه'}
-            onClick={sendAllPending}
-            disabled={!canManage || sending || loading || outboundDisabled}
+            label="بررسی و ارسال همه"
+            onClick={() => void openReview(pendingRows)}
+            disabled={!canManage || working || loading}
           />
         ) : null}
         {tab === 'PENDING' && !outboundDisabled && selected.size > 0 ? (
           <PrimaryButton
-            label={
-              sending
-                ? 'در حال ارسال…'
-                : `ارسال انتخاب‌شده‌ها (${selected.size.toLocaleString('fa-IR')})`
-            }
-            onClick={sendSelected}
-            disabled={!canManage || sending || outboundDisabled}
+            label={`بررسی و ارسال انتخاب‌شده‌ها (${formatCount(selected.size)})`}
+            onClick={() => void openReview(rows.filter((row) => selected.has(row.quotationId) && row.sendState === 'PENDING'))}
+            disabled={!canManage || working}
           />
         ) : null}
       </div>
@@ -478,9 +493,9 @@ export const AccountingDocumentsSection = ({
       ) : null}
 
       <div className="acct-table-scroll" key={`${currentPage}:${pageSize}:${tab}:${submittedSearch}`}>
-        <NativeSettingsTable columns="40px minmax(100px, 1fr) minmax(100px, 1fr) minmax(130px, 1.3fr) minmax(110px, 1fr) minmax(120px, 1fr) minmax(100px, 1fr)"
+        <NativeSettingsTable columns="40px minmax(100px, 1fr) minmax(95px, .9fr) minmax(130px, 1.3fr) minmax(110px, 1fr) minmax(130px, 1.2fr) minmax(90px, .8fr) minmax(110px, 1fr)"
           aria-label="صف اسناد حسابداری"
-          style={{ ...styles.table, minWidth: '760px' }}
+          style={{ ...styles.table, minWidth: '860px' }}
         >
           <NativeSettingsHead>
             <NativeSettingsRow>
@@ -490,7 +505,7 @@ export const AccountingDocumentsSection = ({
                     type="checkbox"
                     checked={allSelected}
                     disabled={
-                      !canManage || selectableRows.length === 0 || sending || outboundDisabled
+                      !canManage || selectableRows.length === 0 || working || outboundDisabled
                     }
                     aria-label="انتخاب همه اسناد مجاز این صفحه"
                     onChange={togglePage}
@@ -502,14 +517,14 @@ export const AccountingDocumentsSection = ({
               <NativeSettingsHeader style={styles.cell}>مشتری</NativeSettingsHeader>
               <NativeSettingsHeader style={styles.cell}>مبلغ کل</NativeSettingsHeader>
               <NativeSettingsHeader style={styles.cell}>وضعیت ارسال</NativeSettingsHeader>
+              <NativeSettingsHeader style={styles.cell}>شماره سند</NativeSettingsHeader>
               <NativeSettingsHeader style={styles.cell}>عملیات</NativeSettingsHeader>
             </NativeSettingsRow>
           </NativeSettingsHead>
           <NativeSettingsBody>
             {pageRows.map((row) => {
               const checked = selected.has(row.quotationId);
-              const canSend =
-                row.sendState === 'PENDING' || row.sendState === 'FAILED';
+              const canSend = row.sendState === 'PENDING';
               const amount =
                 row.totalExact === null
                   ? '—'
@@ -522,7 +537,7 @@ export const AccountingDocumentsSection = ({
                       <input
                         type="checkbox"
                         checked={checked}
-                        disabled={!canManage || !canSend || sending || outboundDisabled}
+                        disabled={!canManage || !canSend || working || outboundDisabled}
                         aria-label={`انتخاب ${row.quotationNumber}`}
                         onChange={() => {
                           setSelected((current) => {
@@ -543,20 +558,10 @@ export const AccountingDocumentsSection = ({
                   <NativeSettingsCell style={styles.cell}>{row.customerName}</NativeSettingsCell>
                   <NativeSettingsCell style={styles.cell}>{amount}</NativeSettingsCell>
                   <NativeSettingsCell style={styles.cell}>
-                    <Badge
-                      tone={
-                        row.sendState === 'SENT'
-                          ? 'success'
-                          : row.sendState === 'FAILED'
-                            ? 'danger'
-                            : row.sendState === 'IN_FLIGHT'
-                              ? 'warning'
-                              : 'info'
-                      }
-                    >
+                    <Badge tone={SEND_STATE_TONES[row.sendState]}>
                       {SEND_STATE_LABELS[row.sendState]}
                     </Badge>
-                    {row.lastErrorCode === null ? null : (
+                    {row.lastErrorCode === null || row.sendState === 'ACKNOWLEDGED' ? null : (
                       <span
                         style={{
                           display: 'block',
@@ -564,24 +569,21 @@ export const AccountingDocumentsSection = ({
                           fontSize: 'var(--t-font-size-xs)',
                         }}
                       >
-                        {toPersianUiMessage(row.lastErrorCode, 'نیازمند بررسی')}
+                        {toPersianAccountingMessage(row.lastErrorCode, 'نیازمند بررسی')}
                       </span>
                     )}
                   </NativeSettingsCell>
+                  <NativeSettingsCell style={{ ...styles.cell, direction: 'ltr', textAlign: 'right' }}>
+                    {row.externalDocumentId ?? '—'}
+                  </NativeSettingsCell>
                   <NativeSettingsCell style={styles.cell}>
-                    {tab === 'PENDING' && canSend && outboundDisabled ? (
-                      <SecondaryButton label="بررسی آمادگی" disabled={!canManage || sending || loading} onClick={() => void inspectReadiness(row.quotationId)} />
-                    ) : tab === 'PENDING' && canSend ? (
+                    {tab === 'PENDING' && canSend ? (
                       <SecondaryButton
-                        label="ارسال"
-                        disabled={!canManage || sending || outboundDisabled || inFlightIds.has(row.quotationId)}
-                        onClick={() => void sendQuotations([row.quotationId])}
+                        label={outboundDisabled ? 'پیش‌نمایش' : 'ارسال'}
+                        disabled={!canManage || working || loading}
+                        onClick={() => void openReview([row])}
                       />
-                    ) : row.externalDocumentId !== null ? (
-                      <span style={styles.meta}>{row.externalDocumentId}</span>
-                    ) : (
-                      '—'
-                    )}
+                    ) : '—'}
                   </NativeSettingsCell>
                 </NativeSettingsRow>
               );
@@ -626,10 +628,106 @@ export const AccountingDocumentsSection = ({
       </div>
       </div>
       <Pager pageNumber={currentPage} totalKnown={visibleRows.length} pageSize={pageSize}
-        rowCount={pageRows.length} busy={loading || sending} hasPreviousPage={currentPage > 1}
+        rowCount={pageRows.length} busy={loading || working} hasPreviousPage={currentPage > 1}
         hasNextPage={currentPage * pageSize < visibleRows.length} onNext={() => setPageNumber(currentPage + 1)}
         onPrevious={() => setPageNumber(currentPage - 1)} onPageChange={setPageNumber}
         onPageSizeChange={(size) => { setPageSize(size); setPageNumber(1); }} />
+
+      {review !== null ? (
+        <SettingsDialog
+          title={review.length === 1 ? `ارسال پیش‌فاکتور ${review[0].row.quotationNumber} به حسابداری` : 'ارسال پیش‌فاکتورها به حسابداری'}
+          size="xl"
+          busy={working}
+          onClose={closeReview}
+          footer={finished || readyEntries.length === 0 || outboundDisabled
+            ? <SecondaryButton label="بستن" disabled={working} onClick={closeReview} />
+            : <>
+                <PrimaryButton
+                  label={sending ? 'در حال ارسال…' : `تأیید و ارسال (${formatCount(approvedPending.length)})`}
+                  disabled={working || !canManage || approvedPending.length === 0}
+                  onClick={() => void sendApproved()}
+                />
+                <SecondaryButton label="انصراف" disabled={working} onClick={closeReview} />
+              </>}
+        >
+          <div style={{ ...styles.row, justifyContent: 'space-between' }} role="status">
+            <span style={styles.meta}>
+              {reviewing ? 'در حال آماده‌سازی پیش‌نمایش اسناد…' : `${formatCount(review.length)} سند بررسی شد`}
+            </span>
+            {reviewing ? null : <Badge tone="success">{`${formatCount(readyEntries.length)} آماده ارسال`}</Badge>}
+            {blockedCount > 0 ? <Badge tone="danger">{`${formatCount(blockedCount)} قابل ارسال نیست`}</Badge> : null}
+          </div>
+          {reviewNotice === null ? null : <InlineAlert tone="info" title="محدودیت ارسال گروهی">{reviewNotice}</InlineAlert>}
+          {outboundDisabled ? <InlineAlert tone="warning" title="ارسال غیرفعال است">{disabledReason}</InlineAlert> : null}
+
+          {review.length > 1 ? (
+            <NativeSettingsTable columns="32px minmax(100px, 1fr) minmax(120px, 1.2fr) minmax(110px, 1fr) minmax(200px, 2fr) 82px" aria-label="بررسی اسناد قبل از ارسال" style={styles.table}>
+              <NativeSettingsHead>
+                <NativeSettingsRow>
+                  <NativeSettingsHeader style={styles.cell}>تأیید</NativeSettingsHeader>
+                  <NativeSettingsHeader style={styles.cell}>شماره</NativeSettingsHeader>
+                  <NativeSettingsHeader style={styles.cell}>مشتری</NativeSettingsHeader>
+                  <NativeSettingsHeader style={styles.cell}>مبلغ نهایی</NativeSettingsHeader>
+                  <NativeSettingsHeader style={styles.cell}>وضعیت</NativeSettingsHeader>
+                  <NativeSettingsHeader style={styles.cell}>جزئیات</NativeSettingsHeader>
+                </NativeSettingsRow>
+              </NativeSettingsHead>
+              <NativeSettingsBody>
+                {review.map((entry) => {
+                  const id = entry.row.quotationId;
+                  const ready = entry.expectedFingerprint !== null;
+                  const status = entry.result ?? (entry.blockedMessage !== null
+                    ? { tone: 'danger' as const, message: entry.blockedMessage }
+                    : ready ? { tone: 'success' as const, message: 'آماده ارسال' } : { tone: 'neutral' as const, message: 'در حال بررسی…' });
+                  return (
+                    <NativeSettingsRow key={id}>
+                      <NativeSettingsCell style={styles.cell}>
+                        {ready && entry.result === null ? (
+                          <input type="checkbox" aria-label={`تأیید ${entry.row.quotationNumber}`} checked={approved.has(id)}
+                            disabled={working || !canManage || outboundDisabled}
+                            onChange={() => setApproved((current) => {
+                              const next = new Set(current);
+                              if (next.has(id)) next.delete(id); else next.add(id);
+                              return next;
+                            })} />
+                        ) : '—'}
+                      </NativeSettingsCell>
+                      <NativeSettingsCell style={styles.cell}>{entry.row.quotationNumber}</NativeSettingsCell>
+                      <NativeSettingsCell style={styles.cell}>{entry.row.customerName}</NativeSettingsCell>
+                      <NativeSettingsCell style={styles.cell}>{entry.row.totalExact === null ? '—' : formatExactAmountWithCurrency(entry.row.totalExact, 'IRR')}</NativeSettingsCell>
+                      <NativeSettingsCell style={styles.cell}>
+                        <span style={{ ...(status.tone === 'danger' ? styles.error : styles.meta), whiteSpace: 'normal', overflowWrap: 'anywhere', lineHeight: 1.55 }}>{status.message}</span>
+                      </NativeSettingsCell>
+                      <NativeSettingsCell style={styles.cell}>
+                        {entry.preview === null ? '—' : (
+                          <SecondaryButton size="compact" label={detailId === id ? 'پنهان کردن' : 'نمایش'} disabled={working}
+                            onClick={() => setDetailId(detailId === id ? null : id)} />
+                        )}
+                      </NativeSettingsCell>
+                    </NativeSettingsRow>
+                  );
+                })}
+              </NativeSettingsBody>
+            </NativeSettingsTable>
+          ) : null}
+
+          {review.length === 1 && (review[0].blockedMessage !== null || review[0].result !== null) ? (
+            <InlineAlert
+              tone={review[0].result?.tone ?? 'danger'}
+              title={review[0].result === null ? 'این سند قابل ارسال نیست' : 'نتیجه ارسال'}
+            >
+              {review[0].result?.message ?? review[0].blockedMessage}
+            </InlineAlert>
+          ) : null}
+
+          {detail?.preview ? (
+            <div style={review.length > 1 ? { borderTop: '1px solid var(--t-border-color-medium)', paddingTop: 8 } : undefined}>
+              {review.length > 1 ? <p style={styles.subtitle}>{`پیش‌فاکتور ${detail.row.quotationNumber} — ${detail.row.customerName}`}</p> : null}
+              <DocumentPreviewPanel preview={detail.preview} />
+            </div>
+          ) : null}
+        </SettingsDialog>
+      ) : null}
     </div>
   );
 };

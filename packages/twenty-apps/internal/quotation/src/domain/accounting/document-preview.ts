@@ -19,9 +19,12 @@ import {
   scaledQuantityToAsanCount,
   validateAsanDocumentPayable,
 } from 'src/domain/accounting/adapters/asan/asan-factor';
+import { ASAN_SPECIAL_ITEM_CODES } from 'src/domain/accounting/adapters/asan/asan-capabilities';
+import { crmMicrosToAsanUnits } from 'src/domain/accounting/adapters/asan/asan-money-unit';
 import { QUOTATION_EXPORTABLE_STATUSES } from 'src/domain/accounting/outbound-plan';
 import { formatMicrosExact } from 'src/domain/money/micros';
-import { parseRevisionMicros, type QuotationRevisionSnapshot } from 'src/domain/quotation/revision';
+import { decodeRevisionLine, parseRevisionMicros, type QuotationRevisionSnapshot } from 'src/domain/quotation/revision';
+import { accepted, refused, type Result } from 'src/domain/shared/result';
 
 // Everything a person needs to judge "would this document travel, and what would the
 // destination receive" BEFORE anything is written. It is built from the sealed revision and
@@ -29,6 +32,7 @@ import { parseRevisionMicros, type QuotationRevisionSnapshot } from 'src/domain/
 // dispatch would not build. Nothing here calls a vendor.
 export type DocumentPreviewLine = {
   lineId: string;
+  name: string;
   description: string;
   externalItemId: string | null;
   quantity: number | null;
@@ -48,6 +52,8 @@ export type QuotationDocumentPreview = {
   moneyUnit: string;
   customerExternalId: string | null;
   lines: DocumentPreviewLine[];
+  // Sealed totals in the exact display contract; the vendor payload is reconciled against them.
+  totals: { total: string | null; tax: string | null; discount: string | null };
   outboundEnabled: boolean;
   documentExportEnabled: boolean;
 };
@@ -90,6 +96,43 @@ const displayRevisionAmount = (text: string): string | null => {
   return parsed.ok ? formatMicrosExact(parsed.value) : null;
 };
 
+// Destination-neutral payable check. Duty may travel inside the tax row off the Asan
+// wire, so only product rows and the grand total are compared, never the split.
+const reconcileDocumentPayable = ({ factor, revision, moneyUnit, discountCode }: {
+  factor: AsanFactorViewModel;
+  revision: QuotationRevisionSnapshot;
+  moneyUnit: ConnectionSettings['moneyUnit'];
+  discountCode: string;
+}): Result<true> => {
+  const ordinary = factor.FactorDetails.filter((row) => row.Count !== 0);
+  if (ordinary.length !== revision.lines.length) {
+    return refused('ASAN_DOCUMENT_TOTAL_MISMATCH', 'product row count differs from seal');
+  }
+  let payable = 0n;
+  for (const [index, line] of revision.lines.entries()) {
+    const decoded = decodeRevisionLine(line);
+    if (!decoded.ok) return decoded;
+    const gross = crmMicrosToAsanUnits(decoded.value.gross, moneyUnit);
+    if (!gross.ok || ordinary[index].Price !== gross.value) {
+      return refused('ASAN_DOCUMENT_TOTAL_MISMATCH', 'product row differs from sealed gross');
+    }
+  }
+  for (const row of factor.FactorDetails) {
+    if (!Number.isSafeInteger(row.Price) || row.Price < 0) {
+      return refused('ASAN_DOCUMENT_ROW_INVALID', 'invalid row amount');
+    }
+    const isDiscount = row.Count === 0 && String(row.ProductID) === discountCode;
+    payable += BigInt(row.Price) * (isDiscount ? -1n : 1n);
+  }
+  const total = parseRevisionMicros(revision.totals.totalMicros);
+  if (!total.ok) return total;
+  const expected = crmMicrosToAsanUnits(total.value, moneyUnit);
+  if (!expected.ok) return expected;
+  return payable === BigInt(expected.value)
+    ? accepted(true)
+    : refused('ASAN_DOCUMENT_TOTAL_MISMATCH', 'document payable differs from sealed CRM total');
+};
+
 const amountIsPositive = (text: string | undefined): boolean => {
   const parsed = parseRevisionMicros(text ?? '');
 
@@ -113,6 +156,7 @@ export const buildQuotationDocumentPreview = (
 
     return {
       lineId: line.lineId,
+      name: line.name ?? '',
       description: line.description,
       externalItemId,
       quantity: quantity.ok ? quantity.value : null,
@@ -267,6 +311,11 @@ export const buildQuotationDocumentPreview = (
     moneyUnit: settings.moneyUnit,
     customerExternalId: input.customerExternalId,
     lines: lineRows,
+    totals: {
+      total: revision === null ? null : displayRevisionAmount(revision.totals.totalMicros),
+      tax: revision === null ? null : displayRevisionAmount(taxTotal),
+      discount: revision === null ? null : displayRevisionAmount(discountTotal),
+    },
     outboundEnabled: flags.outboundEnabled,
     documentExportEnabled: flags.documentExportEnabled,
   };
@@ -380,14 +429,19 @@ export const buildQuotationDocumentPreview = (
     moneyUnit: settings.moneyUnit,
   });
 
-  if (factor.ok && input.asanWire) {
-    const integrity = validateAsanDocumentPayable({ factor: factor.value, revision,
-      moneyUnit: settings.moneyUnit, productCodeByLineId,
-      ...(settings.specialItemCodes === undefined ? {} : { specialItemCodes: settings.specialItemCodes }) });
-    if (!integrity.ok) return { ...base, document: null, documentError: integrity.refusal };
+  if (factor.ok) {
+    const integrity = input.asanWire
+      ? validateAsanDocumentPayable({ factor: factor.value, revision,
+          moneyUnit: settings.moneyUnit, productCodeByLineId,
+          ...(settings.specialItemCodes === undefined ? {} : { specialItemCodes: settings.specialItemCodes }) })
+      : reconcileDocumentPayable({ factor: factor.value, revision, moneyUnit: settings.moneyUnit,
+          discountCode: (settings.specialItemCodes?.discount ?? '').trim() || ASAN_SPECIAL_ITEM_CODES.discount });
+    if (!integrity.ok) {
+      return { ...base, checks: [...checks, { code: 'AMOUNT_RECONCILED', ok: false }], document: null, documentError: integrity.refusal };
+    }
   }
   return factor.ok
-    ? { ...base, document: factor.value, documentError: null }
+    ? { ...base, checks: [...checks, { code: 'AMOUNT_RECONCILED', ok: true }], document: factor.value, documentError: null }
     : {
         ...base,
         document: null,

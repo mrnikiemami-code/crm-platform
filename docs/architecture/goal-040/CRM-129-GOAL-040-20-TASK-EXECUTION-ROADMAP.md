@@ -240,8 +240,8 @@ A01–A20 مطابق ledger 038 باقی می‌مانند؛ T17/T18 disposition
 | T10 | مشتری دوطرفه | READY_FOR_OWNER_T10_UAT | f5736d1f94d |  quotation 0.1.120; G01–G65 65/65 PASS; integration 28/28; browser W01–W15 both viewports; 29/29 dependencies preserved; owner T10 UAT pending (focused handoff, not a numbered review); T11 awaits architect |
 | T11 | فروشنده/صادرکننده | READY_FOR_OWNER_T11_UAT | (see T11 commit) | quotation 0.1.127; Jest 181/181; Vitest 1004/1004; runtime+browser (:3001) 7/7 PASS (`verification-t11/T11-VERIFICATION-REPORT.md`); owner digests byte-identical; T12 next after T11 technical closure; R04 after T12 |
 | T12 | تجاری/مالی مشتری | STOP_FOR_OWNER_R04_RETEST | (see R04 commit) | quotation 0.1.128 → R04 corrections on 0.1.129; Nest+PG+Mock+browser (:3001) 7/7 PASS (`verification-r04/R04-VERIFICATION-REPORT.md`); T12 evidence `verification-t12/T12-VERIFICATION-REPORT.md` retained; owner digests identical; T13 not started |
-| T13 | payload قطعی | ARCHITECT_REVIEW_STARTED | — | Existing seal/export path identified; execute must bind to the exact operator-reviewed preview. Close T13 before T14. |
-| T14 | ارسال Mock | QUEUED_AFTER_T13 | — | Owner requested continuation; one combined T13→T14 delivery without skipping dependency. |
+| T13 | payload قطعی | TECHNICALLY_CLOSED | (see T14 commit) | quotation 0.1.133; preview exposes exact totals + AMOUNT_RECONCILED; execute bound to the reviewed fingerprint (Nest + worker refuse missing/stale before claim); `verification-t14/T14-VERIFICATION-REPORT.md` |
+| T14 | ارسال Mock | READY_FOR_OWNER_T14_UAT | (see T14 commit) | quotation 0.1.133; reviewed single/bulk send to Mock; document number/status/history persisted; claim receipt fix (empty-text echo); browser (:3001) + ledger + refusals + owner preservation 4/4 PASS; Vitest 1026; T15 not started |
 | T15 | مغایرت/تکرار | NOT_STARTED | — | — |
 | T16 | امنیت/transport OFF | NOT_STARTED | — | — |
 | T17 | ظرفیت/همزمانی/ممیزی | NOT_STARTED | — | — |

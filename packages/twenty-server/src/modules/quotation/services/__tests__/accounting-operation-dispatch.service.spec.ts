@@ -123,7 +123,7 @@ describe('accounting operation boundary', () => {
       return { status: 'SUCCESS', data: { success: true } };
     });
     expect(await service.dispatch('accounting-outbound-execute-quotation-export',
-      { connectionId: 'c', quotationId: 'q-1' }, auth)).toEqual({ success: true });
+      { connectionId: 'c', quotationId: 'q-1', expectedFingerprint: 'f'.repeat(64) }, auth)).toEqual({ success: true });
     expect(lock).toHaveBeenCalledTimes(3);
     expect(lock).toHaveBeenNthCalledWith(2, 'SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [JSON.stringify(['accounting-quotation-work', 'ws-1', 'c', 'q-1'])]);
     // The mock vendor's single-document state is serialised last, after every narrower lock.
@@ -234,7 +234,15 @@ describe('accounting operation boundary', () => {
     const { service, execute, manager } = setup(null);
     expect(await service.dispatch('accounting-outbound-preview-quotation-export', { connectionId: 'c', quotationId: 'q-1' }, auth)).toEqual({ success: true });
     expect(manager.getRepository).toHaveBeenCalledWith('quotation', { unionOf: ['role-1'] });
-    expect(await service.dispatch('accounting-outbound-execute-quotation-export', { connectionId: 'c', quotationId: 'q-1' }, auth)).toMatchObject({ success: false, code: 'FORBIDDEN' });
+    expect(await service.dispatch('accounting-outbound-execute-quotation-export', { connectionId: 'c', quotationId: 'q-1', expectedFingerprint: 'f'.repeat(64) }, auth)).toMatchObject({ success: false, code: 'FORBIDDEN' });
     expect(execute).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([undefined, '', 'not-a-digest'])('refuses document export without a reviewed preview fingerprint (%s)', async (expectedFingerprint) => {
+    const { service, execute, lock } = setup('SETTINGS_ROLE');
+    expect(await service.dispatch('accounting-outbound-execute-quotation-export',
+      { connectionId: 'c', quotationId: 'q-1', expectedFingerprint }, auth)).toMatchObject({ success: false, code: 'QUOTATION_EXPORT_PREVIEW_STALE' });
+    expect(execute).not.toHaveBeenCalled();
+    expect(lock).not.toHaveBeenCalled();
   });
 });

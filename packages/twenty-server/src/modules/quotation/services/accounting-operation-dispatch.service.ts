@@ -216,6 +216,10 @@ export class AccountingOperationDispatchService {
     }
 
     if (operation.action === 'reconcile-quotation' && !readText(input.operationId)) return invalid();
+    // A document is only dispatched against the exact preview the operator reviewed.
+    if (operation.action === 'execute-quotation-export' && !/^[0-9a-f]{64}$/.test(readText(input.expectedFingerprint))) {
+      return failure('QUOTATION_EXPORT_PREVIEW_STALE', 'پیش‌نمایش سند بررسی نشده یا قدیمی است؛ هیچ سندی ارسال نشد. دوباره پیش‌نمایش بگیرید.');
+    }
     const isCustomerFinance = operation.action === 'customer-finance';
     const financeRequest = isCustomerFinance ? parseCustomerFinanceRequest(input) : null;
     if (isCustomerFinance && !financeRequest) return invalid();

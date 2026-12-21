@@ -736,8 +736,17 @@ export const OPERATION_STATE_LABELS: Record<string, string> = {
   SUCCEEDED: 'موفق',
   FAILED_RETRYABLE: 'خطای قابل تکرار',
   FAILED_FINAL: 'خطای قطعی',
-  MANUAL_EXPORT_REQUIRED: 'نیازمند اقدام دستی',
+  MANUAL_EXPORT_REQUIRED: 'نیازمند بررسی در حسابداری',
   CANCELLED: 'لغو شده',
+};
+
+export const OPERATION_KIND_LABELS: Record<string, string> = {
+  CATALOG_ITEM_CREATE: 'ثبت کالا',
+  CATALOG_ITEM_UPDATE: 'به‌روزرسانی کالا',
+  CATALOG_ITEM_DEACTIVATE: 'غیرفعال‌سازی کالا',
+  QUOTATION_REVISION_PUSH: 'ثبت پیش‌فاکتور',
+  PARTY_CREATE: 'ثبت مشتری',
+  PARTY_UPDATE: 'به‌روزرسانی مشتری',
 };
 
 // Why a preview row cannot be applied, in the words a person can act on. A code shown raw
@@ -792,6 +801,9 @@ export const DOCUMENT_CHECK_LABELS: Record<string, string> = {
   DUTY_POLICY_SUPPORTED: 'پشتیبانی مقصد از عوارض',
   CURRENCY_MAPPING: 'قرارداد ارز مقصد (ارز پایه یا کد ارز)',
   ALL_LINES_LINKED: 'نگاشت همهٔ ردیف‌ها به کالای مقصد',
+  SELLER_VISITOR_MAPPED: 'نگاشت فروشنده به ویزیتور مقصد',
+  MULTI_TAX_SUPPORTED: 'یکسان بودن سیاست مالیات ردیف‌ها',
+  AMOUNT_RECONCILED: 'برابری جمع سند با مبلغ نهایی پیش‌فاکتور',
 };
 
 // Why the simulated document cannot be built yet, in act-on-able words.
@@ -833,6 +845,8 @@ export const DOCUMENT_ERROR_LABELS: Record<string, string> = {
     'جمع نرخ‌ها برابر است اما تفکیک مالیات و عوارض با تعریف مقصد برای کد انتخاب‌شده یکسان نیست؛ ارسال متوقف شده تا سهم مالیات و عوارض جابه‌جا ثبت نشود.',
   SPECIAL_CODE_NOT_CONFIGURED:
     'کد ویژهٔ ردیف مالیات یا تخفیف در این اتصال تنظیم نشده است.',
+  ASAN_DOCUMENT_TOTAL_MISMATCH:
+    'جمع مبالغ سند با مبلغ نهایی پیش‌فاکتور صادرشده برابر نیست؛ سند ارسال نمی‌شود.',
 };
 
 // Non-blocking findings. A warned document can still be sent; the warning says what an
@@ -1157,39 +1171,53 @@ const displayExact = (text: string | null): string => {
   return trimmed === '' || trimmed === '-' ? '0' : trimmed;
 };
 
+const displayAmount = (text: string | null): string =>
+  text === null ? '—' : `${Number(displayExact(text)).toLocaleString('fa-IR')} ریال`;
+
+// The reviewed document: exactly the sealed lines and totals the destination will receive.
+// Only failed checks are listed; a passing requirement is not something to act on.
 export const DocumentPreviewPanel = ({
   preview,
 }: {
   preview: DocumentPreview;
-}) => (
+}) => {
+  const failedChecks = preview.checks.filter(
+    (check) => !check.ok && check.code !== 'TAX_CODE_VERIFIED',
+  );
+  const reconciled = preview.checks.some(
+    (check) => check.code === 'AMOUNT_RECONCILED' && check.ok,
+  );
+
+  return (
   <>
-    <p style={sharedStyles.meta}>
-      {`واحد مبلغ: ${
-        preview.moneyUnit === 'UNCONFIRMED' ? 'تأییدنشده' : preview.moneyUnit
-      } — شناسهٔ مشتری مقصد: ${
-        preview.customerExternalId ?? 'نگاشت نشده'
-      } — ارسال واقعی: ${
-        preview.outboundEnabled ? 'فعال' : 'خاموش (همین نسخه)'
-      } — ثبت سند مالی: ${preview.documentExportEnabled ? 'فعال' : 'خاموش'}`}
-    </p>
-    <NativeSettingsTable columns="repeat(2, minmax(0, 1fr))" aria-label="بررسی‌های آمادگی سند" style={sharedStyles.table}>
+    <NativeSettingsTable columns="repeat(4, minmax(0, 1fr))" aria-label="جمع سند" style={sharedStyles.table}>
       <NativeSettingsHead>
         <NativeSettingsRow>
-          <NativeSettingsHeader style={sharedStyles.cell}>بررسی</NativeSettingsHeader>
-          <NativeSettingsHeader style={sharedStyles.cell}>نتیجه</NativeSettingsHeader>
+          <NativeSettingsHeader style={sharedStyles.cell}>مبلغ نهایی</NativeSettingsHeader>
+          <NativeSettingsHeader style={sharedStyles.cell}>مالیات و عوارض</NativeSettingsHeader>
+          <NativeSettingsHeader style={sharedStyles.cell}>تخفیف</NativeSettingsHeader>
+          <NativeSettingsHeader style={sharedStyles.cell}>تطبیق مبلغ</NativeSettingsHeader>
         </NativeSettingsRow>
       </NativeSettingsHead>
       <NativeSettingsBody>
-        {preview.checks.map((check) => (
-          <NativeSettingsRow key={check.code}>
-            <NativeSettingsCell style={sharedStyles.cell}>
-              {DOCUMENT_CHECK_LABELS[check.code] ?? check.code}
-            </NativeSettingsCell>
-            <NativeSettingsCell style={sharedStyles.cell}>{check.ok ? 'برقرار' : 'نقص دارد'}</NativeSettingsCell>
-          </NativeSettingsRow>
-        ))}
+        <NativeSettingsRow>
+          <NativeSettingsCell style={sharedStyles.cell}>{displayAmount(preview.totals.total)}</NativeSettingsCell>
+          <NativeSettingsCell style={sharedStyles.cell}>{displayAmount(preview.totals.tax)}</NativeSettingsCell>
+          <NativeSettingsCell style={sharedStyles.cell}>{displayAmount(preview.totals.discount)}</NativeSettingsCell>
+          <NativeSettingsCell style={sharedStyles.cell}>{reconciled ? 'برابر با پیش‌فاکتور' : 'تأیید نشده'}</NativeSettingsCell>
+        </NativeSettingsRow>
       </NativeSettingsBody>
     </NativeSettingsTable>
+
+    {failedChecks.length === 0 ? null : (
+      <div role="alert" style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+        {failedChecks.map((check) => (
+          <p key={check.code} style={sharedStyles.warning}>
+            {`${DOCUMENT_CHECK_LABELS[check.code] ?? 'شرط ارسال'}: برقرار نیست`}
+          </p>
+        ))}
+      </div>
+    )}
 
     {preview.warnings.length === 0 ? null : (
       <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
@@ -1201,31 +1229,27 @@ export const DocumentPreviewPanel = ({
       </div>
     )}
 
-    <p style={sharedStyles.subtitle}>نگاشت ردیف‌های سند</p>    <NativeSettingsTable columns="repeat(6, minmax(0, 1fr))" aria-label="نگاشت ردیف‌های سند" style={sharedStyles.table}>
+    <NativeSettingsTable columns="minmax(160px, 2fr) 70px minmax(110px, 1fr) minmax(110px, 1fr) minmax(110px, 1fr)" aria-label="ردیف‌های سند" style={sharedStyles.table}>
       <NativeSettingsHead>
         <NativeSettingsRow>
           <NativeSettingsHeader style={sharedStyles.cell}>شرح</NativeSettingsHeader>
-          <NativeSettingsHeader style={sharedStyles.cell}>کد کالای مقصد</NativeSettingsHeader>
           <NativeSettingsHeader style={sharedStyles.cell}>تعداد</NativeSettingsHeader>
           <NativeSettingsHeader style={sharedStyles.cell}>مبلغ ردیف</NativeSettingsHeader>
           <NativeSettingsHeader style={sharedStyles.cell}>مالیات</NativeSettingsHeader>
-          <NativeSettingsHeader style={sharedStyles.cell}>وضعیت</NativeSettingsHeader>
+          <NativeSettingsHeader style={sharedStyles.cell}>کالای حسابداری</NativeSettingsHeader>
         </NativeSettingsRow>
       </NativeSettingsHead>
       <NativeSettingsBody>
         {preview.lines.map((line) => (
           <NativeSettingsRow key={line.lineId}>
-            <NativeSettingsCell style={sharedStyles.cell}>{line.description}</NativeSettingsCell>
-            <NativeSettingsCell style={{ ...sharedStyles.cell, direction: 'ltr' }}>
-              {line.externalItemId ?? '—'}
-            </NativeSettingsCell>
-            <NativeSettingsCell style={sharedStyles.cell}>{line.quantity ?? '—'}</NativeSettingsCell>
-            <NativeSettingsCell style={sharedStyles.cell}>{displayExact(line.totalMicros)}</NativeSettingsCell>
-            <NativeSettingsCell style={sharedStyles.cell}>{displayExact(line.taxMicros)}</NativeSettingsCell>
+            <NativeSettingsCell style={sharedStyles.cell}>{line.name.trim() || line.description || '—'}</NativeSettingsCell>
+            <NativeSettingsCell style={sharedStyles.cell}>{line.quantity === null ? '—' : line.quantity.toLocaleString('fa-IR')}</NativeSettingsCell>
+            <NativeSettingsCell style={sharedStyles.cell}>{displayAmount(line.totalMicros)}</NativeSettingsCell>
+            <NativeSettingsCell style={sharedStyles.cell}>{displayAmount(line.taxMicros)}</NativeSettingsCell>
             <NativeSettingsCell style={sharedStyles.cell}>
               {line.problem === null
-                ? 'نگاشت شده'
-                : WARNING_LABELS[line.problem] ?? line.problem}
+                ? 'متصل'
+                : WARNING_LABELS[line.problem] ?? 'متصل نیست'}
             </NativeSettingsCell>
           </NativeSettingsRow>
         ))}
@@ -1233,53 +1257,14 @@ export const DocumentPreviewPanel = ({
     </NativeSettingsTable>
 
     {preview.document === null ? (
-      <p style={sharedStyles.warning}>
+      <p role="alert" style={sharedStyles.warning}>
         {DOCUMENT_ERROR_LABELS[preview.documentError?.code ?? ''] ??
-          'پیش‌نمایش سند کامل نیست؛ ابتدا موارد بالا را برطرف کنید.'}
-        {preview.documentError === null ? '' : ` — کد: ${preview.documentError.code}`}
+          'سند هنوز قابل ارسال نیست؛ موارد بالا را برطرف کنید.'}
       </p>
-    ) : (
-      <>
-        <p style={sharedStyles.subtitle}>سند مقصد (پیش‌نمایش آزمایشی)</p>
-        <p style={sharedStyles.meta}>
-          {`شناسهٔ مشتری: ${preview.document.CustomerID} — کاربر مقصد: ${
-            preview.document.UserID
-          } — تاریخ: ${preview.document.FactorDate} — شمارهٔ سند: خودکار توسط مقصد (${
-            preview.document.FactorNumber
-          })`}
-        </p>
-        <NativeSettingsTable columns="repeat(5, minmax(0, 1fr))" aria-label="ردیف‌های سند حسابداری" style={sharedStyles.table}>
-          <NativeSettingsHead>
-            <NativeSettingsRow>
-              <NativeSettingsHeader style={sharedStyles.cell}>کد کالا</NativeSettingsHeader>
-              <NativeSettingsHeader style={sharedStyles.cell}>تعداد</NativeSettingsHeader>
-              <NativeSettingsHeader style={sharedStyles.cell}>مبلغ</NativeSettingsHeader>
-              <NativeSettingsHeader style={sharedStyles.cell}>انبار</NativeSettingsHeader>
-              <NativeSettingsHeader style={sharedStyles.cell}>شرح</NativeSettingsHeader>
-            </NativeSettingsRow>
-          </NativeSettingsHead>
-          <NativeSettingsBody>
-            {preview.document.FactorDetails.map((detail, index) => (
-              <NativeSettingsRow key={`${detail.ProductID}-${index}`}>
-                <NativeSettingsCell style={{ ...sharedStyles.cell, direction: 'ltr' }}>
-                  {detail.ProductID}
-                </NativeSettingsCell>
-                <NativeSettingsCell style={sharedStyles.cell}>{detail.Count}</NativeSettingsCell>
-                <NativeSettingsCell style={sharedStyles.cell}>{detail.Price}</NativeSettingsCell>
-                <NativeSettingsCell style={sharedStyles.cell}>{detail.StorageID}</NativeSettingsCell>
-                <NativeSettingsCell style={sharedStyles.cell}>{detail.Description ?? '—'}</NativeSettingsCell>
-              </NativeSettingsRow>
-            ))}
-          </NativeSettingsBody>
-        </NativeSettingsTable>
-        <p style={sharedStyles.notice}>
-          این سند فقط پیش‌نمایش در حافظه است؛ هیچ درخواستی به آسان یا سپیدار
-          فرستاده نشده و ثبت واقعی سند مالی در این نسخه غیرفعال است.
-        </p>
-      </>
-    )}
+    ) : null}
   </>
-);
+  );
+};
 
 export const OperationTable = ({ operations }: { operations: OperationRow[] }) =>
   operations.length === 0 ? (
@@ -1291,13 +1276,13 @@ export const OperationTable = ({ operations }: { operations: OperationRow[] }) =
           <NativeSettingsHeader style={sharedStyles.cell}>نوع</NativeSettingsHeader>
           <NativeSettingsHeader style={sharedStyles.cell}>وضعیت</NativeSettingsHeader>
           <NativeSettingsHeader style={sharedStyles.cell}>تلاش</NativeSettingsHeader>
-          <NativeSettingsHeader style={sharedStyles.cell}>شناسهٔ سند مقصد</NativeSettingsHeader>
+          <NativeSettingsHeader style={sharedStyles.cell}>شماره سند</NativeSettingsHeader>
         </NativeSettingsRow>
       </NativeSettingsHead>
       <NativeSettingsBody>
         {operations.map((operation) => (
           <NativeSettingsRow key={operation.id}>
-            <NativeSettingsCell style={sharedStyles.cell}>{operation.kind}</NativeSettingsCell>
+            <NativeSettingsCell style={sharedStyles.cell}>{OPERATION_KIND_LABELS[operation.kind] ?? operation.kind}</NativeSettingsCell>
             <NativeSettingsCell style={sharedStyles.cell}>
               {OPERATION_STATE_LABELS[operation.state] ?? operation.state}
             </NativeSettingsCell>
