@@ -1,0 +1,61 @@
+{
+  "stamp": "1797862066197",
+  "tag": "NAV066197",
+  "results": {
+    "NAV-01-connection-create-edit-test-mock": {
+      "status": "PASS",
+      "detail": {
+        "create": "OK",
+        "edit": "OK",
+        "test": "OK",
+        "listed": true
+      }
+    },
+    "NAV-02-items-and-customers-pages": {
+      "status": "PASS",
+      "detail": {
+        "items": [
+          "CREATE"
+        ],
+        "customers": [
+          "NEEDS_CRM_RECORD"
+        ]
+      }
+    },
+    "NAV-03-generic-link-writes-still-refused": {
+      "status": "PASS",
+      "detail": {
+        "linkUpdate": "ACCOUNTING_LINK_WRITE_FORBIDDEN",
+        "linkDelete": "ACCOUNTING_LINK_REMOVAL_FORBIDDEN",
+        "connectionUpdate": "ACCOUNTING_CONNECTION_WRITE_FORBIDDEN"
+      }
+    },
+    "NAV-04-accounting-menu-without-the-three-entries": {
+      "status": "PASS",
+      "detail": {
+        "removedAbsent": [
+          "اتصال‌های حسابداری",
+          "نگاشت کالاها",
+          "نگاشت اشخاص"
+        ],
+        "kept": [
+          "تنظیمات حسابداری",
+          "پیش‌نیازهای حسابداری"
+        ]
+      }
+    },
+    "NAV-05-accounting-settings-sections-open": {
+      "status": "PASS",
+      "detail": {
+        "fromMenu": true,
+        "اتصال‌ها": true,
+        "کالاها": true,
+        "مشتریان": true
+      }
+    },
+    "cleanup": {
+      "timeline": "0",
+      "connectionLeft": "0"
+    }
+  }
+}
