@@ -140,3 +140,41 @@ describe('vendor-side fixture faults', () => {
     expect(await adapter.createItem(input)).toMatchObject({ ok: true });
   });
 });
+
+
+describe('Mock proforma registration and independent report', () => {
+  const description = 'پیش‌فاکتور نمونه [CRM:operation-1]';
+  const input = {
+    description,
+    payload: { CustomerID: 101, Description: description,
+      FactorDetails: [{ ProductID: 1001, Count: 2, Price: 450000, StorageID: 90 }] },
+  };
+  const seed = (fault: 'COMMIT_THEN_TIMEOUT' | 'TIMEOUT_BEFORE_COMMIT') => {
+    const client = memoryClient();
+    client.store.set('acct-mock-catalog:v1:conn-document', {
+      items: [], parties: [], nextDocumentNumber: 500, faults: { registerProforma: fault },
+    });
+    const adapter = () => new MockAccountingAdapter({ durable: { connectionId: 'conn-document', client } });
+    return { client, adapter };
+  };
+  it('keeps the committed document and the counter even when the response is lost', async () => {
+    const { client, adapter } = seed('COMMIT_THEN_TIMEOUT');
+    expect(await adapter().registerProforma(input)).toMatchObject({ ok: false, refusal: { code: 'TIMEOUT' } });
+    expect(await adapter().listRecentProformas(100)).toEqual({
+      ok: true, value: [{ externalDocumentId: '500', customerExternalId: '101', description,
+        rows: [{ externalItemId: '1001', quantity: 2, observedPrice: 450000, storageId: '90' }] }],
+    });
+    const stored = await loadMockDurableCatalog({ client, connectionId: 'conn-document' });
+    expect(stored?.nextDocumentNumber).toBe(501);
+    expect(stored?.faults).toEqual({});
+    expect(await new MockAccountingAdapter({ durable: { connectionId: 'other', client } }).listRecentProformas(100))
+      .toEqual({ ok: true, value: [] });
+  });
+  it('consumes a before-commit fault without recording a document or advancing the counter', async () => {
+    const { client, adapter } = seed('TIMEOUT_BEFORE_COMMIT');
+    expect(await adapter().registerProforma(input)).toMatchObject({ ok: false, refusal: { code: 'TIMEOUT' } });
+    expect(await adapter().listRecentProformas(100)).toEqual({ ok: true, value: [] });
+    expect((await loadMockDurableCatalog({ client, connectionId: 'conn-document' }))?.nextDocumentNumber).toBe(500);
+    expect(await adapter().registerProforma(input)).toMatchObject({ ok: true, value: { documentNumber: '500' } });
+  });
+});

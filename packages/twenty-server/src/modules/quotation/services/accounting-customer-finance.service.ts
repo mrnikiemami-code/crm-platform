@@ -148,7 +148,7 @@ export class AccountingCustomerFinanceService {
         if (!visible) return failure('FORBIDDEN');
         const destination = await scope.getRepository<{ id: string; isActive: boolean; adapterId: string; datasetBindingId: string | null }>('accountingConnection', { shouldBypassPermissionChecks: true })
           .findOne({ where: { id: input.connectionId, isActive: true }, select: { id: true, isActive: true, adapterId: true, datasetBindingId: true } });
-        if (!destination?.isActive || destination.adapterId !== 'asan' || !destination.datasetBindingId) return failure('ASAN_TRANSPORT_UNAVAILABLE');
+        if (!destination?.isActive || (destination.adapterId !== 'mock' && (destination.adapterId !== 'asan' || !destination.datasetBindingId))) return failure('ASAN_TRANSPORT_UNAVAILABLE');
         const ledger = scope.getRepository<Claim>('accountingSyncOperation', { shouldBypassPermissionChecks: true });
         const readClaim = async () => {
           const rows = await ledger.find({ where: { id: input.operationId, connectionId: input.connectionId }, withDeleted: true, take: 2 });

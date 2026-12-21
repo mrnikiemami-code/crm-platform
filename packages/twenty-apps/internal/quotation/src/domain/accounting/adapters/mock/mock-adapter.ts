@@ -31,6 +31,7 @@ import {
 import { MOCK_CATALOG_ITEMS, MOCK_PARTIES, MOCK_PARTY_UAT_100 } from 'src/domain/accounting/adapters/mock/mock-dataset';
 import {
   loadMockDurableCatalog,
+  MOCK_PROFORMA_REPORT_LIMIT,
   saveMockDurableCatalog,
   type MockDurableCatalogClient,
   type MockFault,
@@ -90,6 +91,7 @@ export class MockAccountingAdapter implements AccountingAdapter {
   private readonly durable: MockAdapterConfig['durable'];
   private hydrated = false;
   private nextDocumentNumber = 500;
+  private proformas: RemoteProformaObservation[] = [];
   private faults: MockFaults = {};
 
   constructor(config: MockAdapterConfig = {}) {
@@ -116,6 +118,7 @@ export class MockAccountingAdapter implements AccountingAdapter {
       this.items = stored.items;
       this.parties = stored.parties;
       this.nextDocumentNumber = stored.nextDocumentNumber;
+      this.proformas = stored.proformas ?? [];
       this.faults = stored.faults ?? {};
     }
 
@@ -133,6 +136,7 @@ export class MockAccountingAdapter implements AccountingAdapter {
         items: this.items,
         parties: this.parties,
         nextDocumentNumber: this.nextDocumentNumber,
+        proformas: this.proformas,
         faults: this.faults,
       },
     });
@@ -511,16 +515,62 @@ export class MockAccountingAdapter implements AccountingAdapter {
     })));
   }
 
+  // A bounded recent-N report is independent vendor evidence, not a proof of
+  // non-registration for a missing record or a certification of fiscal amounts.
+  async listRecentProformas(count: number): Promise<Result<RemoteProformaObservation[]>> {
+    await this.hydrate();
+    if (!Number.isSafeInteger(count) || count < 1 || count > MOCK_PROFORMA_REPORT_LIMIT) {
+      return refused('INVALID_INPUT', 'recent document count must be between 1 and 100');
+    }
+    // Re-read persisted vendor state even immediately after the write. A successful
+    // local push is not independent evidence if the durable KV did not retain it.
+    const observed = this.durable === undefined ? this.proformas :
+      (await loadMockDurableCatalog(this.durable))?.proformas ?? [];
+    return accepted(observed.slice(-count).reverse().map(document => ({
+      ...document, rows: document.rows.map(row => ({ ...row })),
+    })));
+  }
+
   async registerProforma(
-    _input: RemoteProformaInput,
+    input: RemoteProformaInput,
   ): Promise<Result<RemoteDocument>> {
     await this.hydrate();
     if (this.refuseWrites) {
       return refused('VENDOR_REFUSED', 'the mock adapter is configured to refuse writes');
     }
-
+    // Persist what the destination received, not a later reconstruction from
+    // the CRM. The document counter and observation share one durable KV write.
+    const payload = input.payload as Record<string, unknown> | null;
+    const customerId = payload?.CustomerID;
+    const details = payload?.FactorDetails;
+    if (!payload || typeof customerId !== 'number' || !Number.isSafeInteger(customerId) || customerId <= 0 ||
+        typeof payload.Description !== 'string' || !payload.Description.trim() || payload.Description !== input.description ||
+        !Array.isArray(details) || details.length < 1 || details.length > 2000 ||
+        !Number.isSafeInteger(this.nextDocumentNumber) || this.nextDocumentNumber < 1 || this.nextDocumentNumber >= Number.MAX_SAFE_INTEGER) {
+      return refused('INVALID_INPUT', 'mock proforma is missing a valid customer, description or rows');
+    }
+    const rows: RemoteProformaObservation['rows'] = [];
+    for (const detail of details) {
+      if (!detail || typeof detail !== 'object' ||
+          typeof detail.ProductID !== 'number' || !Number.isSafeInteger(detail.ProductID) || detail.ProductID <= 0 ||
+          typeof detail.StorageID !== 'number' || !Number.isSafeInteger(detail.StorageID) || detail.StorageID < 0 ||
+          typeof detail.Count !== 'number' || !Number.isFinite(detail.Count) ||
+          typeof detail.Price !== 'number' || !Number.isSafeInteger(detail.Price)) {
+        return refused('INVALID_INPUT', 'invalid mock proforma detail');
+      }
+      rows.push({ externalItemId: String(detail.ProductID), storageId: String(detail.StorageID), quantity: detail.Count, observedPrice: detail.Price });
+    }
+    const fault = this.takeFault('registerProforma');
+    if (fault === 'TIMEOUT_BEFORE_COMMIT') return this.timeoutBeforeCommit();
     const documentNumber = String(this.nextDocumentNumber);
     this.nextDocumentNumber += 1;
+    this.proformas = [...this.proformas, {
+      externalDocumentId: documentNumber,
+      customerExternalId: String(customerId),
+      description: input.description,
+      rows,
+    }].slice(-MOCK_PROFORMA_REPORT_LIMIT);
+    if (fault === 'COMMIT_THEN_TIMEOUT') return this.commitThenTimeout();
     await this.persist();
 
     return accepted({

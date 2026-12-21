@@ -1,6 +1,7 @@
 import {
   type RemoteCatalogItem,
   type RemoteParty,
+  type RemoteProformaObservation,
 } from 'src/domain/accounting/adapter-contract';
 
 // Workspace KV keeps Mock create/update results visible to later requests and other
@@ -14,7 +15,8 @@ export type MockFaultOperation =
   | 'createItem'
   | 'updateItemPrices'
   | 'createParty'
-  | 'updateParty';
+  | 'updateParty'
+  | 'registerProforma';
 
 export type MockFault = 'COMMIT_THEN_TIMEOUT' | 'TIMEOUT_BEFORE_COMMIT';
 
@@ -26,6 +28,8 @@ export type MockDurableCatalogState = {
   items: RemoteCatalogItem[];
   parties: RemoteParty[];
   nextDocumentNumber: number;
+  // Only actually committed Mock documents, never reconstructed from CRM claims.
+  proformas?: RemoteProformaObservation[];
   faults?: MockFaults;
 };
 
@@ -40,6 +44,7 @@ const MOCK_FAULT_OPERATIONS: MockFaultOperation[] = [
   'updateItemPrices',
   'createParty',
   'updateParty',
+  'registerProforma',
 ];
 
 const readFaults = (value: unknown): MockFaults => {
@@ -153,6 +158,36 @@ const readParties = (value: unknown): RemoteParty[] | null => {
   return rows;
 };
 
+// Old Mock records did not persist document observations; absence is not proof
+// that no document was registered. Keep the existing numbering counter intact.
+export const MOCK_PROFORMA_REPORT_LIMIT = 100;
+export const readMockProformaObservations = (value: unknown): RemoteProformaObservation[] => {
+  if (value === undefined) return [];
+  if (!Array.isArray(value) || value.length > MOCK_PROFORMA_REPORT_LIMIT) {
+    throw new Error('Malformed Mock document observations');
+  }
+  const seen = new Set<string>();
+  return value.map(entry => {
+    if (!isRecord(entry) || typeof entry.externalDocumentId !== 'string' || !/^[1-9]\d*$/.test(entry.externalDocumentId) ||
+        seen.has(entry.externalDocumentId) || typeof entry.customerExternalId !== 'string' || !/^[1-9]\d*$/.test(entry.customerExternalId) ||
+        typeof entry.description !== 'string' || !entry.description.trim() ||
+        !Array.isArray(entry.rows) || entry.rows.length < 1 || entry.rows.length > 2000) {
+      throw new Error('Malformed Mock document observation');
+    }
+    seen.add(entry.externalDocumentId);
+    const rows = entry.rows.map(row => {
+      if (!isRecord(row) || typeof row.externalItemId !== 'string' || !/^[1-9]\d*$/.test(row.externalItemId) ||
+          typeof row.storageId !== 'string' || !/^(0|[1-9]\d*)$/.test(row.storageId) ||
+          typeof row.quantity !== 'number' || !Number.isFinite(row.quantity) ||
+          typeof row.observedPrice !== 'number' || !Number.isSafeInteger(row.observedPrice)) {
+        throw new Error('Malformed Mock document detail');
+      }
+      return { externalItemId: row.externalItemId, storageId: row.storageId, quantity: row.quantity, observedPrice: row.observedPrice };
+    });
+    return { externalDocumentId: entry.externalDocumentId, customerExternalId: entry.customerExternalId, description: entry.description, rows };
+  });
+};
+
 export const loadMockDurableCatalog = async ({
   client,
   connectionId,
@@ -181,6 +216,7 @@ export const loadMockDurableCatalog = async ({
       Number.isFinite(stored.nextDocumentNumber)
         ? stored.nextDocumentNumber
         : 500,
+    ...(stored.proformas === undefined ? {} : { proformas: readMockProformaObservations(stored.proformas) }),
     faults: readFaults(stored.faults),
   };
 };
@@ -200,6 +236,7 @@ export const saveMockDurableCatalog = async ({
     items: state.items,
     parties: state.parties,
     nextDocumentNumber: state.nextDocumentNumber,
+    ...(state.proformas?.length ? { proformas: readMockProformaObservations(state.proformas) } : {}),
     ...(Object.keys(faults).length > 0 ? { faults } : {}),
   });
 };

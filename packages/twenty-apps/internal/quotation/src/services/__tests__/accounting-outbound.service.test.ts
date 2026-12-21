@@ -8,6 +8,7 @@ import {
   executeItemPush,
   executeQuotationExport,
   loadOperations,
+  observeQuotationReconciliation,
   parseOperations,
   previewItemPush,
   previewQuotationExport,
@@ -888,6 +889,32 @@ describe('quotation export', () => {
     expect(execute.mock.calls.some(([query]) => query.includes('FinishQuotationClaim') && query.includes('"MANUAL_EXPORT_REQUIRED"'))).toBe(true);
     expect((await executeQuotationExport(input, { execute })).ok).toBe(false);
     expect(dispatch).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['TIMEOUT_BEFORE_COMMIT', 'IDENTITY_NOT_OBSERVED', 500],
+    ['COMMIT_THEN_TIMEOUT', 'DETAILS_OBSERVED', 501],
+  ] as const)('reconciles %s from independent durable Mock evidence without replay', async (fault, status, nextNumber) => {
+    const store = new Map<string, unknown>([['acct-mock-catalog:v1:conn-1', {
+      items: [], parties: [], nextDocumentNumber: 500, faults: { registerProforma: fault },
+    }]]);
+    const client = { get: async (key: string) => store.get(key), set: async (key: string, value: unknown) => { store.set(key, value); } };
+    const adapter = () => new MockAccountingAdapter({ durable: { connectionId: 'conn-1', client } });
+    const execute = quotationExecute();
+    const request = { connectionId: 'conn-1', quotationId: 'q-1', settings: settings(), flags: flags() };
+    const preview = await previewQuotationExport({ ...request, adapter: adapter() }, { execute });
+    if (!preview.ok || !preview.value.claim || preview.value.decision.kind !== 'READY') throw new Error('missing reviewed preview');
+    const send = { ...request, expectedFingerprint: preview.value.claim.fingerprint, adapter: adapter() };
+    expect(await executeQuotationExport(send, { execute })).toMatchObject({ ok: false, refusal: { code: 'RECONCILIATION_REQUIRED' } });
+    const before = execute.mock.calls.length;
+    const observed = await observeQuotationReconciliation({
+      connectionId: 'conn-1', quotationId: 'q-1', operationId: preview.value.decision.operationId,
+      settings: settings(), adapter: adapter(),
+    }, { execute });
+    expect(observed).toMatchObject({ ok: true, value: { status, fiscalConfirmed: false, replayAllowed: false } });
+    expect(execute.mock.calls.slice(before).some(([query]) => String(query).includes('mutation'))).toBe(false);
+    expect((await executeQuotationExport({ ...send, adapter: adapter() }, { execute })).ok).toBe(false);
+    expect(store.get('acct-mock-catalog:v1:conn-1')).toMatchObject({ nextDocumentNumber: nextNumber });
   });
 
   it('refuses a draft before reading a revision or writing an operation', async () => {

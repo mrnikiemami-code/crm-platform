@@ -32,7 +32,7 @@ import { toPersianAccountingMessage } from 'src/domain/accounting/errors';
 import { formatExactAmountWithCurrency } from 'src/domain/money/display-format';
 import { toPersianUiMessage } from 'src/domain/quotation/ui-message';
 
-type QueueTab = 'PENDING' | 'SENT';
+type QueueTab = 'PENDING' | 'REVIEW' | 'SENT';
 
 type SendState = 'PENDING' | 'SENT' | 'ACKNOWLEDGED' | 'UNKNOWN' | 'IN_FLIGHT' | 'FAILED';
 
@@ -46,6 +46,39 @@ type ExportableRow = {
   sendState: SendState;
   lastErrorCode: string | null;
   externalDocumentId: string | null;
+  reconciliationOperationId: string | null;
+};
+
+type Observation = {
+  status: 'IDENTITY_NOT_OBSERVED' | 'IDENTITY_CONFLICT' | 'DETAIL_MISMATCH' | 'DETAILS_OBSERVED';
+  externalDocumentId: string | null;
+  priceFieldsEqual: boolean | null;
+  observedAt: string;
+};
+const OBSERVATION_LABELS: Record<Observation['status'], string> = {
+  IDENTITY_NOT_OBSERVED: 'سند در گزارش اخیر پیدا نشد',
+  IDENTITY_CONFLICT: 'اطلاعات شناسایی سند متعارض است',
+  DETAIL_MISMATCH: 'سند پیدا شد؛ اقلام مغایرت دارند',
+  DETAILS_OBSERVED: 'سند متناظر در گزارش پیدا شد',
+};
+type ReconciliationDialog = {
+  connectionId: string;
+  row: ExportableRow;
+  loading: boolean;
+  observation: Observation | null;
+  error: string | null;
+};
+const parseObservation = (value: unknown): Observation | null => {
+  const row = asRecord(value);
+  const status = readString(row?.status);
+  if (!row || !Object.prototype.hasOwnProperty.call(OBSERVATION_LABELS, status) ||
+      row.fiscalConfirmed !== false || row.replayAllowed !== false) return null;
+  return {
+    status: status as Observation['status'],
+    externalDocumentId: readString(row.externalDocumentId) || null,
+    priceFieldsEqual: typeof row.priceFieldsEqual === 'boolean' ? row.priceFieldsEqual : null,
+    observedAt: readString(row.observedAt),
+  };
 };
 
 type ReviewResult = { tone: Tone; message: string };
@@ -102,9 +135,10 @@ const parseExportableRows = (value: unknown): ExportableRow[] => {
         customerName: readString(row.customerName) || '—',
         issuedAt: readString(row.issuedAt) || null,
         totalExact: readString(row.totalExact) || null,
-        sendState: SEND_STATES.has(sendStateRaw) ? (sendStateRaw as SendState) : 'PENDING',
+        sendState: SEND_STATES.has(sendStateRaw) ? (sendStateRaw as SendState) : 'UNKNOWN',
         lastErrorCode: readString(row.lastErrorCode) || null,
         externalDocumentId: readString(row.externalDocumentId) || null,
+        reconciliationOperationId: readString(row.reconciliationOperationId) || null,
       },
     ];
   });
@@ -179,6 +213,7 @@ export const AccountingDocumentsSection = ({
   const [sending, setSending] = useState(false);
   const [approved, setApproved] = useState<Set<string>>(new Set());
   const [detailId, setDetailId] = useState<string | null>(null);
+  const [reconciliation, setReconciliation] = useState<ReconciliationDialog | null>(null);
 
   const connectionId = connection?.id ?? null;
   const [readiness, setReadiness] = useState<{ connectionId: string; outboundEnabled: boolean; documentExportEnabled: boolean; destinationWritable: boolean } | null>(null);
@@ -187,7 +222,7 @@ export const AccountingDocumentsSection = ({
   const disabledReason = currentReadiness === null ? 'آمادگی ارسال تأیید نشده است.' :
     !currentReadiness.destinationWritable ? 'ارسال به این مقصد مجاز نیست.' :
     !currentReadiness.outboundEnabled || !currentReadiness.documentExportEnabled ? 'مجوز ارسال اسناد فعال نیست.' : '';
-  const working = reviewing || sending;
+  const working = reviewing || sending || reconciliation?.loading === true;
 
   const loadQueue = useCallback(async () => {
     if (connectionId === null) {
@@ -247,11 +282,13 @@ export const AccountingDocumentsSection = ({
     void loadQueue();
   }, [loadQueue, reloadToken]);
 
+  useEffect(() => { setReconciliation(null); }, [connectionId]);
+
   const visibleRows = useMemo(() => {
     const needle = submittedSearch.trim().toLowerCase();
     return rows.filter((row) => {
-      const documented = row.sendState === 'SENT' || row.sendState === 'ACKNOWLEDGED';
-      if ((tab === 'SENT') !== documented) {
+      const rowTab: QueueTab = row.sendState === 'SENT' ? 'SENT' : row.sendState === 'PENDING' ? 'PENDING' : 'REVIEW';
+      if (tab !== rowTab) {
         return false;
       }
       return needle === '' || `${row.quotationNumber} ${row.customerName}`.toLowerCase().includes(needle);
@@ -278,6 +315,24 @@ export const AccountingDocumentsSection = ({
       }
       return next;
     });
+  };
+
+  const checkInAccounting = async (row: ExportableRow) => {
+    if (!connectionId || !row.reconciliationOperationId || !canManage || working) return;
+    const target = { connectionId, row, loading: true, observation: null, error: null };
+    setReconciliation(target);
+    let observation: Observation | null = null;
+    let failure: string | null = null;
+    try {
+      const response = await callAppRoute(ACCOUNTING_OUTBOUND_ROUTE, {
+        action: 'reconcile-quotation', connectionId, quotationId: row.quotationId, operationId: row.reconciliationOperationId,
+      });
+      if (response.ok && response.data.success === true) observation = parseObservation(response.data.observation);
+      if (!observation) failure = toPersianUiMessage(readString(response.data.message), 'بررسی سند در حسابداری انجام نشد.');
+    } catch {
+      failure = 'پاسخ حسابداری دریافت نشد؛ وضعیت ارسال تغییر نکرد.';
+    }
+    setReconciliation(previous => previous === target ? { ...target, loading: false, observation, error: failure } : previous);
   };
 
   const openReview = async (targets: ExportableRow[]) => {
@@ -365,6 +420,16 @@ export const AccountingDocumentsSection = ({
           result = { tone: 'warning', message: 'پاسخ ارسال دریافت نشد؛ پیش از تلاش دوباره، وضعیت سند را در فهرست بررسی کنید.' };
         }
         next[index] = { ...entry, result };
+        if (result.tone === 'warning') {
+          for (let pendingIndex = index + 1; pendingIndex < next.length; pendingIndex++) {
+            const pending = next[pendingIndex];
+            if (pending.expectedFingerprint && approved.has(pending.row.quotationId) && pending.result === null) {
+              next[pendingIndex] = { ...pending, result: { tone: 'warning', message: 'ارسال نشد؛ ابتدا نتیجه سند قبلی را بررسی کنید.' } };
+            }
+          }
+          setReview([...next]);
+          break;
+        }
         setReview([...next]);
       }
     } finally {
@@ -401,6 +466,7 @@ export const AccountingDocumentsSection = ({
         {(
           [
             { id: 'PENDING' as const, label: 'در انتظار ارسال' },
+            { id: 'REVIEW' as const, label: 'نیازمند بررسی' },
             { id: 'SENT' as const, label: 'ارسال‌شده‌ها' },
           ] as const
         ).map((entry) => (
@@ -583,6 +649,8 @@ export const AccountingDocumentsSection = ({
                         disabled={!canManage || working || loading}
                         onClick={() => void openReview([row])}
                       />
+                    ) : tab === 'REVIEW' && row.reconciliationOperationId ? (
+                      <SecondaryButton label="بررسی سند" size="compact" disabled={!canManage || working || loading} onClick={() => void checkInAccounting(row)} />
                     ) : '—'}
                   </NativeSettingsCell>
                 </NativeSettingsRow>
@@ -596,7 +664,7 @@ export const AccountingDocumentsSection = ({
           title={
             tab === 'PENDING'
               ? 'سندی در صف ارسال نیست'
-              : 'سند ارسال‌شده‌ای نیست'
+              : tab === 'REVIEW' ? 'سندی نیازمند بررسی نیست' : 'سند ارسال‌شده‌ای نیست'
           }
           description=""
         />
@@ -632,6 +700,26 @@ export const AccountingDocumentsSection = ({
         hasNextPage={currentPage * pageSize < visibleRows.length} onNext={() => setPageNumber(currentPage + 1)}
         onPrevious={() => setPageNumber(currentPage - 1)} onPageChange={setPageNumber}
         onPageSizeChange={(size) => { setPageSize(size); setPageNumber(1); }} />
+
+      {reconciliation !== null ? (
+        <SettingsDialog title={'بررسی پیش‌فاکتور ' + reconciliation.row.quotationNumber + ' در حسابداری'} size="md"
+          busy={reconciliation.loading} onClose={() => setReconciliation(null)}
+          footer={<SecondaryButton label="بستن" disabled={reconciliation.loading} onClick={() => setReconciliation(null)} />}>
+          {reconciliation.loading ? <StateBlock state="loading" title="در حال خواندن گزارش حسابداری…" description="" /> : null}
+          {reconciliation.error ? <InlineAlert tone="danger">{reconciliation.error}</InlineAlert> : null}
+          {reconciliation.observation ? <>
+            <InlineAlert tone="info" title={OBSERVATION_LABELS[reconciliation.observation.status]}>
+              {reconciliation.observation.status === 'IDENTITY_NOT_OBSERVED'
+                ? 'نبود سند در گزارش اخیر به معنی ثبت نشدن آن نیست.'
+                : 'این نتیجه فقط مشاهده گزارش حسابداری است؛ ثبت مالی قطعی را تأیید نمی‌کند.'}
+            </InlineAlert>
+            {reconciliation.observation.externalDocumentId ? <p style={styles.meta}>شماره سند مشاهده‌شده: {reconciliation.observation.externalDocumentId}</p> : null}
+            {reconciliation.observation.priceFieldsEqual !== null ? <p style={styles.meta}>{reconciliation.observation.priceFieldsEqual ? 'مبالغ گزارش با مبالغ ارسال‌شده یکسان است.' : 'مبالغ گزارش با مبالغ ارسال‌شده متفاوت است.'}</p> : null}
+            <p style={styles.meta}>زمان بررسی: {formatIssuedAt(reconciliation.observation.observedAt)}</p>
+          </> : null}
+          <InlineAlert tone="warning">برای جلوگیری از ثبت تکراری، ارسال دوباره مجاز نیست. وضعیت اصلی عملیات محفوظ می‌ماند.</InlineAlert>
+        </SettingsDialog>
+      ) : null}
 
       {review !== null ? (
         <SettingsDialog

@@ -1095,7 +1095,7 @@ export const previewQuotationExport = async (
     quotationStatus: context.value.quotation.status,
     quotationName: context.value.revision?.snapshot.documentTitle ?? context.value.quotation.name,
     asanWire: adapter.id === 'asan',
-    ...(context.value.revision && adapter.id === 'asan' ? {
+    ...(context.value.revision && (adapter.id === 'asan' || adapter.id === 'mock') ? {
       descriptionOverride: (context.value.revision.snapshot.documentTitle || context.value.revision.snapshot.quotationNumber) +
         ' [CRM:' + buildAccountingOperationId({ connectionId, kind: 'QUOTATION_REVISION_PUSH',
           internalEntityId: quotationId, internalRevision: context.value.revision.version }) + ']',
@@ -1377,7 +1377,15 @@ export const executeQuotationExport = async (
     if (!vendorResult.ok) {
       // Preserve the exact claim and force reconciliation after any uncertain result.
       await finish('MANUAL_EXPORT_REQUIRED', null, vendorResult.refusal.code);
-      return vendorResult;
+      return refused('RECONCILIATION_REQUIRED', 'registration was attempted; verify the destination outcome before any further action');
+    }
+
+    const acknowledgedId = typeof vendorResult.value?.externalDocumentId === 'string' &&
+      /^[1-9]\d*$/.test(vendorResult.value.externalDocumentId) ? vendorResult.value.externalDocumentId : null;
+    if (acknowledgedId === null || typeof vendorResult.value.documentNumber !== 'string' ||
+        !vendorResult.value.documentNumber.trim()) {
+      await finish('MANUAL_EXPORT_REQUIRED', acknowledgedId, 'INVALID_RESPONSE');
+      return refused('RECONCILIATION_REQUIRED', 'registration response lacks a confirmed document identity');
     }
 
     if (adapter.isLive) {
@@ -1387,7 +1395,23 @@ export const executeQuotationExport = async (
       return refused('RECONCILIATION_REQUIRED', 'the acknowledged document number is retained for authorized reconciliation; do not replay');
     }
 
-    await finish('SUCCEEDED', vendorResult.value.externalDocumentId, null);
+    // Mock success requires a readback of the committed fixture, not just an
+    // incremented document number. This never promotes a prior uncertain claim.
+    let exactMockReadback = false;
+    if (adapter.id === 'mock' && adapter.listRecentProformas) {
+      try {
+        const report = await adapter.listRecentProformas(100);
+        if (report.ok && report.value.length <= 100) {
+          const observation = compareQuotationReport({ payload: initial.payload, report: report.value, acknowledgedDocumentId: acknowledgedId });
+          exactMockReadback = observation.status === 'DETAILS_OBSERVED' && observation.priceFieldsEqual === true;
+        }
+      } catch { /* an acknowledged number must survive unavailable readback */ }
+    }
+    if (!exactMockReadback) {
+      await finish('MANUAL_EXPORT_REQUIRED', acknowledgedId, 'RECONCILIATION_REQUIRED');
+      return refused('RECONCILIATION_REQUIRED', 'document number received but exact Mock readback could not be confirmed');
+    }
+    await finish('SUCCEEDED', acknowledgedId, null);
   } catch {
     return refused('RECONCILIATION_REQUIRED', 'document outcome persistence not confirmed; do not replay');
   }
@@ -1407,9 +1431,9 @@ export const observeQuotationReconciliation = async ({
   connectionId: string; quotationId: string; operationId: string;
   adapter: AccountingAdapter; settings: ConnectionSettings;
 }, dependencies: OutboundDependencies = {}): Promise<Result<QuotationReconciliationObservation>> => {
-  if (!quotationId || !operationId || adapter.id !== 'asan' ||
-      !adapter.readAccessScope || !adapter.listRecentProformas) {
-    return refused('RECONCILIATION_REQUIRED', 'approved Asan read scope and exact operation are required');
+  const approvedRead = adapter.id === 'asan' ? Boolean(adapter.readAccessScope) : adapter.id === 'mock' && !adapter.isLive;
+  if (!quotationId || !operationId || !approvedRead || !adapter.listRecentProformas) {
+    return refused('RECONCILIATION_REQUIRED', 'approved destination read scope and exact operation are required');
   }
   const execute = dependencies.execute ?? executeRecordGraphql;
   const data = await execute(buildQuotationClaimReadQuery(operationId, connectionId));
@@ -1421,7 +1445,7 @@ export const observeQuotationReconciliation = async ({
       claim.kind !== 'QUOTATION_REVISION_PUSH' || claim.correlationId !== operationId ||
       revision === null || !Number.isSafeInteger(revision) || revision < 1 ||
       buildAccountingOperationId({ connectionId, kind: 'QUOTATION_REVISION_PUSH', internalEntityId: quotationId, internalRevision: revision }) !== operationId ||
-      (claim.state !== 'IN_FLIGHT' && claim.state !== 'MANUAL_EXPORT_REQUIRED')) {
+      claim.attempts !== 1 || (claim.state !== 'IN_FLIGHT' && claim.state !== 'MANUAL_EXPORT_REQUIRED')) {
     return refused('RECONCILIATION_REQUIRED', 'operation identity or uncertainty state is not confirmed');
   }
   const stored = typeof claim.payloadSnapshot === 'string' ? claim.payloadSnapshot : '';
@@ -1449,12 +1473,17 @@ export const observeQuotationReconciliation = async ({
           typeof detail.Count !== 'number' || !Number.isFinite(detail.Count) ||
           typeof detail.Price !== 'number' || !Number.isSafeInteger(detail.Price);
       })) return refused('RECONCILIATION_REQUIRED', 'original document payload is not usable');
-  const acknowledgedDocumentId = claim.externalDocumentId === null ? null : readString(claim.externalDocumentId);
+  // The record API returns unset text as either null or the empty string.
+  if (claim.externalDocumentId != null && typeof claim.externalDocumentId !== 'string') {
+    return refused('RECONCILIATION_REQUIRED', 'acknowledged document id is not usable');
+  }
+  const acknowledgedDocumentId = readString(claim.externalDocumentId) || null;
   if (acknowledgedDocumentId !== null && !/^[1-9]\d*$/.test(acknowledgedDocumentId)) {
     return refused('RECONCILIATION_REQUIRED', 'acknowledged document id is not usable');
   }
   const report = await adapter.listRecentProformas(100);
   if (!report.ok) return report;
+  if (report.value.length > 100) return refused('RECONCILIATION_REQUIRED', 'destination report exceeded the authorized bound');
   return accepted(compareQuotationReport({ payload: payload as unknown as AsanFactorViewModel,
     acknowledgedDocumentId, report: report.value }));
 };
@@ -1486,6 +1515,7 @@ export type ExportableQuotationRow = {
   sendState: 'PENDING' | 'SENT' | 'ACKNOWLEDGED' | 'UNKNOWN' | 'IN_FLIGHT' | 'FAILED';
   lastErrorCode: string | null;
   externalDocumentId: string | null;
+  reconciliationOperationId?: string | null;
 };
 
 const readCustomerName = (node: Record<string, unknown>): string => {
@@ -1630,7 +1660,10 @@ export const listExportableQuotations = async (
       manual === undefined ? '' : readString(manual.externalDocumentId);
 
     let sendState: ExportableQuotationRow['sendState'] = 'PENDING';
-    if (succeeded !== undefined) {
+    if (matching.length > 1) {
+      // Conflicting ledger rows can never justify a success or a repeat send.
+      sendState = 'UNKNOWN';
+    } else if (succeeded !== undefined) {
       sendState = 'SENT';
     } else if (inFlight !== undefined) {
       sendState = 'IN_FLIGHT';
@@ -1638,6 +1671,8 @@ export const listExportableQuotations = async (
       sendState = manualDocumentId === '' ? 'UNKNOWN' : 'ACKNOWLEDGED';
     } else if (failed !== undefined) {
       sendState = 'FAILED';
+    } else if (matching.length > 0) {
+      sendState = 'UNKNOWN';
     }
 
     rows.push({
@@ -1652,12 +1687,14 @@ export const listExportableQuotations = async (
       totalExact: revision.totalExact,
       revisionVersion: revision.version,
       sendState,
-      lastErrorCode:
+      lastErrorCode: matching.length > 1 ? 'RECONCILIATION_REQUIRED' :
         failed === undefined ? null : readString(failed.errorCode) || null,
-      externalDocumentId:
+      externalDocumentId: matching.length > 1 ? null :
         succeeded === undefined
           ? manualDocumentId || null
           : readString(succeeded.externalDocumentId) || null,
+      ...(matching.length === 1 && (manual || readString(inFlight?.state) === 'IN_FLIGHT')
+        ? { reconciliationOperationId: readString((manual ?? inFlight)?.id) || null } : {}),
     });
   }
 

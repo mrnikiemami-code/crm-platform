@@ -146,3 +146,10 @@ Owner accepted 0.1.131 except the default matching scope. 0.1.132 source filters
 ## 2026-12-21 — T13 closed / T14 READY_FOR_OWNER_T14_UAT
 
 Quotation `0.1.133` installed via `apply --no-delete` (plan "No changes"); one Fast Build for the Nest dispatch fingerprint guard. T13: preview shows exact totals and an amount-reconciliation check against the sealed revision; execute is bound to the operator-reviewed fingerprint and refuses missing or stale fingerprints before any claim. T14: single and bulk send open a review dialog (lines, totals, blocking reasons); approved documents are registered in Mock with document number, status and history shown in the queue, sent tab and history. Defect fixed: the claim receipt check treated the API's empty-text echo as a mismatch and left claims IN_FLIGHT. R04 default matching filter re-verified in the browser. `verify-t14-acceptance.cjs` 4/4 PASS on :3001; Vitest 1026 pass; dispatch spec 21 pass; owner digests and sequence unchanged. No live Asan calls. T15 not started. Evidence: `docs/architecture/goal-040/verification-t14/T14-VERIFICATION-REPORT.md`.
+
+
+## 2026-12-21 — T15 started (source checkpoint only)
+
+Owner deferred manual T13/T14 UAT and authorized continuing; do not mark owner acceptance. Baseline ccb2601ba96a2d2e8b048c5260f91e1982171c18, installed quotation 0.1.133. Architect added durable Mock recent document observations with one-shot before/after-commit timeout faults, new Mock operation marker, existing audited read-only reconciliation support, separate needs-review tab and explicit no-replay observation UI. Focused tests added, not executed. Remaining T15 gates include cross-destination/actor authority, actual runtime audit + race/invalid-response proof, one fast build/installation and browser verification. No live calls or T16. See roadmap T15 handoff.
+
+- Successful new Mock sends require a valid document ID and exact persisted recent-document readback before marking success. A missing/malformed response or readback stays in the non-replayable review queue; historical ambiguous attempts are not promoted automatically.
