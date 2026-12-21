@@ -361,7 +361,13 @@ export const AccountingDocumentsSection = ({
           if (!response.ok || response.data.success !== true || preview === null) {
             entry = { ...entry, blockedMessage: toPersianUiMessage(readString(response.data.message), 'پیش‌نمایش این سند خوانده نشد.') };
           } else if (decision?.kind !== 'READY' || preview.document === null || !/^[0-9a-f]{64}$/.test(fingerprint)) {
-            entry = { ...entry, preview, blockedMessage: toPersianAccountingMessage(readString(decision?.code) || preview.documentError?.code, 'این سند در وضعیت فعلی قابل ارسال نیست.') };
+            const code = readString(decision?.code) || preview.documentError?.code;
+            const liveDisabled = connection?.adapterId === 'asan' && [
+              'OUTBOUND_DISABLED', 'DOCUMENT_EXPORT_DISABLED', 'TRANSPORT_NOT_APPROVED', 'ASAN_LIVE_WRITE_NOT_APPROVED',
+            ].includes(code ?? '');
+            entry = { ...entry, preview, blockedMessage: liveDisabled
+              ? 'ارسال واقعی به آسان هنوز مجاز نیست. برای آزمایش از اتصال حسابداری آزمایشی استفاده کنید.'
+              : toPersianAccountingMessage(code, 'این سند در وضعیت فعلی قابل ارسال نیست.') };
           } else {
             entry = { ...entry, preview, expectedFingerprint: fingerprint };
           }
@@ -741,6 +747,11 @@ export const AccountingDocumentsSection = ({
                 <SecondaryButton label="انصراف" disabled={working} onClick={closeReview} />
               </>}
         >
+          {connection === null ? null : (
+            <p style={{ ...styles.meta, margin: 0 }}>
+              مقصد: {connection.name} — {connection.adapterId === 'mock' ? 'حسابداری آزمایشی' : connection.adapterId === 'asan' ? 'آسان واقعی' : 'حسابداری'}
+            </p>
+          )}
           <div style={{ ...styles.row, justifyContent: 'space-between' }} role="status">
             <span style={styles.meta}>
               {reviewing ? 'در حال آماده‌سازی پیش‌نمایش اسناد…' : `${formatCount(review.length)} سند بررسی شد`}

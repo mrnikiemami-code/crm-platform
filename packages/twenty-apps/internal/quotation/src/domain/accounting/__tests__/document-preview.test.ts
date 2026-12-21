@@ -4,7 +4,9 @@ import { ASAN_CAPABILITIES } from 'src/domain/accounting/adapters/asan/asan-capa
 import { type ConnectionSettings } from 'src/domain/accounting/adapter-contract';
 import { type AdapterCapabilities } from 'src/domain/accounting/capabilities';
 import { buildQuotationDocumentPreview } from 'src/domain/accounting/document-preview';
-import { type QuotationRevisionSnapshot } from 'src/domain/quotation/revision';
+import { buildQuotationRevisionLine, type QuotationRevisionSnapshot } from 'src/domain/quotation/revision';
+import { computeLinePreTaxAmounts } from 'src/domain/money/line';
+import { finalizeLinesWithDocumentDiscount } from 'src/domain/money/document-totals';
 
 // A destination that publishes one 9% code: 6% tax + 3% duty.
 const codedCapabilities: AdapterCapabilities = {
@@ -253,6 +255,80 @@ describe('preview and dispatch share the same tax-code control', () => {
     expect(preview.checks.find((check) => check.code === 'TAX_CODE_VERIFIED')?.ok).toBe(false);
     expect(preview.warnings).toEqual([
       { code: 'TAX_CODE_UNVERIFIED', detail: 'NO_CATALOG' },
+    ]);
+  });
+});
+
+
+describe('owner R05: 10% tax after row discounts and independent rounding', () => {
+  const micros = 1000000n;
+  const prices = [7800000n, 620000n];
+  const buildCase = (roundingStepRials: bigint) => {
+    const preTaxLines = prices.map((price, index) => {
+      const computed = computeLinePreTaxAmounts({
+        quantityScaled: micros, unitPriceMicros: price * micros,
+        discount: { kind: 'RATE', basisPoints: index === 0 ? 500n : 1000n },
+      });
+      if (!computed.ok) throw new Error(computed.refusal.code);
+      return computed.value;
+    });
+    const result = finalizeLinesWithDocumentDiscount({
+      preTaxLines, documentDiscount: { kind: 'NONE' },
+      taxRateBasisPoints: 600n, dutyRateBasisPoints: 400n, roundingStepRials,
+    });
+    if (!result.ok) throw new Error(result.refusal.code);
+    const { lines, totals } = result.value;
+    const revision: QuotationRevisionSnapshot = {
+      ...snapshot, taxPolicy: 'FIXTURE_VAT_10', taxRateBasisPoints: '600', dutyRateBasisPoints: '400',
+      lines: lines.map((amounts, index) => buildQuotationRevisionLine({
+        lineId: 'line-' + index, description: 'Fixture ' + index, unit: 'عدد',
+        quantityScaled: micros, unitPriceMicros: prices[index] * micros, amounts,
+      })),
+      totals: {
+        grossMicros: totals.grossMicros.toString(), discountMicros: totals.discountMicros.toString(),
+        netMicros: totals.netMicros.toString(), taxMicros: totals.taxMicros.toString(),
+        taxOnlyMicros: totals.taxOnlyMicros.toString(), dutyMicros: totals.dutyMicros.toString(),
+        roundingMicros: totals.roundingMicros.toString(), totalMicros: totals.totalMicros.toString(),
+      },
+    };
+    return {
+      totals, lines,
+      preview: buildQuotationDocumentPreview({
+        revision, quotationStatus: 'CUSTOMER_ACCEPTED', quotationName: 'Fixture',
+        settings: settings({ specialCodes: { discount: true, duty: true, tax: true } }),
+        capabilities: ASAN_CAPABILITIES, asanWire: true,
+        flags: { outboundEnabled: true, documentExportEnabled: true },
+        customerExternalId: '42',
+        lineLinks: [{ lineId: 'line-0', externalItemId: '1001' }, { lineId: 'line-1', externalItemId: '1002' }],
+      }),
+    };
+  };
+
+  it('keeps 6% tax + 4% duty correct after 5% and 10% row discounts; identifies the precise rounding blocker', () => {
+    const { lines, totals, preview } = buildCase(1000n);
+    expect(lines.map(line => [line.discountMicros, line.netMicros, line.taxOnlyMicros, line.dutyMicros].map(value => value / micros))).toEqual([
+      [390000n, 7410000n, 444600n, 296400n],
+      [62000n, 558000n, 33480n, 22320n],
+    ]);
+    expect(totals.totalMicros).toBe(8764000n * micros);
+    expect(preview.totals).toMatchObject({
+      total: '8764000.000000', tax: '796800.000000', discount: '452000.000000',
+      beforeRounding: '8764800.000000', rounding: '-800.000000',
+    });
+    expect(preview.document).toBeNull();
+    expect(preview.documentError?.code).toBe('DOCUMENT_ROUNDING_NOT_TRANSFERABLE');
+    expect(preview.checks.find(check => check.code === 'AMOUNT_RECONCILED')?.ok).toBe(false);
+  });
+
+  it('produces exact ordinary and fiscal wire rows when no rounding adjustment is needed', () => {
+    const { preview } = buildCase(1n);
+    expect(preview.documentError).toBeNull();
+    expect(preview.document?.FactorDetails.map(row => [row.ProductID, row.Price])).toEqual([
+      [1001, 7800000], [1002, 620000], [999123, 452000], [999140, 318720], [999141, 478080],
+    ]);
+    expect(preview.checks.find(check => check.code === 'AMOUNT_RECONCILED')?.ok).toBe(true);
+    expect(preview.lines.map(line => [line.discountMicros, line.netMicros])).toEqual([
+      ['390000.000000', '7410000.000000'], ['62000.000000', '558000.000000'],
     ]);
   });
 });

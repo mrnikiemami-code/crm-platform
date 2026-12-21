@@ -408,6 +408,15 @@ export const validateAsanDocumentPayable = ({
   if (!total.ok) return total;
   const expected = crmMicrosToAsanUnits(total.value, moneyUnit);
   if (!expected.ok) return expected;
-  if (payable !== BigInt(expected.value)) return refused('ASAN_DOCUMENT_TOTAL_MISMATCH', 'wire payable differs from sealed CRM total; no undocumented rounding or missing amount may be posted');
+  if (payable !== BigInt(expected.value)) {
+    const rounding = parseRevisionMicros(revision.totals.roundingMicros ?? '0');
+    const adjustment = rounding.ok ? crmMicrosToAsanUnits(rounding.value, moneyUnit) : rounding;
+    // Every ordinary and special fiscal row matched above. Identify rounding only
+    // when it precisely explains the difference; never rewrite tax or discount.
+    if (adjustment.ok && adjustment.value !== 0 && payable + BigInt(adjustment.value) === BigInt(expected.value)) {
+      return refused('DOCUMENT_ROUNDING_NOT_TRANSFERABLE', 'sealed rounding adjustment has no documented Asan wire row');
+    }
+    return refused('ASAN_DOCUMENT_TOTAL_MISMATCH', 'wire payable differs from sealed CRM total; no undocumented rounding or missing amount may be posted');
+  }
   return accepted(true);
 };

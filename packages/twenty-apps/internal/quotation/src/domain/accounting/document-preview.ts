@@ -38,6 +38,8 @@ export type DocumentPreviewLine = {
   quantity: number | null;
   totalMicros: string | null;
   taxMicros: string | null;
+  discountMicros?: string | null;
+  netMicros?: string | null;
   // A stable code, not a sentence: the sentence belongs to the screen that shows it.
   problem: string | null;
 };
@@ -53,7 +55,7 @@ export type QuotationDocumentPreview = {
   customerExternalId: string | null;
   lines: DocumentPreviewLine[];
   // Sealed totals in the exact display contract; the vendor payload is reconciled against them.
-  totals: { total: string | null; tax: string | null; discount: string | null };
+  totals: { total: string | null; tax: string | null; discount: string | null; rounding?: string | null; beforeRounding?: string | null };
   outboundEnabled: boolean;
   documentExportEnabled: boolean;
 };
@@ -128,9 +130,13 @@ const reconcileDocumentPayable = ({ factor, revision, moneyUnit, discountCode }:
   if (!total.ok) return total;
   const expected = crmMicrosToAsanUnits(total.value, moneyUnit);
   if (!expected.ok) return expected;
-  return payable === BigInt(expected.value)
-    ? accepted(true)
-    : refused('ASAN_DOCUMENT_TOTAL_MISMATCH', 'document payable differs from sealed CRM total');
+  if (payable === BigInt(expected.value)) return accepted(true);
+  const rounding = parseRevisionMicros(revision.totals.roundingMicros ?? '0');
+  const adjustment = rounding.ok ? crmMicrosToAsanUnits(rounding.value, moneyUnit) : rounding;
+  if (adjustment.ok && adjustment.value !== 0 && payable + BigInt(adjustment.value) === BigInt(expected.value)) {
+    return refused('DOCUMENT_ROUNDING_NOT_TRANSFERABLE', 'sealed rounding adjustment cannot be represented by this payload');
+  }
+  return refused('ASAN_DOCUMENT_TOTAL_MISMATCH', 'document payable differs from sealed CRM total');
 };
 
 const amountIsPositive = (text: string | undefined): boolean => {
@@ -153,6 +159,7 @@ export const buildQuotationDocumentPreview = (
     const scaled = parseRevisionMicros(line.quantityScaled);
     const quantity = scaled.ok ? scaledQuantityToAsanCount(scaled.value) : scaled;
     const linkIsUsable = toVendorId(externalItemId) !== null;
+    const decodedAmounts = decodeRevisionLine(line);
 
     return {
       lineId: line.lineId,
@@ -162,6 +169,8 @@ export const buildQuotationDocumentPreview = (
       quantity: quantity.ok ? quantity.value : null,
       totalMicros: displayRevisionAmount(line.totalMicros),
       taxMicros: displayRevisionAmount(line.taxMicros),
+      discountMicros: decodedAmounts.ok ? formatMicrosExact(decodedAmounts.value.lineDiscount + decodedAmounts.value.documentDiscount) : null,
+      netMicros: decodedAmounts.ok ? formatMicrosExact(decodedAmounts.value.net) : null,
       problem: linkIsUsable ? null : 'LINE_HAS_NO_PRODUCT_LINK',
     };
   });
@@ -315,6 +324,12 @@ export const buildQuotationDocumentPreview = (
       total: revision === null ? null : displayRevisionAmount(revision.totals.totalMicros),
       tax: revision === null ? null : displayRevisionAmount(taxTotal),
       discount: revision === null ? null : displayRevisionAmount(discountTotal),
+      rounding: revision === null ? null : displayRevisionAmount(revision.totals.roundingMicros ?? '0'),
+      beforeRounding: revision === null ? null : (() => {
+        const net = parseRevisionMicros(revision.totals.netMicros);
+        const tax = parseRevisionMicros(revision.totals.taxMicros);
+        return net.ok && tax.ok ? formatMicrosExact(net.value + tax.value) : null;
+      })(),
     },
     outboundEnabled: flags.outboundEnabled,
     documentExportEnabled: flags.documentExportEnabled,

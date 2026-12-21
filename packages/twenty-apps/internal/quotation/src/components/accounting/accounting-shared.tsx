@@ -2,6 +2,8 @@ import { NativeSettingsTable, NativeSettingsHead, NativeSettingsBody, NativeSett
 import { type CSSProperties, type ReactNode } from 'react';
 
 import { type QuotationDocumentPreview } from 'src/domain/accounting/document-preview';
+import { formatExactAmountWithCurrency } from 'src/domain/money/display-format';
+import { persianAccountingMessage } from 'src/domain/accounting/errors';
 
 // Shared vocabulary for the two accounting surfaces: the workspace settings page and the
 // quotation record tab. Both read the same records and label them the same way; neither
@@ -806,6 +808,29 @@ export const DOCUMENT_CHECK_LABELS: Record<string, string> = {
   AMOUNT_RECONCILED: 'برابری جمع سند با مبلغ نهایی پیش‌فاکتور',
 };
 
+const DOCUMENT_CHECK_MESSAGES: Record<string, string> = {
+  OUTBOUND_ENABLED: 'مجوز ارسال به حسابداری فعال نیست.',
+  DOCUMENT_EXPORT_ENABLED: 'ثبت پیش‌فاکتور در حسابداری هنوز مجاز نیست.',
+  TRANSPORT_APPROVED: 'اتصال حسابداری هنوز تأیید نشده است. مسئول تنظیمات باید آن را در بخش اتصال‌ها بررسی کند.',
+  QUOTATION_STATUS_EXPORTABLE: 'این پیش‌فاکتور هنوز صادر نشده یا وضعیت آن برای ارسال مجاز نیست.',
+  REVISION_PRESENT: 'نسخه قطعی پیش‌فاکتور موجود نیست.',
+  CURRENCY_IRR: 'در حال حاضر فقط سند ریالی قابل ارسال است.',
+  MONEY_UNIT_CONFIRMED: 'واحد پول حسابداری (ریال یا تومان) در بخش اتصال‌ها تأیید نشده است.',
+  VENDOR_USER_ID: 'شناسه کاربر حسابداری در بخش اتصال‌ها ثبت نشده یا معتبر نیست.',
+  STORAGE_ID: 'کد انبار حسابداری در این اتصال معتبر نیست.',
+  CUSTOMER_LINKED: 'این مشتری به مشتری متناظر در حسابداری متصل نیست. در تنظیمات حسابداری، بخش مشتریان، اتصال او را بررسی کنید.',
+  PROFORMA_CAPABILITY: 'این نرم‌افزار حسابداری ثبت پیش‌فاکتور را پشتیبانی نمی‌کند.',
+  DISCOUNT_CODE_PRESENT: 'کد تخفیف در تنظیمات این اتصال تأیید نشده است. مسئول حسابداری باید کد تخفیف موجود در مقصد را مشخص کند.',
+  TAX_CODE_PRESENT: 'کد مالیات این اتصال تأیید نشده است.',
+  DUTY_CODE_PRESENT: 'کد عوارض این اتصال تأیید نشده است.',
+  TAX_POLICY_MAPPED: 'سیاست مالیات پیش‌فاکتور با تعریف مالیات حسابداری تطبیق داده نشده است.',
+  DUTY_POLICY_SUPPORTED: 'مقصد امکان ثبت عوارض این پیش‌فاکتور را ندارد.',
+  CURRENCY_MAPPING: 'ارز سند در تنظیمات اتصال به‌درستی تعریف نشده است.',
+  ALL_LINES_LINKED: 'برخی کالاهای این پیش‌فاکتور هنوز در بخش کالاها به حسابداری متصل نشده‌اند.',
+  SELLER_VISITOR_MAPPED: 'مسئول فروش پیش‌فاکتور در فهرست مسئولان فروش این اتصال معتبر نیست.',
+  MULTI_TAX_SUPPORTED: 'این مقصد ترکیب سیاست‌های مالیاتی استفاده‌شده در ردیف‌ها را پشتیبانی نمی‌کند.',
+};
+
 // Why the simulated document cannot be built yet, in act-on-able words.
 export const DOCUMENT_ERROR_LABELS: Record<string, string> = {
   REVISION_NOT_FOUND: 'نسخهٔ قطعی‌شده‌ای برای این سند وجود ندارد.',
@@ -847,6 +872,7 @@ export const DOCUMENT_ERROR_LABELS: Record<string, string> = {
     'کد ویژهٔ ردیف مالیات یا تخفیف در این اتصال تنظیم نشده است.',
   ASAN_DOCUMENT_TOTAL_MISMATCH:
     'جمع مبالغ سند با مبلغ نهایی پیش‌فاکتور صادرشده برابر نیست؛ سند ارسال نمی‌شود.',
+  DOCUMENT_ROUNDING_NOT_TRANSFERABLE: persianAccountingMessage('DOCUMENT_ROUNDING_NOT_TRANSFERABLE'),
 };
 
 // Non-blocking findings. A warned document can still be sent; the warning says what an
@@ -1159,20 +1185,9 @@ export const CapabilityTable = ({ connection }: { connection: ConnectionRecord }
     </NativeSettingsTable>
   );
 
-// Exact micros text with the six-digit fraction removed only when it is zero, so a nonzero
-// fraction stays visible instead of being rounded away for display.
-const displayExact = (text: string | null): string => {
-  if (text === null) {
-    return '—';
-  }
-
-  const trimmed = text.replace(/0+$/, '').replace(/\.$/, '');
-
-  return trimmed === '' || trimmed === '-' ? '0' : trimmed;
-};
-
-const displayAmount = (text: string | null): string =>
-  text === null ? '—' : `${Number(displayExact(text)).toLocaleString('fa-IR')} ریال`;
+// Reuse the exact money formatter: never convert decimal money through Number.
+const displayAmount = (text: string | null | undefined): string =>
+  text == null ? '—' : formatExactAmountWithCurrency(text, 'IRR');
 
 // The reviewed document: exactly the sealed lines and totals the destination will receive.
 // Only failed checks are listed; a passing requirement is not something to act on.
@@ -1182,11 +1197,24 @@ export const DocumentPreviewPanel = ({
   preview: DocumentPreview;
 }) => {
   const failedChecks = preview.checks.filter(
-    (check) => !check.ok && check.code !== 'TAX_CODE_VERIFIED',
+    (check) => !check.ok && check.code !== 'TAX_CODE_VERIFIED' && check.code !== 'AMOUNT_RECONCILED',
   );
-  const reconciled = preview.checks.some(
-    (check) => check.code === 'AMOUNT_RECONCILED' && check.ok,
-  );
+  const reconciliation = preview.checks.find((check) => check.code === 'AMOUNT_RECONCILED');
+  const hasRounding = preview.totals.rounding != null && !/^-?0(?:\.0+)?$/.test(preview.totals.rounding);
+  const roundingBlocked = preview.documentError?.code === 'DOCUMENT_ROUNDING_NOT_TRANSFERABLE';
+  const reconciliationLabel = reconciliation?.ok === true
+    ? 'برابر با پیش‌فاکتور'
+    : roundingBlocked ? 'اختلاف رند کردن' : reconciliation ? 'مغایرت مبلغ' : 'هنوز بررسی نشده';
+  const coveredErrorChecks: Record<string, string[]> = {
+    CUSTOMER_NOT_LINKED: ['CUSTOMER_LINKED'],
+    ADAPTER_NOT_CONFIGURED: ['VENDOR_USER_ID', 'STORAGE_ID'],
+    REVISION_NOT_FOUND: ['REVISION_PRESENT'],
+    LINE_HAS_NO_PRODUCT_LINK: ['ALL_LINES_LINKED'],
+    MONEY_UNIT_UNCONFIRMED: ['MONEY_UNIT_CONFIRMED'],
+    SPECIAL_CODE_NOT_CONFIGURED: ['DISCOUNT_CODE_PRESENT', 'TAX_CODE_PRESENT', 'DUTY_CODE_PRESENT'],
+  };
+  const coveredError = failedChecks.some(check =>
+    (coveredErrorChecks[preview.documentError?.code ?? ''] ?? []).includes(check.code));
 
   return (
   <>
@@ -1204,16 +1232,24 @@ export const DocumentPreviewPanel = ({
           <NativeSettingsCell style={sharedStyles.cell}>{displayAmount(preview.totals.total)}</NativeSettingsCell>
           <NativeSettingsCell style={sharedStyles.cell}>{displayAmount(preview.totals.tax)}</NativeSettingsCell>
           <NativeSettingsCell style={sharedStyles.cell}>{displayAmount(preview.totals.discount)}</NativeSettingsCell>
-          <NativeSettingsCell style={sharedStyles.cell}>{reconciled ? 'برابر با پیش‌فاکتور' : 'تأیید نشده'}</NativeSettingsCell>
+          <NativeSettingsCell style={sharedStyles.cell}>{reconciliationLabel}</NativeSettingsCell>
         </NativeSettingsRow>
       </NativeSettingsBody>
     </NativeSettingsTable>
 
+    {hasRounding ? (
+      <p style={{ ...sharedStyles.meta, margin: 0 }}>
+        مبلغ پیش از رند کردن: {displayAmount(preview.totals.beforeRounding)}
+        {' — تغییر بابت رند کردن: '}{displayAmount(preview.totals.rounding)}
+      </p>
+    ) : null}
+
     {failedChecks.length === 0 ? null : (
       <div role="alert" style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+        <p style={{ ...sharedStyles.subtitle, margin: 0 }}>موارد لازم پیش از ارسال</p>
         {failedChecks.map((check) => (
           <p key={check.code} style={sharedStyles.warning}>
-            {`${DOCUMENT_CHECK_LABELS[check.code] ?? 'شرط ارسال'}: برقرار نیست`}
+            {DOCUMENT_CHECK_MESSAGES[check.code] ?? DOCUMENT_CHECK_LABELS[check.code] ?? 'شرط ارسال تأیید نشده است.'}
           </p>
         ))}
       </div>
@@ -1229,13 +1265,15 @@ export const DocumentPreviewPanel = ({
       </div>
     )}
 
-    <NativeSettingsTable columns="minmax(160px, 2fr) 70px minmax(110px, 1fr) minmax(110px, 1fr) minmax(110px, 1fr)" aria-label="ردیف‌های سند" style={sharedStyles.table}>
+    <NativeSettingsTable columns="minmax(125px, 1.6fr) 52px minmax(90px, 1fr) minmax(100px, 1fr) minmax(100px, 1fr) minmax(105px, 1fr) minmax(80px, .8fr)" aria-label="ردیف‌های سند" style={sharedStyles.table}>
       <NativeSettingsHead>
         <NativeSettingsRow>
           <NativeSettingsHeader style={sharedStyles.cell}>شرح</NativeSettingsHeader>
           <NativeSettingsHeader style={sharedStyles.cell}>تعداد</NativeSettingsHeader>
-          <NativeSettingsHeader style={sharedStyles.cell}>مبلغ ردیف</NativeSettingsHeader>
-          <NativeSettingsHeader style={sharedStyles.cell}>مالیات</NativeSettingsHeader>
+          <NativeSettingsHeader style={sharedStyles.cell}>تخفیف</NativeSettingsHeader>
+          <NativeSettingsHeader style={sharedStyles.cell}>پس از تخفیف</NativeSettingsHeader>
+          <NativeSettingsHeader style={sharedStyles.cell}>مالیات و عوارض</NativeSettingsHeader>
+          <NativeSettingsHeader style={sharedStyles.cell}>جمع ردیف</NativeSettingsHeader>
           <NativeSettingsHeader style={sharedStyles.cell}>کالای حسابداری</NativeSettingsHeader>
         </NativeSettingsRow>
       </NativeSettingsHead>
@@ -1244,8 +1282,10 @@ export const DocumentPreviewPanel = ({
           <NativeSettingsRow key={line.lineId}>
             <NativeSettingsCell style={sharedStyles.cell}>{line.name.trim() || line.description || '—'}</NativeSettingsCell>
             <NativeSettingsCell style={sharedStyles.cell}>{line.quantity === null ? '—' : line.quantity.toLocaleString('fa-IR')}</NativeSettingsCell>
-            <NativeSettingsCell style={sharedStyles.cell}>{displayAmount(line.totalMicros)}</NativeSettingsCell>
+            <NativeSettingsCell style={sharedStyles.cell}>{displayAmount(line.discountMicros)}</NativeSettingsCell>
+            <NativeSettingsCell style={sharedStyles.cell}>{displayAmount(line.netMicros)}</NativeSettingsCell>
             <NativeSettingsCell style={sharedStyles.cell}>{displayAmount(line.taxMicros)}</NativeSettingsCell>
+            <NativeSettingsCell style={sharedStyles.cell}>{displayAmount(line.totalMicros)}</NativeSettingsCell>
             <NativeSettingsCell style={sharedStyles.cell}>
               {line.problem === null
                 ? 'متصل'
@@ -1256,7 +1296,7 @@ export const DocumentPreviewPanel = ({
       </NativeSettingsBody>
     </NativeSettingsTable>
 
-    {preview.document === null ? (
+    {preview.document === null && !coveredError ? (
       <p role="alert" style={sharedStyles.warning}>
         {DOCUMENT_ERROR_LABELS[preview.documentError?.code ?? ''] ??
           'سند هنوز قابل ارسال نیست؛ موارد بالا را برطرف کنید.'}
