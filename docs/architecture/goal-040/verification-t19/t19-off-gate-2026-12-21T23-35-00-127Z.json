@@ -1,0 +1,113 @@
+{
+  "checkedAt": "2026-12-21T23:35:03.185Z",
+  "status": "PASS",
+  "failures": [],
+  "preflight": {
+    "workspaceId": "afc7afb6-94ef-4142-872b-52a81b3e91dd",
+    "applicationId": "50a8667b-39cc-4e1c-ae3b-dab5ec41d117",
+    "approvalPlaintextBytes": {
+      "ASAN_APPROVED_READ_BASE_URL": 0,
+      "ASAN_APPROVED_READ_CONNECTION_ID": 0,
+      "ASAN_APPROVED_READ_DATASET_ID": 0,
+      "ASAN_APPROVED_READ_ENABLED": 0,
+      "ASAN_APPROVED_READ_GENERATION": 0,
+      "ASAN_APPROVED_READ_IPV4": 0,
+      "ASAN_APPROVED_READ_REMOTE_USER_ID": 0,
+      "ASAN_TRANSPORT_APPROVED": 0,
+      "ASAN_TUNNEL_TOKEN": 0
+    }
+  },
+  "recheck": "OFF",
+  "asanConnections": 6,
+  "readCodes": [
+    "ASAN_CONTRACT_RECHECK_REQUIRED"
+  ],
+  "reads": [
+    {
+      "connectionId": "6592f04a-5b0c-42b6-942d-68dca908c9df",
+      "action": "accounting-import-preview-items-page",
+      "success": false,
+      "code": "ASAN_CONTRACT_RECHECK_REQUIRED",
+      "rows": 0
+    },
+    {
+      "connectionId": "6592f04a-5b0c-42b6-942d-68dca908c9df",
+      "action": "accounting-import-preview-parties-page",
+      "success": false,
+      "code": "ASAN_CONTRACT_RECHECK_REQUIRED",
+      "rows": 0
+    },
+    {
+      "connectionId": "b1e523bb-d504-4c12-ad3a-d8bbb62853a3",
+      "action": "accounting-import-preview-items-page",
+      "success": false,
+      "code": "ASAN_CONTRACT_RECHECK_REQUIRED",
+      "rows": 0
+    },
+    {
+      "connectionId": "b1e523bb-d504-4c12-ad3a-d8bbb62853a3",
+      "action": "accounting-import-preview-parties-page",
+      "success": false,
+      "code": "ASAN_CONTRACT_RECHECK_REQUIRED",
+      "rows": 0
+    },
+    {
+      "connectionId": "65ac34c1-6a1f-483d-97a6-2f63b79dead3",
+      "action": "accounting-import-preview-items-page",
+      "success": false,
+      "code": "ASAN_CONTRACT_RECHECK_REQUIRED",
+      "rows": 0
+    },
+    {
+      "connectionId": "65ac34c1-6a1f-483d-97a6-2f63b79dead3",
+      "action": "accounting-import-preview-parties-page",
+      "success": false,
+      "code": "ASAN_CONTRACT_RECHECK_REQUIRED",
+      "rows": 0
+    },
+    {
+      "connectionId": "ac24bf03-d0e9-43cc-b95d-dd4e88174a5f",
+      "action": "accounting-import-preview-items-page",
+      "success": false,
+      "code": "ASAN_CONTRACT_RECHECK_REQUIRED",
+      "rows": 0
+    },
+    {
+      "connectionId": "ac24bf03-d0e9-43cc-b95d-dd4e88174a5f",
+      "action": "accounting-import-preview-parties-page",
+      "success": false,
+      "code": "ASAN_CONTRACT_RECHECK_REQUIRED",
+      "rows": 0
+    },
+    {
+      "connectionId": "a9393256-7d1c-41fd-b1ff-f967ce4cb41a",
+      "action": "accounting-import-preview-items-page",
+      "success": false,
+      "code": "ASAN_CONTRACT_RECHECK_REQUIRED",
+      "rows": 0
+    },
+    {
+      "connectionId": "a9393256-7d1c-41fd-b1ff-f967ce4cb41a",
+      "action": "accounting-import-preview-parties-page",
+      "success": false,
+      "code": "ASAN_CONTRACT_RECHECK_REQUIRED",
+      "rows": 0
+    },
+    {
+      "connectionId": "e85169c6-33f4-449b-91f7-fd26b1ea9d6d",
+      "action": "accounting-import-preview-items-page",
+      "success": false,
+      "code": "ASAN_CONTRACT_RECHECK_REQUIRED",
+      "rows": 0
+    },
+    {
+      "connectionId": "e85169c6-33f4-449b-91f7-fd26b1ea9d6d",
+      "action": "accounting-import-preview-parties-page",
+      "success": false,
+      "code": "ASAN_CONTRACT_RECHECK_REQUIRED",
+      "rows": 0
+    }
+  ],
+  "writeCountsUnchanged": true,
+  "networkEvidence": "Not captured. Pre-transport refusal is proven by source (adapter construction) and by response codes, not by socket capture."
+}

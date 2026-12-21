@@ -236,3 +236,14 @@ Baseline `3edd6d35b0b`. Quotation `0.1.139` unchanged and not reinstalled.
 - **Scope:** R02, R05 and R06 owner reviews remain open. T20 not started.
 
 Evidence: `verification-t18-closeout/T18-CLOSEOUT-T19-REPORT.md`.
+
+## 2026-12-22 — T19 guarded read-only acceptance: BLOCKED_T19_EXTERNAL (engineering ready)
+
+Architect handoff `fe4169495a5`. Quotation `0.1.139` unchanged; scripts and docs only, so no build and no reinstall.
+- **Fixed:** the OFF-mode gate harness used to check approval only after minting a token, calling the application and writing evidence, and it joined variables across three installed applications. It now runs a strict preflight first. The preflight requires one workspace, one application, and the nine canonical keys each present exactly once, well-formed and empty, with the kill switch OFF and only the Dev API allowed. It rechecks after the reads, writes run-stamped evidence without overwriting, and has a `--preflight-only` mode.
+- **Tests:** `node --test` 20/20, with zero mint, zero requests and zero writes on every refusal.
+- **Real Dev run:** preflight OFF. The single full OFF run passed: 6 connections and 12 reads, all refused before transport, 0 rows, counts unchanged.
+- **Readiness pack and gate matrix:** G-1 to G-9 are missing — R06/G0, T19 authorization, accountant confirmation, one selected connection on contract `2026-11-2`, destination, a new read-only credential, binding, and tenant identity. Each row names who supplies it.
+- **Real Asan requests:** zero. The comparison matrix is NOT_RUN. R02, R05 and R06 remain open. T20 not started.
+
+Evidence: `verification-t19/T19-VERIFICATION-REPORT.md`.
