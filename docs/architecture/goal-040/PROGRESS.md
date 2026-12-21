@@ -217,3 +217,22 @@ Install and verification:
 - **Scope:** T18 remains open; no R02, R05, R06 or G0 closure is claimed.
 
 Evidence: `verification-sync-history/SYNC-HISTORY-REPORT.md` (section "Final repair").
+
+## 2026-12-22 — T18 closeout and T19 read-only acceptance: BLOCKED_T19_EXTERNAL
+
+Baseline `3edd6d35b0b`. Quotation `0.1.139` unchanged and not reinstalled.
+- **P07:** with the owner's authorization, pilot.a and pilot.b were rotated through the standard reset flow. The exposed and previous passwords are rejected, all refresh tokens and sessions are revoked, the reset link is single-use and new logins work. The new passwords are kept only outside Git. A pre-rotation access token stays valid until its 30-minute JWT expiry; after expiry both were rejected.
+- **P09/T07:** focused current-runtime check, 7/7 PASS on an isolated Mock fixture. It covers two documented tiers (BASE and a stable list), save/reload, zero, missing, unmapped and unknown tiers, stale and conflict refusals, limited-role refusals, an authorized draft-version transfer and unchanged digests.
+  - Defect found and fixed: the server preview misread caller-supplied zero spellings (`"0.00"`, `"00"`, `"+0"`) and accepted malformed amounts.
+  - Zero is now recognized in every decimal form, and malformed samples are refused with `SAMPLE_AMOUNT_INVALID`.
+  - Asan values were already canonicalized upstream.
+- **A18:** 2,500-row grid, 7/7 PASS in the :3001 browser. Covers total, numbered pages, go-to-page, page size, search, page-local select-all, and the transfer-all review counting 1,000 eligible and 1,500 to review (then cancelled). Network and heap stay bounded. The server-wide status filter is deferred to R07.
+- **A20:** deferred to R07. The Enterprise RLS limitation is unchanged.
+- **Install:** one server Fast Build, with identical hashes on host, server and worker. tsgo clean; Jest 36/36.
+- **T19:** not run against Asan.
+  - Blockers: R06/G0 not accepted, no T19 authorization, no approved destination or binding, every `ASAN_*` approval variable empty, no real credential, no accountant approval.
+  - The fail-closed check refused all 12 reads on six Asan connections before any transport, with no rows and no writes.
+  - The Asan-vs-CRM comparison is NOT_RUN_EXTERNAL.
+- **Scope:** R02, R05 and R06 owner reviews remain open. T20 not started.
+
+Evidence: `verification-t18-closeout/T18-CLOSEOUT-T19-REPORT.md`.

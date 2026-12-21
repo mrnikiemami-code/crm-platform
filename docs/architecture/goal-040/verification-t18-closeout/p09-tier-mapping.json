@@ -1,0 +1,434 @@
+{
+  "meta": {
+    "stamp": "1797893973197",
+    "tag": "P09V973197",
+    "installed": "0.1.139",
+    "api": "http://localhost:3002"
+  },
+  "P09-01-get-initial": {
+    "status": "PASS",
+    "detail": {
+      "adapterVersion": "2026-11-1",
+      "datasetBindingId": null,
+      "offeredLists": 75
+    }
+  },
+  "P09-02-preview-two-tiers-zero-missing-unmapped-unknown": {
+    "status": "PASS",
+    "detail": {
+      "base": {
+        "mappingId": "5b7480ae-8dd1-4699-9c72-765b22550780",
+        "sourceKind": "SellPrice",
+        "sourcePosition": null,
+        "sourceStatus": "documented",
+        "sourceAmountUnitsText": "1500000",
+        "sourceIsExplicitZero": false,
+        "sourceIsMissing": false,
+        "sourceCurrencyCode": "IRR",
+        "destinationKind": "BASE",
+        "priceListId": null,
+        "priceListName": null,
+        "currentCrmAmountUnitsText": null,
+        "proposedAmountUnitsText": "1500000",
+        "validation": "OK"
+      },
+      "list": {
+        "mappingId": "ec1c2f41-cfd1-49db-869e-7d8a00db3bc2",
+        "sourceKind": "SalesPrice",
+        "sourcePosition": 1,
+        "sourceStatus": "documented",
+        "sourceAmountUnitsText": "0",
+        "sourceIsExplicitZero": true,
+        "sourceIsMissing": false,
+        "sourceCurrencyCode": "IRR",
+        "destinationKind": "PRICE_LIST",
+        "priceListId": "efdae35b-4eac-4c09-9e52-d12263c3f1a4",
+        "priceListName": "P09V973197 L1",
+        "currentCrmAmountUnitsText": null,
+        "proposedAmountUnitsText": "0",
+        "validation": "OK"
+      },
+      "unmapped": [
+        "SalesPrice#2:2750000:review-required",
+        "SalesPrice10#1:null:review-required",
+        "SalesPrice10#2:125:review-required"
+      ],
+      "missingRows": [
+        [
+          false,
+          true,
+          "MISSING_SOURCE"
+        ],
+        [
+          false,
+          true,
+          "MISSING_SOURCE"
+        ]
+      ],
+      "unknown": "REVIEW_REQUIRED",
+      "noSample": "SAMPLE_REQUIRED",
+      "wrongCurrency": "PRICE_COMMERCIAL_CURRENCY_MISMATCH"
+    }
+  },
+  "zeroMatrix": {
+    "zeros": [
+      {
+        "input": 0,
+        "text": "0",
+        "explicitZero": true,
+        "missing": false,
+        "validation": "OK"
+      },
+      {
+        "input": 0,
+        "text": "0",
+        "explicitZero": true,
+        "missing": false,
+        "validation": "OK"
+      },
+      {
+        "input": "0",
+        "text": "0",
+        "explicitZero": true,
+        "missing": false,
+        "validation": "OK"
+      },
+      {
+        "input": "0.000000",
+        "text": "0.000000",
+        "explicitZero": true,
+        "missing": false,
+        "validation": "OK"
+      },
+      {
+        "input": "0.00",
+        "text": "0.00",
+        "explicitZero": true,
+        "missing": false,
+        "validation": "OK"
+      },
+      {
+        "input": "0.0",
+        "text": "0.0",
+        "explicitZero": true,
+        "missing": false,
+        "validation": "OK"
+      },
+      {
+        "input": "00",
+        "text": "00",
+        "explicitZero": true,
+        "missing": false,
+        "validation": "OK"
+      },
+      {
+        "input": "000.000",
+        "text": "000.000",
+        "explicitZero": true,
+        "missing": false,
+        "validation": "OK"
+      },
+      {
+        "input": "+0",
+        "text": "+0",
+        "explicitZero": true,
+        "missing": false,
+        "validation": "OK"
+      },
+      {
+        "input": "-0",
+        "text": "-0",
+        "explicitZero": true,
+        "missing": false,
+        "validation": "OK"
+      },
+      {
+        "input": " 0 ",
+        "text": "0",
+        "explicitZero": true,
+        "missing": false,
+        "validation": "OK"
+      }
+    ],
+    "missing": [
+      {
+        "input": null,
+        "text": null,
+        "explicitZero": false,
+        "missing": true,
+        "validation": "MISSING_SOURCE"
+      },
+      {
+        "input": "",
+        "text": null,
+        "explicitZero": false,
+        "missing": true,
+        "validation": "MISSING_SOURCE"
+      }
+    ],
+    "nonZero": [
+      {
+        "input": "1250",
+        "text": "1250",
+        "explicitZero": false,
+        "missing": false,
+        "validation": "OK"
+      },
+      {
+        "input": "1250.500000",
+        "text": "1250.500000",
+        "explicitZero": false,
+        "missing": false,
+        "validation": "OK"
+      },
+      {
+        "input": 1250,
+        "text": "1250",
+        "explicitZero": false,
+        "missing": false,
+        "validation": "OK"
+      }
+    ],
+    "malformed": [
+      {
+        "input": "abc",
+        "code": "SAMPLE_AMOUNT_INVALID"
+      },
+      {
+        "input": "1,250",
+        "code": "SAMPLE_AMOUNT_INVALID"
+      },
+      {
+        "input": "0x0",
+        "code": "SAMPLE_AMOUNT_INVALID"
+      },
+      {
+        "input": "1e3",
+        "code": "SAMPLE_AMOUNT_INVALID"
+      },
+      {
+        "input": "NaN",
+        "code": "SAMPLE_AMOUNT_INVALID"
+      }
+    ]
+  },
+  "P09-03-zero-representations": {
+    "status": "PASS",
+    "detail": {
+      "zeros": [
+        {
+          "input": 0,
+          "text": "0",
+          "explicitZero": true,
+          "missing": false,
+          "validation": "OK"
+        },
+        {
+          "input": 0,
+          "text": "0",
+          "explicitZero": true,
+          "missing": false,
+          "validation": "OK"
+        },
+        {
+          "input": "0",
+          "text": "0",
+          "explicitZero": true,
+          "missing": false,
+          "validation": "OK"
+        },
+        {
+          "input": "0.000000",
+          "text": "0.000000",
+          "explicitZero": true,
+          "missing": false,
+          "validation": "OK"
+        },
+        {
+          "input": "0.00",
+          "text": "0.00",
+          "explicitZero": true,
+          "missing": false,
+          "validation": "OK"
+        },
+        {
+          "input": "0.0",
+          "text": "0.0",
+          "explicitZero": true,
+          "missing": false,
+          "validation": "OK"
+        },
+        {
+          "input": "00",
+          "text": "00",
+          "explicitZero": true,
+          "missing": false,
+          "validation": "OK"
+        },
+        {
+          "input": "000.000",
+          "text": "000.000",
+          "explicitZero": true,
+          "missing": false,
+          "validation": "OK"
+        },
+        {
+          "input": "+0",
+          "text": "+0",
+          "explicitZero": true,
+          "missing": false,
+          "validation": "OK"
+        },
+        {
+          "input": "-0",
+          "text": "-0",
+          "explicitZero": true,
+          "missing": false,
+          "validation": "OK"
+        },
+        {
+          "input": " 0 ",
+          "text": "0",
+          "explicitZero": true,
+          "missing": false,
+          "validation": "OK"
+        }
+      ],
+      "missing": [
+        {
+          "input": null,
+          "text": null,
+          "explicitZero": false,
+          "missing": true,
+          "validation": "MISSING_SOURCE"
+        },
+        {
+          "input": "",
+          "text": null,
+          "explicitZero": false,
+          "missing": true,
+          "validation": "MISSING_SOURCE"
+        }
+      ],
+      "nonZero": [
+        {
+          "input": "1250",
+          "text": "1250",
+          "explicitZero": false,
+          "missing": false,
+          "validation": "OK"
+        },
+        {
+          "input": "1250.500000",
+          "text": "1250.500000",
+          "explicitZero": false,
+          "missing": false,
+          "validation": "OK"
+        },
+        {
+          "input": 1250,
+          "text": "1250",
+          "explicitZero": false,
+          "missing": false,
+          "validation": "OK"
+        }
+      ],
+      "malformed": [
+        {
+          "input": "abc",
+          "code": "SAMPLE_AMOUNT_INVALID"
+        },
+        {
+          "input": "1,250",
+          "code": "SAMPLE_AMOUNT_INVALID"
+        },
+        {
+          "input": "0x0",
+          "code": "SAMPLE_AMOUNT_INVALID"
+        },
+        {
+          "input": "1e3",
+          "code": "SAMPLE_AMOUNT_INVALID"
+        },
+        {
+          "input": "NaN",
+          "code": "SAMPLE_AMOUNT_INVALID"
+        }
+      ]
+    }
+  },
+  "P09-04-save-and-reload": {
+    "status": "PASS",
+    "detail": {
+      "revisionChanged": true,
+      "entries": 2,
+      "mappedOnly": 1,
+      "storedPreview": "OK"
+    }
+  },
+  "P09-05-refusals-stale-conflict-limited": {
+    "status": "PASS",
+    "detail": {
+      "staleRevision": "PRICE_TIER_MAPPING_CHANGED",
+      "staleAdapterVersion": "ACCOUNTING_CONNECTION_CHANGED",
+      "staleDataset": "ACCOUNTING_CONNECTION_CHANGED",
+      "staleDocumentBinding": "PRICE_TIER_MAPPING_STALE",
+      "stalePreview": "PRICE_TIER_MAPPING_STALE",
+      "twoBase": "PRICE_TIER_DESTINATION_CONFLICT",
+      "sameListTwice": "PRICE_TIER_DESTINATION_CONFLICT",
+      "duplicateSource": "PRICE_TIER_BINDING_DUPLICATE",
+      "listWithoutId": "PRICE_LIST_ID_REQUIRED",
+      "unknownList": "PRICE_LIST_UNAVAILABLE",
+      "badPosition": "PRICE_TIER_POSITION_INVALID",
+      "missingRevision": "INVALID_INPUT",
+      "otherWorkspaceConnection": "CONNECTION_INACTIVE",
+      "limitedSave": "FORBIDDEN",
+      "limitedGet": "PERMISSION_DENIED",
+      "limitedPreview": "PERMISSION_DENIED"
+    }
+  },
+  "P09-06-draft-version-transfer-authorized": {
+    "status": "PASS",
+    "detail": {
+      "outcomes": {
+        "authorized": "OK",
+        "noTarget": "PRICE_VERSION_TARGET_REQUIRED",
+        "staleRevision": "PRICE_TIER_MAPPING_CHANGED",
+        "foreignVersion": "PRICE_TIER_DESTINATION_CHANGED",
+        "limited": "FORBIDDEN"
+      },
+      "previewSummary": "{\"selectedItems\":1,\"itemIdentities\":[{\"externalItemId\":\"698731970\",\"itemId\":\"5e30b52f-4d87-5f27-836b-07af4f34e554\"}],\"newItems\":1,\"existingLinkedItems\":0,\"destinations\":[{\"mappingId\":\"ec1c2f41-cfd1-49db-869e-7d8a00db3bc2\",\"priceListId\":\"efdae35b-4eac-4c09-9e52-d12263c3f1a4\",\"versionId\":\"5f7cbcdb-bd96-4a31-9aab-947f4bee9aa7\",\"expectedUpdatedAt\":\"2026-12-21T22:59:34.125Z\"}],\"additions\":[{\"itemId\":\"5e30b52f-4d87-5f27-836b-07af4f34e554\",\"versionId\":\"5f7cbcdb-bd96-4a31-9aab-947f4bee9aa7\",\"unitPriceExact\":\"0.000000\"}],\"updates\":[],\"missingAmounts\":[],\"refused\":[],\"wrotePrices\":false,\"wroteCatalog\":f"
+    }
+  },
+  "P09-07-business-digests-unchanged": {
+    "status": "PASS",
+    "detail": {
+      "digestKeys": [
+        "prices",
+        "priceLists",
+        "priceListVersions",
+        "catalogItems",
+        "itemLinks",
+        "quotations",
+        "quotationLines",
+        "revisions",
+        "syncOperations",
+        "otherConnections",
+        "mockState"
+      ],
+      "unchanged": true
+    }
+  },
+  "cleanup": {
+    "lists": 2,
+    "links": 0,
+    "operations": 0,
+    "connection": 1,
+    "mockState": 1,
+    "leftovers": "0"
+  },
+  "summary": {
+    "pass": 7,
+    "fail": 0
+  }
+}

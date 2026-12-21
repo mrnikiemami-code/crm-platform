@@ -1,0 +1,111 @@
+{
+  "meta": {
+    "stamp": "1797894341956",
+    "tag": "A18V341956",
+    "installed": "0.1.139",
+    "itemCount": 2500,
+    "linkedCount": 1000,
+    "dev": "http://localhost:3001"
+  },
+  "A18-01-server-snapshot-independent-count": {
+    "status": "PASS",
+    "detail": {
+      "total": 2500,
+      "decisions": {
+        "LINK_SUGGESTED": 1000,
+        "LINK_AMBIGUOUS": 1,
+        "CREATE": 1499
+      },
+      "eligible": 1000,
+      "blocked": 1500,
+      "snapshot": "COMPLETE"
+    }
+  },
+  "A18-02-total-and-first-page": {
+    "status": "PASS",
+    "detail": {
+      "position": "نمایش 1 تا 25 از 2500 رکورد",
+      "rows": 25,
+      "railBadge": "کالاها 2500"
+    }
+  },
+  "A18-03-numbered-pages-and-page-size": {
+    "status": "PASS",
+    "detail": {
+      "secondPosition": "نمایش 26 تا 50 از 2500 رکورد",
+      "lastPosition": "نمایش 2476 تا 2500 از 2500 رکورد",
+      "jumpPosition": "نمایش 1001 تا 1025 از 2500 رکورد",
+      "sizePosition": "نمایش 1 تا 100 از 2500 رکورد",
+      "lastBigPosition": "نمایش 2401 تا 2500 از 2500 رکورد"
+    }
+  },
+  "A18-04-search-narrows-total": {
+    "status": "PASS",
+    "detail": {
+      "single": "نمایش 1 تا 1 از 1 رکورد",
+      "prefix": "نمایش 1 تا 25 از 100 رکورد",
+      "cleared": "نمایش 1 تا 25 از 2500 رکورد"
+    }
+  },
+  "A18-05-page-select-all-is-page-local": {
+    "status": "PASS",
+    "detail": {
+      "pageRows": 25,
+      "eligibleOnPage": 25,
+      "disabledOnPage": 0,
+      "counter": "25 کالای انتخابشده"
+    }
+  },
+  "A18-06-transfer-all-review-count-then-cancel": {
+    "status": "PASS",
+    "detail": {
+      "eligible": 1000,
+      "blocked": 1500,
+      "linksAndOperations": "0|0"
+    }
+  },
+  "network": {
+    "requests": 39,
+    "responseBytes": 1689714,
+    "largestResponse": 65551,
+    "actions": {
+      "accounting-import-preview-items-page": 37,
+      "accounting-import-preview-parties-page": 1,
+      "accounting-connection-price-tier-mappings-get": 1
+    }
+  },
+  "A18-07-bounded-network-and-memory": {
+    "status": "PASS",
+    "detail": {
+      "network": {
+        "requests": 39,
+        "responseBytes": 1689714,
+        "largestResponse": 65551,
+        "actions": {
+          "accounting-import-preview-items-page": 37,
+          "accounting-import-preview-parties-page": 1,
+          "accounting-connection-price-tier-mappings-get": 1
+        }
+      },
+      "heap": {
+        "usedJSHeapSize": 235126681,
+        "totalJSHeapSize": 242419833
+      },
+      "domNodes": 1369
+    }
+  },
+  "cleanup": {
+    "links": 0,
+    "operations": 0,
+    "connection": 1,
+    "mockState": 1,
+    "prices": 0,
+    "catalogItems": 1002,
+    "ownerDigestsUnchanged": true
+  },
+  "summary": {
+    "pass": 7,
+    "fail": 0,
+    "statusFilter": "DEFERRED_TO_R07 (owner decision; page-local filter only)"
+  }
+}

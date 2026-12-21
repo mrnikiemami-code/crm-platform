@@ -47,6 +47,7 @@ import {
   collectObservedTierAmounts,
   documentedSourceStatus,
   EMPTY_PRICE_TIER_MAPPING_DOCUMENT,
+  hasInvalidTierSampleAmount,
   hasObservedTierSampleInput,
   isPriceTierMappingBindingStale,
   mergeFinancialSettingsWithPriceTierMapping,
@@ -1550,6 +1551,14 @@ export class AccountingConnectionAuthorityService {
             code: 'SAMPLE_REQUIRED',
             message:
               'برای پیش‌نمایش، مشاهدهٔ واقعی سطح قیمت از کالای مقصد لازم است',
+          };
+        }
+
+        if (hasInvalidTierSampleAmount(sample)) {
+          return {
+            success: false,
+            code: 'SAMPLE_AMOUNT_INVALID',
+            message: 'مبلغ نمونهٔ سطح قیمت باید عدد اعشاری معتبر باشد',
           };
         }
 

@@ -1,0 +1,14 @@
+{
+  "checkedAt": "2026-12-21T23:20:48.347Z",
+  "accounts": {
+    "pilot.a@local.test": {
+      "preRotationAccessExpiresAt": "2026-12-21T23:20:21.000Z",
+      "preRotationAccessNow": "REJECTED:UNAUTHENTICATED"
+    },
+    "pilot.b@local.test": {
+      "preRotationAccessExpiresAt": "2026-12-21T23:20:21.000Z",
+      "preRotationAccessNow": "REJECTED:UNAUTHENTICATED"
+    }
+  },
+  "pendingTokenFileDeleted": true
+}

@@ -1,0 +1,308 @@
+{
+  "meta": {
+    "stamp": "1797893735862",
+    "tag": "P09V735862",
+    "installed": "0.1.139",
+    "api": "http://localhost:3002"
+  },
+  "P09-01-get-initial": {
+    "status": "PASS",
+    "detail": {
+      "adapterVersion": "2026-11-1",
+      "datasetBindingId": null,
+      "offeredLists": 75
+    }
+  },
+  "P09-02-preview-two-tiers-zero-missing-unmapped-unknown": {
+    "status": "PASS",
+    "detail": {
+      "base": {
+        "mappingId": "08ddf9fa-3681-4f5b-b0d9-b1f3915599e9",
+        "sourceKind": "SellPrice",
+        "sourcePosition": null,
+        "sourceStatus": "documented",
+        "sourceAmountUnitsText": "1500000",
+        "sourceIsExplicitZero": false,
+        "sourceIsMissing": false,
+        "sourceCurrencyCode": "IRR",
+        "destinationKind": "BASE",
+        "priceListId": null,
+        "priceListName": null,
+        "currentCrmAmountUnitsText": null,
+        "proposedAmountUnitsText": "1500000",
+        "validation": "OK"
+      },
+      "list": {
+        "mappingId": "5a3a2da0-eed7-4b43-bbd7-85088022bbe4",
+        "sourceKind": "SalesPrice",
+        "sourcePosition": 1,
+        "sourceStatus": "documented",
+        "sourceAmountUnitsText": "0",
+        "sourceIsExplicitZero": true,
+        "sourceIsMissing": false,
+        "sourceCurrencyCode": "IRR",
+        "destinationKind": "PRICE_LIST",
+        "priceListId": "3340ff4e-5c72-47a0-8395-c32fc814ccb7",
+        "priceListName": "P09V735862 L1",
+        "currentCrmAmountUnitsText": null,
+        "proposedAmountUnitsText": "0",
+        "validation": "OK"
+      },
+      "unmapped": [
+        "SalesPrice#2:2750000:review-required",
+        "SalesPrice10#1:null:review-required",
+        "SalesPrice10#2:125:review-required"
+      ],
+      "missingRows": [
+        [
+          false,
+          true,
+          "MISSING_SOURCE"
+        ],
+        [
+          false,
+          true,
+          "MISSING_SOURCE"
+        ]
+      ],
+      "unknown": "REVIEW_REQUIRED",
+      "noSample": "SAMPLE_REQUIRED",
+      "wrongCurrency": "PRICE_COMMERCIAL_CURRENCY_MISMATCH"
+    }
+  },
+  "zeroMatrix": {
+    "zeros": [
+      {
+        "input": 0,
+        "text": "0",
+        "explicitZero": true,
+        "missing": false,
+        "validation": "OK"
+      },
+      {
+        "input": 0,
+        "text": "0",
+        "explicitZero": true,
+        "missing": false,
+        "validation": "OK"
+      },
+      {
+        "input": "0",
+        "text": "0",
+        "explicitZero": true,
+        "missing": false,
+        "validation": "OK"
+      },
+      {
+        "input": "0.000000",
+        "text": "0.000000",
+        "explicitZero": true,
+        "missing": false,
+        "validation": "OK"
+      },
+      {
+        "input": "0.00",
+        "text": "0.00",
+        "explicitZero": false,
+        "missing": false,
+        "validation": "OK"
+      },
+      {
+        "input": "0.0",
+        "text": "0.0",
+        "explicitZero": false,
+        "missing": false,
+        "validation": "OK"
+      },
+      {
+        "input": "00",
+        "text": "00",
+        "explicitZero": false,
+        "missing": false,
+        "validation": "OK"
+      },
+      {
+        "input": "000.000",
+        "text": "000.000",
+        "explicitZero": false,
+        "missing": false,
+        "validation": "OK"
+      },
+      {
+        "input": "+0",
+        "text": "+0",
+        "explicitZero": false,
+        "missing": false,
+        "validation": "OK"
+      },
+      {
+        "input": "-0",
+        "text": "-0",
+        "explicitZero": false,
+        "missing": false,
+        "validation": "OK"
+      },
+      {
+        "input": " 0 ",
+        "text": "0",
+        "explicitZero": true,
+        "missing": false,
+        "validation": "OK"
+      }
+    ],
+    "missing": [
+      {
+        "input": null,
+        "text": null,
+        "explicitZero": false,
+        "missing": true,
+        "validation": "MISSING_SOURCE"
+      },
+      {
+        "input": "",
+        "text": null,
+        "explicitZero": false,
+        "missing": true,
+        "validation": "MISSING_SOURCE"
+      }
+    ],
+    "nonZero": [
+      {
+        "input": "1250",
+        "text": "1250",
+        "explicitZero": false,
+        "missing": false,
+        "validation": "OK"
+      },
+      {
+        "input": "1250.500000",
+        "text": "1250.500000",
+        "explicitZero": false,
+        "missing": false,
+        "validation": "OK"
+      },
+      {
+        "input": 1250,
+        "text": "1250",
+        "explicitZero": false,
+        "missing": false,
+        "validation": "OK"
+      }
+    ],
+    "malformed": [
+      {
+        "input": "abc",
+        "text": "abc",
+        "explicitZero": false,
+        "missing": false,
+        "validation": "OK"
+      },
+      {
+        "input": "1,250",
+        "text": "1,250",
+        "explicitZero": false,
+        "missing": false,
+        "validation": "OK"
+      },
+      {
+        "input": "0x0",
+        "text": "0x0",
+        "explicitZero": false,
+        "missing": false,
+        "validation": "OK"
+      },
+      {
+        "input": "1e3",
+        "text": "1e3",
+        "explicitZero": false,
+        "missing": false,
+        "validation": "OK"
+      },
+      {
+        "input": "NaN",
+        "text": "NaN",
+        "explicitZero": false,
+        "missing": false,
+        "validation": "OK"
+      }
+    ]
+  },
+  "P09-03-zero-representations": {
+    "status": "FAIL",
+    "error": "AssertionError [ERR_ASSERTION]: every accepted zero representation is an explicit zero\n+ actual - expected\n\n+ [\n+   {\n+     explicitZero: false,\n+     input: '0.00',\n+     missing: false,\n+     text: '0.00',\n+     validation: 'OK'\n+   },\n+   {\n+     explicitZero: false,\n+     input: '0.0',\n+     missing: false,\n+     text: '0.0',\n+     validation: 'OK'\n+   },\n+   {\n+     explicitZero: false,\n+     input: '00',\n+     missing: false,\n+     text: '00',\n+     validation: 'OK'\n+   },\n+   {\n+     explicitZero: false,\n+     input: '000.000',\n+     missing: false,\n+     text: '000.000',\n+     validation: 'OK'\n+   },\n+   {\n+     explicitZero: false,\n+     input: '+0',\n+     missing: false,\n+     text: '+0',\n+     validation: 'OK'\n+   },\n+   {\n+     explicitZero: false,\n+     input: '-0',\n+     missing: false,\n+     text: '-0',\n+     validation: 'OK'\n+   }\n+ ]\n- []\n\n    at D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-p09-tier-mapping.cjs:191:14\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async runCheck (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-p09-tier-mapping.cjs:49:45)\n    at async D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-p09-tier-mapping.cjs:173:5"
+  },
+  "P09-04-save-and-reload": {
+    "status": "PASS",
+    "detail": {
+      "revisionChanged": true,
+      "entries": 2,
+      "mappedOnly": 1,
+      "storedPreview": "OK"
+    }
+  },
+  "P09-05-refusals-stale-conflict-limited": {
+    "status": "PASS",
+    "detail": {
+      "staleRevision": "PRICE_TIER_MAPPING_CHANGED",
+      "staleAdapterVersion": "ACCOUNTING_CONNECTION_CHANGED",
+      "staleDataset": "ACCOUNTING_CONNECTION_CHANGED",
+      "staleDocumentBinding": "PRICE_TIER_MAPPING_STALE",
+      "stalePreview": "PRICE_TIER_MAPPING_STALE",
+      "twoBase": "PRICE_TIER_DESTINATION_CONFLICT",
+      "sameListTwice": "PRICE_TIER_DESTINATION_CONFLICT",
+      "duplicateSource": "PRICE_TIER_BINDING_DUPLICATE",
+      "listWithoutId": "PRICE_LIST_ID_REQUIRED",
+      "unknownList": "PRICE_LIST_UNAVAILABLE",
+      "badPosition": "PRICE_TIER_POSITION_INVALID",
+      "missingRevision": "INVALID_INPUT",
+      "otherWorkspaceConnection": "CONNECTION_INACTIVE",
+      "limitedSave": "FORBIDDEN",
+      "limitedGet": "PERMISSION_DENIED",
+      "limitedPreview": "PERMISSION_DENIED"
+    }
+  },
+  "P09-06-draft-version-transfer-authorized": {
+    "status": "PASS",
+    "detail": {
+      "outcomes": {
+        "authorized": "OK",
+        "noTarget": "PRICE_VERSION_TARGET_REQUIRED",
+        "staleRevision": "PRICE_TIER_MAPPING_CHANGED",
+        "foreignVersion": "PRICE_TIER_DESTINATION_CHANGED",
+        "limited": "FORBIDDEN"
+      },
+      "previewSummary": "{\"selectedItems\":1,\"itemIdentities\":[{\"externalItemId\":\"696358620\",\"itemId\":\"f76e343d-5cd3-59d3-8b79-41d930abcb19\"}],\"newItems\":1,\"existingLinkedItems\":0,\"destinations\":[{\"mappingId\":\"5a3a2da0-eed7-4b43-bbd7-85088022bbe4\",\"priceListId\":\"3340ff4e-5c72-47a0-8395-c32fc814ccb7\",\"versionId\":\"a9b22070-b43a-4d8a-a319-b669cbf5bdb0\",\"expectedUpdatedAt\":\"2026-12-21T22:55:36.593Z\"}],\"additions\":[{\"itemId\":\"f76e343d-5cd3-59d3-8b79-41d930abcb19\",\"versionId\":\"a9b22070-b43a-4d8a-a319-b669cbf5bdb0\",\"unitPriceExact\":\"0.000000\"}],\"updates\":[],\"missingAmounts\":[],\"refused\":[],\"wrotePrices\":false,\"wroteCatalog\":f"
+    }
+  },
+  "P09-07-business-digests-unchanged": {
+    "status": "PASS",
+    "detail": {
+      "digestKeys": [
+        "prices",
+        "priceLists",
+        "priceListVersions",
+        "catalogItems",
+        "itemLinks",
+        "quotations",
+        "quotationLines",
+        "revisions",
+        "syncOperations",
+        "otherConnections",
+        "mockState"
+      ],
+      "unchanged": true
+    }
+  },
+  "cleanup": {
+    "lists": 2,
+    "links": 0,
+    "operations": 0,
+    "connection": 1,
+    "mockState": 1,
+    "leftovers": "0"
+  },
+  "summary": {
+    "pass": 6,
+    "fail": 1
+  }
+}

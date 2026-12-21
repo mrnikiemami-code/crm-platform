@@ -1,0 +1,46 @@
+{
+  "performedAt": "2026-12-21T22:50:21.093Z",
+  "credentialsStoredOutsideGit": true,
+  "accounts": {
+    "pilot.a@local.test": {
+      "userId": "c2a3dbf9-6aef-4ae5-93ee-9723ee8df453",
+      "exposedPasswordNow": "REJECTED:FORBIDDEN_EXCEPTION",
+      "previousPasswordBefore": "ACCEPTED",
+      "activeRefreshTokensBefore": 3,
+      "activeSessionsBefore": 3,
+      "rotatedVia": "emailPasswordResetLink + updatePasswordViaResetToken",
+      "activeRefreshTokensAfter": 0,
+      "activeSessionsAfter": 0,
+      "previousPasswordAfter": "REJECTED:FORBIDDEN_EXCEPTION",
+      "resetLinkReuse": "REJECTED:FORBIDDEN_EXCEPTION",
+      "preRotationAccessExpiresAt": "2026-12-21T23:20:21.000Z",
+      "preRotationRefreshAfterGrace": "REJECTED:FORBIDDEN_EXCEPTION",
+      "preRotationAccessBeforeExpiry": "ACCEPTED",
+      "activeRefreshTokensAfterGrace": 0,
+      "activeSessionsAfterGrace": 0,
+      "newPassword": "ACCEPTED",
+      "newAccessToken": "ACCEPTED"
+    },
+    "pilot.b@local.test": {
+      "userId": "ae696a69-6d64-4097-8392-bcdc3d9e11df",
+      "exposedPasswordNow": "REJECTED:FORBIDDEN_EXCEPTION",
+      "previousPasswordBefore": "ACCEPTED",
+      "activeRefreshTokensBefore": 3,
+      "activeSessionsBefore": 3,
+      "rotatedVia": "emailPasswordResetLink + updatePasswordViaResetToken",
+      "activeRefreshTokensAfter": 0,
+      "activeSessionsAfter": 0,
+      "previousPasswordAfter": "REJECTED:FORBIDDEN_EXCEPTION",
+      "resetLinkReuse": "REJECTED:FORBIDDEN_EXCEPTION",
+      "preRotationAccessExpiresAt": "2026-12-21T23:20:21.000Z",
+      "preRotationRefreshAfterGrace": "REJECTED:FORBIDDEN_EXCEPTION",
+      "preRotationAccessBeforeExpiry": "ACCEPTED",
+      "activeRefreshTokensAfterGrace": 0,
+      "activeSessionsAfterGrace": 0,
+      "newPassword": "ACCEPTED",
+      "newAccessToken": "ACCEPTED"
+    }
+  },
+  "devHealth": 200,
+  "otherUsersTouched": 0
+}

@@ -267,6 +267,10 @@ export type ObservedTierAmount = {
   currencyCode: string | null;
 };
 
+const DECIMAL_AMOUNT_PATTERN = /^[+-]?\d+(\.\d+)?$/;
+// Zero is a value, not a string: "0.00", "00" and "+0" are the same explicit zero.
+const ZERO_AMOUNT_PATTERN = /^[+-]?0+(\.0+)?$/;
+
 const readAmount = (
   raw: string | number | null | undefined,
 ): { text: string | null; isExplicitZero: boolean; isMissing: boolean } => {
@@ -294,9 +298,27 @@ const readAmount = (
 
   return {
     text,
-    isExplicitZero: text === '0' || text === '0.000000',
+    isExplicitZero: ZERO_AMOUNT_PATTERN.test(text),
     isMissing: false,
   };
+};
+
+const isTierSampleAmountValid = (value: unknown): boolean => {
+  if (value === null || value === undefined) {
+    return true;
+  }
+
+  if (typeof value === 'number') {
+    return Number.isFinite(value);
+  }
+
+  if (typeof value !== 'string') {
+    return false;
+  }
+
+  const text = value.trim();
+
+  return text === '' || DECIMAL_AMOUNT_PATTERN.test(text);
 };
 
 export const collectObservedTierAmounts = (input: {
@@ -437,6 +459,21 @@ export const hasObservedTierSampleInput = (
 
   return false;
 };
+
+// Caller-supplied samples are not canonicalized upstream, so malformed text must be refused
+// rather than previewed as a proposed amount.
+export const hasInvalidTierSampleAmount = (
+  sample: TierSampleObservationInput | null | undefined,
+): boolean =>
+  [
+    sample?.sellPriceUnits,
+    sample?.salesPriceUnits,
+    sample?.priceUnitsByPosition,
+  ].some(
+    (amounts) =>
+      Array.isArray(amounts) &&
+      !amounts.every((amount) => isTierSampleAmountValid(amount)),
+  );
 
 // Shared optimistic revision for the mapping settings and the T09 writer.
 export const priceTierMappingRevision = (settings: unknown): string => {

@@ -49,7 +49,7 @@ const mint = async (email, password) => {
 module.exports = { mint, BASE, ORIGIN };
 
 if (require.main === module) {
-  mint(process.argv[2] ?? 'pilot.b@local.test', process.argv[3] ?? 'PilotPass123!')
+  mint(process.argv[2] ?? 'pilot.b@local.test', process.argv[3] ?? process.env.CRM129_PILOT_B_PASSWORD)
     .then((token) => console.log(token))
     .catch((error) => {
       console.error('MINT_FAIL', String(error).slice(0, 500));
