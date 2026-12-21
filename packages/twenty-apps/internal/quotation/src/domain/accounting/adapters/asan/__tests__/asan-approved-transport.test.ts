@@ -51,10 +51,11 @@ describe('exact approved read shape', () => {
   });
   it('refuses routing or framing headers before opening a socket', async () => {
     const transport = createApprovedAsanReadTransport(binding);
-    for (const headers of [
+    const refusedHeaders: Record<string, string>[] = [
       { Host: 'different.example' }, { 'X-Forwarded-Host': 'other.example' },
       { 'Content-Length': '123' }, { Cookie: 'fixture' },
       { Authorization: 'Bearer fixture\nsecond' },
-    ]) await expect(transport(binding.baseUrl + '/Stores/GetStores', { method: 'GET', headers: headers as Record<string, string> })).rejects.toThrow('header policy');
+    ];
+    for (const headers of refusedHeaders) await expect(transport(binding.baseUrl + '/Stores/GetStores', { method: 'GET', headers })).rejects.toThrow('header policy');
   });
 });

@@ -1,4 +1,5 @@
-import { request as httpsRequest } from 'node:https';
+import { type ClientRequest, type IncomingMessage } from 'node:http';
+import { request as httpsRequest, type RequestOptions } from 'node:https';
 import { isIP } from 'node:net';
 import { checkServerIdentity } from 'node:tls';
 
@@ -130,9 +131,28 @@ export const isApprovedAsanRead = (binding: AsanReadBinding, input: string, meth
   } catch { return false; }
 };
 
-export const createApprovedAsanReadTransport = (binding: AsanReadBinding): AsanFetch => {
+const READ_DEADLINE_MS = 15_000;
+
+export type AsanHttpsRequest = (
+  options: RequestOptions,
+  callback: (response: IncomingMessage) => void,
+) => ClientRequest;
+
+// Test seam only: a TLS fixture receives the exact production options. The deadline can
+// only shrink, and no option here can change the pin, SNI or certificate validation.
+export type AsanReadTransportTestSeam = {
+  request?: AsanHttpsRequest;
+  deadlineMs?: number;
+};
+
+export const createApprovedAsanReadTransport = (
+  binding: AsanReadBinding,
+  seam: AsanReadTransportTestSeam = {},
+): AsanFetch => {
   // Snapshot the attested destination; callers cannot change the pin on an existing transport.
   const approvedBinding = Object.freeze({ ...binding });
+  const request = seam.request ?? httpsRequest;
+  const deadlineMs = Math.min(seam.deadlineMs ?? READ_DEADLINE_MS, READ_DEADLINE_MS);
   return async (input, init) => {
     if (!isApprovedAsanRead(approvedBinding, input, init.method, init.body)) {
       throw new Error('Accounting request not allowed by read-only destination policy');
@@ -157,13 +177,13 @@ export const createApprovedAsanReadTransport = (binding: AsanReadBinding): AsanF
       headers['Content-Type'] = 'application/json';
       headers['Content-Length'] = String(Buffer.byteLength(init.body, 'utf8'));
     }
-    const deadline = AbortSignal.timeout(15_000);
+    const deadline = AbortSignal.timeout(deadlineMs);
     const signal = init.signal ? AbortSignal.any([init.signal, deadline]) : deadline;
     if (signal.aborted) throw signal.reason;
     // Connect straight to the operator-approved address, while validating the
     // certificate against the original HTTPS hostname. No TLS bypass or re-resolution.
     return new Promise((resolve, reject) => {
-      const request = httpsRequest({
+      const outgoing = request({
         hostname: approvedBinding.ipv4, family: 4, port: url.port === '' ? 443 : Number(url.port),
         servername: url.hostname, checkServerIdentity: (_name, cert) => checkServerIdentity(url.hostname, cert),
         rejectUnauthorized: true, agent: false, method: init.method, path: url.pathname + url.search,
@@ -202,8 +222,8 @@ export const createApprovedAsanReadTransport = (binding: AsanReadBinding): AsanF
           text: async () => { response.destroy(); throw new Error('Use the bounded streaming reader'); },
         });
       });
-      request.on('error', reject);
-      request.end(init.body);
+      outgoing.on('error', reject);
+      outgoing.end(init.body);
     });
   };
 };

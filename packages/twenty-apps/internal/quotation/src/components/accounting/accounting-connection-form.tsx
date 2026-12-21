@@ -391,7 +391,7 @@ export const ConnectionEditForm = ({
         {adapterIsLive && data.metadataVerified === false ? (
           <InlineAlert tone="warning" title="وضعیت امنیت اتصال نامشخص است">
             تنظیمات تونل و مجوز ارتباط از این سرویس قابل تأیید نیست؛
-            ذخیره اتصال به معنی اجازه ارسال سند نیست.
+            ذخیره اتصال به معنی اجازه خواندن واقعی یا ارسال سند نیست.
           </InlineAlert>
         ) : null}
 
@@ -400,8 +400,8 @@ export const ConnectionEditForm = ({
         !data.credentials.tunnelTokenConfigured &&
         form.baseUrl.trim().toLowerCase().startsWith('http://') ? (
           <InlineAlert title="ارتباط امن تنظیم نشده است">
-            آدرس با http شروع می‌شود و توکن تونل امن تنظیم نشده است؛ خواندن انجام می‌شود،
-            اما نوشتن نیازمند تأیید صریح در «تنظیمات پیشرفته» است.
+            آدرس با http شروع می‌شود؛ ارتباط واقعی فقط از مسیر HTTPS تأییدشده انجام می‌شود
+            و از این آدرس هیچ خواندن یا ارسالی انجام نخواهد شد.
           </InlineAlert>
         ) : null}
 

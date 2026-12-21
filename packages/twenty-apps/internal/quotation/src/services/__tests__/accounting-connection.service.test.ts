@@ -340,3 +340,63 @@ describe('credentials', () => {
     expect(unbound.ok && unbound.value.readAccessScope).toBeUndefined();
   });
 });
+
+describe('read authorization boundary', () => {
+  const record: AccountingConnectionRecord = {
+    id: 'conn-1', name: 'آسان', adapterId: 'asan', adapterVersion: '2026-11-2', isActive: true, isDefault: false,
+    datasetBindingId: 'fixture-dataset',
+    settings: {
+      baseUrl: 'https://accounting.example', remoteUserId: '7', defaultStorageId: '', moneyUnit: 'RIAL', transportApproved: true,
+      specialCodes: { discount: false, duty: false, tax: false }, taxPolicyMappings: {},
+    },
+    capabilities: null, healthState: 'UNKNOWN', lastHealthCheckAt: null, lastHealthMessage: null, verificationState: 'LIVE_UNVERIFIED',
+  };
+  const env = {
+    ASAN_APPROVED_READ_ENABLED: 'true', ASAN_APPROVED_READ_CONNECTION_ID: 'conn-1',
+    ASAN_APPROVED_READ_BASE_URL: 'https://accounting.example', ASAN_APPROVED_READ_IPV4: '93.184.216.34',
+    ASAN_APPROVED_READ_GENERATION: 'a1b2c3d4-1111-4111-8111-111111111111',
+    ASAN_APPROVED_READ_REMOTE_USER_ID: '7', ASAN_APPROVED_READ_DATASET_ID: 'fixture-dataset',
+  };
+  const scopeFor = (variables: Record<string, string | undefined>, connection = record) => {
+    const adapter = buildAdapter(connection, readAdapterSecrets(variables));
+    return adapter.ok ? adapter.value.readAccessScope : 'REFUSED';
+  };
+
+  it('authorizes only the exact workspace binding with the switch set to exactly true', () => {
+    expect(scopeFor(env)).toMatch(/^[a-f0-9]{64}$/);
+    for (const value of [undefined, '', 'TRUE', '1', 'yes', ' true']) {
+      expect(scopeFor({ ...env, ASAN_APPROVED_READ_ENABLED: value })).toBeUndefined();
+    }
+    for (const changed of [
+      { ASAN_APPROVED_READ_CONNECTION_ID: 'conn-2' },
+      { ASAN_APPROVED_READ_BASE_URL: 'https://other.example' },
+      { ASAN_APPROVED_READ_IPV4: '10.0.0.5' },
+      { ASAN_APPROVED_READ_IPV4: '127.0.0.1' },
+      { ASAN_APPROVED_READ_GENERATION: 'not-a-uuid' },
+      { ASAN_APPROVED_READ_REMOTE_USER_ID: '0' },
+    ]) expect(scopeFor({ ...env, ...changed })).toBeUndefined();
+    expect(scopeFor(env, { ...record, id: 'conn-2' })).toBeUndefined();
+    expect(scopeFor(env, { ...record, settings: { ...record.settings, baseUrl: 'https://other.example' } })).toBeUndefined();
+  });
+
+  it('gives a rotated generation, pin or dataset a different cache scope', () => {
+    const original = scopeFor(env);
+    expect(scopeFor({ ...env, ASAN_APPROVED_READ_GENERATION: 'a1b2c3d4-2222-4222-8222-222222222222' })).not.toBe(original);
+    expect(scopeFor({ ...env, ASAN_APPROVED_READ_IPV4: '93.184.216.35' })).not.toBe(original);
+    expect(scopeFor({ ...env, ASAN_APPROVED_READ_DATASET_ID: 'dataset-2' }, { ...record, datasetBindingId: 'dataset-2' })).not.toBe(original);
+  });
+
+  it('makes no network call of any kind without approval', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    const adapter = buildAdapter(record, readAdapterSecrets({ ...env, ASAN_APPROVED_READ_ENABLED: undefined, ASAN_TUNNEL_TOKEN: 'fixture-token' }));
+    expect(adapter.ok).toBe(true);
+    if (!adapter.ok) return;
+    expect(adapter.value.readAccessScope).toBeUndefined();
+    expect(adapter.value.writesEnabled).toBe(false);
+    expect(await adapter.value.testConnection()).toMatchObject({ ok: true, value: { kind: 'UNREACHABLE', latencyMs: 0,
+      code: 'TRANSPORT_ERROR', detail: expect.stringContaining('has not been wired') } });
+    expect(await adapter.value.listItems()).toMatchObject({ ok: false, refusal: { code: 'ASAN_TRANSPORT_UNAVAILABLE' } });
+    expect(fetchSpy).not.toHaveBeenCalled();
+    fetchSpy.mockRestore();
+  });
+});

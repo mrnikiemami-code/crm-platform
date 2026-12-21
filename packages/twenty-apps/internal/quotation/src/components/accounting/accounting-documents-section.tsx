@@ -630,23 +630,27 @@ export const AccountingDocumentsSection = ({
                   <NativeSettingsCell style={styles.cell}>{row.customerName}</NativeSettingsCell>
                   <NativeSettingsCell style={styles.cell}>{amount}</NativeSettingsCell>
                   <NativeSettingsCell style={{ ...styles.cell, minWidth: 0, whiteSpace: 'normal', overflowWrap: 'anywhere', overflow: 'hidden' }}>
-                    <Badge tone={SEND_STATE_TONES[row.sendState]} wrap>
-                      {SEND_STATE_LABELS[row.sendState]}
-                    </Badge>
-                    {row.lastErrorCode === null || row.sendState === 'ACKNOWLEDGED' ? null : (
-                      <span
-                        style={{
-                          display: 'block',
-                          ...styles.meta,
-                          fontSize: 'var(--t-font-size-xs)',
-                          whiteSpace: 'normal',
-                          overflowWrap: 'anywhere',
-                          lineHeight: 1.5,
-                        }}
-                      >
-                        {toPersianAccountingMessage(row.lastErrorCode, 'نیازمند بررسی')}
-                      </span>
-                    )}
+                    {/* The host cell lays children out in a row; one block keeps the reason under its badge. */}
+                    <div style={{ display: 'block', width: '100%', minWidth: 0 }}>
+                      <Badge tone={SEND_STATE_TONES[row.sendState]} wrap>
+                        {SEND_STATE_LABELS[row.sendState]}
+                      </Badge>
+                      {row.lastErrorCode === null || row.sendState === 'ACKNOWLEDGED' ? null : (
+                        <span
+                          style={{
+                            display: 'block',
+                            ...styles.meta,
+                            marginTop: 'var(--t-spacing-1)',
+                            fontSize: 'var(--t-font-size-xs)',
+                            whiteSpace: 'normal',
+                            overflowWrap: 'anywhere',
+                            lineHeight: 1.5,
+                          }}
+                        >
+                          {toPersianAccountingMessage(row.lastErrorCode, 'نیازمند بررسی')}
+                        </span>
+                      )}
+                    </div>
                   </NativeSettingsCell>
                   <NativeSettingsCell style={{ ...styles.cell, direction: 'ltr', textAlign: 'right', minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={row.externalDocumentId ?? undefined}>
                     {row.externalDocumentId ?? '—'}

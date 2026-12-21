@@ -1,8 +1,10 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 
 import { ASAN_ADAPTER_CONTRACT_VERSION } from 'src/domain/accounting/adapter-contract';
 import { ASAN_ENDPOINTS, buildAsanUrl } from 'src/domain/accounting/adapters/asan/asan-endpoints';
-import { createAsanFixtureWriteTransport, asanFixtureBodyHash, type AsanFixtureWriteClaim, type AsanFixtureWriteScope } from 'src/domain/accounting/adapters/asan/asan-fixture-write-transport';
+import { ASAN_FIXTURE_WRITE_ROUTES, createAsanFixtureWriteTransport, asanFixtureBodyHash, type AsanFixtureWriteClaim, type AsanFixtureWriteScope } from 'src/domain/accounting/adapters/asan/asan-fixture-write-transport';
+import { ASAN_GUIDE_OPERATIONS } from 'src/domain/accounting/adapters/asan/asan-wire-contract';
 
 const scope: AsanFixtureWriteScope = {
   workspaceId: 'fixture-workspace', connectionId: 'fixture-connection',
@@ -63,5 +65,43 @@ describe('fixture-only Asan write transport', () => {
     const recreated = createAsanFixtureWriteTransport({ enabled: true, approval, scope, ...deps });
     await expect(recreated(url, init)).rejects.toThrow('claim not acquired');
     expect(deps.fixture).toHaveBeenCalledTimes(1);
+  });
+
+  it('allows exactly the documented write routes the adapter implements', () => {
+    const adapterSource = readFileSync(new URL('../asan-http-adapter.ts', import.meta.url), 'utf8');
+    const implemented = new Set(Array.from(adapterSource.matchAll(/path: ASAN_ENDPOINTS\.(\w+)/g),
+      (match) => ASAN_ENDPOINTS[match[1] as keyof typeof ASAN_ENDPOINTS]));
+    const implementedWrites = ASAN_GUIDE_OPERATIONS
+      .filter((operation) => operation.effect === 'WRITE' && implemented.has(operation.path));
+    expect(new Set(implementedWrites.map((operation) => operation.path))).toEqual(new Set(ASAN_FIXTURE_WRITE_ROUTES));
+    expect(implementedWrites.every((operation) => operation.method === 'POST')).toBe(true);
+  });
+
+  it('lets one of two independent actors through and never replays an operation after rotation or on another destination', async () => {
+    // Stands in for the ledger's insert-once operation id; the runtime walkthrough uses the real table.
+    const consumed = new Set<string>();
+    const authorizedGeneration = { current: scope.generation };
+    const consumeClaim = vi.fn(async (claim: Readonly<AsanFixtureWriteClaim>) => {
+      await Promise.resolve();
+      if (claim.generation !== authorizedGeneration.current || consumed.has(claim.operationId)) return false;
+      consumed.add(claim.operationId);
+      return true;
+    });
+    const fixture = vi.fn(async () => ({ ok: true, status: 200, text: async () => '501' }));
+    const forActor = (actorId: string, changes: Partial<AsanFixtureWriteScope> = {}) =>
+      createAsanFixtureWriteTransport({ enabled: true, approval: { ...approval, ...changes, actorId }, scope: { ...scope, ...changes }, consumeClaim, fixture });
+
+    const raced = await Promise.allSettled([forActor('user-a')(url, init), forActor('user-b')(url, init)]);
+    expect(raced.filter((outcome) => outcome.status === 'fulfilled')).toHaveLength(1);
+    expect(fixture).toHaveBeenCalledTimes(1);
+
+    authorizedGeneration.current = 'a1b2c3d4-3333-4333-8333-333333333333';
+    await expect(forActor('user-a')(url, init)).rejects.toThrow('claim not acquired');
+    await expect(forActor('user-a', { generation: authorizedGeneration.current })(url, init)).rejects.toThrow('claim not acquired');
+    const otherDestination = { connectionId: 'fixture-connection-2', baseUrl: 'https://other-fixture.example/api' };
+    const otherUrl = buildAsanUrl({ baseUrl: otherDestination.baseUrl, path: approval.route });
+    await expect(forActor('user-a', { ...otherDestination, generation: authorizedGeneration.current })(otherUrl, init)).rejects.toThrow('claim not acquired');
+    await expect(forActor('user-a', otherDestination)(url, init)).rejects.toThrow('not authorized');
+    expect(fixture).toHaveBeenCalledTimes(1);
   });
 });

@@ -96,4 +96,23 @@ describe('quotation document export', () => {
     expect(within(dialog).queryByRole('button', { name: /تأیید و ارسال/ })).toBeNull();
     expect(requests().some((body) => body.action === 'execute-quotation-export')).toBe(false);
   });
+
+  it('names a live Asan destination and points to the test connection while real sends are not approved', async () => {
+    const original = route.getMockImplementation()!;
+    route.mockImplementation(async (path, body: Record<string, unknown>) =>
+      body.action === 'preview-quotation-export'
+        ? reply({ success: true, preview: { decision: { kind: 'BLOCKED', code: 'TRANSPORT_NOT_APPROVED' },
+            documentPreview: { ...documentPreview, document: null }, expectedFingerprint: null } })
+        : original(path, body));
+    render(
+      <AccountingDocumentsSection connection={{ id: connectionId, name: 'آسان شرکت', adapterId: 'asan' } as ConnectionRecord} operations={[]}
+        busy={false} canManage onReload={() => {}} outboundEnabled documentExportEnabled taxMappingCount={0} taxHandling="NONE" />,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'ارسال' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(await within(dialog).findByText(/مقصد: آسان شرکت — آسان واقعی/)).toBeTruthy();
+    expect(await within(dialog).findByText(/ارسال واقعی به آسان هنوز مجاز نیست/)).toBeTruthy();
+    expect(within(dialog).queryByRole('button', { name: /تأیید و ارسال/ })).toBeNull();
+    expect(requests().some((body) => body.action === 'execute-quotation-export')).toBe(false);
+  });
 });

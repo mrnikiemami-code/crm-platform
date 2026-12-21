@@ -1,0 +1,141 @@
+{
+  "stamp": "1797852956595",
+  "tag": "T16V956595",
+  "listenerReachable": true,
+  "results": {
+    "T16-kill-switch-off-and-variables-untouched": {
+      "status": "PASS",
+      "detail": {
+        "workspacesWithSwitch": 1,
+        "ownerSwitch": "EMPTY_OFF",
+        "note": "other Asan variables compared by digest in owner-preservation"
+      }
+    },
+    "T16-unapproved-asan-opens-no-socket": {
+      "status": "PASS",
+      "detail": {
+        "listenerReachable": true,
+        "sockets": 0,
+        "codes": {
+          "test": "OK",
+          "items": "ASAN_READ_APPROVAL_REQUIRED",
+          "parties": "ASAN_READ_APPROVAL_REQUIRED",
+          "finance": "ASAN_TRANSPORT_UNAVAILABLE"
+        },
+        "healthDetail": "مسیر امن و تأییدشده اتصال در دسترس نیست",
+        "financeAudit": [
+          "REQUESTED:AUTHORIZED",
+          "COMPLETED:ASAN_TRANSPORT_UNAVAILABLE"
+        ]
+      }
+    },
+    "T16-rebind-and-history-guards": {
+      "status": "PASS",
+      "detail": {
+        "rebind": "ACCOUNTING_DATASET_REBIND_REQUIRED",
+        "repoint": "ACCOUNTING_DATASET_REBIND_REQUIRED",
+        "sameDataset": "OK",
+        "historyWithoutIdentity": "ACCOUNTING_DATASET_REBIND_REQUIRED"
+      }
+    },
+    "T16-limited-role-refused": {
+      "status": "PASS",
+      "detail": {
+        "save": "ACCOUNTING_SETTINGS_FORBIDDEN",
+        "bind": "FORBIDDEN",
+        "deactivate": "ACCOUNTING_SETTINGS_FORBIDDEN",
+        "test": "ACCOUNTING_SETTINGS_FORBIDDEN",
+        "items": "FORBIDDEN",
+        "parties": "FORBIDDEN",
+        "finance": "FORBIDDEN"
+      }
+    },
+    "T16-fixture-writer-durable-claim": {
+      "status": "PASS",
+      "detail": {
+        "claimAttempts": [
+          "ACQUIRED",
+          "ALREADY_CLAIMED",
+          "GENERATION_REVOKED",
+          "ALREADY_CLAIMED",
+          "ALREADY_CLAIMED"
+        ],
+        "invocations": 1,
+        "afterRotation": "Accounting fixture claim not acquired",
+        "newGeneration": "Accounting fixture claim not acquired",
+        "otherDestination": "Accounting fixture claim not acquired",
+        "bodySha256": "9e9ccddfe2b1"
+      }
+    },
+    "T16-retired-binding-refused": {
+      "status": "PASS",
+      "detail": {
+        "test": "OK",
+        "items": "CONNECTION_INACTIVE",
+        "parties": "CONNECTION_INACTIVE",
+        "finance": "ASAN_TRANSPORT_UNAVAILABLE"
+      }
+    },
+    "T16-documents-layout-3001": {
+      "status": "PASS",
+      "detail": {
+        "quotation": "QT-1405-000086",
+        "layout": {
+          "1280": {
+            "cellStyle": "flex/row",
+            "stacked": true,
+            "statusFits": true,
+            "textsInside": true,
+            "overlap": false,
+            "numberText": "—",
+            "statusLines": 73
+          },
+          "1440": {
+            "cellStyle": "flex/row",
+            "stacked": true,
+            "statusFits": true,
+            "textsInside": true,
+            "overlap": false,
+            "numberText": "—",
+            "statusLines": 73
+          },
+          "connectionMessage": "ذخیره اتصال به معنی اجازه خواندن واقعی یا ارسال سند نیست."
+        }
+      }
+    },
+    "R05-discounted-vat-and-rounding-3001": {
+      "status": "PASS",
+      "detail": {
+        "exact": {
+          "quotation": "QT-1405-000087",
+          "decision": "READY",
+          "total": "8764800.000000",
+          "sent": "SUCCEEDED"
+        },
+        "rounded": {
+          "quotation": "QT-1405-000088",
+          "code": "DOCUMENT_ROUNDING_NOT_TRANSFERABLE",
+          "total": "8764000.000000",
+          "beforeRounding": "8764800.000000",
+          "forced": "DOCUMENT_ROUNDING_NOT_TRANSFERABLE"
+        }
+      }
+    },
+    "T16-owner-preservation": {
+      "status": "PASS",
+      "detail": {
+        "afterDigests": {
+          "quotations": "59201d1d2aa16f7f3ce6f399cd429b80",
+          "connections": "1a67215ae9419574bdbd3a62270742d0",
+          "partyLinks": "f56c86f843a20c3e6f333eeb68d11f55",
+          "itemLinks": "d772769a6da5307fa73344d2470fa2e4",
+          "syncOperations": "da667470788dbe863aad827e7946480d",
+          "financeAccess": "607d1e5dd9c2ad21cfdad24325b2afe9",
+          "variables": "74e38d2a1c881f5568d1529e917c800c",
+          "sequence": "QUOTATION:1405:85",
+          "mockState": "f16e3261980845f5e20bf0ecf63628ee"
+        }
+      }
+    }
+  }
+}
