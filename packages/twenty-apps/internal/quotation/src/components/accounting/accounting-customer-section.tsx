@@ -1,3 +1,4 @@
+import { SettingsDialog } from 'src/components/shared/settings-dialog';
 import { NativeSettingsRow, NativeSettingsCell } from 'src/components/shared/native-settings-table';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { CustomerOutboundGrid, CustomerTransferTable, CustomerTransferToolbar } from 'src/components/accounting/accounting-customer-outbound-grid';
@@ -24,8 +25,6 @@ import {
   parsePartyCandidatePage,
   parsePartyMappingPage,
   partyStatusTone,
-  type PartyCandidatePage,
-  type PartyCandidateRow,
   type PartyMappingPage,
   type PartyMappingRow,
 } from 'src/components/accounting/accounting-mapping-types';
@@ -35,7 +34,7 @@ import {
   sharedStyles as styles,
 } from 'src/components/accounting/accounting-shared';
 import { CustomerFinanceReport, loadLinkedFinanceCustomers, parseFinanceOption, type FinanceCustomerSelection } from 'src/components/accounting/customer-finance-report';
-import { SearchableCombobox } from 'src/components/shared/searchable-combobox';
+import { SearchableCombobox, type ComboboxLoader, type ComboboxOption } from 'src/components/shared/searchable-combobox';
 import {
   EMPTY_PARTY_APPLY_COUNTS,
   PARTY_TYPE_LABELS,
@@ -53,7 +52,6 @@ import { toPersianAccountingMessage } from 'src/domain/accounting/errors';
 import { toPersianUiMessage } from 'src/domain/quotation/ui-message';
 
 const PAGE_SIZE = 25;
-const CANDIDATE_PAGE_SIZE = 10;
 const APPLY_BATCH_SIZE = 25;
 const TRANSFER_ALL_PAGE_CAP = 1000;
 const BULK_PAGE_SIZE = 25;
@@ -138,7 +136,8 @@ export const AccountingCustomerSection = ({
   const [transferError, setTransferError] = useState<string | null>(null);
   const [outboundOpen, setOutboundOpen] = useState(false);
   const [financeOpen, setFinanceOpen] = useState(false);
-  const [pickerFor, setPickerFor] = useState<string | null>(null);
+  const [pickerFor, setPickerFor] = useState<PartyMappingRow | null>(null);
+  const [manualMatches, setManualMatches] = useState<Map<string, PartySelection>>(new Map());
   const [reviewFor, setReviewFor] = useState<PartyMappingRow | null>(null);
   const [reviewMessage, setReviewMessage] = useState<{ tone: 'success' | 'danger'; text: string } | null>(null);
   const [lastResult, setLastResult] = useState<{ counts: PartyApplyCounts; results: PartyApplyRowResult[]; names: Map<string, string> } | null>(null);
@@ -214,6 +213,8 @@ export const AccountingCustomerSection = ({
     setSearchDraft('');
     setFilter('ALL');
     setSelected(new Map());
+    setManualMatches(new Map());
+    setPickerFor(null);
     void loadPage({ atCursor: null, search: '' });
     return () => { requestId.current++; };
   }, [connectionId, loadPage, reloadToken]);
@@ -244,10 +245,10 @@ export const AccountingCustomerSection = ({
     () =>
       visibleRows.filter(
         (row) =>
-          selected.has(row.externalPartyId) ||
-          isAutoTransferable(row),
+          !row.warnings.includes('CRM_CUSTOMER_DELETED') && (selected.has(row.externalPartyId) ||
+          manualMatches.has(row.externalPartyId) || isAutoTransferable(row)),
       ),
-    [visibleRows, selected],
+    [visibleRows, selected, manualMatches],
   );
 
   const allPageSelected = pageSelectable.length > 0 && pageSelectable.every((row) => selected.has(row.externalPartyId));
@@ -257,7 +258,7 @@ export const AccountingCustomerSection = ({
       for (const row of pageSelectable) {
         if (allPageSelected) next.delete(row.externalPartyId);
         else if (!next.has(row.externalPartyId)) {
-          const choice = selectionFromSuggested(row);
+          const choice = manualMatches.get(row.externalPartyId) ?? selectionFromSuggested(row);
           if (choice !== null) next.set(row.externalPartyId, choice);
         }
       }
@@ -272,7 +273,7 @@ export const AccountingCustomerSection = ({
         next.delete(row.externalPartyId);
         return next;
       }
-      const suggested = selectionFromSuggested(row);
+      const suggested = manualMatches.get(row.externalPartyId) ?? selectionFromSuggested(row);
       if (suggested !== null) {
         next.set(row.externalPartyId, suggested);
         return next;
@@ -339,6 +340,7 @@ export const AccountingCustomerSection = ({
         variant: counts.refused > 0 || written === 0 ? 'warning' : 'success',
       });
       setSelected(new Map());
+      setManualMatches(new Map());
       setPickerFor(null);
       setCursorStack([null]);
       void loadPage({ atCursor: null, search: submittedSearch, refresh: true });
@@ -382,7 +384,7 @@ export const AccountingCustomerSection = ({
   };
 
   const receiveOne = async (row: PartyMappingRow) => {
-    const choice = selected.get(row.externalPartyId) ?? selectionFromSuggested(row);
+    const choice = selected.get(row.externalPartyId) ?? manualMatches.get(row.externalPartyId) ?? selectionFromSuggested(row);
     if (!choice || !beginTransfer()) return;
     try {
       if (!await confirmAccountingAction('دریافت مشتری «' + row.fullName + '» از حسابداری در CRM انجام شود؟')) return;
@@ -506,14 +508,8 @@ export const AccountingCustomerSection = ({
       onFinance={() => { setFinanceOpen(true); onSubViewChange?.('گزارش مالی مشتری'); }} />;
   }
 
-  const openPicker = (externalPartyId: string) => {
-    setPickerFor(externalPartyId);
-    onSubViewChange?.('انتخاب مشتری CRM');
-  };
-  const closePicker = () => {
-    setPickerFor(null);
-    onSubViewChange?.(null);
-  };
+  const openPicker = (row: PartyMappingRow) => setPickerFor(row);
+  const closePicker = () => setPickerFor(null);
 
   const closeReview = () => {
     setReviewFor(null);
@@ -553,33 +549,6 @@ export const AccountingCustomerSection = ({
         <PartyProfileReview changes={reviewFor.profileChanges} canManage={canManage} busy={applying}
           onApply={(fields) => void applyReview(reviewFor, fields)} />
         {reviewMessage !== null ? <InlineAlert tone={reviewMessage.tone} title="به‌روزرسانی اطلاعات">{reviewMessage.text}</InlineAlert> : null}
-      </div>
-    );
-  }
-
-  if (pickerFor !== null) {
-    return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--t-spacing-3)' }}>
-        <SubViewBar
-          label="انتخاب مشتری CRM"
-          backLabel="بازگشت به فهرست مشتریان"
-          onBack={closePicker}
-        />
-        <CustomerPicker
-          connectionId={connectionId}
-          onPick={(candidate, partyType) => {
-            setSelected((current) => {
-              const next = new Map(current);
-              next.set(pickerFor, {
-                internalPartyId: candidate.id,
-                partyType,
-                label: candidate.label,
-              });
-              return next;
-            });
-            closePicker();
-          }}
-        />
       </div>
     );
   }
@@ -678,10 +647,12 @@ export const AccountingCustomerSection = ({
             <CustomerTransferTable label="مشتریان نرم‌افزار حسابداری" checked={allPageSelected} disabled={!canManage || applying || pageSelectable.length === 0} onSelectPage={togglePage}>
                 {visibleRows.map((row) => {
                   const selection = selected.get(row.externalPartyId);
+                  const matched = manualMatches.get(row.externalPartyId);
                   const linked =
                     row.decision === 'IN_SYNC' || row.decision === 'REMOTE_CHANGED';
                   const deletedCustomer = row.warnings.includes('CRM_CUSTOMER_DELETED');
-                  const canCheck = !deletedCustomer && (isAutoTransferable(row) || selection !== undefined);
+                  const canCheck = !deletedCustomer && (isAutoTransferable(row) || matched !== undefined || selection !== undefined);
+                  const hasStagedMatch = matched !== undefined && !deletedCustomer && !linked;
 
                   return (
                     <NativeSettingsRow key={row.externalPartyId}>
@@ -703,16 +674,23 @@ export const AccountingCustomerSection = ({
                         {row.nationalCode === null ? '—' : row.nationalCode}
                       </NativeSettingsCell>
                       <NativeSettingsCell style={styles.cell}>
-                        <span style={SINGLE_LINE_TEXT_STYLE} title={selection?.label ?? (linked ? 'وصل‌شده' : '—')}>{selection === undefined ? linked ? 'وصل‌شده' : '—' : selection.label}</span>
+                        {hasStagedMatch ? (
+                          <button type="button" disabled={!canManage || applying}
+                            aria-label={'تغییر مشتری متناظر برای ' + row.fullName} title={'تغییر مشتری متناظر: ' + matched.label}
+                            style={{ ...styles.button, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 4, width: '100%', minWidth: 0, height: 24, padding: '0 6px', color: 'var(--t-color-blue)' }}
+                            onClick={() => openPicker(row)}>
+                            <span style={SINGLE_LINE_TEXT_STYLE}>{matched.label}</span><span aria-hidden="true" style={{ flexShrink: 0 }}>⌄</span>
+                          </button>
+                        ) : <span style={SINGLE_LINE_TEXT_STYLE}>{linked ? 'وصل‌شده' : '—'}</span>}
                       </NativeSettingsCell>
                       <NativeSettingsCell style={styles.cell}>
                         <div style={{ ...SINGLE_LINE_TEXT_STYLE, width: '100%' }} title={row.conflictCode ? partyReasonMessage(row.conflictCode) : PARTY_STATUS_LABELS[row.decision] ?? DECISION_LABELS[row.decision] ?? row.decision}>
-                          <Badge tone={deletedCustomer ? 'warning' : partyStatusTone(row.decision)}>
-                            {deletedCustomer ? 'مشتری حذف‌شده؛ بررسی در CRM' : (PARTY_STATUS_LABELS[row.decision] ??
+                          <Badge tone={deletedCustomer ? 'warning' : hasStagedMatch ? 'info' : partyStatusTone(row.decision)}>
+                            {deletedCustomer ? 'مشتری حذف‌شده؛ بررسی در CRM' : hasStagedMatch ? 'مشتری انتخاب شد' : (PARTY_STATUS_LABELS[row.decision] ??
                               DECISION_LABELS[row.decision] ??
                               row.decision)}
                           </Badge>
-                          {row.conflictCode !== null && row.conflictCode !== 'CRM_CUSTOMER_DELETED' ? (
+                          {!hasStagedMatch && row.conflictCode !== null && row.conflictCode !== 'CRM_CUSTOMER_DELETED' ? (
                             <span style={styles.meta}>{partyReasonMessage(row.conflictCode)}</span>
                           ) : null}
                         </div>
@@ -722,21 +700,15 @@ export const AccountingCustomerSection = ({
                           <SecondaryButton size="compact" label="بررسی تغییرات" disabled={!canManage || applying}
                             onClick={() => { setReviewFor(row); setReviewMessage(null); onSubViewChange?.('بررسی تغییرات'); }} />
                         ) : !deletedCustomer && !linked && canCheck ? (
-                          <div style={{ display: 'flex', gap: 4 }}>
-                            <SecondaryButton size="compact" label="دریافت" disabled={!canManage || applying} onClick={() => void receiveOne(row)} />
-                            {!isAutoTransferable(row) && selection !== undefined ? <SecondaryButton size="compact" label="تغییر" disabled={!canManage || applying} onClick={() => openPicker(row.externalPartyId)} /> : null}
-                          </div>
+                          <SecondaryButton size="compact" label="دریافت" disabled={!canManage || applying} onClick={() => void receiveOne(row)} />
                         ) : deletedCustomer || linked ? (
                           '—'
                         ) : row.decision === 'DUPLICATE_REMOTE_CODE' ? (
                           '—'
                         ) : (
-                          <SecondaryButton size="compact"
-                            label={
-                              selection === undefined ? 'انتخاب CRM' : 'تغییر'
-                            }
+                          <SecondaryButton size="compact" label="تطبیق مشتری"
                             disabled={!canManage || applying}
-                            onClick={() => openPicker(row.externalPartyId)}
+                            onClick={() => openPicker(row)}
                           />
                         )}
                       </NativeSettingsCell>
@@ -788,193 +760,93 @@ export const AccountingCustomerSection = ({
           />
         </>
       ) : null}
+      {pickerFor !== null ? (
+        <CustomerMatchDialog key={pickerFor.externalPartyId} connectionId={connectionId} row={pickerFor} current={manualMatches.get(pickerFor.externalPartyId)}
+          onClose={closePicker} onPick={(choice) => {
+            const externalPartyId = pickerFor.externalPartyId;
+            setManualMatches(current => new Map(current).set(externalPartyId, choice));
+            setSelected(current => new Map(current).set(externalPartyId, choice));
+            closePicker();
+          }} />
+      ) : null}
     </div>
   );
 };
 
-const CustomerPicker = ({
-  connectionId,
-  onPick,
-}: {
+// Use the existing searchable CRM customer picker inside the standard settings
+// dialog, rather than opening a page with an unlabelled list of unrelated records.
+const CustomerMatchDialog = ({ connectionId, row, current, onClose, onPick }: {
   connectionId: string;
-  onPick: (candidate: PartyCandidateRow, partyType: 'PERSON' | 'COMPANY') => void;
+  row: PartyMappingRow;
+  current?: PartySelection;
+  onClose: () => void;
+  onPick: (choice: PartySelection) => void;
 }) => {
-  const [partyType, setPartyType] = useState<'PERSON' | 'COMPANY'>('COMPANY');
-  const [draft, setDraft] = useState('');
-  const [page, setPage] = useState<PartyCandidatePage | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const search = useCallback(
-    async ({
-      term,
-      atCursor,
-      type,
-    }: {
-      term: string;
-      atCursor: string | null;
-      type: 'PERSON' | 'COMPANY';
-    }) => {
-      setLoading(true);
-      setError(null);
-
-      try {
-        const response = await callAppRoute(ACCOUNTING_IMPORT_ROUTE, {
-          action: 'search-party-candidates',
-          connectionId,
-          partyType: type,
-          search: term,
-          cursor: atCursor,
-          pageSize: CANDIDATE_PAGE_SIZE,
-        });
-
-        if (!response.ok || response.data.success !== true) {
-          setError(
-            toPersianUiMessage(
-              readString(response.data.message),
-              'جست‌وجوی مشتریان CRM انجام نشد.',
-            ),
-          );
-          return;
-        }
-
-        setPage(parsePartyCandidatePage(response.data.candidates));
-      } catch {
-        setError('ارتباط با سرور برقرار نشد.');
-      } finally {
-        setLoading(false);
-      }
-    },
-    [connectionId],
+  const [partyType, setPartyType] = useState<'PERSON' | 'COMPANY'>(
+    current?.partyType ?? (row.partyType === 'UNKNOWN' ? row.suggestedInternalPartyType ?? 'PERSON' : row.partyType),
   );
-
-  useEffect(() => {
-    void search({ term: '', atCursor: null, type: partyType });
-  }, [partyType, search]);
+  const [choice, setChoice] = useState<ComboboxOption | null>(
+    current?.internalPartyId ? { id: current.internalPartyId, label: current.label } : null,
+  );
+  // Keep the accounting-specific authorization and connection scope; only the
+  // presentation is shared with the other searchable CRM selectors.
+  const cursors = useRef(new Map<string, string>());
+  const loadCandidates: ComboboxLoader = async (search, offset) => {
+    const key = (at: number) => JSON.stringify([partyType, search, at]);
+    const cursor = offset === 0 ? null : cursors.current.get(key(offset));
+    if (offset > 0 && !cursor) return { options: [], nextOffset: null };
+    const response = await callAppRoute(ACCOUNTING_IMPORT_ROUTE, {
+      action: 'search-party-candidates', connectionId, partyType, search,
+      cursor: cursor ?? null, pageSize: 25,
+    });
+    if (!response.ok || response.data.success !== true) {
+      throw new Error(toPersianUiMessage(
+        readString(response.data.message), 'جست‌وجوی مشتریان CRM انجام نشد.',
+      ));
+    }
+    const page = parsePartyCandidatePage(response.data.candidates);
+    const options = page.rows.map(candidate => ({
+      id: candidate.id, label: candidate.label, ...(candidate.detail ? { detail: candidate.detail } : {}),
+    }));
+    const nextOffset = page.hasNextPage && page.endCursor && page.endCursor !== cursor && options.length > 0
+      ? offset + options.length : null;
+    if (nextOffset !== null && page.endCursor) cursors.current.set(key(nextOffset), page.endCursor);
+    return { options, nextOffset };
+  };
 
   return (
-    <div
-      style={{
-        border: '1px solid var(--t-border-color-medium)',
-        borderRadius: 'var(--t-border-radius-sm)',
-        padding: 'var(--t-spacing-3)',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 'var(--t-spacing-2)',
-        background: 'var(--t-background-secondary)',
-      }}
-    >
-      <div style={styles.row}>
-        <label style={{ ...styles.label, display: 'flex', alignItems: 'center', gap: '4px' }}>
-          <input
-            type="radio"
-            checked={partyType === 'COMPANY'}
-            onChange={() => setPartyType('COMPANY')}
-          />
-          شرکت
-        </label>
-        <label style={{ ...styles.label, display: 'flex', alignItems: 'center', gap: '4px' }}>
-          <input
-            type="radio"
-            checked={partyType === 'PERSON'}
-            onChange={() => setPartyType('PERSON')}
-          />
-          شخص
-        </label>
-      </div>
-
-      <form
-        style={{
-          display: 'flex',
-          gap: 'var(--t-spacing-2)',
-          alignItems: 'flex-end',
-          flexWrap: 'wrap',
-        }}
-        onSubmit={(event) => {
-          event.preventDefault();
-          void search({ term: draft.trim(), atCursor: null, type: partyType });
-        }}
-      >
-        <div style={{ flex: '1 1 200px', minWidth: 0 }}>
-          <SearchField
-            label="جست‌وجو در مشتریان CRM"
-            value={draft}
-            placeholder="نام شرکت، نام شخص یا ایمیل"
-            onChange={setDraft}
-          />
+    <SettingsDialog title="تطبیق مشتری حسابداری با CRM" size="lg" onClose={onClose}
+      footer={<><PrimaryButton label="تأیید مشتری متناظر" disabled={choice === null} onClick={() => {
+        if (choice) onPick({ internalPartyId: choice.id, partyType, label: choice.label });
+      }} /><SecondaryButton label="انصراف" onClick={onClose} /></>}>
+      <div style={styles.section}>
+        <span style={styles.meta}>مشتری در حسابداری</span>
+        <strong style={{ overflowWrap: 'anywhere' }}>{row.fullName}</strong>
+        <div style={styles.row}>
+          <Badge tone="neutral">{PARTY_TYPE_LABELS[row.partyType]}</Badge>
+          <span style={styles.meta}>کد حسابداری: {row.code || row.externalPartyId}</span>
         </div>
-        <SecondaryButton
-          label="جست‌وجو"
-          onClick={() =>
-            void search({ term: draft.trim(), atCursor: null, type: partyType })
-          }
-          disabled={loading}
-        />
-      </form>
-
-      {error !== null ? (
-        <InlineAlert tone="danger" title="جست‌وجو انجام نشد">
-          {error}
-        </InlineAlert>
-      ) : null}
-
-      {loading && page === null ? (
-        <StateBlock state="loading" title="در حال جست‌وجو…" description="" />
-      ) : null}
-
-      {page !== null ? (
-        page.rows.length === 0 ? (
-          <EmptyState title="مشتری‌ای پیدا نشد" description="" />
-        ) : (
-          <ul
-            style={{
-              listStyle: 'none',
-              margin: 0,
-              padding: 0,
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '4px',
-            }}
-          >
-            {page.rows.map((candidate) => (
-              <li
-                key={candidate.id}
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  gap: 'var(--t-spacing-2)',
-                  alignItems: 'center',
-                  borderBottom: '1px solid var(--t-border-color-light)',
-                  paddingBottom: '4px',
-                }}
-              >
-                <span style={{ fontSize: 'var(--t-font-size-sm)' }}>
-                  {candidate.label}
-                </span>
-                <PrimaryButton
-                  label="انتخاب"
-                  onClick={() => onPick(candidate, partyType)}
-                />
-              </li>
-            ))}
-          </ul>
-        )
-      ) : null}
-
-      {page !== null && page.hasNextPage ? (
-        <SecondaryButton
-          label="نمایش موارد بیشتر"
-          disabled={loading}
-          onClick={() =>
-            void search({
-              term: draft.trim(),
-              atCursor: page.endCursor,
-              type: partyType,
-            })
-          }
-        />
-      ) : null}
-    </div>
+        {row.conflictCode !== null ? <span style={styles.warning}>{partyReasonMessage(row.conflictCode)}</span> : null}
+      </div>
+      <span style={styles.meta}>مشتری موجود در CRM را که به همین مشتری حسابداری تعلق دارد انتخاب کنید. اتصال فقط پس از زدن «دریافت» و بررسی سرور ثبت می‌شود؛ مشتری تکراری ایجاد نمی‌شود.</span>
+      <div style={styles.row} role="group" aria-label="نوع مشتری در CRM">
+        {(['PERSON', 'COMPANY'] as const).map(type => (
+          <label key={type} style={{ ...styles.label, display: 'flex', alignItems: 'center', gap: 4 }}>
+            <input type="radio" checked={partyType === type} onChange={() => { setPartyType(type); setChoice(null); }} />
+            {PARTY_TYPE_LABELS[type]}
+          </label>
+        ))}
+      </div>
+      <SearchableCombobox
+        key={partyType}
+        label="مشتری متناظر در CRM"
+        value={choice?.id ?? ''}
+        selectedLabel={choice?.label}
+        placeholder="جست‌وجو و انتخاب مشتری متناظر…"
+        loadPage={loadCandidates}
+        onChange={setChoice}
+      />
+    </SettingsDialog>
   );
 };
 

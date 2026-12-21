@@ -422,7 +422,17 @@ export const AccountingSalesRepresentativesSection = ({
           <span style={styles.meta}>
             فایل باید دو ستون «نام مسئول فروش» و «کد حسابداری» داشته باشد. ردیف‌های تکراری یا نامعتبر وارد نمی‌شوند.
           </span>
-          <SpreadsheetFileField label="انتخاب فایل Excel" disabled={saving} onFile={onImportFile} />
+          <SpreadsheetFileField
+            label="انتخاب فایل Excel"
+            disabled={saving}
+            sample={{
+              fileName: 'sales-representatives-sample.xlsx',
+              headers: ['نام مسئول فروش', 'کد حسابداری'],
+              exampleRows: [['مسئول فروش نمونه ۱', '101'], ['مسئول فروش نمونه ۲', '102']],
+            }}
+            onFile={onImportFile}
+          />
+          <span style={styles.meta}>اطلاعات واقعی را در کاربرگ «ورود اطلاعات» وارد کنید. کاربرگ «نمونه» فقط برای راهنماست.</span>
           {importError !== null ? <InlineAlert tone="danger">{importError}</InlineAlert> : null}
           {importPreview !== null && importPreview.rows.length > 0 ? (
             <>

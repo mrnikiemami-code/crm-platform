@@ -83,8 +83,22 @@ describe('customer outbound multi-selection', () => {
     expect(send.disabled).toBe(true);
     expect(requests().filter(body => body.action === 'preview-party-push')).toHaveLength(2);
     expect(requests().filter(body => body.action === 'execute-party-push')).toHaveLength(0);
-    fireEvent.click(within(dialog).getByRole('checkbox', { name: 'تأیید همه مشتریان واجد شرایط برای ارسال' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'تأیید همه موارد قابل ارسال' }));
     await waitFor(() => expect((within(dialog).getByRole('button', { name: /تأیید و ارسال/ }) as HTMLButtonElement).disabled).toBe(false));
+  });
+
+  it('does not offer confirmation when every selected customer is blocked', async () => {
+    const original = route.getMockImplementation()!;
+    route.mockImplementation(async (path, body: Record<string, unknown>) =>
+      body.action === 'preview-party-push' ? reply({ success: false, code: 'ACCOUNTING_PARTY_IDENTITY_MISSING' }) : original(path, body));
+    render(<CustomerOutboundGrid connectionId={connectionId} canManage onBack={() => {}} onFinance={() => {}} />);
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'انتخاب شرکت نخست' }));
+    fireEvent.click(screen.getByRole('button', { name: /ارسال انتخاب‌شده‌ها/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'ارسال مشتریان به حسابداری' });
+    expect(within(dialog).getByText('علت خطا')).toBeTruthy();
+    expect(within(dialog).queryByRole('button', { name: /تأیید و ارسال/ })).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: 'تأیید همه موارد قابل ارسال' })).toBeNull();
+    expect(requests().filter(body => body.action === 'execute-party-push')).toHaveLength(0);
   });
 
   it('never dispatches the remaining customers after an unconfirmed result', async () => {

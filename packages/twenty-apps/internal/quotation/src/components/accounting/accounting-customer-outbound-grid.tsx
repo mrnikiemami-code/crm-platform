@@ -282,7 +282,11 @@ export const CustomerOutboundGrid = ({ connectionId, canManage, onBack, onFinanc
     } finally { operation.current = false; setBusy(false); }
   };
 
-  const ready = (reviews ?? []).filter(row => row.preview?.canExecute === true && approved.has(keyFor(row.customer)));
+  const eligibleReviews = (reviews ?? []).filter(row => row.preview?.canExecute === true);
+  const ready = eligibleReviews.filter(row => approved.has(keyFor(row.customer)));
+  const blockedCount = (reviews?.length ?? 0) - eligibleReviews.length;
+  const allEligibleApproved = eligibleReviews.length > 0 && ready.length === eligibleReviews.length;
+  const closeReviews = () => { setReviews(null); setDetail(null); setApproved(new Set()); };
 
   const execute = async () => {
     if (operation.current || !canManage || ready.length === 0) return;
@@ -367,24 +371,51 @@ export const CustomerOutboundGrid = ({ connectionId, canManage, onBack, onFinanc
         }}
         onNext={() => { if (page.endCursor) void load(type, submitted, [...cursors, page.endCursor]); }} onPrevious={() => void load(type, submitted, cursors.slice(0, -1))} />
     </> : null}
-    {reviews !== null ? <SettingsDialog title="ارسال مشتریان به حسابداری" size="xl" busy={busy} onClose={() => { setReviews(null); setDetail(null); }} footer={<><PrimaryButton label={'تأیید و ارسال (' + ready.length.toLocaleString('fa-IR') + ')'} disabled={busy || !canManage || !ready.length} onClick={() => void execute()} /><SecondaryButton label="انصراف" disabled={busy} onClick={() => { setReviews(null); setDetail(null); }} /></>}>
-      <span style={styles.meta}>موارد تأییدشده: {ready.length.toLocaleString('fa-IR')} از {reviews.length.toLocaleString('fa-IR')} — موارد دارای مشکل ارسال نمی‌شوند.</span>
-      <label style={styles.row}><input type="checkbox" aria-label="تأیید همه مشتریان واجد شرایط برای ارسال" disabled={busy} checked={ready.length > 0 && ready.length === reviews.filter(row => row.preview?.canExecute).length} onChange={() => setApproved(ready.length === reviews.filter(row => row.preview?.canExecute).length ? new Set() : new Set(reviews.filter(row => row.preview?.canExecute).map(row => keyFor(row.customer))))} /> تمام موارد واجد شرایط را به‌عنوان مشتری تأیید می‌کنم</label>
-      <NativeSettingsTable columns="36px minmax(130px,1fr) minmax(180px,1.5fr) 112px" aria-label="نتایج پیش‌نمایش" style={styles.table}>
-        <NativeSettingsHead><NativeSettingsRow><NativeSettingsHeader style={styles.cell}>تأیید</NativeSettingsHeader><NativeSettingsHeader style={styles.cell}>مشتری</NativeSettingsHeader><NativeSettingsHeader style={styles.cell}>نتیجه</NativeSettingsHeader><NativeSettingsHeader style={styles.cell}>عملیات</NativeSettingsHeader></NativeSettingsRow></NativeSettingsHead>
+    {reviews !== null ? <SettingsDialog title="ارسال مشتریان به حسابداری" size="xl" busy={busy} onClose={closeReviews}
+      footer={eligibleReviews.length === 0
+        ? <SecondaryButton label="بستن" disabled={busy} onClick={closeReviews} />
+        : <><PrimaryButton label={'تأیید و ارسال (' + ready.length.toLocaleString('fa-IR') + ')'} disabled={busy || !canManage || !ready.length} onClick={() => void execute()} /><SecondaryButton label="انصراف" disabled={busy} onClick={closeReviews} /></>}>
+      <div style={{ ...styles.row, justifyContent: 'space-between' }} role="status">
+        <span style={styles.meta}>{reviews.length.toLocaleString('fa-IR')} مشتری بررسی شد</span>
+        <Badge tone="success">{eligibleReviews.length.toLocaleString('fa-IR')} آماده ارسال</Badge>
+        {blockedCount > 0 ? <Badge tone="danger">{blockedCount.toLocaleString('fa-IR')} دارای خطا</Badge> : null}
+      </div>
+      {eligibleReviews.length === 0 ? (
+        <InlineAlert tone="warning" title="هیچ مشتری آماده ارسال نیست">علت خطای هر مشتری در جدول مشخص است. پس از اصلاح اطلاعات یا ارتباط مشتری، دوباره ارسال را بررسی کنید.</InlineAlert>
+      ) : (
+        <div style={{ ...styles.row, justifyContent: 'space-between' }}>
+          <span style={styles.meta}>{ready.length.toLocaleString('fa-IR')} مشتری برای ارسال تأیید شده است.{blockedCount > 0 ? ' موارد دارای خطا ارسال نمی‌شوند.' : ''}</span>
+          <SecondaryButton label={allEligibleApproved ? 'لغو تأیید همه' : 'تأیید همه موارد قابل ارسال'}
+            disabled={busy || !canManage} onClick={() => setApproved(allEligibleApproved ? new Set() : new Set(eligibleReviews.map(row => keyFor(row.customer))))} />
+        </div>
+      )}
+      <NativeSettingsTable columns={eligibleReviews.length === 0
+        ? 'minmax(155px,1.2fr) minmax(240px,2fr) 82px'
+        : '32px minmax(130px,1fr) 98px minmax(190px,1.6fr) 82px'} aria-label="بررسی امکان ارسال" style={styles.table}>
+        <NativeSettingsHead><NativeSettingsRow>
+          {eligibleReviews.length > 0 ? <NativeSettingsHeader style={styles.cell}>تأیید</NativeSettingsHeader> : null}
+          <NativeSettingsHeader style={styles.cell}>مشتری</NativeSettingsHeader>
+          {eligibleReviews.length > 0 ? <NativeSettingsHeader style={styles.cell}>وضعیت</NativeSettingsHeader> : null}
+          <NativeSettingsHeader style={styles.cell}>علت خطا</NativeSettingsHeader>
+          <NativeSettingsHeader style={styles.cell}>عملیات</NativeSettingsHeader>
+        </NativeSettingsRow></NativeSettingsHead>
         <NativeSettingsBody>{reviews.map(row => {
           const key = keyFor(row.customer);
-          const label = row.message ?? (row.preview?.mode === 'CREATE' ? 'ایجاد مشتری' : 'به‌روزرسانی مشتری متصل');
+          const eligible = row.preview?.canExecute === true;
+          const reason = eligible ? '—' : row.message ?? 'ارسال این مشتری امکان‌پذیر نیست.';
           return <NativeSettingsRow key={key}>
-            <NativeSettingsCell style={styles.cell}><input type="checkbox" aria-label={'تأیید ' + row.customer.label} checked={approved.has(key)} disabled={busy || row.preview?.canExecute !== true} onChange={() => setApproved(previous => { const next = new Set(previous); if (next.has(key)) next.delete(key); else next.add(key); return next; })} /></NativeSettingsCell>
-            <NativeSettingsCell style={styles.cell}><span title={row.customer.label} style={oneLine}>{row.customer.label}</span></NativeSettingsCell>
-            <NativeSettingsCell style={styles.cell}><span title={label} style={oneLine}>{label}</span></NativeSettingsCell>
-            <NativeSettingsCell style={styles.cell}><SecondaryButton size="compact" label="جزئیات" disabled={busy} onClick={() => setDetail(row)} /></NativeSettingsCell>
+            {eligibleReviews.length > 0 ? <NativeSettingsCell style={styles.cell}>{eligible
+              ? <input type="checkbox" aria-label={'تأیید ' + row.customer.label} checked={approved.has(key)} disabled={busy || !canManage} onChange={() => setApproved(previous => { const next = new Set(previous); if (next.has(key)) next.delete(key); else next.add(key); return next; })} />
+              : '—'}</NativeSettingsCell> : null}
+            <NativeSettingsCell style={styles.cell}><span title={row.customer.label} style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{row.customer.label}</span></NativeSettingsCell>
+            {eligibleReviews.length > 0 ? <NativeSettingsCell style={styles.cell}><Badge tone={eligible ? 'success' : 'danger'}>{eligible ? 'آماده ارسال' : 'دارای خطا'}</Badge></NativeSettingsCell> : null}
+            <NativeSettingsCell style={styles.cell}><span style={{ ...(eligible ? styles.meta : styles.error), minWidth: 0, whiteSpace: 'normal', overflowWrap: 'anywhere', lineHeight: 1.55 }}>{reason}</span></NativeSettingsCell>
+            <NativeSettingsCell style={styles.cell}>{row.preview ? <SecondaryButton size="compact" label="جزئیات" disabled={busy} onClick={() => setDetail(row)} /> : '—'}</NativeSettingsCell>
           </NativeSettingsRow>;
         })}</NativeSettingsBody>
       </NativeSettingsTable>
-      {detail ? <div style={{ borderTop: '1px solid var(--t-border-color-medium)', paddingTop: 8 }}>
-        {detail.preview ? <PartyOutboundPreviewView preview={detail.preview} busy={busy} canManage={false} onConfirm={() => {}} onLinkCandidate={() => {}} /> : <InlineAlert tone="warning" title={detail.customer.label}>{detail.message}</InlineAlert>}
+      {detail?.preview ? <div style={{ borderTop: '1px solid var(--t-border-color-medium)', paddingTop: 8 }}>
+        <PartyOutboundPreviewView preview={detail.preview} busy={busy} canManage={false} onConfirm={() => {}} onLinkCandidate={() => {}} />
       </div> : null}
     </SettingsDialog> : null}
     {showResults ? <SettingsDialog title="نتیجه ارسال مشتریان" size="xl" onClose={() => setShowResults(false)}>

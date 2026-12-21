@@ -2,9 +2,16 @@ export type SpreadsheetFilePayload =
   | { ok: true; fileName: string; rows: string[][] }
   | { ok: false; error: 'FILE_TOO_LARGE' | 'FILE_UNREADABLE' };
 
+type SpreadsheetSample = {
+  fileName: string;
+  headers: string[];
+  exampleRows: string[][];
+};
+
 type SpreadsheetFileFieldProps = {
   label: string;
   disabled?: boolean;
+  sample?: SpreadsheetSample;
   onFile: (payload: SpreadsheetFilePayload) => void;
 };
 
@@ -30,11 +37,11 @@ const readPayload = (value: unknown): SpreadsheetFilePayload | null => {
 
 // The host renders the real file picker and parses the sheet; a front component
 // cannot read a File across the worker boundary.
-export const SpreadsheetFileField = ({ label, disabled = false, onFile }: SpreadsheetFileFieldProps) => (
+export const SpreadsheetFileField = ({ label, disabled = false, sample, onFile }: SpreadsheetFileFieldProps) => (
   <div
-    key={JSON.stringify([label, disabled])}
+    key={JSON.stringify([label, disabled, sample])}
     className="twenty-native-spreadsheet-file"
-    title={JSON.stringify({ label, disabled })}
+    title={JSON.stringify({ label, disabled, sample })}
     aria-label={label}
     onClick={(event) => {
       const payload = readPayload((event.target as unknown as { value?: unknown }).value);

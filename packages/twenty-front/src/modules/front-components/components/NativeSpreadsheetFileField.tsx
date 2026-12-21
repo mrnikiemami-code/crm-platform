@@ -1,6 +1,6 @@
 import { forwardRef, useRef, useState } from 'react';
 import { themeCssVariables } from 'twenty-ui/theme-constants';
-import { read } from 'xlsx-ugnis';
+import { read, utils, writeFile } from 'xlsx-ugnis';
 
 import { mapWorkbook } from '@/spreadsheet-import/utils/mapWorkbook';
 import { readFileAsync } from '@/spreadsheet-import/utils/readFilesAsync';
@@ -20,7 +20,12 @@ export const NativeSpreadsheetFileField = forwardRef<HTMLDivElement, Props>(
   (props, ref) => {
     const inputRef = useRef<HTMLInputElement>(null);
     const [busy, setBusy] = useState(false);
-    let config: { disabled?: boolean; label?: string } = {};
+    const [downloadError, setDownloadError] = useState(false);
+    let config: {
+      disabled?: boolean;
+      label?: string;
+      sample?: { fileName: string; headers: string[]; exampleRows: string[][] };
+    } = {};
     try {
       config = JSON.parse(props.title ?? '{}') ?? {};
     } catch {
@@ -59,8 +64,37 @@ export const NativeSpreadsheetFileField = forwardRef<HTMLDivElement, Props>(
       }
     };
 
+    const downloadSample = () => {
+      const sample = config.sample;
+      if (!sample) return;
+      setDownloadError(false);
+      try {
+        const workbook = utils.book_new();
+        utils.book_append_sheet(workbook, utils.aoa_to_sheet([sample.headers]), 'ورود اطلاعات');
+        utils.book_append_sheet(
+          workbook,
+          utils.aoa_to_sheet([sample.headers, ...sample.exampleRows]),
+          'نمونه',
+        );
+        writeFile(workbook, sample.fileName);
+      } catch {
+        setDownloadError(true);
+      }
+    };
+    const buttonStyle = {
+      minHeight: 32,
+      padding: '0 12px',
+      borderRadius: 6,
+      border: `1px solid ${themeCssVariables.border.color.medium}`,
+      background: themeCssVariables.background.primary,
+      color: themeCssVariables.font.color.primary,
+      fontFamily: 'inherit',
+      fontSize: 13,
+      cursor: config.disabled === true || busy ? 'default' : 'pointer',
+    };
+
     return (
-      <div ref={ref} style={{ display: 'inline-flex' }}>
+      <div ref={ref} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
         <input
           ref={inputRef}
           type="file"
@@ -77,20 +111,21 @@ export const NativeSpreadsheetFileField = forwardRef<HTMLDivElement, Props>(
           aria-label={props['aria-label'] ?? config.label ?? 'انتخاب فایل'}
           disabled={config.disabled === true || busy}
           onClick={() => inputRef.current?.click()}
-          style={{
-            minHeight: 32,
-            padding: '0 12px',
-            borderRadius: 6,
-            border: `1px solid ${themeCssVariables.border.color.medium}`,
-            background: themeCssVariables.background.primary,
-            color: themeCssVariables.font.color.primary,
-            fontFamily: 'inherit',
-            fontSize: 13,
-            cursor: config.disabled === true || busy ? 'default' : 'pointer',
-          }}
+          style={buttonStyle}
         >
           {busy ? 'در حال خواندن فایل…' : (config.label ?? 'انتخاب فایل')}
         </button>
+        {config.sample ? (
+          <button
+            type="button"
+            disabled={config.disabled === true || busy}
+            onClick={downloadSample}
+            style={buttonStyle}
+          >
+            دانلود نمونه Excel
+          </button>
+        ) : null}
+        {downloadError ? <span role="alert">دانلود نمونه انجام نشد. دوباره تلاش کنید.</span> : null}
       </div>
     );
   },
