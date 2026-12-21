@@ -210,7 +210,9 @@ Final corrections on architect commit `181eb01c2c2`.
 Install and verification:
 - **Install:** one server Fast Build (identical hashes in server and worker). Quotation `0.1.139` via `apply --no-delete`; plan afterwards "No changes". The snapshot is identical apart from the installed version.
 - **Focused verification:** `verify-sync-history-final.cjs` ran on isolated tagged fixtures, all cleaned up, and covered 2,500 ledger rows, 230 search matches, 206 connections, a second workspace and temporary roles. 13 checks PASS, including exact database-order paging across 2,564 rows, Person/Company and field restrictions, cross-workspace denial, the legacy-URL refusal, read-only enforcement and the preserved owner ledger digest.
-- **Not run live:** the record-level predicate check. This instance lacks the Enterprise RLS entitlement (`ROW_LEVEL_PERMISSION_FEATURE_DISABLED`), and the only predicate-bearing role has no ledger read. Unit coverage only.
+- **Record-level predicates:** `BLOCKED_BY_ENTERPRISE_LICENSE`, not PASS. This instance lacks the Enterprise RLS entitlement (`ROW_LEVEL_PERMISSION_FEATURE_DISABLED`), and the only predicate-bearing role has no ledger read. The owner chose option A. No existing role or permission was modified, and the licensing mechanism is unchanged. Unit coverage and the live cross-workspace evidence are kept.
+- **Production requirement:** if Enterprise record-level rules will be used, the live record-level check (`F05b` in `verify-sync-history-final.cjs`) is a mandatory production acceptance requirement on a licensed instance.
+- **Status:** READY_FOR_OWNER_SYNC_HISTORY_FINAL_UAT, with the documented licensing limitation.
 - **Tests:** server specs 49/49, app panel tests 8/8, `tsgo` and oxlint clean.
 - **Scope:** T18 remains open; no R02, R05, R06 or G0 closure is claimed.
 

@@ -373,7 +373,7 @@ const removeFixtures = () => sql(`
       [{ objectMetadataId: objects.catalogItem, fieldMetadataId: fieldId(objects.catalogItem, 'sku'), canReadFieldValue: false, canUpdateFieldValue: false }]);
     const noCompanyRole = await createRole('no-company', [denyRead(objects.company)]);
     // Creating predicates needs the Enterprise RLS entitlement; without it the live record-level
-    // check cannot be staged on an isolated role and is reported as not run.
+    // check cannot be staged on an isolated role and is reported as blocked by the licence.
     let recordLevelRole = null;
     let recordLevelUnavailable = null;
     try {
@@ -462,8 +462,8 @@ const removeFixtures = () => sql(`
     });
 
     if (recordLevelUnavailable !== null) {
-      results['F05b-record-level-restrictions'] = { status: 'NOT_RUN', reason: recordLevelUnavailable };
-      console.log('NOT_RUN F05b-record-level-restrictions');
+      results['F05b-record-level-restrictions'] = { status: 'BLOCKED_BY_ENTERPRISE_LICENSE', reason: recordLevelUnavailable };
+      console.log('BLOCKED_BY_ENTERPRISE_LICENSE F05b-record-level-restrictions');
     } else await check('F05b-record-level-restrictions', async () => {
       await assignLimited(recordLevelRole, async () => (await history(limited, {})).total === LEDGER_ROWS);
       const all = await history(limited, { pageSize: 25 });
@@ -563,9 +563,9 @@ const removeFixtures = () => sql(`
     });
   }
   fs.writeFileSync(path.join(OUT_DIR, 'final-verification-latest.json'), JSON.stringify({ stamp: STAMP, tag: TAG, results }, null, 2));
-  const failed = Object.entries(results).filter(([key, value]) => key !== 'cleanup' && !['PASS', 'NOT_RUN'].includes(value.status));
-  const notRun = Object.entries(results).filter(([, value]) => value.status === 'NOT_RUN').map(([key]) => key);
+  const failed = Object.entries(results).filter(([key, value]) => key !== 'cleanup' && !['PASS', 'BLOCKED_BY_ENTERPRISE_LICENSE'].includes(value.status));
+  const notRun = Object.entries(results).filter(([, value]) => value.status === 'BLOCKED_BY_ENTERPRISE_LICENSE').map(([key]) => key);
   console.log(failed.length ? 'SYNC_HISTORY_FINAL_FAIL ' + failed.map(([key]) => key).join(',')
-    : `SYNC_HISTORY_FINAL_OK${notRun.length ? ' NOT_RUN=' + notRun.join(',') : ''}`);
+    : `SYNC_HISTORY_FINAL_OK${notRun.length ? ' BLOCKED_BY_ENTERPRISE_LICENSE=' + notRun.join(',') : ''}`);
   process.exit(failed.length ? 1 : 0);
 })().catch((error) => { console.error('SYNC_HISTORY_FINAL_CRASH', String(error?.stack || error).slice(0, 1200)); process.exit(1); });

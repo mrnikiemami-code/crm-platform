@@ -147,7 +147,7 @@
       }
     },
     "F05b-record-level-restrictions": {
-      "status": "NOT_RUN",
+      "status": "BLOCKED_BY_ENTERPRISE_LICENSE",
       "reason": "ROW_LEVEL_PERMISSION_FEATURE_DISABLED: this instance has no Enterprise RLS entitlement, so no isolated predicate role can be created"
     },
     "F09c-browser-legacy-url-and-admin-views": {

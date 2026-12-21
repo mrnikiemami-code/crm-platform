@@ -151,7 +151,7 @@ The fixtures are all tagged and removed afterwards (0 left):
 | 3 | Full-name customer search | First-last 1, last-first 1, company 1. |
 | 4 | Person restricted / Company restricted | Without Person: the person shows as UNAVAILABLE, the company name is shown, person-name search finds 0 and company search 1. Without Company: the reverse. A field-denied SKU is not searchable (0) while item names still are. The Person object itself is refused by GraphQL. |
 | 5 | Cross-workspace denial | The other workspace's reference, connection id and connection name each return 0, for the admin and for the restricted role. |
-| 5 | Record-level predicates | **Not run live.** Creating a predicate returns `ROW_LEVEL_PERMISSION_FEATURE_DISABLED`: this instance has no Enterprise RLS entitlement. The only role with stored predicates (`pilot.b`'s) has no ledger read, and editing it could not be reverted exactly. Unit coverage: a gated subject resolves to UNAVAILABLE, and gated search subqueries carry the predicate. |
+| 5 | Record-level predicates | **BLOCKED_BY_ENTERPRISE_LICENSE (not PASS).** Creating a predicate returns `ROW_LEVEL_PERMISSION_FEATURE_DISABLED`: this instance has no Enterprise RLS entitlement. The only role with stored predicates (`pilot.b`'s) has no ledger read. Existing roles and the licensing mechanism were left unchanged. Evidence kept: unit coverage (a gated subject resolves to UNAVAILABLE, and gated search subqueries carry the predicate) and the live cross-workspace check above. |
 | 6 | More than 200 connections | 231 options (207 fixture), `hasMore` false, the deactivated connection flagged, keys `id/name/deleted` only. Name search returns 6. The row on connection 205 is named; rows on the deleted connection are DELETED with their name. |
 | 7 | Invalid input and date ranges | 14 malformed requests each return `INVALID_INPUT` with the right field. The previous valid shape is accepted. |
 | 8 | Technical-detail authorization | The admin sees the technical keys. The restricted roles get `canViewTechnical: false` and `technical: null` on every row. The browser dialog has no technical section. |
@@ -164,6 +164,16 @@ Unit and static checks:
 - server: `accounting-sync-history.service.spec.ts` and `quotation-ui.controller.spec.ts`, 49/49, `tsgo` clean;
 - app: `accounting-sync-history-panel.test.tsx` 8/8, `tsgo` clean;
 - oxlint clean on the changed files.
+
+### Licensing limitation and production acceptance requirement
+
+Live record-level verification is `BLOCKED_BY_ENTERPRISE_LICENSE` on this instance. The owner chose to proceed (option A): no existing role or permission was modified, authorization was not bypassed, and the licensing mechanism was not changed.
+
+**Mandatory production acceptance requirement:** if Enterprise record-level rules will be used in production, the live record-level check must pass on an instance with the Enterprise RLS entitlement before that use is accepted. The check is `F05b-record-level-restrictions` in `scripts/verify-sync-history-final.cjs`. It requires that:
+
+- ledger rows outside the predicate are invisible in the register and through the legacy object;
+- an item outside the predicate shows as UNAVAILABLE, not deleted;
+- that item's name is not searchable.
 
 ### Final screenshots
 
