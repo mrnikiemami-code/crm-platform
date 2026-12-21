@@ -1,0 +1,7 @@
+# Accounting navigation — owner UX repair
+
+Keep the existing Accounting Settings page and its connections, items, customers, sales reps and documents flows as the operational UI. Remove only the three redundant generic OBJECT navigation manifests (connections, item links, party links). Preserve all object/view definitions, universal identifiers, relations, records, write guards and API contracts. Keep the sync operations navigation unchanged pending a separate verified admin/reporting access decision; its history must remain available. No live Asan traffic or authorization changes.
+
+## Deployment gate
+
+On the existing dev branch and localhost:3001, use the existing fast build/install workflow. Inspect the SDK metadata plan before applying: only the three named navigation entries may be removed, no objects, fields, views or records. If no-delete leaves stale entries, use the supported narrowly scoped navigation metadata removal mechanism; do not enable broad destructive sync. Check existing and fresh installation navigation, including duplicate/stale entries. Stop if the plan cannot isolate the three navigation items. Verify existing settings connections list/create/edit/test (Mock only), items/customers access, and direct generic write rejection. No database reset, new branch, Docker rebuild or real Asan calls. Report actual installed version, SHA, screenshot and plan evidence. This repair does not close T18 acceptance gates or start T19/T20.
