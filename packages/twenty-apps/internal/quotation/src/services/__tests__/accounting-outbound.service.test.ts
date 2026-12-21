@@ -892,6 +892,26 @@ describe('quotation export', () => {
   });
 
   it.each([
+    ['a malformed document identity', { externalDocumentId: 'DOC-1', documentNumber: '1' }, 'INVALID_RESPONSE', null],
+    ['an acknowledged number the destination report omits', { externalDocumentId: '777', documentNumber: '777' }, 'RECONCILIATION_REQUIRED', '777'],
+  ] as const)('keeps %s in review, retains any acknowledgement and never replays', async (_label, receipt, errorCode, retainedId) => {
+    const execute = quotationExecute();
+    const adapter = new MockAccountingAdapter();
+    const dispatch = vi.spyOn(adapter, 'registerProforma').mockResolvedValueOnce({ ok: true, value: receipt } as never);
+    const input = { connectionId: 'conn-1', quotationId: 'q-1', adapter, settings: settings(), flags: flags(),
+      expectedFingerprint: await reviewedFingerprint(quotationExecute()) };
+    expect(await executeQuotationExport(input, { execute })).toMatchObject({ ok: false, refusal: { code: 'RECONCILIATION_REQUIRED' } });
+    const finish = execute.mock.calls.map(([query]) => String(query)).find((query) => query.includes('FinishQuotationClaim'));
+    expect(finish).toContain('"MANUAL_EXPORT_REQUIRED"');
+    expect(finish).toContain(`errorCode: "${errorCode}"`);
+    if (retainedId === null) expect(finish).not.toMatch(/externalDocumentId: "/);
+    else expect(finish).toContain(`externalDocumentId: "${retainedId}"`);
+    expect(execute.mock.calls.some(([query]) => String(query).includes('"SUCCEEDED"'))).toBe(false);
+    expect((await executeQuotationExport(input, { execute })).ok).toBe(false);
+    expect(dispatch).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
     ['TIMEOUT_BEFORE_COMMIT', 'IDENTITY_NOT_OBSERVED', 500],
     ['COMMIT_THEN_TIMEOUT', 'DETAILS_OBSERVED', 501],
   ] as const)('reconciles %s from independent durable Mock evidence without replay', async (fault, status, nextNumber) => {

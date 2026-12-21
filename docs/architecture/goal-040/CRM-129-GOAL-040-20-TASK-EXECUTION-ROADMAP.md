@@ -242,7 +242,7 @@ A01–A20 مطابق ledger 038 باقی می‌مانند؛ T17/T18 disposition
 | T12 | تجاری/مالی مشتری | STOP_FOR_OWNER_R04_RETEST | (see R04 commit) | quotation 0.1.128 → R04 corrections on 0.1.129; Nest+PG+Mock+browser (:3001) 7/7 PASS (`verification-r04/R04-VERIFICATION-REPORT.md`); T12 evidence `verification-t12/T12-VERIFICATION-REPORT.md` retained; owner digests identical; T13 not started |
 | T13 | payload قطعی | TECHNICALLY_CLOSED | (see T14 commit) | quotation 0.1.133; preview exposes exact totals + AMOUNT_RECONCILED; execute bound to the reviewed fingerprint (Nest + worker refuse missing/stale before claim); `verification-t14/T14-VERIFICATION-REPORT.md` |
 | T14 | ارسال Mock | READY_FOR_OWNER_T14_UAT_DEFERRED | (see T14 commit) | quotation 0.1.133; reviewed single/bulk send to Mock; document number/status/history persisted; claim receipt fix (empty-text echo); browser (:3001) + ledger + refusals + owner preservation 4/4 PASS; Vitest 1026; T15 not started |
-| T15 | مغایرت/تکرار | IN_PROGRESS_SOURCE | — | Owner authorized proceeding without T13/T14 manual UAT; T15 source checkpoint, runtime verification pending. |
+| T15 | مغایرت/تکرار | STOP_FOR_OWNER_R05_REVIEW | (see T15 commit) | quotation 0.1.134; server cross-destination guard before claim (retired/soft-deleted included), per-quotation lock, original-user send audit, ledger write hooks; runtime 9/9 PASS (`verification-t15/T15-VERIFICATION-REPORT.md`); T13/T14 owner UAT deferred into R05; T16 not started |
 | T16 | امنیت/transport OFF | NOT_STARTED | — | — |
 | T17 | ظرفیت/همزمانی/ممیزی | NOT_STARTED | — | — |
 | T18 | تحویل داخلی | NOT_STARTED | — | — |

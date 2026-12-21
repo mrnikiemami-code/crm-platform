@@ -76,7 +76,7 @@ describe('quotation document export', () => {
 
   it('never offers to resend an acknowledged document and shows its retained number', async () => {
     renderSection();
-    fireEvent.click(await screen.findByRole('button', { name: 'ارسال‌شده‌ها' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'نیازمند بررسی' }));
     expect(await screen.findByText('شماره دریافت شد؛ نیازمند تطبیق')).toBeTruthy();
     expect(screen.getByText('77')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'ارسال' })).toBeNull();

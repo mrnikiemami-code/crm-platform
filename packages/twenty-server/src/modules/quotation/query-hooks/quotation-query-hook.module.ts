@@ -12,6 +12,19 @@ import {
   AccountingFinanceAccessRestoreManyPreQueryHook,
   AccountingFinanceAccessMergeManyPreQueryHook,
 } from 'src/modules/quotation/query-hooks/accounting-finance-access-write.pre-query.hook';
+import {
+  AccountingSyncOperationCreateOnePreQueryHook,
+  AccountingSyncOperationCreateManyPreQueryHook,
+  AccountingSyncOperationUpdateOnePreQueryHook,
+  AccountingSyncOperationUpdateManyPreQueryHook,
+  AccountingSyncOperationDeleteOnePreQueryHook,
+  AccountingSyncOperationDeleteManyPreQueryHook,
+  AccountingSyncOperationDestroyOnePreQueryHook,
+  AccountingSyncOperationDestroyManyPreQueryHook,
+  AccountingSyncOperationRestoreOnePreQueryHook,
+  AccountingSyncOperationRestoreManyPreQueryHook,
+  AccountingSyncOperationMergeManyPreQueryHook,
+} from 'src/modules/quotation/query-hooks/accounting-sync-operation-write.pre-query.hook';
 
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ApplicationVariableEntity } from 'src/engine/core-modules/application/application-variable/application-variable.entity';
@@ -292,6 +305,17 @@ import {
     AccountingFinanceAccessRestoreOnePreQueryHook,
     AccountingFinanceAccessRestoreManyPreQueryHook,
     AccountingFinanceAccessMergeManyPreQueryHook,
+    AccountingSyncOperationCreateOnePreQueryHook,
+    AccountingSyncOperationCreateManyPreQueryHook,
+    AccountingSyncOperationUpdateOnePreQueryHook,
+    AccountingSyncOperationUpdateManyPreQueryHook,
+    AccountingSyncOperationDeleteOnePreQueryHook,
+    AccountingSyncOperationDeleteManyPreQueryHook,
+    AccountingSyncOperationDestroyOnePreQueryHook,
+    AccountingSyncOperationDestroyManyPreQueryHook,
+    AccountingSyncOperationRestoreOnePreQueryHook,
+    AccountingSyncOperationRestoreManyPreQueryHook,
+    AccountingSyncOperationMergeManyPreQueryHook,
     TaxPolicyWriteGuardService,
     QuotationCurrencyWriteGuardService,
     QuotationUnitWriteGuardService,

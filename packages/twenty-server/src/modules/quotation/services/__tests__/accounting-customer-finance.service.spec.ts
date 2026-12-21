@@ -110,7 +110,7 @@ describe('durable reconciliation evidence', () => {
     const worker = jest.fn(async () => ({ success: true, observation }));
     expect(await service.reconcile(request, auth, worker)).toMatchObject({ success: true, observation: { ...observation, claimState: 'MANUAL_EXPORT_REQUIRED', payloadFingerprint: claim.payloadFingerprint } });
     expect(worker).toHaveBeenCalledWith(request);
-    expect(scope.executeRawQuery).toHaveBeenNthCalledWith(2, 'SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [JSON.stringify(['accounting-quotation-work', 'ws-1', connectionId, quotationId])]);
+    expect(scope.executeRawQuery).toHaveBeenNthCalledWith(2, 'SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [JSON.stringify(['accounting-quotation-work', 'ws-1', quotationId])]);
     const audit = repositories.accountingFinanceAccess.insert;
     expect(audit).toHaveBeenCalledTimes(2);
     expect(audit.mock.calls[1][0]).toMatchObject({ operationId, subjectType: 'QUOTATION', subjectId: quotationId, outcomeCode: 'RECONCILIATION_OBSERVED' });

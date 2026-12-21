@@ -3,9 +3,12 @@ import { AccountingOperationDispatchService, ACCOUNTING_OPERATION_ACTIONS } from
 
 const auth = {
   type: 'user', workspace: { id: 'ws-1' }, user: { id: 'u-1' }, userWorkspaceId: 'uw-1',
-} as WorkspaceAuthContext;
+  workspaceMemberId: 'wm-1', workspaceMember: { name: { firstName: 'Pilot', lastName: 'A' } },
+} as unknown as WorkspaceAuthContext;
 
-const setup = (authority: string | null, legacy = false, visible = true) => {
+type LedgerRow = { id: string; connectionId: string; state: string };
+
+const setup = (authority: string | null, legacy = false, visible = true, ledgerRows: LedgerRow[] = []) => {
   const execute = jest.fn(async (): Promise<{ status: string; data: Record<string, unknown> }> => ({ status: 'SUCCESS', data: { success: true } }));
   const cache = { getOrRecompute: jest.fn(async () => ({
     flatLogicFunctionMaps: { byUniversalIdentifier: {
@@ -15,22 +18,28 @@ const setup = (authority: string | null, legacy = false, visible = true) => {
     flatApplicationMaps: { byId: { app: { universalIdentifier: 'e7bcb5ba-01f9-57f2-80df-fb6f596ba1fb' } } },
   })) };
   const lock = jest.fn(async () => undefined);
+  const ledgerFind = jest.fn(async () => ledgerRows);
+  const repository = () => ({ findOne: jest.fn(async () => visible ? { id: 'q-1' } : null), find: ledgerFind });
   const manager = {
     runInWorkspaceTransaction: jest.fn(async (work: (scope: unknown) => Promise<unknown>) =>
-      work({ workspaceId: 'ws-1', executeRawQuery: lock })),
+      work({ workspaceId: 'ws-1', executeRawQuery: lock, getRepository: jest.fn(repository) })),
     executeInWorkspaceContext: jest.fn(async (work: () => Promise<unknown>) => work()),
-    getRepository: jest.fn(() => ({ findOne: jest.fn(async () => visible ? { id: 'q-1' } : null) })),
+    getRepository: jest.fn(repository),
   };
   const apply = jest.fn(async () => ({ success: true, outcome: { createdParties: 1 } }));
   const applyItems = jest.fn(async () => ({ success: true, outcome: { createdItems: 1 } }));
   const partyOutbound = { run: jest.fn(async () => ({ success: true, preview: {} })) };
-  const customerFinance = { read: jest.fn(async () => ({ success: true, observation: {} })), reconcile: jest.fn(async () => ({ success: true, observation: {} })) };
+  const customerFinance = {
+    read: jest.fn(async () => ({ success: true, observation: {} })),
+    reconcile: jest.fn(async () => ({ success: true, observation: {} })),
+    appendAccessEvent: jest.fn(async () => undefined),
+  };
   const service = new AccountingOperationDispatchService(
     cache as never, { execute } as never,
     { resolveSettingsAuthority: jest.fn(async () => authority), resolveRoleId: jest.fn(async () => 'role-1') } as never,
     manager as never, { apply } as never, { apply: applyItems } as never, partyOutbound as never, customerFinance as never,
   );
-  return { service, execute, manager, apply, applyItems, lock, partyOutbound, customerFinance };
+  return { service, execute, manager, apply, applyItems, lock, partyOutbound, customerFinance, ledgerFind };
 };
 
 describe('accounting operation boundary', () => {
@@ -125,7 +134,7 @@ describe('accounting operation boundary', () => {
     expect(await service.dispatch('accounting-outbound-execute-quotation-export',
       { connectionId: 'c', quotationId: 'q-1', expectedFingerprint: 'f'.repeat(64) }, auth)).toEqual({ success: true });
     expect(lock).toHaveBeenCalledTimes(3);
-    expect(lock).toHaveBeenNthCalledWith(2, 'SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [JSON.stringify(['accounting-quotation-work', 'ws-1', 'c', 'q-1'])]);
+    expect(lock).toHaveBeenNthCalledWith(2, 'SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [JSON.stringify(['accounting-quotation-work', 'ws-1', 'q-1'])]);
     // The mock vendor's single-document state is serialised last, after every narrower lock.
     expect(lock).toHaveBeenNthCalledWith(3, 'SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [JSON.stringify(['accounting-mock-vendor-state', 'ws-1', 'c'])]);
   });
@@ -244,5 +253,68 @@ describe('accounting operation boundary', () => {
       { connectionId: 'c', quotationId: 'q-1', expectedFingerprint }, auth)).toMatchObject({ success: false, code: 'QUOTATION_EXPORT_PREVIEW_STALE' });
     expect(execute).not.toHaveBeenCalled();
     expect(lock).not.toHaveBeenCalled();
+  });
+
+  const sendInput = { connectionId: 'c', quotationId: 'q-1', expectedFingerprint: 'f'.repeat(64) };
+
+  it.each([
+    ['SUCCEEDED', 'QUOTATION_EXPORTED_ELSEWHERE'],
+    ['MANUAL_EXPORT_REQUIRED', 'QUOTATION_EXPORT_UNCERTAIN_ELSEWHERE'],
+    ['IN_FLIGHT', 'QUOTATION_EXPORT_UNCERTAIN_ELSEWHERE'],
+  ])('never sends a quotation through another destination after a %s attempt', async (state, code) => {
+    const { service, execute, lock, customerFinance, ledgerFind } = setup('SETTINGS_ROLE', false, true, [{ id: 'old', connectionId: 'retired', state }]);
+    expect(await service.dispatch('accounting-outbound-preview-quotation-export', sendInput, auth)).toMatchObject({ success: false, code });
+    expect(await service.dispatch('accounting-outbound-execute-quotation-export', sendInput, auth)).toMatchObject({ success: false, code });
+    expect(execute).not.toHaveBeenCalled();
+    expect(customerFinance.appendAccessEvent).not.toHaveBeenCalled();
+    // Retired destinations and soft-deleted claims are part of the evidence.
+    expect(ledgerFind).toHaveBeenCalledWith(expect.objectContaining({ where: { internalEntityId: 'q-1', kind: 'QUOTATION_REVISION_PUSH' }, withDeleted: true }));
+    // The ledger is read only after the quotation-wide lock, never before it.
+    expect(lock).toHaveBeenCalledWith('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [JSON.stringify(['accounting-quotation-work', 'ws-1', 'q-1'])]);
+  });
+
+  it('allows the same destination to decide its own claim and a pre-dispatch cancellation elsewhere', async () => {
+    const { service, execute } = setup('SETTINGS_ROLE', false, true, [
+      { id: 'same', connectionId: 'c', state: 'MANUAL_EXPORT_REQUIRED' },
+      { id: 'cancelled', connectionId: 'other', state: 'CANCELLED' },
+    ]);
+    expect(await service.dispatch('accounting-outbound-execute-quotation-export', sendInput, auth)).toEqual({ success: true });
+    expect(execute).toHaveBeenCalledTimes(1);
+  });
+
+  it('records the approving user before dispatch and the outcome after it', async () => {
+    const { service, execute, customerFinance } = setup('SETTINGS_ROLE');
+    execute.mockImplementationOnce(async () => {
+      expect(customerFinance.appendAccessEvent).toHaveBeenCalledTimes(1);
+      return { status: 'SUCCESS', data: { success: true, outcome: { operationId: 'op-1', externalDocumentId: '500', documentNumber: '500' } } };
+    });
+    await service.dispatch('accounting-outbound-execute-quotation-export', sendInput, auth);
+    const subject = { connectionId: 'c', subjectType: 'QUOTATION', subjectId: 'q-1', report: 'DOCUMENT_EXPORT' };
+    const actor = expect.objectContaining({ workspaceMemberId: 'wm-1', name: 'Pilot A' });
+    expect(customerFinance.appendAccessEvent).toHaveBeenNthCalledWith(1, expect.any(String), 'uw-1', actor, subject, 'REQUESTED', 'AUTHORIZED');
+    expect(customerFinance.appendAccessEvent).toHaveBeenNthCalledWith(2, expect.any(String), 'uw-1', actor, { ...subject, operationId: 'op-1' },
+      'COMPLETED', 'DOCUMENT_REGISTERED', JSON.stringify({ operationId: 'op-1', externalDocumentId: '500' }));
+    const calls = customerFinance.appendAccessEvent.mock.calls as unknown as string[][];
+    expect(calls[0][0]).toBe(calls[1][0]);
+  });
+
+  it('records a refused send with its code and sends nothing when intent cannot be recorded', async () => {
+    const refused = setup('SETTINGS_ROLE');
+    refused.execute.mockResolvedValueOnce({ status: 'SUCCESS', data: { success: false, code: 'OPERATION_IN_PROGRESS' } });
+    await refused.service.dispatch('accounting-outbound-execute-quotation-export', sendInput, auth);
+    expect(refused.customerFinance.appendAccessEvent).toHaveBeenLastCalledWith(expect.any(String), 'uw-1', expect.anything(),
+      expect.objectContaining({ report: 'DOCUMENT_EXPORT' }), 'COMPLETED', 'OPERATION_IN_PROGRESS', undefined);
+    const unaudited = setup('SETTINGS_ROLE');
+    unaudited.customerFinance.appendAccessEvent.mockRejectedValueOnce(new Error('audit store unavailable'));
+    expect(await unaudited.service.dispatch('accounting-outbound-execute-quotation-export', sendInput, auth))
+      .toMatchObject({ success: false, code: 'ACCOUNTING_RUNTIME_UNAVAILABLE' });
+    expect(unaudited.execute).not.toHaveBeenCalled();
+  });
+
+  it('refuses an unattributed document send', async () => {
+    const { service, execute } = setup('SETTINGS_ROLE');
+    const apiKey = { type: 'apiKey', workspace: { id: 'ws-1' }, apiKey: { id: 'k' } } as unknown as WorkspaceAuthContext;
+    expect(await service.dispatch('accounting-outbound-execute-quotation-export', sendInput, apiKey)).toMatchObject({ success: false, code: 'FORBIDDEN' });
+    expect(execute).not.toHaveBeenCalled();
   });
 });

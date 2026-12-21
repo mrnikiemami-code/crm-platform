@@ -1,6 +1,8 @@
+import { randomUUID } from 'node:crypto';
+
 import { Injectable } from '@nestjs/common';
 
-import { type WorkspaceAuthContext } from 'src/engine/core-modules/auth/types/workspace-auth-context.type';
+import { type UserWorkspaceAuthContext, type WorkspaceAuthContext } from 'src/engine/core-modules/auth/types/workspace-auth-context.type';
 import { LogicFunctionExecutorService } from 'src/engine/core-modules/logic-function/logic-function-executor/logic-function-executor.service';
 import { LogicFunctionExecutionStatus } from 'src/engine/metadata-modules/logic-function/dtos/logic-function-execution-result.dto';
 import { WorkspaceCacheService } from 'src/engine/workspace-cache/services/workspace-cache.service';
@@ -11,10 +13,10 @@ import { AccountingPartyOutboundService, parsePartyOutboundRequest } from 'src/m
 import { AccountingPartyApplyService, parseAccountingPartySelections } from 'src/modules/quotation/services/accounting-party-apply.service';
 import { QuotationPermissionService } from 'src/modules/quotation/services/quotation-permission.service';
 import { acquireAccountingConnectionWorkLock, acquireAccountingQuotationWorkLock, acquireMockVendorStateLock } from 'src/modules/quotation/utils/accounting-connection-lock.util';
-
+import { buildCreatedByFromFullNameMetadata } from 'src/engine/core-modules/actor/utils/build-created-by-from-full-name-metadata.util';
+import { isQuotationApplication, QUOTATION_APPLICATION_UNIVERSAL_IDENTIFIER as QUOTATION_APPLICATION } from 'src/modules/quotation/utils/quotation-application.util';
 // These are the installed Quotation application's existing, stable metadata identifiers.
 // No caller chooses a function identifier, app, workspace, URL, or execution credentials.
-const QUOTATION_APPLICATION = 'e7bcb5ba-01f9-57f2-80df-fb6f596ba1fb';
 const FUNCTIONS = {
   import: 'b257fa8c-38a4-5cec-ba65-0cf27634abf9',
   outbound: 'f55e7a5a-81af-562c-b96b-1f95fb102ec7',
@@ -62,6 +64,26 @@ const invalid = () => failure('INVALID_INPUT', 'اطلاعات عملیات حس
 
 const readText = (value: unknown): string =>
   typeof value === 'string' ? value.trim() : '';
+
+type QuotationExportLedgerRow = { id: string; connectionId: string; state: string };
+const QUOTATION_EXPORT_LEDGER_LIMIT = 200;
+
+// A document claim is per destination, so a different or replacement connection would
+// otherwise compute a fresh claim and register the same quotation again. Only a claim
+// cancelled before dispatch proves no destination saw the document; retired connections
+// and soft-deleted rows still count. Allowing a second destination needs an explicit
+// policy, never an inference.
+export const refuseQuotationExportElsewhere = (
+  rows: QuotationExportLedgerRow[],
+  connectionId: string,
+) => {
+  if (rows.length > QUOTATION_EXPORT_LEDGER_LIMIT) return unavailable();
+  const elsewhere = rows.filter((row) => row.connectionId !== connectionId && row.state !== 'CANCELLED');
+  if (elsewhere.length === 0) return null;
+  return elsewhere.every((row) => row.state === 'SUCCEEDED')
+    ? failure('QUOTATION_EXPORTED_ELSEWHERE', 'این پیش‌فاکتور قبلاً از اتصال حسابداری دیگری ثبت شده است؛ ارسال دوباره به مقصد دیگر انجام نمی‌شود.')
+    : failure('QUOTATION_EXPORT_UNCERTAIN_ELSEWHERE', 'نتیجه ارسال قبلی این پیش‌فاکتور در اتصال حسابداری دیگری نامشخص است؛ پیش از هر ارسال دیگر، همان سند باید در حسابداری بررسی شود.');
+};
 
 const asRecord = (value: unknown): Record<string, unknown> | null =>
   value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -191,9 +213,7 @@ export class AccountingOperationDispatchService {
     // The worker's app token can access the entire accounting catalog. Do not
     // let an ordinary workspace member use it to enumerate or mutate records.
     // Record-scoped preview/history instead use the caller's real quotation read gate.
-    const isOwnerApp =
-      authContext.type === 'application' &&
-      authContext.application.universalIdentifier === QUOTATION_APPLICATION;
+    const isOwnerApp = isQuotationApplication(authContext);
 
     if (
       authContext.type !== 'user' &&
@@ -204,8 +224,9 @@ export class AccountingOperationDispatchService {
     }
 
     // A customer write must always have a real workspace user. API keys and
-    // unattended app tokens have no delegated CRM authority.
-    if (['apply-parties', 'apply-items', 'preview-price-transfer', 'reconcile-quotation', 'preview-party-push', 'execute-party-push', 'customer-finance', 'read-linked-inventory', 'linked-inventory-sources', 'party-record-status'].includes(operation.action) && authContext.type !== 'user') {
+    // unattended app tokens have no delegated CRM authority. A document send is
+    // attributed to the person who approved it.
+    if (['apply-parties', 'apply-items', 'preview-price-transfer', 'reconcile-quotation', 'execute-quotation-export', 'preview-party-push', 'execute-party-push', 'customer-finance', 'read-linked-inventory', 'linked-inventory-sources', 'party-record-status'].includes(operation.action) && authContext.type !== 'user') {
       return forbidden();
     }
 
@@ -545,6 +566,17 @@ export class AccountingOperationDispatchService {
       return data;
       };
 
+      if (operation.action === 'preview-quotation-export') {
+        const elsewhere = await this.workspaceOrmManager.executeInWorkspaceContext(
+          async () => refuseQuotationExportElsewhere(await this.readQuotationExportLedger(
+            this.workspaceOrmManager.getRepository<QuotationExportLedgerRow>('accountingSyncOperation', { shouldBypassPermissionChecks: true }),
+            quotationId,
+          ), readText(input.connectionId)),
+          authContext,
+        );
+        if (elsewhere) return elsewhere;
+      }
+
       // Keep lifecycle mutations out of the window from dispatch to durable apply.
       // The worker still rechecks active state, and each operation owns its own claim.
       if (['apply-items', 'apply-parties', 'execute-item-push', 'execute-quotation-export'].includes(operation.action)) {
@@ -552,10 +584,19 @@ export class AccountingOperationDispatchService {
           () => this.workspaceOrmManager.runInWorkspaceTransaction(async (scope) => {
             await acquireAccountingConnectionWorkLock(scope);
             if (operation.action === 'execute-quotation-export') {
-              await acquireAccountingQuotationWorkLock(scope, readText(input.connectionId), quotationId);
+              await acquireAccountingQuotationWorkLock(scope, quotationId);
+              const elsewhere = refuseQuotationExportElsewhere(await this.readQuotationExportLedger(
+                scope.getRepository<QuotationExportLedgerRow>('accountingSyncOperation', { shouldBypassPermissionChecks: true }),
+                quotationId,
+              ), readText(input.connectionId));
+              if (elsewhere) return elsewhere;
             }
             if (operation.action === 'execute-item-push' || operation.action === 'execute-quotation-export') {
               await acquireMockVendorStateLock(scope, readText(input.connectionId));
+            }
+            if (operation.action === 'execute-quotation-export') {
+              if (authContext.type !== 'user') return forbidden();
+              return this.executeAuditedQuotationExport(execute, authContext, readText(input.connectionId), quotationId);
             }
             return execute();
           }),
@@ -567,6 +608,51 @@ export class AccountingOperationDispatchService {
       // Never disclose worker stack traces, application tokens or vendor credentials.
       return unavailable();
     }
+  }
+
+  private async readQuotationExportLedger(
+    ledger: { find: (options: object) => Promise<QuotationExportLedgerRow[]> },
+    quotationId: string,
+  ): Promise<QuotationExportLedgerRow[]> {
+    return ledger.find({
+      where: { internalEntityId: quotationId, kind: 'QUOTATION_REVISION_PUSH' },
+      withDeleted: true,
+      select: { id: true, connectionId: true, state: true },
+      take: QUOTATION_EXPORT_LEDGER_LIMIT + 1,
+    });
+  }
+
+  // Intent is durable before dispatch: without the REQUESTED event nothing is sent.
+  // Completion is appended separately so a lost audit write never hides a sent document.
+  private async executeAuditedQuotationExport(
+    execute: () => Promise<unknown>,
+    authContext: UserWorkspaceAuthContext,
+    connectionId: string,
+    quotationId: string,
+  ): Promise<unknown> {
+    const requestId = randomUUID();
+    const actor = buildCreatedByFromFullNameMetadata({
+      fullNameMetadata: authContext.workspaceMember.name,
+      workspaceMemberId: authContext.workspaceMemberId,
+    });
+    const subject = { connectionId, subjectType: 'QUOTATION', subjectId: quotationId, report: 'DOCUMENT_EXPORT' };
+    await this.customerFinance.appendAccessEvent(requestId, authContext.userWorkspaceId, actor, subject, 'REQUESTED', 'AUTHORIZED');
+    let response: unknown;
+    try {
+      response = await execute();
+    } catch {
+      response = unavailable();
+    }
+    const reply = asRecord(response);
+    const outcome = asRecord(reply?.outcome);
+    const operationId = readText(outcome?.operationId);
+    try {
+      await this.customerFinance.appendAccessEvent(requestId, authContext.userWorkspaceId, actor,
+        { ...subject, ...(operationId ? { operationId } : {}) }, 'COMPLETED',
+        reply?.success === true ? 'DOCUMENT_REGISTERED' : readText(reply?.code) || 'ACCOUNTING_RUNTIME_UNAVAILABLE',
+        reply?.success === true ? JSON.stringify({ operationId, externalDocumentId: readText(outcome?.externalDocumentId) }) : undefined);
+    } catch { /* the REQUESTED event and the ledger claim remain the evidence */ }
+    return response;
   }
 
   private async partyRecordStatus(input: Record<string, unknown>, authContext: WorkspaceAuthContext) {

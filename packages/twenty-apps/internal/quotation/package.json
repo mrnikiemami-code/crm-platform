@@ -1,6 +1,6 @@
 {
   "name": "quotation",
-  "version": "0.1.133",
+  "version": "0.1.134",
   "license": "MIT",
   "engines": {
     "node": "^24.5.0",

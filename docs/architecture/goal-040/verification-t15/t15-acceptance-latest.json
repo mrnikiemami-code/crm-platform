@@ -1,0 +1,136 @@
+{
+  "stamp": "1797826635286",
+  "tag": "T15V635286",
+  "results": {
+    "T15-concurrent-sessions-and-destinations": {
+      "status": "PASS",
+      "detail": {
+        "outcomes": {
+          "sessionOne→X": "ALREADY_SUCCEEDED",
+          "sessionOne→X (double click)": "REGISTERED:500",
+          "sessionTwo→X": "ALREADY_SUCCEEDED",
+          "sessionTwo→Y": "QUOTATION_EXPORTED_ELSEWHERE",
+          "sessionOne→Y": "QUOTATION_EXPORTED_ELSEWHERE",
+          "limited user→X": "FORBIDDEN"
+        },
+        "winner": "X",
+        "ledger": [
+          "SUCCEEDED:500"
+        ],
+        "vendorWrites": 1
+      }
+    },
+    "T15-fault-before-commit-no-replay": {
+      "status": "PASS",
+      "detail": {
+        "firstCode": "RECONCILIATION_REQUIRED",
+        "retryCode": "MANUAL_EXPORT_REQUIRED",
+        "observation": "IDENTITY_NOT_OBSERVED",
+        "afterObservationCode": "MANUAL_EXPORT_REQUIRED",
+        "counter": 501
+      }
+    },
+    "T15-commit-then-timeout-readback": {
+      "status": "PASS",
+      "detail": {
+        "firstCode": "RECONCILIATION_REQUIRED",
+        "retryCode": "MANUAL_EXPORT_REQUIRED",
+        "committedDocument": "501",
+        "ledger": "MANUAL_EXPORT_REQUIRED:TIMEOUT"
+      }
+    },
+    "T15-stale-and-switched-review": {
+      "status": "PASS",
+      "detail": {
+        "switched": "QUOTATION_EXPORT_PREVIEW_STALE",
+        "stale": "QUOTATION_EXPORT_PREVIEW_STALE"
+      }
+    },
+    "T15-browser-walkthrough-3001": {
+      "status": "PASS",
+      "detail": {
+        "lostResponse": {
+          "lost": "QT-1405-000091",
+          "ledger": "SUCCEEDED:502",
+          "held": "QT-1405-000090"
+        },
+        "doubleClick": {
+          "quotation": "QT-1405-000090",
+          "ledger": [
+            "SUCCEEDED:503"
+          ]
+        },
+        "reconcileRequests": 1
+      }
+    },
+    "T15-retired-and-replacement-destination": {
+      "status": "PASS",
+      "detail": {
+        "BEFORE": {
+          "preview": "QUOTATION_EXPORT_UNCERTAIN_ELSEWHERE",
+          "send": "QUOTATION_EXPORT_UNCERTAIN_ELSEWHERE"
+        },
+        "AFTER": {
+          "preview": "QUOTATION_EXPORT_UNCERTAIN_ELSEWHERE",
+          "send": "QUOTATION_EXPORT_UNCERTAIN_ELSEWHERE"
+        },
+        "LOST": {
+          "preview": "QUOTATION_EXPORTED_ELSEWHERE",
+          "send": "QUOTATION_EXPORTED_ELSEWHERE"
+        },
+        "DOUBLE": {
+          "preview": "QUOTATION_EXPORTED_ELSEWHERE",
+          "send": "QUOTATION_EXPORTED_ELSEWHERE"
+        }
+      }
+    },
+    "T15-ledger-tamper-refused": {
+      "status": "PASS",
+      "detail": {
+        "update": "ACCOUNTING_SYNC_OPERATION_WRITE_FORBIDDEN",
+        "softDelete": "ACCOUNTING_SYNC_OPERATION_REMOVAL_FORBIDDEN",
+        "destroy": "ACCOUNTING_SYNC_OPERATION_REMOVAL_FORBIDDEN",
+        "forge": "ACCOUNTING_SYNC_OPERATION_WRITE_FORBIDDEN",
+        "auditDelete": "ACCOUNTING_FINANCE_ACCESS_WRITE_FORBIDDEN"
+      }
+    },
+    "T15-audit-actor-and-evidence": {
+      "status": "PASS",
+      "detail": {
+        "exportEvents": 24,
+        "reconciliationEvents": 4,
+        "requests": 14,
+        "afterObservation": {
+          "status": "DETAILS_OBSERVED",
+          "externalDocumentId": "501",
+          "priceFieldsEqual": true
+        }
+      }
+    },
+    "T15-owner-preservation": {
+      "status": "PASS",
+      "detail": {
+        "afterDigests": {
+          "quotations": "e744c3141ca38c1e1d3fc353d12f6097",
+          "revisions": "d904222c9586a7530d6cb2353275411e",
+          "connections": "af711711d7add6c8406d521d721b964e",
+          "partyLinks": "f56c86f843a20c3e6f333eeb68d11f55",
+          "itemLinks": "d772769a6da5307fa73344d2470fa2e4",
+          "syncOperations": "da667470788dbe863aad827e7946480d",
+          "financeAccess": "607d1e5dd9c2ad21cfdad24325b2afe9",
+          "sequence": "QUOTATION:1405:85",
+          "persons": "d6ab033db268e817afd6c8aef9e421e8",
+          "mockState": "f16e3261980845f5e20bf0ecf63628ee"
+        },
+        "fixtureQuotations": {
+          "RACE": "QT-1405-000086",
+          "BEFORE": "QT-1405-000087",
+          "AFTER": "QT-1405-000088",
+          "SWITCH": "QT-1405-000089",
+          "LOST": "QT-1405-000090",
+          "DOUBLE": "QT-1405-000091"
+        }
+      }
+    }
+  }
+}

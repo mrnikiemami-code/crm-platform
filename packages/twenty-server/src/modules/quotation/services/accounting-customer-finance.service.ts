@@ -142,7 +142,7 @@ export class AccountingCustomerFinanceService {
     try {
       return await this.orm.executeInWorkspaceContext(() => this.orm.runInWorkspaceTransaction(async scope => {
         await acquireAccountingConnectionWorkLock(scope);
-        await acquireAccountingQuotationWorkLock(scope, input.connectionId, input.quotationId);
+        await acquireAccountingQuotationWorkLock(scope, input.quotationId);
         const visible = await scope.getRepository<{ id: string }>('quotation', { unionOf: [role] })
           .findOne({ where: { id: input.quotationId }, select: { id: true } });
         if (!visible) return failure('FORBIDDEN');
@@ -202,7 +202,7 @@ export class AccountingCustomerFinanceService {
     } catch { return failure('ACCOUNTING_RUNTIME_UNAVAILABLE'); }
   }
 
-  private async appendAccessEvent(requestId: string, actorWorkspaceId: string, actor: ActorMetadata,
+  async appendAccessEvent(requestId: string, actorWorkspaceId: string, actor: ActorMetadata,
     input: { connectionId: string; subjectType: string; subjectId: string; report: string; operationId?: string },
     phase: 'REQUESTED' | 'COMPLETED', outcomeCode: string, evidenceJson?: string): Promise<void> {
     if (!actorWorkspaceId) throw new Error('Missing finance audit actor');
