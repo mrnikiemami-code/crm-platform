@@ -1,0 +1,412 @@
+{
+  "stamp": "1797859303597",
+  "tag": "T18V303597",
+  "installed": "0.1.136",
+  "results": {
+    "T18-01-transfer-items-and-customers-through-the-application": {
+      "status": "PASS",
+      "detail": {
+        "itemLinks": 6,
+        "partyLinks": 5,
+        "itemDecisions": [
+          "CREATE",
+          "CREATE",
+          "CREATE",
+          "CREATE",
+          "LINK_SUGGESTED",
+          "CREATE"
+        ],
+        "itemVersionUpdate": "OK",
+        "partyVersionUpdate": {
+          "outcome": "OK",
+          "changedRow": "REMOTE_CHANGED",
+          "linkVersion": "t18-party-0-v2",
+          "rowOutcome": {
+            "createdParties": 0,
+            "createdLinks": 0,
+            "updatedLinks": 1,
+            "refused": [],
+            "results": [
+              {
+                "externalPartyId": "71435970",
+                "internalPartyId": "6eb4d559-042b-58da-8e7b-b3a5f91778cd",
+                "partyType": "PERSON",
+                "code": null,
+                "status": "LINK_UPDATED"
+              }
+            ],
+            "counts": {
+              "createdCustomers": 0,
+              "createdLinks": 0,
+              "updatedLinks": 1,
+              "profileUpdates": 0,
+              "unchanged": 0,
+              "refused": 0,
+              "notProcessed": 0,
+              "reconciledOperations": 0
+            }
+          }
+        },
+        "partyPush": "OK",
+        "partyPushLedger": [
+          "SUCCEEDED:PARTY_CREATE"
+        ]
+      }
+    },
+    "T18-02-generic-graphql-link-writes-refused": {
+      "status": "PASS",
+      "detail": {
+        "admin": {
+          "item.createOne": {
+            "refused": true,
+            "by": "HOOK",
+            "code": "ACCOUNTING_LINK_WRITE_FORBIDDEN"
+          },
+          "item.createMany (import)": {
+            "refused": true,
+            "by": "HOOK",
+            "code": "ACCOUNTING_LINK_WRITE_FORBIDDEN"
+          },
+          "item.createMany upsert (import)": {
+            "refused": true,
+            "by": "HOOK",
+            "code": "ACCOUNTING_LINK_WRITE_FORBIDDEN"
+          },
+          "item.updateOne reparent": {
+            "refused": true,
+            "by": "HOOK",
+            "code": "ACCOUNTING_LINK_WRITE_FORBIDDEN"
+          },
+          "item.updateMany": {
+            "refused": true,
+            "by": "HOOK",
+            "code": "ACCOUNTING_LINK_WRITE_FORBIDDEN"
+          },
+          "item.deleteOne": {
+            "refused": true,
+            "by": "HOOK",
+            "code": "ACCOUNTING_LINK_REMOVAL_FORBIDDEN"
+          },
+          "item.deleteMany": {
+            "refused": true,
+            "by": "HOOK",
+            "code": "ACCOUNTING_LINK_REMOVAL_FORBIDDEN"
+          },
+          "item.destroyOne": {
+            "refused": true,
+            "by": "HOOK",
+            "code": "ACCOUNTING_LINK_REMOVAL_FORBIDDEN"
+          },
+          "item.destroyMany": {
+            "refused": true,
+            "by": "HOOK",
+            "code": "ACCOUNTING_LINK_REMOVAL_FORBIDDEN"
+          },
+          "item.restoreOne": {
+            "refused": true,
+            "by": "HOOK",
+            "code": "ACCOUNTING_LINK_REMOVAL_FORBIDDEN"
+          },
+          "item.restoreMany": {
+            "refused": true,
+            "by": "HOOK",
+            "code": "ACCOUNTING_LINK_REMOVAL_FORBIDDEN"
+          },
+          "item.mergeMany": {
+            "refused": true,
+            "by": "ENGINE",
+            "code": "BAD_USER_INPUT: Merge is only available for objects with duplicate criteria. Object 'accountingItemLink' does not ha"
+          },
+          "party.createOne": {
+            "refused": true,
+            "by": "HOOK",
+            "code": "ACCOUNTING_LINK_WRITE_FORBIDDEN"
+          },
+          "party.createMany (import)": {
+            "refused": true,
+            "by": "HOOK",
+            "code": "ACCOUNTING_LINK_WRITE_FORBIDDEN"
+          },
+          "party.updateOne reparent": {
+            "refused": true,
+            "by": "HOOK",
+            "code": "ACCOUNTING_LINK_WRITE_FORBIDDEN"
+          },
+          "party.updateMany": {
+            "refused": true,
+            "by": "HOOK",
+            "code": "ACCOUNTING_LINK_WRITE_FORBIDDEN"
+          },
+          "party.deleteOne": {
+            "refused": true,
+            "by": "HOOK",
+            "code": "ACCOUNTING_LINK_REMOVAL_FORBIDDEN"
+          },
+          "party.deleteMany": {
+            "refused": true,
+            "by": "HOOK",
+            "code": "ACCOUNTING_LINK_REMOVAL_FORBIDDEN"
+          },
+          "party.destroyOne": {
+            "refused": true,
+            "by": "HOOK",
+            "code": "ACCOUNTING_LINK_REMOVAL_FORBIDDEN"
+          },
+          "party.destroyMany": {
+            "refused": true,
+            "by": "HOOK",
+            "code": "ACCOUNTING_LINK_REMOVAL_FORBIDDEN"
+          },
+          "party.restoreOne": {
+            "refused": true,
+            "by": "HOOK",
+            "code": "ACCOUNTING_LINK_REMOVAL_FORBIDDEN"
+          },
+          "party.restoreMany": {
+            "refused": true,
+            "by": "HOOK",
+            "code": "ACCOUNTING_LINK_REMOVAL_FORBIDDEN"
+          },
+          "party.mergeMany": {
+            "refused": true,
+            "by": "ENGINE",
+            "code": "BAD_USER_INPUT: Merge is only available for objects with duplicate criteria. Object 'accountingPartyLink' does not h"
+          }
+        },
+        "limitedUpdateMany": {
+          "refused": true,
+          "by": "HOOK",
+          "code": "ACCOUNTING_LINK_WRITE_FORBIDDEN"
+        }
+      }
+    },
+    "T18-03-generic-rest-and-batch-link-writes-refused": {
+      "status": "PASS",
+      "detail": {
+        "POST accountingItemLinks": {
+          "refused": true,
+          "status": 400,
+          "by": "HOOK",
+          "code": "ACCOUNTING_LINK_WRITE_FORBIDDEN"
+        },
+        "POST batch/accountingItemLinks": {
+          "refused": true,
+          "status": 400,
+          "by": "HOOK",
+          "code": "ACCOUNTING_LINK_WRITE_FORBIDDEN"
+        },
+        "PATCH accountingItemLinks/:id": {
+          "refused": true,
+          "status": 400,
+          "by": "HOOK",
+          "code": "ACCOUNTING_LINK_WRITE_FORBIDDEN"
+        },
+        "PATCH accountingPartyLinks/:id reparent": {
+          "refused": true,
+          "status": 400,
+          "by": "HOOK",
+          "code": "ACCOUNTING_LINK_WRITE_FORBIDDEN"
+        },
+        "DELETE accountingItemLinks/:id?soft_delete=true": {
+          "refused": true,
+          "status": 400,
+          "by": "HOOK",
+          "code": "ACCOUNTING_LINK_REMOVAL_FORBIDDEN"
+        },
+        "DELETE accountingPartyLinks/:id": {
+          "refused": true,
+          "status": 400,
+          "by": "HOOK",
+          "code": "ACCOUNTING_LINK_REMOVAL_FORBIDDEN"
+        }
+      }
+    },
+    "T18-04-price-list-and-draft-with-discounts-tax-and-exact-rial": {
+      "status": "PASS",
+      "detail": {
+        "priceList": "c76bc4ca-7f4b-4a00-971a-9d26c4584513",
+        "published": "OK",
+        "limitedPublish": "PERMISSION_DENIED",
+        "tamperedPrice": "LINE_GROSS_MISMATCH",
+        "stored": {
+          "total": "8764800.000000",
+          "tax": "796800.000000",
+          "duty": "318720.000000",
+          "discount": "452000.000000",
+          "step": "1",
+          "code": "NO_COMMERCIAL_ROUNDING",
+          "list": "c76bc4ca-7f4b-4a00-971a-9d26c4584513",
+          "lines": [
+            "LIST:7800000.000000:e0338613-5aa9-4cf3-bc30-9b2a02dec3b6",
+            "LIST:620000.000000:7e6a6943-081b-4cab-98b3-3a1f6d150cee"
+          ]
+        }
+      }
+    },
+    "T18-05-issue-pdf-export-history-and-duplicate-refusal": {
+      "status": "PASS",
+      "detail": {
+        "number": "QT-1405-000086",
+        "seal": {
+          "revisions": 1,
+          "hash": "28de55ecc55bcec79a5e4d28941f8af0f0c9592248b3d6471bd035396e21ca64",
+          "list": true
+        },
+        "pdfBytes": 13906,
+        "sentTotal": "8764800.000000",
+        "send": "OK",
+        "resend": "ALREADY_SUCCEEDED",
+        "previewAfterSend": "ALREADY_EXPORTED",
+        "vendorDocument": "900",
+        "vendorRows": 5,
+        "historyRows": 1,
+        "queueState": "SENT"
+      }
+    },
+    "T18-06-sales-representative-and-rounded-document": {
+      "status": "PASS",
+      "detail": {
+        "representative": {
+          "stored": {
+            "id": "4eb76658-6769-41e2-bd73-25f14c410712",
+            "code": "122",
+            "connection": "0f547f61-30fb-4c76-8814-1e0980c0b71d"
+          },
+          "number": "QT-1405-000087",
+          "exportToFixture": "SALES_REP_CONNECTION_MISMATCH"
+        },
+        "rounded": {
+          "number": "QT-1405-000088",
+          "header": {
+            "total": "8764000.000000",
+            "preRound": "8764800.000000",
+            "rounding": "-800.000000"
+          },
+          "exportToFixture": "DOCUMENT_ROUNDING_NOT_TRANSFERABLE"
+        }
+      }
+    },
+    "T18-07-limited-user-restrictions": {
+      "status": "PASS",
+      "detail": {
+        "refused": {
+          "applyItems": "FORBIDDEN",
+          "applyParties": "FORBIDDEN",
+          "exportQuotation": "FORBIDDEN",
+          "partyPush": "FORBIDDEN",
+          "salesRepresentatives": "FORBIDDEN"
+        },
+        "pdf": "PERMISSION_DENIED"
+      }
+    },
+    "T18-08-issue-versus-catalog-change-and-removal": {
+      "status": "PASS",
+      "detail": {
+        "basePriceChange": {
+          "issue": "PRICE_PROVENANCE_INVALID",
+          "change": "OK",
+          "sealedAt": null,
+          "item": {
+            "updatedAt": "2026-12-21 13:21:57.525475+00",
+            "deletedAt": null,
+            "base": "1200000.000000"
+          }
+        },
+        "softDelete": {
+          "issue": "PRICE_PROVENANCE_INVALID",
+          "change": "OK",
+          "sealedAt": null,
+          "item": {
+            "updatedAt": "2026-12-21 13:21:57.828562+00",
+            "deletedAt": "2026-12-21 13:21:57.828562+00",
+            "base": "500000.000000"
+          }
+        }
+      }
+    },
+    "T18-09-api-key-refused-by-the-same-guards": {
+      "status": "PASS",
+      "detail": {
+        "status": "RUN",
+        "credential": "existing SDK Dev API key (not printed, not created for this test)",
+        "outcomes": {
+          "accountingItemLink.updateOne": {
+            "refused": true,
+            "by": "HOOK",
+            "code": "ACCOUNTING_LINK_WRITE_FORBIDDEN"
+          },
+          "accountingPartyLink.createOne": {
+            "refused": true,
+            "by": "HOOK",
+            "code": "ACCOUNTING_LINK_WRITE_FORBIDDEN"
+          },
+          "accountingPartyLink.deleteOne": {
+            "refused": true,
+            "by": "HOOK",
+            "code": "ACCOUNTING_LINK_REMOVAL_FORBIDDEN"
+          },
+          "REST PATCH accountingItemLinks/:id": {
+            "refused": true,
+            "status": 400,
+            "by": "HOOK",
+            "code": "ACCOUNTING_LINK_WRITE_FORBIDDEN"
+          },
+          "accountingSyncOperation.updateMany": {
+            "refused": true,
+            "by": "HOOK",
+            "code": "ACCOUNTING_SYNC_OPERATION_WRITE_FORBIDDEN"
+          },
+          "quotationRevision.updateMany": {
+            "refused": true,
+            "by": "HOOK",
+            "code": "REVISION_IMMUTABLE"
+          },
+          "accountingConnection.updateMany": {
+            "refused": true,
+            "by": "HOOK",
+            "code": "ACCOUNTING_CONNECTION_WRITE_FORBIDDEN"
+          }
+        }
+      }
+    },
+    "T18-10-main-flow-in-the-browser-3001": {
+      "status": "PASS",
+      "detail": {
+        "quotationPage": "number and payable total shown",
+        "documents": "shown under ارسال‌شده‌ها as ثبت‌شده در حسابداری",
+        "vendorNumberShown": true
+      }
+    },
+    "T18-11-owner-preservation": {
+      "status": "PASS",
+      "detail": {
+        "sequence": "QUOTATION:1405:85",
+        "issuedDuringRun": 3,
+        "counts": {
+          "person": "249",
+          "company": "59",
+          "_catalogItem": "402",
+          "_accountingItemLink": "453",
+          "_accountingPartyLink": "122",
+          "_accountingSyncOperation": "64",
+          "_accountingConnection": "24",
+          "_quotation": "371",
+          "_quotationLine": "191",
+          "_quotationRevision": "39",
+          "_priceList": "412",
+          "_price": "1848",
+          "_priceListVersion": "319",
+          "timelineActivity": "10099"
+        },
+        "cleanup": {
+          "timeline": 59,
+          "snapshotRows": 4,
+          "snapshotLeft": "0",
+          "persons": 5,
+          "items": 8,
+          "orphanTimeline": 0
+        }
+      }
+    }
+  }
+}

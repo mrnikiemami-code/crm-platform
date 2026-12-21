@@ -16,7 +16,7 @@ export const ACCOUNTING_PARTY_CUSTOMER_FIELDS = {
 type CustomerObject = keyof typeof ACCOUNTING_PARTY_CUSTOMER_FIELDS;
 type NativeWriteScope = {
   authContext: Extract<WorkspaceAuthContext, { type: 'user' }>;
-  object: CustomerObject;
+  object: CustomerObject | 'accountingPartyLink';
   action: 'createOne' | 'updateOne';
   recordId: string;
 };
@@ -29,6 +29,16 @@ export const withAccountingPartyWriteScope = <T>(
   scope: NativeWriteScope,
   work: () => Promise<T>,
 ): Promise<T> => nativeWriteScope.run(scope, work);
+
+export const isNativeAccountingPartyLinkWrite = (
+  auth: WorkspaceAuthContext,
+  action: NativeWriteScope['action'],
+  recordId: unknown,
+): boolean => {
+  const scope = nativeWriteScope.getStore();
+  return scope !== undefined && scope.authContext === auth && scope.object === 'accountingPartyLink' &&
+    scope.action === action && typeof recordId === 'string' && scope.recordId === recordId;
+};
 
 // Compare the actor's data contract, not realm-specific prototypes. Jest's
 // structuredClone can produce objects from a different realm. No missing,

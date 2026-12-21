@@ -300,11 +300,14 @@ export class AccountingPartyApplyService {
             stage = 'MAPPING_WRITE';
             let linkResult: 'CREATED' | 'UPDATED';
             if (row.existingLinkId !== null) {
-              const result = await this.updateOne.execute({ id: row.existingLinkId, data, selectedFields: { id: true } }, linkContext);
+              const existingLinkId = row.existingLinkId;
+              const result = await withAccountingPartyWriteScope({ authContext: delegated, object: 'accountingPartyLink', action: 'updateOne', recordId: existingLinkId },
+                () => this.updateOne.execute({ id: existingLinkId, data, selectedFields: { id: true } }, linkContext));
               if (result.results.id !== row.existingLinkId) throw new RowFailure('QUERY_ERROR', stage);
               linkResult = 'UPDATED';
             } else {
-              const result = await this.createOne.execute({ data: { ...data, id: row.linkId, name: row.name + ' @ ' + connectionId.slice(0, 8), externalPartyId: row.externalPartyId, connectionId }, selectedFields: { id: true } }, linkContext);
+              const result = await withAccountingPartyWriteScope({ authContext: delegated, object: 'accountingPartyLink', action: 'createOne', recordId: row.linkId },
+                () => this.createOne.execute({ data: { ...data, id: row.linkId, name: row.name + ' @ ' + connectionId.slice(0, 8), externalPartyId: row.externalPartyId, connectionId }, selectedFields: { id: true } }, linkContext));
               if (result.results.id !== row.linkId) throw new RowFailure('QUERY_ERROR', stage);
               linkResult = 'CREATED';
             }
