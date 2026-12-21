@@ -26,6 +26,18 @@ export type RoundingRuleSnapshot = {
 // Legacy documents and callers that omit a rule keep whole-rial floor (step 1).
 export const DEFAULT_ROUNDING_STEP_RIALS = 1n;
 
+// Built-in choice independent of the workspace's commercial rounding rules.
+// Whole-rial precision remains the existing currency invariant.
+export const NO_COMMERCIAL_ROUNDING_RULE: RoundingRuleCatalogEntry = {
+  recordId: '',
+  id: 'NO_COMMERCIAL_ROUNDING',
+  label: 'بدون رند کردن',
+  stepRials: DEFAULT_ROUNDING_STEP_RIALS,
+  isActive: true,
+  isDefault: false,
+  position: -1,
+};
+
 export const SEED_ROUNDING_RULE_STEPS = [
   10n,
   100n,
@@ -144,6 +156,10 @@ export const findRoundingRuleByCode = (
 
   const normalized = code.trim();
 
+  if (normalized === NO_COMMERCIAL_ROUNDING_RULE.id) {
+    return NO_COMMERCIAL_ROUNDING_RULE;
+  }
+
   return entries.find((entry) => entry.id === normalized) ?? null;
 };
 
@@ -153,5 +169,5 @@ export const toRoundingRuleSnapshot = (
   code: entry.id,
   name: entry.label,
   stepRials: entry.stepRials,
-  recordId: entry.recordId,
+  recordId: entry.recordId || null,
 });

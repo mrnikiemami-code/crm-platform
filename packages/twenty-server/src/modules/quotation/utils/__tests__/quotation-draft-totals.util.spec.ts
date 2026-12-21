@@ -74,6 +74,37 @@ describe('quotation-draft-totals.util', () => {
     ).toEqual({ ok: true });
   });
 
+  it('validates the built-in no-commercial-rounding choice independently of named rules', () => {
+    const input = {
+      roundingRuleCode: 'NO_COMMERCIAL_ROUNDING',
+      roundingStepRials: '1',
+      roundingRuleRecordId: null,
+    };
+    expect(
+      evaluateQuotationDraftTotals({
+        header: header(input),
+        lines: [line(), secondLine],
+      }),
+    ).toEqual({ ok: true });
+    expect(
+      evaluateQuotationDraftTotals({
+        header: header({
+          ...input,
+          roundingStepRials: '100',
+          roundingExact: '-52.000000',
+          totalExact: '3000.000000',
+        }),
+        lines: [line(), secondLine],
+      }),
+    ).toMatchObject({ ok: false, code: 'ROUNDING_MISMATCH' });
+    expect(
+      evaluateQuotationDraftTotals({
+        header: header({ ...input, roundingRuleRecordId: 'not-a-built-in-rule' }),
+        lines: [line(), secondLine],
+      }),
+    ).toMatchObject({ ok: false, code: 'ROUNDING_MISMATCH' });
+  });
+
   it('accepts a whole-rial payable that carries floor rounding', () => {
     expect(
       evaluateQuotationDraftTotals({

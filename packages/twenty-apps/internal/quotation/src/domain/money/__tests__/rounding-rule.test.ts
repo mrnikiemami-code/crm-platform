@@ -3,9 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { MICROS_PER_UNIT } from 'src/domain/money/micros';
 import {
   assertPayableNotSilentlyZero,
+  findRoundingRuleByCode,
   floorMicrosToStepRials,
+  NO_COMMERCIAL_ROUNDING_RULE,
   parseStepRialsText,
   selectDefaultRoundingRule,
+  toRoundingRuleSnapshot,
   type RoundingRuleCatalogEntry,
 } from 'src/domain/money/rounding-rule';
 
@@ -37,6 +40,26 @@ describe('parseStepRialsText', () => {
 });
 
 describe('floorMicrosToStepRials', () => {
+  it('offers no commercial rounding without a catalog rule and preserves the header difference for named rules', () => {
+    const builtin = findRoundingRuleByCode([], NO_COMMERCIAL_ROUNDING_RULE.id);
+    expect(builtin).toBe(NO_COMMERCIAL_ROUNDING_RULE);
+    expect(selectDefaultRoundingRule([])).toBeNull();
+    expect(
+      toRoundingRuleSnapshot(NO_COMMERCIAL_ROUNDING_RULE).recordId,
+    ).toBeNull();
+    const raw = rials(8_764_800n);
+    expect(
+      unwrap(floorMicrosToStepRials(raw, NO_COMMERCIAL_ROUNDING_RULE.stepRials)),
+    ).toEqual({
+      payableMicros: raw,
+      roundingMicros: 0n,
+    });
+    expect(unwrap(floorMicrosToStepRials(raw, 1_000n))).toEqual({
+      payableMicros: rials(8_764_000n),
+      roundingMicros: rials(-800n),
+    });
+  });
+
   it('matches architect examples for 99, 100, and 1000', () => {
     const s99 = unwrap(floorMicrosToStepRials(rials(11025n), 99n));
     expect(s99.payableMicros).toBe(rials(10989n));

@@ -592,6 +592,19 @@ export const evaluateQuotationDraftTotals = ({
     };
   }
 
+  // The built-in no-commercial-rounding choice cannot masquerade as a
+  // named catalog rule or use a larger step.
+  if (
+    header.roundingRuleCode?.trim() === 'NO_COMMERCIAL_ROUNDING' &&
+    (stepRials !== BigInt(1) || !!header.roundingRuleRecordId?.trim())
+  ) {
+    return {
+      ok: false,
+      code: 'ROUNDING_MISMATCH',
+      message: 'گزینه بدون رند کردن باید بر مبنای یک ریال باشد',
+    };
+  }
+
   const rawPayable =
     headerMicros.netExact + headerMicros.taxExact;
   const expected = floorMicrosToStep(rawPayable, stepRials);

@@ -54,6 +54,7 @@ import { formatExactDecimalForPeople } from 'src/domain/money/display-format';
 import { formatMicrosExact } from 'src/domain/money/micros';
 import {
   findRoundingRuleByCode,
+  NO_COMMERCIAL_ROUNDING_RULE,
   parseStepRialsText,
   selectDefaultRoundingRule,
   type RoundingRuleCatalogEntry,
@@ -1318,7 +1319,10 @@ export const QuotationDraftForm = () => {
     );
 
     const selectedRounding =
-      findRoundingRuleByCode(roundingRules, roundingRuleCode) ??
+      findRoundingRuleByCode(
+        roundingRules,
+        roundingRuleCode ?? NO_COMMERCIAL_ROUNDING_RULE.id,
+      ) ??
       (storedRoundingRule !== null &&
       storedRoundingRule.code === roundingRuleCode
         ? {
@@ -1409,7 +1413,6 @@ export const QuotationDraftForm = () => {
     preview.partialPlan && !preview.partialPlan.ok
       ? preview.partialPlan.refusal.detail
       : null;
-  const exactRialRule = roundingRules.find((rule) => rule.isActive && rule.stepRials === 1n);
 
   const updateLine = (clientLineId: string, patch: Partial<LineDraft>) => {
     setLines((current) =>
@@ -2142,7 +2145,7 @@ export const QuotationDraftForm = () => {
             <label style={styles.label}>
               مبنای رُند کردن
               <select
-                value={roundingRuleCode ?? ''}
+                value={roundingRuleCode ?? NO_COMMERCIAL_ROUNDING_RULE.id}
                 onChange={(event) => {
                   roundingRuleChosenByOperator.current = true;
                   setRoundingRuleCode(event.target.value || null);
@@ -2150,7 +2153,11 @@ export const QuotationDraftForm = () => {
                 style={styles.input}
                 disabled={isFormLocked}
               >
+                <option value={NO_COMMERCIAL_ROUNDING_RULE.id}>
+                  بدون رند کردن (تا ریال)
+                </option>
                 {storedRoundingRule !== null &&
+                storedRoundingRule.code !== NO_COMMERCIAL_ROUNDING_RULE.id &&
                 !roundingRules.some(
                   (rule) => rule.id === storedRoundingRule.code,
                 ) ? (
@@ -2516,19 +2523,19 @@ export const QuotationDraftForm = () => {
               summaryPlan.totalExact !== summaryPlan.preRoundTotalExact ? (
                 <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
                   <p style={styles.warning}>
-                    این اختلاف ناشی از رند کردن است و در ارسال به آسان قابل انتقال نیست.
+                    اختلاف رند در سند ثبت می‌شود؛ انتقال آن به آسان هنوز تأیید نشده است.
                   </p>
-                  {exactRialRule && summaryPlan.roundingStepRials !== '1' ? (
+                  {summaryPlan.roundingStepRials !== '1' ? (
                     <button
                       type="button"
                       style={styles.secondaryButton}
                       disabled={saving || transitionBusy || priceTransition !== null}
                       onClick={() => {
                         roundingRuleChosenByOperator.current = true;
-                        setRoundingRuleCode(exactRialRule.id);
+                        setRoundingRuleCode(NO_COMMERCIAL_ROUNDING_RULE.id);
                       }}
                     >
-                      انتخاب مبنای ۱ ریال
+                      انتخاب بدون رند کردن
                     </button>
                   ) : null}
                 </div>
