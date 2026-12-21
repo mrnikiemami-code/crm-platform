@@ -1,0 +1,48 @@
+{
+  "stamp": "1797814155619",
+  "tag": "R04C155619",
+  "results": {
+    "R04C-browser-walkthrough-3001": {
+      "status": "PASS",
+      "detail": {
+        "sample": {
+          "fileName": "sales-representatives-sample.xlsx",
+          "sheets": [
+            "ورود اطلاعات",
+            "نمونه"
+          ],
+          "exampleRows": 2
+        },
+        "importSummary": "R04C155619-filled.xlsx: ۲ ردیف، ۲ ردیف جدید",
+        "importedDirectory": [
+          "مسئول Excel الف:9401",
+          "مسئول Excel ب:9402"
+        ],
+        "receiveButtonsChecked": 23,
+        "match": {
+          "accountingName": "آزمون مشتری 000010",
+          "crmCustomer": "فرید رفیعی"
+        },
+        "bulkSend": {
+          "sent": "فرید رفیعی",
+          "blocked": "آزمون مشتری 000060"
+        },
+        "rewrittenRequests": 12
+      }
+    },
+    "R04C-owner-preservation": {
+      "status": "PASS",
+      "detail": {
+        "afterDigests": {
+          "quotations": "e744c3141ca38c1e1d3fc353d12f6097",
+          "connections": "af711711d7add6c8406d521d721b964e",
+          "partyLinks": "cfcc5edc5700df10f34f2908c17788f6",
+          "syncOperations": "da667470788dbe863aad827e7946480d",
+          "persons": "c5634c7825b9b792b8524820f171cd44",
+          "companies": "732014c24f934ce8d88fd91d321deecd",
+          "mockState": "f16e3261980845f5e20bf0ecf63628ee"
+        }
+      }
+    }
+  }
+}
