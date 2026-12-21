@@ -57,7 +57,13 @@ export default defineApplication({
         'Legacy approval flag; does not authorize cleartext or actual vendor writes.',
       isSecret: false,
     },
-    // Explicit read-only rollout binding. All three must match the saved connection.
+    // Separate kill switch; existing bindings alone cannot activate real traffic.
+    ASAN_APPROVED_READ_ENABLED: {
+      universalIdentifier: 'e0b1c2d3-0014-4000-8000-000000000014',
+      description: 'Real Asan reads remain OFF unless explicitly enabled for separately authorized G1. Clear before revocation or rotation.',
+      isSecret: false,
+    },
+    // Explicit read-only rollout binding. All fields must match the saved connection.
     // No default values; installation alone never enables vendor traffic.
     ASAN_APPROVED_READ_CONNECTION_ID: {
       universalIdentifier: 'e0b1c2d3-0008-4000-8000-000000000008',

@@ -258,7 +258,7 @@ describe('credentials', () => {
     expect(secrets).toEqual({ tunnelToken: 'secret', allowInsecureTransport: true });
     expect(describeSecretStatus(secrets)).toEqual({
       tunnelTokenConfigured: true,
-      insecureWritesApproved: true,
+      insecureWritesApproved: false,
     });
   });
 
@@ -307,21 +307,29 @@ describe('credentials', () => {
     expect(buildAdapter(configured, { allowInsecureTransport: false })).toMatchObject({
       ok: false, refusal: { code: 'ASAN_CONTRACT_RECHECK_REQUIRED' },
     });
-    const current = { ...configured, adapterVersion: '2026-11-2', datasetBindingId: 'fixture-dataset' };
+    const current = { ...configured, settings: { ...configured.settings, remoteUserId: '7', transportApproved: true }, adapterVersion: '2026-11-2', datasetBindingId: 'fixture-dataset' };
     const binding = { connectionId: current.id, baseUrl: current.settings.baseUrl, ipv4: '93.184.216.34' };
-    const noGeneration = buildAdapter(current, { allowInsecureTransport: false, approvedRead: binding });
+    const noGeneration = buildAdapter(current, { allowInsecureTransport: false, approvedReadEnabled: true, approvedRead: binding });
     expect(noGeneration).toMatchObject({ ok: true, value: { writesEnabled: false } });
     if (noGeneration.ok) expect(noGeneration.value.readAccessScope).toBeUndefined();
-    const first = buildAdapter(current, { allowInsecureTransport: false, approvedRead: binding, approvedReadRemoteUserId: current.settings.remoteUserId, approvedReadDatasetId: 'fixture-dataset',
+    const first = buildAdapter(current, { allowInsecureTransport: false, approvedReadEnabled: true, approvedRead: binding, approvedReadRemoteUserId: current.settings.remoteUserId, approvedReadDatasetId: 'fixture-dataset',
       approvedReadGeneration: 'a1b2c3d4-1111-4111-8111-111111111111' });
-    const second = buildAdapter(current, { allowInsecureTransport: false, approvedRead: binding, approvedReadRemoteUserId: current.settings.remoteUserId, approvedReadDatasetId: 'fixture-dataset',
+    const second = buildAdapter(current, { allowInsecureTransport: false, approvedReadEnabled: true, approvedRead: binding, approvedReadRemoteUserId: current.settings.remoteUserId, approvedReadDatasetId: 'fixture-dataset',
       approvedReadGeneration: 'a1b2c3d4-2222-4222-8222-222222222222' });
     expect(first.ok && first.value.readAccessScope).toMatch(/^[a-f0-9]{64}$/);
     expect(second.ok && second.value.readAccessScope).toMatch(/^[a-f0-9]{64}$/);
     expect(first.ok && first.value.readAccessScope).not.toBe(second.ok && second.value.readAccessScope);
-    const authorization = { allowInsecureTransport: false, approvedRead: binding,
+    const authorization = { allowInsecureTransport: false, approvedReadEnabled: true, approvedRead: binding,
       approvedReadGeneration: 'a1b2c3d4-1111-4111-8111-111111111111',
       approvedReadRemoteUserId: current.settings.remoteUserId, approvedReadDatasetId: 'fixture-dataset' };
+    const revoked = buildAdapter(current, { ...authorization, approvedReadEnabled: false });
+    expect(revoked.ok && revoked.value.readAccessScope).toBeUndefined();
+    const unchecked = buildAdapter({ ...current, settings: { ...current.settings, transportApproved: false } }, authorization);
+    expect(unchecked.ok && unchecked.value.readAccessScope).toBeUndefined();
+    const inactive = buildAdapter({ ...current, isActive: false }, authorization);
+    expect(inactive.ok && inactive.value.readAccessScope).toBeUndefined();
+    const blankUser = buildAdapter({ ...current, settings: { ...current.settings, remoteUserId: '' } }, { ...authorization, approvedReadRemoteUserId: '' });
+    expect(blankUser.ok && blankUser.value.readAccessScope).toBeUndefined();
     const changedUser = buildAdapter({ ...current, settings: { ...current.settings, remoteUserId: '999' } }, authorization);
     expect(changedUser.ok && changedUser.value.readAccessScope).toBeUndefined();
     const noDataset = buildAdapter(current, { ...authorization, approvedReadDatasetId: undefined });

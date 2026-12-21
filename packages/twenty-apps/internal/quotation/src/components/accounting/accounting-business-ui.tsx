@@ -45,9 +45,11 @@ const TONE_STYLES: Record<Tone, CSSProperties> = {
 export const Badge = ({
   tone = 'neutral',
   children,
+  wrap = false,
 }: {
   tone?: Tone;
   children: ReactNode;
+  wrap?: boolean;
 }) => (
   <span
     style={{
@@ -57,7 +59,8 @@ export const Badge = ({
       // 12px rather than the 11px xs token: these words are the reason a row is blocked.
       fontSize: 'var(--t-font-size-sm)',
       fontWeight: 'var(--t-font-weight-medium)',
-      whiteSpace: 'nowrap',
+      whiteSpace: wrap ? 'normal' : 'nowrap',
+      ...(wrap ? { maxWidth: '100%', overflowWrap: 'anywhere', boxSizing: 'border-box' as const } : {}),
       display: 'inline-block',
     }}
   >

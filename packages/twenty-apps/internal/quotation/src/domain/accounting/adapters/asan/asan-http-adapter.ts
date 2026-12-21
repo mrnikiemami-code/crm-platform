@@ -71,6 +71,8 @@ export type AsanHttpAdapterConfig = {
   allowInsecureTransport?: boolean;
   timeoutMs?: number;
   fetchImpl?: AsanFetch;
+  // Separate, explicitly injected fixture writer; no production factory wires it.
+  writeFetchImpl?: AsanFetch;
   readOnly?: boolean;
   readAccessScope?: string;
   now?: () => Date;
@@ -86,13 +88,11 @@ const DEFAULT_TIMEOUT_MS = 15_000;
 const DEFAULT_LIST_BODY_MAX_BYTES = 64 * 1024 * 1024;
 
 const readListBodyMaxBytes = (): number => {
-  const parsed = Number.parseInt(
-    String(process.env.ACCOUNTING_REMOTE_RESPONSE_MAX_BYTES ?? ''),
-    10,
-  );
+  const raw = process.env.ACCOUNTING_REMOTE_RESPONSE_MAX_BYTES ?? '';
+  const parsed = /^[1-9]\d*$/.test(raw) ? Number(raw) : NaN;
 
-  return Number.isFinite(parsed) && parsed > 0
-    ? parsed
+  return Number.isSafeInteger(parsed) && parsed > 0
+    ? Math.min(parsed, DEFAULT_LIST_BODY_MAX_BYTES)
     : DEFAULT_LIST_BODY_MAX_BYTES;
 };
 
@@ -455,6 +455,7 @@ export class AsanHttpAdapter implements AccountingAdapter {
 
   private readonly config: AsanHttpAdapterConfig;
   private readonly fetchImpl: AsanFetch | undefined;
+  private readonly writeFetchImpl: AsanFetch | undefined;
   private readonly now: () => Date;
 
   constructor(config: AsanHttpAdapterConfig) {
@@ -462,10 +463,11 @@ export class AsanHttpAdapter implements AccountingAdapter {
     // No ambient fetch fallback: until the approved, destination-bound transport
     // is wired, a configured URL must not become a credential-bearing network call.
     this.fetchImpl = config.fetchImpl;
+    this.writeFetchImpl = config.writeFetchImpl;
     if (config.fetchImpl !== undefined && config.readAccessScope !== undefined) {
       this.readAccessScope = config.readAccessScope;
     }
-    this.writesEnabled = config.readOnly !== true && config.fetchImpl !== undefined;
+    this.writesEnabled = config.readOnly === false && config.writeFetchImpl !== undefined;
     this.now = config.now ?? (() => new Date());
   }
 
@@ -507,7 +509,13 @@ export class AsanHttpAdapter implements AccountingAdapter {
   }): Promise<Result<RawResponse>> {
     const transport = this.checkSecureTransport();
     if (!transport.ok) return transport;
-    const fetchImpl = this.fetchImpl;
+    // LastCustomerPishFactors is the one documented implemented read-only POST.
+    // All other POSTs must use the separately injected writer; no fallback to the reader.
+    const isWrite = method === 'POST' && path !== ASAN_ENDPOINTS.lastCustomerPishFactors;
+    if (isWrite && !this.writesEnabled) return refused(
+      'ASAN_LIVE_WRITE_NOT_APPROVED', 'the configured adapter is read-only',
+    );
+    const fetchImpl = isWrite ? this.writeFetchImpl : this.fetchImpl;
     if (fetchImpl === undefined) return refused(
       'ASAN_TRANSPORT_UNAVAILABLE', 'the approved accounting transport has not been wired',
     );

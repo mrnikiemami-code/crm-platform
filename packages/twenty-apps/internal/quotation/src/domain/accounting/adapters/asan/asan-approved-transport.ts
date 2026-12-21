@@ -3,6 +3,7 @@ import { isIP } from 'node:net';
 import { checkServerIdentity } from 'node:tls';
 
 import { isExactAsanPositiveLong } from 'src/domain/accounting/adapters/asan/asan-customer-finance';
+import { normalizeIranMobile } from 'src/domain/accounting/party-identity';
 import { ASAN_ENDPOINTS } from 'src/domain/accounting/adapters/asan/asan-endpoints';
 import { type AsanFetch } from 'src/domain/accounting/adapters/asan/asan-http-adapter';
 
@@ -51,17 +52,46 @@ export const matchesAsanReadBinding = (binding: AsanReadBinding, connectionId: s
 
 // This is a read-only rollout gate, not an HTTP-method heuristic: the vendor also
 // documents a mutating GET. Every permitted route is enumerated explicitly.
-const readRoutes = new Set<string>([
-  ASAN_ENDPOINTS.lastProducts, ASAN_ENDPOINTS.allProducts, ASAN_ENDPOINTS.oneProduct,
-  ASAN_ENDPOINTS.oneProductWithoutSerial, ASAN_ENDPOINTS.allCustomers,
-  ASAN_ENDPOINTS.oneCustomer, ASAN_ENDPOINTS.customerByNationalCode,
-  ASAN_ENDPOINTS.customerByMobile, ASAN_ENDPOINTS.allProductPrices,
-  ASAN_ENDPOINTS.stores, ASAN_ENDPOINTS.stockProductByStore, ASAN_ENDPOINTS.lastPishFactors,
+const noQueryRoutes = new Set<string>([
+  ASAN_ENDPOINTS.allProducts, ASAN_ENDPOINTS.allCustomers,
+  ASAN_ENDPOINTS.allProductPrices, ASAN_ENDPOINTS.stores,
 ]);
+
+const intInRange = (value: string | null, max: bigint): boolean =>
+  isExactAsanPositiveLong(value) && BigInt(value) <= max;
+
+const exactQuery = (query: URLSearchParams, names: readonly string[]): boolean => {
+  const keys = Array.from(query.keys());
+  return keys.length === names.length && new Set(keys).size === names.length &&
+    names.every((name) => query.has(name));
+};
+
+const validReadQuery = (route: string, q: URLSearchParams): boolean => {
+  if (noQueryRoutes.has(route)) return exactQuery(q, []);
+  switch (route) {
+    case ASAN_ENDPOINTS.lastProducts:
+    case ASAN_ENDPOINTS.lastPishFactors:
+      return exactQuery(q, ['Count']) && intInRange(q.get('Count'), 100n);
+    case ASAN_ENDPOINTS.oneProduct:
+    case ASAN_ENDPOINTS.oneProductWithoutSerial:
+      return exactQuery(q, ['ProductCode']) && isExactAsanPositiveLong(q.get('ProductCode'));
+    case ASAN_ENDPOINTS.oneCustomer:
+      return exactQuery(q, ['CustomerCode']) && isExactAsanPositiveLong(q.get('CustomerCode'));
+    case ASAN_ENDPOINTS.customerByNationalCode:
+      return exactQuery(q, ['NationalCode']) && /^[0-9]{10,11}$/.test(q.get('NationalCode') ?? '');
+    case ASAN_ENDPOINTS.customerByMobile:
+      return exactQuery(q, ['Mobile']) && normalizeIranMobile(q.get('Mobile')) !== null;
+    case ASAN_ENDPOINTS.stockProductByStore:
+      return exactQuery(q, ['ProductCode', 'StoreID']) &&
+        intInRange(q.get('ProductCode'), 2147483647n) && intInRange(q.get('StoreID'), 2147483647n);
+    default:
+      return false;
+  }
+};
 
 export const isApprovedAsanRead = (binding: AsanReadBinding, input: string, method: string, body?: string): boolean => {
   const base = cleanBase(binding.baseUrl);
-  if (base === null || !['GET', 'POST'].includes(method) || !isPublicAsanIpv4(binding.ipv4)) return false;
+  if (base === null || binding.connectionId.trim() === '' || !['GET', 'POST'].includes(method) || !isPublicAsanIpv4(binding.ipv4) || input.length > 2048) return false;
   try {
     const url = new URL(input);
     const prefix = base.pathname.replace(/\/+$/, '') + '/';
@@ -96,27 +126,58 @@ export const isApprovedAsanRead = (binding: AsanReadBinding, input: string, meth
     })();
     return url.origin === base.origin && url.username === '' && url.password === '' &&
       url.hash === '' && url.pathname.startsWith(prefix) &&
-      (readRoutes.has(route) || isBoundedCardex);
+      (validReadQuery(route, url.searchParams) || isBoundedCardex);
   } catch { return false; }
 };
 
-export const createApprovedAsanReadTransport = (binding: AsanReadBinding): AsanFetch =>
-  async (input, init) => {
-    if (!isApprovedAsanRead(binding, input, init.method, init.body)) {
+export const createApprovedAsanReadTransport = (binding: AsanReadBinding): AsanFetch => {
+  // Snapshot the attested destination; callers cannot change the pin on an existing transport.
+  const approvedBinding = Object.freeze({ ...binding });
+  return async (input, init) => {
+    if (!isApprovedAsanRead(approvedBinding, input, init.method, init.body)) {
       throw new Error('Accounting request not allowed by read-only destination policy');
     }
     const url = new URL(input);
+    // Never forward caller-controlled Host, routing, framing, proxy, or cookie headers.
+    const headers: Record<string, string> = { Accept: 'application/json', Host: url.host, 'Accept-Encoding': 'identity' };
+    const seenHeaders = new Set<string>();
+    for (const [name, value] of Object.entries(init.headers)) {
+      const key = name.toLowerCase();
+      if (seenHeaders.has(key)) throw new Error('Accounting request not allowed by header policy');
+      seenHeaders.add(key);
+      if (key === 'accept' && value === 'application/json') continue;
+      if (key === 'content-type' && value === 'application/json' && init.body !== undefined) continue;
+      if (key === 'authorization' && /^Bearer [^\s\r\n]+$/.test(value) && value.length <= 8192) {
+        headers.Authorization = value;
+        continue;
+      }
+      throw new Error('Accounting request not allowed by header policy');
+    }
+    if (init.body !== undefined) {
+      headers['Content-Type'] = 'application/json';
+      headers['Content-Length'] = String(Buffer.byteLength(init.body, 'utf8'));
+    }
+    const deadline = AbortSignal.timeout(15_000);
+    const signal = init.signal ? AbortSignal.any([init.signal, deadline]) : deadline;
+    if (signal.aborted) throw signal.reason;
     // Connect straight to the operator-approved address, while validating the
     // certificate against the original HTTPS hostname. No TLS bypass or re-resolution.
     return new Promise((resolve, reject) => {
       const request = httpsRequest({
-        hostname: binding.ipv4, family: 4, port: url.port === '' ? 443 : Number(url.port),
+        hostname: approvedBinding.ipv4, family: 4, port: url.port === '' ? 443 : Number(url.port),
         servername: url.hostname, checkServerIdentity: (_name, cert) => checkServerIdentity(url.hostname, cert),
         rejectUnauthorized: true, agent: false, method: init.method, path: url.pathname + url.search,
-        headers: { ...init.headers, Host: url.host, 'Accept-Encoding': 'identity', ...(init.body === undefined ? {} : { 'Content-Length': String(Buffer.byteLength(init.body, 'utf8')) }) },
-        signal: init.signal,
+        headers,
+        signal,
       }, (response) => {
         const status = response.statusCode ?? 0;
+        const encoding = response.headers['content-encoding'];
+        if (encoding !== undefined && encoding !== 'identity') {
+          response.destroy();
+          reject(new Error('Accounting response encoding not allowed'));
+          return;
+        }
+        // Redirects are never followed, including to another approved-looking HTTPS host.
         if (status < 200 || status >= 300) {
           response.destroy();
           resolve({ ok: false, status, text: async () => '' });
@@ -145,3 +206,4 @@ export const createApprovedAsanReadTransport = (binding: AsanReadBinding): AsanF
       request.end(init.body);
     });
   };
+};

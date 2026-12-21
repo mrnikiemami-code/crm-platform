@@ -78,7 +78,8 @@ export const createAccountingAdapter = (
     new AsanHttpAdapter({
       baseUrl: input.settings.baseUrl,
       remoteUserId: input.settings.remoteUserId,
-      readOnly: input.readOnly === true || input.fetchImpl === undefined,
+      // Live writes intentionally have no factory path in T16 (G2 remains OFF).
+      readOnly: true,
       ...(input.readAccessScope === undefined ? {} : { readAccessScope: input.readAccessScope }),
       ...(input.tunnelToken === undefined
         ? {}

@@ -623,8 +623,8 @@ export const AccountingDocumentsSection = ({
                   <NativeSettingsCell style={styles.cell}>{formatIssuedAt(row.issuedAt)}</NativeSettingsCell>
                   <NativeSettingsCell style={styles.cell}>{row.customerName}</NativeSettingsCell>
                   <NativeSettingsCell style={styles.cell}>{amount}</NativeSettingsCell>
-                  <NativeSettingsCell style={styles.cell}>
-                    <Badge tone={SEND_STATE_TONES[row.sendState]}>
+                  <NativeSettingsCell style={{ ...styles.cell, minWidth: 0, whiteSpace: 'normal', overflowWrap: 'anywhere', overflow: 'hidden' }}>
+                    <Badge tone={SEND_STATE_TONES[row.sendState]} wrap>
                       {SEND_STATE_LABELS[row.sendState]}
                     </Badge>
                     {row.lastErrorCode === null || row.sendState === 'ACKNOWLEDGED' ? null : (
@@ -633,13 +633,16 @@ export const AccountingDocumentsSection = ({
                           display: 'block',
                           ...styles.meta,
                           fontSize: 'var(--t-font-size-xs)',
+                          whiteSpace: 'normal',
+                          overflowWrap: 'anywhere',
+                          lineHeight: 1.5,
                         }}
                       >
                         {toPersianAccountingMessage(row.lastErrorCode, 'نیازمند بررسی')}
                       </span>
                     )}
                   </NativeSettingsCell>
-                  <NativeSettingsCell style={{ ...styles.cell, direction: 'ltr', textAlign: 'right' }}>
+                  <NativeSettingsCell style={{ ...styles.cell, direction: 'ltr', textAlign: 'right', minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={row.externalDocumentId ?? undefined}>
                     {row.externalDocumentId ?? '—'}
                   </NativeSettingsCell>
                   <NativeSettingsCell style={styles.cell}>

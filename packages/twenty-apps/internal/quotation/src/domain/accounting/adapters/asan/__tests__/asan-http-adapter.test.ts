@@ -49,7 +49,7 @@ const adapter = (
   new AsanHttpAdapter({
     baseUrl: 'https://accounting.example/api',
     remoteUserId: '7',
-    ...(fetchImpl === undefined ? {} : { fetchImpl }),
+    ...(fetchImpl === undefined ? {} : { fetchImpl, writeFetchImpl: fetchImpl, readOnly: false }),
     now: () => new Date('2026-11-21T08:00:00.000Z'),
     ...overrides,
   });
@@ -61,6 +61,16 @@ describe('asan health check', () => {
       ok: false, refusal: { code: 'ASAN_TRANSPORT_UNAVAILABLE' },
     });
   });
+  it('never treats a reader injection as authority to write', async () => {
+    const fake = fakeFetch({ text: '501' });
+    const readOnly = new AsanHttpAdapter({ baseUrl: 'https://accounting.example/api', remoteUserId: '7', fetchImpl: fake.fetchImpl });
+    expect(readOnly.writesEnabled).toBe(false);
+    expect(await readOnly.registerProforma({ payload: {}, description: 'test' })).toMatchObject({
+      ok: false, refusal: { code: 'ASAN_LIVE_WRITE_NOT_APPROVED' },
+    });
+    expect(fake.calls).toEqual([]);
+  });
+
   it('rejects a read-only adapter write before it reaches the injected transport', async () => {
     const fake = fakeFetch({ text: '501' });
     const result = await adapter({ readOnly: true }, fake.fetchImpl).registerProforma({ payload: {}, description: 'test' });

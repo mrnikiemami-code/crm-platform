@@ -26,3 +26,35 @@ describe('approved Asan read-only destination', () => {
     }
   });
 });
+
+describe('exact approved read shape', () => {
+  it('requires exact bounded parameters and refuses overrides, duplicate keys, and unimplemented routes', async () => {
+    for (const route of [
+      '/ProductsNew/LastProducts?Count=1',
+      '/ProductsNew/OneProductWithoutSerial?ProductCode=9223372036854775807',
+      '/CustomersNew/OneCustomer?CustomerCode=42',
+      '/ProductsNew/ProductStock?ProductCode=1&StoreID=2',
+      '/PishFactorsNew/LastPishFactors?Count=100',
+      '/Stores/GetStores',
+    ]) expect(isApprovedAsanRead(binding, binding.baseUrl + route, 'GET')).toBe(true);
+    for (const route of [
+      '/ProductsNew/LastProducts', '/ProductsNew/LastProducts?Count=0',
+      '/ProductsNew/LastProducts?Count=101', '/ProductsNew/LastProducts?Count=1&Count=2',
+      '/ProductsNew/AllProducts?UserID=2', '/CustomersNew/OneCustomer?CustomerCode=0',
+      '/ProductsNew/ProductStock?ProductCode=1&StoreID=2147483648',
+      '/PishFactorsNew/LastPishFactors?Count=2&dataset=other',
+      '/FactorInformation/UpdateFactorState?FactorNumber=1&Refer=1&Status=1&PayMethod=1',
+    ]) {
+      expect(isApprovedAsanRead(binding, binding.baseUrl + route, 'GET')).toBe(false);
+      await expect(createApprovedAsanReadTransport(binding)(binding.baseUrl + route, { method: 'GET', headers: {} })).rejects.toThrow('not allowed');
+    }
+  });
+  it('refuses routing or framing headers before opening a socket', async () => {
+    const transport = createApprovedAsanReadTransport(binding);
+    for (const headers of [
+      { Host: 'different.example' }, { 'X-Forwarded-Host': 'other.example' },
+      { 'Content-Length': '123' }, { Cookie: 'fixture' },
+      { Authorization: 'Bearer fixture\nsecond' },
+    ]) await expect(transport(binding.baseUrl + '/Stores/GetStores', { method: 'GET', headers: headers as Record<string, string> })).rejects.toThrow('header policy');
+  });
+});

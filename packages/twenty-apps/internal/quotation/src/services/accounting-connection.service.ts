@@ -52,6 +52,7 @@ export type ConnectionDependencies = {
 export type AdapterSecrets = {
   tunnelToken?: string;
   allowInsecureTransport: boolean;
+  approvedReadEnabled?: boolean;
   approvedRead?: AsanReadBinding;
   approvedReadGeneration?: string;
   approvedReadRemoteUserId?: string;
@@ -250,6 +251,7 @@ export const readAdapterSecrets = (env: Record<string, string | undefined>): Ada
     ? {}
     : { tunnelToken: env.ASAN_TUNNEL_TOKEN }),
   allowInsecureTransport: env.ASAN_TRANSPORT_APPROVED === 'true',
+  ...(env.ASAN_APPROVED_READ_ENABLED === 'true' ? { approvedReadEnabled: true } : {}),
   ...(env.ASAN_APPROVED_READ_GENERATION ? { approvedReadGeneration: env.ASAN_APPROVED_READ_GENERATION } : {}),
   ...(env.ASAN_APPROVED_READ_REMOTE_USER_ID !== undefined ? { approvedReadRemoteUserId: env.ASAN_APPROVED_READ_REMOTE_USER_ID.trim() } : {}),
   ...(env.ASAN_APPROVED_READ_DATASET_ID ? { approvedReadDatasetId: env.ASAN_APPROVED_READ_DATASET_ID.trim() } : {}),
@@ -263,7 +265,8 @@ export const describeSecretStatus = (secrets: AdapterSecrets): {
   insecureWritesApproved: boolean;
 } => ({
   tunnelTokenConfigured: secrets.tunnelToken !== undefined,
-  insecureWritesApproved: secrets.allowInsecureTransport,
+  // Legacy flag is retained internally, but must never advertise insecure writes.
+  insecureWritesApproved: false,
 });
 
 export const buildAdapter = (
@@ -280,9 +283,10 @@ export const buildAdapter = (
   const binding = secrets.approvedRead;
   const generation = secrets.approvedReadGeneration;
   const datasetId = secrets.approvedReadDatasetId;
-  const approved = record.adapterId === 'asan' && record.isActive && binding !== undefined &&
+  const approved = secrets.approvedReadEnabled === true && record.adapterId === 'asan' && record.isActive && record.settings.transportApproved === true && binding !== undefined &&
     generation !== undefined && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(generation) &&
-    secrets.approvedReadRemoteUserId !== undefined && secrets.approvedReadRemoteUserId === record.settings.remoteUserId &&
+    typeof secrets.approvedReadRemoteUserId === 'string' && /^[1-9]\d{0,9}$/.test(secrets.approvedReadRemoteUserId) &&
+    Number(secrets.approvedReadRemoteUserId) <= 2147483647 && secrets.approvedReadRemoteUserId === record.settings.remoteUserId &&
     typeof datasetId === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(datasetId) && record.datasetBindingId === datasetId &&
     matchesAsanReadBinding(binding, record.id, record.settings.baseUrl);
   // Never store the token or a token-derived digest in the snapshot. The operator
@@ -290,7 +294,7 @@ export const buildAdapter = (
   // Dataset ID is an administrator-attested non-secret label, not proof from the vendor.
   // G1 must independently verify the actual tenant/database before enabling any reads.
   const readAccessScope = approved && binding !== undefined
-    ? createHash('sha256').update(JSON.stringify([record.id, record.adapterVersion,
+    ? createHash('sha256').update(JSON.stringify(['authorization-v2', record.id, record.adapterVersion,
       binding.baseUrl, binding.ipv4, generation, datasetId, record.settings.remoteUserId,
       record.settings.moneyUnit])).digest('hex') : undefined;
   return createAccountingAdapter({
