@@ -450,15 +450,21 @@ export class AccountingSyncHistoryService {
   ): Promise<string[]> {
     try {
       const rows = await scope
-        .getRepository<{ id: string }>(objectName, { unionOf: [role] })
-        .find({
+        .getRepository<{ id: string }>(objectName, { unionOf: [role] });
+      const ids: string[] = [];
+      for (let skip = 0; ; skip += SEARCH_MATCH_LIMIT) {
+        const batch = await rows.find({
           where: where as FindOptionsWhere<{ id: string }>[],
           select: { id: true },
           withDeleted: true,
+          order: { id: 'ASC' },
+          skip,
           take: SEARCH_MATCH_LIMIT,
         });
-
-      return rows.map((row) => row.id);
+        ids.push(...batch.map((row) => row.id));
+        if (batch.length < SEARCH_MATCH_LIMIT) break;
+      }
+      return ids;
     } catch (error) {
       if (isPermissionError(error)) {
         return [];
