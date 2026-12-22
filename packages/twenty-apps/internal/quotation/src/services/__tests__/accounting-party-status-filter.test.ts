@@ -4,17 +4,17 @@ import { type RemoteParty } from 'src/domain/accounting/adapter-contract';
 import { MockAccountingAdapter } from 'src/domain/accounting/adapters/mock/mock-adapter';
 import { readPageRequest } from 'src/domain/accounting/pagination';
 import { type PartyStatusFilter } from 'src/domain/accounting/party-status-filter';
-import { loadPartyMappingPage, PARTY_FILTER_CRM_ROW_LIMIT } from 'src/services/accounting-mapping.service';
+import { loadPartyMappingPage } from 'src/services/accounting-mapping.service';
 import { createMemorySnapshotStorage } from 'src/services/accounting-snapshot-storage';
 
 // The customer filter is applied by the server to the whole classified snapshot. Expected ids
 // come from how the fixture is built below, not from the filter predicate.
-const COUNT = 1_100;
-const UNKNOWN_KIND = [5, 1_050];
-const SHARED_ECONOMIC_CODE = [400, 1_000];
-const SHARED_MOBILE = [450, 950];
+const COUNT = 2_500;
+const UNKNOWN_KIND = [5, 2_450];
+const SHARED_ECONOMIC_CODE = [400, 2_400];
+const SHARED_MOBILE = [450, 2_350];
 const NAME_CLASH = 700;
-const LINKED = [10, 1_080];
+const LINKED = [10, 2_480];
 const LINKED_TARGET_MISSING = 600;
 
 const id = (index: number) => `p-${index}`;
@@ -49,7 +49,7 @@ const listIn = (query: string, field: string): Set<string> | null => {
   return match === null ? null : new Set(JSON.parse(match[1]) as string[]);
 };
 
-const createExecute = () => {
+const createExecute = (failAfter?: number) => {
   const calls = { identities: 0 };
   const execute = async (query: string): Promise<Record<string, unknown>> => {
     if (query.includes('accountingPartyLinks(')) {
@@ -59,24 +59,32 @@ const createExecute = () => {
         (internal === null || internal.has(edge.node.internalPartyId)));
       return { accountingPartyLinks: { edges, pageInfo: { hasNextPage: false, endCursor: null } } };
     }
+    const response: Record<string, unknown> = {};
     for (const root of ['people', 'companies'] as const) {
       if (query.includes(`${root}(`)) {
-        calls.identities += 1;
         const wantCompany = root === 'companies';
         const edges = crmRecords.filter((record) => (typeof record.name === 'string') === wantCompany)
           .map((record) => ({ node: { ...record, updatedAt: '2026-12-01T00:00:00.000Z', deletedAt: null, nationalCode: null, economicCode: null } }));
-        return { [root]: { edges, pageInfo: { hasNextPage: false, endCursor: null } } };
+        response[root] = { edges, pageInfo: { hasNextPage: false, endCursor: null } };
       }
+    }
+    if (Object.keys(response).length) {
+      calls.identities += 1;
+      if (failAfter !== undefined && calls.identities > failAfter) {
+        // A missing root after several successful chunks must reject the whole page.
+        delete response.companies;
+      }
+      return response;
     }
     return { accountingItemLinks: emptyPage };
   };
   return { execute, calls };
 };
 
-const setup = (readStrategy: 'REMOTE_UNPAGED' | 'REMOTE_PAGED' = 'REMOTE_UNPAGED') => {
-  const adapter = new MockAccountingAdapter({ parties: range.map(remoteParty), readStrategy });
+const setup = (readStrategy: 'REMOTE_UNPAGED' | 'REMOTE_PAGED' = 'REMOTE_UNPAGED', failAfter?: number, count = COUNT) => {
+  const adapter = new MockAccountingAdapter({ parties: Array.from({ length: count }, (_, index) => remoteParty(index)), readStrategy });
   const storage = createMemorySnapshotStorage();
-  const { execute, calls } = createExecute();
+  const { execute, calls } = createExecute(failAfter);
   const load = ({ statusFilter, ...body }: Record<string, unknown> & { statusFilter?: PartyStatusFilter }) => loadPartyMappingPage({
     connectionId: 'conn-1', adapterId: adapter.id, baseUrl: 'http://127.0.0.1:1', remoteUserId: '1', moneyUnit: 'RIAL',
     adapter, request: readPageRequest({ pageSize: 25, ...body }), ...(statusFilter === undefined ? {} : { statusFilter }),
@@ -142,13 +150,43 @@ describe('server-side customer status filter over the whole snapshot', () => {
     expect([empty.totalKnown, empty.rows, empty.hasNextPage]).toEqual([0, [], false]);
   });
 
-  it('refuses a CRM-dependent filter over more customers than one request may classify', async () => {
+  it('classifies the whole 2,500-customer snapshot with exact totals and bounded batches', async () => {
     const { load, calls } = setup();
-    await load({ refresh: true });
+    const first = await load({ refresh: true });
+    const snapshotId = first.snapshot.snapshotId;
     calls.identities = 0;
-    await expect(load({ statusFilter: 'CONFLICT' })).rejects.toMatchObject({ code: 'STATUS_FILTER_TOO_BROAD' });
-    expect(calls.identities).toBeLessThanOrEqual((PARTY_FILTER_CRM_ROW_LIMIT / 25) * 2);
-    await expect(load({ statusFilter: 'NEEDS_PICK' })).rejects.toMatchObject({ code: 'STATUS_FILTER_TOO_BROAD' });
+    const conflicts = await collect(load, 'CONFLICT');
+    const expectedConflicts = ids([...UNKNOWN_KIND, ...SHARED_ECONOMIC_CODE, ...SHARED_MOBILE, NAME_CLASH, LINKED_TARGET_MISSING]);
+    expect(conflicts).toMatchObject({ ids: expectedConflicts, total: expectedConflicts.length });
+    expect(calls.identities).toBeLessThanOrEqual(27);
+    const expectedNeedsPick = ids(range.filter((index) => !LINKED.includes(index) && !SHARED_ECONOMIC_CODE.includes(index)));
+    calls.identities = 0;
+    const needsPick = await load({ statusFilter: 'NEEDS_PICK', pageSize: 100 });
+    expect(needsPick.totalKnown).toBe(expectedNeedsPick.length);
+    expect(needsPick.rows.map((row) => row.externalPartyId)).toEqual(expectedNeedsPick.slice(0, 100));
+    expect(calls.identities).toBeLessThanOrEqual(27);
+    const next = await load({ statusFilter: 'NEEDS_PICK', pageSize: 100, cursor: needsPick.nextCursor });
+    expect(next.rows.map((row) => row.externalPartyId)).toEqual(expectedNeedsPick.slice(100, 200));
+    const lastPage = Math.ceil(expectedNeedsPick.length / 100);
+    const last = await load({ statusFilter: 'NEEDS_PICK', pageSize: 100, pageNumber: lastPage, snapshotId });
+    expect(last.rows.map((row) => row.externalPartyId)).toEqual(expectedNeedsPick.slice((lastPage - 1) * 100));
+    expect([last.pageNumber, last.totalKnown, last.hasNextPage]).toEqual([lastPage, expectedNeedsPick.length, false]);
+  });
+
+  it('does not introduce a second customer-count cutoff inside the 20,000-row snapshot ceiling', async () => {
+    const { load, calls } = setup('REMOTE_UNPAGED', undefined, 20_000);
+    const page = await load({ statusFilter: 'NEEDS_PICK', refresh: true, pageSize: 25 });
+    expect(page.snapshot.syncStatus).toBe('COMPLETE');
+    expect(page.totalKnown).toBe(20_000 - LINKED.length - SHARED_ECONOMIC_CODE.length);
+    expect(page.rows).toHaveLength(25);
+    expect(page.hasNextPage).toBe(true);
+    expect(calls.identities).toBeLessThanOrEqual(202);
+  });
+
+  it('does not return a partial result when CRM pagination fails after the first 500 customers', async () => {
+    const { load, calls } = setup('REMOTE_UNPAGED', 8);
+    await expect(load({ statusFilter: 'CONFLICT', refresh: true })).rejects.toMatchObject({ code: 'INVALID_RESPONSE' });
+    expect(calls.identities).toBe(9);
   });
 
   it('numbers filtered pages and restarts a cursor from another filter or search', async () => {

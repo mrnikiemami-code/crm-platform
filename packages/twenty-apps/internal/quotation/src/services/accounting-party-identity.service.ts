@@ -64,12 +64,18 @@ export const loadCrmPartyIdentities = async (
   inputs: IdentityInput[],
   ids: string[] = [],
   execute: Execute = executeRecordGraphql,
+  lookupMode: 'interactive' | 'snapshot-filter' = 'interactive',
 ): Promise<CrmPartyIdentity[]> => {
   const results = new Map<string, CrmPartyIdentity>();
-  const groups = Math.max(1, Math.ceil(Math.max(inputs.length, ids.length) / 25));
-  for (let offset = 0; offset < groups * 25; offset += 25) {
-    const batch = inputs.slice(offset, offset + 25);
-    const batchIds = unique(ids.slice(offset, offset + 25));
+  // Keep interactive/write-path lookups unchanged. Whole-snapshot filters amortize the
+  // same targeted predicates over larger batches, with independent bounded ID batches.
+  const batchSize = lookupMode === 'snapshot-filter' ? 100 : 25;
+  const idBatchSize = lookupMode === 'snapshot-filter' ? 200 : 25;
+  const distinctIds = unique(ids);
+  const groups = Math.max(Math.ceil(inputs.length / batchSize), Math.ceil(distinctIds.length / idBatchSize));
+  for (let group = 0; group < groups; group += 1) {
+    const batch = inputs.slice(group * batchSize, (group + 1) * batchSize);
+    const batchIds = distinctIds.slice(group * idBatchSize, (group + 1) * idBatchSize);
     const nationalCodes = unique(batch.flatMap((row) => {
       const code = partyNationalIdentity(row);
       return code === null ? [] : [...variants(code), row.nationalCode ?? '', row.legalNationalId ?? ''];
@@ -80,6 +86,7 @@ export const loadCrmPartyIdentities = async (
       const mobile = normalizeIranMobile(row.mobile);
       return mobile === null ? [] : mobileVariants(mobile);
     }));
+    const queries: { kind: Kind; root: 'people' | 'companies'; fragment: (cursor: string | null) => string; cursor: string | null; seen: Set<string>; complete: boolean }[] = [];
     for (const kind of ['PERSON', 'COMPANY'] as const) {
       const root = kind === 'PERSON' ? 'people' : 'companies';
       const clauses: GraphqlValue[] = [];
@@ -109,23 +116,38 @@ export const loadCrmPartyIdentities = async (
       const fields = kind === 'PERSON'
         ? common + ' name { firstName lastName } phones { primaryPhoneNumber primaryPhoneCountryCode primaryPhoneCallingCode additionalPhones } emails { primaryEmail additionalEmails }'
         : common + ' name accountingMobile registrationNumber accountingEmail';
-      let cursor: string | null = null;
-      const seen = new Set<string>();
-      for (;;) {
-        const after: string = cursor === null ? '' : `, after: ${toGraphqlLiteral(cursor)}`;
-        const response = await execute(`query AccountingPartyIdentities {
-          ${root}(first: 100, filter: {and: [${toGraphqlLiteral({ or: clauses })}, {or: [{deletedAt: {is: NULL}}, {deletedAt: {is: NOT_NULL}}]}]}${after}) {
+      queries.push({
+        kind, root, cursor: null, seen: new Set<string>(), complete: false,
+        fragment: (cursor) => {
+          const after = cursor === null ? '' : `, after: ${toGraphqlLiteral(cursor)}`;
+          return `${root}(first: 100, filter: {and: [${toGraphqlLiteral({ or: clauses })}, {or: [{deletedAt: {is: NULL}}, {deletedAt: {is: NOT_NULL}}]}]}${after}) {
             edges { node { ${fields} } }
             pageInfo { hasNextPage endCursor }
-          }
-        }`);
+          }`;
+        },
+      });
+    }
+    for (;;) {
+      const pending = queries.filter((query) => !query.complete);
+      if (!pending.length) break;
+      // Only combine roots for the large read-only filter. Each root advances its
+      // own cursor; a short Person page must not end Company pagination (or vice versa).
+      const active = lookupMode === 'snapshot-filter' ? pending : pending.slice(0, 1);
+      const response = await execute(`query AccountingPartyIdentities {
+        ${active.map((query) => query.fragment(query.cursor)).join('\n')}
+      }`);
+      for (const query of active) {
+        const { kind, root, seen } = query;
         const connection = record(response[root]);
         if (connection === null || !Array.isArray(connection.edges)) {
           throw new RecordApiError('INVALID_RESPONSE', 'CRM identity lookup was incomplete');
         }
         for (const edge of connection.edges) {
           const node = record(record(edge)?.node);
-          if (node === null || !text(node.id)) continue;
+          if (node === null || !text(node.id)) {
+            if (lookupMode === 'snapshot-filter') throw new RecordApiError('INVALID_RESPONSE', 'CRM identity lookup returned an invalid record');
+            continue;
+          }
           const fullName = record(node.name);
           const phone = record(node.phones);
           const identity: CrmPartyIdentity = {
@@ -148,13 +170,21 @@ export const loadCrmPartyIdentities = async (
           results.set(kind + ':' + identity.id, identity);
         }
         const page = record(connection.pageInfo);
-        if (page?.hasNextPage !== true) break;
+        if (page === null || typeof page.hasNextPage !== 'boolean') {
+          if (lookupMode === 'snapshot-filter') throw new RecordApiError('INVALID_RESPONSE', 'CRM identity lookup has no complete pagination metadata');
+          query.complete = true;
+          continue;
+        }
+        if (!page.hasNextPage) {
+          query.complete = true;
+          continue;
+        }
         const next = text(page.endCursor);
-        if (!next || seen.has(next) || seen.size >= 100) {
+        if (!next || (lookupMode === 'snapshot-filter' && !connection.edges.length) || seen.has(next) || seen.size >= 100) {
           throw new RecordApiError('INVALID_RESPONSE', 'CRM identity lookup did not finish');
         }
         seen.add(next);
-        cursor = next;
+        query.cursor = next;
       }
     }
   }
@@ -437,13 +467,14 @@ export const enrichPartyRows = async (
   connectionId?: string,
   knownLinks?: PartyLinkIndex,
   includeMatchCandidates = false,
+  lookupMode: 'interactive' | 'snapshot-filter' = 'interactive',
 ): Promise<PartyImportRow[]> => {
   const eligible = rows.filter((row) => row.decision !== 'DUPLICATE_REMOTE_CODE' &&
     (row.existingLinkId !== null || resolvePartyKind(row) !== null || partyNationalIdentity(row) !== null || normalizeEconomicCode(row.economicCode) !== null || normalizeIranMobile(row.mobile) !== null));
   const crm = await loadCrmPartyIdentities(eligible, eligible.flatMap((row) => [
     ...(row.suggestedInternalPartyId ? [row.suggestedInternalPartyId] : []),
     ...(connectionId && row.externalPartyId ? [stableCustomerRecordId(connectionId, row.externalPartyId)] : []),
-  ]), execute);
+  ]), execute, lookupMode);
   const classify = (links: PartyLinkIndex) => rows.map((row) => {
     const classified = classifyPartyRow(row, crm, connectionId, links);
     return includeMatchCandidates && (classified.decision === 'AMBIGUOUS_CRM_MATCH' || classified.decision === 'NEEDS_CRM_RECORD')

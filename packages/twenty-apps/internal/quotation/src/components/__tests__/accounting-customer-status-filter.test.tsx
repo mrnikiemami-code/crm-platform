@@ -78,10 +78,10 @@ describe('customer status filter', () => {
   it('shows the server refusal and never rows from a response that ignored the filter', async () => {
     await renderReady();
     route.mockImplementation(async (_path, body) => body.statusFilter === 'NEEDS_PICK'
-      ? { ok: true, status: 200, data: { success: false, code: 'STATUS_FILTER_TOO_BROAD', message: 'این فیلتر برای تعداد زیادی مشتری نیاز به تطبیق با CRM دارد' } }
+      ? { ok: true, status: 200, data: { success: false, code: 'QUERY_ERROR', message: 'خواندن یا ذخیرهٔ داده‌های وارداتی انجام نشد.' } }
       : reply(pageFor('ALL', { statusFilter: undefined })));
     fireEvent.click(screen.getByRole('button', { name: 'نیازمند انتخاب' }));
-    await screen.findByText(/این فیلتر برای تعداد زیادی مشتری/);
+    await screen.findByText(/خواندن یا ذخیرهٔ داده‌های وارداتی انجام نشد/);
     expect(screen.queryByText('Customer one')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'وصل‌شده' }));
     await screen.findByText('فیلتر وضعیت روی کل فهرست اعمال نشد؛ فیلتر «همه» را انتخاب کنید.');

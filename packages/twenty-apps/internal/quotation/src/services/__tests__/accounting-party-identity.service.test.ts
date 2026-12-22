@@ -99,6 +99,39 @@ describe('accounting CRM identity authority', () => {
     const rows = await enrichPartyRows(preview.rows, execute, 'test-connection');
     expect(rows).toMatchObject([{ decision: 'AMBIGUOUS_CRM_MATCH', autoEligible: false, warnings: expect.arrayContaining(['CRM_CUSTOMER_DELETED']) }]);
   });
+  it('paginates both identity roots independently in the snapshot filter', async () => {
+    const queries: string[] = [];
+    const execute = async (query: string): Promise<Record<string, unknown>> => {
+      queries.push(query);
+      if (queries.length === 1) return {
+        people: { edges: [{ node: { id: 'p1', name: { firstName: 'علی', lastName: 'قدیمی' } } }], pageInfo: { hasNextPage: true, endCursor: 'p-next' } },
+        companies: { edges: [{ node: { id: 'c1', name: 'شرکت' } }], pageInfo: { hasNextPage: true, endCursor: 'c-next' } },
+      };
+      if (queries.length === 2) return {
+        people: { edges: [{ node: { id: 'p2', name: { firstName: 'علی', lastName: 'قدیمی' }, deletedAt: '2026-11-26T12:00:00Z' } }], pageInfo: { hasNextPage: false } },
+        companies: { edges: [{ node: { id: 'c2', name: 'شرکت' } }], pageInfo: { hasNextPage: true, endCursor: 'c-last' } },
+      };
+      return { companies: { edges: [{ node: { id: 'c3', name: 'شرکت' } }], pageInfo: { hasNextPage: false } } };
+    };
+    const identities = await loadCrmPartyIdentities([remote], [], execute, 'snapshot-filter');
+    expect(queries.length).toBe(3);
+    expect(queries[1].includes('after: "p-next"') && queries[1].includes('after: "c-next"')).toBe(true);
+    expect(queries[2].includes('people(')).toBe(false);
+    expect(queries[2].includes('after: "c-last"')).toBe(true);
+    expect(identities.map(({ id }) => id).sort()).toEqual(['c1', 'c2', 'c3', 'p1', 'p2']);
+    expect(identities.find(({ id }) => id === 'p2')?.deletedAt).toBe('2026-11-26T12:00:00Z');
+  });
+  it('refuses incomplete identity pages in the snapshot filter instead of silently accepting them', async () => {
+    const empty = { edges: [], pageInfo: { hasNextPage: false } };
+    for (const malformed of [
+      { edges: [] },
+      { edges: [{ node: null }], pageInfo: { hasNextPage: false } },
+      { edges: [], pageInfo: { hasNextPage: true, endCursor: 'next' } },
+    ]) {
+      await expect(loadCrmPartyIdentities([remote], [], async () => ({ people: malformed, companies: empty }), 'snapshot-filter'))
+        .rejects.toMatchObject({ code: 'INVALID_RESPONSE' });
+    }
+  });
   it('supports sparse explicit identities, connection-scoped retries, and economic identity', () => {
     const sparse = { fullName: 'مشتری آزمایشی', partyType: 'PERSON' as const, externalPartyId: 'A-001' };
     expect(resolvePartyIdentity(sparse, [])).toEqual({ kind: 'CREATE', partyType: 'PERSON', nationalCode: null });

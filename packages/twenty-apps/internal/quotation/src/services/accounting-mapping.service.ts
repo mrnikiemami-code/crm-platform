@@ -439,11 +439,6 @@ export type LoadPartyPageInput = {
   statusFilter?: PartyStatusFilter;
 };
 
-// Identity classification costs two CRM queries per 25 customers and shares the application
-// API budget with every other screen, so a filter that needs it is refused past this many
-// customers rather than exhausting the budget or counting part of the list as the whole.
-export const PARTY_FILTER_CRM_ROW_LIMIT = 500;
-
 export const loadPartyMappingPage = async (
   input: LoadPartyPageInput,
   dependencies: MappingDependencies,
@@ -551,7 +546,6 @@ export const loadPartyMappingPage = async (
   }
 
   let crmLookupMs = 0;
-  let classifiedRows = 0;
   const enrichedDuringFilter = new WeakSet<PartyImportRow>();
   const page = await readSnapshotPage<PartyImportRow>({
     storage: dependencies.storage,
@@ -562,16 +556,14 @@ export const loadPartyMappingPage = async (
     haystack: partyRowHaystack,
     ...(statusFilter === undefined ? {} : {
       cursorScope: `${statusFilter}#${input.request.search.trim().toLowerCase()}`,
+      // No customer-count cutoff: fully classify each bounded snapshot chunk or refuse
+      // on the underlying CRM failure. Never publish a partial count or page.
       refineChunk: async (chunkRows: PartyImportRow[]) => {
         const undecided = chunkRows.filter((row) => partyStatusFilterFromSnapshot(row, statusFilter) === null);
-        classifiedRows += undecided.length;
-        if (classifiedRows > PARTY_FILTER_CRM_ROW_LIMIT) {
-          throw new SnapshotRefusal('STATUS_FILTER_TOO_BROAD', `more than ${PARTY_FILTER_CRM_ROW_LIMIT} customers need CRM classification for this filter`);
-        }
         const lookupStarted = nowMs();
         const enriched = undecided.length === 0
           ? []
-          : await enrichPartyRows(undecided, execute, input.connectionId, undefined, true);
+          : await enrichPartyRows(undecided, execute, input.connectionId, undefined, true, 'snapshot-filter');
         crmLookupMs += nowMs() - lookupStarted;
         const byRow = new Map(undecided.map((row, index) => [row, enriched[index]]));
         return chunkRows.flatMap((row) => {
