@@ -1,0 +1,36 @@
+{
+  "front": "http://localhost:3001",
+  "generatedAt": "2026-12-22T05:08:28.217Z",
+  "results": {
+    "tehran": {
+      "tableRows": 56,
+      "tableOwnRows": 56,
+      "tableOtherRows": 0,
+      "otherRecordVisibleNames": []
+    },
+    "esfahan": {
+      "tableRows": 60,
+      "tableOwnRows": 60,
+      "tableOtherRows": 0,
+      "otherRecordVisibleNames": []
+    }
+  },
+  "checks": [
+    {
+      "name": "ui.tehran.table-only-own-scope",
+      "passed": true
+    },
+    {
+      "name": "ui.tehran.other-scope-record-url-not-rendered",
+      "passed": true
+    },
+    {
+      "name": "ui.esfahan.table-only-own-scope",
+      "passed": true
+    },
+    {
+      "name": "ui.esfahan.other-scope-record-url-not-rendered",
+      "passed": true
+    }
+  ]
+}

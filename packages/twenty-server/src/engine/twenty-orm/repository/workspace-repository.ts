@@ -41,6 +41,16 @@ import {
   type RowAccessPolicySubject,
 } from 'src/engine/twenty-orm/types/row-access-policy.type';
 import { buildRowAccessPolicy } from 'src/engine/twenty-orm/utils/build-row-access-policy.util';
+import { type EntityPermissionScopeIndex } from 'src/engine/twenty-orm/entity-permission-scope/types/entity-permission-scope-index.type';
+import {
+  getEntityPermissionScopeIndex,
+  isEntityPermissionScopedObject,
+} from 'src/engine/twenty-orm/entity-permission-scope/utils/get-entity-permission-scope-index.util';
+import { resolveAdmittedAnchorUniversalIdentifiers } from 'src/engine/twenty-orm/entity-permission-scope/utils/resolve-admitted-anchor-universal-identifiers.util';
+import {
+  type EntityPermissionScopeWriteKind,
+  resolveEntityPermissionScopeWriteRefusal,
+} from 'src/engine/twenty-orm/entity-permission-scope/utils/resolve-entity-permission-scope-write-refusal.util';
 import { isObjectOperationPermitted } from 'src/engine/twenty-orm/utils/is-object-operation-permitted.util';
 import { formatData } from 'src/engine/twenty-orm/utils/format-data.util';
 import { formatResult } from 'src/engine/twenty-orm/utils/format-result.util';
@@ -816,6 +826,11 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
 
     this.assertNoNestedRelationObjects(entities);
 
+    this.assertEntityPermissionScopeWriteIsAdmitted({
+      kind: 'upsert',
+      writtenRecords: entities.map((entity) => this.formatWriteData(entity)),
+    });
+
     const conflictPaths = Array.isArray(conflictPathsOrOptions)
       ? conflictPathsOrOptions
       : conflictPathsOrOptions.conflictPaths;
@@ -956,6 +971,15 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
       updatedColumns: insertedColumns,
     });
 
+    this.assertEntityPermissionScopeWriteIsAdmitted({
+      kind: 'insert',
+      writtenRecords: formattedRecords,
+    });
+
+    await this.assertInsertedEntityPermissionScopesAreAdmitted(
+      formattedRecords,
+    );
+
     this.validateRLSPredicatesForWrittenRecords(
       this.formatResult<ObjectRecord[]>(formattedRecords),
     );
@@ -1009,6 +1033,11 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
     if (inputs.length === 0) {
       return { identifiers: [], generatedMaps: [], raw: [] };
     }
+
+    this.assertEntityPermissionScopeWriteIsAdmitted({
+      kind: 'batch-update',
+      writtenRecords: inputs.map((input) => this.formatWriteData(input.data)),
+    });
 
     const writableRecordIds = await this.resolveWritableRecordIds({
       ids: inputs.map((input) => input.id),
@@ -1250,7 +1279,7 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
   }
 
   private async emitCreateEvents(insertedIds: string[]): Promise<void> {
-    if (insertedIds.length === 0 || this.options.shouldSkipEventEmission) {
+    if (insertedIds.length === 0 || this.isEventEmissionSuppressed()) {
       return;
     }
 
@@ -1462,6 +1491,18 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
     columnsToReturn: string[];
     data?: Partial<ObjectRecord>;
   }): Promise<ObjectRecord[]> {
+    this.assertEntityPermissionScopeWriteIsAdmitted({
+      kind,
+      writtenRecords: isDefined(data) ? [this.formatWriteData(data)] : [],
+    });
+
+    const ungatedScopedRecordCount =
+      await this.countUngatedEntityPermissionScopedRecords({
+        selectQueryBuilder,
+        rowLevelPermissionsApplied,
+        kind,
+      });
+
     if (!rowLevelPermissionsApplied) {
       this.applyRowLevelPermissionPredicates(selectQueryBuilder, kind);
     }
@@ -1479,6 +1520,17 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
         : await eventSelectQueryBuilder.getMany<ObjectRecord>({
             noFormatting: true,
           });
+
+    if (
+      isDefined(ungatedScopedRecordCount) &&
+      recordsBefore.length > 0 &&
+      recordsBefore.length !== ungatedScopedRecordCount
+    ) {
+      throw new PermissionsException(
+        `${PermissionsExceptionMessage.PERMISSION_DENIED}: some of the targeted permission-scoped records are not writable`,
+        PermissionsExceptionCode.PERMISSION_DENIED,
+      );
+    }
 
     if (kind === 'update' && recordsBefore.length > QUERY_MAX_RECORDS) {
       throw new TwentyOrmException(
@@ -1777,7 +1829,7 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
       InheritedReadabilityChildRecords
     >;
   }): void {
-    if (this.options.shouldSkipEventEmission) {
+    if (this.isEventEmissionSuppressed()) {
       return;
     }
 
@@ -1807,6 +1859,181 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
         );
       }
     }
+  }
+
+  private getEntityPermissionScopeIndex(): EntityPermissionScopeIndex {
+    return getEntityPermissionScopeIndex({
+      flatObjectMetadataMaps:
+        this.options.internalContext.flatObjectMetadataMaps,
+      flatFieldMetadataMaps: this.options.internalContext.flatFieldMetadataMaps,
+    });
+  }
+
+  // Realtime subscribers, timeline activities, webhooks and automation triggers
+  // all consume these events without the anchor gate, so permission-scoped
+  // objects do not emit them at all
+  private isEventEmissionSuppressed(): boolean {
+    return (
+      this.options.shouldSkipEventEmission ||
+      isEntityPermissionScopedObject(
+        this.getEntityPermissionScopeIndex(),
+        this.options.flatObjectMetadata.id,
+      )
+    );
+  }
+
+  private assertEntityPermissionScopeWriteIsAdmitted({
+    kind,
+    writtenRecords,
+  }: {
+    kind: EntityPermissionScopeWriteKind;
+    writtenRecords: Record<string, unknown>[];
+  }): void {
+    if (this.options.shouldBypassPermissionChecks) {
+      return;
+    }
+
+    const refusal = resolveEntityPermissionScopeWriteRefusal({
+      index: this.getEntityPermissionScopeIndex(),
+      objectMetadataId: this.options.flatObjectMetadata.id,
+      kind,
+      objectsPermissions: this.options.objectRecordsPermissions,
+      writtenRecords,
+    });
+
+    if (isDefined(refusal)) {
+      throw new PermissionsException(
+        `${PermissionsExceptionMessage.PERMISSION_DENIED}: ${refusal}`,
+        PermissionsExceptionCode.PERMISSION_DENIED,
+      );
+    }
+  }
+
+  // FOR SHARE keeps the registry rows this insert relies on from being
+  // removed or re-pointed before the transaction commits
+  private async assertInsertedEntityPermissionScopesAreAdmitted(
+    formattedRecords: Record<string, unknown>[],
+  ): Promise<void> {
+    if (this.options.shouldBypassPermissionChecks) {
+      return;
+    }
+
+    const index = this.getEntityPermissionScopeIndex();
+    const objectMetadataId = this.options.flatObjectMetadata.id;
+    const boundObject =
+      index.boundObjectByObjectMetadataId.get(objectMetadataId);
+    const registry = index.registryByObjectMetadataId.get(objectMetadataId);
+
+    if (boundObject?.kind !== 'bound' && registry?.kind !== 'registry') {
+      return;
+    }
+
+    const admittedAnchorUniversalIdentifiers =
+      resolveAdmittedAnchorUniversalIdentifiers({
+        objectsPermissions: this.options.objectRecordsPermissions,
+        flatObjectMetadataMaps:
+          this.options.internalContext.flatObjectMetadataMaps,
+        index,
+        admission: 'readAndUpdate',
+      });
+
+    if (registry?.kind === 'registry') {
+      const isEveryAnchorAdmitted = formattedRecords.every((record) => {
+        const anchorUniversalIdentifier = record[registry.anchorColumnName];
+
+        return (
+          isNonEmptyString(anchorUniversalIdentifier) &&
+          admittedAnchorUniversalIdentifiers.includes(anchorUniversalIdentifier)
+        );
+      });
+
+      if (!isEveryAnchorAdmitted) {
+        throw new PermissionsException(
+          `${PermissionsExceptionMessage.PERMISSION_DENIED}: a permission scope must name an anchor object your role is explicitly granted`,
+          PermissionsExceptionCode.PERMISSION_DENIED,
+        );
+      }
+
+      return;
+    }
+
+    if (boundObject?.kind !== 'bound') {
+      return;
+    }
+
+    const boundRegistry = index.registryByObjectMetadataId.get(
+      boundObject.registryObjectMetadataId,
+    );
+    const scopeIds = formattedRecords.map(
+      (record) => record[boundObject.scopeJoinColumnName],
+    );
+
+    if (
+      boundRegistry?.kind !== 'registry' ||
+      !scopeIds.every(isNonEmptyString)
+    ) {
+      throw new PermissionsException(
+        `${PermissionsExceptionMessage.PERMISSION_DENIED}: a permission-scoped record needs a valid scope`,
+        PermissionsExceptionCode.PERMISSION_DENIED,
+      );
+    }
+
+    const distinctScopeIds = [...new Set(scopeIds)];
+    const admittedScopeRows = await this.executeRaw<{ id: string }>(
+      `SELECT "id" FROM ${this.getTableExpression(
+        boundObject.registryObjectMetadataId,
+      )} WHERE "id" IN (:...scopeIds) AND "deletedAt" IS NULL AND ${escapeIdentifier(
+        boundRegistry.anchorColumnName,
+      )} = ANY(:anchorUniversalIdentifiers) FOR SHARE`,
+      {
+        scopeIds: distinctScopeIds,
+        anchorUniversalIdentifiers: admittedAnchorUniversalIdentifiers,
+      },
+    );
+
+    if (admittedScopeRows.length !== distinctScopeIds.length) {
+      throw new PermissionsException(
+        `${PermissionsExceptionMessage.PERMISSION_DENIED}: the permission scope is not available to your role`,
+        PermissionsExceptionCode.PERMISSION_DENIED,
+      );
+    }
+  }
+
+  // A filtered update must not silently write only the admitted subset of the
+  // records it matched
+  private async countUngatedEntityPermissionScopedRecords({
+    selectQueryBuilder,
+    rowLevelPermissionsApplied,
+    kind,
+  }: {
+    selectQueryBuilder: WorkspaceSelectQueryBuilder;
+    rowLevelPermissionsApplied: boolean;
+    kind: MutationKind;
+  }): Promise<number | undefined> {
+    if (
+      this.options.shouldBypassPermissionChecks ||
+      kind !== 'update' ||
+      this.getEntityPermissionScopeIndex().boundObjectByObjectMetadataId.get(
+        this.options.flatObjectMetadata.id,
+      )?.kind !== 'bound'
+    ) {
+      return undefined;
+    }
+
+    if (rowLevelPermissionsApplied) {
+      throw new PermissionsException(
+        `${PermissionsExceptionMessage.PERMISSION_DENIED}: updates filtered through relations are not available for permission-scoped records`,
+        PermissionsExceptionCode.PERMISSION_DENIED,
+      );
+    }
+
+    const ungatedRecords = await this.buildEventSnapshotQueryBuilder(
+      selectQueryBuilder,
+    )
+      .select(['id'])
+      .getMany<ObjectRecord>({ noFormatting: true });
+
+    return ungatedRecords.length;
   }
 
   private onBeforeExecute(queryBuilder: WorkspaceSelectQueryBuilder): void {

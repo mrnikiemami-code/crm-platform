@@ -1,0 +1,320 @@
+{
+  "capturedAt": "2026-12-22T05:13:22.654Z",
+  "workspaceId": "afc7afb6-94ef-4142-872b-52a81b3e91dd",
+  "core": {
+    "role": {
+      "count": 14,
+      "md5": "baf1f9f9c87033846b2e69da1479b04e"
+    },
+    "roleTarget": {
+      "count": 52,
+      "md5": "40d2a3ab88c4d5db46da7aabc4df4039"
+    },
+    "objectPermission": {
+      "count": 58,
+      "md5": "2fe4444bdb269170de0e68c00332c4d8"
+    },
+    "fieldPermission": {
+      "count": 2,
+      "md5": "11ca7e5fd6bc34b722cc1210bb27f1bf"
+    },
+    "rolePermissionFlag": {
+      "count": 0,
+      "md5": "-"
+    },
+    "rowLevelPermissionPredicate": {
+      "count": 5,
+      "md5": "7693cce2f7f39c00d2352502ff62f557"
+    },
+    "objectMetadata": {
+      "count": 63,
+      "md5": "19a5bce9901cbb6fc457ae5da5875e1a"
+    },
+    "fieldMetadata": {
+      "count": 1407,
+      "md5": "59dcf0dc2f6cfb36e63243d66438a4b2"
+    },
+    "view": {
+      "count": 132,
+      "md5": "dc17049718231a1d989eea6d48f69278"
+    },
+    "applicationVariable": {
+      "count": 28,
+      "md5": "13170aff1a8eb7544ad35e95a699e85a"
+    },
+    "application": {
+      "count": 7,
+      "md5": "0cb5c7d11367dad6cedf71295af283b6"
+    },
+    "featureFlag": {
+      "count": 1,
+      "md5": "71a1595064500ac74429595f06e840b7"
+    },
+    "keyValuePair": {
+      "count": 167,
+      "md5": "62de0af12bc73bdadb03f9ba30a492a6"
+    },
+    "userWorkspaceActive": {
+      "count": 3,
+      "md5": "7768e7b0d59b02cf84cd5d497dd73d6e"
+    },
+    "apiKeyActive": {
+      "count": 52,
+      "md5": "c3c58288fa1eabfd9a0a434dbb0e1202"
+    }
+  },
+  "data": {
+    "data._academyEvent": {
+      "count": 1,
+      "md5": "8e25a34e6746e3e72c10e3d9a5e59c2b"
+    },
+    "data._accountingConnection": {
+      "count": 24,
+      "md5": "8d2037cdc1053cc518beb7f390d3eff6"
+    },
+    "data._accountingFinanceAccess": {
+      "count": 24,
+      "md5": "a7ea44826112c7080fbf2ac9b15b0354"
+    },
+    "data._accountingItemLink": {
+      "count": 453,
+      "md5": "d7d0c86a08a561114cc1b751b7471bc0"
+    },
+    "data._accountingPartyLink": {
+      "count": 122,
+      "md5": "678af221c2f3dd4a0a35b438c5925b20"
+    },
+    "data._accountingSyncOperation": {
+      "count": 64,
+      "md5": "af3b3c1a6890309572328ab7d1b2adab"
+    },
+    "data._catalogItem": {
+      "count": 402,
+      "md5": "0ff656aef6239771de95ccb98ae01613"
+    },
+    "data._communication": {
+      "count": 0,
+      "md5": "-"
+    },
+    "data._eventFeedback": {
+      "count": 0,
+      "md5": "-"
+    },
+    "data._eventLead": {
+      "count": 160,
+      "md5": "7553f2c29a07e85940c36e37208f361d"
+    },
+    "data._eventRegistration": {
+      "count": 8,
+      "md5": "2db5bd8b0432432346d2240538556a22"
+    },
+    "data._messageTemplate": {
+      "count": 1,
+      "md5": "574ae8b813fa6c3d68ad53e41aaa3698"
+    },
+    "data._price": {
+      "count": 1848,
+      "md5": "f8dff42e491d925f54efac0461ae5008"
+    },
+    "data._priceList": {
+      "count": 382,
+      "md5": "25c15c65f7b9c376b0934131c65b8a0f"
+    },
+    "data._priceListVersion": {
+      "count": 319,
+      "md5": "1003eaf13e0851aefd38efb2ddd1531c"
+    },
+    "data._quotation": {
+      "count": 358,
+      "md5": "76c8754d4cfc755626312ef9edcc7abf"
+    },
+    "data._quotationCurrency": {
+      "count": 2,
+      "md5": "2707cf287f6f1303b65a9b843a061243"
+    },
+    "data._quotationCustomerLink": {
+      "count": 15,
+      "md5": "e22129cf2725e5bcd88f7ee281154b87"
+    },
+    "data._quotationLine": {
+      "count": 178,
+      "md5": "0893dc518edded563f1235497afe3923"
+    },
+    "data._quotationRevision": {
+      "count": 38,
+      "md5": "cf347c945e1670325c6269a6d7d28299"
+    },
+    "data._quotationSequence": {
+      "count": 1,
+      "md5": "df6ec5bebf41eb9102258e1882c66a0a"
+    },
+    "data._quotationShare": {
+      "count": 8,
+      "md5": "c84a2060747032c6debe754f1510f7bb"
+    },
+    "data._quotationUnit": {
+      "count": 14,
+      "md5": "985815d9f6266af2de4a4bbbed2ce462"
+    },
+    "data._registrationPayment": {
+      "count": 7,
+      "md5": "61920ca632514ac6dc40b6b5be75798d"
+    },
+    "data._roundingRule": {
+      "count": 4,
+      "md5": "11b3b37801cb77ba6ac03b323b9c8991"
+    },
+    "data._salesInteraction": {
+      "count": 176,
+      "md5": "39db220b2716e3a4a638ce32777a550e"
+    },
+    "data._taxPolicy": {
+      "count": 3,
+      "md5": "fdfa2ec2b59d129e643e9e60a0199ed9"
+    },
+    "data.agentChatThread": {
+      "count": 2,
+      "md5": "3ae240580d6a5efddcede63edfbc7d7d"
+    },
+    "data.agentMessage": {
+      "count": 3,
+      "md5": "5cd866846e5933ef6ceacac9f13e4801"
+    },
+    "data.agentMessagePart": {
+      "count": 5,
+      "md5": "cb59d42ac76c632f0d14f8c22a8e29be"
+    },
+    "data.agentTurn": {
+      "count": 2,
+      "md5": "cc13890b80118beef8d0cc1fc71cd588"
+    },
+    "data.agentTurnEvaluation": {
+      "count": 0,
+      "md5": "-"
+    },
+    "data.attachment": {
+      "count": 1,
+      "md5": "b2c6f5e29270ab92efe73ff7091b97b9"
+    },
+    "data.blocklist": {
+      "count": 0,
+      "md5": "-"
+    },
+    "data.calendarChannelEventAssociation": {
+      "count": 0,
+      "md5": "-"
+    },
+    "data.calendarEvent": {
+      "count": 0,
+      "md5": "-"
+    },
+    "data.calendarEventParticipant": {
+      "count": 0,
+      "md5": "-"
+    },
+    "data.calendarEventTarget": {
+      "count": 0,
+      "md5": "-"
+    },
+    "data.callRecording": {
+      "count": 0,
+      "md5": "-"
+    },
+    "data.company": {
+      "count": 59,
+      "md5": "a24b0152af1f0fa1837a186c977aa58b"
+    },
+    "data.dashboard": {
+      "count": 1,
+      "md5": "2e0f81460c759cd6df3a7bf2c503bbc9"
+    },
+    "data.message": {
+      "count": 0,
+      "md5": "-"
+    },
+    "data.messageCampaign": {
+      "count": 0,
+      "md5": "-"
+    },
+    "data.messageChannelMessageAssociation": {
+      "count": 0,
+      "md5": "-"
+    },
+    "data.messageChannelMessageAssociationMessageFolder": {
+      "count": 0,
+      "md5": "-"
+    },
+    "data.messageList": {
+      "count": 0,
+      "md5": "-"
+    },
+    "data.messageListMember": {
+      "count": 0,
+      "md5": "-"
+    },
+    "data.messageParticipant": {
+      "count": 0,
+      "md5": "-"
+    },
+    "data.messageThread": {
+      "count": 0,
+      "md5": "-"
+    },
+    "data.messageThreadTarget": {
+      "count": 0,
+      "md5": "-"
+    },
+    "data.note": {
+      "count": 1,
+      "md5": "4e99cc157e7237c7ed3e25b7234a4c5d"
+    },
+    "data.noteTarget": {
+      "count": 1,
+      "md5": "1a75e2703574803414dc143cfb8d3382"
+    },
+    "data.opportunity": {
+      "count": 0,
+      "md5": "-"
+    },
+    "data.person": {
+      "count": 249,
+      "md5": "ffffbbf5fd07a1fd87e5ecc8eb7e2635"
+    },
+    "data.recordShare": {
+      "count": 0,
+      "md5": "-"
+    },
+    "data.task": {
+      "count": 0,
+      "md5": "-"
+    },
+    "data.taskTarget": {
+      "count": 0,
+      "md5": "-"
+    },
+    "data.timelineActivity": {
+      "count": 10128,
+      "md5": "283adb6a13739bda204fa39645d593ca"
+    },
+    "data.workflow": {
+      "count": 3,
+      "md5": "7d0d69aa8aac5bd9f5768cffc9d3d2f0"
+    },
+    "data.workflowAutomatedTrigger": {
+      "count": 0,
+      "md5": "-"
+    },
+    "data.workflowRun": {
+      "count": 0,
+      "md5": "-"
+    },
+    "data.workflowVersion": {
+      "count": 3,
+      "md5": "1c568b2b6a63f528a4fdaaebcf48bbcf"
+    },
+    "data.workspaceMember": {
+      "count": 3,
+      "md5": "bcfbcd5ff8657fb7fd138b0820c6a1e4"
+    }
+  }
+}

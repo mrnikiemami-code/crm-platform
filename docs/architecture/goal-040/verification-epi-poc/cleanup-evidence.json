@@ -1,0 +1,361 @@
+{
+  "note": "Runs 1 and 2 were transcribed from console output; run 3 is the file written by the script. The script is idempotent and re-checks ownership on every run.",
+  "runs": [
+    {
+      "run": 1,
+      "steps": [
+        {
+          "name": "unregister.followUpScope",
+          "passed": true,
+          "details": {
+            "hadBinding": true
+          }
+        },
+        {
+          "name": "unregister.workRecordScope",
+          "passed": true,
+          "details": {
+            "hadBinding": true
+          }
+        },
+        {
+          "name": "apiKey.tehran",
+          "passed": true,
+          "details": {
+            "revoked": true
+          }
+        },
+        {
+          "name": "object.followUp",
+          "passed": true,
+          "details": {
+            "deleted": true
+          }
+        },
+        {
+          "name": "object.workRecord",
+          "passed": true,
+          "details": {
+            "deleted": true
+          }
+        },
+        {
+          "name": "object.registry",
+          "passed": true,
+          "details": {
+            "deleted": true
+          }
+        },
+        {
+          "name": "object.esfahanAnchor",
+          "passed": true,
+          "details": {
+            "deleted": true
+          }
+        },
+        {
+          "name": "object.tehranAnchor",
+          "passed": true,
+          "details": {
+            "deleted": true
+          }
+        },
+        {
+          "name": "user.operator",
+          "passed": true,
+          "details": {
+            "removedFromWorkspace": true
+          }
+        },
+        {
+          "name": "user.tehran",
+          "passed": true,
+          "details": {
+            "removedFromWorkspace": true
+          }
+        },
+        {
+          "name": "user.esfahan",
+          "passed": true,
+          "details": {
+            "removedFromWorkspace": true
+          }
+        },
+        {
+          "name": "user.supervisor",
+          "passed": true,
+          "details": {
+            "removedFromWorkspace": true
+          }
+        },
+        {
+          "name": "user.noBase",
+          "passed": true,
+          "details": {
+            "removedFromWorkspace": true
+          }
+        },
+        {
+          "name": "user.broad",
+          "passed": true,
+          "details": {
+            "removedFromWorkspace": true
+          }
+        },
+        {
+          "name": "role.operator",
+          "passed": false,
+          "details": {
+            "error": "User workspaces not found: b70c3d8c-0974-4b92-ad16-80adfd536089"
+          }
+        },
+        {
+          "name": "role.tehran",
+          "passed": false,
+          "details": {
+            "error": "User workspaces not found: 725c1b86-4853-4a3b-ba07-99cb9513bd01"
+          }
+        },
+        {
+          "name": "role.esfahan",
+          "passed": false,
+          "details": {
+            "error": "User workspaces not found: 38c5d492-2d23-4202-b59f-e29068c6b2b1"
+          }
+        },
+        {
+          "name": "role.supervisor",
+          "passed": false,
+          "details": {
+            "error": "User workspaces not found: fff9e767-d7a8-448f-b79d-a12cbeac30a8"
+          }
+        },
+        {
+          "name": "role.noBase",
+          "passed": false,
+          "details": {
+            "error": "User workspaces not found: 55b4ad1a-a321-4bbb-8da1-6670d4671e22"
+          }
+        },
+        {
+          "name": "role.broad",
+          "passed": false,
+          "details": {
+            "error": "User workspaces not found: 46b052ad-d762-47b4-aa5f-e41581b1df19"
+          }
+        }
+      ]
+    },
+    {
+      "run": 2,
+      "steps": [
+        {
+          "name": "role.operator",
+          "passed": false,
+          "details": {
+            "error": "User workspaces not found: b70c3d8c-0974-4b92-ad16-80adfd536089"
+          }
+        },
+        {
+          "name": "role.tehran",
+          "passed": false,
+          "details": {
+            "error": "User workspaces not found: 725c1b86-4853-4a3b-ba07-99cb9513bd01"
+          }
+        },
+        {
+          "name": "role.esfahan",
+          "passed": false,
+          "details": {
+            "error": "User workspaces not found: 38c5d492-2d23-4202-b59f-e29068c6b2b1"
+          }
+        },
+        {
+          "name": "role.supervisor",
+          "passed": false,
+          "details": {
+            "error": "User workspaces not found: fff9e767-d7a8-448f-b79d-a12cbeac30a8"
+          }
+        },
+        {
+          "name": "role.noBase",
+          "passed": false,
+          "details": {
+            "error": "User workspaces not found: 55b4ad1a-a321-4bbb-8da1-6670d4671e22"
+          }
+        },
+        {
+          "name": "role.broad",
+          "passed": false,
+          "details": {
+            "error": "User workspaces not found: 46b052ad-d762-47b4-aa5f-e41581b1df19"
+          }
+        }
+      ],
+      "details": "everything else already gone; role deletion still blocked by the stale cached user-workspace role map"
+    },
+    {
+      "run": 3,
+      "generatedAt": "2026-12-22T05:13:07.764Z",
+      "steps": [
+        {
+          "name": "unregister.followUpScope",
+          "passed": true,
+          "details": {
+            "alreadyGone": true
+          }
+        },
+        {
+          "name": "unregister.workRecordScope",
+          "passed": true,
+          "details": {
+            "alreadyGone": true
+          }
+        },
+        {
+          "name": "apiKey.tehran",
+          "passed": true,
+          "details": {
+            "revoked": true
+          }
+        },
+        {
+          "name": "object.followUp",
+          "passed": true,
+          "details": {
+            "alreadyGone": true
+          }
+        },
+        {
+          "name": "object.workRecord",
+          "passed": true,
+          "details": {
+            "alreadyGone": true
+          }
+        },
+        {
+          "name": "object.registry",
+          "passed": true,
+          "details": {
+            "alreadyGone": true
+          }
+        },
+        {
+          "name": "object.esfahanAnchor",
+          "passed": true,
+          "details": {
+            "alreadyGone": true
+          }
+        },
+        {
+          "name": "object.tehranAnchor",
+          "passed": true,
+          "details": {
+            "alreadyGone": true
+          }
+        },
+        {
+          "name": "user.operator",
+          "passed": true,
+          "details": {
+            "alreadyGone": true
+          }
+        },
+        {
+          "name": "user.tehran",
+          "passed": true,
+          "details": {
+            "alreadyGone": true
+          }
+        },
+        {
+          "name": "user.esfahan",
+          "passed": true,
+          "details": {
+            "alreadyGone": true
+          }
+        },
+        {
+          "name": "user.supervisor",
+          "passed": true,
+          "details": {
+            "alreadyGone": true
+          }
+        },
+        {
+          "name": "user.noBase",
+          "passed": true,
+          "details": {
+            "alreadyGone": true
+          }
+        },
+        {
+          "name": "user.broad",
+          "passed": true,
+          "details": {
+            "alreadyGone": true
+          }
+        },
+        {
+          "name": "role.operator",
+          "passed": true,
+          "details": {
+            "label": "EPI-POC Operator",
+            "refreshedRoleMap": true,
+            "error": ""
+          }
+        },
+        {
+          "name": "role.tehran",
+          "passed": true,
+          "details": {
+            "label": "EPI-POC Tehran",
+            "refreshedRoleMap": false,
+            "error": ""
+          }
+        },
+        {
+          "name": "role.esfahan",
+          "passed": true,
+          "details": {
+            "label": "EPI-POC Esfahan",
+            "refreshedRoleMap": false,
+            "error": ""
+          }
+        },
+        {
+          "name": "role.supervisor",
+          "passed": true,
+          "details": {
+            "label": "EPI-POC Supervisor",
+            "refreshedRoleMap": false,
+            "error": ""
+          }
+        },
+        {
+          "name": "role.noBase",
+          "passed": true,
+          "details": {
+            "label": "EPI-POC NoBase",
+            "refreshedRoleMap": false,
+            "error": ""
+          }
+        },
+        {
+          "name": "role.broad",
+          "passed": true,
+          "details": {
+            "label": "EPI-POC BroadDefault",
+            "refreshedRoleMap": false,
+            "error": ""
+          }
+        },
+        {
+          "name": "secrets.temp-file-removed",
+          "passed": true,
+          "details": {}
+        }
+      ]
+    }
+  ]
+}

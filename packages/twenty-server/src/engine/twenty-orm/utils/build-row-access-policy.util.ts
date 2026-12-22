@@ -1,6 +1,7 @@
 import { isDefined } from 'twenty-shared/utils';
 
 import { buildRecordShareGate } from 'src/engine/core-modules/record-share/utils/build-record-share-gate.util';
+import { buildEntityPermissionScopeGate } from 'src/engine/twenty-orm/entity-permission-scope/utils/build-entity-permission-scope-gate.util';
 import {
   type RowAccessPolicy,
   type RowAccessPolicyContext,
@@ -29,6 +30,15 @@ export const buildRowAccessPolicy = ({
     return { kind: 'denied' };
   }
 
+  const entityPermissionScopeGate = buildEntityPermissionScopeGate({
+    context,
+    target,
+  });
+
+  if (entityPermissionScopeGate.kind === 'denied') {
+    return { kind: 'denied' };
+  }
+
   const recordShareGate = buildRecordShareGate({
     context,
     target,
@@ -41,6 +51,9 @@ export const buildRowAccessPolicy = ({
   }
 
   const conditions = [
+    entityPermissionScopeGate.kind === 'gated'
+      ? entityPermissionScopeGate.condition
+      : undefined,
     buildRolePredicate(context, target),
     recordShareGate.kind === 'gated' ? recordShareGate.condition : undefined,
   ].filter(isDefined);

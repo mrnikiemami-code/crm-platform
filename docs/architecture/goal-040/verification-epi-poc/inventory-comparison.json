@@ -1,0 +1,290 @@
+{
+  "generatedAt": "2026-12-22T05:14:46.526Z",
+  "unchangedDigests": 63,
+  "differences": [
+    {
+      "section": "core",
+      "key": "keyValuePair",
+      "before": {
+        "count": 157,
+        "md5": "dfa7052b53e5ca427321ccae1fb00b5f"
+      },
+      "after": {
+        "count": 167,
+        "md5": "62de0af12bc73bdadb03f9ba30a492a6"
+      },
+      "explained": true,
+      "reason": "native onboarding flags of the soft-deleted fixture users",
+      "fixtureRows": [
+        "ONBOARDING_CONNECT_ACCOUNT_PENDING:4",
+        "ONBOARDING_CREATE_PROFILE_PENDING:4",
+        "ONBOARDING_REVERSIBLE_STEP_HISTORY:2"
+      ]
+    },
+    {
+      "section": "core",
+      "key": "apiKeyActive",
+      "before": {
+        "count": 51,
+        "md5": "d23969e934553547ae7ae21dc0cf5985"
+      },
+      "after": {
+        "count": 52,
+        "md5": "c3c58288fa1eabfd9a0a434dbb0e1202"
+      },
+      "explained": true,
+      "reason": "fixture API key kept as a revoked row by the native revoke route",
+      "fixtureRows": [
+        "EPI-POC Tehran key:revoked=true"
+      ]
+    },
+    {
+      "section": "data",
+      "key": "data._salesInteraction",
+      "before": {
+        "count": 176,
+        "md5": "cfc8bda49bd8c925e347cf496b889797"
+      },
+      "after": {
+        "count": 176,
+        "md5": "39db220b2716e3a4a638ce32777a550e"
+      },
+      "explained": true,
+      "reason": "row data identical; the before digest used an unordered column list (string_agg without ORDER BY)",
+      "matchingOrder": [
+        "deletedAt",
+        "updatedAt",
+        "id"
+      ]
+    },
+    {
+      "section": "data",
+      "key": "data._taxPolicy",
+      "before": {
+        "count": 3,
+        "md5": "0f2973bdf718cf796253474ae3cfed81"
+      },
+      "after": {
+        "count": 3,
+        "md5": "fdfa2ec2b59d129e643e9e60a0199ed9"
+      },
+      "explained": true,
+      "reason": "row data identical; the before digest used an unordered column list (string_agg without ORDER BY)",
+      "matchingOrder": [
+        "deletedAt",
+        "id",
+        "updatedAt"
+      ]
+    },
+    {
+      "section": "data",
+      "key": "data.agentChatThread",
+      "before": {
+        "count": 2,
+        "md5": "96dd6f985c2b6755eabc034992213f5e"
+      },
+      "after": {
+        "count": 2,
+        "md5": "3ae240580d6a5efddcede63edfbc7d7d"
+      },
+      "explained": true,
+      "reason": "row data identical; the before digest used an unordered column list (string_agg without ORDER BY)",
+      "matchingOrder": [
+        "deletedAt",
+        "updatedAt",
+        "id"
+      ]
+    },
+    {
+      "section": "data",
+      "key": "data.agentMessage",
+      "before": {
+        "count": 3,
+        "md5": "29ee956113c9bc27b45fe1d9cdb5ecb0"
+      },
+      "after": {
+        "count": 3,
+        "md5": "5cd866846e5933ef6ceacac9f13e4801"
+      },
+      "explained": true,
+      "reason": "row data identical; the before digest used an unordered column list (string_agg without ORDER BY)",
+      "matchingOrder": [
+        "deletedAt",
+        "id",
+        "updatedAt"
+      ]
+    },
+    {
+      "section": "data",
+      "key": "data.agentMessagePart",
+      "before": {
+        "count": 5,
+        "md5": "9a8974771c065984e95f38e94ee7a0f2"
+      },
+      "after": {
+        "count": 5,
+        "md5": "cb59d42ac76c632f0d14f8c22a8e29be"
+      },
+      "explained": true,
+      "reason": "row data identical; the before digest used an unordered column list (string_agg without ORDER BY)",
+      "matchingOrder": [
+        "id",
+        "deletedAt",
+        "updatedAt"
+      ]
+    },
+    {
+      "section": "data",
+      "key": "data.agentTurn",
+      "before": {
+        "count": 2,
+        "md5": "439304d65204f9b8c772076181abcbfc"
+      },
+      "after": {
+        "count": 2,
+        "md5": "cc13890b80118beef8d0cc1fc71cd588"
+      },
+      "explained": true,
+      "reason": "row data identical; the before digest used an unordered column list (string_agg without ORDER BY)",
+      "matchingOrder": [
+        "id",
+        "deletedAt",
+        "updatedAt"
+      ]
+    },
+    {
+      "section": "data",
+      "key": "data.attachment",
+      "before": {
+        "count": 1,
+        "md5": "76643e7ed257cc2dcae8c88f6ef97adb"
+      },
+      "after": {
+        "count": 1,
+        "md5": "b2c6f5e29270ab92efe73ff7091b97b9"
+      },
+      "explained": true,
+      "reason": "row data identical; the before digest used an unordered column list (string_agg without ORDER BY)",
+      "matchingOrder": [
+        "updatedAt",
+        "deletedAt",
+        "id"
+      ]
+    },
+    {
+      "section": "data",
+      "key": "data.company",
+      "before": {
+        "count": 59,
+        "md5": "64f84ce60bef8178eb7974f9e890beff"
+      },
+      "after": {
+        "count": 59,
+        "md5": "a24b0152af1f0fa1837a186c977aa58b"
+      },
+      "explained": true,
+      "reason": "row data identical; the before digest used an unordered column list (string_agg without ORDER BY)",
+      "matchingOrder": [
+        "id",
+        "updatedAt",
+        "deletedAt"
+      ]
+    },
+    {
+      "section": "data",
+      "key": "data.note",
+      "before": {
+        "count": 1,
+        "md5": "5afab55071a5be1b9185e32ce8a041c3"
+      },
+      "after": {
+        "count": 1,
+        "md5": "4e99cc157e7237c7ed3e25b7234a4c5d"
+      },
+      "explained": true,
+      "reason": "row data identical; the before digest used an unordered column list (string_agg without ORDER BY)",
+      "matchingOrder": [
+        "id",
+        "updatedAt",
+        "deletedAt"
+      ]
+    },
+    {
+      "section": "data",
+      "key": "data.timelineActivity",
+      "before": {
+        "count": 10128,
+        "md5": "568e83feec7807f05fa85782f66f90d8"
+      },
+      "after": {
+        "count": 10128,
+        "md5": "283adb6a13739bda204fa39645d593ca"
+      },
+      "explained": true,
+      "reason": "row data identical; the before digest used an unordered column list (string_agg without ORDER BY)",
+      "matchingOrder": [
+        "id",
+        "deletedAt",
+        "updatedAt"
+      ]
+    },
+    {
+      "section": "data",
+      "key": "data.workflow",
+      "before": {
+        "count": 3,
+        "md5": "b462b8731ef6400260e046ddadd8eef0"
+      },
+      "after": {
+        "count": 3,
+        "md5": "7d0d69aa8aac5bd9f5768cffc9d3d2f0"
+      },
+      "explained": true,
+      "reason": "row data identical; the before digest used an unordered column list (string_agg without ORDER BY)",
+      "matchingOrder": [
+        "id",
+        "deletedAt",
+        "updatedAt"
+      ]
+    },
+    {
+      "section": "data",
+      "key": "data.workflowVersion",
+      "before": {
+        "count": 3,
+        "md5": "bf8c1d54105e37f8d78834b4f8a5f081"
+      },
+      "after": {
+        "count": 3,
+        "md5": "1c568b2b6a63f528a4fdaaebcf48bbcf"
+      },
+      "explained": true,
+      "reason": "row data identical; the before digest used an unordered column list (string_agg without ORDER BY)",
+      "matchingOrder": [
+        "deletedAt",
+        "id",
+        "updatedAt"
+      ]
+    },
+    {
+      "section": "data",
+      "key": "data.workspaceMember",
+      "before": {
+        "count": 3,
+        "md5": "486cc136e244ada579b5a9adec177ff5"
+      },
+      "after": {
+        "count": 3,
+        "md5": "bcfbcd5ff8657fb7fd138b0820c6a1e4"
+      },
+      "explained": true,
+      "reason": "row data identical; the before digest used an unordered column list (string_agg without ORDER BY)",
+      "matchingOrder": [
+        "deletedAt",
+        "id",
+        "updatedAt"
+      ]
+    }
+  ],
+  "allExplained": true
+}

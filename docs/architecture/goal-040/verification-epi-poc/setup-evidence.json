@@ -1,0 +1,59 @@
+{
+  "startedAt": "2026-12-22T04:52:56.725Z",
+  "checks": [
+    {
+      "id": "setup.objects",
+      "gate": "POC-01",
+      "pass": true,
+      "detail": {
+        "tehranAnchor": "epiSalesTehran",
+        "esfahanAnchor": "epiSalesEsfahan",
+        "registry": "epiAccessScope",
+        "workRecord": "epiWorkRecord",
+        "followUp": "epiFollowUp"
+      }
+    },
+    {
+      "id": "setup.seed",
+      "gate": "POC-08",
+      "pass": true,
+      "detail": {
+        "workRecords": 2550,
+        "followUps": 120,
+        "batchMsWorkRecords": [
+          52,
+          108,
+          26,
+          22,
+          66,
+          70,
+          68,
+          70,
+          64,
+          69,
+          70,
+          79,
+          80,
+          66,
+          66,
+          87,
+          76,
+          69,
+          72,
+          78,
+          68,
+          71,
+          77,
+          79,
+          75,
+          18
+        ],
+        "batchMsFollowUps": [
+          24,
+          26
+        ]
+      }
+    }
+  ],
+  "finishedAt": "2026-12-22T04:52:59.270Z"
+}

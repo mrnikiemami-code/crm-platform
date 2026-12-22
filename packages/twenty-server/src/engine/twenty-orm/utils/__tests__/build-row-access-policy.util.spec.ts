@@ -50,8 +50,14 @@ const person = buildObject({
 
 const environment: RowAccessPolicyEnvironment = {
   isRecordSharingEnabled: true,
-  flatFieldMetadataMaps: { byId: {} } as never,
-  flatObjectMetadataMaps: { byId: {} } as never,
+  flatFieldMetadataMaps: {
+    byUniversalIdentifier: {},
+    universalIdentifierById: {},
+  } as never,
+  flatObjectMetadataMaps: {
+    byUniversalIdentifier: {},
+    universalIdentifierById: {},
+  } as never,
   recordShareTableExpression: '"workspace"."recordShare"',
   resolveTableExpression: (objectMetadataId) =>
     `"workspace"."${objectMetadataId}"`,

@@ -1,0 +1,6 @@
+﻿engine/twenty-orm/repository/workspace-repository.js sha256=b838444f498f46ba13ef403b8cd2efb3cd6fe66b0318b5688a1426f57bc60b5b parity=True
+engine/twenty-orm/utils/build-row-access-policy.util.js sha256=324dc3305c1c52af1daf55702cab6d3b6ae2c3b0ba8df67115533d54f24c6474 parity=True
+engine/twenty-orm/entity-permission-scope/utils/build-entity-permission-scope-gate.util.js sha256=52d5423d84afa3140f5ac2c2497adfbc975836017340c340c8d6e64789f92546 parity=True
+engine/metadata-modules/role/services/workspace-roles-permissions-cache.service.js sha256=77c98f1499adf9fb5c1d18b8dd5e75e9ed5e61148d5694f262c9a2b0799654bc parity=True
+engine/core-modules/record-crud/services/common-api-context-builder.service.js sha256=d1e672a1064f1df0d55da3dc0dd04803b39cae97f3d80c0a7a1dbf832467d7ec parity=True
+main.js sha256=0f39976dfb7fa1136dc12c77666ed669a389cbb590e5dac98ce094f427733d77 parity=True

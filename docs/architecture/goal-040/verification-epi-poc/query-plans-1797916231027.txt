@@ -1,0 +1,45 @@
+-- page query (gate inside WHERE, before LIMIT)
+Limit (actual rows=61 loops=1)
+  Buffers: shared hit=90
+  ->  Sort (actual rows=61 loops=1)
+        Sort Key: "epiWorkRecord".name NULLS FIRST, "epiWorkRecord".id
+        Sort Method: top-N heapsort  Memory: 29kB
+        Buffers: shared hit=90
+        ->  Hash Join (actual rows=1305 loops=1)
+              Hash Cond: ("epiWorkRecord"."scopeId" = "epiWorkRecord_epiScope".id)
+              Buffers: shared hit=84
+              ->  Seq Scan on "_epiWorkRecord" "epiWorkRecord" (actual rows=2555 loops=1)
+                    Filter: (("deletedAt" IS NULL) AND ("scopeId" IS NOT NULL))
+                    Buffers: shared hit=83
+              ->  Hash (actual rows=1 loops=1)
+                    Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                    Buffers: shared hit=1
+                    ->  Seq Scan on "_epiAccessScope" "epiWorkRecord_epiScope" (actual rows=1 loops=1)
+                          Filter: (("deletedAt" IS NULL) AND ("anchorObjectUid" = ANY ('{14813a38-1dd4-4630-a746-e04353a9bd86}'::text[])))
+                          Rows Removed by Filter: 1
+                          Buffers: shared hit=1
+Planning:
+  Buffers: shared hit=244
+Planning Time: 0.423 ms
+Execution Time: 0.593 ms
+
+-- count query (gate inside WHERE, before COUNT)
+Aggregate (actual rows=1 loops=1)
+  Buffers: shared hit=84
+  ->  Hash Join (actual rows=1305 loops=1)
+        Hash Cond: ("epiWorkRecord"."scopeId" = "epiWorkRecord_epiScope".id)
+        Buffers: shared hit=84
+        ->  Seq Scan on "_epiWorkRecord" "epiWorkRecord" (actual rows=2555 loops=1)
+              Filter: (("deletedAt" IS NULL) AND ("scopeId" IS NOT NULL))
+              Buffers: shared hit=83
+        ->  Hash (actual rows=1 loops=1)
+              Buckets: 1024  Batches: 1  Memory Usage: 9kB
+              Buffers: shared hit=1
+              ->  Seq Scan on "_epiAccessScope" "epiWorkRecord_epiScope" (actual rows=1 loops=1)
+                    Filter: (("deletedAt" IS NULL) AND ("anchorObjectUid" = ANY ('{14813a38-1dd4-4630-a746-e04353a9bd86}'::text[])))
+                    Rows Removed by Filter: 1
+                    Buffers: shared hit=1
+Planning:
+  Buffers: shared hit=385
+Planning Time: 0.520 ms
+Execution Time: 0.449 ms

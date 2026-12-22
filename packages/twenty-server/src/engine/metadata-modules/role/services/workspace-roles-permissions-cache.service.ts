@@ -18,6 +18,10 @@ import { WorkspaceCacheProvider } from 'src/engine/workspace-cache/interfaces/wo
 
 import { RolePermissionFlagEntity } from 'src/engine/metadata-modules/role-permission-flag/role-permission-flag.entity';
 import { RoleEntity } from 'src/engine/metadata-modules/role/role.entity';
+import {
+  type ExplicitObjectRecordsGrants,
+  type ObjectPermissionsWithExplicitGrants,
+} from 'src/engine/twenty-orm/entity-permission-scope/types/object-permissions-with-explicit-grants.type';
 import { WorkspaceCache } from 'src/engine/workspace-cache/decorators/workspace-cache.decorator';
 import { type WorkspaceCacheProviderContext } from 'src/engine/workspace-cache/types/workspace-cache-provider-context.type';
 import { type WorkspaceCacheRowsRequirement } from 'src/engine/workspace-cache/types/workspace-cache-rows-requirement.type';
@@ -122,6 +126,10 @@ export class WorkspaceRolesPermissionsCacheService extends WorkspaceCacheProvide
         let canUpdate = role.canUpdateAllObjectRecords;
         let canSoftDelete = role.canSoftDeleteAllObjectRecords;
         let canDestroy = role.canDestroyAllObjectRecords;
+        let explicitObjectRecordsGrants: ExplicitObjectRecordsGrants = {
+          canReadObjectRecords: false,
+          canUpdateObjectRecords: false,
+        };
         const restrictedFields: RestrictedFieldsPermissions = {};
 
         const isWorkspaceMemberObject =
@@ -183,6 +191,13 @@ export class WorkspaceRolesPermissionsCacheService extends WorkspaceCacheProvide
               objectRecordPermissionsOverride?.canDestroyObjectRecords,
               canDestroy,
             );
+            explicitObjectRecordsGrants = {
+              canReadObjectRecords:
+                objectRecordPermissionsOverride?.canReadObjectRecords === true,
+              canUpdateObjectRecords:
+                objectRecordPermissionsOverride?.canUpdateObjectRecords ===
+                true,
+            };
           }
 
           const fieldPermissionsForObject = roleFieldPermissions.filter(
@@ -209,11 +224,12 @@ export class WorkspaceRolesPermissionsCacheService extends WorkspaceCacheProvide
           }
         }
 
-        objectRecordsPermissions[objectMetadataId] = {
+        const objectPermissions: ObjectPermissionsWithExplicitGrants = {
           canReadObjectRecords: canRead,
           canUpdateObjectRecords: canUpdate,
           canSoftDeleteObjectRecords: canSoftDelete,
           canDestroyObjectRecords: canDestroy,
+          explicitObjectRecordsGrants,
           restrictedFields,
           rowLevelPermissionPredicates: roleRowLevelPermissionPredicates.filter(
             (rowLevelPermissionPredicate) =>
@@ -226,6 +242,8 @@ export class WorkspaceRolesPermissionsCacheService extends WorkspaceCacheProvide
                 objectMetadataId,
             ),
         };
+
+        objectRecordsPermissions[objectMetadataId] = objectPermissions;
       }
 
       permissionsByRoleId[role.id] = objectRecordsPermissions;
