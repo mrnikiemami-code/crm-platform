@@ -10,10 +10,16 @@ const BASE = 'http://localhost:3002';
 const ORIGIN = BASE;
 const WORKSPACE_ID = 'afc7afb6-94ef-4142-872b-52a81b3e91dd';
 const WORKSPACE_SCHEMA = 'workspace_aemygqnvl0yhlv0fg3qwjt525';
-const EVIDENCE_DIR = path.resolve(
-  __dirname,
-  '../../../../../../docs/architecture/goal-040/verification-epi-poc',
-);
+// The first POC run's evidence stays in verification-epi-poc; later runs write
+// to their own folder so committed results are never overwritten
+const EVIDENCE_DIR =
+  process.env.EPI_POC_EVIDENCE_DIR ??
+  path.resolve(
+    __dirname,
+    '../../../../../../docs/architecture/goal-040/verification-epi-poc/hardening',
+  );
+
+fs.mkdirSync(EVIDENCE_DIR, { recursive: true });
 const LEDGER_PATH = path.join(EVIDENCE_DIR, 'fixture-ledger.json');
 const SECRETS_PATH = path.join(os.tmpdir(), 'epi-poc-secrets.json');
 
@@ -114,10 +120,11 @@ const errorText = (result) =>
   (result.errors ?? []).map((error) => error.message).join(' | ');
 
 const ROLES = {
-  operator: { label: 'EPI-POC Operator', grants: { tehranAnchor: 'rw', esfahanAnchor: 'rw', registry: 'rw', workRecord: 'rw', followUp: 'rw' } },
+  operator: { label: 'EPI-POC Operator', grants: { tehranAnchor: 'rw', esfahanAnchor: 'rw', registry: 'rw', workRecord: 'rw', followUp: 'rw', plainObject: 'rw' } },
   tehran: { label: 'EPI-POC Tehran', apiKeys: true, grants: { tehranAnchor: 'rw', registry: 'r', workRecord: 'rw', followUp: 'rw', attachment: 'rw', note: 'rw', noteTarget: 'rw', timelineActivity: 'r' }, restrictSecretNote: true },
   esfahan: { label: 'EPI-POC Esfahan', grants: { esfahanAnchor: 'rw', registry: 'r', workRecord: 'rw', followUp: 'rw' } },
-  supervisor: { label: 'EPI-POC Supervisor', grants: { tehranAnchor: 'r', esfahanAnchor: 'r', registry: 'r', workRecord: 'r', followUp: 'r' } },
+  // business objects writable on purpose: only the read-only anchors may block updates
+  supervisor: { label: 'EPI-POC Supervisor', grants: { tehranAnchor: 'r', esfahanAnchor: 'r', registry: 'r', workRecord: 'rw', followUp: 'rw' } },
   noBase: { label: 'EPI-POC NoBase', grants: { tehranAnchor: 'rw', registry: 'r' } },
   broad: { label: 'EPI-POC BroadDefault', broad: true, grants: {} },
 };
@@ -130,11 +137,12 @@ const standardObjectIds = () =>
   );
 
 // upsertObjectPermissions replaces the role's whole override set, so every
-// change sends the full list with the adjusted entries
+// change sends the full list with the adjusted entries; 'omit' drops the
+// override row itself
 const applyRoleGrants = async (admin, ledger, roleKey, adjustments = {}) => {
   const standardIds = standardObjectIds();
   const grants = { ...ROLES[roleKey].grants, ...adjustments };
-  const objectPermissions = Object.entries(grants).map(([grantKey, mode]) => ({
+  const objectPermissions = Object.entries(grants).filter(([, mode]) => mode !== 'omit').map(([grantKey, mode]) => ({
     objectMetadataId: ledger.objects[grantKey]?.id ?? standardIds[grantKey],
     canReadObjectRecords: mode !== 'none',
     canUpdateObjectRecords: mode === 'rw',

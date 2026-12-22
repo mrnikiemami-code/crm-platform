@@ -1,0 +1,78 @@
+{
+  "startedAt": "2026-12-22T07:15:15.081Z",
+  "checks": [
+    {
+      "id": "setup.objects",
+      "gate": "POC-01",
+      "pass": true,
+      "detail": {
+        "tehranAnchor": "epiSalesTehran",
+        "esfahanAnchor": "epiSalesEsfahan",
+        "registry": "epiAccessScope",
+        "workRecord": "epiWorkRecord",
+        "followUp": "epiFollowUp",
+        "plainObject": "epiPlainRecord"
+      }
+    },
+    {
+      "id": "setup.poc07.unbound-link-refused",
+      "gate": "POC-07",
+      "pass": true,
+      "detail": "Entity performing the request does not have permission: records cannot be linked to a permission-scoped record"
+    },
+    {
+      "id": "setup.declaration",
+      "gate": "POC-01",
+      "pass": true,
+      "detail": {
+        "status": "declared",
+        "registries": 1,
+        "anchors": 2,
+        "bindings": 2,
+        "auditEntries": 75
+      }
+    },
+    {
+      "id": "setup.seed",
+      "gate": "POC-08",
+      "pass": true,
+      "detail": {
+        "workRecords": 2550,
+        "followUps": 120,
+        "batchMsWorkRecords": [
+          75,
+          69,
+          77,
+          72,
+          64,
+          61,
+          66,
+          77,
+          82,
+          68,
+          72,
+          77,
+          67,
+          64,
+          59,
+          65,
+          63,
+          62,
+          63,
+          72,
+          77,
+          60,
+          71,
+          82,
+          77,
+          18
+        ],
+        "batchMsFollowUps": [
+          16,
+          9
+        ]
+      }
+    }
+  ],
+  "finishedAt": "2026-12-22T07:15:28.975Z"
+}

@@ -3,7 +3,10 @@ import { randomBytes } from 'node:crypto';
 import { isDefined } from 'twenty-shared/utils';
 
 import { type EntityPermissionScopeIndex } from 'src/engine/twenty-orm/entity-permission-scope/types/entity-permission-scope-index.type';
-import { getEntityPermissionScopeIndex } from 'src/engine/twenty-orm/entity-permission-scope/utils/get-entity-permission-scope-index.util';
+import {
+  getEntityPermissionScopeIndex,
+  isEntityPermissionScopeDenied,
+} from 'src/engine/twenty-orm/entity-permission-scope/utils/get-entity-permission-scope-index.util';
 import {
   type AnchorAdmission,
   resolveAdmittedAnchorUniversalIdentifiers,
@@ -20,6 +23,9 @@ import { escapeIdentifier } from 'src/engine/workspace-manager/workspace-migrati
 
 const ALWAYS_FALSE_SQL = '1=0';
 
+// Nested reference checks stop here and only admit empty references
+const MAX_ENTITY_PERMISSION_SCOPE_REFERENCE_DEPTH = 3;
+
 type ScopedConditionArgs = {
   context: RowAccessPolicyContext;
   index: EntityPermissionScopeIndex;
@@ -28,8 +34,13 @@ type ScopedConditionArgs = {
   admission: AnchorAdmission;
 };
 
+export type BuildReferencedPolicy = (
+  target: RowAccessPolicyTarget,
+) => RowAccessPolicy;
+
 const buildAnchorParameter = (
   args: Omit<ScopedConditionArgs, 'tableAlias' | 'objectMetadataId'>,
+  registryObjectMetadataId: string,
 ): { parameterName: string; parameters: Record<string, string[]> } => {
   const parameterName = `entityPermissionScopeAnchors_${randomBytes(5).toString('hex')}`;
 
@@ -41,13 +52,12 @@ const buildAnchorParameter = (
         flatObjectMetadataMaps: args.context.environment.flatObjectMetadataMaps,
         index: args.index,
         admission: args.admission,
+        registryObjectMetadataId,
       }),
     },
   };
 };
 
-// Returns undefined when the object is not scoped, and an always-false
-// condition when its binding or registry configuration is not valid
 const buildScopedObjectCondition = (
   args: ScopedConditionArgs,
 ): SqlCondition | undefined => {
@@ -61,7 +71,10 @@ const buildScopedObjectCondition = (
   }
 
   if (registry?.kind === 'registry') {
-    const { parameterName, parameters } = buildAnchorParameter(args);
+    const { parameterName, parameters } = buildAnchorParameter(
+      args,
+      registry.objectMetadataId,
+    );
 
     return {
       sql: `${escapedAlias}.${escapeIdentifier(registry.anchorColumnName)} = ANY(:${parameterName})`,
@@ -81,7 +94,10 @@ const buildScopedObjectCondition = (
     return { sql: ALWAYS_FALSE_SQL, parameters: {} };
   }
 
-  const { parameterName, parameters } = buildAnchorParameter(args);
+  const { parameterName, parameters } = buildAnchorParameter(
+    args,
+    boundRegistry.objectMetadataId,
+  );
   const scopeColumn = `${escapedAlias}.${escapeIdentifier(boundObject.scopeJoinColumnName)}`;
   const registryAlias = escapeIdentifier(`${tableAlias}_epiScope`);
   const registryTableExpression = context.environment.resolveTableExpression(
@@ -94,55 +110,90 @@ const buildScopedObjectCondition = (
   };
 };
 
+// A reference to a scoped record is readable only while the referenced row
+// is live and passes its own complete row policy for this subject; writes
+// only reach rows whose scoped references are empty, so pre-linked rows
+// can be neither changed nor detached
 const buildReferenceConditions = ({
   context,
   index,
-  tableAlias,
-  objectMetadataId,
-}: Omit<ScopedConditionArgs, 'admission'>): SqlCondition[] =>
-  (index.referencesByObjectMetadataId.get(objectMetadataId) ?? []).map(
-    (reference) => {
-      const referenceColumn = `${escapeIdentifier(tableAlias)}.${escapeIdentifier(reference.joinColumnName)}`;
-      const referencedAlias = `${tableAlias}_${reference.joinColumnName}_epiRef`;
-      const referencedCondition = buildScopedObjectCondition({
-        context,
-        index,
-        tableAlias: referencedAlias,
-        objectMetadataId: reference.targetObjectMetadataId,
-        admission: 'read',
-      });
+  target,
+  buildReferencedPolicy,
+}: {
+  context: RowAccessPolicyContext;
+  index: EntityPermissionScopeIndex;
+  target: RowAccessPolicyTarget;
+  buildReferencedPolicy: BuildReferencedPolicy;
+}): SqlCondition[] =>
+  (
+    index.referencesByObjectMetadataId.get(target.flatObjectMetadata.id) ?? []
+  ).map((reference) => {
+    const referenceColumn = `${escapeIdentifier(target.tableAlias)}.${escapeIdentifier(reference.joinColumnName)}`;
+    const emptyReference = {
+      sql: `${referenceColumn} IS NULL`,
+      parameters: {},
+    };
+    const referencedUniversalIdentifier =
+      context.environment.flatObjectMetadataMaps.universalIdentifierById[
+        reference.targetObjectMetadataId
+      ];
+    const referencedObject = isDefined(referencedUniversalIdentifier)
+      ? context.environment.flatObjectMetadataMaps.byUniversalIdentifier[
+          referencedUniversalIdentifier
+        ]
+      : undefined;
 
-      if (!isDefined(referencedCondition)) {
-        return { sql: 'TRUE', parameters: {} };
-      }
+    if (
+      target.operationType !== 'select' ||
+      target.depth >= MAX_ENTITY_PERMISSION_SCOPE_REFERENCE_DEPTH ||
+      !isDefined(referencedObject)
+    ) {
+      return emptyReference;
+    }
 
-      const escapedReferencedAlias = escapeIdentifier(referencedAlias);
+    const referencedAlias = `${target.tableAlias}_${reference.joinColumnName}_epiRef`;
+    const referencedPolicy = buildReferencedPolicy({
+      tableAlias: referencedAlias,
+      flatObjectMetadata: referencedObject,
+      operationType: 'select',
+      depth: target.depth + 1,
+    });
 
-      return {
-        sql: `${referenceColumn} IS NULL OR EXISTS (SELECT 1 FROM ${context.environment.resolveTableExpression(reference.targetObjectMetadataId)} AS ${escapedReferencedAlias} WHERE ${escapedReferencedAlias}."id" = ${referenceColumn} AND (${referencedCondition.sql}))`,
-        parameters: referencedCondition.parameters,
-      };
-    },
-  );
+    if (referencedPolicy.kind === 'denied') {
+      return emptyReference;
+    }
+
+    const escapedReferencedAlias = escapeIdentifier(referencedAlias);
+    const referencedRowCondition =
+      referencedPolicy.kind === 'gated'
+        ? ` AND (${referencedPolicy.condition.sql})`
+        : '';
+
+    return {
+      sql: `${referenceColumn} IS NULL OR EXISTS (SELECT 1 FROM ${context.environment.resolveTableExpression(reference.targetObjectMetadataId)} AS ${escapedReferencedAlias} WHERE ${escapedReferencedAlias}."id" = ${referenceColumn} AND ${escapedReferencedAlias}."deletedAt" IS NULL${referencedRowCondition})`,
+      parameters:
+        referencedPolicy.kind === 'gated'
+          ? referencedPolicy.condition.parameters
+          : {},
+    };
+  });
 
 export const buildEntityPermissionScopeGate = ({
   context,
   target,
+  buildReferencedPolicy,
 }: {
   context: RowAccessPolicyContext;
   target: RowAccessPolicyTarget;
+  buildReferencedPolicy: BuildReferencedPolicy;
 }): RowAccessPolicy => {
   const index = getEntityPermissionScopeIndex({
     flatObjectMetadataMaps: context.environment.flatObjectMetadataMaps,
     flatFieldMetadataMaps: context.environment.flatFieldMetadataMaps,
+    declaration: context.environment.entityPermissionScopeDeclaration,
   });
-  const objectMetadataId = target.flatObjectMetadata.id;
 
-  if (
-    index.boundObjectByObjectMetadataId.get(objectMetadataId)?.kind ===
-      'invalid' ||
-    index.registryByObjectMetadataId.get(objectMetadataId)?.kind === 'invalid'
-  ) {
+  if (isEntityPermissionScopeDenied(index, target.flatObjectMetadata)) {
     return { kind: 'denied' };
   }
 
@@ -151,14 +202,14 @@ export const buildEntityPermissionScopeGate = ({
       context,
       index,
       tableAlias: target.tableAlias,
-      objectMetadataId,
+      objectMetadataId: target.flatObjectMetadata.id,
       admission: resolveAnchorAdmissionForOperation(target.operationType),
     }),
     ...buildReferenceConditions({
       context,
       index,
-      tableAlias: target.tableAlias,
-      objectMetadataId,
+      target,
+      buildReferencedPolicy,
     }),
   ].filter(isDefined);
 

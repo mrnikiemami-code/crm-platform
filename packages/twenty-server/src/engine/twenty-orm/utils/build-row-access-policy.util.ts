@@ -33,6 +33,8 @@ export const buildRowAccessPolicy = ({
   const entityPermissionScopeGate = buildEntityPermissionScopeGate({
     context,
     target,
+    buildReferencedPolicy: (referencedTarget) =>
+      buildRowAccessPolicy({ ...context, ...referencedTarget }),
   });
 
   if (entityPermissionScopeGate.kind === 'denied') {

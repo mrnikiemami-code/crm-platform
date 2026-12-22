@@ -1,0 +1,45 @@
+-- page query (gate inside WHERE, before LIMIT)
+Limit (actual rows=61 loops=1)
+  Buffers: shared hit=91
+  ->  Sort (actual rows=61 loops=1)
+        Sort Key: "epiWorkRecord".name NULLS FIRST, "epiWorkRecord".id
+        Sort Method: top-N heapsort  Memory: 29kB
+        Buffers: shared hit=91
+        ->  Hash Join (actual rows=1301 loops=1)
+              Hash Cond: ("epiWorkRecord"."scopeId" = "epiWorkRecord_epiScope".id)
+              Buffers: shared hit=85
+              ->  Seq Scan on "_epiWorkRecord" "epiWorkRecord" (actual rows=2551 loops=1)
+                    Filter: (("deletedAt" IS NULL) AND ("scopeId" IS NOT NULL))
+                    Buffers: shared hit=83
+              ->  Hash (actual rows=1 loops=1)
+                    Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                    Buffers: shared hit=2
+                    ->  Index Scan using "IDX_UNIQUE_3a6b68c21a3d5d3f46e8ed27b09" on "_epiAccessScope" "epiWorkRecord_epiScope" (actual rows=1 loops=1)
+                          Index Cond: ("anchorObjectUid" = ANY ('{445e92fb-8b8e-402b-a42b-f15c8d8877a9}'::text[]))
+                          Filter: ("deletedAt" IS NULL)
+                          Buffers: shared hit=2
+Planning:
+  Buffers: shared hit=262
+Planning Time: 0.414 ms
+Execution Time: 0.626 ms
+
+-- count query (gate inside WHERE, before COUNT)
+Aggregate (actual rows=1 loops=1)
+  Buffers: shared hit=85
+  ->  Hash Join (actual rows=1301 loops=1)
+        Hash Cond: ("epiWorkRecord"."scopeId" = "epiWorkRecord_epiScope".id)
+        Buffers: shared hit=85
+        ->  Seq Scan on "_epiWorkRecord" "epiWorkRecord" (actual rows=2551 loops=1)
+              Filter: (("deletedAt" IS NULL) AND ("scopeId" IS NOT NULL))
+              Buffers: shared hit=83
+        ->  Hash (actual rows=1 loops=1)
+              Buckets: 1024  Batches: 1  Memory Usage: 9kB
+              Buffers: shared hit=2
+              ->  Index Scan using "IDX_UNIQUE_3a6b68c21a3d5d3f46e8ed27b09" on "_epiAccessScope" "epiWorkRecord_epiScope" (actual rows=1 loops=1)
+                    Index Cond: ("anchorObjectUid" = ANY ('{445e92fb-8b8e-402b-a42b-f15c8d8877a9}'::text[]))
+                    Filter: ("deletedAt" IS NULL)
+                    Buffers: shared hit=2
+Planning:
+  Buffers: shared hit=403
+Planning Time: 0.510 ms
+Execution Time: 0.440 ms

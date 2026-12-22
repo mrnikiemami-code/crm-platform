@@ -1,6 +1,9 @@
 import { type ObjectsPermissions } from 'twenty-shared/types';
 
+import { type FlatObjectMetadata } from 'src/engine/metadata-modules/flat-object-metadata/types/flat-object-metadata.type';
+import { type EntityPermissionScopeDeclarationCacheValue } from 'src/engine/twenty-orm/entity-permission-scope/types/entity-permission-scope-declaration.type';
 import {
+  DECLARED,
   accessScope,
   anchorField,
   attachment,
@@ -9,6 +12,7 @@ import {
   buildScopeRelationField,
   grant,
   person,
+  plainObject,
   workRecord,
 } from 'src/engine/twenty-orm/entity-permission-scope/utils/__tests__/entity-permission-scope.fixture';
 import { getEntityPermissionScopeIndex } from 'src/engine/twenty-orm/entity-permission-scope/utils/get-entity-permission-scope-index.util';
@@ -17,15 +21,21 @@ import {
   resolveEntityPermissionScopeWriteRefusal,
 } from 'src/engine/twenty-orm/entity-permission-scope/utils/resolve-entity-permission-scope-write-refusal.util';
 
-const environment = buildScopeEnvironment([
-  anchorField,
-  buildScopeRelationField(),
-  attachmentTargetField,
-]);
-const index = getEntityPermissionScopeIndex({
-  flatObjectMetadataMaps: environment.flatObjectMetadataMaps,
-  flatFieldMetadataMaps: environment.flatFieldMetadataMaps,
-});
+const buildIndex = (
+  declaration: EntityPermissionScopeDeclarationCacheValue,
+) => {
+  const environment = buildScopeEnvironment(
+    [anchorField, buildScopeRelationField(), attachmentTargetField],
+    undefined,
+    declaration,
+  );
+
+  return getEntityPermissionScopeIndex({
+    flatObjectMetadataMaps: environment.flatObjectMetadataMaps,
+    flatFieldMetadataMaps: environment.flatFieldMetadataMaps,
+    declaration,
+  });
+};
 
 const OPERATOR: ObjectsPermissions = {
   [accessScope.id]: grant({ read: true, update: true }),
@@ -35,19 +45,21 @@ const MEMBER: ObjectsPermissions = {
 };
 
 const refusal = ({
-  objectMetadataId = workRecord.id,
+  flatObjectMetadata = workRecord,
   kind,
   writtenRecords = [],
   objectsPermissions = MEMBER,
+  declaration = DECLARED,
 }: {
-  objectMetadataId?: string;
+  flatObjectMetadata?: FlatObjectMetadata;
   kind: EntityPermissionScopeWriteKind;
   writtenRecords?: Record<string, unknown>[];
   objectsPermissions?: ObjectsPermissions;
+  declaration?: EntityPermissionScopeDeclarationCacheValue;
 }) =>
   resolveEntityPermissionScopeWriteRefusal({
-    index,
-    objectMetadataId,
+    index: buildIndex(declaration),
+    flatObjectMetadata,
     kind,
     objectsPermissions,
     writtenRecords,
@@ -82,22 +94,32 @@ describe('resolveEntityPermissionScopeWriteRefusal', () => {
   });
 
   it('lets only an explicitly granted operator write the registry', () => {
-    expect(refusal({ objectMetadataId: accessScope.id, kind: 'insert' })).toBe(
+    expect(refusal({ flatObjectMetadata: accessScope, kind: 'insert' })).toBe(
       'only an explicitly granted operator may change the permission scope registry',
     );
     expect(
       refusal({
-        objectMetadataId: accessScope.id,
+        flatObjectMetadata: accessScope,
         kind: 'insert',
         objectsPermissions: OPERATOR,
       }),
     ).toBeUndefined();
   });
 
+  it('never destroys a registry row that records may depend on', () => {
+    expect(
+      refusal({
+        flatObjectMetadata: accessScope,
+        kind: 'delete',
+        objectsPermissions: OPERATOR,
+      }),
+    ).toBe('delete is not available for the permission scope registry');
+  });
+
   it('keeps the anchor of a registry row immutable', () => {
     expect(
       refusal({
-        objectMetadataId: accessScope.id,
+        flatObjectMetadata: accessScope,
         kind: 'update',
         objectsPermissions: OPERATOR,
         writtenRecords: [{ anchorObjectUid: 'other-anchor-uid' }],
@@ -108,23 +130,45 @@ describe('resolveEntityPermissionScopeWriteRefusal', () => {
   it('refuses linking a secondary record to a scoped record', () => {
     expect(
       refusal({
-        objectMetadataId: attachment.id,
+        flatObjectMetadata: attachment,
         kind: 'insert',
         writtenRecords: [{ targetWorkRecordId: 'record-1' }],
       }),
     ).toBe('records cannot be linked to a permission-scoped record');
     expect(
       refusal({
-        objectMetadataId: attachment.id,
-        kind: 'update',
+        flatObjectMetadata: attachment,
+        kind: 'insert',
         writtenRecords: [{ targetWorkRecordId: null }],
+      }),
+    ).toBeUndefined();
+  });
+
+  it('refuses every write on custom objects while the declaration is malformed', () => {
+    const malformed: EntityPermissionScopeDeclarationCacheValue = {
+      status: 'malformed',
+      reason: 'test',
+    };
+
+    expect(
+      refusal({
+        flatObjectMetadata: plainObject,
+        kind: 'insert',
+        declaration: malformed,
+      }),
+    ).toBe('the permission scope configuration of this object is not valid');
+    expect(
+      refusal({
+        flatObjectMetadata: person,
+        kind: 'delete',
+        declaration: malformed,
       }),
     ).toBeUndefined();
   });
 
   it('does not touch unregistered objects', () => {
     expect(
-      refusal({ objectMetadataId: person.id, kind: 'delete' }),
+      refusal({ flatObjectMetadata: person, kind: 'delete' }),
     ).toBeUndefined();
   });
 });

@@ -18,10 +18,10 @@ const {
   errorText,
 } = require('./epi-poc-lib.cjs');
 
-const FIXTURE_EMAIL = /^epi\.[a-z]+@local\.test$/;
+const FIXTURE_EMAIL = /^epi[0-9]*\.[a-z]+@local\.test$/;
 const FIXTURE_ROLE_LABEL = /^EPI-POC /;
 const FIXTURE_OBJECT_NAME = /^epi[A-Z]/;
-const OBJECT_DELETE_ORDER = ['followUp', 'workRecord', 'registry', 'esfahanAnchor', 'tehranAnchor'];
+const OBJECT_DELETE_ORDER = ['followUp', 'workRecord', 'registry', 'plainObject', 'esfahanAnchor', 'tehranAnchor'];
 const BINDING_FIELD_KEYS = ['followUpScope', 'workRecordScope'];
 
 const steps = [];
@@ -58,6 +58,125 @@ const unregisterBindings = async (admin, ledger) => {
     }
 
     record(`unregister.${fieldKey}`, true, { hadBinding: Boolean(entityPermissionScope) });
+  }
+};
+
+const DECLARATION = `query { entityPermissionScopeDeclaration }`;
+const LINK_TABLES = ['timelineActivity', 'noteTarget', 'attachment', 'taskTarget'];
+const fixtureUniversalIdentifiers = (ledger) => new Set(Object.values(ledger.objects).map((object) => object.universalIdentifier));
+
+const declaredFixtureEntries = async (admin, ledger) => {
+  const { entityPermissionScopeDeclaration: value } = await gqlOrThrow(admin, DECLARATION, undefined, 'metadata');
+
+  if (value?.status === 'malformed') {
+    throw new Error(`declaration is malformed (${value.reason}); refusing to touch it`);
+  }
+
+  if (value?.status !== 'declared') return [];
+
+  const owned = fixtureUniversalIdentifiers(ledger);
+  const { registries, anchors, bindings } = value.declaration;
+
+  return [
+    ...registries.map((entry) => ({ subject: entry.registryObjectUniversalIdentifier, state: entry.state })),
+    ...anchors.map((entry) => ({ subject: entry.anchorObjectUniversalIdentifier, state: entry.state })),
+    ...bindings.map((entry) => ({ subject: entry.businessObjectUniversalIdentifier, state: entry.state })),
+  ].filter((entry) => owned.has(entry.subject));
+};
+
+// retire first so the objects deny everything while their data is removed
+const retireDeclaration = async (admin, ledger) => {
+  const entries = await declaredFixtureEntries(admin, ledger);
+  const objectIdByUniversalIdentifier = Object.fromEntries(Object.values(ledger.objects).map((object) => [object.universalIdentifier, object.id]));
+
+  for (const subject of new Set(entries.filter((entry) => entry.state === 'active').map((entry) => entry.subject))) {
+    await gqlOrThrow(admin, `mutation($id: UUID!) { retireEntityPermissionScopeSubject(objectMetadataId: $id) }`, { id: objectIdByUniversalIdentifier[subject] }, 'metadata');
+  }
+
+  record('declaration.retired', (await declaredFixtureEntries(admin, ledger)).every((entry) => entry.state === 'retired'), { entries: entries.length });
+};
+
+const forgetDeclaration = async (admin, ledger) => {
+  const entries = await declaredFixtureEntries(admin, ledger);
+
+  for (const subject of new Set(entries.map((entry) => entry.subject))) {
+    await gqlOrThrow(admin, `mutation($subject: UUID!) { forgetEntityPermissionScopeSubject(subjectUniversalIdentifier: $subject) }`, { subject }, 'metadata');
+  }
+
+  record('declaration.forgotten', (await declaredFixtureEntries(admin, ledger)).length === 0, { forgotten: new Set(entries.map((entry) => entry.subject)).size });
+};
+
+// The target columns exist only for the fixture objects, so every row matched
+// here links a fixture record; rows are removed by exact id
+const purgeLinkedRows = (ledger) => {
+  for (const table of LINK_TABLES) {
+    const columns = psql(`select column_name from information_schema.columns where table_schema = '${WORKSPACE_SCHEMA}' and table_name = '${table}' and column_name in (${Object.values(ledger.objects).map((object) => `'target${object.nameSingular[0].toUpperCase()}${object.nameSingular.slice(1)}Id'`).join(', ')});`).split('\n').filter(Boolean);
+
+    if (columns.length === 0) {
+      record(`linked.${table}`, true, { columns: 0 });
+      continue;
+    }
+
+    const ids = psql(`select id from ${WORKSPACE_SCHEMA}."${table}" where ${columns.map((column) => `"${column}" is not null`).join(' or ')};`).split('\n').filter(Boolean);
+
+    if (ids.length > 0) {
+      psql(`delete from ${WORKSPACE_SCHEMA}."${table}" where id in (${ids.map((id) => `'${id}'`).join(', ')});`);
+    }
+
+    record(`linked.${table}`, true, { removedIds: ids });
+  }
+
+  const noteIds = [...(ledger.repro?.noteIds ?? []), ...(ledger.notes ?? []).map((note) => note.id ?? note)].filter(Boolean);
+
+  for (const noteId of noteIds) {
+    const title = psql(`select coalesce(title, '') from ${WORKSPACE_SCHEMA}.note where id = '${noteId}';`);
+
+    if (title === '') {
+      record(`note.${noteId}`, true, { alreadyGone: true });
+      continue;
+    }
+
+    assertOwned(`note.${noteId}`, title.startsWith('EPI-'), { title });
+    psql(`delete from ${WORKSPACE_SCHEMA}.note where id = '${noteId}';`);
+    record(`note.${noteId}`, true, { title });
+  }
+};
+
+// workflows created by the hardening run, destroyed through the native API;
+// the core mapping row and their timeline rows are then removed by exact id
+const purgeWorkflows = async (admin, ledger) => {
+  const workflowIds = ledger.hardening?.workflowIds ?? [];
+
+  for (const runId of ledger.hardening?.workflowRunIds ?? []) {
+    const exists = psql(`select count(*) from ${WORKSPACE_SCHEMA}."workflowRun" where id = '${runId}';`) === '1';
+
+    if (exists) await gqlOrThrow(admin, `mutation($id: UUID!) { destroyWorkflowRun(id: $id) { id } }`, { id: runId });
+    record(`workflowRun.${runId}`, psql(`select count(*) from ${WORKSPACE_SCHEMA}."workflowRun" where id = '${runId}';`) === '0', { existed: exists });
+  }
+
+  for (const workflowId of workflowIds) {
+    const name = psql(`select coalesce(name, '') from ${WORKSPACE_SCHEMA}.workflow where id = '${workflowId}';`);
+    const versionIds = psql(`select id from ${WORKSPACE_SCHEMA}."workflowVersion" where "workflowId" = '${workflowId}';`).split('\n').filter(Boolean);
+
+    if (name !== '') {
+      assertOwned(`workflow.${workflowId}`, name.startsWith('EPI-H-'), { name });
+      await gqlOrThrow(admin, `mutation($id: UUID!) { destroyWorkflow(id: $id) { id } }`, { id: workflowId });
+    }
+
+    for (const versionId of versionIds) {
+      if (psql(`select count(*) from ${WORKSPACE_SCHEMA}."workflowVersion" where id = '${versionId}';`) === '1') {
+        await gqlOrThrow(admin, `mutation($id: UUID!) { destroyWorkflowVersion(id: $id) { id } }`, { id: versionId });
+      }
+    }
+
+    const timelineIds = psql(`select id from ${WORKSPACE_SCHEMA}."timelineActivity" where "targetWorkflowId" = '${workflowId}'${versionIds.length > 0 ? ` or "targetWorkflowVersionId" in (${versionIds.map((id) => `'${id}'`).join(', ')})` : ''};`).split('\n').filter(Boolean);
+
+    if (timelineIds.length > 0) {
+      psql(`delete from ${WORKSPACE_SCHEMA}."timelineActivity" where id in (${timelineIds.map((id) => `'${id}'`).join(', ')});`);
+    }
+
+    psql(`delete from core.workflow where "workspaceId" = '${WORKSPACE_ID}' and "workspaceWorkflowId" = '${workflowId}';`);
+    record(`workflow.${workflowId}`, psql(`select (select count(*) from ${WORKSPACE_SCHEMA}.workflow where id = '${workflowId}') + (select count(*) from ${WORKSPACE_SCHEMA}."workflowVersion" where "workflowId" = '${workflowId}') + (select count(*) from core.workflow where "workspaceWorkflowId" = '${workflowId}');`) === '0', { name, removedTimelineIds: timelineIds });
   }
 };
 
@@ -116,7 +235,7 @@ const removeUsers = async (admin, ledger) => {
 
     assertOwned(`user.${userKey}`, row === user.email && FIXTURE_EMAIL.test(row), { email: row });
 
-    const otherActiveMembers = Number(psql(`select count(*) from ${WORKSPACE_SCHEMA}."workspaceMember" where "deletedAt" is null and "userEmail" not like 'epi.%@local.test';`));
+    const otherActiveMembers = Number(psql(`select count(*) from ${WORKSPACE_SCHEMA}."workspaceMember" where "deletedAt" is null and "userEmail" !~ '^epi[0-9]*\\.[a-z]+@local\\.test$';`));
 
     // the native removal deletes the whole workspace when the last member leaves
     assertOwned(`user.${userKey}.workspace-keeps-members`, otherActiveMembers >= 2, { otherActiveMembers });
@@ -159,9 +278,13 @@ const main = async () => {
   const admin = await mintAdmin();
 
   try {
+    await retireDeclaration(admin, ledger);
+    await purgeWorkflows(admin, ledger);
     await unregisterBindings(admin, ledger);
     await revokeApiKeys(admin, ledger);
+    purgeLinkedRows(ledger);
     await deleteObjects(admin, ledger);
+    await forgetDeclaration(admin, ledger);
     await removeUsers(admin, ledger);
     await deleteRoles(admin, ledger);
   } finally {

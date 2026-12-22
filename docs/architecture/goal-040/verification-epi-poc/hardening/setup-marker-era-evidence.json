@@ -1,0 +1,82 @@
+{
+  "startedAt": "2026-12-22T06:00:04.987Z",
+  "checks": [
+    {
+      "id": "setup.objects",
+      "gate": "POC-01",
+      "pass": true,
+      "detail": {
+        "tehranAnchor": "epiSalesTehran",
+        "esfahanAnchor": "epiSalesEsfahan",
+        "registry": "epiAccessScope",
+        "workRecord": "epiWorkRecord",
+        "followUp": "epiFollowUp",
+        "plainObject": "epiPlainRecord"
+      }
+    },
+    {
+      "id": "setup.bind.workRecord",
+      "gate": "POC-01",
+      "pass": true,
+      "detail": {
+        "joinColumnName": "scopeId"
+      }
+    },
+    {
+      "id": "setup.poc07.unbound-link-refused",
+      "gate": "POC-07",
+      "pass": true,
+      "detail": "Entity performing the request does not have permission: records cannot be linked to a permission-scoped record"
+    },
+    {
+      "id": "setup.bind.followUp",
+      "gate": "POC-01",
+      "pass": true,
+      "detail": {
+        "joinColumnName": "scopeId"
+      }
+    },
+    {
+      "id": "setup.seed",
+      "gate": "POC-08",
+      "pass": true,
+      "detail": {
+        "workRecords": 2550,
+        "followUps": 120,
+        "batchMsWorkRecords": [
+          73,
+          19,
+          62,
+          73,
+          65,
+          74,
+          79,
+          66,
+          60,
+          63,
+          76,
+          72,
+          89,
+          70,
+          21,
+          67,
+          61,
+          64,
+          63,
+          61,
+          63,
+          65,
+          63,
+          63,
+          71,
+          13
+        ],
+        "batchMsFollowUps": [
+          17,
+          9
+        ]
+      }
+    }
+  ],
+  "finishedAt": "2026-12-22T06:00:25.492Z"
+}

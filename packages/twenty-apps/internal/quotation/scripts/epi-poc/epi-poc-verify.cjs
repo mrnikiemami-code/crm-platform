@@ -151,13 +151,13 @@ const main = async () => {
     `select o."nameSingular" || '|' || o."isSystem" || '|' || o."isActive" || '|' || a.name from core."objectMetadata" o join core.application a on a.id = o."applicationId" where o."workspaceId" = '${WORKSPACE_ID}' and o."nameSingular" like 'epi%' order by 1;`,
   ).split('\n');
 
-  check('metadata.objects-custom-non-system', 'POC-01', objectRows.length === 5 && objectRows.every((row) => row.endsWith('|false|true|Custom')), objectRows);
+  check('metadata.objects-custom-non-system', 'POC-01', objectRows.length === 6 && objectRows.every((row) => row.endsWith('|false|true|Custom')), objectRows);
 
-  const bindingRows = psql(
-    `select o."nameSingular" || '|' || (f.settings->>'joinColumnName') || '|' || (f.settings->'entityPermissionScope'->>'scopeFieldUniversalIdentifier' = f."universalIdentifier"::text) || '|' || (f.settings->'entityPermissionScope'->>'businessObjectUniversalIdentifier' = o."universalIdentifier"::text) from core."fieldMetadata" f join core."objectMetadata" o on o.id = f."objectMetadataId" where f."workspaceId" = '${WORKSPACE_ID}' and f.settings ? 'entityPermissionScope' order by 1;`,
-  ).split('\n');
+  const declarationRow = psql(`select type || '|' || ("userId" is null) || '|' || ("applicationId" is null) || '|' || ("deletedAt" is null) || '|' || jsonb_array_length(value->'bindings') || '|' || jsonb_array_length(value->'anchors') || '|' || jsonb_array_length(value->'registries') from core."keyValuePair" where "workspaceId" = '${WORKSPACE_ID}' and key = 'ENTITY_PERMISSION_SCOPE_DECLARATION';`);
+  const markerFields = psql(`select count(*) from core."fieldMetadata" where "workspaceId" = '${WORKSPACE_ID}' and settings ? 'entityPermissionScope';`);
+  const declaredBindings = JSON.parse(psql(`select value->'bindings' from core."keyValuePair" where "workspaceId" = '${WORKSPACE_ID}' and key = 'ENTITY_PERMISSION_SCOPE_DECLARATION';`));
 
-  check('metadata.binding-by-universal-identifier', 'POC-01', bindingRows.length === 2 && bindingRows.every((row) => row.endsWith('|scopeId|true|true')), bindingRows);
+  check('metadata.binding-in-protected-declaration-by-universal-identifier', 'POC-01', declarationRow === 'CONFIG_VARIABLE|true|true|true|2|2|1' && markerFields === '0' && declaredBindings.some((binding) => binding.scopeFieldUniversalIdentifier === ledger.fields.workRecordScope.universalIdentifier && binding.businessObjectUniversalIdentifier === ledger.objects.workRecord.universalIdentifier), { declarationRow, markerFields });
 
   const roleRows = psql(
     `select r.label || '|' || r."canReadAllObjectRecords" || '|' || r."canUpdateAllObjectRecords" || '|' || r."canUpdateAllSettings" || '|' || (select count(*) from core."objectPermission" p where p."roleId" = r.id) from core.role r where r."workspaceId" = '${WORKSPACE_ID}' and r.label like 'EPI-POC %' order by 1;`,
@@ -501,32 +501,24 @@ const main = async () => {
 
   check('second-entity.follow-up-scoped-without-code-change', 'POC-07', followTeam.tehran.count === FOLLOW_TEHRAN && followTeam.esfahan.count === FOLLOW_ESFAHAN && followTeam.supervisor.count === FOLLOW_TEHRAN + FOLLOW_ESFAHAN && followTeam.broad.count === 0 && isDenied(followCreateOther) && (followSearch.data?.search?.edges ?? []).length === 0, { followTeam, createOther: errorText(followCreateOther).slice(0, 100) });
 
-  const followUpScopeField = ledger.fields.followUpScope;
-  const fieldSettings = () => JSON.parse(psql(`select settings::text from core."fieldMetadata" where id = '${followUpScopeField.id}';`));
-  const setFollowUpSettings = (settings) => gqlOrThrow(admin, `mutation($input: UpdateOneFieldMetadataInput!) { updateOneField(input: $input) { id } }`, { input: { id: followUpScopeField.id, update: { settings } } }, 'metadata');
-  const boundSettings = fieldSettings();
-  const { entityPermissionScope: followUpBinding, ...unboundSettings } = boundSettings;
+  const declare = (mutation, args) => gql(admin, `mutation(${Object.keys(args).map((key) => `$${key}: UUID!`).join(', ')}) { ${mutation}(${Object.keys(args).map((key) => `${key}: $${key}`).join(', ')}) }`, args, 'metadata');
 
-  await setFollowUpSettings(unboundSettings);
-  const unboundCreate = await gql(tehran, `mutation($data: EpiFollowUpCreateInput!) { createEpiFollowUp(data: $data) { id } }`, { data: { name: `${marker}-follow-unbound`, scopeId: tehranScopeId } });
-  const unboundIsPlain = fieldSettings().entityPermissionScope === undefined;
-  await setFollowUpSettings({ ...unboundSettings, entityPermissionScope: followUpBinding });
+  // retiring denies first: the follow-ups disappear for everyone, nothing reopens
+  const retire = await declare('retireEntityPermissionScopeSubject', { objectMetadataId: ledger.objects.followUp.id });
+  const retiredTeam = { tehran: await totalCount(tehran, FOLLOW), operator: await totalCount(operator, FOLLOW), admin: await totalCount(admin, FOLLOW) };
+  const retiredCreate = await gql(tehran, `mutation($data: EpiFollowUpCreateInput!) { createEpiFollowUp(data: $data) { id } }`, { data: { name: `${marker}-follow-retired`, scopeId: tehranScopeId } });
+  const forgetWhileHoldingRows = await gql(admin, `mutation($subject: UUID!) { forgetEntityPermissionScopeSubject(subjectUniversalIdentifier: $subject) }`, { subject: ledger.objects.followUp.universalIdentifier }, 'metadata');
+  const rebind = await declare('registerEntityPermissionScopeBinding', { scopeFieldMetadataId: ledger.fields.followUpScope.id });
   const reboundCreate = await gql(tehran, `mutation($data: EpiFollowUpCreateInput!) { createEpiFollowUp(data: $data) { id } }`, { data: { name: `${marker}-follow-rebound`, scopeId: tehranScopeId } });
   const reboundTeam = { tehran: await totalCount(tehran, FOLLOW), esfahan: await totalCount(esfahan, FOLLOW) };
+  const closedWhileRetired = (count) => count.denied || count.count === 0;
 
-  check('second-entity.registration-toggles-by-metadata-only', 'POC-07', unboundIsPlain && isDenied(unboundCreate) && nameCount(`${marker}-follow-unbound`, '_epiFollowUp') === 0 && !isDenied(reboundCreate) && JSON.stringify(fieldSettings().entityPermissionScope) === JSON.stringify(followUpBinding) && reboundTeam.tehran.count === FOLLOW_TEHRAN + 1 && reboundTeam.esfahan.count === FOLLOW_ESFAHAN, { unbound: errorText(unboundCreate).slice(0, 120), rebound: errorText(reboundCreate).slice(0, 120), reboundTeam });
+  check('second-entity.retire-denies-and-rebind-restores-through-declaration', 'POC-07', !isDenied(retire) && Object.values(retiredTeam).every(closedWhileRetired) && isDenied(retiredCreate) && nameCount(`${marker}-follow-retired`, '_epiFollowUp') === 0 && /still holds/.test(errorText(forgetWhileHoldingRows)) && !isDenied(rebind) && !isDenied(reboundCreate) && reboundTeam.tehran.count === FOLLOW_TEHRAN + 1 && reboundTeam.esfahan.count === FOLLOW_ESFAHAN, { retiredTeam, retiredCreate: errorText(retiredCreate).slice(0, 120), forget: errorText(forgetWhileHoldingRows).slice(0, 120), rebind: errorText(rebind).slice(0, 120), reboundTeam });
 
-  const assigneeField = ledger.fields.workRecordAssignee;
-  const assigneeSettings = JSON.parse(psql(`select settings::text from core."fieldMetadata" where id = '${assigneeField.id}';`));
-  const setAssigneeSettings = (settings) => gqlOrThrow(admin, `mutation($input: UpdateOneFieldMetadataInput!) { updateOneField(input: $input) { id } }`, { input: { id: assigneeField.id, update: { settings } } }, 'metadata');
+  const wrongField = await declare('registerEntityPermissionScopeBinding', { scopeFieldMetadataId: ledger.fields.workRecordAssignee.id });
+  const afterWrongField = await totalCount(tehran, WORK);
 
-  await setAssigneeSettings({ ...assigneeSettings, entityPermissionScope: { businessObjectUniversalIdentifier: ledger.objects.workRecord.universalIdentifier, scopeFieldUniversalIdentifier: assigneeField.universalIdentifier, registryAnchorFieldUniversalIdentifier: ledger.fields.anchorObjectUid.universalIdentifier } });
-  const wrongBindingRead = await totalCount(tehran, WORK);
-  const wrongBindingCreate = await create(tehran, { name: `${marker}-wrong-binding`, scopeId: tehranScopeId });
-  await setAssigneeSettings(assigneeSettings);
-  const afterWrongBindingRemoved = await totalCount(tehran, WORK);
-
-  check('second-entity.wrong-relation-binding-fails-closed', 'POC-07', (wrongBindingRead.denied || wrongBindingRead.count === 0) && isDenied(wrongBindingCreate) && nameCount(`${marker}-wrong-binding`) === 0 && afterWrongBindingRemoved.count === scopeCount(tehranScopeId), { wrongBindingRead, wrongBindingCreate: errorText(wrongBindingCreate).slice(0, 120), afterWrongBindingRemoved });
+  check('second-entity.wrong-relation-binding-refused', 'POC-07', /refused/.test(errorText(wrongField)) && afterWrongField.count === scopeCount(tehranScopeId), { wrongField: errorText(wrongField).slice(0, 160), afterWrongField });
 
   // ---------------- POC-08 scale, bounded queries, plan ----------------
   const pageTimings = [];

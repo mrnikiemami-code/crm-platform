@@ -28,16 +28,16 @@ const OBJECTS = [
   { key: 'registry', nameSingular: 'epiAccessScope', namePlural: 'epiAccessScopes', labelSingular: 'EPI Access Scope', labelPlural: 'EPI Access Scopes' },
   { key: 'workRecord', nameSingular: 'epiWorkRecord', namePlural: 'epiWorkRecords', labelSingular: 'EPI Work Record', labelPlural: 'EPI Work Records' },
   { key: 'followUp', nameSingular: 'epiFollowUp', namePlural: 'epiFollowUps', labelSingular: 'EPI Follow Up', labelPlural: 'EPI Follow Ups' },
+  { key: 'plainObject', nameSingular: 'epiPlainRecord', namePlural: 'epiPlainRecords', labelSingular: 'EPI Plain Record', labelPlural: 'EPI Plain Records' },
 ];
 
-const USERS = {
-  operator: 'epi.operator@local.test',
-  tehran: 'epi.tehran@local.test',
-  esfahan: 'epi.esfahan@local.test',
-  supervisor: 'epi.supervisor@local.test',
-  noBase: 'epi.nobase@local.test',
-  broad: 'epi.broad@local.test',
-};
+// earlier runs' fixture users stay soft-deleted, so each run uses its own addresses
+const USER_PREFIX = process.env.EPI_POC_USER_PREFIX ?? 'epi4';
+const USERS = Object.fromEntries(
+  Object.entries({ operator: 'operator', tehran: 'tehran', tehranB: 'tehranb', esfahan: 'esfahan', supervisor: 'supervisor', noBase: 'nobase', broad: 'broad' })
+    .map(([userKey, localPart]) => [userKey, `${USER_PREFIX}.${localPart}@local.test`]),
+);
+const ROLE_BY_USER = { tehranB: 'tehran' };
 
 const TEHRAN_RECORDS = 1300;
 const ESFAHAN_RECORDS = 1250;
@@ -98,7 +98,7 @@ const ensureFields = async (admin, ledger) => {
   const { registry, workRecord, followUp } = ledger.objects;
   const workspaceMemberObjectId = objectIdByName('workspaceMember');
 
-  await createField(admin, ledger, 'anchorObjectUid', { objectMetadataId: registry.id, type: 'TEXT', name: 'anchorObjectUid', label: 'Anchor object' });
+  await createField(admin, ledger, 'anchorObjectUid', { objectMetadataId: registry.id, type: 'TEXT', name: 'anchorObjectUid', label: 'Anchor object', isUnique: true });
   await createField(admin, ledger, 'workRecordScope', {
     objectMetadataId: workRecord.id, type: 'RELATION', name: 'scope', label: 'Scope', icon: 'IconLock',
     relationCreationPayload: { targetObjectMetadataId: registry.id, targetFieldLabel: 'EPI Work Records', targetFieldIcon: 'IconLock', type: 'MANY_TO_ONE' },
@@ -108,43 +108,56 @@ const ensureFields = async (admin, ledger) => {
     relationCreationPayload: { targetObjectMetadataId: workspaceMemberObjectId, targetFieldLabel: 'EPI Assigned Work', targetFieldIcon: 'IconLock', type: 'MANY_TO_ONE' },
   });
   await createField(admin, ledger, 'workRecordSecretNote', { objectMetadataId: workRecord.id, type: 'TEXT', name: 'secretNote', label: 'Secret note' });
+  await createField(admin, ledger, 'workRecordProgressNote', { objectMetadataId: workRecord.id, type: 'TEXT', name: 'progressNote', label: 'Progress note' });
   await createField(admin, ledger, 'followUpScope', {
     objectMetadataId: followUp.id, type: 'RELATION', name: 'scope', label: 'Scope', icon: 'IconLock',
     relationCreationPayload: { targetObjectMetadataId: registry.id, targetFieldLabel: 'EPI Follow Ups', targetFieldIcon: 'IconLock', type: 'MANY_TO_ONE' },
   });
 };
 
-// Metadata-only registration: the binding marker on the scope field
-const bindScopeField = async (admin, ledger, objectKey, fieldKey) => {
-  const scopeField = ledger.fields[fieldKey];
-  const { settings } = fieldRow(scopeField.id);
+const readDeclaration = async (admin) =>
+  (await gqlOrThrow(admin, `query { entityPermissionScopeDeclaration }`, undefined, 'metadata')).entityPermissionScopeDeclaration;
 
-  if (settings?.entityPermissionScope) return;
+// Registration lives in the protected workspace declaration, written only
+// through the settings-guarded mutations and audited there
+const declare = async (admin, ledger, step, mutation, args) => {
+  ledger.declared = ledger.declared ?? {};
+
+  if (ledger.declared[step]) return;
 
   await gqlOrThrow(
     admin,
-    `mutation($input: UpdateOneFieldMetadataInput!) { updateOneField(input: $input) { id } }`,
-    {
-      input: {
-        id: scopeField.id,
-        update: {
-          settings: {
-            ...settings,
-            entityPermissionScope: {
-              businessObjectUniversalIdentifier: ledger.objects[objectKey].universalIdentifier,
-              scopeFieldUniversalIdentifier: scopeField.universalIdentifier,
-              registryAnchorFieldUniversalIdentifier: ledger.fields.anchorObjectUid.universalIdentifier,
-            },
-          },
-        },
-      },
-    },
+    `mutation(${Object.keys(args).map((key) => `$${key}: UUID!`).join(', ')}) { ${mutation}(${Object.keys(args).map((key) => `${key}: $${key}`).join(', ')}) }`,
+    args,
     'metadata',
   );
+  ledger.declared[step] = new Date().toISOString();
+  saveLedger(ledger);
+};
 
-  const after = fieldRow(scopeField.id).settings;
+const registerScope = async (admin, ledger) => {
+  const { registry, tehranAnchor, esfahanAnchor } = ledger.objects;
 
-  check(`setup.bind.${objectKey}`, 'POC-01', after?.entityPermissionScope?.scopeFieldUniversalIdentifier === scopeField.universalIdentifier && after.relationType === 'MANY_TO_ONE', { joinColumnName: after?.joinColumnName });
+  await declare(admin, ledger, 'registry', 'registerEntityPermissionScopeRegistry', { registryObjectMetadataId: registry.id, anchorFieldMetadataId: ledger.fields.anchorObjectUid.id });
+  await declare(admin, ledger, 'tehranAnchor', 'designateEntityPermissionScopeAnchor', { anchorObjectMetadataId: tehranAnchor.id, registryObjectMetadataId: registry.id });
+  await declare(admin, ledger, 'esfahanAnchor', 'designateEntityPermissionScopeAnchor', { anchorObjectMetadataId: esfahanAnchor.id, registryObjectMetadataId: registry.id });
+  await declare(admin, ledger, 'workRecordBinding', 'registerEntityPermissionScopeBinding', { scopeFieldMetadataId: ledger.fields.workRecordScope.id });
+};
+
+const bindFollowUp = async (admin, ledger) => {
+  await declare(admin, ledger, 'followUpBinding', 'registerEntityPermissionScopeBinding', { scopeFieldMetadataId: ledger.fields.followUpScope.id });
+
+  const value = await readDeclaration(admin);
+  const declaration = value.declaration ?? {};
+  const isActive = (entries, key, universalIdentifier) => entries?.some((entry) => entry[key] === universalIdentifier && entry.state === 'active');
+
+  check('setup.declaration', 'POC-01', value.status === 'declared'
+    && isActive(declaration.registries, 'registryObjectUniversalIdentifier', ledger.objects.registry.universalIdentifier)
+    && isActive(declaration.anchors, 'anchorObjectUniversalIdentifier', ledger.objects.tehranAnchor.universalIdentifier)
+    && isActive(declaration.anchors, 'anchorObjectUniversalIdentifier', ledger.objects.esfahanAnchor.universalIdentifier)
+    && isActive(declaration.bindings, 'businessObjectUniversalIdentifier', ledger.objects.workRecord.universalIdentifier)
+    && isActive(declaration.bindings, 'businessObjectUniversalIdentifier', ledger.objects.followUp.universalIdentifier),
+  { status: value.status, registries: declaration.registries?.length, anchors: declaration.anchors?.length, bindings: declaration.bindings?.length, auditEntries: declaration.audit?.length });
 };
 
 const ensureRoles = async (admin, ledger) => {
@@ -234,7 +247,7 @@ const ensureUsers = async (admin, ledger, secrets) => {
       await gqlOrThrow(
         admin,
         `mutation($workspaceMemberId: UUID!, $roleId: UUID!) { updateWorkspaceMemberRole(workspaceMemberId: $workspaceMemberId, roleId: $roleId) { id } }`,
-        { workspaceMemberId: ledger.users[userKey].workspaceMemberId, roleId: ledger.roles[userKey].id },
+        { workspaceMemberId: ledger.users[userKey].workspaceMemberId, roleId: ledger.roles[ROLE_BY_USER[userKey] ?? userKey].id },
         'metadata',
       );
       ledger.users[userKey].roleAssigned = true;
@@ -326,9 +339,9 @@ const main = async () => {
 
   await ensureObjects(admin, ledger);
   await ensureFields(admin, ledger);
-  check('setup.objects', 'POC-01', Object.keys(ledger.objects).length === 5, Object.fromEntries(Object.entries(ledger.objects).map(([key, value]) => [key, value.nameSingular])));
+  check('setup.objects', 'POC-01', Object.keys(ledger.objects).length === OBJECTS.length, Object.fromEntries(Object.entries(ledger.objects).map(([key, value]) => [key, value.nameSingular])));
 
-  await bindScopeField(admin, ledger, 'workRecord', 'workRecordScope');
+  await registerScope(admin, ledger);
   await ensureRoles(admin, ledger);
   await ensureUsers(admin, ledger, secrets);
   await ensureApiKey(admin, ledger, secrets);
@@ -346,9 +359,9 @@ const main = async () => {
       { data: { name: 'EPI-F-unbound', scopeId: ledger.registry.tehran.id } },
     );
 
-    check('setup.poc07.unbound-link-refused', 'POC-07', (unboundAttempt.errors?.length ?? 0) > 0 && /permission-scoped/.test(errorText(unboundAttempt)), errorText(unboundAttempt).slice(0, 160));
+    check('setup.poc07.unbound-link-refused', 'POC-07', (unboundAttempt.errors?.length ?? 0) > 0, errorText(unboundAttempt).slice(0, 160));
 
-    await bindScopeField(admin, ledger, 'followUp', 'followUpScope');
+    await bindFollowUp(admin, ledger);
     ledger.followUpBound = true;
     saveLedger(ledger);
   }

@@ -6,6 +6,7 @@ import { type WorkspaceManyOrAllFlatEntityMapsCacheService } from 'src/engine/me
 import { type UserRoleService } from 'src/engine/metadata-modules/user-role/user-role.service';
 import {
   ALL_SCOPE_OBJECTS,
+  DECLARED,
   anchorField,
   buildScopeRelationField,
   toMaps,
@@ -23,7 +24,10 @@ const buildService = () => {
     }),
   } as unknown as WorkspaceManyOrAllFlatEntityMapsCacheService;
   const workspaceCacheService = {
-    getOrRecompute: jest.fn().mockResolvedValue({ rolesPermissions: {} }),
+    getOrRecompute: jest.fn().mockResolvedValue({
+      rolesPermissions: {},
+      entityPermissionScopeDeclaration: DECLARED,
+    }),
   } as unknown as WorkspaceCacheService;
 
   return new CommonApiContextBuilderService(

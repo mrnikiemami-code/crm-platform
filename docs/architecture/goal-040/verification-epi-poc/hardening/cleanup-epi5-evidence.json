@@ -1,0 +1,227 @@
+{
+  "generatedAt": "2026-12-22T07:17:09.502Z",
+  "steps": [
+    {
+      "name": "declaration.retired",
+      "passed": true,
+      "details": {
+        "entries": 5
+      }
+    },
+    {
+      "name": "unregister.followUpScope",
+      "passed": true,
+      "details": {
+        "hadBinding": false
+      }
+    },
+    {
+      "name": "unregister.workRecordScope",
+      "passed": true,
+      "details": {
+        "hadBinding": false
+      }
+    },
+    {
+      "name": "apiKey.tehran",
+      "passed": true,
+      "details": {
+        "revoked": true
+      }
+    },
+    {
+      "name": "linked.timelineActivity",
+      "passed": true,
+      "details": {
+        "removedIds": [
+          "b8c36ab4-50de-4008-ae3c-26bc2f9ac4e9"
+        ]
+      }
+    },
+    {
+      "name": "linked.noteTarget",
+      "passed": true,
+      "details": {
+        "removedIds": []
+      }
+    },
+    {
+      "name": "linked.attachment",
+      "passed": true,
+      "details": {
+        "removedIds": []
+      }
+    },
+    {
+      "name": "linked.taskTarget",
+      "passed": true,
+      "details": {
+        "removedIds": []
+      }
+    },
+    {
+      "name": "object.followUp",
+      "passed": true,
+      "details": {
+        "nameSingular": "epiFollowUp"
+      }
+    },
+    {
+      "name": "object.workRecord",
+      "passed": true,
+      "details": {
+        "nameSingular": "epiWorkRecord"
+      }
+    },
+    {
+      "name": "object.registry",
+      "passed": true,
+      "details": {
+        "nameSingular": "epiAccessScope"
+      }
+    },
+    {
+      "name": "object.plainObject",
+      "passed": true,
+      "details": {
+        "nameSingular": "epiPlainRecord"
+      }
+    },
+    {
+      "name": "object.esfahanAnchor",
+      "passed": true,
+      "details": {
+        "nameSingular": "epiSalesEsfahan"
+      }
+    },
+    {
+      "name": "object.tehranAnchor",
+      "passed": true,
+      "details": {
+        "nameSingular": "epiSalesTehran"
+      }
+    },
+    {
+      "name": "declaration.forgotten",
+      "passed": true,
+      "details": {
+        "forgotten": 5
+      }
+    },
+    {
+      "name": "user.operator",
+      "passed": true,
+      "details": {
+        "email": "epi5.operator@local.test",
+        "error": ""
+      }
+    },
+    {
+      "name": "user.tehran",
+      "passed": true,
+      "details": {
+        "email": "epi5.tehran@local.test",
+        "error": ""
+      }
+    },
+    {
+      "name": "user.tehranB",
+      "passed": true,
+      "details": {
+        "email": "epi5.tehranb@local.test",
+        "error": ""
+      }
+    },
+    {
+      "name": "user.esfahan",
+      "passed": true,
+      "details": {
+        "email": "epi5.esfahan@local.test",
+        "error": ""
+      }
+    },
+    {
+      "name": "user.supervisor",
+      "passed": true,
+      "details": {
+        "email": "epi5.supervisor@local.test",
+        "error": ""
+      }
+    },
+    {
+      "name": "user.noBase",
+      "passed": true,
+      "details": {
+        "email": "epi5.nobase@local.test",
+        "error": ""
+      }
+    },
+    {
+      "name": "user.broad",
+      "passed": true,
+      "details": {
+        "email": "epi5.broad@local.test",
+        "error": ""
+      }
+    },
+    {
+      "name": "role.operator",
+      "passed": true,
+      "details": {
+        "label": "EPI-POC Operator",
+        "refreshedRoleMap": true,
+        "error": ""
+      }
+    },
+    {
+      "name": "role.tehran",
+      "passed": true,
+      "details": {
+        "label": "EPI-POC Tehran",
+        "refreshedRoleMap": false,
+        "error": ""
+      }
+    },
+    {
+      "name": "role.esfahan",
+      "passed": true,
+      "details": {
+        "label": "EPI-POC Esfahan",
+        "refreshedRoleMap": false,
+        "error": ""
+      }
+    },
+    {
+      "name": "role.supervisor",
+      "passed": true,
+      "details": {
+        "label": "EPI-POC Supervisor",
+        "refreshedRoleMap": false,
+        "error": ""
+      }
+    },
+    {
+      "name": "role.noBase",
+      "passed": true,
+      "details": {
+        "label": "EPI-POC NoBase",
+        "refreshedRoleMap": false,
+        "error": ""
+      }
+    },
+    {
+      "name": "role.broad",
+      "passed": true,
+      "details": {
+        "label": "EPI-POC BroadDefault",
+        "refreshedRoleMap": false,
+        "error": ""
+      }
+    },
+    {
+      "name": "secrets.temp-file-removed",
+      "passed": true,
+      "details": {}
+    }
+  ]
+}

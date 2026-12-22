@@ -1,0 +1,912 @@
+{
+  "runId": 1797922160656,
+  "startedAt": "2026-12-22T06:49:20.656Z",
+  "checks": [
+    {
+      "id": "metadata.objects-custom-non-system",
+      "gate": "POC-01",
+      "pass": true,
+      "detail": [
+        "epiAccessScope|false|true|Custom",
+        "epiFollowUp|false|true|Custom",
+        "epiPlainRecord|false|true|Custom",
+        "epiSalesEsfahan|false|true|Custom",
+        "epiSalesTehran|false|true|Custom",
+        "epiWorkRecord|false|true|Custom"
+      ]
+    },
+    {
+      "id": "metadata.binding-in-protected-declaration-by-universal-identifier",
+      "gate": "POC-01",
+      "pass": true,
+      "detail": {
+        "declarationRow": "CONFIG_VARIABLE|true|true|true|2|2|1",
+        "markerFields": "0"
+      }
+    },
+    {
+      "id": "metadata.fixture-roles-default-deny-with-native-overrides",
+      "gate": "POC-01",
+      "pass": true,
+      "detail": [
+        "EPI-POC BroadDefault|true|true|false|0",
+        "EPI-POC Esfahan|false|false|false|4",
+        "EPI-POC NoBase|false|false|false|2",
+        "EPI-POC Operator|false|false|false|6",
+        "EPI-POC Supervisor|false|false|false|5",
+        "EPI-POC Tehran|false|false|false|8"
+      ]
+    },
+    {
+      "id": "metadata.registry-holds-label-and-anchor-identity-only",
+      "gate": "POC-01",
+      "pass": true,
+      "detail": [
+        "EPI Scope Sales Esfahan|3f5ada07-beaf-4e16-916a-4055e0ca0f4a",
+        "EPI Scope Sales Tehran|445e92fb-8b8e-402b-a42b-f15c8d8877a9"
+      ]
+    },
+    {
+      "id": "metadata.registry-stores-no-users-roles-or-grants",
+      "gate": "POC-01",
+      "pass": true,
+      "detail": "anchorObjectUid,createdAt,createdByContext,createdByName,createdBySource,createdByWorkspaceMemberId,deletedAt,id,name,position,searchVector,updatedAt,updatedByContext,updatedByName,updatedBySource,updatedByWorkspaceMemberId"
+    },
+    {
+      "id": "metadata.scope-fk-indexed",
+      "gate": "POC-01",
+      "pass": true,
+      "detail": "CREATE INDEX \"IDX_2f0f678850dcbfb27ed22143cd7\" ON workspace_aemygqnvl0yhlv0fg3qwjt525.\"_epiWorkRecord\" USING btree (\"scopeId\")"
+    },
+    {
+      "id": "team.tehran-sees-only-tehran",
+      "gate": "POC-02",
+      "pass": true,
+      "detail": {
+        "denied": false,
+        "count": 1300,
+        "ms": 9.683399999999892
+      }
+    },
+    {
+      "id": "team.esfahan-sees-only-esfahan",
+      "gate": "POC-02",
+      "pass": true,
+      "detail": {
+        "denied": false,
+        "count": 1250,
+        "ms": 7.6159000000000106
+      }
+    },
+    {
+      "id": "team.supervisor-sees-both-read-only",
+      "gate": "POC-02",
+      "pass": true,
+      "detail": {
+        "denied": false,
+        "count": 2550,
+        "ms": 7.286499999999933
+      }
+    },
+    {
+      "id": "team.operator-sees-both",
+      "gate": "POC-02",
+      "pass": true,
+      "detail": {
+        "denied": false,
+        "count": 2550,
+        "ms": 4.607999999999947
+      }
+    },
+    {
+      "id": "team.broad-default-role-fails-closed",
+      "gate": "POC-02",
+      "pass": true,
+      "detail": {
+        "denied": false,
+        "count": 0,
+        "ms": 5.876899999999978
+      }
+    },
+    {
+      "id": "team.workspace-admin-broad-default-fails-closed",
+      "gate": "POC-02",
+      "pass": true,
+      "detail": {
+        "denied": false,
+        "count": 0,
+        "ms": 4.589400000000069
+      }
+    },
+    {
+      "id": "team.no-base-permission-denied-even-with-anchor",
+      "gate": "POC-02",
+      "pass": true,
+      "detail": {
+        "denied": true,
+        "error": "Entity performing the request does not have permission",
+        "ms": 4.456400000000031
+      }
+    },
+    {
+      "id": "team.registry-reads-scoped-to-accessible-anchors",
+      "gate": "POC-02",
+      "pass": true,
+      "detail": {
+        "tehran": {
+          "denied": false,
+          "count": 1,
+          "ms": 4.770399999999881
+        },
+        "esfahan": {
+          "denied": false,
+          "count": 1,
+          "ms": 3.8430000000000746
+        },
+        "supervisor": {
+          "denied": false,
+          "count": 2,
+          "ms": 3.4245999999998276
+        },
+        "broad": {
+          "denied": false,
+          "count": 0,
+          "ms": 4.078899999999976
+        }
+      }
+    },
+    {
+      "id": "read.table-pagination-every-row-in-scope",
+      "gate": "POC-03",
+      "pass": true,
+      "detail": {
+        "pages": 22,
+        "pageSizes": [
+          60,
+          60,
+          60,
+          60,
+          60,
+          60,
+          60,
+          60,
+          60,
+          60,
+          60,
+          60,
+          60,
+          60,
+          60,
+          60,
+          60,
+          60,
+          60,
+          60,
+          60,
+          40
+        ],
+        "totals": [
+          1300
+        ]
+      }
+    },
+    {
+      "id": "read.esfahan-pagination-every-row-in-scope",
+      "gate": "POC-03",
+      "pass": true,
+      "detail": {
+        "pages": 13,
+        "totals": [
+          1250
+        ]
+      }
+    },
+    {
+      "id": "read.form-other-scope-not-found",
+      "gate": "POC-03",
+      "pass": true,
+      "detail": {
+        "data": {
+          "epiWorkRecord": null
+        },
+        "error": "Record not found"
+      }
+    },
+    {
+      "id": "read.form-own-scope-found",
+      "gate": "POC-03",
+      "pass": true,
+      "detail": {
+        "epiWorkRecord": {
+          "id": "8d68c2f4-bdec-4e0e-8299-f342de315cae",
+          "name": "EPI-T-0001"
+        }
+      }
+    },
+    {
+      "id": "read.picker-filter-other-scope-empty",
+      "gate": "POC-03",
+      "pass": true,
+      "detail": {
+        "pickerOther": {
+          "denied": false,
+          "count": 0,
+          "ms": 7.04769999999985
+        },
+        "pickerOwn": {
+          "denied": false,
+          "count": 9,
+          "ms": 6.745300000000043
+        },
+        "byScopeFilter": {
+          "denied": false,
+          "count": 0,
+          "ms": 8.939999999999827
+        }
+      }
+    },
+    {
+      "id": "read.search-object-path-scoped",
+      "gate": "POC-03",
+      "pass": true,
+      "detail": {
+        "other": 0,
+        "own": 1,
+        "error": ""
+      }
+    },
+    {
+      "id": "read.search-global-path-scoped",
+      "gate": "POC-03",
+      "pass": true,
+      "detail": {
+        "multiObjectResults": 51,
+        "multiObjectObjects": [
+          "epiWorkRecord",
+          "epiAccessScope"
+        ],
+        "leaks": 0,
+        "unfilteredRestricted": "Entity performing the request does not have permission",
+        "adminResults": 7,
+        "adminEpiRows": 0
+      }
+    },
+    {
+      "id": "read.join-registry-to-records-scoped",
+      "gate": "POC-03",
+      "pass": true,
+      "detail": {
+        "scopes": [
+          "EPI Scope Sales Tehran"
+        ],
+        "error": ""
+      }
+    },
+    {
+      "id": "read.nested-reverse-relation-scoped",
+      "gate": "POC-03",
+      "pass": true,
+      "detail": {
+        "nested": 0,
+        "error": ""
+      }
+    },
+    {
+      "id": "read.nested-many-to-one-scoped",
+      "gate": "POC-03",
+      "pass": true,
+      "detail": {
+        "error": ""
+      }
+    },
+    {
+      "id": "read.group-by-and-count-scoped",
+      "gate": "POC-03",
+      "pass": true,
+      "detail": {
+        "groups": [
+          {
+            "groupByDimensionValues": [
+              "3992ba1a-0282-4dcc-a102-90ed39964847"
+            ],
+            "totalCount": 1300
+          }
+        ],
+        "error": ""
+      }
+    },
+    {
+      "id": "read.group-by-supervisor-two-groups",
+      "gate": "POC-03",
+      "pass": true,
+      "detail": {
+        "epiWorkRecordsGroupBy": [
+          {
+            "groupByDimensionValues": [
+              "203c545e-d075-4baa-be97-f1f9dd4203b8"
+            ],
+            "totalCount": 1250
+          },
+          {
+            "groupByDimensionValues": [
+              "3992ba1a-0282-4dcc-a102-90ed39964847"
+            ],
+            "totalCount": 1300
+          }
+        ]
+      }
+    },
+    {
+      "id": "read.rest-list-scoped",
+      "gate": "POC-03",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "rows": 60,
+        "totalCount": 1300
+      }
+    },
+    {
+      "id": "read.rest-one-other-scope-not-found",
+      "gate": "POC-03",
+      "pass": true,
+      "detail": {
+        "status": 404,
+        "body": "{\"statusCode\":404,\"error\":\"NotFoundException\",\"messages\":[\"Record not found\"]}"
+      }
+    },
+    {
+      "id": "read.rest-one-own-scope-found",
+      "gate": "POC-03",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "read.rest-group-by-scoped",
+      "gate": "POC-03",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "body": "[{\"groupByDimensionValues\":[\"3992ba1a-0282-4dcc-a102-90ed39964847\"]}]"
+      }
+    },
+    {
+      "id": "read.duplicates-other-scope-not-exposed",
+      "gate": "POC-03",
+      "pass": true,
+      "detail": {
+        "error": "",
+        "data": "{\"epiWorkRecordDuplicates\":[]}"
+      }
+    },
+    {
+      "id": "read.mcp-api-key-scoped",
+      "gate": "POC-03",
+      "pass": true,
+      "detail": {
+        "initStatus": 200,
+        "tools": [
+          "search_help_center",
+          "get_tool_catalog",
+          "execute_tool",
+          "load_skills",
+          "list_object_metadata_names",
+          "list_skills",
+          "learn_tools"
+        ],
+        "catalogHasWorkRecordTools": true,
+        "catalogHasEsfahanAnchorTools": false,
+        "pageRows": 100,
+        "pageScopes": [
+          "3992ba1a-0282-4dcc-a102-90ed39964847"
+        ],
+        "otherScopeCount": 0,
+        "otherById": "{\"success\":true,\"message\":\"Found 0 epiWorkRecord records\",\"result\":{\"records\":[],\"count\":\"0\",\"hasNextPage\":false},\"recordReferences\":[]}"
+      }
+    },
+    {
+      "id": "read.export-uses-scoped-find-path",
+      "gate": "POC-03",
+      "pass": true,
+      "detail": {
+        "asyncExportFlag": "absent",
+        "note": "client CSV export pages the same find query proven above; async export runs CommonFindManyQueryRunner under the requester auth context"
+      }
+    },
+    {
+      "id": "write.create-in-own-scope",
+      "gate": "POC-04",
+      "pass": true,
+      "detail": {
+        "error": ""
+      }
+    },
+    {
+      "id": "write.create-in-other-scope-refused",
+      "gate": "POC-04",
+      "pass": true,
+      "detail": "Entity performing the request does not have permission: the permission scope is not available to your role"
+    },
+    {
+      "id": "write.create-without-scope-refused",
+      "gate": "POC-04",
+      "pass": true,
+      "detail": "Entity performing the request does not have permission: a permission-scoped record needs a valid scope"
+    },
+    {
+      "id": "write.create-with-unknown-scope-refused",
+      "gate": "POC-04",
+      "pass": true,
+      "detail": "Entity performing the request does not have permission: the permission scope is not available to your role"
+    },
+    {
+      "id": "write.bulk-create-mixed-scopes-all-or-nothing",
+      "gate": "POC-04",
+      "pass": true,
+      "detail": "Entity performing the request does not have permission: the permission scope is not available to your role"
+    },
+    {
+      "id": "write.read-only-supervisor-cannot-create",
+      "gate": "POC-04",
+      "pass": true,
+      "detail": "Entity performing the request does not have permission: the permission scope is not available to your role"
+    },
+    {
+      "id": "write.update-own-record",
+      "gate": "POC-04",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "write.update-other-scope-refused",
+      "gate": "POC-04",
+      "pass": true,
+      "detail": "Record not found"
+    },
+    {
+      "id": "write.update-other-scope-refused-reverse",
+      "gate": "POC-04",
+      "pass": true,
+      "detail": "Record not found"
+    },
+    {
+      "id": "write.bulk-update-across-scopes-refused-no-partial-write",
+      "gate": "POC-04",
+      "pass": true,
+      "detail": {
+        "error": "Entity performing the request does not have permission: some of the targeted permission-scoped records are not writable",
+        "secretNoteUpdateDenied": true
+      }
+    },
+    {
+      "id": "write.bulk-update-within-own-scope",
+      "gate": "POC-04",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "write.scope-reassignment-refused-even-for-operator",
+      "gate": "POC-04",
+      "pass": true,
+      "detail": {
+        "tehran": "Entity performing the request does not have permission: the permission scope of a record cannot be changed",
+        "operator": "Entity performing the request does not have permission: the permission scope of a record cannot be changed"
+      }
+    },
+    {
+      "id": "write.assignee-independent-of-scope",
+      "gate": "POC-04",
+      "pass": true,
+      "detail": {
+        "error": ""
+      }
+    },
+    {
+      "id": "write.soft-delete-refused-in-poc",
+      "gate": "POC-04",
+      "pass": true,
+      "detail": "Entity performing the request does not have permission: soft-delete is not available for permission-scoped records"
+    },
+    {
+      "id": "write.destroy-refused-in-poc",
+      "gate": "POC-04",
+      "pass": true,
+      "detail": "Entity performing the request does not have permission: delete is not available for permission-scoped records"
+    },
+    {
+      "id": "write.restore-refused-in-poc",
+      "gate": "POC-04",
+      "pass": true,
+      "detail": "Entity performing the request does not have permission: restore is not available for permission-scoped records"
+    },
+    {
+      "id": "write.upsert-import-refused",
+      "gate": "POC-04",
+      "pass": true,
+      "detail": "Entity performing the request does not have permission: batch-update is not available for permission-scoped records"
+    },
+    {
+      "id": "write.merge-refused-no-partial-write",
+      "gate": "POC-04",
+      "pass": true,
+      "detail": "Merge is only available for objects with duplicate criteria. Object 'epiWorkRecord' does not have duplicate criteria defined."
+    },
+    {
+      "id": "write.rest-create-and-patch-other-scope-refused",
+      "gate": "POC-04",
+      "pass": true,
+      "detail": {
+        "create": 400,
+        "patch": 404
+      }
+    },
+    {
+      "id": "write.registry-writable-only-by-operator-with-valid-anchor",
+      "gate": "POC-04",
+      "pass": true,
+      "detail": {
+        "member": "Entity performing the request does not have permission",
+        "standardAnchor": "Entity performing the request does not have permission: a permission scope must name an anchor objec",
+        "repoint": "Entity performing the request does not have permission: the anchor of a permission scope cannot be c"
+      }
+    },
+    {
+      "id": "revoke.anchor-permission-removal-effective-same-session",
+      "gate": "POC-05",
+      "pass": true,
+      "detail": {
+        "afterRevoke": {
+          "denied": false,
+          "count": 0,
+          "ms": 9.197400000000016
+        },
+        "afterRegrant": {
+          "denied": false,
+          "count": 1301,
+          "ms": 10.675899999999274
+        },
+        "revokeEffectMs": 156
+      }
+    },
+    {
+      "id": "revoke.registry-row-removal-fails-closed",
+      "gate": "POC-05",
+      "pass": true,
+      "detail": {
+        "deleteError": "",
+        "afterScopeDelete": {
+          "tehran": {
+            "denied": false,
+            "count": 0,
+            "ms": 5.699100000000726
+          },
+          "supervisor": {
+            "denied": false,
+            "count": 1250,
+            "ms": 4.95470000000023
+          },
+          "tehranRegistry": {
+            "denied": false,
+            "count": 0,
+            "ms": 4.255400000000009
+          }
+        },
+        "afterScopeRestore": {
+          "denied": false,
+          "count": 1301,
+          "ms": 5.1062999999994645
+        },
+        "restoreError": ""
+      }
+    },
+    {
+      "id": "revoke.role-change-effective-same-session",
+      "gate": "POC-05",
+      "pass": true,
+      "detail": {
+        "afterRoleSwitch": {
+          "denied": false,
+          "count": 0,
+          "ms": 6.089299999999639
+        },
+        "afterRoleBack": {
+          "denied": false,
+          "count": 1301,
+          "ms": 6.155999999999949
+        }
+      }
+    },
+    {
+      "id": "revoke.single-anchor-removal-for-multi-anchor-role",
+      "gate": "POC-05",
+      "pass": true,
+      "detail": {
+        "supervisorPartial": {
+          "denied": false,
+          "count": 1301,
+          "ms": 8.952499999999418
+        },
+        "supervisorRestored": {
+          "denied": false,
+          "count": 2551,
+          "ms": 16.79950000000008
+        }
+      }
+    },
+    {
+      "id": "secondary.api-key-role-scoped",
+      "gate": "POC-06",
+      "pass": true,
+      "detail": {
+        "graphql": {
+          "denied": false,
+          "count": 1301,
+          "ms": 6.1270999999997
+        },
+        "rest": 1301
+      }
+    },
+    {
+      "id": "secondary.restricted-field-rule-preserved",
+      "gate": "POC-06",
+      "pass": true,
+      "detail": {
+        "tehran": "Entity performing the request does not have permission: no permission to read field \"secretNote\" on \"epiWorkRecord\""
+      }
+    },
+    {
+      "id": "secondary.attachment-and-note-link-refused",
+      "gate": "POC-06",
+      "pass": true,
+      "detail": {
+        "attachment": "Entity performing the request does not have permission: records cannot be linked to a permission-scoped record",
+        "noteTarget": "Entity performing the request does not have permission: records cannot be linked to a permission-scoped record"
+      }
+    },
+    {
+      "id": "secondary.events-and-timeline-suppressed",
+      "gate": "POC-06",
+      "pass": true,
+      "detail": {
+        "timelineRows": 0,
+        "read": {
+          "timelineActivities": {
+            "totalCount": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "secondary.file-attachment-on-registry-refused",
+      "gate": "POC-06",
+      "pass": true,
+      "detail": "Entity performing the request does not have permission: records cannot be linked to a permission-scoped record"
+    },
+    {
+      "id": "second-entity.follow-up-scoped-without-code-change",
+      "gate": "POC-07",
+      "pass": true,
+      "detail": {
+        "followTeam": {
+          "tehran": {
+            "denied": false,
+            "count": 60,
+            "ms": 7.054000000000087
+          },
+          "esfahan": {
+            "denied": false,
+            "count": 60,
+            "ms": 4.83389999999963
+          },
+          "supervisor": {
+            "denied": false,
+            "count": 120,
+            "ms": 4.627700000000004
+          },
+          "broad": {
+            "denied": false,
+            "count": 0,
+            "ms": 3.871900000000096
+          }
+        },
+        "createOther": "Entity performing the request does not have permission: the permission scope is not available to you"
+      }
+    },
+    {
+      "id": "second-entity.retire-denies-and-rebind-restores-through-declaration",
+      "gate": "POC-07",
+      "pass": true,
+      "detail": {
+        "retiredTeam": {
+          "tehran": {
+            "denied": true,
+            "error": "Entity performing the request does not have permission: records of \"epiFollowUp\" are not readable through the API",
+            "ms": 4.661999999999352
+          },
+          "operator": {
+            "denied": true,
+            "error": "Entity performing the request does not have permission: records of \"epiFollowUp\" are not readable through the API",
+            "ms": 3.366700000000492
+          },
+          "admin": {
+            "denied": true,
+            "error": "Entity performing the request does not have permission: records of \"epiFollowUp\" are not readable through the API",
+            "ms": 2.6603000000004613
+          }
+        },
+        "retiredCreate": "Entity performing the request does not have permission: the permission scope configuration of this object is not valid",
+        "forget": "Permission scope declaration refused: the object still holds 120 records, soft-deleted ones included",
+        "rebind": "",
+        "reboundTeam": {
+          "tehran": {
+            "denied": false,
+            "count": 61,
+            "ms": 4.666299999999865
+          },
+          "esfahan": {
+            "denied": false,
+            "count": 60,
+            "ms": 3.9278000000003885
+          }
+        }
+      }
+    },
+    {
+      "id": "second-entity.wrong-relation-binding-refused",
+      "gate": "POC-07",
+      "pass": true,
+      "detail": {
+        "wrongField": "Permission scope declaration refused: the business object is already bound through another field",
+        "afterWrongField": {
+          "denied": false,
+          "count": 1301,
+          "ms": 6.039300000000367
+        }
+      }
+    },
+    {
+      "id": "scale.page-latency-bounded",
+      "gate": "POC-08",
+      "pass": true,
+      "detail": {
+        "p50": 6,
+        "p95": 8,
+        "samples": 66
+      }
+    },
+    {
+      "id": "scale.no-n-plus-one",
+      "gate": "POC-08",
+      "pass": true,
+      "detail": {
+        "first10": {
+          "workspaceMember": 2,
+          "_epiAccessScope": 4,
+          "_epiWorkRecord": 2
+        },
+        "first60": {
+          "workspaceMember": 2,
+          "_epiAccessScope": 4,
+          "_epiWorkRecord": 2
+        }
+      }
+    },
+    {
+      "id": "scale.predicate-before-count-and-limit-plan",
+      "gate": "POC-08",
+      "pass": true,
+      "detail": {
+        "pageFirstLine": "Limit (actual rows=61 loops=1)",
+        "countFirstLine": "Aggregate (actual rows=1 loops=1)"
+      }
+    },
+    {
+      "id": "scale.pagination-before-limit-runtime",
+      "gate": "POC-08",
+      "pass": true,
+      "detail": {
+        "pageSizes": [
+          60,
+          60,
+          60,
+          60,
+          60,
+          60,
+          60,
+          60,
+          60,
+          60,
+          60,
+          60,
+          60,
+          60,
+          60,
+          60,
+          60,
+          60,
+          60,
+          60,
+          60,
+          40
+        ]
+      }
+    }
+  ],
+  "metrics": {
+    "baseline": {
+      "tehran": 1300,
+      "esfahan": 1250
+    },
+    "mcpToolNames": [
+      "search_help_center",
+      "get_tool_catalog",
+      "execute_tool",
+      "load_skills",
+      "list_object_metadata_names",
+      "list_skills",
+      "learn_tools"
+    ],
+    "pageMs": {
+      "p50": 6,
+      "p95": 8,
+      "samples": 66
+    },
+    "countMs": {
+      "p50": 5,
+      "p95": 5
+    },
+    "tableScansPerRequest": {
+      "first10": {
+        "workspaceMember": 2,
+        "_epiAccessScope": 4,
+        "_epiWorkRecord": 2
+      },
+      "first60": {
+        "workspaceMember": 2,
+        "_epiAccessScope": 4,
+        "_epiWorkRecord": 2
+      }
+    }
+  },
+  "finishedAt": "2026-12-22T06:50:22.487Z",
+  "summary": {
+    "total": 69,
+    "passed": 69,
+    "byGate": {
+      "POC-01": {
+        "total": 6,
+        "passed": 6
+      },
+      "POC-02": {
+        "total": 8,
+        "passed": 8
+      },
+      "POC-03": {
+        "total": 19,
+        "passed": 19
+      },
+      "POC-04": {
+        "total": 20,
+        "passed": 20
+      },
+      "POC-05": {
+        "total": 4,
+        "passed": 4
+      },
+      "POC-06": {
+        "total": 5,
+        "passed": 5
+      },
+      "POC-07": {
+        "total": 3,
+        "passed": 3
+      },
+      "POC-08": {
+        "total": 4,
+        "passed": 4
+      }
+    }
+  }
+}

@@ -9,21 +9,25 @@ const { EVIDENCE_DIR, WORKSPACE_ID, WORKSPACE_SCHEMA, loadLedger, psql } = requi
 const before = JSON.parse(fs.readFileSync(path.join(EVIDENCE_DIR, 'inventory-before.json'), 'utf8'));
 const after = JSON.parse(fs.readFileSync(path.join(EVIDENCE_DIR, 'inventory-after.json'), 'utf8'));
 const ledger = loadLedger();
+// earlier fixture runs were cleaned within the same before/after window
+const ledgers = [ledger, ...['fixture-ledger-marker-era.json', 'fixture-ledger-epi3.json', 'fixture-ledger-epi4.json', 'fixture-ledger-epi5.json'].map((name) => path.join(EVIDENCE_DIR, name)).filter((file) => fs.existsSync(file)).map((file) => JSON.parse(fs.readFileSync(file, 'utf8')))];
+const DECLARATION_KEY = 'ENTITY_PERMISSION_SCOPE_DECLARATION';
 
 const permutations = (items) =>
   items.length <= 1 ? [items] : items.flatMap((item, index) => permutations([...items.slice(0, index), ...items.slice(index + 1)]).map((rest) => [item, ...rest]));
 
 const sqlList = (values) => values.map((value) => `'${value}'`).join(', ');
-const fixtureUserIds = Object.values(ledger.users).map((user) => user.userId);
-const fixtureApiKeyIds = Object.values(ledger.apiKeys ?? {}).map((apiKey) => apiKey.id);
+const fixtureUserIds = ledgers.flatMap((entry) => Object.values(entry.users).map((user) => user.userId));
+const fixtureApiKeyIds = ledgers.flatMap((entry) => Object.values(entry.apiKeys ?? {}).map((apiKey) => apiKey.id));
 const md5Of = (sql) => psql(`select count(*) || '|' || coalesce(md5(string_agg(r::text, ',' order by r::text)), '-') from (${sql}) r;`);
 
 const attributeCore = (key) => {
   if (key === 'keyValuePair') {
-    const withoutFixtures = md5Of(`select key, type, md5(coalesce(value::text, '')) from core."keyValuePair" where "workspaceId" = '${WORKSPACE_ID}' and ("userId" is null or "userId" not in (${sqlList(fixtureUserIds)}))`);
+    const withoutFixtures = md5Of(`select key, type, md5(coalesce(value::text, '')) from core."keyValuePair" where "workspaceId" = '${WORKSPACE_ID}' and ("userId" is null or "userId" not in (${sqlList(fixtureUserIds)})) and key <> '${DECLARATION_KEY}'`);
     const fixtureRows = psql(`select key || ':' || count(*) from core."keyValuePair" where "workspaceId" = '${WORKSPACE_ID}' and "userId" in (${sqlList(fixtureUserIds)}) group by key order by key;`).split('\n').filter(Boolean);
+    const declarationRow = psql(`select type || ':entries=' || (jsonb_array_length(value->'registries') + jsonb_array_length(value->'anchors') + jsonb_array_length(value->'bindings')) || ':audit=' || jsonb_array_length(value->'audit') from core."keyValuePair" where "workspaceId" = '${WORKSPACE_ID}' and key = '${DECLARATION_KEY}';`);
 
-    return { explained: withoutFixtures === `${before.core[key].count}|${before.core[key].md5}`, reason: 'native onboarding flags of the soft-deleted fixture users', fixtureRows };
+    return { explained: withoutFixtures === `${before.core[key].count}|${before.core[key].md5}` && /^CONFIG_VARIABLE:entries=0:/.test(declarationRow), reason: 'native onboarding flags of the soft-deleted fixture users, plus the emptied permission-scope declaration kept for its audit trail', fixtureRows, declarationRow };
   }
 
   if (key === 'apiKeyActive') {

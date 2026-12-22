@@ -8,9 +8,10 @@ import { type FlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/typ
 import { type FlatObjectMetadata } from 'src/engine/metadata-modules/flat-object-metadata/types/flat-object-metadata.type';
 import { type OrmFlatFieldMetadata } from 'src/engine/metadata-modules/flat-field-metadata/types/orm-flat-field-metadata.type';
 import {
-  ENTITY_PERMISSION_SCOPE_SETTINGS_KEY,
-  type EntityPermissionScopeBindingSettings,
-} from 'src/engine/twenty-orm/entity-permission-scope/types/entity-permission-scope-binding-settings.type';
+  type EntityPermissionScopeBindingDeclaration,
+  type EntityPermissionScopeDeclarationCacheValue,
+  type EntityPermissionScopeRegistryDeclaration,
+} from 'src/engine/twenty-orm/entity-permission-scope/types/entity-permission-scope-declaration.type';
 import {
   type EntityPermissionScopeBoundObject,
   type EntityPermissionScopeIndex,
@@ -33,15 +34,22 @@ const STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS = new Set<string>(
   ),
 );
 
-const EMPTY_INDEX: EntityPermissionScopeIndex = {
+const buildEmptyIndex = (): EntityPermissionScopeIndex => ({
+  isEveryCustomObjectDenied: false,
   boundObjectByObjectMetadataId: new Map(),
   registryByObjectMetadataId: new Map(),
+  registryObjectMetadataIdByAnchorObjectMetadataId: new Map(),
   referencesByObjectMetadataId: new Map(),
-};
+});
+
+const EMPTY_INDEX = buildEmptyIndex();
 
 const indexCache = new WeakMap<
-  FieldMetadataMaps,
-  WeakMap<ObjectMetadataMaps, EntityPermissionScopeIndex>
+  EntityPermissionScopeDeclarationCacheValue,
+  WeakMap<
+    FieldMetadataMaps,
+    WeakMap<ObjectMetadataMaps, EntityPermissionScopeIndex>
+  >
 >();
 
 export const isOrdinaryCustomObject = (
@@ -54,42 +62,6 @@ export const isOrdinaryCustomObject = (
     flatObjectMetadata.universalIdentifier,
   );
 
-const findObjectById = (
-  flatObjectMetadataMaps: ObjectMetadataMaps,
-  objectMetadataId: string | null | undefined,
-): FlatObjectMetadata | undefined => {
-  if (!isNonEmptyString(objectMetadataId)) {
-    return undefined;
-  }
-
-  const universalIdentifier =
-    flatObjectMetadataMaps.universalIdentifierById[objectMetadataId];
-
-  return isDefined(universalIdentifier)
-    ? flatObjectMetadataMaps.byUniversalIdentifier[universalIdentifier]
-    : undefined;
-};
-
-const readBindingSettings = (
-  flatFieldMetadata: OrmFlatFieldMetadata,
-): unknown => {
-  const settings: unknown = flatFieldMetadata.settings;
-
-  return isPlainObject(settings)
-    ? (settings as Record<string, unknown>)[
-        ENTITY_PERMISSION_SCOPE_SETTINGS_KEY
-      ]
-    : undefined;
-};
-
-const isBindingSettings = (
-  value: unknown,
-): value is EntityPermissionScopeBindingSettings =>
-  isPlainObject(value) &&
-  isNonEmptyString(value.businessObjectUniversalIdentifier) &&
-  isNonEmptyString(value.scopeFieldUniversalIdentifier) &&
-  isNonEmptyString(value.registryAnchorFieldUniversalIdentifier);
-
 const readRelationSettings = (
   flatFieldMetadata: OrmFlatFieldMetadata,
 ): { relationType?: unknown; joinColumnName?: unknown } =>
@@ -100,236 +72,165 @@ const readRelationSettings = (
       })
     : {};
 
-type ValidatedBinding =
-  | {
-      kind: 'bound';
-      scopeFieldMetadataId: string;
-      scopeJoinColumnName: string;
-      registryObjectMetadataId: string;
-      registryAnchorColumnName: string;
-    }
-  | { kind: 'invalid'; reason: string };
+const groupBy = <TItem>(
+  items: TItem[],
+  getKey: (item: TItem) => string,
+): Map<string, TItem[]> => {
+  const groups = new Map<string, TItem[]>();
 
-const validateBinding = ({
-  scopeField,
-  bindingSettings,
-  businessObject,
-  flatObjectMetadataMaps,
-  flatFieldMetadataMaps,
-}: {
-  scopeField: OrmFlatFieldMetadata;
-  bindingSettings: unknown;
-  businessObject: FlatObjectMetadata | undefined;
+  for (const item of items) {
+    groups.set(getKey(item), [...(groups.get(getKey(item)) ?? []), item]);
+  }
+
+  return groups;
+};
+
+type IndexBuildContext = {
   flatObjectMetadataMaps: ObjectMetadataMaps;
   flatFieldMetadataMaps: FieldMetadataMaps;
-}): ValidatedBinding => {
-  if (!isBindingSettings(bindingSettings)) {
-    return { kind: 'invalid', reason: 'malformed binding settings' };
+  objectIdsWithFilesField: Set<string>;
+};
+
+const validateRegistry = (
+  registryObject: FlatObjectMetadata,
+  declarations: EntityPermissionScopeRegistryDeclaration[],
+  { flatFieldMetadataMaps, objectIdsWithFilesField }: IndexBuildContext,
+): EntityPermissionScopeRegistry => {
+  const invalid = (reason: string): EntityPermissionScopeRegistry => ({
+    kind: 'invalid',
+    objectMetadataId: registryObject.id,
+    reason,
+  });
+
+  if (declarations.length !== 1) {
+    return invalid('ambiguous registry declaration');
+  }
+
+  const [declaration] = declarations;
+
+  if (declaration.state !== 'active') {
+    return invalid('registry is retired');
+  }
+
+  if (!isOrdinaryCustomObject(registryObject)) {
+    return invalid('registry object is not an active custom object');
+  }
+
+  if (objectIdsWithFilesField.has(registryObject.id)) {
+    return invalid('registry object holds a files field');
+  }
+
+  const anchorField =
+    flatFieldMetadataMaps.byUniversalIdentifier[
+      declaration.anchorFieldUniversalIdentifier
+    ];
+
+  // the unique anchor key is what keeps one registry row per anchor,
+  // including under concurrent creates
+  if (
+    !isDefined(anchorField) ||
+    !anchorField.isActive ||
+    anchorField.type !== FieldMetadataType.TEXT ||
+    anchorField.isUnique !== true ||
+    anchorField.objectMetadataId !== registryObject.id
+  ) {
+    return invalid('registry anchor field is not an active unique text field');
+  }
+
+  return {
+    kind: 'registry',
+    objectMetadataId: registryObject.id,
+    anchorColumnName: anchorField.name,
+  };
+};
+
+const validateBinding = (
+  businessObject: FlatObjectMetadata,
+  declarations: EntityPermissionScopeBindingDeclaration[],
+  registryByObjectMetadataId: Map<string, EntityPermissionScopeRegistry>,
+  {
+    flatObjectMetadataMaps,
+    flatFieldMetadataMaps,
+    objectIdsWithFilesField,
+  }: IndexBuildContext,
+): EntityPermissionScopeBoundObject => {
+  const invalid = (reason: string): EntityPermissionScopeBoundObject => ({
+    kind: 'invalid',
+    objectMetadataId: businessObject.id,
+    reason,
+  });
+
+  if (declarations.length !== 1) {
+    return invalid('ambiguous binding declaration');
+  }
+
+  const [declaration] = declarations;
+
+  if (declaration.state !== 'active') {
+    return invalid('binding is retired');
   }
 
   if (!isOrdinaryCustomObject(businessObject)) {
-    return { kind: 'invalid', reason: 'business object is not custom' };
+    return invalid('business object is not an active custom object');
   }
 
+  if (objectIdsWithFilesField.has(businessObject.id)) {
+    return invalid('business object holds a files field');
+  }
+
+  const registryObject =
+    flatObjectMetadataMaps.byUniversalIdentifier[
+      declaration.registryObjectUniversalIdentifier
+    ];
+
   if (
-    bindingSettings.businessObjectUniversalIdentifier !==
-      businessObject.universalIdentifier ||
-    bindingSettings.scopeFieldUniversalIdentifier !==
-      scopeField.universalIdentifier
+    !isDefined(registryObject) ||
+    registryObject.id === businessObject.id ||
+    registryByObjectMetadataId.get(registryObject.id)?.kind !== 'registry'
   ) {
-    return { kind: 'invalid', reason: 'binding does not match its host' };
+    return invalid('registry is not valid');
+  }
+
+  const scopeField =
+    flatFieldMetadataMaps.byUniversalIdentifier[
+      declaration.scopeFieldUniversalIdentifier
+    ];
+
+  if (!isDefined(scopeField)) {
+    return invalid('scope field is missing');
   }
 
   const { relationType, joinColumnName } = readRelationSettings(scopeField);
 
   if (
+    scopeField.objectMetadataId !== businessObject.id ||
     !scopeField.isActive ||
     scopeField.type !== FieldMetadataType.RELATION ||
     relationType !== RelationType.MANY_TO_ONE ||
-    !isNonEmptyString(joinColumnName)
+    !isNonEmptyString(joinColumnName) ||
+    scopeField.relationTargetObjectMetadataId !== registryObject.id
   ) {
-    return {
-      kind: 'invalid',
-      reason: 'scope field is not an active many-to-one',
-    };
-  }
-
-  const registryObject = findObjectById(
-    flatObjectMetadataMaps,
-    scopeField.relationTargetObjectMetadataId,
-  );
-
-  if (
-    !isOrdinaryCustomObject(registryObject) ||
-    registryObject.id === businessObject.id
-  ) {
-    return { kind: 'invalid', reason: 'registry object is not custom' };
-  }
-
-  const anchorField =
-    flatFieldMetadataMaps.byUniversalIdentifier[
-      bindingSettings.registryAnchorFieldUniversalIdentifier
-    ];
-
-  if (
-    !isDefined(anchorField) ||
-    !anchorField.isActive ||
-    anchorField.type !== FieldMetadataType.TEXT ||
-    anchorField.objectMetadataId !== registryObject.id
-  ) {
-    return { kind: 'invalid', reason: 'registry anchor field is not valid' };
+    return invalid('scope field is not an active many-to-one to the registry');
   }
 
   return {
     kind: 'bound',
+    objectMetadataId: businessObject.id,
     scopeFieldMetadataId: scopeField.id,
     scopeJoinColumnName: joinColumnName,
     registryObjectMetadataId: registryObject.id,
-    registryAnchorColumnName: anchorField.name,
   };
 };
 
-const buildEntityPermissionScopeIndex = ({
-  flatObjectMetadataMaps,
-  flatFieldMetadataMaps,
+const buildReferences = ({
+  flatFieldMetadatas,
+  scopedObjectIds,
+  scopeFieldIds,
 }: {
-  flatObjectMetadataMaps: ObjectMetadataMaps;
-  flatFieldMetadataMaps: FieldMetadataMaps;
-}): EntityPermissionScopeIndex => {
-  const flatFieldMetadatas = Object.values(
-    flatFieldMetadataMaps.byUniversalIdentifier,
-  ).filter(isDefined);
-
-  const bindingsByBusinessObjectId = new Map<string, ValidatedBinding[]>();
-
-  for (const scopeField of flatFieldMetadatas) {
-    const bindingSettings = readBindingSettings(scopeField);
-
-    if (!isDefined(bindingSettings)) {
-      continue;
-    }
-
-    const validatedBinding = validateBinding({
-      scopeField,
-      bindingSettings,
-      businessObject: findObjectById(
-        flatObjectMetadataMaps,
-        scopeField.objectMetadataId,
-      ),
-      flatObjectMetadataMaps,
-      flatFieldMetadataMaps,
-    });
-
-    bindingsByBusinessObjectId.set(scopeField.objectMetadataId, [
-      ...(bindingsByBusinessObjectId.get(scopeField.objectMetadataId) ?? []),
-      validatedBinding,
-    ]);
-  }
-
-  if (bindingsByBusinessObjectId.size === 0) {
-    return EMPTY_INDEX;
-  }
-
-  const boundObjectByObjectMetadataId = new Map<
-    string,
-    EntityPermissionScopeBoundObject
-  >();
-  const anchorColumnNamesByRegistryId = new Map<string, Set<string>>();
-
-  for (const [objectMetadataId, bindings] of bindingsByBusinessObjectId) {
-    const [binding] = bindings;
-
-    if (bindings.length !== 1) {
-      boundObjectByObjectMetadataId.set(objectMetadataId, {
-        kind: 'invalid',
-        objectMetadataId,
-        reason: 'ambiguous binding',
-      });
-      continue;
-    }
-
-    if (binding.kind === 'invalid') {
-      boundObjectByObjectMetadataId.set(objectMetadataId, {
-        kind: 'invalid',
-        objectMetadataId,
-        reason: binding.reason,
-      });
-      continue;
-    }
-
-    boundObjectByObjectMetadataId.set(objectMetadataId, {
-      kind: 'bound',
-      objectMetadataId,
-      scopeFieldMetadataId: binding.scopeFieldMetadataId,
-      scopeJoinColumnName: binding.scopeJoinColumnName,
-      registryObjectMetadataId: binding.registryObjectMetadataId,
-    });
-
-    const anchorColumnNames =
-      anchorColumnNamesByRegistryId.get(binding.registryObjectMetadataId) ??
-      new Set<string>();
-
-    anchorColumnNames.add(binding.registryAnchorColumnName);
-    anchorColumnNamesByRegistryId.set(
-      binding.registryObjectMetadataId,
-      anchorColumnNames,
-    );
-  }
-
-  const registryByObjectMetadataId = new Map<
-    string,
-    EntityPermissionScopeRegistry
-  >();
-
-  for (const [registryId, anchorColumnNames] of anchorColumnNamesByRegistryId) {
-    const isAlsoBusinessObject = boundObjectByObjectMetadataId.has(registryId);
-    const [anchorColumnName] = [...anchorColumnNames];
-
-    registryByObjectMetadataId.set(
-      registryId,
-      anchorColumnNames.size === 1 && !isAlsoBusinessObject
-        ? { kind: 'registry', objectMetadataId: registryId, anchorColumnName }
-        : {
-            kind: 'invalid',
-            objectMetadataId: registryId,
-            reason: 'ambiguous registry',
-          },
-    );
-  }
-
-  for (const registryId of registryByObjectMetadataId.keys()) {
-    if (boundObjectByObjectMetadataId.has(registryId)) {
-      boundObjectByObjectMetadataId.set(registryId, {
-        kind: 'invalid',
-        objectMetadataId: registryId,
-        reason: 'object is both registry and business object',
-      });
-    }
-  }
-
-  for (const [objectMetadataId, boundObject] of boundObjectByObjectMetadataId) {
-    if (
-      boundObject.kind === 'bound' &&
-      registryByObjectMetadataId.get(boundObject.registryObjectMetadataId)
-        ?.kind !== 'registry'
-    ) {
-      boundObjectByObjectMetadataId.set(objectMetadataId, {
-        kind: 'invalid',
-        objectMetadataId,
-        reason: 'registry is not valid',
-      });
-    }
-  }
-
-  const scopedObjectIds = new Set([
-    ...boundObjectByObjectMetadataId.keys(),
-    ...registryByObjectMetadataId.keys(),
-  ]);
-  const scopeFieldIds = new Set(
-    [...boundObjectByObjectMetadataId.values()].flatMap((boundObject) =>
-      boundObject.kind === 'bound' ? [boundObject.scopeFieldMetadataId] : [],
-    ),
-  );
+  flatFieldMetadatas: OrmFlatFieldMetadata[];
+  scopedObjectIds: Set<string>;
+  scopeFieldIds: Set<string>;
+}): Map<string, EntityPermissionScopeReference[]> => {
   const referencesByObjectMetadataId = new Map<
     string,
     EntityPermissionScopeReference[]
@@ -368,25 +269,203 @@ const buildEntityPermissionScopeIndex = ({
     ]);
   }
 
+  return referencesByObjectMetadataId;
+};
+
+const buildEntityPermissionScopeIndex = ({
+  flatObjectMetadataMaps,
+  flatFieldMetadataMaps,
+  declaration: declarationCacheValue,
+}: {
+  flatObjectMetadataMaps: ObjectMetadataMaps;
+  flatFieldMetadataMaps: FieldMetadataMaps;
+  declaration: EntityPermissionScopeDeclarationCacheValue;
+}): EntityPermissionScopeIndex => {
+  if (declarationCacheValue.status === 'absent') {
+    return EMPTY_INDEX;
+  }
+
+  const flatFieldMetadatas = Object.values(
+    flatFieldMetadataMaps.byUniversalIdentifier,
+  ).filter(isDefined);
+
+  if (declarationCacheValue.status === 'malformed') {
+    const customObjectIds = new Set(
+      Object.values(flatObjectMetadataMaps.byUniversalIdentifier)
+        .filter(isOrdinaryCustomObject)
+        .map((flatObjectMetadata) => flatObjectMetadata.id),
+    );
+
+    return {
+      ...buildEmptyIndex(),
+      isEveryCustomObjectDenied: true,
+      referencesByObjectMetadataId: buildReferences({
+        flatFieldMetadatas,
+        scopedObjectIds: customObjectIds,
+        scopeFieldIds: new Set(),
+      }),
+    };
+  }
+
+  const { declaration } = declarationCacheValue;
+  const buildContext: IndexBuildContext = {
+    flatObjectMetadataMaps,
+    flatFieldMetadataMaps,
+    objectIdsWithFilesField: new Set(
+      flatFieldMetadatas
+        .filter(
+          (flatFieldMetadata) =>
+            flatFieldMetadata.isActive &&
+            flatFieldMetadata.type === FieldMetadataType.FILES,
+        )
+        .map((flatFieldMetadata) => flatFieldMetadata.objectMetadataId),
+    ),
+  };
+
+  const registryByObjectMetadataId = new Map<
+    string,
+    EntityPermissionScopeRegistry
+  >();
+
+  for (const [registryUniversalIdentifier, declarations] of groupBy(
+    declaration.registries,
+    (registry) => registry.registryObjectUniversalIdentifier,
+  )) {
+    const registryObject =
+      flatObjectMetadataMaps.byUniversalIdentifier[registryUniversalIdentifier];
+
+    // a declaration whose object no longer exists has nothing left to protect
+    if (!isDefined(registryObject)) {
+      continue;
+    }
+
+    registryByObjectMetadataId.set(
+      registryObject.id,
+      validateRegistry(registryObject, declarations, buildContext),
+    );
+  }
+
+  const boundObjectByObjectMetadataId = new Map<
+    string,
+    EntityPermissionScopeBoundObject
+  >();
+
+  for (const [businessUniversalIdentifier, declarations] of groupBy(
+    declaration.bindings,
+    (binding) => binding.businessObjectUniversalIdentifier,
+  )) {
+    const businessObject =
+      flatObjectMetadataMaps.byUniversalIdentifier[businessUniversalIdentifier];
+
+    if (!isDefined(businessObject)) {
+      continue;
+    }
+
+    boundObjectByObjectMetadataId.set(
+      businessObject.id,
+      validateBinding(
+        businessObject,
+        declarations,
+        registryByObjectMetadataId,
+        buildContext,
+      ),
+    );
+  }
+
+  for (const registryId of registryByObjectMetadataId.keys()) {
+    if (boundObjectByObjectMetadataId.has(registryId)) {
+      const reason = 'object is both registry and business object';
+
+      registryByObjectMetadataId.set(registryId, {
+        kind: 'invalid',
+        objectMetadataId: registryId,
+        reason,
+      });
+      boundObjectByObjectMetadataId.set(registryId, {
+        kind: 'invalid',
+        objectMetadataId: registryId,
+        reason,
+      });
+    }
+  }
+
+  const scopedObjectIds = new Set([
+    ...boundObjectByObjectMetadataId.keys(),
+    ...registryByObjectMetadataId.keys(),
+  ]);
+
+  const registryObjectMetadataIdByAnchorObjectMetadataId = new Map<
+    string,
+    string
+  >();
+
+  for (const [anchorUniversalIdentifier, declarations] of groupBy(
+    declaration.anchors.filter((anchor) => anchor.state === 'active'),
+    (anchor) => anchor.anchorObjectUniversalIdentifier,
+  )) {
+    const anchorObject =
+      flatObjectMetadataMaps.byUniversalIdentifier[anchorUniversalIdentifier];
+    const registryObject =
+      flatObjectMetadataMaps.byUniversalIdentifier[
+        declarations[0].registryObjectUniversalIdentifier
+      ];
+
+    if (
+      declarations.length !== 1 ||
+      !isOrdinaryCustomObject(anchorObject) ||
+      scopedObjectIds.has(anchorObject.id) ||
+      !isDefined(registryObject) ||
+      registryByObjectMetadataId.get(registryObject.id)?.kind !== 'registry'
+    ) {
+      continue;
+    }
+
+    registryObjectMetadataIdByAnchorObjectMetadataId.set(
+      anchorObject.id,
+      registryObject.id,
+    );
+  }
+
+  const scopeFieldIds = new Set(
+    [...boundObjectByObjectMetadataId.values()].flatMap((boundObject) =>
+      boundObject.kind === 'bound' ? [boundObject.scopeFieldMetadataId] : [],
+    ),
+  );
+
   return {
+    isEveryCustomObjectDenied: false,
     boundObjectByObjectMetadataId,
     registryByObjectMetadataId,
-    referencesByObjectMetadataId,
+    registryObjectMetadataIdByAnchorObjectMetadataId,
+    referencesByObjectMetadataId: buildReferences({
+      flatFieldMetadatas,
+      scopedObjectIds,
+      scopeFieldIds,
+    }),
   };
 };
 
 export const getEntityPermissionScopeIndex = ({
   flatObjectMetadataMaps,
   flatFieldMetadataMaps,
+  declaration,
 }: {
   flatObjectMetadataMaps: ObjectMetadataMaps;
   flatFieldMetadataMaps: FieldMetadataMaps;
+  declaration: EntityPermissionScopeDeclarationCacheValue;
 }): EntityPermissionScopeIndex => {
-  let indexByObjectMaps = indexCache.get(flatFieldMetadataMaps);
+  let indexByFieldMaps = indexCache.get(declaration);
+
+  if (!isDefined(indexByFieldMaps)) {
+    indexByFieldMaps = new WeakMap();
+    indexCache.set(declaration, indexByFieldMaps);
+  }
+
+  let indexByObjectMaps = indexByFieldMaps.get(flatFieldMetadataMaps);
 
   if (!isDefined(indexByObjectMaps)) {
     indexByObjectMaps = new WeakMap();
-    indexCache.set(flatFieldMetadataMaps, indexByObjectMaps);
+    indexByFieldMaps.set(flatFieldMetadataMaps, indexByObjectMaps);
   }
 
   const cachedIndex = indexByObjectMaps.get(flatObjectMetadataMaps);
@@ -398,6 +477,7 @@ export const getEntityPermissionScopeIndex = ({
   const index = buildEntityPermissionScopeIndex({
     flatObjectMetadataMaps,
     flatFieldMetadataMaps,
+    declaration,
   });
 
   indexByObjectMaps.set(flatObjectMetadataMaps, index);
@@ -405,9 +485,24 @@ export const getEntityPermissionScopeIndex = ({
   return index;
 };
 
+// Returns true for every object the gate must handle: bound objects,
+// registries, and every custom object while the declaration is malformed
 export const isEntityPermissionScopedObject = (
   index: EntityPermissionScopeIndex,
-  objectMetadataId: string,
+  flatObjectMetadata: FlatObjectMetadata,
 ): boolean =>
-  index.boundObjectByObjectMetadataId.has(objectMetadataId) ||
-  index.registryByObjectMetadataId.has(objectMetadataId);
+  index.boundObjectByObjectMetadataId.has(flatObjectMetadata.id) ||
+  index.registryByObjectMetadataId.has(flatObjectMetadata.id) ||
+  (index.isEveryCustomObjectDenied &&
+    isOrdinaryCustomObject(flatObjectMetadata));
+
+export const isEntityPermissionScopeDenied = (
+  index: EntityPermissionScopeIndex,
+  flatObjectMetadata: FlatObjectMetadata,
+): boolean =>
+  (index.isEveryCustomObjectDenied &&
+    isOrdinaryCustomObject(flatObjectMetadata)) ||
+  index.boundObjectByObjectMetadataId.get(flatObjectMetadata.id)?.kind ===
+    'invalid' ||
+  index.registryByObjectMetadataId.get(flatObjectMetadata.id)?.kind ===
+    'invalid';

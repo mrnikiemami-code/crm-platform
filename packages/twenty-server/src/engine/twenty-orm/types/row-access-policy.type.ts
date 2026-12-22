@@ -8,6 +8,7 @@ import {
 import { type FlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/types/flat-entity-maps.type';
 import { type OrmFlatFieldMetadata } from 'src/engine/metadata-modules/flat-field-metadata/types/orm-flat-field-metadata.type';
 import { type FlatObjectMetadata } from 'src/engine/metadata-modules/flat-object-metadata/types/flat-object-metadata.type';
+import { type EntityPermissionScopeDeclarationCacheValue } from 'src/engine/twenty-orm/entity-permission-scope/types/entity-permission-scope-declaration.type';
 import { type OperationType } from 'src/engine/twenty-orm/repository/permissions.utils';
 import { type WorkspaceRelationShape } from 'src/engine/twenty-orm/table-shape/types/workspace-table-shape.type';
 
@@ -29,6 +30,7 @@ export type RowAccessPolicySubject = {
 
 export type RowAccessPolicyEnvironment = {
   isRecordSharingEnabled: boolean;
+  entityPermissionScopeDeclaration: EntityPermissionScopeDeclarationCacheValue;
   flatFieldMetadataMaps: FlatEntityMaps<OrmFlatFieldMetadata>;
   flatObjectMetadataMaps: FlatEntityMaps<FlatObjectMetadata>;
   recordShareTableExpression: string;

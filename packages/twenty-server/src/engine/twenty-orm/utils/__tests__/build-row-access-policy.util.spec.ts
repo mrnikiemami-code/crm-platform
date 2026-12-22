@@ -50,6 +50,7 @@ const person = buildObject({
 
 const environment: RowAccessPolicyEnvironment = {
   isRecordSharingEnabled: true,
+  entityPermissionScopeDeclaration: { status: 'absent' },
   flatFieldMetadataMaps: {
     byUniversalIdentifier: {},
     universalIdentifierById: {},

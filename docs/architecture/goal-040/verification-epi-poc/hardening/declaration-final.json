@@ -1,0 +1,572 @@
+{
+    "audit":  [
+                  {
+                      "at":  "2026-12-22T06:22:26.035Z",
+                      "action":  "registerRegistry",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "26c5e844-5a68-4906-8cf2-c3048af69272"
+                  },
+                  {
+                      "at":  "2026-12-22T06:22:26.048Z",
+                      "action":  "designateAnchor",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "8881ff68-9b3f-4f51-b5bd-5fb3dfba82a1"
+                  },
+                  {
+                      "at":  "2026-12-22T06:22:26.059Z",
+                      "action":  "designateAnchor",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "5148e36f-d7f0-473b-95f7-00cf63e0c217"
+                  },
+                  {
+                      "at":  "2026-12-22T06:22:26.078Z",
+                      "action":  "registerBinding",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "2859f58e-7a43-4853-9415-a95045124756"
+                  },
+                  {
+                      "at":  "2026-12-22T06:22:30.220Z",
+                      "action":  "registerBinding",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "e53dee15-afb1-4a01-9873-44304fdf377e"
+                  },
+                  {
+                      "at":  "2026-12-22T06:23:22.689Z",
+                      "action":  "retireSubject",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "e53dee15-afb1-4a01-9873-44304fdf377e"
+                  },
+                  {
+                      "at":  "2026-12-22T06:23:22.724Z",
+                      "action":  "registerBinding",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "e53dee15-afb1-4a01-9873-44304fdf377e"
+                  },
+                  {
+                      "at":  "2026-12-22T06:24:34.323Z",
+                      "action":  "retireSubject",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "e53dee15-afb1-4a01-9873-44304fdf377e"
+                  },
+                  {
+                      "at":  "2026-12-22T06:24:34.367Z",
+                      "action":  "registerBinding",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "e53dee15-afb1-4a01-9873-44304fdf377e"
+                  },
+                  {
+                      "at":  "2026-12-22T06:33:24.782Z",
+                      "action":  "retireSubject",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "26c5e844-5a68-4906-8cf2-c3048af69272"
+                  },
+                  {
+                      "at":  "2026-12-22T06:33:24.828Z",
+                      "action":  "registerRegistry",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "26c5e844-5a68-4906-8cf2-c3048af69272"
+                  },
+                  {
+                      "at":  "2026-12-22T06:33:24.949Z",
+                      "action":  "retireSubject",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "8881ff68-9b3f-4f51-b5bd-5fb3dfba82a1"
+                  },
+                  {
+                      "at":  "2026-12-22T06:33:24.985Z",
+                      "action":  "designateAnchor",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "8881ff68-9b3f-4f51-b5bd-5fb3dfba82a1"
+                  },
+                  {
+                      "at":  "2026-12-22T06:33:25.187Z",
+                      "action":  "retireSubject",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "2859f58e-7a43-4853-9415-a95045124756"
+                  },
+                  {
+                      "at":  "2026-12-22T06:33:25.240Z",
+                      "action":  "registerBinding",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "2859f58e-7a43-4853-9415-a95045124756"
+                  },
+                  {
+                      "at":  "2026-12-22T06:33:35.696Z",
+                      "action":  "designateAnchor",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "3d5b8132-21dd-4e11-a35b-6173bfb40e4f"
+                  },
+                  {
+                      "at":  "2026-12-22T06:33:35.844Z",
+                      "action":  "retireSubject",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "3d5b8132-21dd-4e11-a35b-6173bfb40e4f"
+                  },
+                  {
+                      "at":  "2026-12-22T06:33:35.949Z",
+                      "action":  "forgetSubject",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "3d5b8132-21dd-4e11-a35b-6173bfb40e4f"
+                  },
+                  {
+                      "at":  "2026-12-22T06:33:35.992Z",
+                      "action":  "registerBinding",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "e53dee15-afb1-4a01-9873-44304fdf377e"
+                  },
+                  {
+                      "at":  "2026-12-22T06:33:35.995Z",
+                      "action":  "designateAnchor",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "8881ff68-9b3f-4f51-b5bd-5fb3dfba82a1"
+                  },
+                  {
+                      "at":  "2026-12-22T06:33:35.998Z",
+                      "action":  "designateAnchor",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "8881ff68-9b3f-4f51-b5bd-5fb3dfba82a1"
+                  },
+                  {
+                      "at":  "2026-12-22T06:33:36.006Z",
+                      "action":  "registerBinding",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "e53dee15-afb1-4a01-9873-44304fdf377e"
+                  },
+                  {
+                      "at":  "2026-12-22T06:33:36.011Z",
+                      "action":  "registerBinding",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "e53dee15-afb1-4a01-9873-44304fdf377e"
+                  },
+                  {
+                      "at":  "2026-12-22T06:33:36.018Z",
+                      "action":  "registerBinding",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "e53dee15-afb1-4a01-9873-44304fdf377e"
+                  },
+                  {
+                      "at":  "2026-12-22T06:33:36.021Z",
+                      "action":  "designateAnchor",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "8881ff68-9b3f-4f51-b5bd-5fb3dfba82a1"
+                  },
+                  {
+                      "at":  "2026-12-22T06:33:36.024Z",
+                      "action":  "designateAnchor",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "8881ff68-9b3f-4f51-b5bd-5fb3dfba82a1"
+                  },
+                  {
+                      "at":  "2026-12-22T06:45:11.972Z",
+                      "action":  "retireSubject",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "26c5e844-5a68-4906-8cf2-c3048af69272"
+                  },
+                  {
+                      "at":  "2026-12-22T06:45:11.984Z",
+                      "action":  "retireSubject",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "8881ff68-9b3f-4f51-b5bd-5fb3dfba82a1"
+                  },
+                  {
+                      "at":  "2026-12-22T06:45:11.994Z",
+                      "action":  "retireSubject",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "5148e36f-d7f0-473b-95f7-00cf63e0c217"
+                  },
+                  {
+                      "at":  "2026-12-22T06:45:12.002Z",
+                      "action":  "retireSubject",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "2859f58e-7a43-4853-9415-a95045124756"
+                  },
+                  {
+                      "at":  "2026-12-22T06:45:12.011Z",
+                      "action":  "retireSubject",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "e53dee15-afb1-4a01-9873-44304fdf377e"
+                  },
+                  {
+                      "at":  "2026-12-22T06:45:23.563Z",
+                      "action":  "forgetSubject",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "26c5e844-5a68-4906-8cf2-c3048af69272"
+                  },
+                  {
+                      "at":  "2026-12-22T06:45:23.573Z",
+                      "action":  "forgetSubject",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "8881ff68-9b3f-4f51-b5bd-5fb3dfba82a1"
+                  },
+                  {
+                      "at":  "2026-12-22T06:45:23.581Z",
+                      "action":  "forgetSubject",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "5148e36f-d7f0-473b-95f7-00cf63e0c217"
+                  },
+                  {
+                      "at":  "2026-12-22T06:45:23.590Z",
+                      "action":  "forgetSubject",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "2859f58e-7a43-4853-9415-a95045124756"
+                  },
+                  {
+                      "at":  "2026-12-22T06:45:23.599Z",
+                      "action":  "forgetSubject",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "e53dee15-afb1-4a01-9873-44304fdf377e"
+                  },
+                  {
+                      "at":  "2026-12-22T06:49:11.562Z",
+                      "action":  "registerRegistry",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "b61b8277-6561-412f-b572-04697d433d42"
+                  },
+                  {
+                      "at":  "2026-12-22T06:49:11.574Z",
+                      "action":  "designateAnchor",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "445e92fb-8b8e-402b-a42b-f15c8d8877a9"
+                  },
+                  {
+                      "at":  "2026-12-22T06:49:11.584Z",
+                      "action":  "designateAnchor",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "3f5ada07-beaf-4e16-916a-4055e0ca0f4a"
+                  },
+                  {
+                      "at":  "2026-12-22T06:49:11.598Z",
+                      "action":  "registerBinding",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "18a8b782-99fd-47fe-8c3f-c8e8ab9985ad"
+                  },
+                  {
+                      "at":  "2026-12-22T06:49:15.912Z",
+                      "action":  "registerBinding",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "caa4e1a3-f857-4a47-be8e-065abbd18755"
+                  },
+                  {
+                      "at":  "2026-12-22T06:49:26.677Z",
+                      "action":  "retireSubject",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "caa4e1a3-f857-4a47-be8e-065abbd18755"
+                  },
+                  {
+                      "at":  "2026-12-22T06:49:26.709Z",
+                      "action":  "registerBinding",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "caa4e1a3-f857-4a47-be8e-065abbd18755"
+                  },
+                  {
+                      "at":  "2026-12-22T06:52:34.837Z",
+                      "action":  "retireSubject",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "b61b8277-6561-412f-b572-04697d433d42"
+                  },
+                  {
+                      "at":  "2026-12-22T06:52:34.901Z",
+                      "action":  "registerRegistry",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "b61b8277-6561-412f-b572-04697d433d42"
+                  },
+                  {
+                      "at":  "2026-12-22T06:52:35.041Z",
+                      "action":  "retireSubject",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "445e92fb-8b8e-402b-a42b-f15c8d8877a9"
+                  },
+                  {
+                      "at":  "2026-12-22T06:52:35.092Z",
+                      "action":  "designateAnchor",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "445e92fb-8b8e-402b-a42b-f15c8d8877a9"
+                  },
+                  {
+                      "at":  "2026-12-22T06:52:35.312Z",
+                      "action":  "retireSubject",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "18a8b782-99fd-47fe-8c3f-c8e8ab9985ad"
+                  },
+                  {
+                      "at":  "2026-12-22T06:52:35.361Z",
+                      "action":  "registerBinding",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "18a8b782-99fd-47fe-8c3f-c8e8ab9985ad"
+                  },
+                  {
+                      "at":  "2026-12-22T06:52:41.775Z",
+                      "action":  "designateAnchor",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "3f9b4dc3-78ae-4fba-82bd-4ef343d827fb"
+                  },
+                  {
+                      "at":  "2026-12-22T06:52:41.913Z",
+                      "action":  "retireSubject",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "3f9b4dc3-78ae-4fba-82bd-4ef343d827fb"
+                  },
+                  {
+                      "at":  "2026-12-22T06:52:42.026Z",
+                      "action":  "forgetSubject",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "3f9b4dc3-78ae-4fba-82bd-4ef343d827fb"
+                  },
+                  {
+                      "at":  "2026-12-22T06:52:42.087Z",
+                      "action":  "designateAnchor",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "445e92fb-8b8e-402b-a42b-f15c8d8877a9"
+                  },
+                  {
+                      "at":  "2026-12-22T06:52:42.097Z",
+                      "action":  "registerBinding",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "caa4e1a3-f857-4a47-be8e-065abbd18755"
+                  },
+                  {
+                      "at":  "2026-12-22T06:52:42.101Z",
+                      "action":  "designateAnchor",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "445e92fb-8b8e-402b-a42b-f15c8d8877a9"
+                  },
+                  {
+                      "at":  "2026-12-22T06:52:42.110Z",
+                      "action":  "registerBinding",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "caa4e1a3-f857-4a47-be8e-065abbd18755"
+                  },
+                  {
+                      "at":  "2026-12-22T06:52:42.112Z",
+                      "action":  "designateAnchor",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "445e92fb-8b8e-402b-a42b-f15c8d8877a9"
+                  },
+                  {
+                      "at":  "2026-12-22T06:52:42.116Z",
+                      "action":  "designateAnchor",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "445e92fb-8b8e-402b-a42b-f15c8d8877a9"
+                  },
+                  {
+                      "at":  "2026-12-22T06:52:42.125Z",
+                      "action":  "registerBinding",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "caa4e1a3-f857-4a47-be8e-065abbd18755"
+                  },
+                  {
+                      "at":  "2026-12-22T06:52:42.134Z",
+                      "action":  "registerBinding",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "caa4e1a3-f857-4a47-be8e-065abbd18755"
+                  },
+                  {
+                      "at":  "2026-12-22T07:12:12.268Z",
+                      "action":  "retireSubject",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "b61b8277-6561-412f-b572-04697d433d42"
+                  },
+                  {
+                      "at":  "2026-12-22T07:12:12.279Z",
+                      "action":  "retireSubject",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "445e92fb-8b8e-402b-a42b-f15c8d8877a9"
+                  },
+                  {
+                      "at":  "2026-12-22T07:12:12.289Z",
+                      "action":  "retireSubject",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "3f5ada07-beaf-4e16-916a-4055e0ca0f4a"
+                  },
+                  {
+                      "at":  "2026-12-22T07:12:12.301Z",
+                      "action":  "retireSubject",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "18a8b782-99fd-47fe-8c3f-c8e8ab9985ad"
+                  },
+                  {
+                      "at":  "2026-12-22T07:12:12.311Z",
+                      "action":  "retireSubject",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "caa4e1a3-f857-4a47-be8e-065abbd18755"
+                  },
+                  {
+                      "at":  "2026-12-22T07:12:21.048Z",
+                      "action":  "forgetSubject",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "b61b8277-6561-412f-b572-04697d433d42"
+                  },
+                  {
+                      "at":  "2026-12-22T07:12:21.056Z",
+                      "action":  "forgetSubject",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "445e92fb-8b8e-402b-a42b-f15c8d8877a9"
+                  },
+                  {
+                      "at":  "2026-12-22T07:12:21.067Z",
+                      "action":  "forgetSubject",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "3f5ada07-beaf-4e16-916a-4055e0ca0f4a"
+                  },
+                  {
+                      "at":  "2026-12-22T07:12:21.074Z",
+                      "action":  "forgetSubject",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "18a8b782-99fd-47fe-8c3f-c8e8ab9985ad"
+                  },
+                  {
+                      "at":  "2026-12-22T07:12:21.083Z",
+                      "action":  "forgetSubject",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "caa4e1a3-f857-4a47-be8e-065abbd18755"
+                  },
+                  {
+                      "at":  "2026-12-22T07:15:22.918Z",
+                      "action":  "registerRegistry",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "12216628-6a3c-4b8c-9527-7bd8f2a786a4"
+                  },
+                  {
+                      "at":  "2026-12-22T07:15:22.931Z",
+                      "action":  "designateAnchor",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "c79cdf00-5abf-47ce-9b7d-7bb4dbe411e1"
+                  },
+                  {
+                      "at":  "2026-12-22T07:15:22.941Z",
+                      "action":  "designateAnchor",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "863bc409-88ee-4ed6-bf3a-5f637740e784"
+                  },
+                  {
+                      "at":  "2026-12-22T07:15:22.960Z",
+                      "action":  "registerBinding",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "dd4acf67-badc-4182-b8e2-83d199772d24"
+                  },
+                  {
+                      "at":  "2026-12-22T07:15:27.009Z",
+                      "action":  "registerBinding",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "a79ca958-f74a-4b01-a053-1fa623208033"
+                  },
+                  {
+                      "at":  "2026-12-22T07:15:57.323Z",
+                      "action":  "retireSubject",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "dd4acf67-badc-4182-b8e2-83d199772d24"
+                  },
+                  {
+                      "at":  "2026-12-22T07:15:58.052Z",
+                      "action":  "registerBinding",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "dd4acf67-badc-4182-b8e2-83d199772d24"
+                  },
+                  {
+                      "at":  "2026-12-22T07:15:58.775Z",
+                      "action":  "retireSubject",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "dd4acf67-badc-4182-b8e2-83d199772d24"
+                  },
+                  {
+                      "at":  "2026-12-22T07:15:59.501Z",
+                      "action":  "registerBinding",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "dd4acf67-badc-4182-b8e2-83d199772d24"
+                  },
+                  {
+                      "at":  "2026-12-22T07:16:00.222Z",
+                      "action":  "retireSubject",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "dd4acf67-badc-4182-b8e2-83d199772d24"
+                  },
+                  {
+                      "at":  "2026-12-22T07:16:00.946Z",
+                      "action":  "registerBinding",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "dd4acf67-badc-4182-b8e2-83d199772d24"
+                  },
+                  {
+                      "at":  "2026-12-22T07:16:01.668Z",
+                      "action":  "retireSubject",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "dd4acf67-badc-4182-b8e2-83d199772d24"
+                  },
+                  {
+                      "at":  "2026-12-22T07:16:02.403Z",
+                      "action":  "registerBinding",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "dd4acf67-badc-4182-b8e2-83d199772d24"
+                  },
+                  {
+                      "at":  "2026-12-22T07:16:58.403Z",
+                      "action":  "retireSubject",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "12216628-6a3c-4b8c-9527-7bd8f2a786a4"
+                  },
+                  {
+                      "at":  "2026-12-22T07:16:58.416Z",
+                      "action":  "retireSubject",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "c79cdf00-5abf-47ce-9b7d-7bb4dbe411e1"
+                  },
+                  {
+                      "at":  "2026-12-22T07:16:58.427Z",
+                      "action":  "retireSubject",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "863bc409-88ee-4ed6-bf3a-5f637740e784"
+                  },
+                  {
+                      "at":  "2026-12-22T07:16:58.438Z",
+                      "action":  "retireSubject",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "dd4acf67-badc-4182-b8e2-83d199772d24"
+                  },
+                  {
+                      "at":  "2026-12-22T07:16:58.448Z",
+                      "action":  "retireSubject",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "a79ca958-f74a-4b01-a053-1fa623208033"
+                  },
+                  {
+                      "at":  "2026-12-22T07:17:07.443Z",
+                      "action":  "forgetSubject",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "12216628-6a3c-4b8c-9527-7bd8f2a786a4"
+                  },
+                  {
+                      "at":  "2026-12-22T07:17:07.454Z",
+                      "action":  "forgetSubject",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "c79cdf00-5abf-47ce-9b7d-7bb4dbe411e1"
+                  },
+                  {
+                      "at":  "2026-12-22T07:17:07.465Z",
+                      "action":  "forgetSubject",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "863bc409-88ee-4ed6-bf3a-5f637740e784"
+                  },
+                  {
+                      "at":  "2026-12-22T07:17:07.474Z",
+                      "action":  "forgetSubject",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "dd4acf67-badc-4182-b8e2-83d199772d24"
+                  },
+                  {
+                      "at":  "2026-12-22T07:17:07.483Z",
+                      "action":  "forgetSubject",
+                      "actorUserWorkspaceId":  "8200730c-fbb4-4d77-9913-eaede85178ab",
+                      "subjectUniversalIdentifier":  "a79ca958-f74a-4b01-a053-1fa623208033"
+                  }
+              ],
+    "anchors":  [
+
+                ],
+    "version":  1,
+    "bindings":  [
+
+                 ],
+    "registries":  [
+
+                   ]
+}

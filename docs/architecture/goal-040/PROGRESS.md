@@ -315,3 +315,16 @@ Handoff `d8a59b19ca5`, same branch, one server Fast Build on Dev :3001/:3002. Th
 ## 2026-12-22 — Independent architect EPI review
 
 **CORRECTIONS_REQUIRED_BEFORE_ARCHITECT_EPI_POC_ACCEPTANCE.** Reviewed `03095c05e590a04072c56512e65a98472bb0c7f3` source and committed evidence (no live rerun). Native anchor architecture is viable in the tested scope; the 69 executed assertions, UI and regression evidence are preserved. Security acceptance withheld: mutable marker removal can unregister the last scoped binding and return to base permissions; explicit designated-anchor/unique registry lifecycle absent; secondary reference/bypass boundaries require hardening; two same-role users sharing and editing one record were not tested; concurrency/restart, actual export and automation evidence incomplete. See [EPI architect review and single corrective assignment](verification-epi-poc/EPI-ARCHITECT-REVIEW.md). No product code/build/installation or Goal 040 closure changed by this review.
+
+## 2026-12-22 — EPI POC hardening (architect review A1–A6): READY_FOR_ARCHITECT_EPI_POC_REVIEW
+
+Review `4b9ccc59af9`, same branch, Dev :3001/:3002, fixture users/roles/records only, one server Fast Build (server and worker hashes identical to local `dist`, 34 files). Registration moved from the mutable scope-field marker to one protected, audited per-workspace declaration changed only through ROLES-guarded metadata mutations. Absent keeps native behaviour; malformed, deleted, wrong-type or broken dependencies deny.
+- **Pre-fix reproduction:** A1/A2/A3 reproduced on `03095c05e59`. Declaration replay on the marker-era fixtures 7/7.
+- **Fresh `epi4` cycle:** verify 69/69, hardening 47/47, browser 13/13, regression 16/16.
+- **Strengthened concurrency run on `epi5`:** 4/4 — 24 role/binding changes under concurrent reads and writes, 0 violations after commit, 0 leaked rows.
+- **Team proof:** two same-role Tehran users edit one assigned record inline in two browser sessions; SQL confirms `updatedBy`, assignee and scope. Esfahan direct URL and edit do not persist. Supervisor with base update but read-only anchors cannot update. Removing the override row closes the team.
+- **Export, files and automation:** real CSV equals SQL scope. Async export, FILES fields and attachments are refused. A workflow run in the worker is scoped by its initiator.
+- **Scale and checks:** page p95 8 ms and count p95 5 ms on 2,550 rows, gate before `LIMIT`/`COUNT`, unique anchor index. Unit tests 67/67, `tsgo` 0 errors, oxlint/oxfmt clean.
+- **State and fixtures:** Quotation 0.1.141, T19 `PREFLIGHT_OFF`, zero Asan. Fixtures removed by ledger id; 76 digests identical, 2 differences explained.
+- **Boundaries:** a database superuser can delete the declaration row; the roleless automation branch is unit-only.
+- Report: `verification-epi-poc/EPI-HARDENING-REPORT.md`.

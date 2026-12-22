@@ -1,0 +1,170 @@
+{
+  "generatedAt": "2026-12-22T07:10:38.608Z",
+  "checks": [
+    {
+      "name": "regression.existing-row-rule.person",
+      "passed": true,
+      "details": {
+        "expected": 0,
+        "actual": {
+          "count": 0,
+          "error": ""
+        }
+      }
+    },
+    {
+      "name": "regression.existing-row-rule.eventLead",
+      "passed": true,
+      "details": {
+        "expected": 0,
+        "actual": {
+          "count": 0,
+          "error": ""
+        }
+      }
+    },
+    {
+      "name": "regression.existing-row-rule.eventRegistration",
+      "passed": true,
+      "details": {
+        "expected": 0,
+        "actual": {
+          "count": 0,
+          "error": ""
+        }
+      }
+    },
+    {
+      "name": "regression.existing-row-rule.registrationPayment",
+      "passed": true,
+      "details": {
+        "expected": 0,
+        "actual": {
+          "count": 0,
+          "error": ""
+        }
+      }
+    },
+    {
+      "name": "regression.existing-row-rule.salesInteraction",
+      "passed": true,
+      "details": {
+        "expected": 0,
+        "actual": {
+          "count": 0,
+          "error": ""
+        }
+      }
+    },
+    {
+      "name": "regression.unregistered-object-unchanged.person",
+      "passed": true,
+      "details": {
+        "expected": 249,
+        "actual": {
+          "count": 249,
+          "error": ""
+        }
+      }
+    },
+    {
+      "name": "regression.unregistered-object-unchanged.company",
+      "passed": true,
+      "details": {
+        "expected": 59,
+        "actual": {
+          "count": 59,
+          "error": ""
+        }
+      }
+    },
+    {
+      "name": "regression.unregistered-object-unchanged.opportunity",
+      "passed": true,
+      "details": {
+        "expected": 0,
+        "actual": {
+          "count": 0,
+          "error": ""
+        }
+      }
+    },
+    {
+      "name": "regression.unregistered-object-unchanged.task",
+      "passed": true,
+      "details": {
+        "expected": 0,
+        "actual": {
+          "count": 0,
+          "error": ""
+        }
+      }
+    },
+    {
+      "name": "regression.unregistered-object-unchanged.note",
+      "passed": true,
+      "details": {
+        "expected": 1,
+        "actual": {
+          "count": 1,
+          "error": ""
+        }
+      }
+    },
+    {
+      "name": "regression.unregistered-object-unchanged.quotation",
+      "passed": true,
+      "details": {
+        "expected": 336,
+        "actual": {
+          "count": 336,
+          "error": ""
+        }
+      }
+    },
+    {
+      "name": "regression.unregistered-object-unchanged.catalogItem",
+      "passed": true,
+      "details": {
+        "expected": 402,
+        "actual": {
+          "count": 402,
+          "error": ""
+        }
+      }
+    },
+    {
+      "name": "regression.unregistered-object-unchanged.accountingConnection",
+      "passed": true,
+      "details": {
+        "expected": 24,
+        "actual": {
+          "count": 24,
+          "error": ""
+        }
+      }
+    },
+    {
+      "name": "regression.unrelated-role-cannot-reach-epi",
+      "passed": true,
+      "details": {
+        "count": null,
+        "error": "Entity performing the request does not have permission"
+      }
+    },
+    {
+      "name": "regression.quotation-version",
+      "passed": true,
+      "details": {
+        "quotationVersion": "0.1.141"
+      }
+    },
+    {
+      "name": "regression.t19-preflight-off",
+      "passed": true,
+      "details": {
+        "verdict": "PREFLIGHT_OFF {\"ok\":true,\"workspaceId\":\"afc7afb6-94ef-4142-872b-52a81b3e91dd\",\"applicationId\":\"50a8667b-39cc-4e1c-ae3b-dab5ec41d117\",\"approvalPlaintextBytes\":{\"ASAN_APPROVED_READ_BASE_URL\":0,\"ASAN_APPROVED_READ_CONNECTION_ID\":0,\"ASAN_APPROVED_READ_DATASET_ID\":0,\"ASAN_APPROVED_READ_ENABLED\":0,\"ASAN_A"
+      }
+    }
+  ]
+}

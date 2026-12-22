@@ -1866,6 +1866,8 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
       flatObjectMetadataMaps:
         this.options.internalContext.flatObjectMetadataMaps,
       flatFieldMetadataMaps: this.options.internalContext.flatFieldMetadataMaps,
+      declaration:
+        this.options.internalContext.entityPermissionScopeDeclaration,
     });
   }
 
@@ -1877,7 +1879,7 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
       this.options.shouldSkipEventEmission ||
       isEntityPermissionScopedObject(
         this.getEntityPermissionScopeIndex(),
-        this.options.flatObjectMetadata.id,
+        this.options.flatObjectMetadata,
       )
     );
   }
@@ -1895,7 +1897,7 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
 
     const refusal = resolveEntityPermissionScopeWriteRefusal({
       index: this.getEntityPermissionScopeIndex(),
-      objectMetadataId: this.options.flatObjectMetadata.id,
+      flatObjectMetadata: this.options.flatObjectMetadata,
       kind,
       objectsPermissions: this.options.objectRecordsPermissions,
       writtenRecords,
@@ -1928,16 +1930,20 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
       return;
     }
 
-    const admittedAnchorUniversalIdentifiers =
+    const resolveAdmittedAnchors = (registryObjectMetadataId: string) =>
       resolveAdmittedAnchorUniversalIdentifiers({
         objectsPermissions: this.options.objectRecordsPermissions,
         flatObjectMetadataMaps:
           this.options.internalContext.flatObjectMetadataMaps,
         index,
         admission: 'readAndUpdate',
+        registryObjectMetadataId,
       });
 
     if (registry?.kind === 'registry') {
+      const admittedAnchorUniversalIdentifiers = resolveAdmittedAnchors(
+        registry.objectMetadataId,
+      );
       const isEveryAnchorAdmitted = formattedRecords.every((record) => {
         const anchorUniversalIdentifier = record[registry.anchorColumnName];
 
@@ -1987,7 +1993,9 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
       )} = ANY(:anchorUniversalIdentifiers) FOR SHARE`,
       {
         scopeIds: distinctScopeIds,
-        anchorUniversalIdentifiers: admittedAnchorUniversalIdentifiers,
+        anchorUniversalIdentifiers: resolveAdmittedAnchors(
+          boundRegistry.objectMetadataId,
+        ),
       },
     );
 
@@ -2219,6 +2227,8 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
   private resolveRowAccessPolicyEnvironment(): RowAccessPolicyEnvironment {
     return {
       isRecordSharingEnabled: this.isRecordSharingEnabled(),
+      entityPermissionScopeDeclaration:
+        this.options.internalContext.entityPermissionScopeDeclaration,
       flatFieldMetadataMaps: this.options.internalContext.flatFieldMetadataMaps,
       flatObjectMetadataMaps:
         this.options.internalContext.flatObjectMetadataMaps,

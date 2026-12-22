@@ -1,0 +1,95 @@
+{
+  "startedAt": "2026-12-22T07:15:34.410Z",
+  "checks": [
+    {
+      "id": "a5.concurrent-revoke-loop-never-partial-or-leaking",
+      "finding": "A5",
+      "pass": true,
+      "detail": {
+        "observations": 2269,
+        "distinctTotals": [
+          1300,
+          0
+        ],
+        "leaked": 0
+      },
+      "at": "2026-12-22T07:15:43.083Z"
+    },
+    {
+      "id": "a5.concurrent-role-and-binding-changes-with-reads-and-writes-linearized",
+      "finding": "A5",
+      "pass": true,
+      "detail": {
+        "changes": 24,
+        "changeErrors": [],
+        "reads": {
+          "total": 6919,
+          "closed": 4088,
+          "open": 2589,
+          "straddling": 242,
+          "leakedRows": 0,
+          "distinctTotals": [
+            1300,
+            0,
+            "denied"
+          ]
+        },
+        "writes": {
+          "total": 1298,
+          "closed": 676,
+          "open": 542,
+          "straddling": 80,
+          "straddlingAccepted": 39
+        },
+        "violations": {
+          "closedReadsOpened": 0,
+          "openReadsDenied": 0,
+          "closedWritesAccepted": 0,
+          "openWritesLost": 0,
+          "acceptedNotPersisted": 0
+        }
+      },
+      "at": "2026-12-22T07:16:03.212Z"
+    },
+    {
+      "id": "a5.restart-preserves-declared-scope",
+      "finding": "A5",
+      "pass": true,
+      "detail": {
+        "restart": {
+          "healthy": true,
+          "seconds": 41
+        },
+        "afterRestart": {
+          "tehran": {
+            "count": 1300
+          },
+          "esfahan": {
+            "count": 1250
+          },
+          "oldToken": {
+            "count": 1300
+          }
+        }
+      },
+      "at": "2026-12-22T07:16:44.667Z"
+    },
+    {
+      "id": "a5.worker-processes-unscoped-events-and-receives-none-for-scoped",
+      "finding": "A5",
+      "pass": true,
+      "detail": {
+        "plainTimeline": 1,
+        "workTimeline": 0
+      },
+      "at": "2026-12-22T07:16:46.525Z"
+    }
+  ],
+  "finishedAt": "2026-12-22T07:16:46.525Z",
+  "summary": {
+    "A5": {
+      "total": 4,
+      "passed": 4
+    }
+  }
+}

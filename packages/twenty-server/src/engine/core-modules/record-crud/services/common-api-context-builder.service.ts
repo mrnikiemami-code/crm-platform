@@ -111,8 +111,13 @@ export class CommonApiContextBuilderService {
         getEntityPermissionScopeIndex({
           flatObjectMetadataMaps,
           flatFieldMetadataMaps,
+          declaration: (
+            await this.workspaceCacheService.getOrRecompute(workspaceId, [
+              'entityPermissionScopeDeclaration',
+            ])
+          ).entityPermissionScopeDeclaration,
         }),
-        flatObjectMetadata.id,
+        flatObjectMetadata,
       )
     ) {
       throw new RecordCrudException(

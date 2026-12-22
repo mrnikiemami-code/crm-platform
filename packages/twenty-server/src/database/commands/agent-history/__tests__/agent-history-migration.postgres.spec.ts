@@ -95,6 +95,7 @@ const SCHEMA = getWorkspaceSchemaName(WORKSPACE_ID);
         featureFlagsMap: {} as Record<FeatureFlagKey, boolean>,
         billingEntitlements: {},
         isRecordSharingEnabled: false,
+        entityPermissionScopeDeclaration: { status: 'absent' },
         userWorkspaceRoleMap: {},
         apiKeyRoleMap: {},
         eventEmitterService: { emitDatabaseBatchEvent },

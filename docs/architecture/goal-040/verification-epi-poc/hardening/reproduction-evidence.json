@@ -1,0 +1,92 @@
+{
+  "startedAt": "2026-12-22T06:01:30.455Z",
+  "artifact": "03095c05e59 (pre-fix, marker-based)",
+  "findings": [
+    {
+      "id": "A1.all-markers-removed",
+      "finding": "A1",
+      "reproduced": true,
+      "detail": {
+        "baseline": {
+          "broadWork": {
+            "count": 0
+          },
+          "broadScopes": {
+            "count": 0
+          }
+        },
+        "openRead": {
+          "broadWork": {
+            "count": 2550
+          },
+          "broadScopes": {
+            "count": 2
+          }
+        },
+        "tehranCrossScopeInsert": "accepted",
+        "preLinkedNote": {
+          "noteCreated": true,
+          "noteTargetCreated": true
+        }
+      }
+    },
+    {
+      "id": "A2.non-designated-anchor-admitted",
+      "finding": "A2",
+      "reproduced": true,
+      "detail": {
+        "plainScope": "accepted",
+        "plainScopedRecord": "accepted",
+        "operatorSeesPlainScopedRecord": true
+      }
+    },
+    {
+      "id": "A3.pre-linked-child-and-detach",
+      "finding": "A3",
+      "reproduced": true,
+      "detail": {
+        "broadReadsNoteOfScopedRecord": true,
+        "broadReadsLinkBeforeDetach": false,
+        "tehranDetach": "accepted",
+        "detachedInSql": "true",
+        "broadReadsLinkAfterDetach": true
+      }
+    },
+    {
+      "id": "A1.one-marker-removed",
+      "finding": "A1",
+      "reproduced": true,
+      "detail": {
+        "tehranSoftDeleteOfScopedRecord": "accepted",
+        "softDeletedInSql": "true",
+        "tehranRestore": "accepted",
+        "restoredInSql": "true",
+        "partialRead": {
+          "broadWork": {
+            "count": 0
+          },
+          "tehranWork": {
+            "count": 1300
+          }
+        }
+      },
+      "at": "2026-12-22T06:02:51.187Z"
+    },
+    {
+      "id": "A2.duplicate-anchor-row-accepted",
+      "finding": "A2",
+      "reproduced": true,
+      "detail": {
+        "duplicate": "accepted",
+        "liveRowsForTehranAnchor": 3,
+        "tehranScopesVisible": {
+          "count": 3
+        },
+        "duplicatesSoftDeletedAfterwards": true
+      },
+      "at": "2026-12-22T06:02:52.043Z"
+    }
+  ],
+  "markersRestored": true,
+  "finishedAt": "2026-12-22T06:02:52.123Z"
+}

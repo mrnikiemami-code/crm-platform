@@ -22,7 +22,10 @@ export type EntityPermissionScopeReference = {
 };
 
 export type EntityPermissionScopeIndex = {
+  // set when the declaration itself cannot be trusted
+  isEveryCustomObjectDenied: boolean;
   boundObjectByObjectMetadataId: Map<string, EntityPermissionScopeBoundObject>;
   registryByObjectMetadataId: Map<string, EntityPermissionScopeRegistry>;
+  registryObjectMetadataIdByAnchorObjectMetadataId: Map<string, string>;
   referencesByObjectMetadataId: Map<string, EntityPermissionScopeReference[]>;
 };

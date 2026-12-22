@@ -1,0 +1,52 @@
+{
+  "startedAt": "2026-12-22T06:20:39.826Z",
+  "checks": [
+    {
+      "id": "replay.declaration-absent",
+      "pass": true,
+      "detail": {
+        "status": "absent"
+      }
+    },
+    {
+      "id": "replay.markers-inert",
+      "pass": true,
+      "detail": {
+        "markerCount": "2",
+        "tehranSeesEsfahan": 1250,
+        "error": ""
+      }
+    },
+    {
+      "id": "replay.registry-refused-while-legacy-links-or-non-unique",
+      "pass": true,
+      "detail": "Permission scope declaration refused: registry anchor field is not an active unique text field"
+    },
+    {
+      "id": "replay.unique-index-refuses-duplicate-anchor-rows",
+      "pass": true,
+      "detail": {
+        "duplicateRowsForOneAnchor": "3",
+        "error": "Migration action 'create' for 'index' (universalIdentifier: d1585b9e-7396-5d92-893b-311cc0b2f39d) failed: [workspaceSchema] could not create unique index \"IDX_UNIQUE_3a6b68c21a3d5d3f46e8ed27b09\" (pg c"
+      }
+    },
+    {
+      "id": "replay.registry-still-refused",
+      "pass": true,
+      "detail": "Permission scope declaration refused: registry anchor field is not an active unique text field"
+    },
+    {
+      "id": "replay.binding-refused",
+      "pass": true,
+      "detail": "Permission scope declaration refused: records are already linked to epiWorkRecord (timelineActivity.targetEpiWorkRecord=5)"
+    },
+    {
+      "id": "replay.refusals-left-declaration-unchanged",
+      "pass": true,
+      "detail": {
+        "after": "absent"
+      }
+    }
+  ],
+  "finishedAt": "2026-12-22T06:20:40.821Z"
+}

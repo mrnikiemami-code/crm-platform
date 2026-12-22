@@ -115,6 +115,7 @@ export class WorkspaceOrmManager {
       apiKeyRoleMap,
       flatRowLevelPermissionPredicateMaps,
       flatRowLevelPermissionPredicateGroupMaps,
+      entityPermissionScopeDeclaration,
     } = await this.workspaceCacheService.getOrRecompute(workspaceId, [
       'flatObjectMetadataMaps',
       'flatFieldMetadataMapsOrm',
@@ -126,6 +127,7 @@ export class WorkspaceOrmManager {
       'apiKeyRoleMap',
       'flatRowLevelPermissionPredicateMaps',
       'flatRowLevelPermissionPredicateGroupMaps',
+      'entityPermissionScopeDeclaration',
     ]);
 
     const { idByNameSingular: objectIdByNameSingular } =
@@ -145,6 +147,7 @@ export class WorkspaceOrmManager {
         await this.recordSharingFeatureService.isRecordSharingEnabled(
           workspaceId,
         ),
+      entityPermissionScopeDeclaration,
       permissionsPerRoleId,
       userWorkspaceRoleMap,
       apiKeyRoleMap,
@@ -160,10 +163,12 @@ export class WorkspaceOrmManager {
       flatObjectMetadataMaps,
       flatFieldMetadataMapsOrm,
       billingEntitlements,
+      entityPermissionScopeDeclaration,
     } = await this.workspaceCacheService.getOrRecompute(workspaceId, [
       'flatObjectMetadataMaps',
       'flatFieldMetadataMapsOrm',
       'billingEntitlements',
+      'entityPermissionScopeDeclaration',
     ]);
 
     const { idByNameSingular: objectIdByNameSingular } =
@@ -192,6 +197,7 @@ export class WorkspaceOrmManager {
       featureFlagsMap: {} as ORMWorkspaceContext['featureFlagsMap'],
       billingEntitlements,
       isRecordSharingEnabled: false,
+      entityPermissionScopeDeclaration,
       permissionsPerRoleId: {},
       userWorkspaceRoleMap: {},
       apiKeyRoleMap: {},

@@ -1,0 +1,459 @@
+{
+  "createdAt": "2026-12-22T06:22:18.819Z",
+  "objects": {
+    "tehranAnchor": {
+      "id": "bc0f746e-6530-4890-b506-b02f23098f4d",
+      "universalIdentifier": "8881ff68-9b3f-4f51-b5bd-5fb3dfba82a1",
+      "nameSingular": "epiSalesTehran"
+    },
+    "esfahanAnchor": {
+      "id": "06dcb9a8-b059-4c67-a687-7c8f7a0319b7",
+      "universalIdentifier": "5148e36f-d7f0-473b-95f7-00cf63e0c217",
+      "nameSingular": "epiSalesEsfahan"
+    },
+    "registry": {
+      "id": "fc1f3458-e61e-49d8-92ff-9734e4eb0fda",
+      "universalIdentifier": "26c5e844-5a68-4906-8cf2-c3048af69272",
+      "nameSingular": "epiAccessScope"
+    },
+    "workRecord": {
+      "id": "d3c689ff-9d14-4697-b3da-e8d84a7ddec7",
+      "universalIdentifier": "2859f58e-7a43-4853-9415-a95045124756",
+      "nameSingular": "epiWorkRecord"
+    },
+    "followUp": {
+      "id": "9570746e-7112-489a-978a-c6cc4c1190c5",
+      "universalIdentifier": "e53dee15-afb1-4a01-9873-44304fdf377e",
+      "nameSingular": "epiFollowUp"
+    },
+    "plainObject": {
+      "id": "ae06122e-bbfa-4418-b564-505a4bfd41b0",
+      "universalIdentifier": "3d5b8132-21dd-4e11-a35b-6173bfb40e4f",
+      "nameSingular": "epiPlainRecord"
+    }
+  },
+  "fields": {
+    "anchorObjectUid": {
+      "id": "32206372-08ae-45d7-a760-a8157a223e18",
+      "name": "anchorObjectUid",
+      "universalIdentifier": "dbbe10cf-ebb8-4201-a733-2c23f94db728"
+    },
+    "workRecordScope": {
+      "id": "90bb9444-3e72-4e31-b7bd-a72e57dbe038",
+      "name": "scope",
+      "universalIdentifier": "9b6a57a7-59df-42e9-abfa-7a0d727dead3"
+    },
+    "workRecordAssignee": {
+      "id": "2f5702f7-745d-45b5-89f5-30cd0f4be6f4",
+      "name": "assignee",
+      "universalIdentifier": "5a66e2d7-e106-4909-8d03-5a60a7c4323e"
+    },
+    "workRecordSecretNote": {
+      "id": "188f9ab5-4d52-4275-8779-21807f550ad8",
+      "name": "secretNote",
+      "universalIdentifier": "2281f85d-3178-4000-87c1-30c6c4f1c196"
+    },
+    "followUpScope": {
+      "id": "bef351ba-200f-49a3-ae1d-8819458d0c89",
+      "name": "scope",
+      "universalIdentifier": "1e55d53a-edd1-454a-85b7-aa2b24c26140"
+    },
+    "plainLinkedWork": {
+      "id": "5d15df60-b86d-4f7b-9d8e-6dfdce6198d8",
+      "name": "linkedWork"
+    }
+  },
+  "roles": {
+    "operator": {
+      "id": "6b438fa2-b13a-47e7-a1e5-a1fac5c07b10",
+      "label": "EPI-POC Operator",
+      "overridesApplied": true
+    },
+    "tehran": {
+      "id": "f7410aea-699c-4a87-94c4-4c4b2652fb9f",
+      "label": "EPI-POC Tehran",
+      "overridesApplied": true
+    },
+    "esfahan": {
+      "id": "d938046c-eef0-41bc-a613-3bf4a608116d",
+      "label": "EPI-POC Esfahan",
+      "overridesApplied": true
+    },
+    "supervisor": {
+      "id": "0a5dbd6c-c41f-4a33-9d20-dc1fb45ae4bc",
+      "label": "EPI-POC Supervisor",
+      "overridesApplied": true
+    },
+    "noBase": {
+      "id": "0337160e-5efa-4b81-8d7e-32fbc862638a",
+      "label": "EPI-POC NoBase",
+      "overridesApplied": true
+    },
+    "broad": {
+      "id": "7365df34-6a65-4af5-9059-32fc15a9386e",
+      "label": "EPI-POC BroadDefault",
+      "overridesApplied": true
+    }
+  },
+  "users": {
+    "operator": {
+      "email": "epi3.operator@local.test",
+      "userId": "060628aa-336e-46c0-a667-107f8b185a33",
+      "userWorkspaceId": "0d007278-d7ac-41d7-b8f6-240cc9d4bffa",
+      "workspaceMemberId": "98c47632-5c5f-4904-b722-947a36d17905",
+      "roleAssigned": true
+    },
+    "tehran": {
+      "email": "epi3.tehran@local.test",
+      "userId": "0ef4f5f4-18c3-4d51-8edc-f5b745f3f68d",
+      "userWorkspaceId": "7e23ba12-fd8b-4e74-a6d4-6a71955a3688",
+      "workspaceMemberId": "7b92c6d4-b8f9-4597-92b7-8d50448a8f4f",
+      "roleAssigned": true
+    },
+    "tehranB": {
+      "email": "epi3.tehranb@local.test",
+      "userId": "8d965790-3cad-424d-8e77-8c7d8ce277fd",
+      "userWorkspaceId": "d7d5047a-582d-4406-ab1a-4207d2ba96b7",
+      "workspaceMemberId": "129dc10c-f998-4960-b089-633fc4b7e626",
+      "roleAssigned": true
+    },
+    "esfahan": {
+      "email": "epi3.esfahan@local.test",
+      "userId": "7a025662-2988-4a83-aee8-f6b3db92028c",
+      "userWorkspaceId": "cdc715fd-4d97-4e3f-a83a-97b0c1b1a2a7",
+      "workspaceMemberId": "a36aeea5-7323-41ca-b870-2a24bbe3d4f1",
+      "roleAssigned": true
+    },
+    "supervisor": {
+      "email": "epi3.supervisor@local.test",
+      "userId": "2e541607-1a19-4199-ba3c-92e4f9fb15e6",
+      "userWorkspaceId": "bfa484b1-36d1-484b-8abf-8079b24617f9",
+      "workspaceMemberId": "a0bb0edf-421a-4570-a955-37b9318fb22d",
+      "roleAssigned": true
+    },
+    "noBase": {
+      "email": "epi3.nobase@local.test",
+      "userId": "5e8faa8d-2459-4611-abc9-65d7c8469d80",
+      "userWorkspaceId": "05e9d709-8cf8-46d9-bd3b-e34f425f2d28",
+      "workspaceMemberId": "b8a755d0-1c8b-4ca6-9060-cb8624dbbe0d",
+      "roleAssigned": true
+    },
+    "broad": {
+      "email": "epi3.broad@local.test",
+      "userId": "f7a4860e-76b2-4ccd-a81a-814dc64043a8",
+      "userWorkspaceId": "0055ae19-a923-4bdb-bd1d-6894030398d1",
+      "workspaceMemberId": "bf853757-9181-4b7c-9302-b29a0dc71dda",
+      "roleAssigned": true
+    }
+  },
+  "apiKeys": {
+    "tehran": {
+      "id": "d06efaa0-9a3a-4306-9694-e5558ddb97c6",
+      "roleId": "f7410aea-699c-4a87-94c4-4c4b2652fb9f"
+    }
+  },
+  "registry": {
+    "tehran": {
+      "id": "b16a89a5-0ed8-41f5-82fb-dd6f8270aed7",
+      "anchorUniversalIdentifier": "8881ff68-9b3f-4f51-b5bd-5fb3dfba82a1"
+    },
+    "esfahan": {
+      "id": "9b3acd5f-3f76-4ee4-855f-8b7508c15267",
+      "anchorUniversalIdentifier": "5148e36f-d7f0-473b-95f7-00cf63e0c217"
+    }
+  },
+  "notes": [],
+  "declared": {
+    "registry": "2026-12-22T06:22:26.039Z",
+    "tehranAnchor": "2026-12-22T06:22:26.051Z",
+    "esfahanAnchor": "2026-12-22T06:22:26.062Z",
+    "workRecordBinding": "2026-12-22T06:22:26.082Z",
+    "followUpBinding": "2026-12-22T06:22:30.224Z"
+  },
+  "followUpBound": true,
+  "workRecords": {
+    "count": 2550
+  },
+  "followUps": {
+    "count": 120
+  },
+  "hardening": {
+    "raceRegistryRowIds": [
+      "ac6da6e6-7164-4278-8909-288db24cd108"
+    ],
+    "plainRowIds": [
+      "80c26a9b-6ed6-454a-a395-1d569814ae4c",
+      "fe07b13d-5f09-4e11-a9fc-647cf0df9ee8",
+      "e4d07bbb-268b-4380-88ce-00d24e3b25d9",
+      "db715c09-e217-494b-ad86-cd726aa5f25b"
+    ],
+    "softDeletedWorkRecordId": "925288fa-a08e-4977-946a-e5157d48b542",
+    "workerPlainId": "da5a73a7-44e7-4323-828e-fcd63f92a1c7",
+    "workerWorkId": "297d11ac-eae9-4d88-9dba-5b63dedff44d",
+    "workflowIds": [
+      "065bc6ee-013f-4f28-a734-622f36827552",
+      "bbc6c6af-8338-4d13-87f8-5ce91f59513c"
+    ],
+    "workflowRunIds": [
+      "2841ac2e-ab66-4993-b2c7-a8a97c3266e6",
+      "b649119e-fb03-46cc-8cb4-151b64917502"
+    ]
+  },
+  "cleanup": {
+    "at": "2026-12-22T06:45:25.637Z",
+    "steps": [
+      {
+        "name": "declaration.retired",
+        "passed": true,
+        "details": {
+          "entries": 5
+        }
+      },
+      {
+        "name": "workflowRun.2841ac2e-ab66-4993-b2c7-a8a97c3266e6",
+        "passed": true,
+        "details": {
+          "existed": true
+        }
+      },
+      {
+        "name": "workflowRun.b649119e-fb03-46cc-8cb4-151b64917502",
+        "passed": true,
+        "details": {
+          "existed": true
+        }
+      },
+      {
+        "name": "workflow.065bc6ee-013f-4f28-a734-622f36827552",
+        "passed": true,
+        "details": {
+          "name": "EPI-H-1797921305296 scoped find",
+          "removedTimelineIds": []
+        }
+      },
+      {
+        "name": "workflow.bbc6c6af-8338-4d13-87f8-5ce91f59513c",
+        "passed": true,
+        "details": {
+          "name": "EPI-H-1797921358637 scoped find",
+          "removedTimelineIds": []
+        }
+      },
+      {
+        "name": "unregister.followUpScope",
+        "passed": true,
+        "details": {
+          "hadBinding": false
+        }
+      },
+      {
+        "name": "unregister.workRecordScope",
+        "passed": true,
+        "details": {
+          "hadBinding": false
+        }
+      },
+      {
+        "name": "apiKey.tehran",
+        "passed": true,
+        "details": {
+          "revoked": true
+        }
+      },
+      {
+        "name": "linked.timelineActivity",
+        "passed": true,
+        "details": {
+          "removedIds": [
+            "e50eb051-6809-4d5f-a576-ce1f7e969dc2"
+          ]
+        }
+      },
+      {
+        "name": "linked.noteTarget",
+        "passed": true,
+        "details": {
+          "removedIds": []
+        }
+      },
+      {
+        "name": "linked.attachment",
+        "passed": true,
+        "details": {
+          "removedIds": []
+        }
+      },
+      {
+        "name": "linked.taskTarget",
+        "passed": true,
+        "details": {
+          "removedIds": []
+        }
+      },
+      {
+        "name": "object.followUp",
+        "passed": true,
+        "details": {
+          "nameSingular": "epiFollowUp"
+        }
+      },
+      {
+        "name": "object.workRecord",
+        "passed": true,
+        "details": {
+          "nameSingular": "epiWorkRecord"
+        }
+      },
+      {
+        "name": "object.registry",
+        "passed": true,
+        "details": {
+          "nameSingular": "epiAccessScope"
+        }
+      },
+      {
+        "name": "object.plainObject",
+        "passed": true,
+        "details": {
+          "nameSingular": "epiPlainRecord"
+        }
+      },
+      {
+        "name": "object.esfahanAnchor",
+        "passed": true,
+        "details": {
+          "nameSingular": "epiSalesEsfahan"
+        }
+      },
+      {
+        "name": "object.tehranAnchor",
+        "passed": true,
+        "details": {
+          "nameSingular": "epiSalesTehran"
+        }
+      },
+      {
+        "name": "declaration.forgotten",
+        "passed": true,
+        "details": {
+          "forgotten": 5
+        }
+      },
+      {
+        "name": "user.operator",
+        "passed": true,
+        "details": {
+          "email": "epi3.operator@local.test",
+          "error": ""
+        }
+      },
+      {
+        "name": "user.tehran",
+        "passed": true,
+        "details": {
+          "email": "epi3.tehran@local.test",
+          "error": ""
+        }
+      },
+      {
+        "name": "user.tehranB",
+        "passed": true,
+        "details": {
+          "email": "epi3.tehranb@local.test",
+          "error": ""
+        }
+      },
+      {
+        "name": "user.esfahan",
+        "passed": true,
+        "details": {
+          "email": "epi3.esfahan@local.test",
+          "error": ""
+        }
+      },
+      {
+        "name": "user.supervisor",
+        "passed": true,
+        "details": {
+          "email": "epi3.supervisor@local.test",
+          "error": ""
+        }
+      },
+      {
+        "name": "user.noBase",
+        "passed": true,
+        "details": {
+          "email": "epi3.nobase@local.test",
+          "error": ""
+        }
+      },
+      {
+        "name": "user.broad",
+        "passed": true,
+        "details": {
+          "email": "epi3.broad@local.test",
+          "error": ""
+        }
+      },
+      {
+        "name": "role.operator",
+        "passed": true,
+        "details": {
+          "label": "EPI-POC Operator",
+          "refreshedRoleMap": true,
+          "error": ""
+        }
+      },
+      {
+        "name": "role.tehran",
+        "passed": true,
+        "details": {
+          "label": "EPI-POC Tehran",
+          "refreshedRoleMap": false,
+          "error": ""
+        }
+      },
+      {
+        "name": "role.esfahan",
+        "passed": true,
+        "details": {
+          "label": "EPI-POC Esfahan",
+          "refreshedRoleMap": false,
+          "error": ""
+        }
+      },
+      {
+        "name": "role.supervisor",
+        "passed": true,
+        "details": {
+          "label": "EPI-POC Supervisor",
+          "refreshedRoleMap": false,
+          "error": ""
+        }
+      },
+      {
+        "name": "role.noBase",
+        "passed": true,
+        "details": {
+          "label": "EPI-POC NoBase",
+          "refreshedRoleMap": false,
+          "error": ""
+        }
+      },
+      {
+        "name": "role.broad",
+        "passed": true,
+        "details": {
+          "label": "EPI-POC BroadDefault",
+          "refreshedRoleMap": false,
+          "error": ""
+        }
+      },
+      {
+        "name": "secrets.temp-file-removed",
+        "passed": true,
+        "details": {}
+      }
+    ]
+  }
+}

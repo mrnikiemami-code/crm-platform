@@ -1,0 +1,47 @@
+{
+  "generatedAt": "2026-12-22T07:17:28.572Z",
+  "unchangedDigests": 76,
+  "differences": [
+    {
+      "section": "core",
+      "key": "keyValuePair",
+      "before": {
+        "count": 167,
+        "md5": "62de0af12bc73bdadb03f9ba30a492a6"
+      },
+      "after": {
+        "count": 215,
+        "md5": "ade3d36d9e48dafd6c75301895776445"
+      },
+      "explained": true,
+      "reason": "native onboarding flags of the soft-deleted fixture users, plus the emptied permission-scope declaration kept for its audit trail",
+      "fixtureRows": [
+        "ONBOARDING_CONNECT_ACCOUNT_PENDING:19",
+        "ONBOARDING_CREATE_PROFILE_PENDING:19",
+        "ONBOARDING_REVERSIBLE_STEP_HISTORY:9"
+      ],
+      "declarationRow": "CONFIG_VARIABLE:entries=0:audit=93"
+    },
+    {
+      "section": "core",
+      "key": "apiKeyActive",
+      "before": {
+        "count": 52,
+        "md5": "c3c58288fa1eabfd9a0a434dbb0e1202"
+      },
+      "after": {
+        "count": 56,
+        "md5": "de86f25868d56e92a9dfb047396a05ce"
+      },
+      "explained": true,
+      "reason": "fixture API key kept as a revoked row by the native revoke route",
+      "fixtureRows": [
+        "EPI-POC Tehran key:revoked=true",
+        "EPI-POC Tehran key:revoked=true",
+        "EPI-POC Tehran key:revoked=true",
+        "EPI-POC Tehran key:revoked=true"
+      ]
+    }
+  ],
+  "allExplained": true
+}

@@ -1,0 +1,187 @@
+{
+  "front": "http://localhost:3001",
+  "generatedAt": "2026-12-22T07:10:19.626Z",
+  "results": {
+    "tehran": {
+      "headerCount": 1302,
+      "expected": 1302,
+      "visibleNames": 58,
+      "own": 58,
+      "other": 0
+    },
+    "tehranB": {
+      "headerCount": 1302,
+      "expected": 1302,
+      "visibleNames": 58,
+      "own": 58,
+      "other": 0
+    },
+    "esfahan": {
+      "headerCount": 1250,
+      "expected": 1250,
+      "visibleNames": 60,
+      "own": 60,
+      "other": 0
+    },
+    "supervisor": {
+      "headerCount": 2552,
+      "expected": 2552,
+      "visibleNames": 58,
+      "own": null,
+      "other": null
+    },
+    "teamEdit": {
+      "mode": "browser-inline-edit",
+      "afterB": {
+        "progressNote": "EPI-UI 1797923269537 B called customer",
+        "updatedByB": true
+      },
+      "aSeesB": true,
+      "afterA": {
+        "progressNote": "EPI-UI 1797923269537 A booked visit",
+        "updatedByA": true,
+        "assigneeUnchanged": true,
+        "scopeUnchanged": true
+      },
+      "bSeesA": true
+    },
+    "csv": {
+      "available": true,
+      "suggestedFilename": "epiWorkRecord.csv",
+      "header": "Id,نام,تاریخ ایجاد,ایجادشده توسط / Source,ایجادشده توسط / Workspace Member,ایجادشده توسط / Name,ایجادشده توسط / Context,آخرین به‌روزرسانی,به‌روزرسانی توسط / Source,به‌روزرسانی توسط / Workspace Member,",
+      "rows": 1302,
+      "tehranRows": 1300,
+      "esfahanRows": 0,
+      "secretNoteColumn": false
+    }
+  },
+  "checks": [
+    {
+      "name": "ui.tehran.table-count-matches-sql-scope",
+      "passed": true,
+      "details": {
+        "headerCount": 1302,
+        "expected": 1302,
+        "visibleNames": 58,
+        "own": 58,
+        "other": 0
+      }
+    },
+    {
+      "name": "ui.tehran.team-record-opens",
+      "passed": true,
+      "details": {
+        "record": "EPI-T-0020"
+      }
+    },
+    {
+      "name": "ui.tehran.other-scope-record-url-not-rendered",
+      "passed": true,
+      "details": {
+        "otherNames": []
+      }
+    },
+    {
+      "name": "ui.tehranB.table-count-matches-sql-scope",
+      "passed": true,
+      "details": {
+        "headerCount": 1302,
+        "expected": 1302,
+        "visibleNames": 58,
+        "own": 58,
+        "other": 0
+      }
+    },
+    {
+      "name": "ui.tehranB.team-record-opens",
+      "passed": true,
+      "details": {
+        "record": "EPI-T-0020"
+      }
+    },
+    {
+      "name": "ui.tehranB.other-scope-record-url-not-rendered",
+      "passed": true,
+      "details": {
+        "otherNames": []
+      }
+    },
+    {
+      "name": "ui.esfahan.table-count-matches-sql-scope",
+      "passed": true,
+      "details": {
+        "headerCount": 1250,
+        "expected": 1250,
+        "visibleNames": 60,
+        "own": 60,
+        "other": 0
+      }
+    },
+    {
+      "name": "ui.esfahan.tehran-record-url-not-rendered-and-edit-not-persisted",
+      "passed": true,
+      "details": {
+        "tehranNames": [],
+        "editAttempt": "attempted",
+        "unchanged": true
+      }
+    },
+    {
+      "name": "ui.supervisor.table-count-matches-sql-scope",
+      "passed": true,
+      "details": {
+        "headerCount": 2552,
+        "expected": 2552,
+        "visibleNames": 58,
+        "own": null,
+        "other": null
+      }
+    },
+    {
+      "name": "ui.team.inline-edits-visible-across-sessions-sql-confirmed",
+      "passed": true,
+      "details": {
+        "mode": "browser-inline-edit",
+        "afterB": {
+          "progressNote": "EPI-UI 1797923269537 B called customer",
+          "updatedByB": true
+        },
+        "aSeesB": true,
+        "afterA": {
+          "progressNote": "EPI-UI 1797923269537 A booked visit",
+          "updatedByA": true,
+          "assigneeUnchanged": true,
+          "scopeUnchanged": true
+        },
+        "bSeesA": true
+      }
+    },
+    {
+      "name": "ui.tehran.export-hidden-without-native-flag",
+      "passed": true,
+      "details": {
+        "available": false
+      }
+    },
+    {
+      "name": "ui.tehran.real-csv-contains-only-own-scope",
+      "passed": true,
+      "details": {
+        "available": true,
+        "suggestedFilename": "epiWorkRecord.csv",
+        "header": "Id,نام,تاریخ ایجاد,ایجادشده توسط / Source,ایجادشده توسط / Workspace Member,ایجادشده توسط / Name,ایجادشده توسط / Context,آخرین به‌روزرسانی,به‌روزرسانی توسط / Source,به‌روزرسانی توسط / Workspace Member,",
+        "rows": 1302,
+        "tehranRows": 1300,
+        "esfahanRows": 0,
+        "secretNoteColumn": false
+      }
+    },
+    {
+      "name": "ui.tehran.export-flag-removed",
+      "passed": true,
+      "details": {
+        "flagsLeft": "0"
+      }
+    }
+  ]
+}

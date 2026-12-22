@@ -123,6 +123,8 @@ export class WorkspaceDataSourceService
       featureFlagsMap: workspaceContext.featureFlagsMap,
       billingEntitlements: workspaceContext.billingEntitlements,
       isRecordSharingEnabled: workspaceContext.isRecordSharingEnabled,
+      entityPermissionScopeDeclaration:
+        workspaceContext.entityPermissionScopeDeclaration,
       userWorkspaceRoleMap: workspaceContext.userWorkspaceRoleMap,
       apiKeyRoleMap: workspaceContext.apiKeyRoleMap,
       eventEmitterService: this.workspaceEventEmitter,

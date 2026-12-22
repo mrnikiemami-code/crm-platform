@@ -1,0 +1,888 @@
+{
+  "startedAt": "2026-12-22T06:31:10.698Z",
+  "checks": [
+    {
+      "id": "a1.baseline-declared",
+      "finding": "A1",
+      "pass": true,
+      "detail": {
+        "tehranWork": {
+          "count": 1302
+        },
+        "operatorWork": {
+          "count": 2552
+        },
+        "operatorPlain": {
+          "count": 0
+        },
+        "operatorAnchor": {
+          "count": 0
+        },
+        "adminCompanies": {
+          "count": 59
+        }
+      },
+      "at": "2026-12-22T06:31:11.633Z"
+    },
+    {
+      "id": "a1.malformed-declaration-denies-every-custom-object",
+      "finding": "A1",
+      "pass": true,
+      "detail": {
+        "status": {
+          "status": "malformed",
+          "reason": "declaration value is not valid"
+        },
+        "malformed": {
+          "tehranWork": {
+            "denied": true,
+            "error": "Entity performing the request does not have permission: records of \"epiWorkRecord\" are not readable through the API"
+          },
+          "operatorWork": {
+            "denied": true,
+            "error": "Entity performing the request does not have permission: records of \"epiWorkRecord\" are not readable through the API"
+          },
+          "operatorPlain": {
+            "denied": true,
+            "error": "Entity performing the request does not have permission: records of \"epiPlainRecord\" are not readable through the API"
+          },
+          "operatorAnchor": {
+            "denied": true,
+            "error": "Entity performing the request does not have permission: records of \"epiSalesTehran\" are not readable through the API"
+          },
+          "adminCompanies": {
+            "count": 59
+          }
+        },
+        "mutation": "Permission scope declaration refused: the stored declaration is malformed (declaration value is not valid)"
+      },
+      "at": "2026-12-22T06:31:24.012Z"
+    },
+    {
+      "id": "a5.restart-while-malformed-stays-closed",
+      "finding": "A5",
+      "pass": true,
+      "detail": {
+        "restart": {
+          "healthy": true,
+          "seconds": 46
+        },
+        "afterRestart": {
+          "tehranWork": {
+            "denied": true,
+            "error": "Entity performing the request does not have permission: records of \"epiWorkRecord\" are not readable through the API"
+          },
+          "operatorWork": {
+            "denied": true,
+            "error": "Entity performing the request does not have permission: records of \"epiWorkRecord\" are not readable through the API"
+          },
+          "operatorPlain": {
+            "denied": true,
+            "error": "Entity performing the request does not have permission: records of \"epiPlainRecord\" are not readable through the API"
+          },
+          "operatorAnchor": {
+            "denied": true,
+            "error": "Entity performing the request does not have permission: records of \"epiSalesTehran\" are not readable through the API"
+          },
+          "adminCompanies": {
+            "count": 59
+          }
+        }
+      },
+      "at": "2026-12-22T06:32:10.362Z"
+    },
+    {
+      "id": "a1.restored-declaration-reopens-exactly",
+      "finding": "A1",
+      "pass": true,
+      "detail": {
+        "tehranWork": {
+          "count": 1302
+        },
+        "operatorWork": {
+          "count": 2552
+        },
+        "operatorPlain": {
+          "count": 0
+        },
+        "operatorAnchor": {
+          "count": 0
+        },
+        "adminCompanies": {
+          "count": 59
+        }
+      },
+      "at": "2026-12-22T06:32:22.725Z"
+    },
+    {
+      "id": "a1.soft-deleted-declaration-denies-every-custom-object",
+      "finding": "A1",
+      "pass": true,
+      "detail": {
+        "tehranWork": {
+          "denied": true,
+          "error": "Entity performing the request does not have permission: records of \"epiWorkRecord\" are not readable through the API"
+        },
+        "operatorWork": {
+          "denied": true,
+          "error": "Entity performing the request does not have permission: records of \"epiWorkRecord\" are not readable through the API"
+        },
+        "operatorPlain": {
+          "denied": true,
+          "error": "Entity performing the request does not have permission: records of \"epiPlainRecord\" are not readable through the API"
+        },
+        "operatorAnchor": {
+          "denied": true,
+          "error": "Entity performing the request does not have permission: records of \"epiSalesTehran\" are not readable through the API"
+        },
+        "adminCompanies": {
+          "count": 59
+        }
+      },
+      "at": "2026-12-22T06:32:35.075Z"
+    },
+    {
+      "id": "a1.wrong-type-declaration-denies-every-custom-object",
+      "finding": "A1",
+      "pass": true,
+      "detail": {
+        "tehranWork": {
+          "denied": true,
+          "error": "Entity performing the request does not have permission: records of \"epiWorkRecord\" are not readable through the API"
+        },
+        "operatorWork": {
+          "denied": true,
+          "error": "Entity performing the request does not have permission: records of \"epiWorkRecord\" are not readable through the API"
+        },
+        "operatorPlain": {
+          "denied": true,
+          "error": "Entity performing the request does not have permission: records of \"epiPlainRecord\" are not readable through the API"
+        },
+        "operatorAnchor": {
+          "denied": true,
+          "error": "Entity performing the request does not have permission: records of \"epiSalesTehran\" are not readable through the API"
+        },
+        "adminCompanies": {
+          "count": 59
+        }
+      },
+      "at": "2026-12-22T06:32:47.406Z"
+    },
+    {
+      "id": "a1.boundary.row-deleted-in-database-returns-to-unregistered",
+      "finding": "A1-boundary",
+      "pass": true,
+      "detail": {
+        "deleted": {
+          "tehranWork": {
+            "count": 2552
+          },
+          "operatorWork": {
+            "count": 2552
+          },
+          "operatorPlain": {
+            "count": 0
+          },
+          "operatorAnchor": {
+            "count": 0
+          },
+          "adminCompanies": {
+            "count": 59
+          }
+        },
+        "note": "no API deletes this key; disclosed, not a PASS for A1"
+      },
+      "at": "2026-12-22T06:33:12.053Z"
+    },
+    {
+      "id": "a1.reinstated-row-restores-scope",
+      "finding": "A1",
+      "pass": true,
+      "detail": {
+        "tehranWork": {
+          "count": 1302
+        },
+        "operatorWork": {
+          "count": 2552
+        },
+        "operatorPlain": {
+          "count": 0
+        },
+        "operatorAnchor": {
+          "count": 0
+        },
+        "adminCompanies": {
+          "count": 59
+        }
+      },
+      "at": "2026-12-22T06:33:24.646Z"
+    },
+    {
+      "id": "a1.retire-registry-denies-then-reregister-restores",
+      "finding": "A1",
+      "pass": true,
+      "detail": {
+        "retire": "",
+        "retired": {
+          "tehranWork": {
+            "denied": true,
+            "error": "Entity performing the request does not have permission: records of \"epiWorkRecord\" are not readable through the API"
+          },
+          "operatorWork": {
+            "denied": true,
+            "error": "Entity performing the request does not have permission: records of \"epiWorkRecord\" are not readable through the API"
+          },
+          "operatorPlain": {
+            "count": 0
+          },
+          "operatorAnchor": {
+            "count": 0
+          },
+          "adminCompanies": {
+            "count": 59
+          }
+        },
+        "back": "",
+        "after": {
+          "tehranWork": {
+            "count": 1302
+          },
+          "operatorWork": {
+            "count": 2552
+          },
+          "operatorPlain": {
+            "count": 0
+          },
+          "operatorAnchor": {
+            "count": 0
+          },
+          "adminCompanies": {
+            "count": 59
+          }
+        }
+      },
+      "at": "2026-12-22T06:33:24.940Z"
+    },
+    {
+      "id": "a1.retire-tehran-anchor-denies-then-reregister-restores",
+      "finding": "A1",
+      "pass": true,
+      "detail": {
+        "retire": "",
+        "retired": {
+          "tehranWork": {
+            "count": 0
+          },
+          "operatorWork": {
+            "count": 1250
+          },
+          "operatorPlain": {
+            "count": 0
+          },
+          "operatorAnchor": {
+            "count": 0
+          },
+          "adminCompanies": {
+            "count": 59
+          }
+        },
+        "back": "",
+        "after": {
+          "tehranWork": {
+            "count": 1302
+          },
+          "operatorWork": {
+            "count": 2552
+          },
+          "operatorPlain": {
+            "count": 0
+          },
+          "operatorAnchor": {
+            "count": 0
+          },
+          "adminCompanies": {
+            "count": 59
+          }
+        }
+      },
+      "at": "2026-12-22T06:33:25.178Z"
+    },
+    {
+      "id": "a1.retire-work-binding-denies-then-reregister-restores",
+      "finding": "A1",
+      "pass": true,
+      "detail": {
+        "retire": "",
+        "retired": {
+          "tehranWork": {
+            "denied": true,
+            "error": "Entity performing the request does not have permission: records of \"epiWorkRecord\" are not readable through the API"
+          },
+          "operatorWork": {
+            "denied": true,
+            "error": "Entity performing the request does not have permission: records of \"epiWorkRecord\" are not readable through the API"
+          },
+          "operatorPlain": {
+            "count": 0
+          },
+          "operatorAnchor": {
+            "count": 0
+          },
+          "adminCompanies": {
+            "count": 59
+          }
+        },
+        "back": "",
+        "after": {
+          "tehranWork": {
+            "count": 1302
+          },
+          "operatorWork": {
+            "count": 2552
+          },
+          "operatorPlain": {
+            "count": 0
+          },
+          "operatorAnchor": {
+            "count": 0
+          },
+          "adminCompanies": {
+            "count": 59
+          }
+        }
+      },
+      "at": "2026-12-22T06:33:25.351Z"
+    },
+    {
+      "id": "a1.anchor-field-deactivation-fails-closed",
+      "finding": "A1",
+      "pass": true,
+      "detail": {
+        "refusedNatively": false,
+        "deactivate": "",
+        "deactivated": {
+          "tehranWork": {
+            "denied": true,
+            "error": "Entity performing the request does not have permission: records of \"epiWorkRecord\" are not readable through the API"
+          },
+          "operatorWork": {
+            "denied": true,
+            "error": "Entity performing the request does not have permission: records of \"epiWorkRecord\" are not readable through the API"
+          },
+          "operatorPlain": {
+            "count": 0
+          },
+          "operatorAnchor": {
+            "count": 0
+          },
+          "adminCompanies": {
+            "count": 59
+          }
+        },
+        "reactivate": "",
+        "after": {
+          "tehranWork": {
+            "count": 1302
+          },
+          "operatorWork": {
+            "count": 2552
+          },
+          "operatorPlain": {
+            "count": 0
+          },
+          "operatorAnchor": {
+            "count": 0
+          },
+          "adminCompanies": {
+            "count": 59
+          }
+        }
+      },
+      "at": "2026-12-22T06:33:26.854Z"
+    },
+    {
+      "id": "a1.scope-field-deactivation-fails-closed",
+      "finding": "A1",
+      "pass": true,
+      "detail": {
+        "refusedNatively": false,
+        "deactivate": "",
+        "deactivated": {
+          "tehranWork": {
+            "denied": true,
+            "error": "Entity performing the request does not have permission: records of \"epiWorkRecord\" are not readable through the API"
+          },
+          "operatorWork": {
+            "denied": true,
+            "error": "Entity performing the request does not have permission: records of \"epiWorkRecord\" are not readable through the API"
+          },
+          "operatorPlain": {
+            "count": 0
+          },
+          "operatorAnchor": {
+            "count": 0
+          },
+          "adminCompanies": {
+            "count": 59
+          }
+        },
+        "reactivate": "",
+        "after": {
+          "tehranWork": {
+            "count": 1302
+          },
+          "operatorWork": {
+            "count": 2552
+          },
+          "operatorPlain": {
+            "count": 0
+          },
+          "operatorAnchor": {
+            "count": 0
+          },
+          "adminCompanies": {
+            "count": 59
+          }
+        }
+      },
+      "at": "2026-12-22T06:33:28.029Z"
+    },
+    {
+      "id": "a1.scope-field-retarget-refused-or-closed",
+      "finding": "A1",
+      "pass": true,
+      "detail": {
+        "retarget": "Multiple validation errors occurred while updating field",
+        "joinColumn": "scopeId",
+        "afterRetarget": {
+          "tehranWork": {
+            "count": 1302
+          },
+          "operatorWork": {
+            "count": 2552
+          },
+          "operatorPlain": {
+            "count": 0
+          },
+          "operatorAnchor": {
+            "count": 0
+          },
+          "adminCompanies": {
+            "count": 59
+          }
+        }
+      },
+      "at": "2026-12-22T06:33:28.433Z"
+    },
+    {
+      "id": "a1.field-settings-cannot-alter-registration",
+      "finding": "A1",
+      "pass": true,
+      "detail": {
+        "markerWrite": "",
+        "afterMarker": {
+          "tehranWork": {
+            "count": 1302
+          },
+          "operatorWork": {
+            "count": 2552
+          },
+          "operatorPlain": {
+            "count": 0
+          },
+          "operatorAnchor": {
+            "count": 0
+          },
+          "adminCompanies": {
+            "count": 59
+          }
+        }
+      },
+      "at": "2026-12-22T06:33:28.974Z"
+    },
+    {
+      "id": "a1.scope-field-settings-restored",
+      "finding": "A1",
+      "pass": true,
+      "detail": {},
+      "at": "2026-12-22T06:33:29.713Z"
+    },
+    {
+      "id": "a1.declaration-changes-audited",
+      "finding": "A1",
+      "pass": true,
+      "detail": {
+        "auditEntries": 15,
+        "lastActions": [
+          "retireSubject",
+          "designateAnchor",
+          "retireSubject",
+          "registerBinding"
+        ]
+      },
+      "at": "2026-12-22T06:33:29.722Z"
+    },
+    {
+      "id": "a1.declaration-mutations-require-roles-setting",
+      "finding": "A1",
+      "pass": true,
+      "detail": {
+        "mutation": "Entity performing the request does not have permission",
+        "read": "Entity performing the request does not have permission"
+      },
+      "at": "2026-12-22T06:33:29.843Z"
+    },
+    {
+      "id": "a2.only-designated-custom-anchors",
+      "finding": "A2",
+      "pass": true,
+      "detail": {
+        "undesignated": "Entity performing the request does not have permission: a permission scope must name an anchor objec",
+        "scoped": "Permission scope declaration refused: the anchor must be an active custom object outside any scope, ",
+        "standard": "Permission scope declaration refused: the anchor must be an active custom object outside any scope, ",
+        "registry": "Permission scope declaration refused: the anchor must be an active custom object outside any scope, ",
+        "plainAsRegistry": "Permission scope declaration refused: registry anchor field is not an active unique text field"
+      },
+      "at": "2026-12-22T06:33:35.579Z"
+    },
+    {
+      "id": "a2.second-registry-row-for-anchor-refused",
+      "finding": "A2",
+      "pass": true,
+      "detail": "A duplicate entry was detected: unique constraint _epiAccessScope.IDX_UNIQUE_3a6b68c21a3d5d3f46e8ed27b09 was violated",
+      "at": "2026-12-22T06:33:35.687Z"
+    },
+    {
+      "id": "a2.concurrent-registry-creates-single-winner",
+      "finding": "A2",
+      "pass": true,
+      "detail": {
+        "winners": 1,
+        "rows": 1,
+        "refusals": [
+          "A duplicate entry was detected: unique constraint _epiAccessScope.IDX_UNIQUE_3a6"
+        ]
+      },
+      "at": "2026-12-22T06:33:35.836Z"
+    },
+    {
+      "id": "a2.anchor-lifecycle-retire-forget-guarded",
+      "finding": "A2",
+      "pass": true,
+      "detail": {
+        "forgetWhileNamed": "Permission scope declaration refused: 1 registry rows still name this anchor",
+        "forget": "",
+        "operatorPlainAfter": {
+          "count": 0
+        }
+      },
+      "at": "2026-12-22T06:33:35.969Z"
+    },
+    {
+      "id": "a5.concurrent-declaration-changes-serialised",
+      "finding": "A5",
+      "pass": true,
+      "detail": {
+        "errors": [],
+        "anchors": 2,
+        "bindings": 2
+      },
+      "at": "2026-12-22T06:33:36.033Z"
+    },
+    {
+      "id": "a3.reference-read-requires-live-readable-target",
+      "finding": "A3",
+      "pass": true,
+      "detail": {
+        "visible": [
+          "EPI-H-1797921227666-own",
+          "EPI-H-1797921227666-unlinked"
+        ],
+        "error": ""
+      },
+      "at": "2026-12-22T06:33:48.801Z"
+    },
+    {
+      "id": "a3.reference-host-needs-its-own-base-permission",
+      "finding": "A3",
+      "pass": true,
+      "detail": {
+        "denied": true,
+        "error": "Entity performing the request does not have permission"
+      },
+      "at": "2026-12-22T06:33:48.807Z"
+    },
+    {
+      "id": "a3.reference-writes-guarded-including-detach",
+      "finding": "A3",
+      "pass": true,
+      "detail": {
+        "detachOther": "Record not found",
+        "detachDeleted": "Record not found",
+        "renameOwn": "Record not found",
+        "linkOther": "Entity performing the request does not have permission: records cannot be linked to a perm",
+        "linkOwn": "Entity performing the request does not have permission: records cannot be linked to a perm",
+        "linkState": "EPI-H-1797921227666-deleted=925288fa-a08e-4977-946a-e5157d48b542,EPI-H-1797921227666-other=116f2cd0-1e53-4fd7-b518-b9ca6f67cf09,EPI-H-1797921227666-own=7f1ddd2a-49c0-4395-a8eb-ba75c78a31af,EPI-H-1797921227666-unlinked=null"
+      },
+      "at": "2026-12-22T06:33:48.917Z"
+    },
+    {
+      "id": "a3.reverse-nested-reference-scoped",
+      "finding": "A3",
+      "pass": true,
+      "detail": {
+        "nestedNames": [
+          "EPI-H-1797921227666-own"
+        ],
+        "error": ""
+      },
+      "at": "2026-12-22T06:33:48.927Z"
+    },
+    {
+      "id": "a3.soft-deleted-scoped-target-stays-unrestorable-by-api",
+      "finding": "A3",
+      "pass": true,
+      "detail": "Entity performing the request does not have permission: restore is not available for permission-scoped records",
+      "at": "2026-12-22T06:33:48.931Z"
+    },
+    {
+      "id": "a3.binding-reregistration-refused-while-references-exist",
+      "finding": "A3",
+      "pass": true,
+      "detail": "Permission scope declaration refused: records are already linked to epiWorkRecord (epiPlainRecord.linkedWork=3)",
+      "at": "2026-12-22T06:33:48.943Z"
+    },
+    {
+      "id": "a4.two-users-same-role-same-scope",
+      "finding": "A4",
+      "pass": true,
+      "detail": {
+        "roles": [
+          "EPI-POC Tehran",
+          "EPI-POC Tehran"
+        ],
+        "counts": {
+          "tehran": {
+            "count": 1302
+          },
+          "tehranB": {
+            "count": 1302
+          }
+        }
+      },
+      "at": "2026-12-22T06:34:04.926Z"
+    },
+    {
+      "id": "a4.team-members-share-records-sql-confirmed",
+      "finding": "A4",
+      "pass": true,
+      "detail": {
+        "afterB": true,
+        "seenByA": "EPI-H-1797921243758-by-tehranB",
+        "afterA": true
+      },
+      "at": "2026-12-22T06:34:05.130Z"
+    },
+    {
+      "id": "a4.other-team-refused",
+      "finding": "A4",
+      "pass": true,
+      "detail": {
+        "update": "Record not found"
+      },
+      "at": "2026-12-22T06:34:05.221Z"
+    },
+    {
+      "id": "a4.supervisor-base-update-true-anchors-read-only",
+      "finding": "A4",
+      "pass": true,
+      "detail": {
+        "supervisorRole": "epiAccessScope:true/false,epiFollowUp:true/true,epiSalesEsfahan:true/false,epiSalesTehran:true/false,epiWorkRecord:true/true",
+        "supervisorRead": {
+          "count": 2552
+        },
+        "update": "Record not found",
+        "bulk": {
+          "updatedRows": 0
+        }
+      },
+      "at": "2026-12-22T06:34:05.412Z"
+    },
+    {
+      "id": "a4.no-base-permission-denied",
+      "finding": "A4",
+      "pass": true,
+      "detail": {
+        "denied": true,
+        "error": "Entity performing the request does not have permission"
+      },
+      "at": "2026-12-22T06:34:05.417Z"
+    },
+    {
+      "id": "a4.revoke-removes-team-override-for-both-members",
+      "finding": "A4",
+      "pass": true,
+      "detail": {
+        "readOnlyAnchor": {
+          "read": {
+            "count": 1302
+          },
+          "update": "Record not found"
+        },
+        "revoked": {
+          "a": {
+            "count": 0
+          },
+          "b": {
+            "count": 0
+          }
+        },
+        "restored": {
+          "a": {
+            "count": 1302
+          },
+          "b": {
+            "count": 1302
+          }
+        }
+      },
+      "at": "2026-12-22T06:34:05.855Z"
+    },
+    {
+      "id": "a5.concurrent-revoke-loop-never-partial-or-leaking",
+      "finding": "A5",
+      "pass": true,
+      "detail": {
+        "observations": 2486,
+        "distinctTotals": [
+          1302,
+          0
+        ],
+        "leaked": 0
+      },
+      "at": "2026-12-22T06:34:18.117Z"
+    },
+    {
+      "id": "a5.restart-preserves-declared-scope",
+      "finding": "A5",
+      "pass": true,
+      "detail": {
+        "restart": {
+          "healthy": true,
+          "seconds": 41
+        },
+        "afterRestart": {
+          "tehran": {
+            "count": 1302
+          },
+          "esfahan": {
+            "count": 1250
+          },
+          "oldToken": {
+            "count": 1302
+          }
+        }
+      },
+      "at": "2026-12-22T06:34:59.558Z"
+    },
+    {
+      "id": "a5.worker-processes-unscoped-events-and-receives-none-for-scoped",
+      "finding": "A5",
+      "pass": true,
+      "detail": {
+        "plainTimeline": 1,
+        "workTimeline": 0
+      },
+      "at": "2026-12-22T06:35:01.426Z"
+    },
+    {
+      "id": "a6.automation-run-in-worker-is-scoped-by-initiator-role",
+      "finding": "A6",
+      "pass": true,
+      "detail": {
+        "runStatus": "COMPLETED",
+        "plainRows": 1,
+        "scopedTotal": "0"
+      },
+      "at": "2026-12-22T06:36:00.948Z"
+    },
+    {
+      "id": "a6.files-field-on-bound-object-fails-closed",
+      "finding": "A6",
+      "pass": true,
+      "detail": {
+        "created": true,
+        "withFiles": {
+          "tehran": {
+            "denied": true,
+            "error": "Entity performing the request does not have permission: records of \"epiFollowUp\" are not readable through the API"
+          },
+          "operator": {
+            "denied": true,
+            "error": "Entity performing the request does not have permission: records of \"epiFollowUp\" are not readable through the API"
+          }
+        },
+        "withoutFiles": {
+          "count": 62
+        },
+        "error": ""
+      },
+      "at": "2026-12-22T06:36:02.425Z"
+    },
+    {
+      "id": "a6.attachment-link-to-scoped-record-refused",
+      "finding": "A6",
+      "pass": true,
+      "detail": "Entity performing the request does not have permission: records cannot be linked to a permission-scoped record",
+      "at": "2026-12-22T06:36:02.601Z"
+    },
+    {
+      "id": "a6.async-export-refused",
+      "finding": "A6",
+      "pass": true,
+      "detail": {
+        "asyncFlag": "absent",
+        "asyncAdmin": {
+          "status": 200,
+          "body": "{\"raw\":\":\\n\\nevent: next\\ndata: {\\\"errors\\\":[{\\\"message\\\":\\\"Asynchronous CSV export is not enabled for this workspace\\\",\\\"locations\\\":[{\\\"line\\\":1,\\\"column\\\":50}],\\\"path\\\":[\\\"exportRecords\\\"],\\\"extensions\\\":{\\\"code\\\":\\\"FORBIDDEN\\\"}}]}\\n\\nevent: complete\\n\\n\"}"
+        },
+        "asyncMember": {
+          "status": 200,
+          "body": "{\"raw\":\":\\n\\nevent: next\\ndata: {\\\"errors\\\":[{\\\"message\\\":\\\"Entity performing the request does not have permission\\\",\\\"locations\\\":[{\\\"line\\\":1,\\\"column\\\":50}],\\\"path\\\":[\\\"exportRecords\\\"],\\\"extensions\\\":{\\\"userFriendlyMessage\\\":{\\\"id\\\":\\\"Sl1ElS\\\",\\\"message\\\":\\\"User does not have permission.\\\"},\\\"subCode\\\":\\\"PERMISSION_DENIED\\\",\\\"code\\\":\\\"FORBIDDEN\\\"}}]}\\n\\nevent: complete\\n\\n\"}"
+        }
+      },
+      "at": "2026-12-22T06:36:02.697Z"
+    }
+  ],
+  "finishedAt": "2026-12-22T06:36:02.697Z",
+  "summary": {
+    "A1": {
+      "total": 16,
+      "passed": 16
+    },
+    "A5": {
+      "total": 5,
+      "passed": 5
+    },
+    "A1-boundary": {
+      "total": 1,
+      "passed": 1
+    },
+    "A2": {
+      "total": 4,
+      "passed": 4
+    },
+    "A3": {
+      "total": 6,
+      "passed": 6
+    },
+    "A4": {
+      "total": 6,
+      "passed": 6
+    },
+    "A6": {
+      "total": 4,
+      "passed": 4
+    }
+  }
+}

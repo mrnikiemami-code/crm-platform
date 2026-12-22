@@ -66,6 +66,10 @@ import { buildObjectIdByNameMaps } from 'src/engine/metadata-modules/flat-object
 import { resolveEffectiveTranslatedFlatEntity } from 'src/engine/metadata-modules/overrides/utils/resolve-effective-translated-flat-entity.util';
 import { PermissionsService } from 'src/engine/metadata-modules/permissions/permissions.service';
 import { wrapAsyncIteratorWithLifecycle } from 'src/engine/subscriptions/utils/wrap-async-iterator-with-lifecycle';
+import {
+  getEntityPermissionScopeIndex,
+  isEntityPermissionScopedObject,
+} from 'src/engine/twenty-orm/entity-permission-scope/utils/get-entity-permission-scope-index.util';
 import { InjectWorkspaceScopedRepository } from 'src/engine/twenty-orm/workspace-scoped-repository/inject-workspace-scoped-repository.decorator';
 import { WorkspaceScopedRepository } from 'src/engine/twenty-orm/workspace-scoped-repository/workspace-scoped-repository';
 import { WorkspaceCacheService } from 'src/engine/workspace-cache/services/workspace-cache.service';
@@ -539,15 +543,39 @@ export class RecordExportWorkspaceService {
     parameters: RecordExportParameters;
     authContext: UserWorkspaceAuthContext;
   }): Promise<RecordExportQueryContext> {
-    const { flatObjectMetadataMaps, flatFieldMetadataMaps } =
-      await this.workspaceCacheService.getOrRecompute(
-        authContext.workspace.id,
-        ['flatObjectMetadataMaps', 'flatFieldMetadataMaps'],
-      );
+    const {
+      flatObjectMetadataMaps,
+      flatFieldMetadataMaps,
+      entityPermissionScopeDeclaration,
+    } = await this.workspaceCacheService.getOrRecompute(
+      authContext.workspace.id,
+      [
+        'flatObjectMetadataMaps',
+        'flatFieldMetadataMaps',
+        'entityPermissionScopeDeclaration',
+      ],
+    );
     const flatObjectMetadata = findFlatEntityByIdInFlatEntityMapsOrThrow({
       flatEntityMaps: flatObjectMetadataMaps,
       flatEntityId: parameters.objectMetadataId,
     });
+
+    // the export job outlives the request that started it, so a
+    // permission-scoped object is refused instead of being exported in bulk
+    if (
+      isEntityPermissionScopedObject(
+        getEntityPermissionScopeIndex({
+          flatObjectMetadataMaps,
+          flatFieldMetadataMaps,
+          declaration: entityPermissionScopeDeclaration,
+        }),
+        flatObjectMetadata,
+      )
+    ) {
+      throw new ForbiddenException(
+        t`Permission-scoped records cannot be exported.`,
+      );
+    }
     const rawFields = parameters.fieldMetadataIds.map((fieldMetadataId) => {
       const field = findFlatEntityByIdInFlatEntityMapsOrThrow({
         flatEntityMaps: flatFieldMetadataMaps,

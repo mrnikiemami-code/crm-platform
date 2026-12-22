@@ -1,0 +1,40 @@
+# compiled permission-scope artifacts: local dist vs running containers (2026-12-22T10:47:47.1525654+03:30)
+files=34
+local  ea02b9002b8b6c71f110a82f00d414bc9ae2d84733f9211fab99acff7e0ed8ed
+twenty-server-1 ea02b9002b8b6c71f110a82f00d414bc9ae2d84733f9211fab99acff7e0ed8ed
+twenty-worker-1 ea02b9002b8b6c71f110a82f00d414bc9ae2d84733f9211fab99acff7e0ed8ed
+
+c9ba34ca16fb8780cf8860e5042d9153f99048e59d38366980db0f7ce3668560  engine/core-modules/record-crud/services/common-api-context-builder.service.js
+9588399853dd1108bc10f7e0a880acbadef3124d4b2b3cdb4f22b6e7bc3443ff  engine/core-modules/record-export/constants/record-export.constants.js
+6633a00cfd2d9bb22d4ac2f43157a7bc4a30e2fa2a436108438d2a81808697fd  engine/core-modules/record-export/constants/update-record-export-lease-script.constant.js
+aa5602b2474f53a2f95ef88d4da9aef4b57a74aa6e7822b35017b1239d77ff64  engine/core-modules/record-export/dtos/create-record-export.input.js
+28580549cd71af486c2ed959d21f7785ba07547310cec7854c204c64906d02ac  engine/core-modules/record-export/dtos/record-export.dto.js
+4849f22a7197ef254416b0a23256e384d045119584e990b01f2624f593a5a277  engine/core-modules/record-export/jobs/generate-record-export.job.js
+c8668de825efffc8be9803dd2663cb110882876f46cfad4275a2af914cdac98b  engine/core-modules/record-export/record-export.exception.js
+da81eb6d449b06147d916e8844dc05c6731a447008f2fc5a666125eadc46aa7d  engine/core-modules/record-export/record-export.module.js
+216f3b9f3c7d45546b94d6be36c6306c833c217f2503176b4accf46f6a18c551  engine/core-modules/record-export/record-export.resolver.js
+236cfa20422dd9ce7297afa6412ed25686f6672d53394d63aaf03e89045c1f3d  engine/core-modules/record-export/services/record-export.workspace-service.js
+37d2b59bf189a413bc0ab0189bd7a8ede6a29a5fb8039d9929a10657f8f0b9ec  engine/core-modules/record-export/types/record-export.type.js
+9e8a06001993148054b8cc8de3a4f406b8b18845a0bdb9fd123b2c42756ddbc6  engine/core-modules/record-export/types/record-export-column.type.js
+4ca974e5b3ecf006e59c4f099a6da25298aae10c258b1a084cbea4c184f99f8d  engine/core-modules/record-export/types/record-export-download-token-jwt-payload.type.js
+63f848d6b97e091a36ff493ea507cd72ca580967f031d959198d0a55257d0277  engine/core-modules/record-export/types/record-export-parameters.type.js
+9f03d1f3bf9b671d20318a89f94aa59fca216aed0c800fed4fac10b2f15ec7a0  engine/core-modules/record-export/utils/build-record-export-columns.util.js
+e4c6a323c969220d605c38604f44b4460de82b827b8588e36527b1149428cdee  engine/core-modules/record-export/utils/format-record-export-row.util.js
+e2037db5863596f892e2f00889fd5ef087048aed74a5d2a602ca3b43fad41444  engine/metadata-modules/entity-permission-scope/entity-permission-scope-declaration.module.js
+63225673ace60d848e778e290e43a758459ab8dcaa30cf687323beac76fb51c1  engine/metadata-modules/entity-permission-scope/entity-permission-scope-declaration.resolver.js
+bad946bac055c646a6418ddc92a865508f9f374dbda085c57206b8aee5261206  engine/metadata-modules/entity-permission-scope/entity-permission-scope-declaration-cache.module.js
+4f5bac8d7e4cfcf846db588144d68ad820b14cd49dd40068bf4f9a519291ca94  engine/metadata-modules/entity-permission-scope/services/entity-permission-scope-declaration.service.js
+da86055381f0d1d9f2e63951f01a43de1d55126f39007bb81fd54493ae2adeff  engine/metadata-modules/entity-permission-scope/services/workspace-entity-permission-scope-declaration-cache.service.js
+7505ff3e59ae32ac833f0d55f93368cf6d086ecb42c69e2a16d03205bdc78d5b  engine/twenty-orm/entity-permission-scope/constants/entity-permission-scope-declaration-key.constant.js
+dab88873172dae5b42bd1b358e0279109324803bcc844c9670669acff46a389a  engine/twenty-orm/entity-permission-scope/types/entity-permission-scope-declaration.type.js
+6426ca6663b4f0c06ffe2160c922981860c74ff3043737b18d5a88e8ef3c977f  engine/twenty-orm/entity-permission-scope/types/entity-permission-scope-index.type.js
+f74a2833a8fd4b76e1fa4ea63de880a7c26526e5a0cdaf09eccf05342978e19d  engine/twenty-orm/entity-permission-scope/types/object-permissions-with-explicit-grants.type.js
+3611538dd94d96c3e68e65dee80d54b04d4961b01b0335f2393886b09935bc97  engine/twenty-orm/entity-permission-scope/utils/build-entity-permission-scope-gate.util.js
+adc59e674c5e0992f4fdb72503e7c9e5abdf6386368766817c2416261850a566  engine/twenty-orm/entity-permission-scope/utils/get-entity-permission-scope-index.util.js
+c2dd39ce2ec07faeaee4e3732964b66d481c9476d9b8f0950d5f088fd22e63ba  engine/twenty-orm/entity-permission-scope/utils/parse-entity-permission-scope-declaration.util.js
+8e3e0b750c6e1ed6342e3bb8eed09bce2ddc09295fc2f83eb2605e6b4cddf489  engine/twenty-orm/entity-permission-scope/utils/resolve-admitted-anchor-universal-identifiers.util.js
+9665083bc17b6709a3a6763cfeeeeb120406a3b1c845d494ae9e884531d6751e  engine/twenty-orm/entity-permission-scope/utils/resolve-entity-permission-scope-write-refusal.util.js
+a43c0ec6a6012cb09df62bea52aa3ccb30b5309628dca82e7f1d7ac21086c67a  engine/twenty-orm/repository/workspace-repository.js
+a08c5ebb604d13fb4cf8f09c524587eba76d6c3e7c88e088f4092c8966a803df  engine/twenty-orm/storage/orm-workspace-context.storage.js
+d0f0f9e1fe9c61cb6551437d0b973c21751dadd7d4d1c2bc686b1828f2d09cd4  engine/twenty-orm/utils/build-row-access-policy.util.js
+aaa33944ed4a0105fe8691adfadd8195a904064aa28e26d73faa6eab3fd1f990  engine/twenty-orm/workspace-orm.manager.js
