@@ -450,6 +450,39 @@ const LABELS = { ALL: 'همه', PERSON: 'اشخاص', COMPANY: 'شرکت‌ها'
       return { customers: count, conflicts: conflicts.length, needsPick: needsPick.length, lastPage: lastNumber, narrowedBySearch: 1, timings: [broad.page.timings, first.page.timings, last.page.timings] };
     });
 
+    await runCheck('CSF-06b-large-response-time-and-size', async () => {
+      const count = COUNT + BROAD_EXTRA;
+      seedKv(connectionId, { items: [], parties: vendorParties(count, STALE_LINK), nextDocumentNumber: 900 });
+      try {
+        const refreshed = await page(connectionId, { refresh: true });
+        assert.equal(refreshed.page?.totalKnown, count, JSON.stringify(refreshed).slice(0, 300));
+        const reference = Array.from({ length: count }, (_, index) => referenceRow(index));
+        const start = timings.length;
+        const problems = [];
+        const serverTimings = {};
+        for (let round = 0; round < 5; round += 1) {
+          for (const filter of ['ALL', 'CONFLICT', 'NEEDS_PICK', 'LINKED']) {
+            const response = await page(connectionId, filter === 'ALL' ? { pageSize: 25 } : { statusFilter: filter, pageSize: 25 }, `${filter}/large-timed`);
+            const expected = reference.filter(FILTER_MATCH[filter]).length;
+            if (response.success !== true) problems.push({ round, filter, code: codeOf(response) });
+            else if (response.page.totalKnown !== expected || response.page.rows.length !== Math.min(25, expected)) problems.push({ round, filter, total: response.page.totalKnown, expected });
+            else serverTimings[filter] = response.page.timings ?? null;
+          }
+        }
+        assert.deepEqual(problems, [], 'every timed request on the large list is complete and exact');
+        const byLabel = {};
+        for (const entry of timings.slice(start)) (byLabel[entry.label.split('/')[0]] ??= []).push(entry);
+        const summary = Object.fromEntries(Object.entries(byLabel).map(([key, entries]) => [key, {
+          requests: entries.length, p50Ms: percentile(entries.map((entry) => entry.ms), 0.5), p95Ms: percentile(entries.map((entry) => entry.ms), 0.95),
+          maxBytes: Math.max(...entries.map((entry) => entry.bytes)) }]));
+        for (const [key, value] of Object.entries(summary)) assert.ok(value.maxBytes < 200_000, `${key} page response is bounded: ${value.maxBytes}`);
+        return { customers: count, summary, serverTimings };
+      } finally {
+        seedKv(connectionId, { items: [], parties: vendorParties(COUNT, STALE_LINK), nextDocumentNumber: 900 });
+        await page(connectionId, { refresh: true });
+      }
+    });
+
     await runCheck('CSF-07-response-time-and-size', async () => {
       const refusals = [];
       timings.length = 0;

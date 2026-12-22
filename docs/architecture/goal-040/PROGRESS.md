@@ -271,3 +271,26 @@ Evidence: `verification-t19/FINAL-INTERNAL-CLOSEOUT-REPORT.md`.
 - Offline source execution: 22/22 focused service cases using Node 24 TypeScript transformation and a local assertion adapter for the two Vitest suites (not the native Vitest runner). The 2,500-row fixture verifies exact conflict IDs, needs-pick total, cursor and numbered last page; the 20,000-row sparse fixture verifies complete count, 25-row response and <=202 identity calls; a missing CRM root after 500 rows rejects the whole response. Both-root pagination and deleted identity evidence are covered. Browser verifier syntax check passed; Dev runtime, native Vitest, typecheck and lint NOT RUN here.
 - Replaced the 650-row refusal check in `scripts/verify-customer-status-filter.cjs` with a 2,500-row real-CRM Mock acceptance case, including a conflict beyond 500, exact totals, search, first/last pages and browser pager/name parity. UI negative test now checks a genuine read refusal rather than the retired count cutoff.
 - Handoff: fast-forward same branch, run focused native Vitest (identity, mapping, customer-filter and UI), typecheck/lint and one Quotation fast build + apply --no-delete on Dev :3001; run revised Mock verifier with existing owner-preservation/cleanup guards and record actual timings/errors. No server Docker image build, real Asan traffic, permission/schema changes, credential changes, or additional phase. T19/T20 and owner/external gates unchanged.
+
+
+## 2026-12-22 — A18 owner amendment on Dev: DEV_RUNTIME_VERIFIED (0.1.141)
+
+Source `e661c189db0`. Quotation **0.1.141** installed with one Fast Build and `apply --no-delete` on http://localhost:3001. The plan reports no metadata changes. Server, Docker image, permissions, owner data and credentials are unchanged. Zero real Asan requests; T19 preflight still `PREFLIGHT_OFF`.
+- **Native checks:** the four focused Vitest files (identity, item filter, customer filter, customer UI) pass 35/35. The full Vitest suite passes 1,102 with 3 skipped. `tsgo` is clean for `tsconfig.json` and `tsconfig.spec.json`.
+- **Lint:** oxlint is clean on the changed source and service tests. One new test was flagged by `jest/expect-expect` because its assertions sat in a loop; it is now an `it.each` with the same three cases. The customer UI test keeps the existing `no-standalone-expect` mismatch that every Vitest component test in this app has.
+- **Verifier:** `verify-customer-status-filter.cjs` passed 9/9. One check was added to it: CSF-06b, p50/p95 on the 2,500-row list. Evidence is in `verification-t19/final-closeout/customer-status-filter-1797911956080.json` and `csf-large-last-page-1797911956080.png`.
+  - **2,500 customers, real CRM:** CONFLICT returns exactly 8 rows, including row 2,477, beyond the old 500 cutoff. NEEDS_PICK returns exactly 2,495 rows, with first page and numbered last page 100 matching the reference ids, and search narrows to the single conflict.
+  - **Browser on :3001:** shows "نمایش 1 تا 25 از 2495 رکورد", the last page "2476 تا 2495", and the expected names.
+  - **Timing on 2,500 customers** (5 rounds per filter):
+
+    | Filter | p50 | p95 | Server time (of which CRM lookup) |
+    |---|---|---|---|
+    | ALL | 188 ms | 194 ms | — |
+    | CONFLICT | 1,215 ms | 1,294 ms | 1,070 ms (1,020 ms) |
+    | NEEDS_PICK | 1,163 ms | 1,260 ms | 1,050 ms (992 ms) |
+    | LINKED | 212 ms | 223 ms | — |
+
+    Responses are 10.7 KB or smaller, and every timed response had the exact total.
+  - **130-customer checks:** unchanged results. Exact sets, classification, paging, refusals and browser behaviour pass; p95 is 240 ms or less.
+  - **Preservation:** owner digests and row counts are identical; no tagged residue or orphan timeline rows remain.
+- These are Dev Mock measurements, not a live SLA. T19/T20 and the owner and external gates are unchanged.

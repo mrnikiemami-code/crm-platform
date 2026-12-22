@@ -121,16 +121,14 @@ describe('accounting CRM identity authority', () => {
     expect(identities.map(({ id }) => id).sort()).toEqual(['c1', 'c2', 'c3', 'p1', 'p2']);
     expect(identities.find(({ id }) => id === 'p2')?.deletedAt).toBe('2026-11-26T12:00:00Z');
   });
-  it('refuses incomplete identity pages in the snapshot filter instead of silently accepting them', async () => {
+  it.each([
+    ['missing page metadata', { edges: [] }],
+    ['an invalid record', { edges: [{ node: null }], pageInfo: { hasNextPage: false } }],
+    ['a cursor that does not progress', { edges: [], pageInfo: { hasNextPage: true, endCursor: 'next' } }],
+  ])('refuses an identity page with %s in the snapshot filter instead of silently accepting it', async (_case, malformed) => {
     const empty = { edges: [], pageInfo: { hasNextPage: false } };
-    for (const malformed of [
-      { edges: [] },
-      { edges: [{ node: null }], pageInfo: { hasNextPage: false } },
-      { edges: [], pageInfo: { hasNextPage: true, endCursor: 'next' } },
-    ]) {
-      await expect(loadCrmPartyIdentities([remote], [], async () => ({ people: malformed, companies: empty }), 'snapshot-filter'))
-        .rejects.toMatchObject({ code: 'INVALID_RESPONSE' });
-    }
+    await expect(loadCrmPartyIdentities([remote], [], async () => ({ people: malformed, companies: empty }), 'snapshot-filter'))
+      .rejects.toMatchObject({ code: 'INVALID_RESPONSE' });
   });
   it('supports sparse explicit identities, connection-scoped retries, and economic identity', () => {
     const sparse = { fullName: 'مشتری آزمایشی', partyType: 'PERSON' as const, externalPartyId: 'A-001' };
