@@ -30,9 +30,11 @@ import {
 } from 'src/components/accounting/accounting-mapping-types';
 import {
   DECISION_LABELS,
+  asRecord,
   readString,
   sharedStyles as styles,
 } from 'src/components/accounting/accounting-shared';
+import { type PartyStatusFilter } from 'src/domain/accounting/party-status-filter';
 import { CustomerFinanceReport, loadLinkedFinanceCustomers, parseFinanceOption, type FinanceCustomerSelection } from 'src/components/accounting/customer-finance-report';
 import { SearchableCombobox, localComboboxLoader, type ComboboxLoader, type ComboboxOption } from 'src/components/shared/searchable-combobox';
 import {
@@ -64,9 +66,7 @@ type PartySelection = {
   createNew?: boolean;
 };
 
-type PartyFilter = 'ALL' | 'PERSON' | 'COMPANY' | 'NEEDS_PICK' | 'CONFLICT' | 'DUPLICATE' | 'LINKED';
-
-const PARTY_FILTERS: { id: PartyFilter; label: string }[] = [
+const PARTY_FILTERS: { id: PartyStatusFilter; label: string }[] = [
   { id: 'ALL', label: 'همه' },
   { id: 'PERSON', label: 'اشخاص' },
   { id: 'COMPANY', label: 'شرکت‌ها' },
@@ -75,29 +75,6 @@ const PARTY_FILTERS: { id: PartyFilter; label: string }[] = [
   { id: 'DUPLICATE', label: 'شناسهٔ تکراری' },
   { id: 'LINKED', label: 'وصل‌شده' },
 ];
-
-const matchesPartyFilter = (row: PartyMappingRow, filter: PartyFilter): boolean => {
-  if (filter === 'ALL') {
-    return true;
-  }
-  if (filter === 'PERSON' || filter === 'COMPANY') {
-    return row.partyType === filter;
-  }
-  if (filter === 'CONFLICT') {
-    return row.conflictCode !== null;
-  }
-  if (filter === 'DUPLICATE') {
-    return row.decision === 'DUPLICATE_REMOTE_CODE';
-  }
-  if (filter === 'LINKED') {
-    return row.decision === 'IN_SYNC' || row.decision === 'REMOTE_CHANGED';
-  }
-  return (
-    row.decision === 'NEEDS_CRM_RECORD' ||
-    row.decision === 'AMBIGUOUS_CRM_MATCH' ||
-    row.decision === 'LINK_SUGGESTED'
-  );
-};
 
 // All valid, unambiguous identities are resolved again on the server. The UI
 // sends intent, not a claimed identity match or a request to blindly create.
@@ -126,7 +103,7 @@ export const AccountingCustomerSection = ({
   const [error, setError] = useState<string | null>(null);
   const [searchDraft, setSearchDraft] = useState('');
   const [submittedSearch, setSubmittedSearch] = useState('');
-  const [filter, setFilter] = useState<PartyFilter>('ALL');
+  const [filter, setFilter] = useState<PartyStatusFilter>('ALL');
   const [cursorStack, setCursorStack] = useState<(string | null)[]>([null]);
   const [selected, setSelected] = useState<Map<string, PartySelection>>(new Map());
   const [applying, setApplying] = useState(false);
@@ -144,6 +121,7 @@ export const AccountingCustomerSection = ({
   const [reloadToken, setReloadToken] = useState(0);
 
   const sizeRef = useRef(PAGE_SIZE);
+  const filterRef = useRef<PartyStatusFilter>('ALL');
   const requestId = useRef(0);
   const pageIndex = page?.pageNumber !== undefined ? page.pageNumber - 1 : cursorStack.length - 1;
   const numbered = page?.snapshot.readStrategy === 'REMOTE_UNPAGED' && page.totalKnown !== null && page.snapshot.snapshotId !== '';
@@ -169,6 +147,7 @@ export const AccountingCustomerSection = ({
       }
 
       const id = ++requestId.current;
+      const statusFilter = filterRef.current;
       setLoading(true);
       setError(null);
 
@@ -180,6 +159,7 @@ export const AccountingCustomerSection = ({
           pageSize: size,
           search,
           refresh,
+          ...(statusFilter === 'ALL' ? {} : { statusFilter }),
           ...(targetPage === undefined ? {} : { pageNumber: targetPage, snapshotId }),
         });
 
@@ -191,6 +171,12 @@ export const AccountingCustomerSection = ({
               'خواندن مشتریان نرم‌افزار حسابداری انجام نشد.',
             ),
           );
+          return;
+        }
+
+        // A server that ignored the filter would show unfiltered rows under a filter label.
+        if ((readString(asRecord(response.data.page)?.statusFilter) || 'ALL') !== statusFilter) {
+          setError('فیلتر وضعیت روی کل فهرست اعمال نشد؛ فیلتر «همه» را انتخاب کنید.');
           return;
         }
 
@@ -211,6 +197,7 @@ export const AccountingCustomerSection = ({
     setPage(null);
     setSubmittedSearch('');
     setSearchDraft('');
+    filterRef.current = 'ALL';
     setFilter('ALL');
     setSelected(new Map());
     setManualMatches(new Map());
@@ -229,17 +216,25 @@ export const AccountingCustomerSection = ({
     void loadPage({ atCursor: null, search: submittedSearch, targetPage, snapshotId: page.snapshot.snapshotId, size });
   };
 
+  // A selection made under another search or status would stay applied while invisible.
   const applySearch = (term: string) => {
     setSubmittedSearch(term);
-    setFilter('ALL');
+    setSelected(new Map());
     setCursorStack([null]);
     void loadPage({ atCursor: null, search: term });
   };
 
-  const visibleRows = useMemo(
-    () => (page === null ? [] : page.rows.filter((row) => matchesPartyFilter(row, filter))),
-    [page, filter],
-  );
+  const applyStatusFilter = (next: PartyStatusFilter) => {
+    if (next === filterRef.current) return;
+    filterRef.current = next;
+    setFilter(next);
+    setSelected(new Map());
+    setPage(null);
+    setCursorStack([null]);
+    void loadPage({ atCursor: null, search: submittedSearch });
+  };
+
+  const visibleRows = page === null ? [] : page.rows;
 
   const pageSelectable = useMemo(
     () =>
@@ -609,7 +604,8 @@ export const AccountingCustomerSection = ({
                 ...styles.button,
                 ...(filter === entry.id ? styles.buttonPrimary : {}),
               }}
-              onClick={() => setFilter(entry.id)}
+              disabled={applying}
+              onClick={() => applyStatusFilter(entry.id)}
             >
               {entry.label}
             </button>
@@ -643,7 +639,7 @@ export const AccountingCustomerSection = ({
 
       {page !== null ? (
         <>
-          <div className="acct-table-scroll acct-catalog-grid" key={`${page.snapshot.snapshotId}:${pageIndex}:${sizeRef.current}:${submittedSearch}`}>
+          <div className="acct-table-scroll acct-catalog-grid" key={`${page.snapshot.snapshotId}:${pageIndex}:${sizeRef.current}:${submittedSearch}:${filter}`}>
             <CustomerTransferTable label="مشتریان نرم‌افزار حسابداری" checked={allPageSelected} disabled={!canManage || applying || pageSelectable.length === 0} onSelectPage={togglePage}>
                 {visibleRows.map((row) => {
                   const selection = selected.get(row.externalPartyId);
@@ -721,9 +717,11 @@ export const AccountingCustomerSection = ({
           {visibleRows.length === 0 ? (
             <EmptyState
               title={
-                submittedSearch === ''
-                  ? 'مشتری‌ای برای نمایش نیست'
-                  : `مشتری‌ای با «${submittedSearch}» پیدا نشد`
+                filter !== 'ALL'
+                  ? `مشتری‌ای با وضعیت «${PARTY_FILTERS.find((entry) => entry.id === filter)?.label ?? ''}»${submittedSearch === '' ? '' : ` و «${submittedSearch}»`} پیدا نشد`
+                  : submittedSearch === ''
+                    ? 'مشتری‌ای برای نمایش نیست'
+                    : `مشتری‌ای با «${submittedSearch}» پیدا نشد`
               }
               description=""
             />

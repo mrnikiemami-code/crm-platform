@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { isScrolledToEnd, readScrollGeometry } from 'src/utils/read-scroll-geometry';
 
 export type ComboboxOption = { id:string; label:string; detail?:string; disabled?:boolean };
 export type ComboboxPage = { options:ComboboxOption[]; nextOffset:number|null };
@@ -104,7 +105,7 @@ export const SearchableCombobox = ({label,value,selectedLabel,placeholder='ان�
       </div>
       <div className="shared-combobox-list" id={id} role="listbox" aria-label={label} aria-busy={loading}
         style={{maxHeight:240,minHeight:0,overflowY:'auto',overscrollBehavior:'contain'}}
-        onScroll={event=>{const el=event.currentTarget;if(el&&typeof el.scrollHeight==='number'&&el.scrollHeight-el.scrollTop-el.clientHeight<=48)more();}}>
+        onScroll={event=>{if(isScrolledToEnd(readScrollGeometry(event),48))more();}}>
         {options.map((option,index)=><button key={option.id} id={id+'-'+index} type="button" role="option" aria-selected={value===option.id} disabled={!available(option)} tabIndex={-1}
           onClick={()=>choose(option)}
           style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,width:'100%',textAlign:'start',minHeight:34,padding:'6px 10px',border:0,color:'inherit',background:index===active||value===option.id?'var(--t-color-gray4)':'transparent',opacity:available(option)?1:.5,cursor:available(option)?'pointer':'default'}}>

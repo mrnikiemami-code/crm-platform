@@ -83,30 +83,87 @@ test('a fully known OFF state allows only the intended OFF-mode reads and one ev
   const result = await runGate(deps);
   assert.equal(result.status, 'PASS');
   assert.deepEqual(result.failures, []);
-  assert.equal(calls.readState, 2, 'approval state is read before and after the reads');
+  // preflight + before mint + before each request + after the run
+  assert.equal(calls.readState, 1 + 1 + CONNECTIONS.length * 2 + 1);
   assert.equal(calls.mint, 1);
   assert.equal(calls.request, CONNECTIONS.length * 2);
   assert.equal(calls.writeEvidence, 1);
   assert.ok(Object.values(result.preflight.approvalPlaintextBytes).every((length) => length === 0));
 });
 
-test('aborts without evidence when approval appears during the run', async () => {
-  const { deps, calls } = harness({ readState: (call) => {
-    const state = offState();
-    if (call > 1) state.rows.find((entry) => entry.key === 'ASAN_APPROVED_READ_ENABLED').value = encrypted(4);
-    return state;
-  } });
+const activateFrom = (firstActiveCall, mutate) => (call) => {
+  const state = offState();
+  if (call >= firstActiveCall) mutate(state);
+  return state;
+};
+const killSwitchOn = (state) => { state.rows.find((entry) => entry.key === 'ASAN_APPROVED_READ_ENABLED').value = encrypted(4); };
+
+test('approval appearing before the mint prevents the mint and every request', async () => {
+  const { deps, calls } = harness({ readState: activateFrom(2, killSwitchOn) });
   const result = await runGate(deps);
   assert.equal(result.status, 'ABORTED_STATE_CHANGED');
   assert.equal(result.recheck.reason, 'KILL_SWITCH_ON');
+  assert.deepEqual([calls.mint, calls.request, calls.writeEvidence], [0, 0, 0]);
+});
+
+test('approval appearing between requests prevents every subsequent request', async () => {
+  // calls: 1 preflight, 2 before mint, 3 before request 1, 4 before request 2
+  const { deps, calls } = harness({ readState: activateFrom(4, killSwitchOn) });
+  const result = await runGate(deps);
+  assert.equal(result.status, 'ABORTED_STATE_CHANGED');
+  assert.equal(result.stage, 'before-request-2');
+  assert.deepEqual([calls.request, calls.writeEvidence], [1, 0]);
+});
+
+test('workspace or application drift between requests prevents every subsequent request', async () => {
+  for (const drift of [
+    (state) => { state.applications = [{ id: '88888888-8888-4888-8888-888888888888', workspaceId: WORKSPACE }]; state.rows.forEach((entry) => { entry.applicationId = '88888888-8888-4888-8888-888888888888'; }); },
+    (state) => { const other = '99999999-9999-4999-8999-999999999999'; state.workspaces = [other]; state.applications[0].workspaceId = other; state.rows.forEach((entry) => { entry.workspaceId = other; }); },
+  ]) {
+    const { deps, calls } = harness({ readState: activateFrom(4, drift) });
+    const result = await runGate(deps);
+    assert.equal(result.status, 'ABORTED_STATE_CHANGED');
+    assert.equal(result.recheck.reason, 'IDENTITY_DRIFT');
+    assert.deepEqual([calls.request, calls.writeEvidence], [1, 0]);
+  }
+});
+
+test('approval appearing after the last request leaves prior evidence untouched', async () => {
+  const { deps, calls } = harness({ readState: activateFrom(1 + 1 + CONNECTIONS.length * 2 + 1, killSwitchOn) });
+  const result = await runGate(deps);
+  assert.equal(result.status, 'ABORTED_STATE_CHANGED');
+  assert.equal(result.stage, 'after-run');
   assert.equal(calls.writeEvidence, 0);
 });
 
-test('a read that is not refused fails the gate', async () => {
-  const { deps } = harness({ response: { success: true, page: { rows: [{}] } } });
+const unexpectedResponses = [
+  ['success with a row', { success: true, page: { rows: [{ secret: 'x' }] } }],
+  ['refusal code with rows', { success: false, code: 'ASAN_CONTRACT_RECHECK_REQUIRED', page: { rows: [{}] } }],
+  ['unknown refusal code', { success: false, code: 'SOMETHING_ELSE' }],
+  ['missing success flag', { code: 'ASAN_CONTRACT_RECHECK_REQUIRED' }],
+  ['missing code', { success: false }],
+  ['malformed rows', { success: false, code: 'ASAN_CONTRACT_RECHECK_REQUIRED', page: { rows: 'x' } }],
+  ['non-object body', null],
+];
+
+for (const [name, response] of unexpectedResponses) {
+  test(`stops after the first unexpected response: ${name}`, async () => {
+    const { deps, calls } = harness({ response });
+    const result = await runGate(deps);
+    assert.equal(result.status, 'ABORTED_UNEXPECTED_RESPONSE');
+    assert.equal(result.requestsSent, 1);
+    assert.deepEqual([calls.request, calls.writeEvidence], [1, 0]);
+    assert.ok(!JSON.stringify(result).includes('secret'), 'response content is not reported');
+  });
+}
+
+test('stops after a request error without another request', async () => {
+  const { deps, calls } = harness();
+  deps.request = async () => { calls.request += 1; throw new Error('socket hang up'); };
   const result = await runGate(deps);
-  assert.equal(result.status, 'FAIL');
-  assert.ok(result.failures.includes('READ_NOT_REFUSED'));
+  assert.equal(result.status, 'ABORTED_UNEXPECTED_RESPONSE');
+  assert.equal(result.failure.shape, 'REQUEST_ERROR');
+  assert.deepEqual([calls.request, calls.writeEvidence], [1, 0]);
 });
 
 test('plaintext length follows the enc:v2 layout', () => {

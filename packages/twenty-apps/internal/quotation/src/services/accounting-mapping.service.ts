@@ -17,6 +17,16 @@ import {
   type SnapshotMeta,
 } from 'src/domain/accounting/pagination';
 import {
+  itemStatusFilterNeedsCrm,
+  matchesItemStatusFilter,
+  type ItemStatusFilter,
+} from 'src/domain/accounting/item-status-filter';
+import {
+  matchesPartyStatusFilter,
+  partyStatusFilterFromSnapshot,
+  type PartyStatusFilter,
+} from 'src/domain/accounting/party-status-filter';
+import {
   buildItemPageFromRemote,
   buildItemSnapshot,
   buildPartyPageFromRemote,
@@ -75,6 +85,7 @@ export type MappingPagePayload<TRow> = {
   totalKnown: number | null;
   pageNumber?: number;
   search: string;
+  statusFilter?: ItemStatusFilter | PartyStatusFilter;
   pageSize: number;
   snapshot: SnapshotMeta & {
     // True when this response reused an existing snapshot instead of contacting the
@@ -216,8 +227,14 @@ export const loadItemMappingPage = async (
   const execute = dependencies.execute ?? executeRecordGraphql;
   const started = nowMs();
 
+  const statusFilter = input.request.statusFilter;
+
   // A destination that pages is asked for the page itself: no snapshot, no full read.
   if (input.adapter.capabilities.readStrategy === 'REMOTE_PAGED') {
+    // Classifying the whole result would mean walking every vendor page per click.
+    if (statusFilter !== undefined) {
+      throw new SnapshotRefusal('STATUS_FILTER_UNAVAILABLE', 'status filter needs a complete snapshot; this destination pages remotely');
+    }
     // Declaring paging and then reading the whole list anyway is the failure this contract
     // exists to prevent: the vendor's limit, not ours, would decide how much memory this
     // process allocates. Missing reader is a broken adapter, not a reason to fall back.
@@ -265,6 +282,7 @@ export const loadItemMappingPage = async (
       hasNextPage: built.hasNextPage,
       totalKnown: built.totalKnown,
       search: input.request.search,
+      statusFilter: 'ALL',
       pageSize: input.request.pageSize,
       snapshot: {
         ...built.snapshot,
@@ -318,6 +336,13 @@ export const loadItemMappingPage = async (
   });
   const snapshotMs = nowMs() - snapshotStarted;
 
+  // Counting a prefix as the whole list is the false total this filter must never show.
+  if (statusFilter !== undefined && revision.meta.syncStatus !== 'COMPLETE') {
+    throw new SnapshotRefusal('STATUS_FILTER_UNAVAILABLE', 'status filter needs a complete snapshot');
+  }
+
+  let crmLookupMs = 0;
+  const enrichedDuringFilter = new WeakSet<ItemImportRow>();
   const page = await readSnapshotPage<ItemImportRow>({
     storage: dependencies.storage,
     key,
@@ -325,14 +350,34 @@ export const loadItemMappingPage = async (
     request: input.request,
     resource: 'ITEMS',
     haystack: itemRowHaystack,
+    ...(statusFilter === undefined ? {} : {
+      cursorScope: `${statusFilter}#${input.request.search.trim().toLowerCase()}`,
+      // The same enrichment the visible page gets, one batched CRM lookup per chunk, so the
+      // filtered status is exactly the status the row shows.
+      refineChunk: async (chunkRows: ItemImportRow[]) => {
+        const undecided = chunkRows.filter((row) => itemStatusFilterNeedsCrm(row, statusFilter));
+        const lookupStarted = nowMs();
+        const enriched = await enrichPageForItems({ rows: undecided, execute });
+        crmLookupMs += nowMs() - lookupStarted;
+        const byRow = new Map(undecided.map((row, index) => [row, enriched[index]]));
+        return chunkRows.map((row) => {
+          const decided = byRow.get(row);
+          if (decided === undefined) return row;
+          enrichedDuringFilter.add(decided);
+          return decided;
+        }).filter((row) => matchesItemStatusFilter(row.decision, statusFilter));
+      },
+    }),
   });
 
+  // Rows the filter settled without the CRM keep passing once enriched (a duplicate stays a
+  // duplicate, an unlinked row never becomes IN_SYNC), so enriching them here is display only.
   const lookupStarted = nowMs();
-  const rows = await enrichPageForItems({
-    rows: page.rows,
-    execute,
-  });
-  const crmLookupMs = nowMs() - lookupStarted;
+  const pending = page.rows.filter((row) => !enrichedDuringFilter.has(row));
+  const enrichedPending = await enrichPageForItems({ rows: pending, execute });
+  const byPending = new Map(pending.map((row, index) => [row, enrichedPending[index]]));
+  const rows = page.rows.map((row) => byPending.get(row) ?? row);
+  crmLookupMs += nowMs() - lookupStarted;
 
   return {
     connectionId: input.connectionId,
@@ -342,6 +387,7 @@ export const loadItemMappingPage = async (
     totalKnown: page.totalKnown,
     ...(page.pageNumber === undefined ? {} : { pageNumber: page.pageNumber }),
     search: input.request.search,
+    statusFilter: statusFilter ?? 'ALL',
     pageSize: input.request.pageSize,
     snapshot: {
       ...revision.meta,
@@ -389,7 +435,14 @@ export type LoadPartyPageInput = {
   adapter: AccountingAdapter;
   request: PageRequest;
   refresh?: boolean;
+  // Absent means every customer.
+  statusFilter?: PartyStatusFilter;
 };
+
+// Identity classification costs two CRM queries per 25 customers and shares the application
+// API budget with every other screen, so a filter that needs it is refused past this many
+// customers rather than exhausting the budget or counting part of the list as the whole.
+export const PARTY_FILTER_CRM_ROW_LIMIT = 500;
 
 export const loadPartyMappingPage = async (
   input: LoadPartyPageInput,
@@ -399,8 +452,12 @@ export const loadPartyMappingPage = async (
   const nowMs = dependencies.nowMs ?? (() => Date.now());
   const execute = dependencies.execute ?? executeRecordGraphql;
   const started = nowMs();
+  const statusFilter = input.statusFilter === 'ALL' ? undefined : input.statusFilter;
 
   if (input.adapter.capabilities.readStrategy === 'REMOTE_PAGED') {
+    if (statusFilter !== undefined) {
+      throw new SnapshotRefusal('STATUS_FILTER_UNAVAILABLE', 'status filter needs a complete snapshot; this destination pages remotely');
+    }
     if (input.adapter.readPartyPage === undefined) {
       throw new SnapshotRefusal(
         'ADAPTER_CONTRACT_INCOMPLETE',
@@ -439,6 +496,7 @@ export const loadPartyMappingPage = async (
       hasNextPage: built.hasNextPage,
       totalKnown: built.totalKnown,
       search: input.request.search,
+      statusFilter: 'ALL',
       pageSize: input.request.pageSize,
       snapshot: {
         ...built.snapshot,
@@ -488,6 +546,13 @@ export const loadPartyMappingPage = async (
   });
   const snapshotMs = nowMs() - snapshotStarted;
 
+  if (statusFilter !== undefined && revision.meta.syncStatus !== 'COMPLETE') {
+    throw new SnapshotRefusal('STATUS_FILTER_UNAVAILABLE', 'status filter needs a complete snapshot');
+  }
+
+  let crmLookupMs = 0;
+  let classifiedRows = 0;
+  const enrichedDuringFilter = new WeakSet<PartyImportRow>();
   const page = await readSnapshotPage<PartyImportRow>({
     storage: dependencies.storage,
     key,
@@ -495,16 +560,46 @@ export const loadPartyMappingPage = async (
     request: input.request,
     resource: 'PARTIES',
     haystack: partyRowHaystack,
+    ...(statusFilter === undefined ? {} : {
+      cursorScope: `${statusFilter}#${input.request.search.trim().toLowerCase()}`,
+      refineChunk: async (chunkRows: PartyImportRow[]) => {
+        const undecided = chunkRows.filter((row) => partyStatusFilterFromSnapshot(row, statusFilter) === null);
+        classifiedRows += undecided.length;
+        if (classifiedRows > PARTY_FILTER_CRM_ROW_LIMIT) {
+          throw new SnapshotRefusal('STATUS_FILTER_TOO_BROAD', `more than ${PARTY_FILTER_CRM_ROW_LIMIT} customers need CRM classification for this filter`);
+        }
+        const lookupStarted = nowMs();
+        const enriched = undecided.length === 0
+          ? []
+          : await enrichPartyRows(undecided, execute, input.connectionId, undefined, true);
+        crmLookupMs += nowMs() - lookupStarted;
+        const byRow = new Map(undecided.map((row, index) => [row, enriched[index]]));
+        return chunkRows.flatMap((row) => {
+          const classified = byRow.get(row);
+          if (classified === undefined) return partyStatusFilterFromSnapshot(row, statusFilter) === true ? [row] : [];
+          enrichedDuringFilter.add(classified);
+          return matchesPartyStatusFilter(classified, statusFilter) ? [classified] : [];
+        });
+      },
+    }),
   });
+
+  const lookupStarted = nowMs();
+  const pending = page.rows.filter((row) => !enrichedDuringFilter.has(row));
+  const enrichedPending = pending.length === 0 ? [] : await enrichPartyRows(pending, execute, input.connectionId, undefined, true);
+  const byPending = new Map(pending.map((row, index) => [row, enrichedPending[index]]));
+  const rows = page.rows.map((row) => byPending.get(row) ?? row);
+  crmLookupMs += nowMs() - lookupStarted;
 
   return {
     connectionId: input.connectionId,
-    rows: await enrichPartyRows(page.rows, execute, input.connectionId, undefined, true),
+    rows,
     nextCursor: page.nextCursor,
     hasNextPage: page.hasNextPage,
     totalKnown: page.totalKnown,
     ...(page.pageNumber === undefined ? {} : { pageNumber: page.pageNumber }),
     search: input.request.search,
+    statusFilter: statusFilter ?? 'ALL',
     pageSize: input.request.pageSize,
     snapshot: {
       ...revision.meta,
@@ -515,7 +610,7 @@ export const loadPartyMappingPage = async (
     summary: revision.partySummary,
     timings: {
       snapshotMs,
-      crmLookupMs: 0,
+      crmLookupMs,
       totalMs: nowMs() - started,
     },
   };

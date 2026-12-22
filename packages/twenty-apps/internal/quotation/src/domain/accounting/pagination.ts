@@ -1,3 +1,5 @@
+import { isItemStatusFilter, type ItemStatusFilter } from 'src/domain/accounting/item-status-filter';
+
 // The paging contract shared by every long accounting list: the destination catalog, the
 // destination customers, the CRM catalog and the CRM customers.
 //
@@ -35,6 +37,8 @@ export type PageRequest = {
   search: string;
   pageNumber?: number;
   snapshotId?: string;
+  // Item grids only; absent means every row.
+  statusFilter?: ItemStatusFilter;
 };
 
 export const clampPageSize = (value: unknown): number => {
@@ -61,6 +65,7 @@ export const readPageRequest = (
   search: typeof body.search === 'string' ? body.search.trim() : '',
   ...(typeof body.pageNumber === 'number' && Number.isSafeInteger(body.pageNumber) && body.pageNumber >= 1 && body.pageNumber <= 1_000_000 ? { pageNumber: body.pageNumber } : {}),
   ...(typeof body.snapshotId === 'string' && body.snapshotId.length <= 128 ? { snapshotId: body.snapshotId } : {}),
+  ...(isItemStatusFilter(body.statusFilter) && body.statusFilter !== 'ALL' ? { statusFilter: body.statusFilter } : {}),
 });
 
 // A cursor names a position inside one immutable snapshot. Encoding the snapshot id into it

@@ -1,0 +1,127 @@
+{
+  "stamp": "1797905231908",
+  "tag": "T06R231908",
+  "installed": "0.1.140",
+  "summary": {
+    "T06R-1-form-at-360px-rtl": "PASS",
+    "T06R-3-unavailable-and-stale-list-transitions": "PASS",
+    "T06R-2-4-mapped-suggestion-explicit-then-same-session-issue": "PASS",
+    "T06R-5-filtered-picker-second-page": "PASS",
+    "T06R-owner-preservation": "PASS"
+  },
+  "results": {
+    "T06R-1-form-at-360px-rtl": {
+      "status": "PASS",
+      "detail": {
+        "dir": "rtl",
+        "formWidth": 324,
+        "viewport": 360,
+        "formOverflowsViewport": false,
+        "selectReachable": true,
+        "selectWithinViewport": true
+      }
+    },
+    "T06R-3-unavailable-and-stale-list-transitions": {
+      "status": "PASS",
+      "detail": {
+        "unavailable": "confirm disabled with Persian reason",
+        "staleMessage": "فهرست یا قیمت معتبر نیست؛ فهرست را دوباره انتخاب کنید.",
+        "staleTextSample": "تغییر فهرست به: T06R231908 فهرست عمده\n\nتمام قیمت‌های کاتالوگی، حتی قیمت‌های ویرایش‌شده، فقط با تأیید شما جایگزین می‌شوند",
+        "issueOnDeactivatedList": {
+          "pending": "OK",
+          "issue": "PRICE_PROVENANCE_INVALID"
+        },
+        "revisions": "0"
+      }
+    },
+    "T06R-2-4-mapped-suggestion-explicit-then-same-session-issue": {
+      "status": "PASS",
+      "detail": {
+        "suggestionText": "فهرست پیشنهادی برای این مشتری: T06R231908 فهرست گروه",
+        "previewSample": "تغییر فهرست به: T06R231908 فهرست گروه\n\nتمام قیمت‌های کاتالوگی، حتی قیمت‌های ویرایش‌شده، فقط با تأیید شما جایگزین می‌شوند. ردیف دستی بدون کالا حفظ می‌شود.\n\nردیف\t",
+        "requestVector": {
+          "total": "8764800.000000",
+          "tax": "796800.000000",
+          "duty": "318720.000000",
+          "discount": "452000.000000",
+          "net": "7968000.000000",
+          "list": "d3b94b77-800f-4de3-966a-fc59a501247e",
+          "lines": [
+            [
+              "LIST",
+              "7800000.000000",
+              "d3b94b77-800f-4de3-966a-fc59a501247e",
+              "390000.000000",
+              "741000.000000",
+              "8151000.000000"
+            ],
+            [
+              "LIST",
+              "620000.000000",
+              "d3b94b77-800f-4de3-966a-fc59a501247e",
+              "62000.000000",
+              "55800.000000",
+              "613800.000000"
+            ]
+          ]
+        },
+        "persisted": {
+          "total": "8764800.000000",
+          "version": 2
+        },
+        "status": "READY_TO_SEND",
+        "sealKeys": [
+          "lines",
+          "totals",
+          "version",
+          "issuedAt",
+          "expiresAt",
+          "taxPolicy",
+          "customerRef",
+          "quotationId",
+          "visitorName",
+          "currencyCode",
+          "paymentTerms",
+          "deliveryTerms"
+        ],
+        "pdfBytes": 14115,
+        "priceListLookups": 4
+      }
+    },
+    "T06R-5-filtered-picker-second-page": {
+      "status": "PASS",
+      "detail": {
+        "firstPage": 100,
+        "secondPage": 30,
+        "uiOptions": 130,
+        "filteredRequests": 2,
+        "supersededUnfilteredAppends": 1,
+        "underPointer": {
+          "hitInsideList": true,
+          "height": 6678,
+          "client": 204,
+          "scrollMethod": "wheel",
+          "eagerWheelBeforeSearch": true
+        }
+      }
+    },
+    "T06R-owner-preservation": {
+      "status": "PASS",
+      "detail": {
+        "issuedDuringRun": 1,
+        "sequenceRestored": "QUOTATION:1405:85",
+        "cleanup": {
+          "timeline": 33,
+          "quotations": 3,
+          "priceLists": 2,
+          "snapshotRows": 2,
+          "snapshotLeft": "0",
+          "connection": 1,
+          "persons": 1,
+          "items": 133,
+          "orphanTimeline": 0
+        }
+      }
+    }
+  }
+}

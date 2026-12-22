@@ -1,0 +1,272 @@
+{
+  "meta": {
+    "stamp": "1797903968876",
+    "tag": "A18G968876",
+    "installed": "0.1.140",
+    "itemCount": 2500,
+    "dev": "http://localhost:3001",
+    "reference": "computed from the fixture definition"
+  },
+  "A18G-01-phaseA-reference-outcomes": {
+    "status": "PASS",
+    "detail": {
+      "counts": {
+        "LINK_SUGGESTED": 1000,
+        "LINK_AMBIGUOUS": 1,
+        "CREATE": 1499
+      },
+      "needsAction": [
+        "1408761000"
+      ],
+      "unfilteredPositionOfMatch": 1001,
+      "duplicates": 0,
+      "unlinked": 2500
+    }
+  },
+  "A18G-02-phaseA-browser-match-beyond-page-one-empty-and-clear": {
+    "status": "PASS",
+    "detail": {
+      "position": "نمایش 1 تا 1 از 1 رکورد",
+      "empty": "کالایی با وضعیت «کد تکراری» پیدا نشد",
+      "cleared": "نمایش 1 تا 25 از 2500 رکورد"
+    }
+  },
+  "A18G-03-phaseA-transfer-all-keeps-full-dataset-then-cancel": {
+    "status": "PASS",
+    "detail": {
+      "eligible": 1000,
+      "blocked": 1500,
+      "activeFilter": "NEEDS_ACTION",
+      "linksOperationsItems": "0|0|1404"
+    }
+  },
+  "A18G-04-phaseB-fixture-through-authorized-apply": {
+    "status": "PASS",
+    "detail": {
+      "links": 4,
+      "totalRows": 2502,
+      "inSync": [
+        1200,
+        2350
+      ],
+      "stale": [
+        1600,
+        2499
+      ],
+      "duplicatePairs": [
+        {
+          "of": 30,
+          "after": 1800
+        },
+        {
+          "of": 1300,
+          "after": 2200
+        }
+      ]
+    }
+  },
+  "A18G-05-phaseB-exact-id-sets-against-reference": {
+    "status": "PASS",
+    "detail": {
+      "NEEDS_ACTION": {
+        "total": 7,
+        "requests": 4,
+        "pageSize": 2
+      },
+      "DUPLICATE": {
+        "total": 4,
+        "requests": 2,
+        "pageSize": 2
+      },
+      "UNLINKED": {
+        "total": 2500,
+        "requests": 25,
+        "pageSize": 100
+      },
+      "ALL": {
+        "total": 2502,
+        "requests": 26,
+        "pageSize": 100
+      },
+      "needsActionIds": [
+        "1408760030:DUPLICATE_REMOTE_CODE",
+        "1408761000:LINK_AMBIGUOUS",
+        "1408761300:DUPLICATE_REMOTE_CODE",
+        "1408761600:REMOTE_CHANGED",
+        "1408765030:DUPLICATE_REMOTE_CODE",
+        "1408766300:DUPLICATE_REMOTE_CODE",
+        "1408762499:REMOTE_CHANGED"
+      ],
+      "unfilteredPositions": [
+        31,
+        1001,
+        1301,
+        1601,
+        1802,
+        2203,
+        2502
+      ]
+    }
+  },
+  "A18G-06-phaseB-numbered-pages-jump-last-search-and-cursors": {
+    "status": "PASS",
+    "detail": {
+      "numbered": [
+        {
+          "pageNumber": 1,
+          "ids": [
+            "1408760030",
+            "1408761000"
+          ],
+          "hasNextPage": true
+        },
+        {
+          "pageNumber": 2,
+          "ids": [
+            "1408761300",
+            "1408761600"
+          ],
+          "hasNextPage": true
+        },
+        {
+          "pageNumber": 3,
+          "ids": [
+            "1408765030",
+            "1408766300"
+          ],
+          "hasNextPage": true
+        },
+        {
+          "pageNumber": 4,
+          "ids": [
+            "1408762499"
+          ],
+          "hasNextPage": false
+        }
+      ],
+      "beyondResetTo": 1,
+      "searchOne": 1,
+      "emptyCombination": 0,
+      "crossFilterCursor": "restarts at the first matching row"
+    }
+  },
+  "A18G-07-refusals": {
+    "status": "PASS",
+    "detail": {
+      "invalidStatus": "INVALID_INPUT",
+      "invalidType": "INVALID_INPUT",
+      "invalidMessage": "اطلاعات ارسالی نامعتبر است.",
+      "limitedUser": "FORBIDDEN",
+      "foreignWorkspaceConnection": "CONNECTION_NOT_FOUND",
+      "staleCursor": "restarted at the first matching row of the new snapshot",
+      "staleNumberedPage": 1
+    }
+  },
+  "A18G-08-phaseB-browser-filters-pages-rapid-selection": {
+    "status": "PASS",
+    "detail": {
+      "needsPosition": "نمایش 1 تا 7 از 7 رکورد",
+      "jumpPosition": "نمایش 1226 تا 1250 از 2500 رکورد",
+      "lastPosition": "نمایش 2476 تا 2500 از 2500 رکورد",
+      "resetPosition": "نمایش 1 تا 7 از 7 رکورد",
+      "emptyText": "کالایی با وضعیت «کد تکراری» و «1408761600» پیدا نشد",
+      "clearedPosition": "نمایش 1 تا 25 از 2502 رکورد",
+      "rapidRequests": {},
+      "pageSelectAll": {
+        "pageRows": 25,
+        "eligibleOnPage": 25,
+        "counter": "25 کالای انتخابشده"
+      },
+      "network": {
+        "requests": 54,
+        "responseBytes": 1674624,
+        "largestResponse": 65472,
+        "actions": {
+          "accounting-import-preview-items-page": 51,
+          "accounting-import-preview-parties-page": 2,
+          "accounting-connection-price-tier-mappings-get": 1
+        },
+        "filtersSent": {}
+      },
+      "heap": {
+        "usedJSHeapSize": 245917728
+      },
+      "domNodes": 1437
+    }
+  },
+  "A18G-09-response-time-and-size": {
+    "status": "PASS",
+    "detail": {
+      "summary": {
+        "refresh": {
+          "requests": 2,
+          "p50Ms": 327,
+          "p95Ms": 415,
+          "maxBytes": 16836
+        },
+        "ALL": {
+          "requests": 56,
+          "p50Ms": 196,
+          "p95Ms": 268,
+          "maxBytes": 65473
+        },
+        "NEEDS_ACTION": {
+          "requests": 14,
+          "p50Ms": 553,
+          "p95Ms": 650,
+          "maxBytes": 4614
+        },
+        "DUPLICATE": {
+          "requests": 8,
+          "p50Ms": 215,
+          "p95Ms": 291,
+          "maxBytes": 2724
+        },
+        "UNLINKED": {
+          "requests": 55,
+          "p50Ms": 269,
+          "p95Ms": 334,
+          "maxBytes": 65492
+        }
+      },
+      "serverTimings": {
+        "NEEDS_ACTION": {
+          "snapshotMs": 6,
+          "crmLookupMs": 321,
+          "totalMs": 381
+        },
+        "UNLINKED": {
+          "snapshotMs": 6,
+          "crmLookupMs": 46,
+          "totalMs": 105
+        },
+        "DUPLICATE": {
+          "snapshotMs": 6,
+          "crmLookupMs": 11,
+          "totalMs": 76
+        }
+      }
+    }
+  },
+  "A18G-10-zero-residue-and-owner-preservation": {
+    "status": "PASS",
+    "detail": {
+      "links": 4,
+      "operations": 0,
+      "connection": 1,
+      "mockState": 1,
+      "snapshotRows": 8,
+      "snapshotLeft": "0",
+      "timeline": 4,
+      "prices": 0,
+      "catalogItems": 1006,
+      "orphanTimeline": 5,
+      "ownerDigestsUnchanged": true,
+      "rowCountsRestored": true
+    }
+  },
+  "summary": {
+    "pass": 10,
+    "fail": 0
+  }
+}

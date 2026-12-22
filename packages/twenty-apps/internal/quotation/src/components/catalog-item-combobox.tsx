@@ -11,6 +11,7 @@ import { loadNativeCatalogPage } from 'src/data/native-catalog-picker-api';
 import { type CatalogItemKind } from 'src/domain/catalog/catalog-item';
 import { type MoneyUnit } from 'src/domain/money/currency';
 import { irrExactToInputText } from 'src/domain/money/input-amount';
+import { isScrolledToEnd, readScrollGeometry } from 'src/utils/read-scroll-geometry';
 
 export type CatalogComboboxSelection = {
   catalogItemId: string;
@@ -296,24 +297,12 @@ export const CatalogItemCombobox = ({
   };
 
   const onListScroll = (event: UIEvent<HTMLDivElement>) => {
-    // Native browser events use the element. The sandbox forwards host
-    // scroll geometry on nativeEvent because its remote element has no layout.
-    const target = event.currentTarget;
-    type ScrollGeometry = { scrollHeight?: number; clientHeight?: number; scrollTop?: number };
-    const native = event.nativeEvent as Event & ScrollGeometry & { detail?: ScrollGeometry };
-    const scrollHeight = native?.detail?.scrollHeight ?? native?.scrollHeight ?? target?.scrollHeight;
-    const clientHeight = native?.detail?.clientHeight ?? native?.clientHeight ?? target?.clientHeight;
-    const scrollTop = native?.detail?.scrollTop ?? native?.scrollTop ?? target?.scrollTop;
-
     if (
-      typeof scrollHeight !== 'number' || !Number.isFinite(scrollHeight) ||
-      typeof clientHeight !== 'number' || !Number.isFinite(clientHeight) ||
-      typeof scrollTop !== 'number' || !Number.isFinite(scrollTop) ||
       !hasNextPage ||
       loadingMore ||
       loading ||
       endCursor === null ||
-      scrollTop + clientHeight < scrollHeight - 24
+      !isScrolledToEnd(readScrollGeometry(event), 24)
     ) {
       return;
     }

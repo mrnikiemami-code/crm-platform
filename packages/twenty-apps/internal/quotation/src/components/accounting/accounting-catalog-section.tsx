@@ -48,6 +48,7 @@ import {
   type DraftPriceTransferRequest,
 } from 'src/components/accounting/accounting-draft-price-transfer';
 import { buildPriceTierPreviewSampleFromItemRow } from 'src/domain/catalog/price-tier-mapping-config';
+import { type ItemStatusFilter } from 'src/domain/accounting/item-status-filter';
 
 const PAGE_SIZE = 25;
 const APPLY_BATCH_SIZE = 25;
@@ -62,31 +63,12 @@ type UnitChoice = { unitRecordId: string; kind: 'PRODUCT' | 'SERVICE' | '' };
 type BaseExpectation = NonNullable<DraftPriceTransferRequest['baseExpectations']>[number];
 type Selection = { baseExpectation?: BaseExpectation; displayName: string; internalItemId: string | null; expectedRemoteVersion: string; unitRecordId?: string; kind?: 'PRODUCT' | 'SERVICE' };
 
-type RowFilter = 'ALL' | 'NEEDS_ACTION' | 'UNLINKED' | 'DUPLICATE';
-
-const ROW_FILTERS: { id: RowFilter; label: string }[] = [
+const ROW_FILTERS: { id: ItemStatusFilter; label: string }[] = [
   { id: 'ALL', label: 'همه' },
   { id: 'NEEDS_ACTION', label: 'نیازمند رسیدگی' },
   { id: 'UNLINKED', label: 'بدون ارتباط' },
   { id: 'DUPLICATE', label: 'کد تکراری' },
 ];
-
-const matchesFilter = (row: ItemMappingRow, filter: RowFilter): boolean => {
-  if (filter === 'ALL') {
-    return true;
-  }
-  if (filter === 'DUPLICATE') {
-    return row.decision === 'DUPLICATE_REMOTE_CODE';
-  }
-  if (filter === 'UNLINKED') {
-    return row.decision !== 'IN_SYNC';
-  }
-  return (
-    row.decision === 'DUPLICATE_REMOTE_CODE' ||
-    row.decision === 'LINK_AMBIGUOUS' ||
-    row.decision === 'REMOTE_CHANGED'
-  );
-};
 
 const isSelectableItem = (row: ItemMappingRow): boolean =>
   row.decision === 'CREATE' ||
@@ -166,7 +148,7 @@ export const AccountingCatalogSection = ({
   const [error, setError] = useState<string | null>(null);
   const [searchDraft, setSearchDraft] = useState('');
   const [submittedSearch, setSubmittedSearch] = useState('');
-  const [rowFilter, setRowFilter] = useState<RowFilter>('ALL');
+  const [rowFilter, setRowFilter] = useState<ItemStatusFilter>('ALL');
   const [cursorStack, setCursorStack] = useState<(string | null)[]>([null]);
   const [units, setUnits] = useState<UnitOption[]>([]);
   const [unitsState, setUnitsState] = useState<'loading' | 'ready' | 'error'>('loading');
@@ -242,6 +224,7 @@ export const AccountingCatalogSection = ({
   },[receiveOpen,connectionId]);
 
   const sizeRef = useRef(PAGE_SIZE);
+  const filterRef = useRef<ItemStatusFilter>('ALL');
   const requestId = useRef(0);
   const pageIndex = page?.pageNumber !== undefined ? page.pageNumber - 1 : cursorStack.length - 1;
   const numbered = page?.snapshot.readStrategy === 'REMOTE_UNPAGED' && page.totalKnown !== null && page.snapshot.snapshotId !== '';
@@ -267,6 +250,7 @@ export const AccountingCatalogSection = ({
       }
 
       const id = ++requestId.current;
+      const statusFilter = filterRef.current;
       setLoading(true);
       setError(null);
       // A list refresh must not clear the preceding transfer refusal. Only an
@@ -280,6 +264,7 @@ export const AccountingCatalogSection = ({
           pageSize: size,
           search,
           refresh,
+          ...(statusFilter === 'ALL' ? {} : { statusFilter }),
           ...(targetPage === undefined ? {} : { pageNumber: targetPage, snapshotId }),
         });
 
@@ -291,6 +276,12 @@ export const AccountingCatalogSection = ({
               'خواندن کالاهای نرم‌افزار حسابداری انجام نشد.',
             ),
           );
+          return;
+        }
+
+        // A server that ignored the filter would show unfiltered rows under a filter label.
+        if ((readString(asRecord(response.data.page)?.statusFilter) || 'ALL') !== statusFilter) {
+          setError('فیلتر وضعیت روی کل فهرست اعمال نشد؛ فیلتر «همه» را انتخاب کنید.');
           return;
         }
 
@@ -311,6 +302,7 @@ export const AccountingCatalogSection = ({
     setPage(null);
     setSubmittedSearch('');
     setSearchDraft('');
+    filterRef.current = 'ALL';
     setRowFilter('ALL');
     setSelected(new Map());
     void loadPage({ atCursor: null, search: '' });
@@ -364,11 +356,22 @@ export const AccountingCatalogSection = ({
     void loadPage({ atCursor: null, search: submittedSearch, targetPage, snapshotId: page.snapshot.snapshotId, size });
   };
 
+  // A selection made under another search or status would stay applied while invisible.
   const applySearch = (term: string) => {
     setSubmittedSearch(term);
-    setRowFilter('ALL');
+    setSelected(new Map());
     setCursorStack([null]);
     void loadPage({ atCursor: null, search: term });
+  };
+
+  const applyStatusFilter = (filter: ItemStatusFilter) => {
+    if (filter === filterRef.current) return;
+    filterRef.current = filter;
+    setRowFilter(filter);
+    setSelected(new Map());
+    setPage(null);
+    setCursorStack([null]);
+    void loadPage({ atCursor: null, search: submittedSearch });
   };
 
   const toggleSelection = (row: ItemMappingRow) => {
@@ -386,10 +389,7 @@ export const AccountingCatalogSection = ({
     });
   };
 
-  const visibleRows = useMemo(
-    () => (page === null ? [] : page.rows.filter((row) => matchesFilter(row, rowFilter))),
-    [page, rowFilter],
-  );
+  const visibleRows = useMemo(() => page?.rows ?? [], [page]);
 
   const pageSelectable = useMemo(
     () => visibleRows.filter(row => canSelectMappedItem(row, units, unitChoices.get(row.externalItemId))),
@@ -876,7 +876,8 @@ export const AccountingCatalogSection = ({
                 ...styles.button,
                 ...(rowFilter === filter.id ? styles.buttonPrimary : {}),
               }}
-              onClick={() => setRowFilter(filter.id)}
+              disabled={applying}
+              onClick={() => applyStatusFilter(filter.id)}
             >
               {filter.label}
             </button>
@@ -909,7 +910,7 @@ export const AccountingCatalogSection = ({
 
       {page !== null ? (
         <>
-          <div className="acct-table-scroll acct-catalog-grid" key={`${page.snapshot.snapshotId}:${pageIndex}:${sizeRef.current}:${submittedSearch}`}>
+          <div className="acct-table-scroll acct-catalog-grid" key={`${page.snapshot.snapshotId}:${pageIndex}:${sizeRef.current}:${submittedSearch}:${rowFilter}`}>
             <NativeSettingsTable columns={`36px 78px minmax(145px, 1.5fr) minmax(85px, .8fr) minmax(80px,.65fr) minmax(118px,1fr) minmax(125px,1.2fr) minmax(210px,1.1fr) ${ITEM_ACTIONS_COLUMN_WIDTH}`}
               aria-label="کالاهای نرم‌افزار حسابداری"
               style={{ ...styles.table, minWidth: '1117px' }}
@@ -1001,15 +1002,16 @@ export const AccountingCatalogSection = ({
           {visibleRows.length === 0 ? (
             <EmptyState
               title={
-                submittedSearch === ''
-                  ? 'کالایی برای نمایش نیست'
-                  : `کالایی با «${submittedSearch}» پیدا نشد`
+                rowFilter !== 'ALL'
+                  ? `کالایی با وضعیت «${ROW_FILTERS.find((filter) => filter.id === rowFilter)?.label ?? ''}»${submittedSearch === '' ? '' : ` و «${submittedSearch}»`} پیدا نشد`
+                  : submittedSearch === ''
+                    ? 'کالایی برای نمایش نیست'
+                    : `کالایی با «${submittedSearch}» پیدا نشد`
               }
               description=""
             />
           ) : null}
 
-          {rowFilter !== 'ALL' ? <span style={styles.meta}>فیلتر وضعیت فقط روی این صفحه اعمال می‌شود؛ تعداد و صفحه‌بندی بر اساس کل نتیجهٔ جست‌وجو است.</span> : null}
           <Pager
             pageNumber={pageIndex + 1}
             totalKnown={page.totalKnown}

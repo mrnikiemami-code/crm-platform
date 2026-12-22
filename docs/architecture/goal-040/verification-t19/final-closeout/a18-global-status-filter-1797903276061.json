@@ -1,0 +1,194 @@
+{
+  "meta": {
+    "stamp": "1797903276061",
+    "tag": "A18G276061",
+    "installed": "0.1.140",
+    "itemCount": 2500,
+    "dev": "http://localhost:3001",
+    "reference": "computed from the fixture definition"
+  },
+  "A18G-01-phaseA-reference-outcomes": {
+    "status": "PASS",
+    "detail": {
+      "counts": {
+        "LINK_SUGGESTED": 1000,
+        "LINK_AMBIGUOUS": 1,
+        "CREATE": 1499
+      },
+      "needsAction": [
+        "780611000"
+      ],
+      "unfilteredPositionOfMatch": 1001,
+      "duplicates": 0,
+      "unlinked": 2500
+    }
+  },
+  "A18G-02-phaseA-browser-match-beyond-page-one-empty-and-clear": {
+    "status": "PASS",
+    "detail": {
+      "position": "نمایش 1 تا 1 از 1 رکورد",
+      "empty": "کالایی با وضعیت «کد تکراری» پیدا نشد",
+      "cleared": "نمایش 1 تا 25 از 2500 رکورد"
+    }
+  },
+  "A18G-03-phaseA-transfer-all-keeps-full-dataset-then-cancel": {
+    "status": "PASS",
+    "detail": {
+      "eligible": 1000,
+      "blocked": 1500,
+      "activeFilter": "NEEDS_ACTION",
+      "linksOperationsItems": "0|0|1404"
+    }
+  },
+  "A18G-04-phaseB-fixture-through-authorized-apply": {
+    "status": "PASS",
+    "detail": {
+      "links": 4,
+      "totalRows": 2502,
+      "inSync": [
+        1200,
+        2350
+      ],
+      "stale": [
+        1600,
+        2499
+      ],
+      "duplicatePairs": [
+        {
+          "of": 30,
+          "after": 1800
+        },
+        {
+          "of": 1300,
+          "after": 2200
+        }
+      ]
+    }
+  },
+  "A18G-05-phaseB-exact-id-sets-against-reference": {
+    "status": "PASS",
+    "detail": {
+      "NEEDS_ACTION": {
+        "total": 7,
+        "requests": 4,
+        "pageSize": 2
+      },
+      "DUPLICATE": {
+        "total": 4,
+        "requests": 2,
+        "pageSize": 2
+      },
+      "UNLINKED": {
+        "total": 2500,
+        "requests": 25,
+        "pageSize": 100
+      },
+      "ALL": {
+        "total": 2502,
+        "requests": 26,
+        "pageSize": 100
+      },
+      "needsActionIds": [
+        "780610030:DUPLICATE_REMOTE_CODE",
+        "780611000:LINK_AMBIGUOUS",
+        "780611300:DUPLICATE_REMOTE_CODE",
+        "780611600:REMOTE_CHANGED",
+        "780615030:DUPLICATE_REMOTE_CODE",
+        "780616300:DUPLICATE_REMOTE_CODE",
+        "780612499:REMOTE_CHANGED"
+      ],
+      "unfilteredPositions": [
+        31,
+        1001,
+        1301,
+        1601,
+        1802,
+        2203,
+        2502
+      ]
+    }
+  },
+  "A18G-06-phaseB-numbered-pages-jump-last-search-and-cursors": {
+    "status": "PASS",
+    "detail": {
+      "numbered": [
+        {
+          "pageNumber": 1,
+          "ids": [
+            "780610030",
+            "780611000"
+          ],
+          "hasNextPage": true
+        },
+        {
+          "pageNumber": 2,
+          "ids": [
+            "780611300",
+            "780611600"
+          ],
+          "hasNextPage": true
+        },
+        {
+          "pageNumber": 3,
+          "ids": [
+            "780615030",
+            "780616300"
+          ],
+          "hasNextPage": true
+        },
+        {
+          "pageNumber": 4,
+          "ids": [
+            "780612499"
+          ],
+          "hasNextPage": false
+        }
+      ],
+      "beyondResetTo": 1,
+      "searchOne": 1,
+      "emptyCombination": 0,
+      "crossFilterCursor": "restarts at the first matching row"
+    }
+  },
+  "A18G-07-refusals": {
+    "status": "PASS",
+    "detail": {
+      "invalidStatus": "INVALID_INPUT",
+      "invalidType": "INVALID_INPUT",
+      "invalidMessage": "اطلاعات ارسالی نامعتبر است.",
+      "limitedUser": "FORBIDDEN",
+      "foreignWorkspaceConnection": "CONNECTION_NOT_FOUND",
+      "staleCursor": "restarted at the first matching row of the new snapshot",
+      "staleNumberedPage": 1
+    }
+  },
+  "A18G-08-phaseB-browser-filters-pages-rapid-selection": {
+    "status": "FAIL",
+    "error": "AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n... Skipped lines\n\n  [\n    'A18G276061 کالا 0000',\n    'A18G276061 کالا 0001',\n    'A18G276061 کالا 0002',\n    'A18G276061 کالا 0003',\n...\n    'A18G276061 کالا 0006',\n+   'A18G276061 کالا 0007 *',\n-   'A18G276061 کالا 0007',\n    'A18G276061 کالا 0008',\n    'A18G276061 کالا 0009',\n    'A18G276061 کالا 0010',\n    'A18G276061 کالا 0011',\n    'A18G276061 کالا 0012',\n\n    at Object.waitNames (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-a18-global-status-filter.cjs:274:16)\n    at async D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-a18-global-status-filter.cjs:463:7\n    at async runCheck (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-a18-global-status-filter.cjs:80:45)\n    at async D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-a18-global-status-filter.cjs:447:5"
+  },
+  "A18G-09-response-time-and-size": {
+    "status": "FAIL",
+    "error": "TypeError: Cannot read properties of undefined (reading 'timings')\n    at D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-a18-global-status-filter.cjs:537:58\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async runCheck (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-a18-global-status-filter.cjs:80:45)\n    at async D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-a18-global-status-filter.cjs:522:5"
+  },
+  "A18G-10-zero-residue-and-owner-preservation": {
+    "status": "PASS",
+    "detail": {
+      "links": 4,
+      "operations": 0,
+      "connection": 1,
+      "mockState": 1,
+      "snapshotRows": 8,
+      "snapshotLeft": "0",
+      "timeline": 4,
+      "prices": 0,
+      "catalogItems": 1006,
+      "orphanTimeline": 5,
+      "ownerDigestsUnchanged": true,
+      "rowCountsRestored": true
+    }
+  },
+  "summary": {
+    "pass": 8,
+    "fail": 2
+  }
+}

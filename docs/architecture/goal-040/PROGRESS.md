@@ -247,3 +247,17 @@ Architect handoff `fe4169495a5`. Quotation `0.1.139` unchanged; scripts and docs
 - **Real Asan requests:** zero. The comparison matrix is NOT_RUN. R02, R05 and R06 remain open. T20 not started.
 
 Evidence: `verification-t19/T19-VERIFICATION-REPORT.md`.
+
+## 2026-12-22 — Final internal closeout: INTERNAL_COMPLETE_WAITING_FOR_REAL_ASAN
+
+Handoff `676b3f97202`. Quotation `0.1.140` (one increment, `apply --no-delete` four times as fixes landed, plan "No changes"); server unchanged.
+- **Ledger:** the 20 tasks, reviews, P/F/U/A/G gates are reconciled in `verification-t19/final-closeout/final-internal-ledger.json`; no internal item is open. Roadmap rows corrected: the T18 "open P07/P09" text (both verified in internal scope), T19 now BLOCKED_T19_EXTERNAL, T06 and T07 notes.
+- **A18 items:** the receive grid's status filter now runs on the server over the whole snapshot with search, before pagination. Partial sources and an exhausted API budget are refused in Persian. Transfer-all still covers the full dataset. 2,500-row proof 10/10 on :3001 with exact id sets against the fixture reference.
+- **A18 customers:** the customer grid had the same page-local filter (an earlier note in this assignment said it had none; corrected). Same server-side path with its existing labels; CRM-dependent filters over more than 500 customers are refused in Persian (`STATUS_FILTER_TOO_BROAD`). 130-customer proof against the real CRM, plus the 650-customer refusal, 8/8.
+- **T06 residuals 1–5:** 5/5 in one browser run (360px RTL, explicit suggestion, stale-list refusal, same-session issue with the exact TAX_1000 vector, picker second page). Defect fixed: the picker stopped at 100 options because the scroll handler read geometry from the sandbox mirror. Missing T06-12 orderings (restore and reverse) 5/5.
+- **T19 verifier:** aborts after the first unexpected response or request error and revalidates OFF state and identity before every request; stub tests 30/30. Dev OFF run not repeated.
+- **Checks:** tsgo clean; Vitest 1,098 passed, 3 skipped. Owner digests unchanged in every run; zero tagged residue; quotation counter at 85.
+- **Revoked pilot password:** still present in 52 tracked historical files and 20 untracked probe/tmp files; listed in the report, not deleted (owner authorization needed).
+- **Real Asan requests:** zero. Remaining: R02, R05, R06/G0 (owner); T19 G1, vendor credential rotation, T20 G2, R07/A20 (external); F05b (licence).
+
+Evidence: `verification-t19/FINAL-INTERNAL-CLOSEOUT-REPORT.md`.

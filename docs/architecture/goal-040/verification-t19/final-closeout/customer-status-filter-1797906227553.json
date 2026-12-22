@@ -1,0 +1,252 @@
+{
+  "meta": {
+    "stamp": "1797906227553",
+    "tag": "CSF227553",
+    "installed": "0.1.140",
+    "customers": 130,
+    "dev": "http://localhost:3001",
+    "reference": "computed from the fixture definition"
+  },
+  "CSF-01-fixture-through-authorized-apply": {
+    "status": "PASS",
+    "detail": {
+      "linkedThroughApply": [
+        "CSF227553-121",
+        "CSF227553-60",
+        "CSF227553-64"
+      ],
+      "staleLink": "CSF227553-121",
+      "nameClashCompany": "tagged CRM company seeded for CSF227553-51"
+    }
+  },
+  "CSF-02-exact-sets-and-classification-against-reference": {
+    "status": "PASS",
+    "detail": {
+      "ALL": {
+        "total": 130,
+        "requests": 3
+      },
+      "PERSON": {
+        "total": 84,
+        "requests": 4,
+        "pageSize": 25
+      },
+      "COMPANY": {
+        "total": 44,
+        "requests": 2,
+        "pageSize": 25
+      },
+      "DUPLICATE": {
+        "total": 2,
+        "requests": 2,
+        "pageSize": 1
+      },
+      "LINKED": {
+        "total": 3,
+        "requests": 2,
+        "pageSize": 2
+      },
+      "CONFLICT": {
+        "total": 7,
+        "requests": 3,
+        "pageSize": 3
+      },
+      "NEEDS_PICK": {
+        "total": 125,
+        "requests": 3,
+        "pageSize": 50
+      },
+      "conflictIds": [
+        "CSF227553-7:PARTY_TYPE_UNKNOWN",
+        "CSF227553-20:ECONOMIC_CODE_CONFLICT",
+        "CSF227553-40:AMBIGUOUS_MOBILE",
+        "CSF227553-51:AMBIGUOUS_NAME",
+        "CSF227553-77:PARTY_TYPE_UNKNOWN",
+        "CSF227553-91:AMBIGUOUS_MOBILE",
+        "CSF227553-110:ECONOMIC_CODE_CONFLICT"
+      ],
+      "unfilteredPositionsOfConflicts": [
+        8,
+        21,
+        41,
+        52,
+        78,
+        92,
+        111
+      ]
+    }
+  },
+  "CSF-03-numbered-pages-search-empty-and-cursors": {
+    "status": "PASS",
+    "detail": {
+      "numbered": [
+        {
+          "pageNumber": 1,
+          "ids": [
+            "CSF227553-7",
+            "CSF227553-20",
+            "CSF227553-40"
+          ],
+          "hasNextPage": true
+        },
+        {
+          "pageNumber": 2,
+          "ids": [
+            "CSF227553-51",
+            "CSF227553-77",
+            "CSF227553-91"
+          ],
+          "hasNextPage": true
+        },
+        {
+          "pageNumber": 3,
+          "ids": [
+            "CSF227553-110"
+          ],
+          "hasNextPage": false
+        }
+      ],
+      "beyondResetTo": 1,
+      "searchOne": 1,
+      "emptyCombination": 0,
+      "crossFilterCursor": "restarts at the first matching row"
+    }
+  },
+  "CSF-04-refusals": {
+    "status": "PASS",
+    "detail": {
+      "invalidStatus": "INVALID_INPUT",
+      "invalidType": "INVALID_INPUT",
+      "itemFilterOnParties": "INVALID_INPUT",
+      "invalidMessage": "اطلاعات ارسالی نامعتبر است.",
+      "limitedUser": "FORBIDDEN",
+      "foreignWorkspaceConnection": "CONNECTION_NOT_FOUND"
+    }
+  },
+  "CSF-05-browser-filters-pages-empty-selection-rapid": {
+    "status": "PASS",
+    "detail": {
+      "conflictPosition": "نمایش 1 تا 7 از 7 رکورد",
+      "lastPosition": "نمایش 76 تا 84 از 84 رکورد",
+      "resetPosition": "نمایش 1 تا 25 از 44 رکورد",
+      "emptyText": "مشتریای با وضعیت «شناسهٔ تکراری» و «CSF227553 مشتری 051» پیدا نشد",
+      "clearedPosition": "نمایش 1 تا 25 از 130 رکورد",
+      "hiddenSelection": "dropped on filter change",
+      "rapidRequests": {
+        "ALL": 0,
+        "CONFLICT": 1,
+        "LINKED": 1,
+        "PERSON": 1,
+        "COMPANY": 1,
+        "DUPLICATE": 1
+      },
+      "network": {
+        "requests": 20,
+        "responseBytes": 104073,
+        "largestResponse": 10802,
+        "actions": {
+          "accounting-import-preview-parties-page": 22,
+          "accounting-import-preview-items-page": 2
+        },
+        "filtersSent": {
+          "ALL": 5,
+          "CONFLICT": 4,
+          "LINKED": 3,
+          "PERSON": 4,
+          "COMPANY": 2,
+          "DUPLICATE": 3,
+          "NEEDS_PICK": 1
+        }
+      },
+      "heap": {
+        "usedJSHeapSize": 297410174
+      },
+      "domNodes": 1376
+    }
+  },
+  "CSF-06-too-broad-refused-in-persian-server-and-browser": {
+    "status": "PASS",
+    "detail": {
+      "customers": 650,
+      "refused": "STATUS_FILTER_TOO_BROAD",
+      "message": "این فیلتر برای تعداد زیادی مشتری نیاز به تطبیق با CRM دارد و روی کل فهرست محاسبه نشد. ابتدا با جست‌وجو فهرست را محدود کنید یا فیلتر «همه» را انتخاب کنید.",
+      "duplicateOverWholeList": 2,
+      "narrowedBySearch": 1
+    }
+  },
+  "CSF-07-response-time-and-size": {
+    "status": "PASS",
+    "detail": {
+      "summary": {
+        "ALL": {
+          "requests": 5,
+          "p50Ms": 171,
+          "p95Ms": 235,
+          "maxBytes": 10669
+        },
+        "PERSON": {
+          "requests": 5,
+          "p50Ms": 170,
+          "p95Ms": 185,
+          "maxBytes": 10677
+        },
+        "CONFLICT": {
+          "requests": 5,
+          "p50Ms": 255,
+          "p95Ms": 270,
+          "maxBytes": 3670
+        },
+        "NEEDS_PICK": {
+          "requests": 5,
+          "p50Ms": 237,
+          "p95Ms": 245,
+          "maxBytes": 10624
+        },
+        "LINKED": {
+          "requests": 5,
+          "p50Ms": 167,
+          "p95Ms": 174,
+          "maxBytes": 2255
+        }
+      },
+      "serverTimings": {
+        "CONFLICT": {
+          "snapshotMs": 7,
+          "crmLookupMs": 109,
+          "totalMs": 125
+        },
+        "NEEDS_PICK": {
+          "snapshotMs": 6,
+          "crmLookupMs": 90,
+          "totalMs": 104
+        },
+        "LINKED": {
+          "snapshotMs": 6,
+          "crmLookupMs": 16,
+          "totalMs": 30
+        }
+      }
+    }
+  },
+  "CSF-08-zero-residue-and-owner-preservation": {
+    "status": "PASS",
+    "detail": {
+      "timeline": 7,
+      "partyLinks": 3,
+      "operations": 0,
+      "connection": 1,
+      "mockState": 1,
+      "snapshotRows": 3,
+      "snapshotLeft": "0",
+      "people": 2,
+      "companies": 2,
+      "orphanTimeline": 0,
+      "ownerDigestsUnchanged": true,
+      "rowCountsRestored": true
+    }
+  },
+  "summary": {
+    "pass": 8,
+    "fail": 0
+  }
+}

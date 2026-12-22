@@ -75,33 +75,73 @@ const readStateSafely = async (deps) => {
   }
 };
 
+const REDACTED_CODE = /^[A-Z][A-Z0-9_]{0,63}$/;
+
+// Only an explicit, known refusal with no rows counts; anything else (success, rows, unknown or
+// missing code, malformed body) is an unexpected response and stops the run.
+const classifyResponse = (response) => {
+  if (response === null || typeof response !== 'object' || Array.isArray(response)) return { known: false, shape: 'NOT_AN_OBJECT' };
+  const code = typeof response.code === 'string' && REDACTED_CODE.test(response.code) ? response.code : null;
+  const rows = response.page === undefined || response.page === null ? 0 : Array.isArray(response.page?.rows) ? response.page.rows.length : null;
+  const known = response.success === false && code !== null && REFUSALS.includes(code) && rows === 0;
+  return { known, success: typeof response.success === 'boolean' ? response.success : null, code, rows };
+};
+
 // Runs the OFF-mode denial check. Every side effect goes through deps so the deny paths are testable.
+// The approval state is re-verified before the mint, before every request and after the run; this is
+// defense in depth, not an atomic lock, so the exclusive OFF-mode operator window is still required.
 const runGate = async (deps) => {
   const first = await readStateSafely(deps);
   const preflight = first.state === null ? refuse('PREFLIGHT_READ_FAILED') : evaluateApprovalState({ apiBase: deps.apiBase, ...first.state });
   if (!preflight.ok) return { status: 'PREFLIGHT_REFUSED', preflight };
 
-  const connections = await deps.readAsanConnections();
-  const countsBefore = await deps.readWriteCounts();
+  const stillOff = async (stage) => {
+    const next = await readStateSafely(deps);
+    const verdict = next.state === null ? refuse('PREFLIGHT_READ_FAILED') : evaluateApprovalState({ apiBase: deps.apiBase, ...next.state });
+    if (!verdict.ok) return { status: 'ABORTED_STATE_CHANGED', stage, recheck: verdict };
+    if (verdict.workspaceId !== preflight.workspaceId || verdict.applicationId !== preflight.applicationId) {
+      return { status: 'ABORTED_STATE_CHANGED', stage, recheck: refuse('IDENTITY_DRIFT') };
+    }
+    return null;
+  };
+
+  let connections;
+  let countsBefore;
+  try {
+    connections = await deps.readAsanConnections();
+    countsBefore = await deps.readWriteCounts();
+  } catch {
+    return { status: 'ABORTED_READ_FAILED', stage: 'before-mint' };
+  }
+  const beforeMint = await stillOff('before-mint');
+  if (beforeMint) return beforeMint;
   const token = await deps.mint();
   const reads = [];
-  for (const connectionId of connections) {
+  for (const [connectionIndex, connectionId] of connections.entries()) {
     for (const action of READ_ACTIONS) {
-      const response = await deps.request(token, { action, connectionId, search: '', cursor: null, pageSize: 25, refresh: true });
-      reads.push({ connectionId, action, success: response?.success === true, code: response?.code ?? null, rows: response?.page?.rows?.length ?? 0 });
+      const beforeRequest = await stillOff(`before-request-${reads.length + 1}`);
+      if (beforeRequest) return { ...beforeRequest, requestsSent: reads.length };
+      let response;
+      try {
+        response = await deps.request(token, { action, connectionId, search: '', cursor: null, pageSize: 25, refresh: true });
+      } catch {
+        return { status: 'ABORTED_UNEXPECTED_RESPONSE', requestsSent: reads.length + 1, failure: { connectionIndex, action, shape: 'REQUEST_ERROR' } };
+      }
+      const classified = classifyResponse(response);
+      if (!classified.known) {
+        const { known, ...redacted } = classified;
+        return { status: 'ABORTED_UNEXPECTED_RESPONSE', requestsSent: reads.length + 1, failure: { connectionIndex, action, ...redacted } };
+      }
+      reads.push({ connectionId, action, success: false, code: classified.code, rows: 0 });
     }
   }
   const countsAfter = await deps.readWriteCounts();
-
-  const second = await readStateSafely(deps);
-  const recheck = second.state === null ? refuse('PREFLIGHT_READ_FAILED') : evaluateApprovalState({ apiBase: deps.apiBase, ...second.state });
-  if (!recheck.ok) return { status: 'ABORTED_STATE_CHANGED', preflight, recheck };
+  const afterRun = await stillOff('after-run');
+  if (afterRun) return { ...afterRun, requestsSent: reads.length };
 
   const failures = [];
   if (connections.length === 0) failures.push('NO_ASAN_CONNECTIONS');
   if (reads.length !== connections.length * READ_ACTIONS.length) failures.push('READ_COUNT_MISMATCH');
-  if (reads.some((read) => read.success || read.rows !== 0)) failures.push('READ_NOT_REFUSED');
-  if (reads.some((read) => !REFUSALS.includes(read.code))) failures.push('UNEXPECTED_REFUSAL_CODE');
   if (countsAfter !== countsBefore) failures.push('WRITE_COUNTS_CHANGED');
   const result = {
     status: failures.length === 0 ? 'PASS' : 'FAIL',
@@ -112,13 +152,14 @@ const runGate = async (deps) => {
     readCodes: [...new Set(reads.map((read) => read.code))],
     reads,
     writeCountsUnchanged: countsAfter === countsBefore,
+    approvalEvidenceScope: 'Envelope layout and decoded length only; this is not cryptographic authentication of the stored values.',
     networkEvidence: 'Not captured. Pre-transport refusal is proven by source (adapter construction) and by response codes, not by socket capture.',
   };
   deps.writeEvidence(result);
   return result;
 };
 
-module.exports = { APPROVED_DEV_API, REQUIRED_APPROVAL_KEYS, plaintextLength, evaluateApprovalState, runGate };
+module.exports = { APPROVED_DEV_API, REQUIRED_APPROVAL_KEYS, plaintextLength, evaluateApprovalState, classifyResponse, runGate };
 
 if (require.main === module) {
   const PSQL = ['exec', '-i', 'twenty-db-1', 'psql', '-U', 'postgres', '-d', 'default', '-v', 'ON_ERROR_STOP=1', '-q', '-t', '-A'];
@@ -172,7 +213,8 @@ if (require.main === module) {
 
   runGate(deps).then((result) => {
     const summary = { status: result.status, ...(result.preflight?.ok === false ? { reason: result.preflight.reason, key: result.preflight.key ?? null } : {}),
-      ...(result.recheck?.ok === false ? { recheck: result.recheck.reason } : {}), ...(result.readCodes ? { connections: result.asanConnections, codes: result.readCodes, failures: result.failures } : {}) };
+      ...(result.recheck?.ok === false ? { recheck: result.recheck.reason, stage: result.stage } : {}),
+      ...(result.failure ? { failure: result.failure, requestsSent: result.requestsSent } : {}), ...(result.readCodes ? { connections: result.asanConnections, codes: result.readCodes, failures: result.failures } : {}) };
     console.log(result.status === 'PASS' ? 'PASS' : 'REFUSED_OR_FAILED', JSON.stringify(summary));
     assert.equal(result.status, 'PASS');
   }).catch((error) => {

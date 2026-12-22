@@ -1,0 +1,137 @@
+{
+  "meta": {
+    "stamp": "1797903948053",
+    "tag": "T06RO948053",
+    "installed": "0.1.140",
+    "lock": "quotation-currency-catalog (exclusive for catalog writes, shared for issue)"
+  },
+  "T06RO-1-issue-first-then-base-price-change": {
+    "status": "PASS",
+    "detail": {
+      "queue": [
+        {
+          "who": "issue",
+          "mode": "ShareLock"
+        },
+        {
+          "who": "basePriceChange",
+          "mode": "ExclusiveLock"
+        }
+      ],
+      "issue": "OK",
+      "change": "OK",
+      "after": {
+        "status": "READY_TO_SEND",
+        "seals": 1,
+        "sealedAt": "2026-12-22 01:45:50.321186+00",
+        "sealedLinePrice": "1000000000000",
+        "linePrice": "1000000.000000",
+        "itemBase": "1200000.000000",
+        "itemUpdatedAt": "2026-12-22 01:45:50.587633+00",
+        "itemDeletedAt": null
+      }
+    }
+  },
+  "T06RO-2-issue-first-then-soft-delete": {
+    "status": "PASS",
+    "detail": {
+      "queue": [
+        {
+          "who": "issue",
+          "mode": "ShareLock"
+        },
+        {
+          "who": "softDelete",
+          "mode": "ExclusiveLock"
+        }
+      ],
+      "issue": "OK",
+      "delete": "OK",
+      "after": {
+        "status": "READY_TO_SEND",
+        "seals": 1,
+        "sealedAt": "2026-12-22 01:45:51.310438+00",
+        "sealedLinePrice": "500000000000",
+        "linePrice": "500000.000000",
+        "itemBase": "500000.000000",
+        "itemUpdatedAt": "2026-12-22 01:45:51.572706+00",
+        "itemDeletedAt": "2026-12-22 01:45:51.572706+00"
+      }
+    }
+  },
+  "T06RO-3-restore-first-then-issue": {
+    "status": "PASS",
+    "detail": {
+      "queue": [
+        {
+          "who": "restore",
+          "mode": "ExclusiveLock"
+        },
+        {
+          "who": "issue",
+          "mode": "ShareLock"
+        }
+      ],
+      "restore": "OK",
+      "issue": "OK",
+      "after": {
+        "status": "READY_TO_SEND",
+        "seals": 1,
+        "sealedAt": "2026-12-22 01:45:52.412025+00",
+        "sealedLinePrice": "700000000000",
+        "linePrice": "700000.000000",
+        "itemBase": "700000.000000",
+        "itemUpdatedAt": "2026-12-22 01:45:52.141055+00",
+        "itemDeletedAt": null
+      }
+    }
+  },
+  "T06RO-4-issue-first-then-restore": {
+    "status": "PASS",
+    "detail": {
+      "queue": [
+        {
+          "who": "issue",
+          "mode": "ShareLock"
+        },
+        {
+          "who": "restore",
+          "mode": "ExclusiveLock"
+        }
+      ],
+      "issue": "PRICE_PROVENANCE_INVALID",
+      "issueMessage": "قیمت یا فهرست انتخاب‌شده تغییر کرده است؛ کالا را دوباره انتخاب کنید.",
+      "restore": "OK",
+      "after": {
+        "status": "PENDING_INTERNAL_APPROVAL",
+        "seals": 0,
+        "sealedAt": null,
+        "sealedLinePrice": null,
+        "linePrice": "800000.000000",
+        "itemBase": "800000.000000",
+        "itemUpdatedAt": "2026-12-22 01:45:53.264567+00",
+        "itemDeletedAt": null
+      },
+      "retry": "OK"
+    }
+  },
+  "T06RO-5-owner-preservation": {
+    "status": "PASS",
+    "detail": {
+      "issuedDuringRun": 4,
+      "sequenceRestored": "QUOTATION:1405:85",
+      "cleanup": {
+        "timeline": 27,
+        "quotations": 4,
+        "prices": 0,
+        "items": 4,
+        "persons": 1,
+        "orphanTimeline": 0
+      }
+    }
+  },
+  "summary": {
+    "pass": 5,
+    "fail": 0
+  }
+}

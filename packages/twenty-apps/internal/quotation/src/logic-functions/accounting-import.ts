@@ -5,6 +5,8 @@ import {
   ACCOUNTING_IMPORT_LOGIC_FUNCTION_UNIVERSAL_IDENTIFIER,
 } from 'src/constants/universal-identifiers';
 import { persianAccountingMessage } from 'src/domain/accounting/errors';
+import { isItemStatusFilter } from 'src/domain/accounting/item-status-filter';
+import { isPartyStatusFilter } from 'src/domain/accounting/party-status-filter';
 import { readPageRequest } from 'src/domain/accounting/pagination';
 import { observeVerifiedInventory } from 'src/domain/accounting/verified-inventory-observation';
 import {
@@ -177,6 +179,9 @@ const handler = async (event: RoutePayload<unknown>) => {
     // The paginated path the screens actually use. Every response is one bounded page plus
     // the snapshot's honest limits; nothing here can grow with the size of either side.
     if (action === 'preview-items-page') {
+      if (body.statusFilter !== undefined && !isItemStatusFilter(body.statusFilter)) {
+        return failure('INVALID_INPUT', persianAccountingMessage('INVALID_INPUT'));
+      }
       const page = await loadItemMappingPage(
         {
           connectionId,
@@ -195,6 +200,9 @@ const handler = async (event: RoutePayload<unknown>) => {
     }
 
     if (action === 'preview-parties-page') {
+      if (body.statusFilter !== undefined && !isPartyStatusFilter(body.statusFilter)) {
+        return failure('INVALID_INPUT', persianAccountingMessage('INVALID_INPUT'));
+      }
       const page = await loadPartyMappingPage(
         {
           connectionId,
@@ -205,6 +213,7 @@ const handler = async (event: RoutePayload<unknown>) => {
           adapter: adapter.value,
           request: readPageRequest(body),
           refresh: body.refresh === true,
+          ...(isPartyStatusFilter(body.statusFilter) ? { statusFilter: body.statusFilter } : {}),
         },
         { storage: mappingStorage() },
       );

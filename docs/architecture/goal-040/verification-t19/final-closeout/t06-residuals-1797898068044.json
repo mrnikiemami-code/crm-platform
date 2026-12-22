@@ -1,0 +1,64 @@
+{
+  "stamp": "1797898068044",
+  "tag": "T06R068044",
+  "installed": "0.1.139",
+  "summary": {
+    "T06R-1-form-at-360px-rtl": "PASS",
+    "T06R-3-unavailable-and-stale-list-transitions": "PASS",
+    "T06R-2-4-mapped-suggestion-explicit-then-same-session-issue": "FAIL",
+    "T06R-5-filtered-picker-second-page": "FAIL",
+    "T06R-owner-preservation": "PASS"
+  },
+  "results": {
+    "T06R-1-form-at-360px-rtl": {
+      "status": "PASS",
+      "detail": {
+        "dir": "rtl",
+        "formWidth": 324,
+        "viewport": 360,
+        "formOverflowsViewport": false,
+        "selectReachable": true,
+        "selectWithinViewport": true
+      }
+    },
+    "T06R-3-unavailable-and-stale-list-transitions": {
+      "status": "PASS",
+      "detail": {
+        "unavailable": "confirm disabled with Persian reason",
+        "staleMessage": "",
+        "staleTextSample": "تغییر فهرست به: T06R068044 فهرست عمده\n\nتمام قیمت‌های کاتالوگی، حتی قیمت‌های ویرایش‌شده، فقط با تأیید شما جایگزین می‌شوند",
+        "issueOnDeactivatedList": {
+          "pending": "OK",
+          "issue": "PRICE_PROVENANCE_INVALID"
+        },
+        "revisions": "0"
+      }
+    },
+    "T06R-2-4-mapped-suggestion-explicit-then-same-session-issue": {
+      "status": "FAIL",
+      "error": "AssertionError [ERR_ASSERTION]: seal carries 8764800.000000\n    at D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-final-t06-residuals.cjs:444:65\n    at runNextTicks (node:internal/process/task_queues:65:5)\n    at process.processImmediate (node:internal/timers:472:9)\n    at async runCheck (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-final-t06-residuals.cjs:64:45)\n    at async D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-final-t06-residuals.cjs:380:5"
+    },
+    "T06R-5-filtered-picker-second-page": {
+      "status": "FAIL",
+      "error": "AssertionError [ERR_ASSERTION]: expected 100 options\n\n0 !== 100\n\n    at waitCount (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-final-t06-residuals.cjs:468:16)\n    at async D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-final-t06-residuals.cjs:470:7\n    at async runCheck (D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-final-t06-residuals.cjs:64:45)\n    at async D:\\CrmSource\\twenty-g040-phase1\\packages\\twenty-apps\\internal\\quotation\\scripts\\verify-final-t06-residuals.cjs:456:5"
+    },
+    "T06R-owner-preservation": {
+      "status": "PASS",
+      "detail": {
+        "issuedDuringRun": 1,
+        "sequenceRestored": "QUOTATION:1405:85",
+        "cleanup": {
+          "timeline": 31,
+          "quotations": 2,
+          "priceLists": 2,
+          "snapshotRows": 2,
+          "snapshotLeft": "0",
+          "connection": 1,
+          "persons": 1,
+          "items": 133,
+          "orphanTimeline": 0
+        }
+      }
+    }
+  }
+}

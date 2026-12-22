@@ -1,0 +1,94 @@
+{
+  "meta": {
+    "assignment": "FINAL-INTERNAL-CLOSEOUT-HANDOFF.md",
+    "handoffCommit": "676b3f9720250c09ae397e73694bcb7fefed92a9",
+    "branch": "feat/crm129-g040-fast-dev",
+    "installed": "quotation 0.1.140 (one version increment, applied four times with --no-delete; the last apply carries the customer filter)",
+    "dev": "http://localhost:3001",
+    "serverChanged": false,
+    "realAsanRequests": 0,
+    "outboundFlags": "OFF (unchanged)",
+    "classes": {
+      "VERIFIED": "technically verified with evidence",
+      "DONE_HERE": "internal action completed and verified in this assignment",
+      "EXTERNAL": "needs a real Asan destination, credential, accountant or licence",
+      "OWNER": "owner UAT or business decision"
+    },
+    "internalOpen": []
+  },
+  "tasks": [
+    { "id": "T01", "status": "TECH_VERIFIED", "class": "VERIFIED", "evidence": "verification-t01 14/14; P07 Dev rotation verification-t18-closeout/p07-rotation.json", "remaining": "exposed vendor-side credential rotation is EXTERNAL (G-6)" },
+    { "id": "T02", "status": "ARCHITECT_ACCEPTED (internal scope)", "class": "VERIFIED", "evidence": "verification-t02/final-closure; generic write surfaces T17/T18", "remaining": "none internal" },
+    { "id": "T03", "status": "ARCHITECT_ACCEPTED (internal scope)", "class": "VERIFIED", "evidence": "verification-t03/final-closure; R01 owner accepted", "remaining": "none internal" },
+    { "id": "T04", "status": "ARCHITECT_ACCEPTED (internal functional scope)", "class": "OWNER", "evidence": "verification-t04", "remaining": "R02 owner review" },
+    { "id": "T05", "status": "ARCHITECT_ACCEPTED", "class": "OWNER", "evidence": "verification-t05", "remaining": "R02 owner review" },
+    { "id": "T06", "status": "ARCHITECT_DEVELOPMENT_ACCEPTED; UI residuals 1-5 TECH_VERIFIED here", "class": "OWNER", "evidence": "final-closeout/t06-residuals-1797905231908.json, final-closeout/t06-race-orderings-1797903948053.json, T18-08, T18-04/05", "remaining": "R02 owner acceptance" },
+    { "id": "T07", "status": "TECH_VERIFIED (P09 7/7, T18 closeout)", "class": "OWNER", "evidence": "verification-t18-closeout/p09-tier-mapping.json", "remaining": "architect/owner acceptance in R02; live tier observation T19" },
+    { "id": "T08", "status": "TECH_VERIFIED_OWNER_UAT_OPEN", "class": "OWNER", "evidence": "verification-t08-final", "remaining": "owner visual acceptance" },
+    { "id": "T09", "status": "READY_FOR_OWNER_R03_UAT; R03 OWNER_ACCEPTED — GAPS_CLOSED", "class": "VERIFIED", "evidence": "verification-t09/gap-closure 52/52", "remaining": "none internal" },
+    { "id": "T10", "status": "READY_FOR_OWNER_T10_UAT", "class": "OWNER", "evidence": "verification-t10 G01-G65 65/65", "remaining": "owner T10 workflow UAT; live parties T19/T20" },
+    { "id": "T11", "status": "READY_FOR_OWNER_T11_UAT", "class": "OWNER", "evidence": "verification-t11 7/7", "remaining": "owner UAT" },
+    { "id": "T12", "status": "R04 retest accepted by owner (0.1.131, conditional filter delivered 0.1.132)", "class": "VERIFIED", "evidence": "verification-r04", "remaining": "none internal" },
+    { "id": "T13", "status": "TECHNICALLY_CLOSED", "class": "OWNER", "evidence": "verification-t14", "remaining": "owner UAT deferred into R05" },
+    { "id": "T14", "status": "READY_FOR_OWNER_T14_UAT_DEFERRED", "class": "OWNER", "evidence": "verification-t14 4/4", "remaining": "R05" },
+    { "id": "T15", "status": "STOP_FOR_OWNER_R05_REVIEW", "class": "OWNER", "evidence": "verification-t15 9/9", "remaining": "R05" },
+    { "id": "T16", "status": "T16_TECH_VERIFIED_OWNER_UAT_OPEN", "class": "OWNER", "evidence": "verification-t16 9/9", "remaining": "owner UAT (R05/R06); vendor credential EXTERNAL" },
+    { "id": "T17", "status": "T17_TECH_VERIFIED_OWNER_UAT_OPEN", "class": "OWNER", "evidence": "verification-t17 18/18", "remaining": "owner UAT (R06)" },
+    { "id": "T18", "status": "T18_TECH_VERIFIED; closeout P07/P09 verified; A18 PASS here", "class": "OWNER", "evidence": "verification-t18 11/11, verification-t18-closeout, final-closeout", "remaining": "R06/G0 owner acceptance" },
+    { "id": "T19", "status": "BLOCKED_T19_EXTERNAL", "class": "EXTERNAL", "evidence": "verification-t19/T19-VERIFICATION-REPORT.md (OFF gate, 12 refusals); harness 30/30 stub tests", "remaining": "G-1..G-9 (owner, accountant, operator)" },
+    { "id": "T20", "status": "NOT_STARTED — NOT_AUTHORIZED", "class": "EXTERNAL", "evidence": "-", "remaining": "T19 evidence, separate G2 authorization, isolated test company" }
+  ],
+  "reviews": [
+    { "id": "R01", "status": "OWNER_ACCEPTED — CLOSED", "class": "VERIFIED" },
+    { "id": "R02", "status": "PENDING", "class": "OWNER", "prerequisite": "owner review of T04-T07 incl. T06 residual evidence" },
+    { "id": "R03", "status": "OWNER_ACCEPTED — GAPS_CLOSED", "class": "VERIFIED" },
+    { "id": "R04", "status": "ACCEPTED", "class": "VERIFIED" },
+    { "id": "R05", "status": "OWNER_UAT_DEFERRED", "class": "OWNER", "prerequisite": "owner UAT of T13/T14/T15/T16" },
+    { "id": "R06", "status": "PENDING", "class": "OWNER", "prerequisite": "owner acceptance of T18 evidence; G0" },
+    { "id": "R07", "status": "PENDING", "class": "EXTERNAL", "prerequisite": "T19/T20 real evidence; A20" }
+  ],
+  "pGates": [
+    { "id": "P01", "status": "PASS internal", "class": "VERIFIED", "live": "T20" },
+    { "id": "P02", "status": "PASS internal", "class": "VERIFIED", "live": "T20" },
+    { "id": "P03", "status": "PASS", "class": "VERIFIED", "note": "T06R-2-4 seal carries the exact micros vector" },
+    { "id": "P04", "status": "PASS", "class": "VERIFIED" },
+    { "id": "P05", "status": "PASS", "class": "VERIFIED", "note": "T06-12 reverse and restore orderings proven here (5/5)" },
+    { "id": "P06", "status": "PASS internal", "class": "VERIFIED", "live": "T20" },
+    { "id": "P07", "status": "Dev pilot rotation PASS internal (T18 closeout)", "class": "EXTERNAL", "remaining": "rotation of the exposed vendor-side credential and a new read-only credential (G-6)" },
+    { "id": "P08", "status": "PASS", "class": "VERIFIED" },
+    { "id": "P09", "status": "PASS internal (7/7)", "class": "VERIFIED", "live": "T19 store/tier observation" },
+    { "id": "P10", "status": "PASS internal", "class": "VERIFIED", "live": "T19/T20" },
+    { "id": "P11", "status": "PASS internal; T06 UI residuals 1-5 proven here", "class": "OWNER", "remaining": "R02" },
+    { "id": "P12", "status": "PASS", "class": "VERIFIED" },
+    { "id": "P13", "status": "PASS internal", "class": "VERIFIED", "live": "T20" },
+    { "id": "P14", "status": "PASS", "class": "VERIFIED", "note": "0.1.140 apply --no-delete; no metadata change" },
+    { "id": "P15", "status": "PASS internal", "class": "VERIFIED", "note": "flags OFF unchanged; zero real requests" }
+  ],
+  "fGates": [
+    { "id": "F01", "topic": "seal micros vs decimal codec", "status": "PASS internal", "class": "VERIFIED" },
+    { "id": "F02", "topic": "discount allocation, tax/duty, rounding, identity in seal", "status": "PASS internal", "class": "VERIFIED", "live": "vendor parity T20" },
+    { "id": "F03", "topic": "export identity and complete link/line reads", "status": "PASS internal", "class": "VERIFIED", "live": "T20" },
+    { "id": "F04", "topic": "separate mutation gate; customer outbound", "status": "PASS internal (Mock)", "class": "EXTERNAL", "live": "G2/T20" },
+    { "id": "F05", "topic": "atomic owner-scoped item import", "status": "PASS internal", "class": "VERIFIED" },
+    { "id": "F05b", "topic": "Enterprise record-level rules, live", "status": "BLOCKED_BY_ENTERPRISE_LICENSE", "class": "EXTERNAL", "remaining": "licensed instance before production use of those rules" },
+    { "id": "F06", "topic": "vendor fiscal readback", "status": "claim/no-replay PASS internal", "class": "EXTERNAL", "live": "vendor report comparison T20" },
+    { "id": "F07", "topic": "topology, dataset identity, credential", "status": "NOT_RUN_EXTERNAL", "class": "EXTERNAL", "remaining": "G-4..G-9" }
+  ],
+  "uGates": [
+    { "id": "U01", "topic": "unit catalog", "status": "PASS (P08, R03 accepted)", "class": "VERIFIED" },
+    { "id": "U02", "topic": "catalog, observations, tiers", "status": "PASS internal (P09, T08/T09, A18)", "class": "VERIFIED", "live": "T19" },
+    { "id": "U03", "topic": "parties", "status": "PASS internal (T10/T12, R04 accepted; whole-list customer status filter proven here)", "class": "VERIFIED", "live": "T19/T20" },
+    { "id": "U04", "topic": "quotation commercial completeness", "status": "PASS internal (T11-T13)", "class": "OWNER", "remaining": "R05" },
+    { "id": "U05", "topic": "47-route / 17-model adapter matrix", "status": "PASS internal (T17)", "class": "VERIFIED", "live": "T19 route availability" }
+  ],
+  "aGates": [
+    { "id": "A01-A17, A19", "status": "PASS_SCOPED (goal-038 ledger) with internal residuals closed by T16-T18", "class": "EXTERNAL", "remaining": "live sample attestation, vendor CAS absence (A06), independent fiscal readback (A13), dataset identity (A19) — all need a real destination" },
+    { "id": "A18", "status": "PASS (server-side whole-result status filter: items and customers)", "class": "DONE_HERE", "evidence": "final-closeout/a18-global-status-filter-1797904611520.json (items, 2,500 rows, 10/10); final-closeout/customer-status-filter-1797906227553.json (customers, 130-row multipage fixture + 650-row refusal, 8/8)", "supersedes": "DEFERRED_TO_R07 recorded in T18 closeout (kept as history)", "customerAudit": "the customer receive grid had the same page-local filter; corrected on the shared snapshot path; CRM-dependent filters over more than 500 unclassified customers are refused in Persian (STATUS_FILTER_TOO_BROAD) instead of filtering a partial list" },
+    { "id": "A20", "status": "DEFERRED to R07", "class": "EXTERNAL", "remaining": "final provider acceptance with T19/T20 evidence" }
+  ],
+  "gGates": [
+    { "id": "G0", "status": "BLOCKED on R06", "class": "OWNER" },
+    { "id": "G1", "status": "NOT_AUTHORIZED", "class": "EXTERNAL", "remaining": "T19 gate matrix G-1..G-9" },
+    { "id": "G2", "status": "NOT_AUTHORIZED", "class": "EXTERNAL", "remaining": "G1 evidence + separate authorization" }
+  ]
+}

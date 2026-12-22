@@ -14,6 +14,7 @@ import {
   splitPartyPersonName,
 } from 'src/domain/accounting/party-identity';
 import { type PartyImportRow, type PartyMatchCandidate } from 'src/domain/accounting/import-plan';
+import { isDuplicateRemoteParty } from 'src/domain/accounting/party-status-filter';
 
 type Execute = (query: string) => Promise<Record<string, unknown>>;
 type Kind = 'PERSON' | 'COMPANY';
@@ -459,7 +460,7 @@ export const enrichPartyRows = async (
 const classifyPartyRow = (row: PartyImportRow, crm: CrmPartyIdentity[], connectionId: string | undefined, links: PartyLinkIndex): PartyImportRow => {
   const kind = resolvePartyKind(row);
   const base = { ...row, resolvedPartyType: kind ?? 'UNKNOWN' as const, conflictCode: null, changeKind: null, profileChanges: [] };
-  if (row.decision === 'DUPLICATE_REMOTE_CODE' || row.warnings.includes('DUPLICATE_REMOTE_NATIONAL_CODE') || row.warnings.includes('DUPLICATE_REMOTE_ECONOMIC_CODE')) {
+  if (isDuplicateRemoteParty(row)) {
     return { ...base, autoEligible: false, decision: 'DUPLICATE_REMOTE_CODE', suggestedInternalPartyId: null,
       conflictCode: row.warnings.includes('DUPLICATE_REMOTE_NATIONAL_CODE') ? (kind === 'COMPANY' ? 'LEGAL_ID_CONFLICT' : 'NATIONAL_CODE_CONFLICT') :
         row.warnings.includes('DUPLICATE_REMOTE_ECONOMIC_CODE') ? 'ECONOMIC_CODE_CONFLICT' : 'DUPLICATE_REMOTE_CODE' };

@@ -625,6 +625,8 @@ export const readSnapshotPage = async <TRow>({
   request,
   resource,
   haystack,
+  refineChunk,
+  cursorScope,
 }: {
   storage: SnapshotStorage;
   key: string;
@@ -632,8 +634,15 @@ export const readSnapshotPage = async <TRow>({
   request: PageRequest;
   resource: SnapshotResource;
   haystack: (row: TRow) => string[];
+  // Classifies one chunk's search matches and keeps only the rows that pass, in order. Runs
+  // on every chunk, so totals and pages describe the whole snapshot rather than one page.
+  refineChunk?: (rows: TRow[]) => Promise<TRow[]>;
+  // An offset is only meaningful inside the result it was cut from; a cursor from another
+  // filter or search must restart rather than skip rows.
+  cursorScope?: string;
 }): Promise<PagedRows<TRow>> => {
   const snapshotId = revision.meta.snapshotId;
+  const cursorOwner = cursorScope === undefined ? snapshotId : `${snapshotId}#${cursorScope}`;
   const rowCount =
     resource === 'ITEMS' ? revision.itemRowCount : revision.partyRowCount;
   const position = decodeSnapshotCursor(request.cursor);
@@ -645,14 +654,14 @@ export const readSnapshotPage = async <TRow>({
     ? Math.min(request.pageNumber ?? 1, Math.max(1, Math.ceil(rowCount / request.pageSize)))
     : 1;
   const offset = numbered ? (requestedPage - 1) * request.pageSize :
-    position === null || position.snapshotId !== snapshotId
+    position === null || position.snapshotId !== cursorOwner
       ? 0
       : Math.min(Math.max(position.offset, 0), rowCount);
 
   const needle = request.search.trim().toLowerCase();
   const pageSize = request.pageSize;
 
-  if (needle === '') {
+  if (needle === '' && refineChunk === undefined) {
     const end = Math.min(offset + pageSize, rowCount);
     const rows = await readRange<TRow>({
       storage,
@@ -666,7 +675,7 @@ export const readSnapshotPage = async <TRow>({
 
     return {
       rows,
-      nextCursor: hasNextPage ? encodeSnapshotCursor(snapshotId, end) : null,
+      nextCursor: hasNextPage ? encodeSnapshotCursor(cursorOwner, end) : null,
       hasNextPage,
       totalKnown: rowCount,
       ...(numbered ? { pageNumber: requestedPage } : {}),
@@ -678,18 +687,17 @@ export const readSnapshotPage = async <TRow>({
   // intermediate pages or the entire dataset into memory.
   const firstPage: TRow[] = [];
   let matches = 0;
+  let scanned = 0;
   const totalChunks = chunkCount(rowCount);
 
   for (let chunkIndex = 0; chunkIndex < totalChunks; chunkIndex += 1) {
     const chunk = await storage.readChunk(key, snapshotId, resource, chunkIndex);
+    scanned += chunk.length;
+    const searched = (chunk as unknown as TRow[]).filter((row) =>
+      needle === '' || haystack(row).some((field) => field.toLowerCase().includes(needle)));
+    const kept = refineChunk === undefined || searched.length === 0 ? searched : await refineChunk(searched);
 
-    for (const raw of chunk) {
-      const row = raw as unknown as TRow;
-
-      if (!haystack(row).some((field) => field.toLowerCase().includes(needle))) {
-        continue;
-      }
-
+    for (const row of kept) {
       if (numbered && firstPage.length < pageSize) firstPage.push(row);
       if (matches >= offset && collected.length < pageSize) {
         collected.push(row);
@@ -697,6 +705,11 @@ export const readSnapshotPage = async <TRow>({
 
       matches += 1;
     }
+  }
+
+  // A missing or short chunk would turn into "no match" and a total that is too small.
+  if (scanned !== rowCount) {
+    throw new Error(`Snapshot ${snapshotId} is incomplete: ${scanned} of ${rowCount} rows readable`);
   }
 
   const reset = numbered && offset >= matches && offset > 0;
@@ -707,7 +720,7 @@ export const readSnapshotPage = async <TRow>({
   return {
     rows,
     nextCursor: hasNextPage
-      ? encodeSnapshotCursor(snapshotId, actualOffset + rows.length)
+      ? encodeSnapshotCursor(cursorOwner, actualOffset + rows.length)
       : null,
     hasNextPage,
     totalKnown: matches,
