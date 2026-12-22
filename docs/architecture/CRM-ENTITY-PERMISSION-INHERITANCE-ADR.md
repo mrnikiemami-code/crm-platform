@@ -142,3 +142,7 @@ POC: دو Anchor داینامیک مصنوعی، یک Entity کسب‌وکار �
 8. مرز حقوقی/فنی مجوز کد عمومی و ماژول Enterprise پیش از انتشار بررسی شود.
 
 **تصمیم فعلی:** ایده مالک از نظر native object-permission و metadata پویا با سورس سازگار و ارزشمند است؛ مشروط به اثبات وراثت امن بدون موتور موازی. تمام معیارهای POC در حال حاضر NOT_RUN هستند. هیچ توسعه، نقش، build، deployment، activation یا تسک جدید حسابداری از طریق ثبت این سند مجاز نشده است.
+
+## ۹. ادامه ممیزی و handoff نمونه اولیه
+
+در baseline `e661c189db00fec47a187b19c210c6b5068003cf` مسیرهای مشترک read/write، search/export، عامل اجرا، realtime و فایل مجدداً بررسی شدند. [سند اجرایی POC و ماتریس شواهد](CRM-ENTITY-PERMISSION-INHERITANCE-POC-HANDOFF.md) طرح محدود را دقیق می‌کند. وضعیت `SOURCE_REAUDITED / POC_DESIGN_READY / RUNTIME_NOT_RUN`؛ POC اجرا نشده است. ابتدا تحویل و راستی‌آزمایی A18 در Dev؛ سپس POC مصنوعی جداگانه بدون تغییری در رکوردها و نقش‌های واقعی یا Enterprise. هیچ گیت حسابداری بسته نشده است.
