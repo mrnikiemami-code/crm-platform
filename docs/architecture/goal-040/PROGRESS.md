@@ -311,3 +311,7 @@ Handoff `d8a59b19ca5`, same branch, one server Fast Build on Dev :3001/:3002. Th
 - **Fixtures:** removed by exact ledger id after ownership checks. 63 inventory digests are identical, and the 15 differences are attributed: digest column order (same rows), onboarding flags of the soft-deleted fixture users, and the revoked fixture API key.
 - **Disclosed limits:** global search without an object list is natively refused for restricted roles; delete, restore, merge and import of scoped records are refused in this POC; the scope marker is editable by data-model admins.
 - Report: `verification-epi-poc/EPI-POC-REPORT.md`.
+
+## 2026-12-22 — Independent architect EPI review
+
+**CORRECTIONS_REQUIRED_BEFORE_ARCHITECT_EPI_POC_ACCEPTANCE.** Reviewed `03095c05e590a04072c56512e65a98472bb0c7f3` source and committed evidence (no live rerun). Native anchor architecture is viable in the tested scope; the 69 executed assertions, UI and regression evidence are preserved. Security acceptance withheld: mutable marker removal can unregister the last scoped binding and return to base permissions; explicit designated-anchor/unique registry lifecycle absent; secondary reference/bypass boundaries require hardening; two same-role users sharing and editing one record were not tested; concurrency/restart, actual export and automation evidence incomplete. See [EPI architect review and single corrective assignment](verification-epi-poc/EPI-ARCHITECT-REVIEW.md). No product code/build/installation or Goal 040 closure changed by this review.

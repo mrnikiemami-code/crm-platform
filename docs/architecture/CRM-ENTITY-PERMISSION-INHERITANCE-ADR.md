@@ -150,3 +150,8 @@ POC: دو Anchor داینامیک مصنوعی، یک Entity کسب‌وکار �
 ## ۱۰. مجوز آغاز نمونه اولیه
 
 پس از ممیزی کامیت `7078820f7772a368daa0ed392ba9c95ed502d562`، گیت اصلاح A18 در محدوده Dev/Mock پذیرفته شد. به درخواست مالک، اجرای یک POC مصنوعی و ایزوله طبق [سند اجرایی](CRM-ENTITY-PERMISSION-INHERITANCE-POC-HANDOFF.md) مجاز است. وضعیت فعلی `READY_FOR_CURSOR_EPI_POC / RUNTIME_NOT_RUN`. فقط نقش‌ها/کاربران/Entityهای آزمایشی همین POC، بدون تغییر رکوردها و نقش‌های موجود، بدون اتصال آسان و بدون مداخله در Enterprise. پذیرش عمومی به گزارش و ممیزی مستقل پس از اجرای گیت‌ها وابسته است.
+
+
+## 2026-12-22 — Independent POC review (supersedes initial POC_NOT_RUN status)
+
+Native permission-anchor design is viable in the synthetic tested scope at `03095c05e590a04072c56512e65a98472bb0c7f3`; **CORRECTIONS_REQUIRED_BEFORE_ARCHITECT_EPI_POC_ACCEPTANCE**. The executed checks are preserved, but a protected fail-closed registration lifecycle, designated unique anchors, actual same-role team collaboration and secondary/concurrent path guarantees must be completed before accepting the POC. The concrete findings and single corrective task are in [EPI-ARCHITECT-REVIEW.md](goal-040/verification-epi-poc/EPI-ARCHITECT-REVIEW.md). No real business objects or production are approved for enrollment. This remains independent from accounting T01–T20.
