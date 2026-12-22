@@ -1,9 +1,9 @@
 # CRM — Permission Anchor: source re-audit and bounded POC handoff
 
 **Date:** 2026-12-22  
-**Status:** SOURCE_REAUDITED / POC_DESIGN_READY / RUNTIME_NOT_RUN  
+**Status:** READY_FOR_CURSOR_EPI_POC / RUNTIME_NOT_RUN  
 **Source baseline:** `e661c189db00fec47a187b19c210c6b5068003cf` on `feat/crm129-g040-fast-dev`  
-**Authority:** [Parent ADR](CRM-ENTITY-PERMISSION-INHERITANCE-ADR.md); owner direction to resume this architecture. This is a separate capability, not T21 and not a change to Goal 040. The A18 0.1.141 Dev verification is still pending at this baseline; preserve and finish that existing handoff before either task changes the running Dev instance. No role/data mutation, production activation or implementation is claimed by this document.
+**Authority:** [Parent ADR](CRM-ENTITY-PERMISSION-INHERITANCE-ADR.md); owner direction to resume this architecture. This is a separate capability, not T21 and not a change to Goal 040. A18 0.1.141 Dev verification delivered at `7078820f7772a368daa0ed392ba9c95ed502d562` and architect accepted for its documented Dev Mock scope; see Goal 040 PROGRESS. Preserve that installed app and runtime. The owner has directed implementation of the isolated permission-anchor proof. No role/data mutation, production activation or implementation is claimed by this document.
 
 ## 1. Architecture decision proposed for the isolated proof
 
@@ -49,7 +49,7 @@ The existing generic SQL policy is a composition point, not a plug-in contract f
 
 ## 4. Cursor — one isolated POC assignment
 
-**Only after the pending A18 deployment/verification is finished and its working file scope is clear.** Same branch, Dev `http://localhost:3001`; confirm current deployed artifact, workspace identity, git status and owner digests. POC only, no production/intranet `:6080`, no new DB/port/branch, no role edits on existing roles, no real accounting requests, no schema migration affecting existing business records. Follow AGENTS.md and CRM_FEATURE_DELIVERY_PROTOCOL.md. Shared architecture changes beyond this isolated proof require architect approval; if the public core extension cannot be added without license boundary or unbounded cross-module changes, return BLOCKED.
+**Execution authorized for this isolated POC: A18 Dev delivery has been audited and accepted.** Same branch, Dev `http://localhost:3001`; confirm current deployed artifact, workspace identity, git status and owner digests. POC only, no production/intranet `:6080`, no new DB/port/branch, no role edits on existing roles, no real accounting requests, no schema migration affecting existing business records. Follow AGENTS.md and CRM_FEATURE_DELIVERY_PROTOCOL.md. Shared architecture changes beyond this isolated proof require architect approval; if the public core extension cannot be added without license boundary or unbounded cross-module changes, return BLOCKED.
 
 Implement and verify the synthetic role/anchor/shared-entity proof using the public common read and write paths above, one bounded Fast Build of changed artifacts only. Fixture users/roles/metadata created by supported native routes, no credentials in Git. Do not create a custom page to conceal missing native access control. For unproven surfaces implement a safe explicit denial in fixture scope or record BLOCKED; do not mark not-run paths PASS. Capture actual UI/API/SQL tests, latency and query counts. Preserve existing roles, data, counters, credentials, connection flags and enterprise state. Remove only fixture data/roles/metadata at documented rollback or retain a disabled synthetic preview only with owner approval. No destructive delete of a scope containing business data.
 
@@ -69,3 +69,10 @@ Return `READY_FOR_ARCHITECT_EPI_POC_REVIEW` only when proof surfaces or explicit
 ## 5. Architect review boundary
 
 Source analysis provides a plausible generic extension point and proves why a pure relation/view configuration cannot enforce the shared-record requirement. A general production implementation is **not** yet demonstrated: the actual Dev role UI/default behavior, context/cache integration of workspace bindings, SQL execution, revocation, file tokens, snapshots and unproven paths require real tests. The first proof deliberately prioritizes shared read/update; operation and membership breadth are not implied. Keep historical ADR status and Goal 040 separate.
+
+
+## 6. Kickoff decision — 2026-12-22
+
+The owner asked to proceed to implementation after audit of Quotation 0.1.141. A18 acceptance is recorded in [Goal 040 PROGRESS](goal-040/PROGRESS.md). Run the section 4 assignment as ONE task and use its POC-01..08 gates; no new phase of accounting. Start from the latest non-divergent remote on the same branch, confirm `7078820f7772a368daa0ed392ba9c95ed502d562` is an ancestor, preserve concurrent changes, and verify Dev runtime is still 0.1.141 with T19 OFF. Do not re-run all settled accounting acceptance cases. The POC will modify generic authorization code, so perform focused regressions for existing unregistered entities and existing permission/field rules and an OFF preflight, not a real vendor call.
+
+Additional safety acceptance: log a before/after inventory and digest of **existing** roles, role targets, object/field overrides, metadata, app variables, existing data, counter and licence flags; no values of credentials or tokens in evidence. Fixture users/roles/records belong only to this run. Cleanup must use exact recorded fixture IDs with ownership verification; no deletion of untagged orphans based only on creation time, no generic SQL cleanup of existing data, no revocation of existing sessions. If a cleanup target cannot be attributed, leave it and report BLOCKED. Suppression of scoped events or explicit denial of unsupported file/export/automation paths is acceptable only when tested against standard direct API routes, not as a silent UI limitation. Any failure to prove isolation, grant/revocation, second-entity metadata enrollment or the existing baseline means BLOCKED. When done deliver source, test report, fixture lifecycle and installed artifact identity at `:3001`, without judging the proof to be production accepted.

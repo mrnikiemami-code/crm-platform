@@ -294,3 +294,11 @@ Source `e661c189db0`. Quotation **0.1.141** installed with one Fast Build and `a
   - **130-customer checks:** unchanged results. Exact sets, classification, paging, refusals and browser behaviour pass; p95 is 240 ms or less.
   - **Preservation:** owner digests and row counts are identical; no tagged residue or orphan timeline rows remain.
 - These are Dev Mock measurements, not a live SLA. T19/T20 and the owner and external gates are unchanged.
+
+## 2026-12-22 — Architect acceptance of A18 customer status-filter amendment
+
+**ARCHITECT_ACCEPTED_DEV_MOCK_SCOPE.** Reviewed remote `7078820f7772a368daa0ed392ba9c95ed502d562`, its parent `f75d4e802c2a1`, the actual verifier assertions, version metadata, committed 9/9 JSON and the page-100 screenshot. No product code changed after `e661c189db0` in the delivery commit. Exact 2,500-row results, conflict after old cutoff, first/last page IDs, 2,495 total with 20 last-page rows, search and negative access gates are coherent with the evidence. The recorded five-request samples are Dev Mock timing only (p95: 194/1294/1260/223 ms for ALL/CONFLICT/NEEDS_PICK/LINKED); 20,000-row capacity remains sparse offline evidence, not a runtime guarantee. 35/35 focused and 1,102 passed/3 skipped native tests, typecheck, install and T19 OFF are implementer-reported in the committed PROGRESS; they were not re-run by the architect. Historical evidence is preserved.
+
+**Harness safety finding:** the previously committed cleanup attempted to delete all newly created targetless timeline records by time alone. The committed result reports zero such deletions. The harness now reads the orphan count without deleting any unproven row and fails closure if nonzero; fixture-owned-ID cleanup stays unchanged. Node syntax check passed. No product rebuild or previous successful runtime re-run is warranted for that audit-only change. No claim that the amended harness itself has been rerun.
+
+A18 amendment is technically accepted in the tested scope. R02, R05, R06/G0, F05b, T19, T20 and R07/A20 remain unchanged. This is not approval to connect to Asan. The independent entity permission-anchor POC may now proceed under its approved isolated Dev handoff; it does not reopen Goal 040.

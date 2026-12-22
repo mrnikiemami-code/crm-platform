@@ -535,13 +535,14 @@ const LABELS = { ALL: 'همه', PERSON: 'اشخاص', COMPANY: 'شرکت‌ها'
     if (people.length) cleanup.people = lines(sql(`DELETE FROM ${table('person')} WHERE id IN (${people.map(lit).join(',')}) AND "createdAt" >= ${lit(runStartedAt)}::timestamptz RETURNING id`)).length;
     if (companies.length) cleanup.companies = lines(sql(`DELETE FROM ${table('company')} WHERE id IN (${companies.map(lit).join(',')}) AND "createdAt" >= ${lit(runStartedAt)}::timestamptz RETURNING id`)).length;
     await sleep(2000);
-    cleanup.orphanTimeline = lines(sql(`DELETE FROM ${table('timelineActivity')} WHERE "createdAt" >= ${lit(runStartedAt)}::timestamptz
-      AND "linkedRecordId" IS NULL AND ${timelineTargets.map((column) => `"${column}" IS NULL`).join(' AND ')} RETURNING id`)).length;
+    // Orphans have no target IDs proving fixture ownership. Report them, never delete them by time alone.
+    cleanup.orphanTimeline = Number(sql(`SELECT count(*) FROM ${table('timelineActivity')} WHERE "createdAt" >= ${lit(runStartedAt)}::timestamptz
+      AND "linkedRecordId" IS NULL AND ${timelineTargets.map((column) => `"${column}" IS NULL`).join(' AND ')}`));
     const after = ownerDigests(runStartedAt);
     const countsAfter = rowCounts();
     cleanup.ownerDigestsUnchanged = JSON.stringify(after) === JSON.stringify(before);
     cleanup.rowCountsRestored = JSON.stringify(countsAfter) === JSON.stringify(countsBefore);
-    results['CSF-08-zero-residue-and-owner-preservation'] = cleanup.ownerDigestsUnchanged && cleanup.rowCountsRestored && (cleanup.snapshotLeft ?? '0') === '0'
+    results['CSF-08-zero-residue-and-owner-preservation'] = cleanup.ownerDigestsUnchanged && cleanup.rowCountsRestored && cleanup.orphanTimeline === 0 && (cleanup.snapshotLeft ?? '0') === '0'
       ? { status: 'PASS', detail: cleanup }
       : { status: 'FAIL', detail: { cleanup, before, after, countsBefore, countsAfter } };
     console.log(results['CSF-08-zero-residue-and-owner-preservation'].status, 'CSF-08-zero-residue-and-owner-preservation');
