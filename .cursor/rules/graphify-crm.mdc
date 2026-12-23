@@ -1,0 +1,19 @@
+---
+description: CRM usage policy for the shared graphify code graph (overrides graphify.mdc where they differ)
+alwaysApply: true
+---
+
+All agents use the single shared CRM graph at `graphify-out/graph.json` in this workspace (local AST only; scope in `.graphifyignore`). Never use another project's graph. If `graphify` is not on PATH, use `C:\Users\User\.local\bin\graphify.exe`.
+
+- Before broad source search, use graphify to map dependencies: `def`, `callers`, `callees`, `importers`, `chain`, `path`.
+- Before changing a central function (ORM, permissions, metadata, workflow, events), run `graphify callers NAME --depth 2` and `graphify importers FILE`.
+- Read only the relevant part of the graph (terse commands, or `query` with a small `--budget`); never load the whole graph or full report.
+- The graph does not replace reading the real source; read the lines it points to before deciding.
+- A missing edge in the graph is not proof that the relation is absent in source (property flags, GraphQL documents, DI tokens and same-name methods are often missed); `callers` prints an `rg` cross-check, trust it.
+- Never make a security decision based only on a graph relation or an INFERRED edge.
+
+Updating (overrides the per-edit instruction in `graphify.mdc`):
+- Run `graphify update . --no-cluster` only after delivering a significant change (end of a task or merge), not after every edit. Never rebuild from scratch.
+- Only one update at a time: skip if `Get-Process graphify -ErrorAction SilentlyContinue` returns a process.
+- Do not install graphify git hooks, `graphify watch`, or any background service.
+- Do not commit `graphify-out/` (already in `.gitignore`).

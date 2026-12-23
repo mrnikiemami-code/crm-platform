@@ -1,0 +1,72 @@
+# CRM code graph scope: local AST only (graphify update . / extract --code-only)
+
+# dependencies, VCS, build output, caches
+node_modules/
+.git/
+dist/
+build/
+out/
+lib/
+.nx/
+.next/
+.cache/
+.turbo/
+.vite/
+coverage/
+storybook-static/
+.yarn/
+**/graphify-out/
+
+# generated code and catalogs
+**/generated/
+**/generated-metadata/
+**/__generated__/
+**/locales/
+*.generated.ts
+*.d.ts
+*.min.js
+*.map
+
+# packages outside the CRM development scope
+packages/twenty-website/
+packages/twenty-docs/
+packages/docs/
+packages/twenty-zapier/
+packages/twenty-companion/
+packages/twenty-docker/
+
+# verification evidence, probes and temp files
+docs/
+tmp-*
+**/probe-*
+**/scripts/probe-*
+*.log
+
+# media and large binaries
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.webp
+*.svg
+*.ico
+*.mp4
+*.mov
+*.webm
+*.pdf
+*.zip
+*.woff
+*.woff2
+*.ttf
+
+# environment, secrets, backups and database data
+.env
+.env.*
+*.pem
+*.key
+*.sql
+*.dump
+*.bak
+*.backup
+*.sqlite
+*.db
