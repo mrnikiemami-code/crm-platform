@@ -254,6 +254,19 @@ export { WidgetType } from './page-layout/WidgetType';
 export type { PartialFieldMetadataItem } from './PartialFieldMetadataItem';
 export type { PartialFieldMetadataItemOption } from './PartialFieldMetadataOption';
 export type { QueryCursorDirection } from './QueryCursorDirection';
+export type {
+  RecordAccessPathStep,
+  RecordAccessMemberRule,
+  RecordAccessCreatorRule,
+  RecordAccessInheritRule,
+  RecordAccessRule,
+  RecordAccessRuleSet,
+  RecordAccessScope,
+  RecordAccessDerivedScope,
+  RecordAccessUpdateScope,
+  RecordAccessPolicy,
+  RecordAccessOperation,
+} from './RecordAccessPolicy';
 export { RecordFilterGroupLogicalOperator } from './RecordFilterGroupLogicalOperator';
 export type { RecordFilterValueDependencies } from './RecordFilterValueDependencies';
 export type { RecordGqlFieldsDeprecated } from './RecordGqlFieldsDeprecated';

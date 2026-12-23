@@ -16,6 +16,7 @@ import {
 } from 'typeorm';
 
 import { DatabaseEventAction } from 'src/engine/api/graphql/graphql-query-runner/enums/database-event-action';
+import { isUserAuthContext } from 'src/engine/core-modules/auth/guards/is-user-auth-context.guard';
 import { type WorkspaceAuthContext } from 'src/engine/core-modules/auth/types/workspace-auth-context.type';
 import { isRecordStockTrackedObject } from 'src/engine/core-modules/usage-limit/utils/is-record-stock-tracked-object.util';
 import { type FlatObjectMetadata } from 'src/engine/metadata-modules/flat-object-metadata/types/flat-object-metadata.type';
@@ -134,6 +135,9 @@ type WorkspaceRepositoryOptions<TEntity extends ObjectLiteral> = {
   executor: QueryExecutor;
   objectRecordsPermissions: ObjectsPermissions;
   shouldBypassPermissionChecks: boolean;
+  // caps record visibility and writability of a bypassing repository at the
+  // ambient principal's own record access
+  recordAccessFloor?: ObjectsPermissions;
   // Suppresses the CREATED/UPDATED/DELETED database events this repository
   // would otherwise emit, and with them the snapshot SELECT that reads every
   // written row back to build the event payload. Only for bulk system writes
@@ -168,6 +172,13 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
     this.options = options;
     this.objectRecordsPermissions = options.objectRecordsPermissions;
   }
+
+  // after-state write admission is not enforced yet: a written record is not
+  // re-checked against the record access policy of its operation scope
+  async assertWrittenRecordsAdmitted(
+    _recordIds: string[],
+    _floor?: ObjectsPermissions,
+  ): Promise<void> {}
 
   private get filesFieldSync(): FilesFieldSync {
     return (this._filesFieldSync ??= new FilesFieldSync(
@@ -2210,6 +2221,9 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
         userWorkspaceRoleMap: this.options.internalContext.userWorkspaceRoleMap,
         apiKeyRoleMap: this.options.internalContext.apiKeyRoleMap,
       }),
+      workspaceMemberId: isUserAuthContext(this.options.authContext)
+        ? this.options.authContext.workspaceMemberId
+        : undefined,
       isOwningApplication: (objectMetadata) =>
         isOwningApplicationAuthContext({
           authContext: this.options.authContext,

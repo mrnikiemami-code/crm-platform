@@ -35,6 +35,8 @@ export const fromObjectPermissionManifestToUniversalFlatObjectPermission = ({
       objectPermissionManifest.canSoftDeleteObjectRecords ?? null,
     canDestroyObjectRecords:
       objectPermissionManifest.canDestroyObjectRecords ?? null,
+    recordAccessPolicy: null,
+    inheritsObjectPermissionsFrom: null,
     createdAt: now,
     updatedAt: now,
   };

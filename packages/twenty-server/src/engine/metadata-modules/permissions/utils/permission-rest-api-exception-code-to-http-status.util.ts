@@ -22,6 +22,8 @@ export const permissionRestApiExceptionCodeToHttpStatus = (
     case PermissionsExceptionCode.INVALID_SETTING:
     case PermissionsExceptionCode.CANNOT_GIVE_WRITING_PERMISSION_ON_NON_READABLE_OBJECT:
     case PermissionsExceptionCode.CANNOT_GIVE_WRITING_PERMISSION_WITHOUT_READING_PERMISSION:
+    case PermissionsExceptionCode.RECORD_ACCESS_POLICY_REMOVAL_MUST_BE_EXPLICIT:
+    case PermissionsExceptionCode.INVALID_RECORD_ACCESS_POLICY:
     case PermissionsExceptionCode.ONLY_FIELD_RESTRICTION_ALLOWED:
     case PermissionsExceptionCode.FIELD_RESTRICTION_ONLY_ALLOWED_ON_READABLE_OBJECT:
     case PermissionsExceptionCode.FIELD_RESTRICTION_ON_UPDATE_ONLY_ALLOWED_ON_UPDATABLE_OBJECT:

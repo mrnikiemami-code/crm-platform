@@ -12,7 +12,6 @@ import { ApplicationKeyValueModule } from 'src/engine/core-modules/application/a
 import { CalendarChannelMetadataModule } from 'src/engine/metadata-modules/calendar-channel/calendar-channel-metadata.module';
 import { ConnectedAccountMetadataModule } from 'src/engine/metadata-modules/connected-account/connected-account-metadata.module';
 import { CommandMenuItemModule } from 'src/engine/metadata-modules/command-menu-item/command-menu-item.module';
-import { EntityPermissionScopeDeclarationModule } from 'src/engine/metadata-modules/entity-permission-scope/entity-permission-scope-declaration.module';
 import { FieldMetadataModule } from 'src/engine/metadata-modules/field-metadata/field-metadata.module';
 import { FlatEntityMapsGraphqlApiExceptionFilter } from 'src/engine/metadata-modules/flat-entity/filters/flat-entity-maps-graphql-api-exception.filter';
 import { PermissionsGraphqlApiExceptionFilter } from 'src/engine/metadata-modules/permissions/utils/permissions-graphql-api-exception.filter';
@@ -64,7 +63,6 @@ import { WorkspaceMetadataVersionModule } from 'src/engine/metadata-modules/work
     RoleModule,
     PermissionsModule,
     PermissionFlagModule,
-    EntityPermissionScopeDeclarationModule,
     RouteTriggerModule,
     ServerRouteTriggerModule,
     WebhookModule,

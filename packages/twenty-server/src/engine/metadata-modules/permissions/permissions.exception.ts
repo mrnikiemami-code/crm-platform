@@ -37,6 +37,8 @@ export enum PermissionsExceptionCode {
   RAW_SQL_NOT_ALLOWED = 'RAW_SQL_NOT_ALLOWED',
   CANNOT_GIVE_WRITING_PERMISSION_ON_NON_READABLE_OBJECT = 'CANNOT_GIVE_WRITING_PERMISSION_ON_NON_READABLE_OBJECT',
   CANNOT_GIVE_WRITING_PERMISSION_WITHOUT_READING_PERMISSION = 'CANNOT_GIVE_WRITING_PERMISSION_WITHOUT_READING_PERMISSION',
+  RECORD_ACCESS_POLICY_REMOVAL_MUST_BE_EXPLICIT = 'RECORD_ACCESS_POLICY_REMOVAL_MUST_BE_EXPLICIT',
+  INVALID_RECORD_ACCESS_POLICY = 'INVALID_RECORD_ACCESS_POLICY',
   FIELD_METADATA_NOT_FOUND = 'FIELD_METADATA_NOT_FOUND',
   ONLY_FIELD_RESTRICTION_ALLOWED = 'ONLY_FIELD_RESTRICTION_ALLOWED',
   FIELD_RESTRICTION_ONLY_ALLOWED_ON_READABLE_OBJECT = 'FIELD_RESTRICTION_ONLY_ALLOWED_ON_READABLE_OBJECT',
@@ -124,6 +126,10 @@ const getPermissionsExceptionUserFriendlyMessage = (
       return msg`Cannot give write permission on non-readable objects.`;
     case PermissionsExceptionCode.CANNOT_GIVE_WRITING_PERMISSION_WITHOUT_READING_PERMISSION:
       return msg`Cannot give write permission without read permission.`;
+    case PermissionsExceptionCode.RECORD_ACCESS_POLICY_REMOVAL_MUST_BE_EXPLICIT:
+      return msg`A record access policy can only be removed explicitly.`;
+    case PermissionsExceptionCode.INVALID_RECORD_ACCESS_POLICY:
+      return msg`The record access policy is invalid.`;
     case PermissionsExceptionCode.FIELD_METADATA_NOT_FOUND:
       return msg`Field metadata not found.`;
     case PermissionsExceptionCode.ONLY_FIELD_RESTRICTION_ALLOWED:
@@ -199,6 +205,8 @@ export enum PermissionsExceptionMessage {
   CANNOT_ADD_FIELD_PERMISSION_ON_SYSTEM_OBJECT = 'Cannot add field permission on system object',
   CANNOT_GIVE_WRITING_PERMISSION_ON_NON_READABLE_OBJECT = 'Cannot give update permission to non-readable object',
   CANNOT_GIVE_WRITING_PERMISSION_WITHOUT_READING_PERMISSION = 'Cannot give writing permission without reading permission',
+  RECORD_ACCESS_POLICY_REMOVAL_MUST_BE_EXPLICIT = 'Record access policy removal must be explicit',
+  INVALID_RECORD_ACCESS_POLICY = 'Invalid record access policy',
   FIELD_METADATA_NOT_FOUND = 'Field metadata not found',
   ONLY_FIELD_RESTRICTION_ALLOWED = 'Field permission can only introduce a restriction',
   FIELD_RESTRICTION_ONLY_ALLOWED_ON_READABLE_OBJECT = 'Field restriction only makes sense on readable object',

@@ -22,6 +22,9 @@ export type RowAccessPolicy =
 export type RowAccessPolicySubject = {
   objectsPermissions: ObjectsPermissions | undefined;
   principalIds: string[] | undefined;
+  // taken from the server-side auth context only; member and creator rules
+  // never match without it
+  workspaceMemberId?: string;
   isOwningApplication: (objectMetadata: FlatObjectMetadata) => boolean;
   resolveRowLevelPermissionRecordFilter: (
     objectMetadata: FlatObjectMetadata,
@@ -48,4 +51,7 @@ export type RowAccessPolicyTarget = {
   operationType: OperationType;
   depth: number;
   joinParentRelationShape?: WorkspaceRelationShape;
+  // objects whose record access policy is already being compiled above this
+  // target; reaching one again is a cycle and denies
+  visitedObjectMetadataIds?: ReadonlySet<string>;
 };

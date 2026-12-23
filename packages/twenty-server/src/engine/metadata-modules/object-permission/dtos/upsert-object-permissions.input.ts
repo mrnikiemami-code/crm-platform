@@ -8,6 +8,8 @@ import {
   IsOptional,
   IsUUID,
 } from 'class-validator';
+import GraphQLJSON from 'graphql-type-json';
+import { type RecordAccessPolicy } from 'twenty-shared/types';
 
 import { UUIDScalarType } from 'src/engine/api/graphql/workspace-schema-builder/graphql-types/scalars';
 
@@ -51,4 +53,15 @@ export class ObjectPermissionInput {
   @IsOptional()
   @Field({ nullable: true })
   canDestroyObjectRecords?: boolean;
+
+  // omitted keeps the stored policy, null removes it explicitly
+  @IsOptional()
+  @Field(() => GraphQLJSON, { nullable: true })
+  recordAccessPolicy?: RecordAccessPolicy | null;
+
+  @IsArray()
+  @IsUUID('all', { each: true })
+  @IsOptional()
+  @Field(() => [String], { nullable: true })
+  inheritsObjectPermissionsFrom?: string[] | null;
 }

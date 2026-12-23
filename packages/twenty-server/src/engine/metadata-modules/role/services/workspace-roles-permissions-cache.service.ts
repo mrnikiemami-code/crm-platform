@@ -12,12 +12,17 @@ import {
   type ObjectsPermissionsByRoleId,
   type RestrictedFieldsPermissions,
 } from 'twenty-shared/types';
-import { isDefined } from 'twenty-shared/utils';
+import {
+  isDefined,
+  isNonEmptyArray,
+  parseRecordAccessPolicy,
+} from 'twenty-shared/utils';
 
 import { WorkspaceCacheProvider } from 'src/engine/workspace-cache/interfaces/workspace-cache-provider.service';
 
 import { RolePermissionFlagEntity } from 'src/engine/metadata-modules/role-permission-flag/role-permission-flag.entity';
 import { RoleEntity } from 'src/engine/metadata-modules/role/role.entity';
+import { applyObjectPermissionInheritance } from 'src/engine/metadata-modules/role/utils/apply-object-permission-inheritance.util';
 import {
   type ExplicitObjectRecordsGrants,
   type ObjectPermissionsWithExplicitGrants,
@@ -91,6 +96,12 @@ export class WorkspaceRolesPermissionsCacheService extends WorkspaceCacheProvide
     );
 
     const permissionsByRoleId: ObjectsPermissionsByRoleId = {};
+    const objectMetadataIdByUniversalIdentifier = new Map(
+      workspaceObjectMetadataCollection.map((objectMetadata) => [
+        objectMetadata.universalIdentifier,
+        objectMetadata.id,
+      ]),
+    );
 
     for (const role of roles) {
       const roleObjectPermissions =
@@ -224,12 +235,34 @@ export class WorkspaceRolesPermissionsCacheService extends WorkspaceCacheProvide
           }
         }
 
+        const objectPermissionRow = roleObjectPermissions.find(
+          (objectPermission) =>
+            objectPermission.objectMetadataId === objectMetadataId,
+        );
+
         const objectPermissions: ObjectPermissionsWithExplicitGrants = {
           canReadObjectRecords: canRead,
           canUpdateObjectRecords: canUpdate,
           canSoftDeleteObjectRecords: canSoftDelete,
           canDestroyObjectRecords: canDestroy,
           explicitObjectRecordsGrants,
+          ...(isDefined(objectPermissionRow?.recordAccessPolicy)
+            ? {
+                recordAccessPolicies: [
+                  parseRecordAccessPolicy(
+                    objectPermissionRow.recordAccessPolicy,
+                  ),
+                ],
+              }
+            : {}),
+          ...(isNonEmptyArray(
+            objectPermissionRow?.inheritsObjectPermissionsFrom,
+          )
+            ? {
+                inheritsObjectPermissionsFrom:
+                  objectPermissionRow.inheritsObjectPermissionsFrom,
+              }
+            : {}),
           restrictedFields,
           rowLevelPermissionPredicates: roleRowLevelPermissionPredicates.filter(
             (rowLevelPermissionPredicate) =>
@@ -245,6 +278,11 @@ export class WorkspaceRolesPermissionsCacheService extends WorkspaceCacheProvide
 
         objectRecordsPermissions[objectMetadataId] = objectPermissions;
       }
+
+      applyObjectPermissionInheritance({
+        objectsPermissions: objectRecordsPermissions,
+        objectMetadataIdByUniversalIdentifier,
+      });
 
       permissionsByRoleId[role.id] = objectRecordsPermissions;
     }

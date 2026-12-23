@@ -1,7 +1,9 @@
 import { isDefined } from 'twenty-shared/utils';
 
 import { buildRecordShareGate } from 'src/engine/core-modules/record-share/utils/build-record-share-gate.util';
-import { buildEntityPermissionScopeGate } from 'src/engine/twenty-orm/entity-permission-scope/utils/build-entity-permission-scope-gate.util';
+import { isOrdinaryCustomObject } from 'src/engine/twenty-orm/entity-permission-scope/utils/get-entity-permission-scope-index.util';
+import { buildRecordAccessGate } from 'src/engine/twenty-orm/record-access/utils/build-record-access-gate.util';
+import { isResidualEntityPermissionScopeDeclaration } from 'src/engine/twenty-orm/record-access/utils/classify-entity-permission-scope-declaration.util';
 import {
   type RowAccessPolicy,
   type RowAccessPolicyContext,
@@ -30,14 +32,24 @@ export const buildRowAccessPolicy = ({
     return { kind: 'denied' };
   }
 
-  const entityPermissionScopeGate = buildEntityPermissionScopeGate({
+  if (
+    isResidualEntityPermissionScopeDeclaration(
+      environment.entityPermissionScopeDeclaration,
+    ) &&
+    isOrdinaryCustomObject(target.flatObjectMetadata)
+  ) {
+    return { kind: 'denied' };
+  }
+
+  const recordAccessGate = buildRecordAccessGate({
     context,
     target,
     buildReferencedPolicy: (referencedTarget) =>
       buildRowAccessPolicy({ ...context, ...referencedTarget }),
+    visitedObjectMetadataIds: target.visitedObjectMetadataIds ?? new Set(),
   });
 
-  if (entityPermissionScopeGate.kind === 'denied') {
+  if (recordAccessGate.kind === 'denied') {
     return { kind: 'denied' };
   }
 
@@ -53,9 +65,7 @@ export const buildRowAccessPolicy = ({
   }
 
   const conditions = [
-    entityPermissionScopeGate.kind === 'gated'
-      ? entityPermissionScopeGate.condition
-      : undefined,
+    recordAccessGate.kind === 'gated' ? recordAccessGate.condition : undefined,
     buildRolePredicate(context, target),
     recordShareGate.kind === 'gated' ? recordShareGate.condition : undefined,
   ].filter(isDefined);

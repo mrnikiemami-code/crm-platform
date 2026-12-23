@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 
 import { msg } from '@lingui/core/macro';
-import { isDefined } from 'twenty-shared/utils';
+import { isDefined, isNonEmptyArray } from 'twenty-shared/utils';
 
 import { ApplicationService } from 'src/engine/core-modules/application/application.service';
 import { WorkspaceManyOrAllFlatEntityMapsCacheService } from 'src/engine/metadata-modules/flat-entity/services/workspace-many-or-all-flat-entity-maps-cache.service';
@@ -125,6 +125,9 @@ export class ObjectPermissionService {
               canUpdateObjectRecords: desired.canUpdateObjectRecords,
               canSoftDeleteObjectRecords: desired.canSoftDeleteObjectRecords,
               canDestroyObjectRecords: desired.canDestroyObjectRecords,
+              recordAccessPolicy: desired.recordAccessPolicy,
+              inheritsObjectPermissionsFrom:
+                desired.inheritsObjectPermissionsFrom,
             },
             flatApplication,
             flatRoleMaps,
@@ -148,12 +151,24 @@ export class ObjectPermissionService {
           desired.canDestroyObjectRecords !== undefined
             ? desired.canDestroyObjectRecords
             : current.canDestroyObjectRecords;
+        const effectiveRecordAccessPolicy =
+          desired.recordAccessPolicy !== undefined
+            ? desired.recordAccessPolicy
+            : current.recordAccessPolicy;
+        const effectiveInheritsObjectPermissionsFrom =
+          desired.inheritsObjectPermissionsFrom !== undefined
+            ? desired.inheritsObjectPermissionsFrom
+            : current.inheritsObjectPermissionsFrom;
 
         const canChanged =
           effectiveCanRead !== current.canReadObjectRecords ||
           effectiveCanUpdate !== current.canUpdateObjectRecords ||
           effectiveCanSoftDelete !== current.canSoftDeleteObjectRecords ||
-          effectiveCanDestroy !== current.canDestroyObjectRecords;
+          effectiveCanDestroy !== current.canDestroyObjectRecords ||
+          JSON.stringify(effectiveRecordAccessPolicy ?? null) !==
+            JSON.stringify(current.recordAccessPolicy ?? null) ||
+          JSON.stringify(effectiveInheritsObjectPermissionsFrom ?? null) !==
+            JSON.stringify(current.inheritsObjectPermissionsFrom ?? null);
 
         if (canChanged) {
           const now = new Date().toISOString();
@@ -168,6 +183,9 @@ export class ObjectPermissionService {
             canUpdateObjectRecords: effectiveCanUpdate,
             canSoftDeleteObjectRecords: effectiveCanSoftDelete,
             canDestroyObjectRecords: effectiveCanDestroy,
+            recordAccessPolicy: effectiveRecordAccessPolicy ?? null,
+            inheritsObjectPermissionsFrom:
+              effectiveInheritsObjectPermissionsFrom ?? null,
             createdAt: current.createdAt,
             updatedAt: now,
           });
@@ -177,6 +195,20 @@ export class ObjectPermissionService {
 
     for (const current of currentObjectPermissionsForRole) {
       if (!desiredByObjectMetadataId.has(current.objectMetadataId)) {
+        // dropping the row would silently reopen every record of the object
+        if (
+          isDefined(current.recordAccessPolicy) ||
+          isNonEmptyArray(current.inheritsObjectPermissionsFrom)
+        ) {
+          throw new PermissionsException(
+            PermissionsExceptionMessage.RECORD_ACCESS_POLICY_REMOVAL_MUST_BE_EXPLICIT,
+            PermissionsExceptionCode.RECORD_ACCESS_POLICY_REMOVAL_MUST_BE_EXPLICIT,
+            {
+              userFriendlyMessage: msg`This object has a record access policy. Remove the policy explicitly before removing its permissions.`,
+            },
+          );
+        }
+
         flatEntityToDelete.push({
           universalIdentifier: current.universalIdentifier,
           applicationUniversalIdentifier:
@@ -188,6 +220,8 @@ export class ObjectPermissionService {
           canUpdateObjectRecords: current.canUpdateObjectRecords,
           canSoftDeleteObjectRecords: current.canSoftDeleteObjectRecords,
           canDestroyObjectRecords: current.canDestroyObjectRecords,
+          recordAccessPolicy: current.recordAccessPolicy,
+          inheritsObjectPermissionsFrom: current.inheritsObjectPermissionsFrom,
           createdAt: current.createdAt,
           updatedAt: current.updatedAt,
         });

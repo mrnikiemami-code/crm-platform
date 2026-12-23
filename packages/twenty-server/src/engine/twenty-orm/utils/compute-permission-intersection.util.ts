@@ -1,5 +1,6 @@
 import {
   type ObjectsPermissions,
+  type RecordAccessPolicy,
   type RestrictedFieldPermissions,
   type RowLevelPermissionPredicate,
 } from 'twenty-shared/types';
@@ -60,6 +61,7 @@ export const computePermissionIntersection = (
     const restrictedFields: Record<string, RestrictedFieldPermissions> = {};
     const rowLevelPermissionPredicatesPerRole: RowLevelPermissionPredicate[][] =
       [];
+    const recordAccessPolicies: (RecordAccessPolicy | null)[] = [];
 
     for (const permissions of permissionsArray) {
       const objPerm = permissions[objectMetadataId] as
@@ -98,6 +100,7 @@ export const computePermissionIntersection = (
       rowLevelPermissionPredicatesPerRole.push(
         objPerm.rowLevelPermissionPredicates,
       );
+      recordAccessPolicies.push(...(objPerm.recordAccessPolicies ?? []));
 
       if (objPerm.restrictedFields) {
         for (const [fieldName, fieldPerm] of Object.entries(
@@ -144,6 +147,7 @@ export const computePermissionIntersection = (
         rowLevelPermissionPredicatesPerRole,
       ),
       rowLevelPermissionPredicateGroups: [],
+      ...(recordAccessPolicies.length > 0 ? { recordAccessPolicies } : {}),
     };
 
     result[objectMetadataId] = intersectedPermissions;

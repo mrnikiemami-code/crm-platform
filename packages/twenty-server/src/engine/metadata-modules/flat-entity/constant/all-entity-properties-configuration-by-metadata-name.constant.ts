@@ -1541,6 +1541,16 @@ export const ALL_ENTITY_PROPERTIES_CONFIGURATION_BY_METADATA_NAME = {
       toStringify: false,
       universalProperty: undefined,
     },
+    recordAccessPolicy: {
+      toCompare: true,
+      toStringify: true,
+      universalProperty: undefined,
+    },
+    inheritsObjectPermissionsFrom: {
+      toCompare: true,
+      toStringify: true,
+      universalProperty: undefined,
+    },
     createdAt: {
       toCompare: false,
       toStringify: false,

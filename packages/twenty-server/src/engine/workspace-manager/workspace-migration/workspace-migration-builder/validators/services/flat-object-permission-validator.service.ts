@@ -2,10 +2,15 @@ import { Injectable } from '@nestjs/common';
 
 import { msg, t } from '@lingui/core/macro';
 import { ALL_METADATA_NAME } from 'twenty-shared/metadata';
-import { isDefined } from 'twenty-shared/utils';
+import { isDefined, isNonEmptyArray } from 'twenty-shared/utils';
 
 import { findFlatEntityByUniversalIdentifier } from 'src/engine/metadata-modules/flat-entity/utils/find-flat-entity-by-universal-identifier.util';
 import { PermissionsExceptionCode } from 'src/engine/metadata-modules/permissions/permissions.exception';
+import {
+  type RecordAccessConfigurationEntry,
+  validateRecordAccessConfiguration,
+} from 'src/engine/twenty-orm/record-access/utils/validate-record-access-configuration.util';
+import { type UniversalFlatObjectPermission } from 'src/engine/workspace-manager/workspace-migration/universal-flat-entity/types/universal-flat-object-permission.type';
 import { FailedFlatEntityValidation } from 'src/engine/workspace-manager/workspace-migration/workspace-migration-builder/builders/types/failed-flat-entity-validation.type';
 import { getEmptyFlatEntityValidationError } from 'src/engine/workspace-manager/workspace-migration/workspace-migration-builder/builders/utils/get-flat-entity-validation-error.util';
 import { FlatEntityUpdateValidationArgs } from 'src/engine/workspace-manager/workspace-migration/workspace-migration-builder/types/universal-flat-entity-update-validation-args.type';
@@ -20,6 +25,7 @@ export class FlatObjectPermissionValidatorService {
       flatObjectPermissionMaps: optimisticFlatObjectPermissionMaps,
       flatRoleMaps,
       flatObjectMetadataMaps,
+      flatFieldMetadataMaps,
     },
     buildOptions,
   }: UniversalFlatEntityValidationArgs<
@@ -114,7 +120,69 @@ export class FlatObjectPermissionValidatorService {
       });
     }
 
+    validationResult.errors.push(
+      ...this.validateRecordAccess({
+        flatObjectPermission: flatObjectPermissionToValidate,
+        optimisticFlatObjectPermissionMaps,
+        flatObjectMetadataMaps,
+        flatFieldMetadataMaps,
+      }),
+    );
+
     return validationResult;
+  }
+
+  private validateRecordAccess({
+    flatObjectPermission,
+    optimisticFlatObjectPermissionMaps,
+    flatObjectMetadataMaps,
+    flatFieldMetadataMaps,
+  }: {
+    flatObjectPermission: Pick<
+      UniversalFlatObjectPermission,
+      | 'roleUniversalIdentifier'
+      | 'objectMetadataUniversalIdentifier'
+      | 'recordAccessPolicy'
+      | 'inheritsObjectPermissionsFrom'
+    >;
+  } & Pick<
+    UniversalFlatEntityValidationArgs<
+      typeof ALL_METADATA_NAME.objectPermission
+    >['optimisticFlatEntityMapsAndRelatedFlatEntityMaps'],
+    'flatObjectMetadataMaps' | 'flatFieldMetadataMaps'
+  > & {
+      optimisticFlatObjectPermissionMaps: UniversalFlatEntityValidationArgs<
+        typeof ALL_METADATA_NAME.objectPermission
+      >['optimisticFlatEntityMapsAndRelatedFlatEntityMaps']['flatObjectPermissionMaps'];
+    }) {
+    if (
+      !isDefined(flatObjectPermission.recordAccessPolicy) &&
+      !isNonEmptyArray(flatObjectPermission.inheritsObjectPermissionsFrom)
+    ) {
+      return [];
+    }
+
+    const sameRoleEntries = Object.values(
+      optimisticFlatObjectPermissionMaps.byUniversalIdentifier,
+    ).filter(
+      (objectPermission) =>
+        isDefined(objectPermission) &&
+        objectPermission.roleUniversalIdentifier ===
+          flatObjectPermission.roleUniversalIdentifier,
+    ) as RecordAccessConfigurationEntry[];
+
+    return validateRecordAccessConfiguration({
+      entry: flatObjectPermission,
+      sameRoleEntries,
+      fieldsByUniversalIdentifier: flatFieldMetadataMaps.byUniversalIdentifier,
+      objectUniversalIdentifiers: new Set(
+        Object.keys(flatObjectMetadataMaps.byUniversalIdentifier),
+      ),
+    }).map((message) => ({
+      code: PermissionsExceptionCode.INVALID_RECORD_ACCESS_POLICY,
+      message,
+      userFriendlyMessage: msg`The record access policy is invalid.`,
+    }));
   }
 
   validateFlatObjectPermissionUpdate({
@@ -124,6 +192,7 @@ export class FlatObjectPermissionValidatorService {
       flatObjectPermissionMaps: optimisticFlatObjectPermissionMaps,
       flatRoleMaps,
       flatObjectMetadataMaps,
+      flatFieldMetadataMaps,
     },
     buildOptions,
   }: FlatEntityUpdateValidationArgs<
@@ -220,6 +289,15 @@ export class FlatObjectPermissionValidatorService {
         userFriendlyMessage: msg`This object permission is already set for the role`,
       });
     }
+
+    validationResult.errors.push(
+      ...this.validateRecordAccess({
+        flatObjectPermission: updatedFlatObjectPermission,
+        optimisticFlatObjectPermissionMaps,
+        flatObjectMetadataMaps,
+        flatFieldMetadataMaps,
+      }),
+    );
 
     return validationResult;
   }

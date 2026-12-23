@@ -26,6 +26,8 @@ export const fromCreateObjectPermissionInputToUniversalFlatObjectPermission = ({
     canUpdateObjectRecords,
     canSoftDeleteObjectRecords,
     canDestroyObjectRecords,
+    recordAccessPolicy,
+    inheritsObjectPermissionsFrom,
   } = createObjectPermissionInput;
   const now = new Date().toISOString();
 
@@ -52,6 +54,8 @@ export const fromCreateObjectPermissionInputToUniversalFlatObjectPermission = ({
     canUpdateObjectRecords: canUpdateObjectRecords ?? undefined,
     canSoftDeleteObjectRecords: canSoftDeleteObjectRecords ?? undefined,
     canDestroyObjectRecords: canDestroyObjectRecords ?? undefined,
+    recordAccessPolicy: recordAccessPolicy ?? null,
+    inheritsObjectPermissionsFrom: inheritsObjectPermissionsFrom ?? null,
     createdAt: now,
     updatedAt: now,
   };

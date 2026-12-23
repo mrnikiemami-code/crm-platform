@@ -545,6 +545,7 @@ export class ObjectRecordEventPublisher {
         subscriberAuthContext.workspaceMemberId,
         ...roleIds,
       ].filter(isDefined),
+      workspaceMemberId: subscriberAuthContext.workspaceMemberId ?? undefined,
       isOwningApplication: (objectMetadata) =>
         isDefined(objectMetadata.applicationId) &&
         subscriberAuthContext.applicationId === objectMetadata.applicationId,
