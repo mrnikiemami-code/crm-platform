@@ -64,30 +64,23 @@ const toFlatRelationField = ({
   objectMetadataUniversalIdentifier:
     flatObjectMetadataMaps.universalIdentifierById[
       flatFieldMetadata.objectMetadataId
-    ] ?? flatFieldMetadata.objectMetadataUniversalIdentifier,
+    ],
   type: flatFieldMetadata.type,
   relationType: isMorphOrRelationFlatFieldMetadata(flatFieldMetadata)
     ? getRecordAccessRelationType(flatFieldMetadata.settings)
     : undefined,
   relationTargetObjectMetadataUniversalIdentifier:
-    flatFieldMetadata.relationTargetObjectMetadataUniversalIdentifier ??
-    (flatFieldMetadata.relationTargetObjectMetadataId
+    flatFieldMetadata.relationTargetObjectMetadataId
       ? flatObjectMetadataMaps.universalIdentifierById[
           flatFieldMetadata.relationTargetObjectMetadataId
         ]
-      : undefined),
+      : undefined,
   relationTargetFieldMetadataUniversalIdentifier:
-    ('relationTargetFieldMetadataUniversalIdentifier' in flatFieldMetadata
-      ? (flatFieldMetadata.relationTargetFieldMetadataUniversalIdentifier as
-          | string
-          | null
-          | undefined)
-      : undefined) ??
-    (flatFieldMetadata.relationTargetFieldMetadataId
+    flatFieldMetadata.relationTargetFieldMetadataId
       ? flatFieldMetadataMaps.universalIdentifierById[
           flatFieldMetadata.relationTargetFieldMetadataId
         ]
-      : undefined),
+      : undefined,
   morphId: flatFieldMetadata.morphId,
 });
 
@@ -175,7 +168,7 @@ const toRuntimeResolution = ({
 
   // a branch the strict resolver admitted but the runtime cannot map is the
   // same broken metadata, never an empty relation
-  return branches.length === 0
+  return branches.length === 0 || branches.length !== resolution.branches.length
     ? { kind: 'broken', reason: 'runtime-branch-unmapped' }
     : { kind: 'resolved', branches };
 };
