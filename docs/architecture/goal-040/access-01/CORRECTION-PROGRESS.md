@@ -98,3 +98,67 @@ Two engine defects found while proving R01/R04 and fixed here:
 - The implicit-parent probe passed the current object in
   `visitedObjectMetadataIds`, so a restricted parent could be mistaken for a
   cycle and silently read as unrestricted.
+
+## Approved execution plan — 2026-12-24
+
+Plan reference: `docs/architecture/goal-040/access-01/PLAN.md`
+Execution instructions: `docs/architecture/goal-040/access-01/EXECUTE.md`
+Plan status: `ACCESS_01_APPROVED_PLAN_PERSISTED`.
+The seven-phase approved plan starts from this checkpoint. Prior C01.x work is
+not architect-accepted until re-verified under the phase acceptance criteria.
+
+### Phase 1 — Local resolution and baseline typecheck (F17)
+
+- Status: TODO
+- Completed work: none
+- Verification result: not run
+- Remaining work: build local twenty-shared, verify destination realpath, create local link, run full baseline typecheck
+- Next action: start phase 1
+
+### Phase 2 — Record access evaluation core (F01, F02, F03, F04, F05, F07)
+
+- Status: TODO
+- Completed work: none
+- Verification result: not run
+- Remaining work: all phase 2 changes and targeted verification
+- Next action: after phase 1
+
+### Phase 3 — Lifecycle schema/migration, policy lifecycle, membership, permission inheritance and cache invalidation (F13, F10, F06, F08, F14)
+
+- Status: TODO
+- Completed work: none
+- Verification result: not run
+- Remaining work: lifecycle column migration and backfill first, then lifecycle, membership/Member path, Explicit Grants and real cache invalidation
+- Next action: after phase 2
+
+### Phase 4 — Metadata drop guards without global state (F09, F11)
+
+- Status: TODO
+- Completed work: none
+- Verification result: not run
+- Remaining work: remove global state, authoritative pre-migration snapshot, workspace migration lock covering snapshot/validation/apply, complete drop guards
+- Next action: after phase 3
+
+### Phase 5 — Application sync protection (F12)
+
+- Status: TODO
+- Completed work: none
+- Verification result: not run
+- Remaining work: workspace-owned lifecycle state, manifest converter, sync tests
+- Next action: after phase 4
+
+### Phase 6 — Real dynamic business grouping and read path coverage (F15, F16)
+
+- Status: TODO
+- Completed work: none
+- Verification result: not run
+- Remaining work: R11 including real Customers membership, Root/Joined Query and dependent system object coverage
+- Next action: after phase 5
+
+### Phase 7 — Final acceptance and evidence (F18)
+
+- Status: TODO
+- Completed work: none
+- Verification result: not run
+- Remaining work: run A01–A12 and R01–R12 once, final full typecheck, produce E01–E04
+- Next action: after phase 6
