@@ -1,18 +1,20 @@
-import {
-  type ObjectPermissions,
-  type ObjectsPermissions,
-} from 'twenty-shared/types';
+import { type ObjectsPermissions } from 'twenty-shared/types';
 
 import { applyObjectPermissionInheritance } from 'src/engine/metadata-modules/role/utils/apply-object-permission-inheritance.util';
+import { type ObjectPermissionsWithExplicitGrants } from 'src/engine/twenty-orm/entity-permission-scope/types/object-permissions-with-explicit-grants.type';
 import { computePermissionIntersection } from 'src/engine/twenty-orm/utils/compute-permission-intersection.util';
 
 const permissions = (
-  overrides: Partial<ObjectPermissions> = {},
-): ObjectPermissions => ({
+  overrides: Partial<ObjectPermissionsWithExplicitGrants> = {},
+): ObjectPermissionsWithExplicitGrants => ({
   canReadObjectRecords: true,
   canUpdateObjectRecords: true,
   canSoftDeleteObjectRecords: true,
   canDestroyObjectRecords: true,
+  explicitObjectRecordsGrants: {
+    canReadObjectRecords: true,
+    canUpdateObjectRecords: true,
+  },
   restrictedFields: {},
   rowLevelPermissionPredicates: [],
   rowLevelPermissionPredicateGroups: [],
@@ -25,7 +27,9 @@ const IDS = new Map([
   ['detail-uid', 'detail'],
 ]);
 
-const apply = (objectsPermissions: ObjectsPermissions) => {
+const apply = <TObjectsPermissions extends ObjectsPermissions>(
+  objectsPermissions: TObjectsPermissions,
+) => {
   applyObjectPermissionInheritance({
     objectsPermissions,
     objectMetadataIdByUniversalIdentifier: IDS,
@@ -75,6 +79,44 @@ describe('applyObjectPermissionInheritance', () => {
     expect(result.item.canReadObjectRecords).toBe(false);
   });
 
+  it('caps explicit grants by the parent object permission even when the parent has an explicit grant', () => {
+    const result = apply({
+      item: permissions({ inheritsObjectPermissionsFrom: ['invoice-uid'] }),
+      invoice: permissions({
+        canReadObjectRecords: false,
+        canUpdateObjectRecords: false,
+      }),
+    });
+
+    expect(result.item.explicitObjectRecordsGrants).toEqual({
+      canReadObjectRecords: false,
+      canUpdateObjectRecords: false,
+    });
+  });
+
+  it('does not let a second role lift inherited denials or field restrictions', () => {
+    const capped = apply({
+      item: permissions({
+        inheritsObjectPermissionsFrom: ['invoice-uid'],
+        restrictedFields: { amount: { canRead: false, canUpdate: false } },
+      }),
+      invoice: permissions({ canReadObjectRecords: false }),
+    });
+    const intersection = computePermissionIntersection([
+      capped,
+      { item: permissions(), invoice: permissions() },
+    ]);
+
+    expect(intersection.item).toMatchObject({
+      canReadObjectRecords: false,
+      explicitObjectRecordsGrants: {
+        canReadObjectRecords: false,
+        canUpdateObjectRecords: true,
+      },
+      restrictedFields: { amount: { canRead: false, canUpdate: false } },
+    });
+  });
+
   it('denies every object on a cycle and objects depending on it', () => {
     const result = apply({
       invoice: permissions({ inheritsObjectPermissionsFrom: ['item-uid'] }),
@@ -82,8 +124,17 @@ describe('applyObjectPermissionInheritance', () => {
       detail: permissions({ inheritsObjectPermissionsFrom: ['item-uid'] }),
     });
 
-    for (const objectMetadataId of ['invoice', 'item', 'detail']) {
-      expect(result[objectMetadataId].canReadObjectRecords).toBe(false);
+    for (const objectMetadataId of ['invoice', 'item', 'detail'] as const) {
+      expect(result[objectMetadataId]).toMatchObject({
+        canReadObjectRecords: false,
+        canUpdateObjectRecords: false,
+        canSoftDeleteObjectRecords: false,
+        canDestroyObjectRecords: false,
+        explicitObjectRecordsGrants: {
+          canReadObjectRecords: false,
+          canUpdateObjectRecords: false,
+        },
+      });
     }
   });
 
@@ -93,6 +144,10 @@ describe('applyObjectPermissionInheritance', () => {
     });
 
     expect(result.item.canReadObjectRecords).toBe(false);
+    expect(result.item.explicitObjectRecordsGrants).toEqual({
+      canReadObjectRecords: false,
+      canUpdateObjectRecords: false,
+    });
   });
 });
 

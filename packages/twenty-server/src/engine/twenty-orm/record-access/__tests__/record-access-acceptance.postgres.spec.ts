@@ -14,6 +14,7 @@ import { DataSource } from 'typeorm';
 
 import { AddRecordAccessPolicyToObjectPermissionFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-42/2-42-instance-command-fast-1798032600000-add-record-access-policy-to-object-permission';
 import { AddRecordAccessPolicyStateToObjectPermissionFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-42/2-42-instance-command-fast-1798032600003-add-record-access-policy-state-to-object-permission';
+import { BackfillRecordAccessPolicyStateCommand } from 'src/database/commands/upgrade-version-command/2-42/2-42-workspace-command-1798032600004-backfill-record-access-policy-state.command';
 import { type WorkspaceAuthContext } from 'src/engine/core-modules/auth/types/workspace-auth-context.type';
 import { createEmptyFlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/constant/create-empty-flat-entity-maps.constant';
 import { type FlatFieldMetadata } from 'src/engine/metadata-modules/flat-field-metadata/types/flat-field-metadata.type';
@@ -90,6 +91,9 @@ const ROLE = {
   badPath: uuid('00a0', 9),
   cycle: uuid('00a0', 10),
   plain: uuid('00a0', 11),
+  cleared: uuid('00a0', 13),
+  damaged: uuid('00a0', 14),
+  inconsistent: uuid('00a0', 15),
   personalSystem: uuid('00a0', 12),
 };
 
@@ -339,7 +343,8 @@ const ids = (records: { id: string }[]) => sorted(records.map(({ id }) => id));
     // Policies travel through the real column, JSON storage and role cache
     const loadPermissionsFromDatabase = async () => {
       const rows: Record<string, unknown>[] = await dataSource.query(
-        'SELECT * FROM core."objectPermission"',
+        'SELECT * FROM core."objectPermission" WHERE "workspaceId" = $1',
+        [WORKSPACE_ID],
       );
       const fieldPermissionRows: Record<string, unknown>[] =
         await dataSource.query('SELECT * FROM core."fieldPermission"');
@@ -513,12 +518,20 @@ const ids = (records: { id: string }[]) => sorted(records.map(({ id }) => id));
       }) as never);
 
       await dataSource.initialize();
+      const [{ database }] = await dataSource.query(
+        'SELECT current_database() AS database',
+      );
+      if (database !== 'access01_acceptance_test') {
+        throw new Error(
+          'The acceptance fixture requires the isolated access01_acceptance_test database',
+        );
+      }
       await dataSource.query('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"');
       await dataSource.query(`DROP SCHEMA IF EXISTS "${SCHEMA}" CASCADE`);
       await dataSource.query('DROP SCHEMA IF EXISTS core CASCADE');
       await dataSource.query(`CREATE SCHEMA core; CREATE SCHEMA "${SCHEMA}"`);
       await dataSource.query(
-        'CREATE TABLE core."objectPermission" (id uuid PRIMARY KEY DEFAULT uuid_generate_v4(), "roleId" uuid NOT NULL, "objectMetadataId" uuid NOT NULL, "canReadObjectRecords" boolean, "canUpdateObjectRecords" boolean, "canSoftDeleteObjectRecords" boolean, "canDestroyObjectRecords" boolean)',
+        'CREATE TABLE core."objectPermission" (id uuid PRIMARY KEY DEFAULT uuid_generate_v4(), "workspaceId" uuid NOT NULL, "roleId" uuid NOT NULL, "objectMetadataId" uuid NOT NULL, "canReadObjectRecords" boolean, "canUpdateObjectRecords" boolean, "canSoftDeleteObjectRecords" boolean, "canDestroyObjectRecords" boolean)',
       );
       await dataSource.query(
         'CREATE TABLE core."fieldPermission" (id uuid PRIMARY KEY DEFAULT uuid_generate_v4(), "roleId" uuid NOT NULL, "objectMetadataId" uuid NOT NULL, "fieldMetadataId" uuid NOT NULL, "canReadFieldValue" boolean, "canUpdateFieldValue" boolean)',
@@ -532,9 +545,80 @@ const ids = (records: { id: string }[]) => sorted(records.map(({ id }) => id));
         await new AddRecordAccessPolicyToObjectPermissionFastInstanceCommand().up(
           runner,
         );
-        await new AddRecordAccessPolicyStateToObjectPermissionFastInstanceCommand().up(
-          runner,
+        for (const row of OBJECT_PERMISSION_ROWS) {
+          await dataSource.query(
+            'INSERT INTO core."objectPermission" ("roleId", "objectMetadataId", "canReadObjectRecords", "canUpdateObjectRecords", "recordAccessPolicy", "workspaceId", "inheritsObjectPermissionsFrom") VALUES ($1, $2, $3, $4, $5, $6, $7)',
+            [
+              row.roleId,
+              objectByName(row.object).id,
+              row.canReadObjectRecords ?? null,
+              row.canUpdateObjectRecords ?? null,
+              isDefined(row.recordAccessPolicy)
+                ? JSON.stringify(row.recordAccessPolicy)
+                : null,
+              WORKSPACE_ID,
+              row.inheritsObjectPermissionsFrom ?? null,
+            ],
+          );
+        }
+
+        const column =
+          new AddRecordAccessPolicyStateToObjectPermissionFastInstanceCommand();
+        const backfill = new BackfillRecordAccessPolicyStateCommand(
+          {} as never,
         );
+        const migrate = async () => {
+          await column.up(runner);
+          await backfill.runOnWorkspace({
+            workspaceId: WORKSPACE_ID,
+            dataSource,
+            options: {},
+            index: 0,
+            total: 1,
+          });
+        };
+        const getRows = () =>
+          dataSource.query('SELECT * FROM core."objectPermission" ORDER BY id');
+        const previous = await getRows();
+        await migrate();
+        const migrated = await getRows();
+        expect(migrated).toEqual(
+          previous.map((row: ObjectPermissionRow) => ({
+            ...row,
+            recordAccessPolicyState: isDefined(row.recordAccessPolicy)
+              ? 'active'
+              : 'never_defined',
+          })),
+        );
+        await column.down(runner);
+        expect(await getRows()).toEqual(previous);
+        await migrate();
+        expect(await getRows()).toEqual(migrated);
+
+        for (const [roleId, state, policy] of [
+          [ROLE.cleared, 'cleared', null],
+          [ROLE.damaged, 'active', null],
+          [
+            ROLE.inconsistent,
+            'never_defined',
+            JSON.stringify(readPolicy('any', [OWNER_RULE])),
+          ],
+          [uuid('00a0', 16), null, null],
+        ]) {
+          await dataSource.query(
+            'INSERT INTO core."objectPermission" ("workspaceId", "roleId", "objectMetadataId", "recordAccessPolicyState", "recordAccessPolicy") VALUES ($1, $2, $3, $4, $5)',
+            [
+              isDefined(state) ? WORKSPACE_ID : uuid('00b0', 3),
+              roleId,
+              objectByName('opportunity').id,
+              state,
+              policy,
+            ],
+          );
+        }
+        const beforeRerun = await getRows();
+        await migrate();
+        expect(await getRows()).toEqual(beforeRerun);
 
         const workspaceSchemaManagerService = new WorkspaceSchemaManagerService(
           new WorkspaceSchemaTableManagerService(),
@@ -584,25 +668,6 @@ const ids = (records: { id: string }[]) => sorted(records.map(({ id }) => id));
         }
       } finally {
         await runner.release();
-      }
-
-      for (const row of OBJECT_PERMISSION_ROWS) {
-        await dataSource.query(
-          'INSERT INTO core."objectPermission" ("roleId", "objectMetadataId", "canReadObjectRecords", "canUpdateObjectRecords", "recordAccessPolicy", "recordAccessPolicyState", "inheritsObjectPermissionsFrom") VALUES ($1, $2, $3, $4, $5, $6, $7)',
-          [
-            row.roleId,
-            objectByName(row.object).id,
-            row.canReadObjectRecords ?? null,
-            row.canUpdateObjectRecords ?? null,
-            isDefined(row.recordAccessPolicy)
-              ? JSON.stringify(row.recordAccessPolicy)
-              : null,
-            isDefined(row.recordAccessPolicy)
-              ? 'active'
-              : 'never_defined',
-            row.inheritsObjectPermissionsFrom ?? null,
-          ],
-        );
       }
 
       await dataSource.query(
@@ -922,64 +987,57 @@ const ids = (records: { id: string }[]) => sorted(records.map(({ id }) => id));
       ).toHaveLength(4);
     });
 
-    it('A09 revoked membership and changed permissions leave no residual access', async () => {
-      expect(await visibleIds(CAROL, ROLE.group, 'person')).toContain(
-        PERSON_GLOBEX,
+    // A09/R10 exercise automatic invalidation in record-access-invalidation.integration-spec.ts.
+    it('R06 requires live membership for direct and multi-step member paths', async () => {
+      const direct = repositoryFor(ALICE, ROLE.reverse, 'opportunity');
+      expect(await visibleIds(ALICE, ROLE.reverse, 'opportunity')).toEqual(
+        sorted([OPPORTUNITY[1], OPPORTUNITY[7]]),
       );
-
+      expect(await direct.count()).toBe(2);
+      expect(await visibleIds(ALICE, ROLE.group, 'person')).toEqual([
+        PERSON_ACME,
+      ]);
+      const memberTable = `"${SCHEMA}"."workspaceMember"`;
       await dataSource.query(
-        `UPDATE "${SCHEMA}"."opportunity" SET "ownerId" = NULL WHERE id = $1`,
-        [OPPORTUNITY[5]],
+        `UPDATE ${memberTable} SET "deletedAt" = now() WHERE id = $1`,
+        [ALICE],
       );
-
       try {
-        expect(await visibleIds(CAROL, ROLE.group, 'person')).toEqual([
-          PERSON_ACME,
+        expect(await visibleIds(ALICE, ROLE.reverse, 'opportunity')).toEqual(
+          [],
+        );
+        expect(await direct.count()).toBe(0);
+        expect(await visibleIds(ALICE, ROLE.group, 'person')).toEqual([]);
+        expect(await visibleIds(BOB, ROLE.group, 'person')).toEqual([
+          PERSON_GLOBEX,
         ]);
       } finally {
         await dataSource.query(
-          `UPDATE "${SCHEMA}"."opportunity" SET "ownerId" = $1 WHERE id = $2`,
-          [CAROL, OPPORTUNITY[5]],
+          `UPDATE ${memberTable} SET "deletedAt" = NULL WHERE id = $1`,
+          [ALICE],
         );
       }
+    });
 
-      const opportunityId = objectByName('opportunity').id;
-
-      await dataSource.query(
-        'UPDATE core."objectPermission" SET "recordAccessPolicy" = $1 WHERE "roleId" = $2 AND "objectMetadataId" = $3',
-        [
-          JSON.stringify(readPolicy('any', [OWNER_RULE])),
-          ROLE.personal,
-          opportunityId,
-        ],
+    it('R08 allows explicit clears but denies damaged or inconsistent stored policies', async () => {
+      expect(await visibleIds(ALICE, ROLE.cleared, 'opportunity')).toEqual(
+        sorted(Object.values(OPPORTUNITY)),
       );
-      await loadPermissionsFromDatabase();
-
-      try {
-        expect(await visibleIds(ALICE, ROLE.personal, 'opportunity')).toEqual(
-          sorted([OPPORTUNITY[1], OPPORTUNITY[7]]),
-        );
-
-        await dataSource.query(
-          'UPDATE core."objectPermission" SET "canReadObjectRecords" = false WHERE "roleId" = $1 AND "objectMetadataId" = $2',
-          [ROLE.personal, opportunityId],
-        );
-        await loadPermissionsFromDatabase();
-
-        await expect(
-          visibleIds(ALICE, ROLE.personal, 'opportunity'),
-        ).rejects.toThrow();
-      } finally {
-        await dataSource.query(
-          'UPDATE core."objectPermission" SET "recordAccessPolicy" = $1, "canReadObjectRecords" = NULL WHERE "roleId" = $2 AND "objectMetadataId" = $3',
-          [
-            JSON.stringify(readPolicy('any', [OWNER_RULE, CREATOR_RULE])),
-            ROLE.personal,
-            opportunityId,
-          ],
-        );
-        await loadPermissionsFromDatabase();
+      for (const role of [ROLE.damaged, ROLE.inconsistent, ROLE.broken]) {
+        expect(await visibleIds(ALICE, role, 'opportunity')).toEqual([]);
       }
+    });
+
+    it('R12 preserves restricted and native access after upgrade and rerun', async () => {
+      expect(await visibleIds(ALICE, ROLE.reverse, 'opportunity')).toEqual(
+        sorted([OPPORTUNITY[1], OPPORTUNITY[7]]),
+      );
+      expect(await visibleIds(ALICE, ROLE.plain, 'opportunity')).toEqual(
+        sorted(Object.values(OPPORTUNITY)),
+      );
+      expect(await visibleIds(ALICE, ROLE.objectInherit, 'person')).toEqual(
+        sorted([PERSON_ACME, PERSON_GLOBEX]),
+      );
     });
 
     it('A10 list, findOne, count, search, groupBy, aggregate and nested relations', async () => {

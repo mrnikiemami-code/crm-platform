@@ -2,6 +2,7 @@ import { STANDARD_OBJECTS } from 'twenty-shared/metadata';
 import { type RecordAccessPolicy } from 'twenty-shared/types';
 
 import {
+  getRecordAccessPolicyState,
   isRecordAccessPolicyRowActive,
   resolveRecordAccessPolicyLifecycle,
 } from 'src/engine/twenty-orm/record-access/utils/resolve-record-access-policy-lifecycle.util';
@@ -23,6 +24,19 @@ const VALID_POLICY: RecordAccessPolicy = {
     ],
   },
 };
+
+describe('getRecordAccessPolicyState', () => {
+  it('distinguishes omitted, cleared and active policies on creation and update', () => {
+    expect(getRecordAccessPolicyState(undefined)).toBe('never_defined');
+    expect(getRecordAccessPolicyState(null)).toBe('cleared');
+    expect(getRecordAccessPolicyState(VALID_POLICY)).toBe('active');
+    for (const state of ['never_defined', 'active', 'cleared', null] as const) {
+      expect(getRecordAccessPolicyState(undefined, state)).toBe(state);
+      expect(getRecordAccessPolicyState(null, state)).toBe('cleared');
+      expect(getRecordAccessPolicyState(VALID_POLICY, state)).toBe('active');
+    }
+  });
+});
 
 describe('resolveRecordAccessPolicyLifecycle', () => {
   it('keeps native open behaviour when policy was never defined', () => {

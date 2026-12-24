@@ -2,7 +2,11 @@ import { Injectable } from '@nestjs/common';
 
 import { msg, t } from '@lingui/core/macro';
 import { ALL_METADATA_NAME } from 'twenty-shared/metadata';
-import { isDefined, isNonEmptyArray, parseRecordAccessPolicy } from 'twenty-shared/utils';
+import {
+  isDefined,
+  isNonEmptyArray,
+  parseRecordAccessPolicy,
+} from 'twenty-shared/utils';
 
 import { findFlatEntityByUniversalIdentifier } from 'src/engine/metadata-modules/flat-entity/utils/find-flat-entity-by-universal-identifier.util';
 import { PermissionsExceptionCode } from 'src/engine/metadata-modules/permissions/permissions.exception';
@@ -11,6 +15,7 @@ import {
   validateRecordAccessConfiguration,
 } from 'src/engine/twenty-orm/record-access/utils/validate-record-access-configuration.util';
 import { getRecordAccessPolicyRuleSets } from 'src/engine/twenty-orm/record-access/utils/get-record-access-policy-rule-sets.util';
+import { isRecordAccessPolicyRowActive } from 'src/engine/twenty-orm/record-access/utils/resolve-record-access-policy-lifecycle.util';
 import { resolveRecordAccessPath } from 'src/engine/twenty-orm/record-access/utils/resolve-record-access-path-step.util';
 import { type UniversalFlatObjectPermission } from 'src/engine/workspace-manager/workspace-migration/universal-flat-entity/types/universal-flat-object-permission.type';
 import { FailedFlatEntityValidation } from 'src/engine/workspace-manager/workspace-migration/workspace-migration-builder/builders/types/failed-flat-entity-validation.type';
@@ -348,7 +353,7 @@ export class FlatObjectPermissionValidatorService {
       // dropping the row drops the policy with it: deleting an object (or a
       // role) must never silently reopen the records it restricts
       if (
-        isDefined(existingFlatObjectPermission.recordAccessPolicy) ||
+        isRecordAccessPolicyRowActive(existingFlatObjectPermission) ||
         isNonEmptyArray(
           existingFlatObjectPermission.inheritsObjectPermissionsFrom,
         )

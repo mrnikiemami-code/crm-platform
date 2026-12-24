@@ -174,7 +174,6 @@ export class JwtAuthStrategy extends PassportStrategy(Strategy, 'jwt') {
       authProvider: payload.authProvider,
       userWorkspace: userContext.userWorkspace,
       userWorkspaceId: userContext.userWorkspace.id,
-      workspaceMemberId: payload.workspaceMemberId,
     };
 
     if (
@@ -185,36 +184,42 @@ export class JwtAuthStrategy extends PassportStrategy(Strategy, 'jwt') {
       return context;
     }
 
-    const { flatWorkspaceMemberMaps } =
-      await this.workspaceCacheService.getOrRecompute(workspace.id, [
-        'flatWorkspaceMemberMaps',
-      ]);
-
-    const workspaceMemberId = flatWorkspaceMemberMaps.idByUserId[user.id];
-
-    // a soft-deleted membership is revoked even while its row is still cached
-    const cachedWorkspaceMember = isDefined(workspaceMemberId)
-      ? flatWorkspaceMemberMaps.byId[workspaceMemberId]
-      : undefined;
-    const workspaceMember = isDefined(cachedWorkspaceMember?.deletedAt)
-      ? undefined
-      : cachedWorkspaceMember;
-
-    assertIsDefinedOrThrow(
-      workspaceMember,
-      new AuthException(
-        'User is not a member of the workspace',
-        AuthExceptionCode.FORBIDDEN_EXCEPTION,
-        {
-          userFriendlyMessage: msg`User is not a member of the workspace.`,
-        },
-      ),
+    const workspaceMember = await this.resolveWorkspaceMember(
+      workspace.id,
+      user.id,
     );
 
     return {
       ...context,
       workspaceMember,
+      workspaceMemberId: workspaceMember.id,
     };
+  }
+
+  private async resolveWorkspaceMember(workspaceId: string, userId: string) {
+    const { flatWorkspaceMemberMaps } =
+      await this.workspaceCacheService.getOrRecompute(workspaceId, [
+        'flatWorkspaceMemberMaps',
+      ]);
+    const memberId = flatWorkspaceMemberMaps.idByUserId[userId];
+    const member = isDefined(memberId)
+      ? flatWorkspaceMemberMaps.byId[memberId]
+      : undefined;
+
+    if (
+      !isDefined(member) ||
+      member.id !== memberId ||
+      member.userId !== userId ||
+      isDefined(member.deletedAt)
+    ) {
+      throw new AuthException(
+        'User is not a member of the workspace',
+        AuthExceptionCode.FORBIDDEN_EXCEPTION,
+        { userFriendlyMessage: msg`User is not a member of the workspace.` },
+      );
+    }
+
+    return member;
   }
 
   private async resolveUserContext(params: {
@@ -236,7 +241,7 @@ export class JwtAuthStrategy extends PassportStrategy(Strategy, 'jwt') {
       params.userWorkspaceId,
     );
 
-    if (!isDefined(userWorkspace)) {
+    if (!isDefined(userWorkspace) || userWorkspace.userId !== user.id) {
       return null;
     }
 
@@ -394,34 +399,12 @@ export class JwtAuthStrategy extends PassportStrategy(Strategy, 'jwt') {
         return context;
       }
 
-      const { flatWorkspaceMemberMaps } =
-        await this.workspaceCacheService.getOrRecompute(workspace.id, [
-          'flatWorkspaceMemberMaps',
-        ]);
-
-      const workspaceMemberId =
-        flatWorkspaceMemberMaps.idByUserId[userContext.user.id];
-
-      const cachedWorkspaceMember = isDefined(workspaceMemberId)
-        ? flatWorkspaceMemberMaps.byId[workspaceMemberId]
-        : undefined;
-
-      const workspaceMember = isDefined(cachedWorkspaceMember?.deletedAt)
-        ? undefined
-        : cachedWorkspaceMember;
-
-      assertIsDefinedOrThrow(
-        workspaceMember,
-        new AuthException(
-          'User is not a member of the workspace',
-          AuthExceptionCode.FORBIDDEN_EXCEPTION,
-          {
-            userFriendlyMessage: msg`User is not a member of the workspace.`,
-          },
-        ),
+      const workspaceMember = await this.resolveWorkspaceMember(
+        workspace.id,
+        userContext.user.id,
       );
 
-      context.workspaceMemberId = workspaceMemberId;
+      context.workspaceMemberId = workspaceMember.id;
       context.workspaceMember = workspaceMember;
     }
 

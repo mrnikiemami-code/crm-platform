@@ -134,11 +134,14 @@ not architect-accepted until re-verified under the phase acceptance criteria.
 
 ### Phase 3 — Lifecycle schema/migration, policy lifecycle, membership, permission inheritance and cache invalidation (F13, F10, F06, F08, F14)
 
-- Status: TODO
-- Completed work: none
-- Verification result: not run
-- Remaining work: lifecycle column migration and backfill first, then lifecycle, membership/Member path, Explicit Grants and real cache invalidation
-- Next action: after phase 2
+- Status: PARTIAL / BLOCKED (2026-12-24). Architect amendment `2cc3c4017c8` included. No Phase 4 work.
+- F13/F10: retained the fast nullable column and workspace backfill from the previous commit. Added upgrade, down/up, workspace isolation and rerun assertions to the existing PostgreSQL acceptance spec. Creation defaults omitted policy to `never_defined` in the native converter, not via a database default. Explicit null sets `cleared`; omission on update preserves the previous marker. Metadata validation also protects damaged active rows. Historical SQL NULL alone cannot establish a previous restriction. No new evidence source for lost history was identified.
+- F06/F08: bind user workspace to the authenticated user, resolve live membership from the workspace map instead of token claims, cap inherited explicit grants by parent permissions, and cover cycles, unknown parents and intersections. Added live direct and multi-step membership checks in the SQL suite.
+- F14: replaced the manual A09 reload claim with `test/integration/graphql/suites/role/record-access-invalidation.integration-spec.ts` (A09/R10). Uses native sign-up, separate subject/control credentials, disposable records and roles, admin policy/role/assignment mutations and final subject removal. No manual cache reload, SQL mutation or retries in that scenario. No cache implementation change or invalidation success claimed.
+- Passed: focused Jest, 8 suites, 86/86 tests, 43.02 s (JWT, inheritance, intersection, explicit grants, lifecycle, residual declaration classification and two local cache helper suites). Changed-file TypeScript diagnostics: 12 server files, no diagnostics. Formatting and diff whitespace checked. No full typecheck or combined acceptance run.
+- PostgreSQL NOT VERIFIED: connection using test configuration to `localhost:5432/access01_acceptance_test` failed `28P01` (password authentication failed). Auto mode blocked credential reuse and the focused Jest run of `record-access-acceptance.postgres.spec.ts` before execution because its existing setup drops and recreates the fixture and `core` schemas. No Phase 3 migration ran. R06/R08/R12, affected SQL regressions, upgrade/down/up, idempotency and EPI compatibility remain unverified. Earlier Phase 2 results do not cover these edits.
+- A09/R10 NOT VERIFIED: read-only `psql` inspection of `test` in `twenty-db-1` returned `test||` for the database and the two required relations (`core.workspace`, `core."objectPermission"`); zero non-system tables. `docker port twenty-redis-1` exposed the Dev Redis on 6379. `jest-integration.config.ts` overrides environment from `.env.test` (database `/test`, Redis `localhost:6379`). No isolated seeded candidate schema/cache was available. The integration command was not started, not a Jest failure. No reset, seed, flush or service changes.
+- Next action: authorized isolated PostgreSQL fixture execution and a seeded, isolated native test environment running candidate source/schema. Verify signup prerequisites, exact authorization responses, next-request revocation and cache expiry. Repair only observed Phase 3 defects. No readiness claim.
 
 ### Phase 4 — Metadata drop guards without global state (F09, F11)
 

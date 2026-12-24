@@ -1,10 +1,18 @@
 import { type RecordAccessPolicy } from 'twenty-shared/types';
 import { isDefined, parseRecordAccessPolicy } from 'twenty-shared/utils';
 
-export type RecordAccessPolicyState =
-  | 'never_defined'
-  | 'active'
-  | 'cleared';
+export type RecordAccessPolicyState = 'never_defined' | 'active' | 'cleared';
+
+export const getRecordAccessPolicyState = (
+  policy: RecordAccessPolicy | null | undefined,
+  previousState: RecordAccessPolicyState | null = 'never_defined',
+): RecordAccessPolicyState | null => {
+  if (policy === undefined) {
+    return previousState;
+  }
+
+  return policy === null ? 'cleared' : 'active';
+};
 
 export type RecordAccessPolicyLifecycleResolution =
   // the object keeps its native open behaviour

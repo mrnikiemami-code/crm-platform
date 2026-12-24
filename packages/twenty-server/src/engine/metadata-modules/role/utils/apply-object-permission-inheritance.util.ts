@@ -118,16 +118,14 @@ export const applyObjectPermissionInheritance = ({
         );
 
         if (isDefined(explicitGrants)) {
-          const sourceGrants = getExplicitGrants(
-            objectsPermissions[sourceId],
-          );
+          const sourceGrants = getExplicitGrants(objectsPermissions[sourceId]);
 
           explicitGrants.canReadObjectRecords &&=
-            (sourceGrants?.canReadObjectRecords ??
-              objectsPermissions[sourceId].canReadObjectRecords === true);
+            objectsPermissions[sourceId].canReadObjectRecords === true &&
+            (sourceGrants?.canReadObjectRecords ?? true);
           explicitGrants.canUpdateObjectRecords &&=
-            (sourceGrants?.canUpdateObjectRecords ??
-              objectsPermissions[sourceId].canUpdateObjectRecords === true);
+            objectsPermissions[sourceId].canUpdateObjectRecords === true &&
+            (sourceGrants?.canUpdateObjectRecords ?? true);
         }
       }
     }
