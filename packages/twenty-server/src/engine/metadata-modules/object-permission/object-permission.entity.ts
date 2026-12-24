@@ -73,19 +73,13 @@ export class ObjectPermissionEntity extends SyncableEntity {
   @Column({ nullable: true, type: 'jsonb' })
   recordAccessPolicy: JsonbProperty<RecordAccessPolicy> | null;
 
-  // lifecycle marker: a null JSONB policy is only open when the state says it
-  // was never defined or explicitly cleared; nullable keeps pre-backfill rows
-  // distinguishable from a decided state
+  // Only a decided native state may treat an empty policy as unrestricted.
   @WasIntroducedInUpgrade({
     upgradeCommandName:
       ADD_RECORD_ACCESS_POLICY_STATE_TO_OBJECT_PERMISSION_UPGRADE_COMMAND_NAME,
   })
-  @Column({ nullable: true, type: 'varchar', length: 32 })
-  recordAccessPolicyState:
-    | 'never_defined'
-    | 'active'
-    | 'cleared'
-    | null;
+  @Column({ type: 'varchar', length: 32, default: 'never_defined' })
+  recordAccessPolicyState: 'never_defined' | 'active' | 'cleared' | null;
 
   // object universal identifiers whose object-level permissions cap this one
   @WasIntroducedInUpgrade({

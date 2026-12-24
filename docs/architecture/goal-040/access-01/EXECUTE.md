@@ -17,3 +17,7 @@ Execute the approved seven-phase plan in `PLAN.md`. Do not re-plan and do not re
 - Stop only for a real blocker, an architecture change requiring approval, or final delivery.
 - No artificial time limit for development.
 - No development outside ACCESS-01.
+
+## Approved Phase 3 final execution
+
+This assignment stops at Phase 3. Apply the Phase 3 final amendment in `PLAN.md`; do not proceed to Phase 4 or seek a second general approval. Finish independent source/test corrections even if a runtime environment is blocked. Report `ACCESS_01_PHASE_3_READY_FOR_ARCHITECT_REVIEW` only after all mandatory gates pass; otherwise report `ACCESS_01_PHASE_3_PARTIAL_BLOCKED`. Commit and push only relevant files, preserving unrelated changes.

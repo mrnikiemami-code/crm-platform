@@ -241,13 +241,11 @@ export class WorkspaceRolesPermissionsCacheService extends WorkspaceCacheProvide
         // a stored policy that no longer parses is a damaged active policy, not
         // an absent one: it reaches the engine as `null` so the record gate
         // denies instead of reopening every record of the object
-        const recordAccessPolicyLifecycle = resolveRecordAccessPolicyLifecycle({
-          recordAccessPolicyState:
-            objectPermissionRow?.recordAccessPolicyState,
-          recordAccessPolicy: objectPermissionRow?.recordAccessPolicy,
-        });
+        const recordAccessPolicyLifecycle = isDefined(objectPermissionRow)
+          ? resolveRecordAccessPolicyLifecycle(objectPermissionRow)
+          : undefined;
         const parsedRecordAccessPolicy =
-          recordAccessPolicyLifecycle.kind === 'policy'
+          recordAccessPolicyLifecycle?.kind === 'policy'
             ? recordAccessPolicyLifecycle.policy
             : undefined;
 

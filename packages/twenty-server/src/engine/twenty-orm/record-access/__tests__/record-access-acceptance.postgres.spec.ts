@@ -14,7 +14,13 @@ import { DataSource } from 'typeorm';
 
 import { AddRecordAccessPolicyToObjectPermissionFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-42/2-42-instance-command-fast-1798032600000-add-record-access-policy-to-object-permission';
 import { AddRecordAccessPolicyStateToObjectPermissionFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-42/2-42-instance-command-fast-1798032600003-add-record-access-policy-state-to-object-permission';
+import { FinalizeRecordAccessPolicyStateSlowInstanceCommand } from 'src/database/commands/upgrade-version-command/2-42/2-42-instance-command-slow-1798148364935-finalize-record-access-policy-state';
 import { BackfillRecordAccessPolicyStateCommand } from 'src/database/commands/upgrade-version-command/2-42/2-42-workspace-command-1798032600004-backfill-record-access-policy-state.command';
+import { ADD_RECORD_ACCESS_POLICY_STATE_TO_OBJECT_PERMISSION_UPGRADE_COMMAND_NAME } from 'src/database/commands/upgrade-version-command/2-42/add-record-access-policy-state-to-object-permission-upgrade-command-name.constant';
+import {
+  PermissionsException,
+  PermissionsExceptionCode,
+} from 'src/engine/metadata-modules/permissions/permissions.exception';
 import { type WorkspaceAuthContext } from 'src/engine/core-modules/auth/types/workspace-auth-context.type';
 import { createEmptyFlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/constant/create-empty-flat-entity-maps.constant';
 import { type FlatFieldMetadata } from 'src/engine/metadata-modules/flat-field-metadata/types/flat-field-metadata.type';
@@ -182,6 +188,7 @@ const ids = (records: { id: string }[]) => sorted(records.map(({ id }) => id));
       canReadObjectRecords?: boolean;
       canUpdateObjectRecords?: boolean;
       recordAccessPolicy?: unknown;
+      recordAccessPolicyState?: string | null;
       inheritsObjectPermissionsFrom?: string[];
     };
 
@@ -280,11 +287,14 @@ const ids = (records: { id: string }[]) => sorted(records.map(({ id }) => id));
       {
         roleId: ROLE.objectInherit,
         object: 'company',
+        canReadObjectRecords: true,
         canUpdateObjectRecords: false,
       },
       {
         roleId: ROLE.objectInherit,
         object: 'person',
+        canReadObjectRecords: true,
+        canUpdateObjectRecords: true,
         inheritsObjectPermissionsFrom: [
           objectByName('company').universalIdentifier,
         ],
@@ -531,7 +541,7 @@ const ids = (records: { id: string }[]) => sorted(records.map(({ id }) => id));
       await dataSource.query('DROP SCHEMA IF EXISTS core CASCADE');
       await dataSource.query(`CREATE SCHEMA core; CREATE SCHEMA "${SCHEMA}"`);
       await dataSource.query(
-        'CREATE TABLE core."objectPermission" (id uuid PRIMARY KEY DEFAULT uuid_generate_v4(), "workspaceId" uuid NOT NULL, "roleId" uuid NOT NULL, "objectMetadataId" uuid NOT NULL, "canReadObjectRecords" boolean, "canUpdateObjectRecords" boolean, "canSoftDeleteObjectRecords" boolean, "canDestroyObjectRecords" boolean)',
+        'CREATE TABLE core."objectPermission" (id uuid PRIMARY KEY DEFAULT uuid_generate_v4(), "workspaceId" uuid NOT NULL, "createdAt" timestamptz NOT NULL DEFAULT now(), "roleId" uuid NOT NULL, "objectMetadataId" uuid NOT NULL, "canReadObjectRecords" boolean, "canUpdateObjectRecords" boolean, "canSoftDeleteObjectRecords" boolean, "canDestroyObjectRecords" boolean)',
       );
       await dataSource.query(
         'CREATE TABLE core."fieldPermission" (id uuid PRIMARY KEY DEFAULT uuid_generate_v4(), "roleId" uuid NOT NULL, "objectMetadataId" uuid NOT NULL, "fieldMetadataId" uuid NOT NULL, "canReadFieldValue" boolean, "canUpdateFieldValue" boolean)',
@@ -619,6 +629,102 @@ const ids = (records: { id: string }[]) => sorted(records.map(({ id }) => id));
         const beforeRerun = await getRows();
         await migrate();
         expect(await getRows()).toEqual(beforeRerun);
+
+        await runner.query(`CREATE TABLE core."upgradeMigration" (
+          "workspaceId" uuid NOT NULL, name varchar NOT NULL, status varchar NOT NULL,
+          "isInitial" boolean NOT NULL DEFAULT false, "createdAt" timestamptz NOT NULL DEFAULT now()
+        )`);
+        const finalizer =
+          new FinalizeRecordAccessPolicyStateSlowInstanceCommand();
+        const legacyWorkspaceId = uuid('00b0', 3);
+        const jsonNullRoleId = uuid('00a0', 17);
+        await runner.query(
+          `INSERT INTO core."objectPermission" ("workspaceId", "roleId", "objectMetadataId", "recordAccessPolicy")
+           VALUES ($1, $2, $3, 'null'::jsonb)`,
+          [legacyWorkspaceId, jsonNullRoleId, objectByName('opportunity').id],
+        );
+        const preFinalizer = await getRows();
+        await expect(finalizer.runDataMigration(dataSource)).rejects.toThrow(
+          '1 ambiguous SQL-null policy row(s)',
+        );
+        expect(await getRows()).toEqual(preFinalizer);
+        await expect(finalizer.up(runner)).rejects.toThrow(
+          '2 unclassified row(s)',
+        );
+
+        await runner.query(
+          `INSERT INTO core."upgradeMigration" ("workspaceId", name, status) VALUES ($1, $2, 'completed')`,
+          [
+            legacyWorkspaceId,
+            ADD_RECORD_ACCESS_POLICY_STATE_TO_OBJECT_PERMISSION_UPGRADE_COMMAND_NAME,
+          ],
+        );
+        const workspaceBackfillName =
+          '2.42.0_BackfillRecordAccessPolicyStateCommand_1798032600004';
+        await runner.query(
+          `INSERT INTO core."upgradeMigration" ("workspaceId", name, status, "isInitial") VALUES ($1, $2, 'completed', true)`,
+          [legacyWorkspaceId, workspaceBackfillName],
+        );
+        await expect(finalizer.runDataMigration(dataSource)).rejects.toThrow(
+          '1 ambiguous SQL-null policy row(s)',
+        );
+        expect(await getRows()).toEqual(preFinalizer);
+        await runner.query(
+          `DELETE FROM core."upgradeMigration" WHERE "workspaceId" = $1 AND name = $2`,
+          [legacyWorkspaceId, workspaceBackfillName],
+        );
+        await runner.query(
+          `INSERT INTO core."upgradeMigration" ("workspaceId", name, status) VALUES ($1, $2, 'completed')`,
+          [WORKSPACE_ID, workspaceBackfillName],
+        );
+        await finalizer.runDataMigration(dataSource);
+        await finalizer.up(runner);
+        const finalized = await getRows();
+        expect(finalized).toEqual(
+          preFinalizer.map((row: ObjectPermissionRow) => ({
+            ...row,
+            recordAccessPolicyState:
+              row.recordAccessPolicyState ??
+              (row.roleId === jsonNullRoleId ? 'active' : 'never_defined'),
+          })),
+        );
+        await migrate();
+        await finalizer.runDataMigration(dataSource);
+        await finalizer.up(runner);
+        expect(await getRows()).toEqual(finalized);
+
+        const readColumn = async () =>
+          (
+            await runner.query(`SELECT is_nullable, column_default
+          FROM information_schema.columns WHERE table_schema = 'core'
+          AND table_name = 'objectPermission' AND column_name = 'recordAccessPolicyState'`)
+          )[0];
+        expect(await readColumn()).toEqual({
+          is_nullable: 'NO',
+          column_default: expect.stringContaining('never_defined'),
+        });
+        await expect(
+          runner.query(
+            `UPDATE core."objectPermission" SET "recordAccessPolicyState" = NULL WHERE "roleId" = $1`,
+            [jsonNullRoleId],
+          ),
+        ).rejects.toMatchObject({ code: '23502' });
+        await finalizer.down(runner);
+        expect(await readColumn()).toEqual({
+          is_nullable: 'YES',
+          column_default: null,
+        });
+        expect(await getRows()).toEqual(finalized);
+        await finalizer.up(runner);
+        const [defaulted] = await runner.query(
+          `INSERT INTO core."objectPermission" ("workspaceId", "roleId", "objectMetadataId") VALUES ($1, $2, $3) RETURNING id, "recordAccessPolicyState"`,
+          [legacyWorkspaceId, uuid('00a0', 18), objectByName('opportunity').id],
+        );
+        expect(defaulted.recordAccessPolicyState).toBe('never_defined');
+        await runner.query(
+          `DELETE FROM core."objectPermission" WHERE id = $1`,
+          [defaulted.id],
+        );
 
         const workspaceSchemaManagerService = new WorkspaceSchemaManagerService(
           new WorkspaceSchemaTableManagerService(),
@@ -944,12 +1050,26 @@ const ids = (records: { id: string }[]) => sorted(records.map(({ id }) => id));
         canUpdate: false,
       });
 
+      expect(
+        inherited.restrictedFields[fieldOf('person', 'position').id],
+      ).toBeUndefined();
       await expect(
         repositoryFor(ALICE, ROLE.objectInherit, 'person').update(
           { id: PERSON_ACME },
-          { jobTitle: 'Denied' },
+          { position: 51 },
         ),
-      ).rejects.toThrow();
+      ).rejects.toMatchObject({
+        code: PermissionsExceptionCode.PERMISSION_DENIED,
+      });
+      await repositoryFor(ALICE, ROLE.plain, 'person').update(
+        { id: PERSON_ACME },
+        { position: 52 },
+      );
+      expect(
+        await repositoryFor(ALICE, ROLE.plain, 'person').findOneBy({
+          id: PERSON_ACME,
+        }),
+      ).toMatchObject({ position: 52 });
       await expect(
         repositoryFor(ALICE, ROLE.objectInherit, 'person').find({
           select: { id: true, jobTitle: true },
@@ -1024,7 +1144,17 @@ const ids = (records: { id: string }[]) => sorted(records.map(({ id }) => id));
         sorted(Object.values(OPPORTUNITY)),
       );
       for (const role of [ROLE.damaged, ROLE.inconsistent, ROLE.broken]) {
-        expect(await visibleIds(ALICE, role, 'opportunity')).toEqual([]);
+        expect(
+          objectPermissionsByRoleId[role][objectByName('opportunity').id],
+        ).toMatchObject({
+          canReadObjectRecords: true,
+          recordAccessPolicies: [null],
+        });
+        const result = visibleIds(ALICE, role, 'opportunity');
+        await expect(result).rejects.toThrow(PermissionsException);
+        await expect(result).rejects.toMatchObject({
+          code: PermissionsExceptionCode.PERMISSION_DENIED,
+        });
       }
     });
 

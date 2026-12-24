@@ -16,14 +16,25 @@ Suite: `packages/twenty-server/src/engine/twenty-orm/record-access/__tests__/rec
 | A04 | company to person to opportunity (two levels): allowed deal 1; denied deal 2 | as expected | PASS | `A04 direct and multi-level…` |
 | A05 | Reverse (company via opportunities): Acme and Initech. Junction plus MORPH (note via noteTargets to opportunity/company/person): notes 1 and 3 for Alice, 2 and 4 for Bob. | as expected | PASS | `A05 reverse, junction and morph…` |
 | A06 | ALL: deal 1 only. ANY: deals 1, 4, 6, 7. | as expected | PASS | `A06 ANY and ALL…` |
-| A07 | Person inherits company `canUpdate=false`, so update is rejected; the `jobTitle` field restriction is kept and reading it is rejected; reading records is allowed; a role without inheritance can update. | as expected | PASS | `A07 object permission inheritance…` |
+| A07 | Phase 3: an explicit child grant cannot widen the parent's update cap, even on unrestricted `position`; the separate `jobTitle` restriction remains. | Historical PASS predates the stronger assertion. | PHASE 3 NOT VERIFIED | `A07 object permission inheritance…` |
 | A08 | An unparseable policy, an unknown field path or an inherit cycle each give `PERMISSION_DENIED`; a valid policy returns 4 rows | as expected | PASS | `A08 broken policy…` |
-| A09 | Removing the membership row immediately hides the person. A policy change in the DB shrinks the result to deals 1 and 7. `canRead=false` gives denied. | as expected | PASS | `A09 revoked membership…` |
+| A09 / R10 | Native immediate next-request revocation with unchanged credentials and an unaffected control. Membership listener and permission expiry are separate evidence layers. | Historical SQL/manual cache setup is not native proof; see Phase 3 in `CORRECTION-PROGRESS.md`. | NATIVE NOT VERIFIED | `record-access-invalidation.integration-spec.ts` |
 | A10 | find (4), findOne allowed/denied (record/null), count (4), full-text search (4), groupBy stage {NEW:2, MEETING:2}, aggregate (4 rows, 3 companies), nested `company.opportunities` (1 vs 3 for the native role) | as expected | PASS | `A10 list, findOne…` |
 | A11 | Implicit inheritance: note 1/3/4/5, task, attachment, timelineActivity only for the visible deal. With the parent object unreadable, calendarEventTarget and messageThreadTarget are empty for the restricted role but visible for the native role. | as expected | PASS | `A11 dependent system objects…` |
 | A12 | No policy and no Enterprise: all 8 deals and 5 notes are visible, and no record-access SQL is added | as expected | PASS | `A12 without an Enterprise license…` |
 
-Result: `Tests: 12 passed, 12 total`. Targeted regression (twenty-orm, role, object-permission, permissions, record-crud, record-share, upgrade, validators): `99 suites, 905 tests passed`. twenty-shared parser: `11 passed`.
+Historical results, not final Phase 3 candidate evidence: SQL `12 passed, 12 total`; targeted regression `99 suites, 905 tests passed`; twenty-shared parser `11 passed`.
+
+### Final Phase 3 candidate gates
+
+| Gate | Expected | Actual |
+|---|---|---|
+| Lifecycle and permission materialization | Missing row keeps native authorization; missing/invalid state on a stored row fails closed. | PASS in focused Jest. |
+| Upgrade sequence | Registered finalizer follows the fast column command and precedes workspace commands. | PASS via native registry and sequence reader; not a database upgrade run. |
+| Migration / R12 | Preserve decided state and JSONB, reject ambiguous legacy rows, enforce default and NOT NULL, retain retired EPI compatibility. Verify normal and advanced resume routes, empty install, rerun and rollback/reapply. | BLOCKED. No candidate migration ran; the SQL fixture target was not proven exclusively allocated, and native test database authentication failed. |
+| A07 / R06 / R08 and SQL regressions | Explicit parent cap denies independent of field restriction; live direct and multi-step membership determines access; damaged state gives `PERMISSION_DENIED` while native read is granted. | BLOCKED. The candidate SQL suite did not run. |
+| A09 / R10 native HTTP | Same subject credentials see immediate next-request restrictions after policy, role, assignment and membership changes; control still sees the expected records. | BLOCKED. No authenticated native test database or isolated seeded harness. |
+| F14 membership event and expiry | Existing listener invalidates the warm member map; expired memo/cache values reflect revoked permissions. | PASS in two focused tests, independently of native HTTP. |
 
 ## E03 — Real parameterized SQL (captured from `pg` during the suite)
 

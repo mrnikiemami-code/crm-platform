@@ -1,4 +1,7 @@
-import { PermissionFlagType, SystemPermissionFlag } from 'twenty-shared/constants';
+import {
+  PermissionFlagType,
+  SystemPermissionFlag,
+} from 'twenty-shared/constants';
 import { STANDARD_OBJECTS } from 'twenty-shared/metadata';
 
 import { WorkspaceRolesPermissionsCacheService } from 'src/engine/metadata-modules/role/services/workspace-roles-permissions-cache.service';
@@ -33,13 +36,15 @@ const buildObjectMetadata = (
 const buildRows = ({
   role,
   rolePermissionFlags = [],
+  objectPermissions = [],
 }: {
   role: unknown;
   rolePermissionFlags?: unknown[];
+  objectPermissions?: unknown[];
 }) =>
   ({
     role: [role],
-    objectPermission: { byRoleId: new Map() },
+    objectPermission: { byRoleId: new Map([[ROLE_ID, objectPermissions]]) },
     rolePermissionFlag: { byRoleId: new Map([[ROLE_ID, rolePermissionFlags]]) },
     permissionFlag: [
       {
@@ -73,6 +78,42 @@ const computePermissions = (rows: unknown) =>
     rows,
   } as never)[ROLE_ID];
 
+describe('workspace roles permissions cache — record access lifecycle', () => {
+  it.each([
+    [[], undefined],
+    [
+      [{ recordAccessPolicyState: 'never_defined', recordAccessPolicy: null }],
+      undefined,
+    ],
+    [
+      [{ recordAccessPolicyState: 'cleared', recordAccessPolicy: null }],
+      undefined,
+    ],
+    [[{ recordAccessPolicyState: null, recordAccessPolicy: null }], [null]],
+    [[{ recordAccessPolicyState: 'active', recordAccessPolicy: null }], [null]],
+    [
+      [{ recordAccessPolicyState: 'unknown', recordAccessPolicy: null }],
+      [null],
+    ],
+  ])(
+    'materializes stored policy rows without changing native read (%j)',
+    (rows, expected) => {
+      const permissions = computePermissions(
+        buildRows({
+          role: buildRole(),
+          objectPermissions: rows.map((row) => ({
+            ...row,
+            objectMetadataId: 'person-id',
+          })),
+        }),
+      );
+
+      expect(permissions['person-id'].canReadObjectRecords).toBe(true);
+      expect(permissions['person-id'].recordAccessPolicies).toEqual(expected);
+    },
+  );
+});
+
 describe('workspace roles permissions cache — workflow objects', () => {
   it('denies every workflow object to a role without WORKFLOWS', () => {
     // The trigger rows say which event an automation listens to, so they were the
@@ -91,9 +132,9 @@ describe('workspace roles permissions cache — workflow objects', () => {
       buildRows({ role: buildRole({ canReadAllObjectRecords: true }) }),
     );
 
-    expect(permissions['workflowAutomatedTrigger-id'].canReadObjectRecords).toBe(
-      false,
-    );
+    expect(
+      permissions['workflowAutomatedTrigger-id'].canReadObjectRecords,
+    ).toBe(false);
   });
 
   it('grants all four to a role holding the WORKFLOWS permission', () => {

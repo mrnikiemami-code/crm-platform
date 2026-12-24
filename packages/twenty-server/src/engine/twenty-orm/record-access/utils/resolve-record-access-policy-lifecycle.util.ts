@@ -50,14 +50,7 @@ export const resolveRecordAccessPolicyLifecycle = ({
       : { kind: 'none' };
   }
 
-  // pre-backfill rows carry no marker yet: their JSONB is still authoritative
-  if (!isDefined(recordAccessPolicyState)) {
-    return isDefined(recordAccessPolicy)
-      ? { kind: 'policy', policy: parsePolicyOrDamaged(recordAccessPolicy) }
-      : { kind: 'none' };
-  }
-
-  // an unknown marker cannot be trusted to mean open
+  // An uninitialized or unknown marker on an existing row cannot grant access.
   return { kind: 'policy', policy: null };
 };
 

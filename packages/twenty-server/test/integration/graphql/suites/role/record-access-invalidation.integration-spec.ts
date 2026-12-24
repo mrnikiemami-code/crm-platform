@@ -1,11 +1,9 @@
 import { randomUUID } from 'node:crypto';
 
 import gql from 'graphql-tag';
-import request from 'supertest';
 import { createRoleOperation } from 'test/integration/graphql/utils/create-custom-role-operation-factory.util';
 import { createOneOperationFactory } from 'test/integration/graphql/utils/create-one-operation-factory.util';
 import { deleteOneOperationFactory } from 'test/integration/graphql/utils/delete-one-operation-factory.util';
-import { deleteRole } from 'test/integration/graphql/utils/delete-one-role.util';
 import { destroyOneOperationFactory } from 'test/integration/graphql/utils/destroy-one-operation-factory.util';
 import { getAuthTokensFromLoginToken } from 'test/integration/graphql/utils/get-auth-tokens-from-login-token.util';
 import { makeGraphqlAPIRequest } from 'test/integration/graphql/utils/make-graphql-api-request.util';
@@ -24,6 +22,7 @@ describe('A09/R10: record access on the next authenticated request', () => {
   const memberIds = new Set<string>();
   const roleIds: string[] = [];
   const recordIds: string[] = [];
+  const activePoliciesByRole = new Map<string, string>();
 
   const removeMember = async (memberId: string) => {
     expect(memberIds.has(memberId)).toBe(true);
@@ -43,27 +42,72 @@ describe('A09/R10: record access on the next authenticated request', () => {
   };
 
   afterAll(async () => {
-    for (const recordId of recordIds) {
-      const input = {
-        objectMetadataSingularName: 'opportunity',
-        gqlFields: 'id',
-        recordId,
-      };
-      for (const operation of [
-        deleteOneOperationFactory,
-        destroyOneOperationFactory,
-      ]) {
-        const response = await makeGraphqlAPIRequest(operation(input));
-        expect(response.body.errors).toBeUndefined();
+    const failures: string[] = [];
+    const attempt = async (label: string, action: () => Promise<void>) => {
+      try {
+        await action();
+      } catch {
+        failures.push(label);
       }
+    };
+
+    for (const recordId of recordIds) {
+      await attempt(`delete opportunity ${recordId}`, async () => {
+        const operation = {
+          objectMetadataSingularName: 'opportunity',
+          gqlFields: 'id',
+          recordId,
+        };
+        const deleted = await makeGraphqlAPIRequest(
+          deleteOneOperationFactory(operation),
+        );
+        expect(deleted.body.errors).toBeUndefined();
+        expect(deleted.body.data.deleteOpportunity.id).toBe(recordId);
+        const destroyed = await makeGraphqlAPIRequest(
+          destroyOneOperationFactory(operation),
+        );
+        expect(destroyed.body.errors).toBeUndefined();
+        expect(destroyed.body.data.destroyOpportunity.id).toBe(recordId);
+      });
     }
     for (const memberId of memberIds) {
-      await removeMember(memberId);
+      await attempt(`remove workspace member ${memberId}`, () =>
+        removeMember(memberId),
+      );
     }
-    const client = request(`http://localhost:${APP_PORT}`);
     for (const roleId of roleIds) {
-      await deleteRole(client, roleId);
+      const objectMetadataId = activePoliciesByRole.get(roleId);
+
+      if (objectMetadataId !== undefined) {
+        await attempt(`clear policy for role ${roleId}`, async () => {
+          const cleared = await makeMetadataAPIRequest(
+            createUpsertObjectPermissionsOperation(
+              roleId,
+              [{ objectMetadataId, recordAccessPolicy: null }],
+              ['objectMetadataId', 'recordAccessPolicyState'],
+            ),
+          );
+          expect(cleared.body.errors).toBeUndefined();
+          expect(cleared.body.data.upsertObjectPermissions).toContainEqual({
+            objectMetadataId,
+            recordAccessPolicyState: 'cleared',
+          });
+        });
+      }
+      await attempt(`delete role ${roleId}`, async () => {
+        const response = await makeMetadataAPIRequest({
+          query: gql`
+            mutation DeleteFixtureRole($roleId: UUID!) {
+              deleteOneRole(roleId: $roleId)
+            }
+          `,
+          variables: { roleId },
+        });
+        expect(response.body.errors).toBeUndefined();
+        expect(response.body.data.deleteOneRole).toBe(roleId);
+      });
     }
+    expect(failures).toEqual([]);
   });
 
   it('applies policy, role, assignment and membership changes without renewing credentials', async () => {
@@ -150,12 +194,12 @@ describe('A09/R10: record access on the next authenticated request', () => {
       expect(memberId).toBeTruthy();
       memberIds.add(memberId);
       await assign(memberId, roleId);
-      const { data } = await getAuthTokensFromLoginToken({
+      const { data, errors } = await getAuthTokensFromLoginToken({
         loginToken: loginToken.token,
         origin:
           workspace.workspaceUrls?.subdomainUrl ?? 'http://localhost:3001',
-        expectToFail: false,
       });
+      expect(errors).toBeUndefined();
       const token =
         data.getAuthTokensFromLoginToken.tokens.accessOrWorkspaceAgnosticToken
           .token;
@@ -234,6 +278,11 @@ describe('A09/R10: record access on the next authenticated request', () => {
         ),
       );
       expect(response.body.errors).toBeUndefined();
+      if (recordAccessPolicy === null) {
+        activePoliciesByRole.delete(policyRole);
+      } else {
+        activePoliciesByRole.set(policyRole, objectMetadataId);
+      }
       expect(response.body.data.upsertObjectPermissions).toContainEqual({
         objectMetadataId,
         recordAccessPolicyState:
@@ -289,5 +338,21 @@ describe('A09/R10: record access on the next authenticated request', () => {
     await check([recordIds[0]]);
     await removeMember(subject.memberId);
     await check(ErrorCode.UNAUTHENTICATED);
+    const removedMember = await makeGraphqlAPIRequest({
+      query: gql`
+        query RemovedFixtureMember($id: UUID!) {
+          workspaceMembers(filter: { id: { eq: $id } }) {
+            edges {
+              node {
+                id
+              }
+            }
+          }
+        }
+      `,
+      variables: { id: subject.memberId },
+    });
+    expect(removedMember.body.errors).toBeUndefined();
+    expect(removedMember.body.data.workspaceMembers.edges).toEqual([]);
   });
 });

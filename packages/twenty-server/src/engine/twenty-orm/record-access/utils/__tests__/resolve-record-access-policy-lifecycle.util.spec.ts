@@ -100,28 +100,20 @@ describe('resolveRecordAccessPolicyLifecycle', () => {
     ).toEqual({ kind: 'policy', policy: null });
   });
 
-  it('treats pre-backfill rows without a state marker from their stored JSONB', () => {
-    expect(
-      resolveRecordAccessPolicyLifecycle({
-        recordAccessPolicyState: null,
-        recordAccessPolicy: VALID_POLICY,
-      }),
-    ).toEqual({ kind: 'policy', policy: VALID_POLICY });
+  it.each([null, VALID_POLICY, { version: 99 }])(
+    'fails closed on a stored row without an initialized marker (%j)',
+    (recordAccessPolicy) => {
+      for (const recordAccessPolicyState of [undefined, null]) {
+        const row = { recordAccessPolicyState, recordAccessPolicy };
 
-    expect(
-      resolveRecordAccessPolicyLifecycle({
-        recordAccessPolicyState: undefined,
-        recordAccessPolicy: null,
-      }),
-    ).toEqual({ kind: 'none' });
-
-    expect(
-      resolveRecordAccessPolicyLifecycle({
-        recordAccessPolicyState: null,
-        recordAccessPolicy: { version: 99 },
-      }),
-    ).toEqual({ kind: 'policy', policy: null });
-  });
+        expect(resolveRecordAccessPolicyLifecycle(row)).toEqual({
+          kind: 'policy',
+          policy: null,
+        });
+        expect(isRecordAccessPolicyRowActive(row)).toBe(true);
+      }
+    },
+  );
 
   it('guards rows as active whenever they carry a policy or fail-closed state', () => {
     expect(
