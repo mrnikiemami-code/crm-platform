@@ -14,6 +14,15 @@ import { type WorkspaceRelationShape } from 'src/engine/twenty-orm/table-shape/t
 
 export type SqlCondition = { sql: string; parameters: ObjectLiteral };
 
+// one budget for every record access policy compiled for a single query, the
+// referenced objects included; an exhausted evaluation denies
+export type RecordAccessEvaluation = {
+  subqueryCount: number;
+  maxSubqueryCount: number;
+  isExhausted: boolean;
+  parentFieldUniversalIdentifiers?: string[];
+};
+
 export type RowAccessPolicy =
   | { kind: 'open' }
   | { kind: 'denied' }
@@ -54,4 +63,5 @@ export type RowAccessPolicyTarget = {
   // objects whose record access policy is already being compiled above this
   // target; reaching one again is a cycle and denies
   visitedObjectMetadataIds?: ReadonlySet<string>;
+  evaluation?: RecordAccessEvaluation;
 };

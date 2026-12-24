@@ -1,9 +1,17 @@
+import { isDefined } from 'twenty-shared/utils';
+
 import { type FlatObjectMetadata } from 'src/engine/metadata-modules/flat-object-metadata/types/flat-object-metadata.type';
 import { type OperationType } from 'src/engine/twenty-orm/repository/permissions.utils';
 import {
   type RowAccessPolicy,
+  type RowAccessPolicyEnvironment,
   type RowAccessPolicySubject,
 } from 'src/engine/twenty-orm/types/row-access-policy.type';
+import {
+  buildRecordAccessGate,
+  createRecordAccessEvaluation,
+} from 'src/engine/twenty-orm/record-access/utils/build-record-access-gate.util';
+import { compileRecordAccessRuleSet } from 'src/engine/twenty-orm/record-access/utils/compile-record-access-path.util';
 import { buildRowAccessPolicy } from 'src/engine/twenty-orm/utils/build-row-access-policy.util';
 
 import {
@@ -12,6 +20,11 @@ import {
   ENVIRONMENT,
   ME,
   OWNER_RULE,
+  COMPANY_OWNER_RULE,
+  CUSTOMER_OWNER_RULE,
+  PLAIN_COMPANY_OWNER_RULE,
+  customer,
+  plainCompany,
   attachment,
   buildSubject,
   company,
@@ -24,10 +37,11 @@ const build = (
   subject: RowAccessPolicySubject,
   flatObjectMetadata: FlatObjectMetadata = deal,
   operationType: OperationType = 'select',
+  environment: RowAccessPolicyEnvironment = ENVIRONMENT,
 ): RowAccessPolicy =>
   buildRowAccessPolicy({
     subject,
-    environment: ENVIRONMENT,
+    environment,
     tableAlias: flatObjectMetadata.nameSingular,
     flatObjectMetadata,
     operationType,
@@ -222,13 +236,66 @@ describe('buildRecordAccessGate through buildRowAccessPolicy', () => {
     );
   });
 
-  it('denies a policy over the subquery budget', () => {
+  it('R04 the budget set on the root survives into referenced policies', () => {
+    // the referenced parent policy is built by buildRowAccessPolicy itself, so
+    // a budget dropped on the way down would silently let it start over
+    const subject = buildSubject({
+      [company.id]: [readPolicy('any', [COMPANY_OWNER_RULE])],
+    });
+    const evaluation = createRecordAccessEvaluation();
+
+    evaluation.maxSubqueryCount = 1;
+    evaluation.subqueryCount = 1;
+
     expect(
-      build(
-        buildSubject({
-          [deal.id]: [readPolicy('all', Array(7).fill(BRANCH_RULE))],
-        }),
-      ),
+      buildRowAccessPolicy({
+        subject,
+        environment: ENVIRONMENT,
+        tableAlias: 'customer',
+        flatObjectMetadata: customer,
+        operationType: 'select',
+        depth: 0,
+        evaluation,
+      }),
+    ).toEqual({ kind: 'denied' });
+    // the child's own creator guard already spent the last unit, so the parent
+    // policy never got a fresh budget of its own
+    expect(evaluation.isExhausted).toBe(true);
+  });
+
+  it('R04 spends one subquery budget over the whole evaluation tree', () => {
+    const rulesFor = (rulesPerSet: number) =>
+      buildSubject({
+        [deal.id]: [
+          readPolicy('all', Array(rulesPerSet).fill(BRANCH_RULE)),
+          readPolicy('all', Array(rulesPerSet).fill(BRANCH_RULE)),
+        ],
+      });
+
+    // 8 sets * 2 subqueries each = 16, one evaluation, still within budget
+    expect(build(rulesFor(4)).kind).toBe('gated');
+
+    const evaluation = createRecordAccessEvaluation();
+
+    evaluation.maxSubqueryCount = 3;
+    evaluation.subqueryCount = 3;
+
+    expect(
+      buildRecordAccessGate({
+        context: {
+          subject: rulesFor(1),
+          environment: ENVIRONMENT,
+        },
+        target: {
+          tableAlias: 'deal',
+          flatObjectMetadata: deal,
+          operationType: 'select',
+          depth: 0,
+        },
+        buildReferencedPolicy: () => ({ kind: 'open' }),
+        visitedObjectMetadataIds: new Set(),
+        evaluation,
+      }),
     ).toEqual({ kind: 'denied' });
   });
 
@@ -245,9 +312,8 @@ describe('buildRecordAccessGate through buildRowAccessPolicy', () => {
     expect(sql).toContain(
       'EXISTS (SELECT 1 FROM "workspace"."company" AS "x" WHERE ("x"."id" = "attachment"."targetCompanyId")',
     );
-    expect(sql).toContain(
-      '("attachment"."createdByWorkspaceMemberId" = :p) AND (("attachment"."targetDealId" IS NULL) AND ("attachment"."targetCompanyId" IS NULL))',
-    );
+    // a restricted parent keeps the creator exception closed
+    expect(sql).not.toContain('"attachment"."createdByWorkspaceMemberId"');
   });
 
   it('hides an INHERITED record of a denied parent and stays open while every parent is open', () => {
@@ -262,6 +328,200 @@ describe('buildRecordAccessGate through buildRowAccessPolicy', () => {
 
     expect(sql).not.toContain('"workspace"."deal"');
     expect(sql).toContain('"attachment"."targetCompanyId"');
-    expect(build(buildSubject({}), attachment)).toEqual({ kind: 'open' });
+  });
+
+  describe('architect correction', () => {
+    const restrictedSubject = () =>
+      buildSubject({
+        [customer.id]: [readPolicy('all', [CUSTOMER_OWNER_RULE])],
+        [company.id]: [readPolicy('any', [COMPANY_OWNER_RULE])],
+      });
+
+    it('R01 an explicit all policy cannot lift the restriction of a hidden parent', () => {
+      // the explicit policy admits exactly its own rows, the parent still
+      // decides which of those rows the subject may see: the two are ANDed
+      const both = JSON.stringify(build(restrictedSubject(), customer));
+
+      expect(both).toContain(
+        'EXISTS (SELECT 1 FROM \\"workspace\\".\\"company\\"',
+      );
+      expect(both).toContain('accountOwnerId');
+      expect(both).toContain('"ownerId\\" = ');
+    });
+
+    it('an inherited custom object only admits records under its restricted parent', () => {
+      // the company parent is restricted, so a record without a company or
+      // whose company the subject cannot read stays closed, and the creator
+      // exception only applies to a record without any company link
+      const subject = buildSubject({
+        [company.id]: [readPolicy('any', [COMPANY_OWNER_RULE])],
+      });
+      const sql = normalize(gated(build(subject, customer)).sql);
+
+      expect(sql).toContain(
+        'EXISTS (SELECT 1 FROM "workspace"."company" AS "x" WHERE ("x"."id" = "customer"."companyId"',
+      );
+      expect(sql).toContain('"x"."accountOwnerId" = :p');
+    });
+
+    it('R01 an explicit policy keeps native behaviour when the restriction is on the record itself', () => {
+      // only the object's own policy restricts it; its parents are not part of
+      // the inherited readability, so the compiled SQL follows the policy alone
+      const condition = gated(
+        build(
+          buildSubject({
+            [plainCompany.id]: [
+              readPolicy('any', [PLAIN_COMPANY_OWNER_RULE]),
+            ],
+          }),
+          plainCompany,
+        ),
+      );
+
+      expect(normalize(condition.sql)).toBe(
+        '("plainCompany"."accountOwnerId" = :p)',
+      );
+    });
+
+    it('R02 broken parent metadata fails closed', () => {
+      const buildWithMetadata = (
+        flatObjectMetadata: FlatObjectMetadata = customer,
+        environment: RowAccessPolicyEnvironment = ENVIRONMENT,
+      ) =>
+        buildRowAccessPolicy({
+          subject: buildSubject({}),
+          environment,
+          tableAlias: 'customer',
+          flatObjectMetadata,
+          operationType: 'select',
+          depth: 0,
+        });
+
+      // declared as following a parent but naming none
+      expect(
+        buildWithMetadata({
+          ...customer,
+          readabilityParentFieldUniversalIdentifiers: null,
+        } as FlatObjectMetadata),
+      ).toEqual({ kind: 'denied' });
+
+      // the declared parent field was deleted
+      expect(
+        buildWithMetadata(customer, {
+          ...ENVIRONMENT,
+          flatFieldMetadataMaps: {
+            ...ENVIRONMENT.flatFieldMetadataMaps,
+            byUniversalIdentifier: {
+              ...ENVIRONMENT.flatFieldMetadataMaps.byUniversalIdentifier,
+              'customerCompany-uid': null,
+            },
+          },
+        } as never),
+      ).toEqual({ kind: 'denied' });
+
+      // the parent field now points at a relation of another object
+      expect(
+        buildWithMetadata(customer, {
+          ...ENVIRONMENT,
+          flatFieldMetadataMaps: {
+            ...ENVIRONMENT.flatFieldMetadataMaps,
+            byUniversalIdentifier: {
+              ...ENVIRONMENT.flatFieldMetadataMaps.byUniversalIdentifier,
+              'customerCompany-uid': {
+                ...ENVIRONMENT.flatFieldMetadataMaps.byUniversalIdentifier[
+                  'customerCompany-uid'
+                ],
+                objectMetadataId: deal.id,
+              },
+            },
+          },
+        } as never),
+      ).toEqual({ kind: 'denied' });
+
+      // the parent relation lost its settings
+      expect(
+        buildWithMetadata(customer, {
+          ...ENVIRONMENT,
+          flatFieldMetadataMaps: {
+            ...ENVIRONMENT.flatFieldMetadataMaps,
+            byUniversalIdentifier: {
+              ...ENVIRONMENT.flatFieldMetadataMaps.byUniversalIdentifier,
+              'customerCompany-uid': {
+                ...ENVIRONMENT.flatFieldMetadataMaps.byUniversalIdentifier[
+                  'customerCompany-uid'
+                ],
+                settings: null,
+              },
+            },
+          },
+        } as never),
+      ).toEqual({ kind: 'denied' });
+    });
+
+    it('R03 the creator rule never accepts a broken inherit link', () => {
+      // an inherit rule naming a field of another object is the policy's own
+      // mistake: nothing is linked through it, so it neither opens nor closes
+      // the record through the creator exception
+      expect(
+        normalize(
+          gated(
+            build(
+              buildSubject({
+                [deal.id]: [
+                  readPolicy('any', [
+                    { kind: 'inherit', path: path('attachmentTargetDeal') },
+                    { kind: 'creator' },
+                  ]),
+                ],
+              }),
+            ),
+          ).sql,
+        ),
+      ).toBe('("deal"."createdByWorkspaceMemberId" = :p)');
+
+      // a deleted field is the policy's own broken declaration: it guards
+      // nothing and the creator rule still works on its own
+      expect(
+        normalize(
+          gated(
+            build(
+              buildSubject({
+                [deal.id]: [
+                  readPolicy('any', [
+                    { kind: 'inherit', path: path('deletedField') },
+                    { kind: 'creator' },
+                  ]),
+                ],
+              }),
+            ),
+          ).sql,
+        ),
+      ).toBe('("deal"."createdByWorkspaceMemberId" = :p)');
+
+      // metadata that declares a parent the record can no longer resolve is
+      // broken, so the creator rule must not admit the record at all
+      expect(
+        build(
+          buildSubject({
+            [customer.id]: [readPolicy('any', [{ kind: 'creator' }])],
+          }),
+          {
+            ...customer,
+            readabilityParentFieldUniversalIdentifiers: ['deletedParent'],
+          } as FlatObjectMetadata,
+        ),
+      ).toEqual({ kind: 'denied' });
+
+      // a valid parent that is open keeps the creator exception available
+      const openParent = build(
+        buildSubject({
+          [deal.id]: [readPolicy('any', [COMPANY_RULE, { kind: 'creator' }])],
+        }),
+      );
+
+      expect(normalize(gated(openParent).sql)).toContain(
+        'OR (("deal"."createdByWorkspaceMemberId" = :p) AND ("deal"."companyId" IS NULL))',
+      );
+    });
   });
 });

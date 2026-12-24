@@ -19,6 +19,7 @@ import {
   resolveRecordAccessRuntimeStep,
 } from 'src/engine/twenty-orm/record-access/utils/resolve-record-access-runtime-step.util';
 import {
+  type RecordAccessEvaluation,
   type RowAccessPolicy,
   type RowAccessPolicyContext,
   type RowAccessPolicyTarget,
@@ -35,9 +36,21 @@ export type RecordAccessCompileState = {
   target: RowAccessPolicyTarget;
   buildReferencedPolicy: (target: RowAccessPolicyTarget) => RowAccessPolicy;
   visitedObjectMetadataIds: ReadonlySet<string>;
+  declaredParentFieldUniversalIdentifiers: string[];
   parameters: ObjectLiteral;
-  subqueryCount: number;
-  maxSubqueryCount: number;
+  evaluation: RecordAccessEvaluation;
+};
+
+const spendSubqueryBudget = (state: RecordAccessCompileState): boolean => {
+  const { evaluation } = state;
+
+  evaluation.subqueryCount += 1;
+
+  if (evaluation.subqueryCount > evaluation.maxSubqueryCount) {
+    evaluation.isExhausted = true;
+  }
+
+  return !evaluation.isExhausted;
 };
 
 const createAlias = (): string => `ra_${randomBytes(4).toString('hex')}`;
@@ -107,6 +120,9 @@ const compileInheritTerminal = (
   flatObjectMetadata: FlatObjectMetadata,
 ): string => {
   const isWrite = state.target.operationType !== 'select';
+
+  // the parent object is resolved by the runtime step already, an inherit path
+  // that could not resolve it never reaches this terminal
   const parentPolicy = state.buildReferencedPolicy({
     tableAlias,
     flatObjectMetadata,
@@ -155,9 +171,7 @@ const compileBranch = ({
       : RECORD_ACCESS_FALSE_SQL;
   }
 
-  state.subqueryCount += 1;
-
-  if (state.subqueryCount > state.maxSubqueryCount) {
+  if (!spendSubqueryBudget(state)) {
     return RECORD_ACCESS_FALSE_SQL;
   }
 
@@ -275,7 +289,9 @@ const compileCreator = (
 };
 
 // the creator of a record linked to a parent must not see past that parent,
-// so creator only counts while every inherit link of the rule set is empty
+// so creator only counts while every inherit link of the rule set is really
+// empty; an inherit rule without a usable branch is broken metadata, and a
+// broken link never counts as an absent parent
 const compileEmptyInheritLinks = (
   state: RecordAccessCompileState,
   rules: RecordAccessRule[],
@@ -284,25 +300,44 @@ const compileEmptyInheritLinks = (
 ): string => {
   const quotedAlias = escapeIdentifier(tableAlias);
 
+  const inheritFieldUniversalIdentifiers = [
+    ...new Set([
+      ...rules.flatMap((rule) =>
+        rule.kind === 'inherit' ? [rule.path[0].fieldUniversalIdentifier] : [],
+      ),
+      ...state.declaredParentFieldUniversalIdentifiers,
+    ]),
+  ];
+
   return combine(
-    rules.flatMap((rule) => {
-      if (rule.kind !== 'inherit') {
-        return [];
+    inheritFieldUniversalIdentifiers.map((fieldUniversalIdentifier): string => {
+      const branches = resolveBranches(
+        state,
+        fieldUniversalIdentifier,
+        flatObjectMetadata,
+      );
+
+      // the object declares no such relation at all: nothing to link
+      if (branches.length === 0) {
+        return RECORD_ACCESS_TRUE_SQL;
       }
 
-      return resolveBranches(
-        state,
-        rule.path[0].fieldUniversalIdentifier,
-        flatObjectMetadata,
-      ).map((branch) => {
-        if (branch.kind === 'many-to-one') {
-          return `${quotedAlias}.${escapeIdentifier(branch.joinColumnName)} IS NULL`;
-        }
+      return combine(
+        branches.map((branch) => {
+          if (branch.kind === 'many-to-one') {
+            return `${quotedAlias}.${escapeIdentifier(branch.joinColumnName)} IS NULL`;
+          }
 
-        const childAlias = escapeIdentifier(createAlias());
+          if (!spendSubqueryBudget(state)) {
+            return RECORD_ACCESS_FALSE_SQL;
+          }
 
-        return `NOT EXISTS (SELECT 1 FROM ${state.context.environment.resolveTableExpression(branch.targetFlatObjectMetadata.id)} AS ${childAlias} WHERE ${childAlias}.${escapeIdentifier(branch.childJoinColumnName)} = ${quotedAlias}."id" AND ${buildLiveRowCondition(childAlias, quotedAlias)})`;
-      });
+          const childAlias = escapeIdentifier(createAlias());
+
+          return `NOT EXISTS (SELECT 1 FROM ${state.context.environment.resolveTableExpression(branch.targetFlatObjectMetadata.id)} AS ${childAlias} WHERE ${childAlias}.${escapeIdentifier(branch.childJoinColumnName)} = ${quotedAlias}."id" AND ${buildLiveRowCondition(childAlias, quotedAlias)})`;
+        }),
+        'AND',
+      );
     }),
     'AND',
   );

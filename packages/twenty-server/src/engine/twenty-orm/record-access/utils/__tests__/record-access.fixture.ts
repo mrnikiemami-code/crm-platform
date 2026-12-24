@@ -49,6 +49,17 @@ const buildField = (
     ...overrides,
   }) as OrmFlatFieldMetadata;
 
+// the runtime only treats a field as a relation when its full relation setting
+// is present; a partial one is a dangling field and fails closed
+export const flatFieldRelationSettings = (overrides: {
+  relationType: 'MANY_TO_ONE' | 'ONE_TO_MANY';
+  joinColumnName?: string;
+}) => ({
+  relationType: overrides.relationType,
+  onDelete: 'SET NULL',
+  joinColumnName: overrides.joinColumnName ?? null,
+});
+
 const manyToOne = (
   id: string,
   name: string,
@@ -61,7 +72,10 @@ const manyToOne = (
     objectMetadataId,
     type: FieldMetadataType.RELATION,
     relationTargetObjectMetadataId,
-    settings: { relationType: 'MANY_TO_ONE', joinColumnName: `${name}Id` },
+    settings: flatFieldRelationSettings({
+      relationType: 'MANY_TO_ONE',
+      joinColumnName: `${name}Id`,
+    }),
     ...overrides,
   } as never);
 
@@ -78,7 +92,7 @@ const oneToMany = (
     type: FieldMetadataType.RELATION,
     relationTargetObjectMetadataId,
     relationTargetFieldMetadataId,
-    settings: { relationType: 'ONE_TO_MANY' },
+    settings: flatFieldRelationSettings({ relationType: 'ONE_TO_MANY' }),
   } as never);
 
 const creator = (id: string, objectMetadataId: string) =>
@@ -94,11 +108,21 @@ export const workspaceMember = buildObject('workspaceMember', {
 });
 export const deal = buildObject('deal');
 export const company = buildObject('company');
+// a company the subject may read without any record restriction
+export const plainCompany = buildObject('plainCompany');
+// a custom object that follows the company it belongs to
+export const customer = buildObject('customer', {
+  readability: MetadataReadability.INHERITED,
+  readabilityParentFieldUniversalIdentifiers: ['customerCompany-uid'],
+});
 export const branch = buildObject('branch');
 export const branchMembership = buildObject('branchMembership');
 export const attachment = buildObject('attachment', {
   readability: MetadataReadability.INHERITED,
-  readabilityParentFieldUniversalIdentifiers: ['attachmentTargetDeal-uid'],
+  readabilityParentFieldUniversalIdentifiers: [
+    'attachmentTargetDeal-uid',
+    'attachmentTargetCompany-uid',
+  ],
 });
 
 export const FIELDS = {
@@ -110,6 +134,25 @@ export const FIELDS = {
     'companyAccountOwner',
     'accountOwner',
     company.id,
+    workspaceMember.id,
+  ),
+  plainCompanyAccountOwner: manyToOne(
+    'plainCompanyAccountOwner',
+    'accountOwner',
+    plainCompany.id,
+    workspaceMember.id,
+  ),
+  customerCompany: manyToOne(
+    'customerCompany',
+    'company',
+    customer.id,
+    company.id,
+  ),
+  customerCreatedBy: creator('customerCreatedBy', customer.id),
+  customerOwner: manyToOne(
+    'customerOwner',
+    'owner',
+    customer.id,
     workspaceMember.id,
   ),
   companyDeals: oneToMany(
@@ -175,6 +218,8 @@ export const ENVIRONMENT: RowAccessPolicyEnvironment = {
     workspaceMember,
     deal,
     company,
+    plainCompany,
+    customer,
     branch,
     branchMembership,
     attachment,
@@ -186,6 +231,21 @@ export const ENVIRONMENT: RowAccessPolicyEnvironment = {
 
 export const path = (...fieldIds: string[]) =>
   fieldIds.map((fieldId) => ({ fieldUniversalIdentifier: `${fieldId}-uid` }));
+
+export const PLAIN_COMPANY_OWNER_RULE = {
+  kind: 'member',
+  path: path('plainCompanyAccountOwner'),
+} as const satisfies RecordAccessRule;
+
+export const COMPANY_OWNER_RULE = {
+  kind: 'member',
+  path: path('companyAccountOwner'),
+} as const satisfies RecordAccessRule;
+
+export const CUSTOMER_OWNER_RULE = {
+  kind: 'member',
+  path: path('customerOwner'),
+} as const satisfies RecordAccessRule;
 
 export const OWNER_RULE: RecordAccessRule = {
   kind: 'member',
@@ -221,7 +281,16 @@ export const buildSubject = (
   workspaceMemberId: string | null = ME,
 ): RowAccessPolicySubject => ({
   objectsPermissions: Object.fromEntries(
-    [workspaceMember, deal, company, branch, branchMembership, attachment].map(
+    [
+      workspaceMember,
+      deal,
+      company,
+      plainCompany,
+      customer,
+      branch,
+      branchMembership,
+      attachment,
+    ].map(
       (flatObjectMetadata) => [
         flatObjectMetadata.id,
         {

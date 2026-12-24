@@ -12,6 +12,8 @@ export type RecordAccessPathField = {
   relationTargetObjectMetadataUniversalIdentifier?: string | null;
   type: FieldMetadataType;
   universalSettings?: unknown;
+  // siblings of the same morph group that the runtime step follows
+  morphId?: string | null;
 };
 
 export type ResolvedRecordAccessPathStep<
@@ -86,24 +88,85 @@ export const resolveRecordAccessPath = <TField extends RecordAccessPathField>({
   startObjectUniversalIdentifier: string;
   fieldsByUniversalIdentifier: Partial<Record<string, TField>>;
 }): ResolvedRecordAccessPathStep<TField>[] | undefined => {
+  let currentObjectUniversalIdentifiers = [startObjectUniversalIdentifier];
   const resolvedSteps: ResolvedRecordAccessPathStep<TField>[] = [];
-  let currentObjectUniversalIdentifier = startObjectUniversalIdentifier;
 
   for (const step of path) {
-    const resolvedStep = resolveRecordAccessPathStep({
-      step,
-      currentObjectUniversalIdentifier,
-      fieldsByUniversalIdentifier,
-    });
+    // a morph step splits the path into one branch per morph sibling, exactly
+    // like the runtime step, and every branch must resolve
+    const nextResolvedSteps = currentObjectUniversalIdentifiers.map(
+      (currentObjectUniversalIdentifier) =>
+        resolveStepAcrossMorphSiblings({
+          step,
+          currentObjectUniversalIdentifier,
+          fieldsByUniversalIdentifier,
+        }),
+    );
 
-    if (!isDefined(resolvedStep)) {
+    if (nextResolvedSteps.some((resolvedBranches) => !isDefined(resolvedBranches))) {
       return undefined;
     }
 
-    resolvedSteps.push(resolvedStep);
-    currentObjectUniversalIdentifier =
-      resolvedStep.targetObjectUniversalIdentifier;
+    const resolvedBranches = nextResolvedSteps.flatMap(
+      (resolvedBranches) => resolvedBranches ?? [],
+    );
+
+    resolvedSteps.push(...resolvedBranches);
+    currentObjectUniversalIdentifiers = resolvedBranches.map(
+      (resolvedStep) => resolvedStep.targetObjectUniversalIdentifier,
+    );
   }
 
   return resolvedSteps;
+};
+
+const resolveStepAcrossMorphSiblings = <
+  TField extends RecordAccessPathField,
+>({
+  step,
+  currentObjectUniversalIdentifier,
+  fieldsByUniversalIdentifier,
+}: {
+  step: RecordAccessPathStep;
+  currentObjectUniversalIdentifier: string;
+  fieldsByUniversalIdentifier: Partial<Record<string, TField>>;
+}): ResolvedRecordAccessPathStep<TField>[] | undefined => {
+  const resolvedStep = resolveRecordAccessPathStep({
+    step,
+    currentObjectUniversalIdentifier,
+    fieldsByUniversalIdentifier,
+  });
+
+  if (!isDefined(resolvedStep)) {
+    return undefined;
+  }
+
+  const isMorphField = resolvedStep.field.type === FieldMetadataType.MORPH_RELATION;
+
+  if (!isMorphField || !resolvedStep.field.morphId) {
+    return [resolvedStep];
+  }
+
+  const siblingResolvedSteps = Object.values(fieldsByUniversalIdentifier)
+    .filter(
+      (field): field is TField =>
+        isDefined(field) &&
+        field.type === FieldMetadataType.MORPH_RELATION &&
+        field.morphId === resolvedStep.field.morphId &&
+        field.objectMetadataUniversalIdentifier ===
+          currentObjectUniversalIdentifier,
+    )
+    .flatMap((field) => {
+      const siblingResolvedStep = resolveRecordAccessPathStep({
+        step: { fieldUniversalIdentifier: field.universalIdentifier },
+        currentObjectUniversalIdentifier,
+        fieldsByUniversalIdentifier,
+      });
+
+      return isDefined(siblingResolvedStep) ? [siblingResolvedStep] : [];
+    });
+
+  // a morph group with a sibling the validator cannot follow would be checked
+  // against a path the engine never runs
+  return siblingResolvedSteps.length === 0 ? undefined : siblingResolvedSteps;
 };

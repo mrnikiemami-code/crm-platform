@@ -2,7 +2,10 @@ import { isDefined } from 'twenty-shared/utils';
 
 import { buildRecordShareGate } from 'src/engine/core-modules/record-share/utils/build-record-share-gate.util';
 import { isOrdinaryCustomObject } from 'src/engine/twenty-orm/entity-permission-scope/utils/get-entity-permission-scope-index.util';
-import { buildRecordAccessGate } from 'src/engine/twenty-orm/record-access/utils/build-record-access-gate.util';
+import {
+  buildRecordAccessGate,
+  createRecordAccessEvaluation,
+} from 'src/engine/twenty-orm/record-access/utils/build-record-access-gate.util';
 import { isResidualEntityPermissionScopeDeclaration } from 'src/engine/twenty-orm/record-access/utils/classify-entity-permission-scope-declaration.util';
 import {
   type RowAccessPolicy,
@@ -21,6 +24,28 @@ export const buildRowAccessPolicy = ({
 }: RowAccessPolicyContext & RowAccessPolicyTarget): RowAccessPolicy => {
   const context = { subject, environment };
 
+  const evaluation = target.evaluation ?? createRecordAccessEvaluation();
+  const recordAccessGate = buildRecordAccessGate({
+    context,
+    target,
+    // the same evaluation travels down the whole reference tree
+    buildReferencedPolicy: (referencedTarget) =>
+      buildRowAccessPolicy({
+        ...context,
+        ...referencedTarget,
+        evaluation,
+      }),
+    visitedObjectMetadataIds: target.visitedObjectMetadataIds ?? new Set(),
+    evaluation,
+  });
+
+  // a record access policy closes an object it cannot open; this is decided
+  // before the object permission so a denied object keeps the native
+  // permission exception instead of reading as an empty result
+  if (recordAccessGate.kind === 'denied') {
+    return { kind: 'denied' };
+  }
+
   if (
     isDefined(subject.objectsPermissions) &&
     !isObjectOperationPermitted({
@@ -38,18 +63,6 @@ export const buildRowAccessPolicy = ({
     ) &&
     isOrdinaryCustomObject(target.flatObjectMetadata)
   ) {
-    return { kind: 'denied' };
-  }
-
-  const recordAccessGate = buildRecordAccessGate({
-    context,
-    target,
-    buildReferencedPolicy: (referencedTarget) =>
-      buildRowAccessPolicy({ ...context, ...referencedTarget }),
-    visitedObjectMetadataIds: target.visitedObjectMetadataIds ?? new Set(),
-  });
-
-  if (recordAccessGate.kind === 'denied') {
     return { kind: 'denied' };
   }
 

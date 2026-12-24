@@ -1057,8 +1057,10 @@ const ids = (records: { id: string }[]) => sorted(records.map(({ id }) => id));
     it('A11 dependent system objects inherit restricted access', async () => {
       const role = ROLE.personalSystem;
 
+      // note 5 is created by alice but attached to a deal she cannot see, so
+      // the creator rule does not open it past that parent
       expect(await visibleIds(ALICE, role, 'note')).toEqual(
-        sorted([NOTE[1], NOTE[3], NOTE[4], NOTE[5]]),
+        sorted([NOTE[1], NOTE[3], NOTE[4]]),
       );
       expect(await visibleIds(ALICE, role, 'task')).toEqual([TASK_ALLOWED]);
       expect(await visibleIds(ALICE, role, 'attachment')).toEqual([
@@ -1072,8 +1074,11 @@ const ids = (records: { id: string }[]) => sorted(records.map(({ id }) => id));
         'calendarEventTarget',
         'messageThreadTarget',
       ]) {
-        // the parent object is unreadable for this role
-        expect(await visibleIds(ALICE, role, nameSingular)).toEqual([]);
+        // the parent object is denied to this role, so the dependent records
+        // are denied too and the native permission exception is raised
+        await expect(
+          visibleIds(ALICE, role, nameSingular),
+        ).rejects.toThrow('are not readable through the API');
         expect(await visibleIds(ALICE, ROLE.plain, nameSingular)).toHaveLength(
           1,
         );
@@ -1093,6 +1098,7 @@ const ids = (records: { id: string }[]) => sorted(records.map(({ id }) => id));
       expect(
         sqlLog.slice(start).some(({ text }) => text.includes('recordAccess_')),
       ).toBe(false);
+      // without any policy every note is visible, an orphan note included
       expect(await visibleIds(BOB, ROLE.plain, 'note')).toHaveLength(5);
     });
   },

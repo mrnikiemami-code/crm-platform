@@ -11,4 +11,10 @@ export const WORKSPACE_OWNED_PROPERTIES_BY_METADATA_NAME: Partial<{
   pageLayout: ['isFirstTabPinned'],
   skill: ['isActive'],
   view: ['createdByUserWorkspaceId'],
+  // an application manifest ships null for both: syncing it must not reopen
+  // records a role restricts
+  objectPermission: [
+    'recordAccessPolicy',
+    'inheritsObjectPermissionsFrom',
+  ],
 };

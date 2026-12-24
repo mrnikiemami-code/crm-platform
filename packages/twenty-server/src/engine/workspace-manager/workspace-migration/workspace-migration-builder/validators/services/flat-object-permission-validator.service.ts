@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 
 import { msg, t } from '@lingui/core/macro';
 import { ALL_METADATA_NAME } from 'twenty-shared/metadata';
-import { isDefined, isNonEmptyArray } from 'twenty-shared/utils';
+import { isDefined, isNonEmptyArray, parseRecordAccessPolicy } from 'twenty-shared/utils';
 
 import { findFlatEntityByUniversalIdentifier } from 'src/engine/metadata-modules/flat-entity/utils/find-flat-entity-by-universal-identifier.util';
 import { PermissionsExceptionCode } from 'src/engine/metadata-modules/permissions/permissions.exception';
@@ -10,12 +10,15 @@ import {
   type RecordAccessConfigurationEntry,
   validateRecordAccessConfiguration,
 } from 'src/engine/twenty-orm/record-access/utils/validate-record-access-configuration.util';
+import { getRecordAccessPolicyRuleSets } from 'src/engine/twenty-orm/record-access/utils/get-record-access-policy-rule-sets.util';
+import { resolveRecordAccessPath } from 'src/engine/twenty-orm/record-access/utils/resolve-record-access-path-step.util';
 import { type UniversalFlatObjectPermission } from 'src/engine/workspace-manager/workspace-migration/universal-flat-entity/types/universal-flat-object-permission.type';
 import { FailedFlatEntityValidation } from 'src/engine/workspace-manager/workspace-migration/workspace-migration-builder/builders/types/failed-flat-entity-validation.type';
 import { getEmptyFlatEntityValidationError } from 'src/engine/workspace-manager/workspace-migration/workspace-migration-builder/builders/utils/get-flat-entity-validation-error.util';
 import { FlatEntityUpdateValidationArgs } from 'src/engine/workspace-manager/workspace-migration/workspace-migration-builder/types/universal-flat-entity-update-validation-args.type';
 import { UniversalFlatEntityValidationArgs } from 'src/engine/workspace-manager/workspace-migration/workspace-migration-builder/types/universal-flat-entity-validation-args.type';
 import { validateRoleBelongsToCallerApplication } from 'src/engine/workspace-manager/workspace-migration/workspace-migration-builder/validators/utils/validate-role-belongs-to-caller-application.util';
+import { publishObjectPermissionRecordAccessEntries } from 'src/engine/workspace-manager/workspace-migration/workspace-migration-builder/validators/utils/record-access-dropped-metadata.util';
 
 @Injectable()
 export class FlatObjectPermissionValidatorService {
@@ -171,7 +174,7 @@ export class FlatObjectPermissionValidatorService {
           flatObjectPermission.roleUniversalIdentifier,
     ) as RecordAccessConfigurationEntry[];
 
-    return validateRecordAccessConfiguration({
+    const errors = validateRecordAccessConfiguration({
       entry: flatObjectPermission,
       sameRoleEntries,
       fieldsByUniversalIdentifier: flatFieldMetadataMaps.byUniversalIdentifier,
@@ -183,6 +186,8 @@ export class FlatObjectPermissionValidatorService {
       message,
       userFriendlyMessage: msg`The record access policy is invalid.`,
     }));
+
+    return errors;
   }
 
   validateFlatObjectPermissionUpdate({
@@ -311,6 +316,15 @@ export class FlatObjectPermissionValidatorService {
   }: UniversalFlatEntityValidationArgs<
     typeof ALL_METADATA_NAME.objectPermission
   >): FailedFlatEntityValidation<'objectPermission', 'delete'> {
+    // object and field deletions are validated without the object permission
+    // maps, so this run publishes the entries they need to answer "would this
+    // drop open a policy"
+    publishObjectPermissionRecordAccessEntries(
+      Object.values(
+        optimisticFlatObjectPermissionMaps.byUniversalIdentifier,
+      ).filter(isDefined),
+    );
+
     const validationResult = getEmptyFlatEntityValidationError({
       flatEntityMinimalInformation: {
         universalIdentifier,
@@ -331,6 +345,21 @@ export class FlatObjectPermissionValidatorService {
         userFriendlyMessage: msg`Object permission not found`,
       });
     } else {
+      // dropping the row drops the policy with it: deleting an object (or a
+      // role) must never silently reopen the records it restricts
+      if (
+        isDefined(existingFlatObjectPermission.recordAccessPolicy) ||
+        isNonEmptyArray(
+          existingFlatObjectPermission.inheritsObjectPermissionsFrom,
+        )
+      ) {
+        validationResult.errors.push({
+          code: PermissionsExceptionCode.RECORD_ACCESS_ACTIVE_POLICY_CANNOT_BE_DROPPED,
+          message: t`Object permission carries an active record access policy`,
+          userFriendlyMessage: msg`This role restricts records of this object. Clear that policy explicitly before removing the object or the role.`,
+        });
+      }
+
       const referencedRole = findFlatEntityByUniversalIdentifier({
         universalIdentifier:
           existingFlatObjectPermission.roleUniversalIdentifier,

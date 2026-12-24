@@ -38,6 +38,7 @@ export enum PermissionsExceptionCode {
   CANNOT_GIVE_WRITING_PERMISSION_ON_NON_READABLE_OBJECT = 'CANNOT_GIVE_WRITING_PERMISSION_ON_NON_READABLE_OBJECT',
   CANNOT_GIVE_WRITING_PERMISSION_WITHOUT_READING_PERMISSION = 'CANNOT_GIVE_WRITING_PERMISSION_WITHOUT_READING_PERMISSION',
   RECORD_ACCESS_POLICY_REMOVAL_MUST_BE_EXPLICIT = 'RECORD_ACCESS_POLICY_REMOVAL_MUST_BE_EXPLICIT',
+  RECORD_ACCESS_ACTIVE_POLICY_CANNOT_BE_DROPPED = 'RECORD_ACCESS_ACTIVE_POLICY_CANNOT_BE_DROPPED',
   INVALID_RECORD_ACCESS_POLICY = 'INVALID_RECORD_ACCESS_POLICY',
   FIELD_METADATA_NOT_FOUND = 'FIELD_METADATA_NOT_FOUND',
   ONLY_FIELD_RESTRICTION_ALLOWED = 'ONLY_FIELD_RESTRICTION_ALLOWED',
@@ -128,6 +129,8 @@ const getPermissionsExceptionUserFriendlyMessage = (
       return msg`Cannot give write permission without read permission.`;
     case PermissionsExceptionCode.RECORD_ACCESS_POLICY_REMOVAL_MUST_BE_EXPLICIT:
       return msg`A record access policy can only be removed explicitly.`;
+    case PermissionsExceptionCode.RECORD_ACCESS_ACTIVE_POLICY_CANNOT_BE_DROPPED:
+      return msg`This role restricts records of this object. Clear that policy explicitly before removing the object or the role.`;
     case PermissionsExceptionCode.INVALID_RECORD_ACCESS_POLICY:
       return msg`The record access policy is invalid.`;
     case PermissionsExceptionCode.FIELD_METADATA_NOT_FOUND:

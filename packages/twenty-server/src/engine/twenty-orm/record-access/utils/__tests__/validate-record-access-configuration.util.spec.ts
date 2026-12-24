@@ -162,6 +162,94 @@ describe('validateRecordAccessConfiguration', () => {
     ).toHaveLength(1);
   });
 
+  it('rejects a path whose branch leads to an unknown object', () => {
+    const ghostCompany = '10000000-0000-4000-8000-0000000000aa';
+    const dealGhost = '20000000-0000-4000-8000-0000000000aa';
+    const fields: Record<string, RecordAccessPathField> = {
+      ...FIELDS,
+      [dealGhost]: relationField(dealGhost, DEAL, ghostCompany, RelationType.MANY_TO_ONE),
+    };
+
+    expect(
+      validateRecordAccessConfiguration({
+        entry: {
+          objectMetadataUniversalIdentifier: DEAL,
+          recordAccessPolicy: inheritPolicy(dealGhost),
+        },
+        sameRoleEntries: [],
+        fieldsByUniversalIdentifier: fields,
+        objectUniversalIdentifiers: OBJECTS,
+      }),
+    ).toEqual(['Path of a inherit rule points at an unknown object']);
+  });
+
+  it('follows every morph sibling and rejects a member rule with a foreign branch', () => {
+    const morphId = '30000000-0000-4000-8000-000000000001';
+    const morphToCompany = '40000000-0000-4000-8000-000000000001';
+    const morphToDeal = '40000000-0000-4000-8000-000000000002';
+    const morphField = (
+      universalIdentifier: string,
+      target: string,
+    ): RecordAccessPathField => ({
+      universalIdentifier,
+      objectMetadataUniversalIdentifier: DEAL,
+      relationTargetObjectMetadataUniversalIdentifier: target,
+      type: FieldMetadataType.MORPH_RELATION,
+      universalSettings: { relationType: RelationType.MANY_TO_ONE },
+      morphId,
+    });
+    const fields: Record<string, RecordAccessPathField> = {
+      ...FIELDS,
+      [morphToCompany]: morphField(morphToCompany, WORKSPACE_MEMBER),
+      [morphToDeal]: morphField(morphToDeal, COMPANY),
+    };
+
+    const validateMorph = (fieldUniversalIdentifier: string) =>
+      validateRecordAccessConfiguration({
+        entry: {
+          objectMetadataUniversalIdentifier: DEAL,
+          recordAccessPolicy: memberPolicy(fieldUniversalIdentifier),
+        },
+        sameRoleEntries: [],
+        fieldsByUniversalIdentifier: fields,
+        objectUniversalIdentifiers: OBJECTS,
+      });
+
+    // the sibling pointing at a company is a branch the runtime follows, even
+    // when the rule is written over the sibling that ends at a member
+    expect(validateMorph(morphToDeal)).toEqual([
+      'Path of a member rule must end at a workspace member',
+    ]);
+    expect(validateMorph(morphToCompany)).toEqual([
+      'Path of a member rule must end at a workspace member',
+    ]);
+  });
+
+  it('rejects a relation owned by another object even through a morph group', () => {
+    const foreign = '40000000-0000-4000-8000-0000000000ff';
+
+    expect(
+      validateRecordAccessConfiguration({
+        entry: {
+          objectMetadataUniversalIdentifier: DEAL,
+          recordAccessPolicy: memberPolicy(foreign),
+        },
+        sameRoleEntries: [],
+        fieldsByUniversalIdentifier: {
+          ...FIELDS,
+          [foreign]: {
+            universalIdentifier: foreign,
+            objectMetadataUniversalIdentifier: COMPANY,
+            relationTargetObjectMetadataUniversalIdentifier: WORKSPACE_MEMBER,
+            type: FieldMetadataType.RELATION,
+            universalSettings: { relationType: RelationType.MANY_TO_ONE },
+          },
+        },
+        objectUniversalIdentifiers: OBJECTS,
+      }),
+    ).toHaveLength(1);
+  });
+
   it('rejects policies over the complexity budget', () => {
     const longPath = Array.from({ length: 5 }, () => ({
       fieldUniversalIdentifier: DEAL_COMPANY,

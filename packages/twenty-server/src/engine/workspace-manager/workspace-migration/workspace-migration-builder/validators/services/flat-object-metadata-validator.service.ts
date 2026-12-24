@@ -7,6 +7,8 @@ import { isDefined } from 'twenty-shared/utils';
 import { findFlatEntityByUniversalIdentifier } from 'src/engine/metadata-modules/flat-entity/utils/find-flat-entity-by-universal-identifier.util';
 import { validateFlatObjectMetadataNameAndLabels } from 'src/engine/metadata-modules/flat-object-metadata/validators/utils/validate-flat-object-metadata-name-and-labels.util';
 import { ObjectMetadataExceptionCode } from 'src/engine/metadata-modules/object-metadata/object-metadata.exception';
+import { PermissionsExceptionCode } from 'src/engine/metadata-modules/permissions/permissions.exception';
+import { getActiveRecordAccessDroppedByMetadata } from 'src/engine/workspace-manager/workspace-migration/workspace-migration-builder/validators/utils/record-access-dropped-metadata.util';
 import { belongsToTwentyStandardApp } from 'src/engine/metadata-modules/utils/belongs-to-twenty-standard-app.util';
 import { isCallerTwentyStandardApp } from 'src/engine/metadata-modules/utils/is-caller-twenty-standard-app.util';
 import { FailedFlatEntityValidation } from 'src/engine/workspace-manager/workspace-migration/workspace-migration-builder/builders/types/failed-flat-entity-validation.type';
@@ -164,6 +166,16 @@ export class FlatObjectMetadataValidatorService {
           userFriendlyMessage: msg`Standard objects cannot be deleted`,
         });
       }
+
+      // dropping the object would also drop the object permissions (and their
+      // record access policies) that reference it: onDelete is CASCADE and the
+      // roles would silently reopen the records they restricted
+      validationResult.errors.push(
+        ...getActiveRecordAccessDroppedByMetadata({
+          objectUniversalIdentifiers: [universalIdentifier],
+          fieldUniversalIdentifiers: [],
+        }),
+      );
     }
 
     return validationResult;

@@ -240,20 +240,23 @@ export class WorkspaceRolesPermissionsCacheService extends WorkspaceCacheProvide
             objectPermission.objectMetadataId === objectMetadataId,
         );
 
+        // a stored policy that no longer parses is a damaged active policy, not
+        // an absent one: it reaches the engine as `null` so the record gate
+        // denies instead of reopening every record of the object
+        const parsedRecordAccessPolicy = isDefined(
+          objectPermissionRow?.recordAccessPolicy,
+        )
+          ? parseRecordAccessPolicy(objectPermissionRow.recordAccessPolicy)
+          : undefined;
+
         const objectPermissions: ObjectPermissionsWithExplicitGrants = {
           canReadObjectRecords: canRead,
           canUpdateObjectRecords: canUpdate,
           canSoftDeleteObjectRecords: canSoftDelete,
           canDestroyObjectRecords: canDestroy,
           explicitObjectRecordsGrants,
-          ...(isDefined(objectPermissionRow?.recordAccessPolicy)
-            ? {
-                recordAccessPolicies: [
-                  parseRecordAccessPolicy(
-                    objectPermissionRow.recordAccessPolicy,
-                  ),
-                ],
-              }
+          ...(parsedRecordAccessPolicy !== undefined
+            ? { recordAccessPolicies: [parsedRecordAccessPolicy] }
             : {}),
           ...(isNonEmptyArray(
             objectPermissionRow?.inheritsObjectPermissionsFrom,

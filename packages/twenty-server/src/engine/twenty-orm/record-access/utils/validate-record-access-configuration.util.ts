@@ -1,7 +1,6 @@
 import { STANDARD_OBJECTS } from 'twenty-shared/metadata';
-import { type RecordAccessPolicy } from 'twenty-shared/types';
+import { type RecordAccessPolicy, FieldMetadataType } from 'twenty-shared/types';
 import { isDefined, parseRecordAccessPolicy } from 'twenty-shared/utils';
-
 import { RECORD_ACCESS_LIMITS } from 'src/engine/twenty-orm/record-access/constants/record-access-limits.constant';
 import { getRecordAccessPolicyRuleSets } from 'src/engine/twenty-orm/record-access/utils/get-record-access-policy-rule-sets.util';
 import {
@@ -14,6 +13,28 @@ export type RecordAccessConfigurationEntry = {
   recordAccessPolicy?: unknown;
   inheritsObjectPermissionsFrom?: string[] | null;
 };
+
+const getMorphSiblingTargets = ({
+  morphId,
+  objectMetadataUniversalIdentifier,
+  fieldsByUniversalIdentifier,
+}: {
+  morphId: string | null | undefined;
+  objectMetadataUniversalIdentifier: string;
+  fieldsByUniversalIdentifier: Partial<Record<string, RecordAccessPathField>>;
+}): string[] =>
+  isDefined(morphId)
+    ? Object.values(fieldsByUniversalIdentifier).flatMap((field) =>
+        isDefined(field) &&
+        field.type === FieldMetadataType.MORPH_RELATION &&
+        field.morphId === morphId &&
+        field.objectMetadataUniversalIdentifier ===
+          objectMetadataUniversalIdentifier &&
+        isDefined(field.relationTargetObjectMetadataUniversalIdentifier)
+          ? [field.relationTargetObjectMetadataUniversalIdentifier]
+          : [],
+      )
+    : [];
 
 const getInheritedObjectUniversalIdentifiers = ({
   policy,
@@ -37,9 +58,19 @@ const getInheritedObjectUniversalIdentifiers = ({
       });
       const lastStep = resolvedPath?.[resolvedPath.length - 1];
 
-      return isDefined(lastStep)
-        ? [lastStep.targetObjectUniversalIdentifier]
-        : [];
+      // a morph step resolves once per branch: each branch is its own edge
+      if (!isDefined(lastStep)) {
+        return [];
+      }
+
+      return lastStep.field.type === FieldMetadataType.MORPH_RELATION
+        ? getMorphSiblingTargets({
+            morphId: lastStep.field.morphId,
+            objectMetadataUniversalIdentifier:
+              lastStep.field.objectMetadataUniversalIdentifier,
+            fieldsByUniversalIdentifier,
+          })
+        : [lastStep.targetObjectUniversalIdentifier];
     }),
   );
 
@@ -140,16 +171,50 @@ export const validateRecordAccessConfiguration = ({
           continue;
         }
 
-        const endObjectUniversalIdentifier =
-          resolvedPath[resolvedPath.length - 1]
-            ?.targetObjectUniversalIdentifier ?? objectUniversalIdentifier;
+        // every step of every branch must land on an object that still exists,
+        // otherwise the engine runs a join the validator never saw
+        const unresolvedStep = resolvedPath.find(
+          (resolvedStep) =>
+            !objectUniversalIdentifiers.has(
+              resolvedStep.targetObjectUniversalIdentifier,
+            ),
+        );
 
-        if (
-          rule.kind === 'member' &&
-          endObjectUniversalIdentifier !==
-            STANDARD_OBJECTS.workspaceMember.universalIdentifier
-        ) {
-          errors.push('Path of a member rule must end at a workspace member');
+        if (isDefined(unresolvedStep)) {
+          errors.push(
+            `Path of a ${rule.kind} rule points at an unknown object`,
+          );
+          continue;
+        }
+
+        if (rule.kind === 'member') {
+          // a member rule has to end at a workspace member on every branch
+          const targetObjectUniversalIdentifiers = resolvedPath[
+            resolvedPath.length - 1
+          ]?.field.type === FieldMetadataType.MORPH_RELATION
+            ? getMorphSiblingTargets({
+                morphId: resolvedPath[resolvedPath.length - 1]?.field.morphId,
+                objectMetadataUniversalIdentifier:
+                  resolvedPath[resolvedPath.length - 1]?.field
+                    .objectMetadataUniversalIdentifier,
+                fieldsByUniversalIdentifier,
+              })
+            : [
+                resolvedPath[resolvedPath.length - 1]
+                  ?.targetObjectUniversalIdentifier,
+              ];
+
+          if (
+            targetObjectUniversalIdentifiers.some(
+              (targetObjectUniversalIdentifier) =>
+                targetObjectUniversalIdentifier !==
+                STANDARD_OBJECTS.workspaceMember.universalIdentifier,
+            )
+          ) {
+            errors.push(
+              'Path of a member rule must end at a workspace member',
+            );
+          }
         }
       }
     }
