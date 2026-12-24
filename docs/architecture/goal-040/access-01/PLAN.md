@@ -620,10 +620,24 @@ Current A09 uses direct SQL and manual `loadPermissionsFromDatabase`, which is n
 - `packages/twenty-server/src/engine/workspace-manager/workspace-migration/workspace-migration-runner/services/workspace-migration-runner.service.ts` (`invalidateCache`)
 - `packages/twenty-server/src/engine/core-modules/user/services/global-workspace-member.listener.ts`
 - `packages/twenty-server/src/engine/metadata-modules/object-permission/object-permission.service.ts`
-- `record-access-acceptance.postgres.spec.ts` (A09 rewrite, R10)
+- Existing PostgreSQL acceptance spec (A09: remove the manual-reload claim and reference the real integration scenario); native GraphQL integration suite (A09/R10 authoritative runtime proof).
 - roleTarget/workspaceMemberRole listeners if needed
 
-**Dependencies:** F06, F10, F15.
+**Dependencies:** F06 and F10. Basic native role assignment and workspace membership revocation are Phase 3 requirements. Dynamic business-group membership scenarios remain F15 / Phase 6; they are not prerequisites for F14.
+
+**Architect amendment — concrete test execution route (2026-12-24):**
+
+- Finish the remaining Phase 3 source corrections and focused unit/SQL tests before attempting the runtime integration scenario. Do not block those corrections on test harness setup.
+- Reuse Twenty's existing application integration harness, not a new standalone DI fixture. Verified repository entry points under `packages/twenty-server/test/integration/`:
+  - `utils/setup-test.ts` starts the actual application using `createApp`, initializes the raw datasource and listens on the configured test port.
+  - `graphql/suites/role/object-permissions.integration-spec.ts` uses the real metadata API, role creation and object-permission upsert factories.
+  - `metadata/suites/role/successful-update-workspace-member-role.integration-spec.ts` uses the real workspace-member role mutation.
+  - `graphql/suites/settings-permissions/workspace-members.integration-spec.ts` provides existing workspace-member request patterns.
+- Add one focused integration spec alongside the existing GraphQL role tests, reusing existing authenticated metadata/data API helpers and role/member setup/cleanup conventions. Extend an existing operation factory only if required to send the record-access policy. Do not create `phase-three-cache.fixture.ts`, reconstruct Nest DI, manually instantiate migration handlers, or retrofit the minimal ORM acceptance datasource (`entities: []`) into an application.
+- Use a disposable test workspace or existing isolated integration test database with dedicated test records, roles and identities. Never modify owner/business records. Verify that the application under test actually runs the candidate Phase 3 source and schema; an older running DEV build is not evidence. Reuse existing test configuration; do not create new ports, services, branches or worktrees. Running DEV API is an alternative only if candidate source/schema and isolation are proven.
+- For each scenario: (1) authenticate a non-admin subject and make a real data request to warm the permission cache; assert exact allowed/denied record IDs; (2) perform the authorized mutation using a separate admin identity and assert successful completion; (3) immediately make the next real data request with the same subject credentials, assert exact changed IDs or expected authorization denial. No sleep, retry-until-pass, manual cache reload, cache flush, restart, direct SQL mutation or mocked invalidation. Include grant and revoke for policy, role permission and native role assignment; include workspace membership removal as the final destructive scenario with a dedicated disposable identity. Verify an unaffected control subject/workspace remains unchanged. Cache-expiry behavior must not reopen access; use existing cache test facilities where available, without substituting them for runtime proof.
+- Keep the existing isolated PostgreSQL harness for SQL/ORM behavior (including live member predicate). Its manual reload is fixture setup only, not evidence of automatic invalidation. A09/R10 runtime evidence may live in the same focused integration spec; cross-reference scenario IDs in the PostgreSQL acceptance report and final evidence matrix. Do not duplicate the same runtime scenario across two harnesses.
+- Execute the focused integration spec once after source corrections; rerun affected checks only after a relevant fix. If existing integration setup cannot run safely under current constraints, record the exact failed command, error and missing prerequisite, preserve completed source/test work, and mark A09/R10 NOT VERIFIED. Do not invent a passing result or mark Phase 3 ready; stop at the Phase 3 boundary after remaining feasible work. Any additional build/infrastructure authorization is a separate architect decision, not an automatic fallback.
 
 **Acceptance criteria:**
 
@@ -778,7 +792,7 @@ The order below places schema/upgrade/backfill of the lifecycle column at the st
 |---|---|---|---|---|
 | 1 | Definite local resolution and full baseline typecheck | F17 | Graphify update | local build + realpath check in TS/Jest/Runtime + once full baseline typecheck |
 | 2 | Record access evaluation core: explicit/implicit combination, fail-closed inheritance, Creator guard, shared budget, validation/runtime parity, Read/Update parent independence | F01, F02, F03, F04, F05, F07 | Phase 1 | related unit tests + R01–R05/F07 scenarios once |
-| 3 | Three-state lifecycle schema/upgrade/backfill migration executed first; policy lifecycle; membership validity including direct Member/FK path; object permission inheritance; real cache invalidation | F13, F10, F06, F08, F14 | Phase 2 | execute Fast Instance column command and Workspace backfill on test DB first; then related unit and PostgreSQL tests for three-state lifecycle, membership/Member path, Explicit Grants, R06/R08/R10/R12 once |
+| 3 | Three-state lifecycle schema/upgrade/backfill migration executed first; policy lifecycle; membership validity including direct Member/FK path; object permission inheritance; real cache invalidation | F13, F10, F06, F08, F14 | Phase 2 | execute Fast Instance column command and Workspace backfill on test DB first; then related unit and PostgreSQL tests for three-state lifecycle, membership/Member path, Explicit Grants, R06/R08/R12 once; A09/R10 via native application integration per F14 |
 | 4 | Remove global state; complete metadata drop guards with pre-migration snapshot and workspace lock | F09, F11 | Phase 3 (especially F10) | guard tests for Object/Field/Role/ObjectPermission drops, simultaneous/cascade drops, two workspaces and concurrency once |
 | 5 | Complete Application Sync protection for policy, inheritance and lifecycle state | F12 | Phase 3 (F10), Phase 4 (F11) | unit tests for Converter/KeepWorkspaceOwned and once Update/Reinstall/Uninstall Sync scenario (R09) |
 | 6 | Real dynamic business grouping including Customers group and complete read path/system object coverage | F15, F16 | Phases 2, 3, 4 | once R11, Root/Joined Query and extended A10/A11/R16 tests |
@@ -837,7 +851,7 @@ Dependencies after correction:
 - Targeted verification once:
   - execute Fast Instance command and Workspace backfill migration on isolated test DB, including rerun idempotency promise (clear/active preserved)
   - related unit tests for lifecycle, permission inheritance, permission intersection, auth member resolution
-  - PostgreSQL tests for membership/Member path, R06/R08/R10/R12 once
+  - PostgreSQL tests for membership/Member path, R06/R08/R12 once; A09/R10 via the existing native application integration route specified in F14, after remaining source corrections. A blocked runtime proof does not block other corrections and does not qualify Phase 3 as ready.
 
 #### Phase 4 — Metadata Drop Guards without Global State (F09, F11)
 
