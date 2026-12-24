@@ -69,7 +69,9 @@ describe('buildRecordAccessGate through buildRowAccessPolicy', () => {
       build(buildSubject({ [deal.id]: [readPolicy('any', [OWNER_RULE])] })),
     );
 
-    expect(normalize(condition.sql)).toBe('("deal"."ownerId" = :p)');
+    expect(normalize(condition.sql)).toBe(
+      '("deal"."ownerId" = :p AND EXISTS (SELECT 1 FROM "workspace"."workspaceMember" AS "x" WHERE "x"."id" = :p AND "x"."deletedAt" IS NULL))',
+    );
     expect(Object.values(condition.parameters)).toEqual([ME]);
   });
 
@@ -93,7 +95,7 @@ describe('buildRecordAccessGate through buildRowAccessPolicy', () => {
     );
 
     expect(normalize(condition.sql)).toBe(
-      '(EXISTS (SELECT 1 FROM "workspace"."branch" AS "x" WHERE ("x"."id" = "deal"."branchId") AND (("x"."deletedAt" IS NULL OR ("deal"."deletedAt" IS NOT NULL AND "x"."deletedAt" >= "deal"."deletedAt"))) AND (EXISTS (SELECT 1 FROM "workspace"."branchMembership" AS "x" WHERE ("x"."branchId" = "x"."id") AND (("x"."deletedAt" IS NULL OR ("x"."deletedAt" IS NOT NULL AND "x"."deletedAt" >= "x"."deletedAt"))) AND ("x"."workspaceMemberId" = :p)))))',
+      '(EXISTS (SELECT 1 FROM "workspace"."branch" AS "x" WHERE ("x"."id" = "deal"."branchId") AND (("x"."deletedAt" IS NULL OR ("deal"."deletedAt" IS NOT NULL AND "x"."deletedAt" >= "deal"."deletedAt"))) AND (EXISTS (SELECT 1 FROM "workspace"."branchMembership" AS "x" WHERE ("x"."branchId" = "x"."id") AND (("x"."deletedAt" IS NULL OR ("x"."deletedAt" IS NOT NULL AND "x"."deletedAt" >= "x"."deletedAt"))) AND ("x"."workspaceMemberId" = :p AND EXISTS (SELECT 1 FROM "workspace"."workspaceMember" AS "x" WHERE "x"."id" = :p AND "x"."deletedAt" IS NULL))))))',
     );
   });
 
@@ -114,10 +116,10 @@ describe('buildRecordAccessGate through buildRowAccessPolicy', () => {
     ).sql;
 
     expect(normalize(anySql)).toMatch(
-      /^\(\("deal"\."ownerId" = :p\) OR \(EXISTS/,
+      /^\(\("deal"\."ownerId" = :p AND EXISTS \(SELECT 1 FROM "workspace"\."workspaceMember" AS "x" WHERE "x"\."id" = :p AND "x"\."deletedAt" IS NULL\)\) OR \(EXISTS/,
     );
     expect(normalize(allSql)).toMatch(
-      /^\(\("deal"\."ownerId" = :p\) AND \(EXISTS/,
+      /^\(\("deal"\."ownerId" = :p AND EXISTS \(SELECT 1 FROM "workspace"\."workspaceMember" AS "x" WHERE "x"\."id" = :p AND "x"\."deletedAt" IS NULL\)\) AND \(EXISTS/,
     );
   });
 
@@ -211,7 +213,7 @@ describe('buildRecordAccessGate through buildRowAccessPolicy', () => {
     expect(build(subject, deal, 'select')).toEqual({ kind: 'open' });
     expect(build(subject, deal, 'update')).toEqual({ kind: 'open' });
     expect(normalize(gated(build(subject, deal, 'soft-delete')).sql)).toBe(
-      '("deal"."ownerId" = :p)',
+      '("deal"."ownerId" = :p AND EXISTS (SELECT 1 FROM "workspace"."workspaceMember" AS "x" WHERE "x"."id" = :p AND "x"."deletedAt" IS NULL))',
     );
     expect(normalize(gated(build(subject, deal, 'delete')).sql)).toBe(
       '("deal"."createdByWorkspaceMemberId" = :p)',
@@ -232,7 +234,7 @@ describe('buildRecordAccessGate through buildRowAccessPolicy', () => {
     );
 
     expect(normalize(condition.sql)).toBe(
-      '(("deal"."ownerId" = :p) AND ("deal"."createdByWorkspaceMemberId" = :p))',
+      '(("deal"."ownerId" = :p AND EXISTS (SELECT 1 FROM "workspace"."workspaceMember" AS "x" WHERE "x"."id" = :p AND "x"."deletedAt" IS NULL)) AND ("deal"."createdByWorkspaceMemberId" = :p))',
     );
   });
 
@@ -312,8 +314,12 @@ describe('buildRecordAccessGate through buildRowAccessPolicy', () => {
     expect(sql).toContain(
       'EXISTS (SELECT 1 FROM "workspace"."company" AS "x" WHERE ("x"."id" = "attachment"."targetCompanyId")',
     );
-    // a restricted parent keeps the creator exception closed
-    expect(sql).not.toContain('"attachment"."createdByWorkspaceMemberId"');
+    // creator stays reachable only as the guarded orphan exception: every
+    // declared parent link must be empty, so a record tied to a restricted
+    // parent stays closed
+    expect(sql).toContain('"attachment"."createdByWorkspaceMemberId"');
+    expect(sql).toContain('"attachment"."targetDealId" IS NULL');
+    expect(sql).toContain('"attachment"."targetCompanyId" IS NULL');
   });
 
   it('hides an INHERITED record of a denied parent and stays open while every parent is open', () => {
@@ -379,7 +385,7 @@ describe('buildRecordAccessGate through buildRowAccessPolicy', () => {
       );
 
       expect(normalize(condition.sql)).toBe(
-        '("plainCompany"."accountOwnerId" = :p)',
+        '("plainCompany"."accountOwnerId" = :p AND EXISTS (SELECT 1 FROM "workspace"."workspaceMember" AS "x" WHERE "x"."id" = :p AND "x"."deletedAt" IS NULL))',
       );
     });
 
@@ -459,44 +465,35 @@ describe('buildRecordAccessGate through buildRowAccessPolicy', () => {
     });
 
     it('R03 the creator rule never accepts a broken inherit link', () => {
-      // an inherit rule naming a field of another object is the policy's own
-      // mistake: nothing is linked through it, so it neither opens nor closes
-      // the record through the creator exception
+      // an inherit rule naming a field of another object is broken metadata:
+      // the inherit branch denies and the creator guard cannot treat the broken
+      // link as an absent parent, so the whole object is denied
       expect(
-        normalize(
-          gated(
-            build(
-              buildSubject({
-                [deal.id]: [
-                  readPolicy('any', [
-                    { kind: 'inherit', path: path('attachmentTargetDeal') },
-                    { kind: 'creator' },
-                  ]),
-                ],
-              }),
-            ),
-          ).sql,
+        build(
+          buildSubject({
+            [deal.id]: [
+              readPolicy('any', [
+                { kind: 'inherit', path: path('attachmentTargetDeal') },
+                { kind: 'creator' },
+              ]),
+            ],
+          }),
         ),
-      ).toBe('("deal"."createdByWorkspaceMemberId" = :p)');
+      ).toEqual({ kind: 'denied' });
 
-      // a deleted field is the policy's own broken declaration: it guards
-      // nothing and the creator rule still works on its own
+      // a deleted field is broken metadata too: no empty-parent shortcut
       expect(
-        normalize(
-          gated(
-            build(
-              buildSubject({
-                [deal.id]: [
-                  readPolicy('any', [
-                    { kind: 'inherit', path: path('deletedField') },
-                    { kind: 'creator' },
-                  ]),
-                ],
-              }),
-            ),
-          ).sql,
+        build(
+          buildSubject({
+            [deal.id]: [
+              readPolicy('any', [
+                { kind: 'inherit', path: path('deletedField') },
+                { kind: 'creator' },
+              ]),
+            ],
+          }),
         ),
-      ).toBe('("deal"."createdByWorkspaceMemberId" = :p)');
+      ).toEqual({ kind: 'denied' });
 
       // metadata that declares a parent the record can no longer resolve is
       // broken, so the creator rule must not admit the record at all

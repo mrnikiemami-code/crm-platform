@@ -43,6 +43,7 @@ const buildField = (
     name: id,
     isActive: true,
     settings: null,
+    objectMetadataId: undefined,
     relationTargetObjectMetadataId: null,
     relationTargetFieldMetadataId: null,
     morphId: null,
@@ -210,20 +211,60 @@ const toMaps = <TEntity extends { id: string; universalIdentifier: string }>(
   universalIdentifiersByApplicationId: {},
 });
 
+const OBJECTS = [
+  workspaceMember,
+  deal,
+  company,
+  plainCompany,
+  customer,
+  branch,
+  branchMembership,
+  attachment,
+];
+for (const object of OBJECTS) {
+  object.fieldIds = Object.values(FIELDS)
+    .filter(
+      (field) =>
+        (field as { objectMetadataId?: string }).objectMetadataId ===
+        object.id,
+    )
+    .map((field) => field.id);
+}
+const objectUniversalIdentifierById = Object.fromEntries(
+  OBJECTS.map((object) => [object.id, object.universalIdentifier]),
+);
+const fieldUniversalIdentifierById = Object.fromEntries(
+  Object.values(FIELDS).map((field) => [field.id, field.universalIdentifier]),
+);
+const flatFields = Object.values(FIELDS).map((field) => ({
+  ...field,
+  objectMetadataUniversalIdentifier:
+    objectUniversalIdentifierById[
+      (field as { objectMetadataId?: string }).objectMetadataId ?? ''
+    ],
+  relationTargetObjectMetadataUniversalIdentifier:
+    (field as { relationTargetObjectMetadataId?: string | null })
+      .relationTargetObjectMetadataId
+      ? objectUniversalIdentifierById[
+          (field as { relationTargetObjectMetadataId: string })
+            .relationTargetObjectMetadataId
+        ]
+      : undefined,
+  relationTargetFieldMetadataUniversalIdentifier:
+    (field as { relationTargetFieldMetadataId?: string | null })
+      .relationTargetFieldMetadataId
+      ? fieldUniversalIdentifierById[
+          (field as { relationTargetFieldMetadataId: string })
+            .relationTargetFieldMetadataId
+        ]
+      : undefined,
+}));
+
 export const ENVIRONMENT: RowAccessPolicyEnvironment = {
   isRecordSharingEnabled: false,
   entityPermissionScopeDeclaration: { status: 'absent' },
-  flatFieldMetadataMaps: toMaps(Object.values(FIELDS)) as never,
-  flatObjectMetadataMaps: toMaps([
-    workspaceMember,
-    deal,
-    company,
-    plainCompany,
-    customer,
-    branch,
-    branchMembership,
-    attachment,
-  ]) as never,
+  flatFieldMetadataMaps: toMaps(flatFields) as never,
+  flatObjectMetadataMaps: toMaps(OBJECTS) as never,
   recordShareTableExpression: '"workspace"."recordShare"',
   resolveTableExpression: (objectMetadataId) =>
     `"workspace"."${objectMetadataId}"`,

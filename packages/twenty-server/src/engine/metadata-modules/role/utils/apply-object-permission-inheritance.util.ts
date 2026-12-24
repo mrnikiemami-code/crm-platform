@@ -1,6 +1,8 @@
 import { type ObjectsPermissions } from 'twenty-shared/types';
 import { isDefined } from 'twenty-shared/utils';
 
+import { type ObjectPermissionsWithExplicitGrants } from 'src/engine/twenty-orm/entity-permission-scope/types/object-permissions-with-explicit-grants.type';
+
 const OBJECT_LEVEL_PERMISSION_KEYS = [
   'canReadObjectRecords',
   'canUpdateObjectRecords',
@@ -8,9 +10,26 @@ const OBJECT_LEVEL_PERMISSION_KEYS = [
   'canDestroyObjectRecords',
 ] as const;
 
+type ExplicitGrants = NonNullable<
+  ObjectPermissionsWithExplicitGrants['explicitObjectRecordsGrants']
+>;
+
+const getExplicitGrants = (
+  objectPermissions: ObjectsPermissions[string],
+): ExplicitGrants | undefined =>
+  (objectPermissions as ObjectPermissionsWithExplicitGrants)
+    .explicitObjectRecordsGrants;
+
 const denyEverything = (objectsPermissions: ObjectsPermissions, id: string) => {
   for (const key of OBJECT_LEVEL_PERMISSION_KEYS) {
     objectsPermissions[id][key] = false;
+  }
+
+  const explicitGrants = getExplicitGrants(objectsPermissions[id]);
+
+  if (isDefined(explicitGrants)) {
+    explicitGrants.canReadObjectRecords = false;
+    explicitGrants.canUpdateObjectRecords = false;
   }
 };
 
@@ -89,6 +108,26 @@ export const applyObjectPermissionInheritance = ({
         for (const key of OBJECT_LEVEL_PERMISSION_KEYS) {
           objectsPermissions[objectMetadataId][key] &&=
             objectsPermissions[sourceId][key];
+        }
+
+        // the explicit grants are a narrower view of the same object-level
+        // permission; capping them too keeps residual consumers from reading a
+        // grant the parent already denied
+        const explicitGrants = getExplicitGrants(
+          objectsPermissions[objectMetadataId],
+        );
+
+        if (isDefined(explicitGrants)) {
+          const sourceGrants = getExplicitGrants(
+            objectsPermissions[sourceId],
+          );
+
+          explicitGrants.canReadObjectRecords &&=
+            (sourceGrants?.canReadObjectRecords ??
+              objectsPermissions[sourceId].canReadObjectRecords === true);
+          explicitGrants.canUpdateObjectRecords &&=
+            (sourceGrants?.canUpdateObjectRecords ??
+              objectsPermissions[sourceId].canUpdateObjectRecords === true);
         }
       }
     }

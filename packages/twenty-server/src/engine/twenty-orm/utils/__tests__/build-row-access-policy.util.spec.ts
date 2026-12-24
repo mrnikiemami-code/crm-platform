@@ -72,9 +72,11 @@ const attachmentFields = [note, person].map((parent, index) =>
     id: attachmentFieldIds[index],
     universalIdentifier: `${attachmentFieldIds[index]}-uid`,
     objectMetadataId: attachment.id,
+    objectMetadataUniversalIdentifier: attachment.universalIdentifier,
     name: parent.nameSingular,
     type: FieldMetadataType.RELATION,
     relationTargetObjectMetadataId: parent.id,
+    relationTargetObjectMetadataUniversalIdentifier: parent.universalIdentifier,
     settings: {
       relationType: RelationType.MANY_TO_ONE,
       joinColumnName: `target${parent.nameSingular}`,
@@ -95,10 +97,16 @@ const environment: RowAccessPolicyEnvironment = {
   } as never,
   flatObjectMetadataMaps: {
     byUniversalIdentifier: Object.fromEntries(
-      [note, person].map((parent) => [parent.universalIdentifier, parent]),
+      [note, person, attachment].map((object) => [
+        object.universalIdentifier,
+        object,
+      ]),
     ),
     universalIdentifierById: Object.fromEntries(
-      [note, person].map((parent) => [parent.id, parent.universalIdentifier]),
+      [note, person, attachment].map((object) => [
+        object.id,
+        object.universalIdentifier,
+      ]),
     ),
   } as never,
   recordShareTableExpression: '"workspace"."recordShare"',

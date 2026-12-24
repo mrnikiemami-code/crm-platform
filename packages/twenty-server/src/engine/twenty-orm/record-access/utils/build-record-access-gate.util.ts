@@ -35,70 +35,48 @@ export type RecordAccessGateInput = {
   evaluation: RecordAccessEvaluation;
 };
 
-export const createRecordAccessEvaluation =
-  (): RecordAccessEvaluation => ({
-    subqueryCount: 0,
-    maxSubqueryCount: RECORD_ACCESS_LIMITS.maxSubqueriesPerEvaluation,
-    isExhausted: false,
-  });
+export const createRecordAccessEvaluation = (): RecordAccessEvaluation => ({
+  subqueryCount: 0,
+  maxSubqueryCount: RECORD_ACCESS_LIMITS.maxSubqueriesPerEvaluation,
+  isExhausted: false,
+});
 
+// mirrors resolveImplicitInheritedRecordAccessPolicy: one rule set over every
+// declared parent plus the creator exception, whose guard is compiled by
+// compileEmptyInheritLinks so an orphan record keeps its native creator access
 const buildImplicitRestriction = (
   parentFieldUniversalIdentifiers: string[],
 ): RecordAccessPolicy => ({
   version: 1,
   read: {
     match: 'any',
-    rules: parentFieldUniversalIdentifiers.map(
-      (fieldUniversalIdentifier): RecordAccessRule => ({
-        kind: 'inherit',
-        path: [{ fieldUniversalIdentifier }],
-      }),
-    ),
+    rules: [
+      ...parentFieldUniversalIdentifiers.map(
+        (fieldUniversalIdentifier): RecordAccessRule => ({
+          kind: 'inherit',
+          path: [{ fieldUniversalIdentifier }],
+        }),
+      ),
+      { kind: 'creator' } satisfies RecordAccessRule,
+    ],
   },
 });
 
-// an expected parent field is only trusted once it resolves to a live relation
-// whose target object is known; anything else is broken metadata, never an
-// absent parent
+// an expected parent field is only trusted once it strictly resolves to a live
+// relation whose target object is known; anything else is broken metadata,
+// never an absent parent
 const isParentFieldResolved = (
   input: RecordAccessGateInput,
   fieldUniversalIdentifier: string,
 ): boolean => {
-  const { flatFieldMetadataMaps, flatObjectMetadataMaps } =
-    input.context.environment;
-  const flatFieldMetadata =
-    flatFieldMetadataMaps.byUniversalIdentifier[fieldUniversalIdentifier];
-
-  if (
-    !isDefined(flatFieldMetadata) ||
-    flatFieldMetadata.objectMetadataId !== input.target.flatObjectMetadata.id
-  ) {
-    return false;
-  }
-
-  const branches = resolveRecordAccessRuntimeStep({
+  const resolution = resolveRecordAccessRuntimeStep({
     fieldUniversalIdentifier,
     flatObjectMetadata: input.target.flatObjectMetadata,
-    flatFieldMetadataMaps,
-    flatObjectMetadataMaps,
+    flatFieldMetadataMaps: input.context.environment.flatFieldMetadataMaps,
+    flatObjectMetadataMaps: input.context.environment.flatObjectMetadataMaps,
   });
 
-  return (
-    branches.length > 0 &&
-    branches.every(
-      (branch) =>
-        isDefined(
-          flatObjectMetadataMaps.universalIdentifierById[
-            branch.targetFlatObjectMetadata.id
-          ],
-        ) &&
-        isDefined(
-          flatObjectMetadataMaps.byUniversalIdentifier[
-            branch.targetFlatObjectMetadata.universalIdentifier
-          ],
-        ),
-    )
-  );
+  return resolution.kind === 'resolved' && resolution.branches.length > 0;
 };
 
 const areParentFieldsResolved = (
@@ -126,41 +104,19 @@ export const resolveParentFieldUniversalIdentifiers = (
     return 'broken';
   }
 
-  const parentFieldUniversalIdentifiers = implicitPolicy.policy.read === 'all'
-    ? []
-    : implicitPolicy.policy.read.rules.flatMap((rule) =>
-        rule.kind === 'inherit'
-          ? [rule.path[0].fieldUniversalIdentifier]
-          : [],
-      );
+  const parentFieldUniversalIdentifiers =
+    implicitPolicy.policy.read === 'all'
+      ? []
+      : implicitPolicy.policy.read.rules.flatMap((rule) =>
+          rule.kind === 'inherit'
+            ? [rule.path[0].fieldUniversalIdentifier]
+            : [],
+        );
 
   return areParentFieldsResolved(input, parentFieldUniversalIdentifiers)
     ? parentFieldUniversalIdentifiers
     : 'broken';
 };
-
-
-// a rule set made of inherit rules plus the creator exception already admits
-// exactly what its parents admit: the creator rule is compiled together with a
-// guard requiring every declared parent link to be empty
-export const hasGuardedCreatorRuleSet = (
-  policies: (RecordAccessPolicy | null)[],
-): boolean =>
-  policies.some((policy) => {
-    if (!isDefined(policy) || !isDefined(policy.read) || policy.read === 'all') {
-      return false;
-    }
-
-    const { rules } = policy.read;
-    const isInheritOnly = (rule: RecordAccessRule) => rule.kind === 'inherit';
-
-    return (
-      isNonEmptyArray(rules) &&
-      rules.filter(isInheritOnly).length > 0 &&
-      rules.some((rule) => rule.kind === 'creator') &&
-      rules.every((rule) => rule.kind === 'inherit' || rule.kind === 'creator')
-    );
-  });
 
 // an object following its parents is admitted only together with the parents
 // the record is actually linked to; a record with no restriction of its own
@@ -169,36 +125,45 @@ const hasAnyImplicitParentRestricted = (
   input: RecordAccessGateInput,
   parentFieldUniversalIdentifiers: string[],
 ): boolean =>
-  parentFieldUniversalIdentifiers.some((fieldUniversalIdentifier) =>
-    resolveRecordAccessRuntimeStep({
+  parentFieldUniversalIdentifiers.some((fieldUniversalIdentifier) => {
+    const resolution = resolveRecordAccessRuntimeStep({
       fieldUniversalIdentifier,
       flatObjectMetadata: input.target.flatObjectMetadata,
       flatFieldMetadataMaps: input.context.environment.flatFieldMetadataMaps,
       flatObjectMetadataMaps: input.context.environment.flatObjectMetadataMaps,
-    }).some(
-      (branch) =>
-        input.buildReferencedPolicy(
-          {
-            tableAlias: 'record_access_probe',
-            flatObjectMetadata: branch.targetFlatObjectMetadata,
-            operationType: 'select',
-            depth: input.target.depth + 1,
-            // probing the parent is not navigating into it, so the current
-            // object must not be reported as already visited
-            visitedObjectMetadataIds: new Set([
-              ...input.visitedObjectMetadataIds,
-            ]),
-          },
-          input.evaluation,
-        ).kind !== 'open',
-    ),
-  );
+    });
+
+    return (
+      resolution.kind === 'resolved' &&
+      resolution.branches.some(
+        (branch) =>
+          input.buildReferencedPolicy(
+            {
+              tableAlias: 'record_access_probe',
+              flatObjectMetadata: branch.targetFlatObjectMetadata,
+              operationType: 'select',
+              depth: input.target.depth + 1,
+              // probing the parent is not navigating into it, so the current
+              // object must not be reported as already visited
+              visitedObjectMetadataIds: new Set([
+                ...input.visitedObjectMetadataIds,
+              ]),
+            },
+            input.evaluation,
+          ).kind !== 'open',
+      )
+    );
+  });
 
 export const buildRecordAccessGate = (
   input: RecordAccessGateInput,
 ): RowAccessPolicy => {
   const { target, evaluation } = input;
   const objectMetadataId = target.flatObjectMetadata.id;
+
+  if (evaluation.isExhausted) {
+    return { kind: 'denied' };
+  }
 
   if (input.visitedObjectMetadataIds.has(objectMetadataId)) {
     return { kind: 'denied' };
@@ -213,10 +178,6 @@ export const buildRecordAccessGate = (
     visitedObjectMetadataIds.size >
     RECORD_ACCESS_LIMITS.maxInheritanceDepth + 1
   ) {
-    return { kind: 'denied' };
-  }
-
-  if (evaluation.isExhausted) {
     return { kind: 'denied' };
   }
 
@@ -238,15 +199,19 @@ export const buildRecordAccessGate = (
     : [];
 
   // the parents are restricted, so a record of this object only opens when it
-  // really has a parent the subject may read, a parentless one included
+  // really has a parent the subject may read; this implicit restriction is a
+  // separate policy ANDed with every explicit policy, never merged into one
   if (
     parentFieldUniversalIdentifiers.length > 0 &&
-    !hasGuardedCreatorRuleSet(policies) &&
+    !evaluation.isExhausted &&
     hasAnyImplicitParentRestricted(input, parentFieldUniversalIdentifiers)
   ) {
     policies.push(buildImplicitRestriction(parentFieldUniversalIdentifiers));
   }
 
+  if (evaluation.isExhausted) {
+    return { kind: 'denied' };
+  }
 
   if (policies.length === 0) {
     return { kind: 'open' };
@@ -257,8 +222,7 @@ export const buildRecordAccessGate = (
     target,
     // the creator guard spans every parent the object declares, not only the
     // ones a rule set happens to name
-    declaredParentFieldUniversalIdentifiers:
-      parentFieldUniversalIdentifiers,
+    declaredParentFieldUniversalIdentifiers: parentFieldUniversalIdentifiers,
     buildReferencedPolicy: (referencedTarget) =>
       input.buildReferencedPolicy(referencedTarget, evaluation),
     visitedObjectMetadataIds,
@@ -283,11 +247,15 @@ export const buildRecordAccessGate = (
 
   const sql = combineRecordAccessConditions(conditions, 'AND');
 
+  if (evaluation.isExhausted) {
+    return { kind: 'denied' };
+  }
+
   if (sql === RECORD_ACCESS_TRUE_SQL) {
     return { kind: 'open' };
   }
 
-  if (sql === RECORD_ACCESS_FALSE_SQL || evaluation.isExhausted) {
+  if (sql === RECORD_ACCESS_FALSE_SQL) {
     return { kind: 'denied' };
   }
 

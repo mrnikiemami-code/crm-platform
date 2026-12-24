@@ -16,6 +16,7 @@ import { type FlatObjectMetadata } from 'src/engine/metadata-modules/flat-object
 import { RECORD_ACCESS_LIMITS } from 'src/engine/twenty-orm/record-access/constants/record-access-limits.constant';
 import {
   type RecordAccessRuntimeBranch,
+  type RecordAccessRuntimeStepResolution,
   resolveRecordAccessRuntimeStep,
 } from 'src/engine/twenty-orm/record-access/utils/resolve-record-access-runtime-step.util';
 import {
@@ -43,6 +44,10 @@ export type RecordAccessCompileState = {
 
 const spendSubqueryBudget = (state: RecordAccessCompileState): boolean => {
   const { evaluation } = state;
+
+  if (evaluation.isExhausted) {
+    return false;
+  }
 
   evaluation.subqueryCount += 1;
 
@@ -97,6 +102,11 @@ const buildLiveRowCondition = (
 ): string =>
   `(${quotedRelatedAlias}."deletedAt" IS NULL OR (${quotedAlias}."deletedAt" IS NOT NULL AND ${quotedRelatedAlias}."deletedAt" >= ${quotedAlias}."deletedAt"))`;
 
+// a member rule proves the membership row of a workspaceMember object is
+// live in the same workspace, not only that a scalar id matches
+const buildLiveMemberRowCondition = (quotedRelatedAlias: string): string =>
+  `${quotedRelatedAlias}."deletedAt" IS NULL`;
+
 const isWorkspaceMemberObject = (flatObjectMetadata: FlatObjectMetadata) =>
   flatObjectMetadata.universalIdentifier ===
   STANDARD_OBJECTS.workspaceMember.universalIdentifier;
@@ -105,7 +115,7 @@ const resolveBranches = (
   state: RecordAccessCompileState,
   fieldUniversalIdentifier: string,
   flatObjectMetadata: FlatObjectMetadata,
-): RecordAccessRuntimeBranch[] =>
+): RecordAccessRuntimeStepResolution =>
   resolveRecordAccessRuntimeStep({
     fieldUniversalIdentifier,
     flatObjectMetadata,
@@ -113,6 +123,9 @@ const resolveBranches = (
     flatObjectMetadataMaps: state.context.environment.flatObjectMetadataMaps,
   });
 
+// viewing the parent is a condition of inheritance on its own; requiring the
+// parent writable adds the update scope as a second ANDed condition and never
+// replaces the read scope
 const compileInheritTerminal = (
   state: RecordAccessCompileState,
   rule: RecordAccessInheritRule,
@@ -120,28 +133,53 @@ const compileInheritTerminal = (
   flatObjectMetadata: FlatObjectMetadata,
 ): string => {
   const isWrite = state.target.operationType !== 'select';
+  const requireParentWritable =
+    rule.requireParentWritable === true && isWrite;
 
-  // the parent object is resolved by the runtime step already, an inherit path
-  // that could not resolve it never reaches this terminal
-  const parentPolicy = state.buildReferencedPolicy({
-    tableAlias,
-    flatObjectMetadata,
-    operationType:
-      rule.requireParentWritable === true && isWrite ? 'update' : 'select',
-    depth: state.target.depth + 1,
-    visitedObjectMetadataIds: state.visitedObjectMetadataIds,
-  });
+  const evaluateParentPolicy = (operationType: 'select' | 'update') =>
+    state.buildReferencedPolicy({
+      tableAlias,
+      flatObjectMetadata,
+      operationType,
+      depth: state.target.depth + 1,
+      visitedObjectMetadataIds: state.visitedObjectMetadataIds,
+    });
 
-  switch (parentPolicy.kind) {
-    case 'open':
-      return RECORD_ACCESS_TRUE_SQL;
-    case 'denied':
-      return RECORD_ACCESS_FALSE_SQL;
-    case 'gated':
-      Object.assign(state.parameters, parentPolicy.condition.parameters);
+  const parentReadPolicy = evaluateParentPolicy('select');
 
-      return parentPolicy.condition.sql;
+  if (parentReadPolicy.kind === 'denied') {
+    return RECORD_ACCESS_FALSE_SQL;
   }
+
+  if (!requireParentWritable) {
+    if (parentReadPolicy.kind === 'open') {
+      return RECORD_ACCESS_TRUE_SQL;
+    }
+
+    Object.assign(state.parameters, parentReadPolicy.condition.parameters);
+
+    return parentReadPolicy.condition.sql;
+  }
+
+  const parentUpdatePolicy = evaluateParentPolicy('update');
+
+  if (parentUpdatePolicy.kind === 'denied') {
+    return RECORD_ACCESS_FALSE_SQL;
+  }
+
+  const conditions: string[] = [];
+
+  if (parentReadPolicy.kind === 'gated') {
+    Object.assign(state.parameters, parentReadPolicy.condition.parameters);
+    conditions.push(parentReadPolicy.condition.sql);
+  }
+
+  if (parentUpdatePolicy.kind === 'gated') {
+    Object.assign(state.parameters, parentUpdatePolicy.condition.parameters);
+    conditions.push(parentUpdatePolicy.condition.sql);
+  }
+
+  return combine(conditions, 'AND');
 };
 
 const compileBranch = ({
@@ -150,12 +188,14 @@ const compileBranch = ({
   branch,
   remainingSteps,
   tableAlias,
+  isFinalMemberBranch,
 }: {
   state: RecordAccessCompileState;
   rule: RecordAccessMemberRule | RecordAccessInheritRule;
   branch: RecordAccessRuntimeBranch;
   remainingSteps: RecordAccessMemberRule['path'];
   tableAlias: string;
+  isFinalMemberBranch: boolean;
 }): string => {
   const quotedAlias = escapeIdentifier(tableAlias);
   const workspaceMemberId = state.context.subject.workspaceMemberId;
@@ -166,9 +206,20 @@ const compileBranch = ({
     branch.kind === 'many-to-one' &&
     isWorkspaceMemberObject(branch.targetFlatObjectMetadata)
   ) {
-    return isDefined(workspaceMemberId)
-      ? `${quotedAlias}.${escapeIdentifier(branch.joinColumnName)} = ${bindParameter(state, workspaceMemberId)}`
-      : RECORD_ACCESS_FALSE_SQL;
+    if (!isDefined(workspaceMemberId) || !spendSubqueryBudget(state)) {
+      return RECORD_ACCESS_FALSE_SQL;
+    }
+
+    // scalar fk equality alone would still match a soft-deleted or missing
+    // membership row; the EXISTS proves a live workspaceMember in this
+    // workspace, which also keeps the same budget as every other branch
+    const memberParameter = bindParameter(state, workspaceMemberId);
+    const memberTable = state.context.environment.resolveTableExpression(
+      branch.targetFlatObjectMetadata.id,
+    );
+    const memberAlias = escapeIdentifier(createAlias());
+
+    return `${quotedAlias}.${escapeIdentifier(branch.joinColumnName)} = ${memberParameter} AND EXISTS (SELECT 1 FROM ${memberTable} AS ${memberAlias} WHERE ${memberAlias}."id" = ${memberParameter} AND ${memberAlias}."deletedAt" IS NULL)`;
   }
 
   if (!spendSubqueryBudget(state)) {
@@ -196,18 +247,20 @@ const compileBranch = ({
     branch.kind === 'many-to-one'
       ? `${quotedRelatedAlias}."id" = ${quotedAlias}.${escapeIdentifier(branch.joinColumnName)}`
       : `${quotedRelatedAlias}.${escapeIdentifier(branch.childJoinColumnName)} = ${quotedAlias}."id"`;
+  const liveRowCondition = isFinalMemberBranch
+    ? buildLiveMemberRowCondition(quotedRelatedAlias)
+    : buildLiveRowCondition(quotedRelatedAlias, quotedAlias);
   const whereClause = combine(
-    [
-      linkCondition,
-      buildLiveRowCondition(quotedRelatedAlias, quotedAlias),
-      innerCondition,
-    ],
+    [linkCondition, liveRowCondition, innerCondition],
     'AND',
   );
 
   return `EXISTS (SELECT 1 FROM ${tableExpression} AS ${quotedRelatedAlias} WHERE ${whereClause})`;
 };
 
+// a path with no branch is either a valid relation that admits nothing or
+// broken metadata; both fail closed, and broken metadata is remembered by the
+// strict resolver before it reaches the compiler
 const compilePath = ({
   state,
   rule,
@@ -232,22 +285,38 @@ const compilePath = ({
     }
 
     const workspaceMemberId = state.context.subject.workspaceMemberId;
+    const memberAlias = escapeIdentifier(tableAlias);
 
     return isWorkspaceMemberObject(flatObjectMetadata) &&
       isDefined(workspaceMemberId)
-      ? `${escapeIdentifier(tableAlias)}."id" = ${bindParameter(state, workspaceMemberId)}`
+      ? `${memberAlias}."id" = ${bindParameter(state, workspaceMemberId)} AND ${memberAlias}."deletedAt" IS NULL`
       : RECORD_ACCESS_FALSE_SQL;
   }
 
   const [step, ...remainingSteps] = steps;
+  const resolution = resolveBranches(
+    state,
+    step.fieldUniversalIdentifier,
+    flatObjectMetadata,
+  );
+
+  if (resolution.kind === 'broken') {
+    return RECORD_ACCESS_FALSE_SQL;
+  }
 
   return combine(
-    resolveBranches(
-      state,
-      step.fieldUniversalIdentifier,
-      flatObjectMetadata,
-    ).map((branch) =>
-      compileBranch({ state, rule, branch, remainingSteps, tableAlias }),
+    resolution.branches.map((branch) =>
+      compileBranch({
+        state,
+        rule,
+        branch,
+        remainingSteps,
+        tableAlias,
+        isFinalMemberBranch:
+          rule.kind === 'member' &&
+          remainingSteps.length === 0 &&
+          isWorkspaceMemberObject(branch.targetFlatObjectMetadata),
+      }),
     ),
     'OR',
   );
@@ -288,10 +357,9 @@ const compileCreator = (
     : RECORD_ACCESS_FALSE_SQL;
 };
 
-// the creator of a record linked to a parent must not see past that parent,
-// so creator only counts while every inherit link of the rule set is really
-// empty; an inherit rule without a usable branch is broken metadata, and a
-// broken link never counts as an absent parent
+// a parent link is only "genuinely empty" when the relation really links
+// nothing: M2O needs a NULL foreign key, O2M a counterless table, MORPH a NULL
+// key on every sibling; a soft-deleted or missing parent row is still a link
 const compileEmptyInheritLinks = (
   state: RecordAccessCompileState,
   rules: RecordAccessRule[],
@@ -303,7 +371,9 @@ const compileEmptyInheritLinks = (
   const inheritFieldUniversalIdentifiers = [
     ...new Set([
       ...rules.flatMap((rule) =>
-        rule.kind === 'inherit' ? [rule.path[0].fieldUniversalIdentifier] : [],
+        rule.kind === 'inherit' && rule.path.length > 0
+          ? [rule.path[0].fieldUniversalIdentifier]
+          : [],
       ),
       ...state.declaredParentFieldUniversalIdentifiers,
     ]),
@@ -311,19 +381,19 @@ const compileEmptyInheritLinks = (
 
   return combine(
     inheritFieldUniversalIdentifiers.map((fieldUniversalIdentifier): string => {
-      const branches = resolveBranches(
+      const resolution = resolveBranches(
         state,
         fieldUniversalIdentifier,
         flatObjectMetadata,
       );
 
-      // the object declares no such relation at all: nothing to link
-      if (branches.length === 0) {
-        return RECORD_ACCESS_TRUE_SQL;
+      // broken metadata never counts as an absent parent
+      if (resolution.kind === 'broken' || resolution.branches.length === 0) {
+        return RECORD_ACCESS_FALSE_SQL;
       }
 
       return combine(
-        branches.map((branch) => {
+        resolution.branches.map((branch) => {
           if (branch.kind === 'many-to-one') {
             return `${quotedAlias}.${escapeIdentifier(branch.joinColumnName)} IS NULL`;
           }
@@ -334,7 +404,9 @@ const compileEmptyInheritLinks = (
 
           const childAlias = escapeIdentifier(createAlias());
 
-          return `NOT EXISTS (SELECT 1 FROM ${state.context.environment.resolveTableExpression(branch.targetFlatObjectMetadata.id)} AS ${childAlias} WHERE ${childAlias}.${escapeIdentifier(branch.childJoinColumnName)} = ${quotedAlias}."id" AND ${buildLiveRowCondition(childAlias, quotedAlias)})`;
+          // any child row, soft-deleted included, means the relation is not
+          // empty; the inner predicate is deliberately not live-row filtered
+          return `NOT EXISTS (SELECT 1 FROM ${state.context.environment.resolveTableExpression(branch.targetFlatObjectMetadata.id)} AS ${childAlias} WHERE ${childAlias}.${escapeIdentifier(branch.childJoinColumnName)} = ${quotedAlias}."id")`;
         }),
         'AND',
       );
@@ -369,8 +441,6 @@ export const compileRecordAccessRuleSet = (
     return RECORD_ACCESS_FALSE_SQL;
   }
 
-  const hasInheritRule = ruleSet.rules.some((rule) => rule.kind === 'inherit');
-
   const conditions = ruleSet.rules.map((rule) => {
     if (
       rule.kind !== 'creator' &&
@@ -381,22 +451,25 @@ export const compileRecordAccessRuleSet = (
 
     const condition = compileRule(state, rule, tableAlias, flatObjectMetadata);
 
-    if (rule.kind !== 'creator' || ruleSet.match !== 'any' || !hasInheritRule) {
-      return condition;
+    // a creator rule admits a record only while every declared parent link of
+    // the object and every inherit link of the rule set is genuinely empty,
+    // in an ANY rule set and an ALL one alike
+    if (rule.kind === 'creator') {
+      return combine(
+        [
+          condition,
+          compileEmptyInheritLinks(
+            state,
+            ruleSet.rules,
+            tableAlias,
+            flatObjectMetadata,
+          ),
+        ],
+        'AND',
+      );
     }
 
-    return combine(
-      [
-        condition,
-        compileEmptyInheritLinks(
-          state,
-          ruleSet.rules,
-          tableAlias,
-          flatObjectMetadata,
-        ),
-      ],
-      'AND',
-    );
+    return condition;
   });
 
   return combine(conditions, ruleSet.match === 'any' ? 'OR' : 'AND');

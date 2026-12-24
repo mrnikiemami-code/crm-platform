@@ -1,4 +1,5 @@
 import { getObjectPermissionUniversalIdentifier } from 'twenty-shared/application';
+import { isDefined } from 'twenty-shared/utils';
 import { v4 } from 'uuid';
 
 import { type FlatApplication } from 'src/engine/core-modules/application/types/flat-application.type';
@@ -55,6 +56,9 @@ export const fromCreateObjectPermissionInputToUniversalFlatObjectPermission = ({
     canSoftDeleteObjectRecords: canSoftDeleteObjectRecords ?? undefined,
     canDestroyObjectRecords: canDestroyObjectRecords ?? undefined,
     recordAccessPolicy: recordAccessPolicy ?? null,
+    recordAccessPolicyState: isDefined(recordAccessPolicy)
+      ? 'active'
+      : 'never_defined',
     inheritsObjectPermissionsFrom: inheritsObjectPermissionsFrom ?? null,
     createdAt: now,
     updatedAt: now,

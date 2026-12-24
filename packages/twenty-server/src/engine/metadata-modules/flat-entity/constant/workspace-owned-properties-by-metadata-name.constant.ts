@@ -15,6 +15,7 @@ export const WORKSPACE_OWNED_PROPERTIES_BY_METADATA_NAME: Partial<{
   // records a role restricts
   objectPermission: [
     'recordAccessPolicy',
+    'recordAccessPolicyState',
     'inheritsObjectPermissionsFrom',
   ],
 };

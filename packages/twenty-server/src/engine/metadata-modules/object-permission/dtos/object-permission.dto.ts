@@ -35,6 +35,9 @@ export class ObjectPermissionDTO {
   @Field(() => GraphQLJSON, { nullable: true })
   recordAccessPolicy?: RecordAccessPolicy | null;
 
+  @Field(() => String, { nullable: true })
+  recordAccessPolicyState?: string | null;
+
   @Field(() => [String], { nullable: true })
   inheritsObjectPermissionsFrom?: string[] | null;
 

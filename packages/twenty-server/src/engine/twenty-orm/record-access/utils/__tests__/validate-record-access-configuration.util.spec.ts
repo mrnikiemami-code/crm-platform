@@ -17,10 +17,13 @@ const relationField = (
   objectMetadataUniversalIdentifier: string,
   relationTargetObjectMetadataUniversalIdentifier: string,
   relationType: RelationType,
+  relationTargetFieldMetadataUniversalIdentifier?: string,
 ): RecordAccessPathField => ({
   universalIdentifier,
   objectMetadataUniversalIdentifier,
   relationTargetObjectMetadataUniversalIdentifier,
+  relationTargetFieldMetadataUniversalIdentifier:
+    relationTargetFieldMetadataUniversalIdentifier ?? null,
   type: FieldMetadataType.RELATION,
   universalSettings: { relationType },
 });
@@ -37,12 +40,14 @@ const FIELDS: Record<string, RecordAccessPathField> = {
     DEAL,
     COMPANY,
     RelationType.MANY_TO_ONE,
+    COMPANY_DEALS,
   ),
   [COMPANY_DEALS]: relationField(
     COMPANY_DEALS,
     COMPANY,
     DEAL,
     RelationType.ONE_TO_MANY,
+    DEAL_COMPANY,
   ),
   [DEAL_NAME]: {
     universalIdentifier: DEAL_NAME,

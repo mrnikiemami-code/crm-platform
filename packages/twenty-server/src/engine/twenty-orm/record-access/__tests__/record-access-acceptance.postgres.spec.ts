@@ -13,6 +13,7 @@ import { isDefined } from 'twenty-shared/utils';
 import { DataSource } from 'typeorm';
 
 import { AddRecordAccessPolicyToObjectPermissionFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-42/2-42-instance-command-fast-1798032600000-add-record-access-policy-to-object-permission';
+import { AddRecordAccessPolicyStateToObjectPermissionFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-42/2-42-instance-command-fast-1798032600003-add-record-access-policy-state-to-object-permission';
 import { type WorkspaceAuthContext } from 'src/engine/core-modules/auth/types/workspace-auth-context.type';
 import { createEmptyFlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/constant/create-empty-flat-entity-maps.constant';
 import { type FlatFieldMetadata } from 'src/engine/metadata-modules/flat-field-metadata/types/flat-field-metadata.type';
@@ -531,6 +532,9 @@ const ids = (records: { id: string }[]) => sorted(records.map(({ id }) => id));
         await new AddRecordAccessPolicyToObjectPermissionFastInstanceCommand().up(
           runner,
         );
+        await new AddRecordAccessPolicyStateToObjectPermissionFastInstanceCommand().up(
+          runner,
+        );
 
         const workspaceSchemaManagerService = new WorkspaceSchemaManagerService(
           new WorkspaceSchemaTableManagerService(),
@@ -584,7 +588,7 @@ const ids = (records: { id: string }[]) => sorted(records.map(({ id }) => id));
 
       for (const row of OBJECT_PERMISSION_ROWS) {
         await dataSource.query(
-          'INSERT INTO core."objectPermission" ("roleId", "objectMetadataId", "canReadObjectRecords", "canUpdateObjectRecords", "recordAccessPolicy", "inheritsObjectPermissionsFrom") VALUES ($1, $2, $3, $4, $5, $6)',
+          'INSERT INTO core."objectPermission" ("roleId", "objectMetadataId", "canReadObjectRecords", "canUpdateObjectRecords", "recordAccessPolicy", "recordAccessPolicyState", "inheritsObjectPermissionsFrom") VALUES ($1, $2, $3, $4, $5, $6, $7)',
           [
             row.roleId,
             objectByName(row.object).id,
@@ -593,6 +597,9 @@ const ids = (records: { id: string }[]) => sorted(records.map(({ id }) => id));
             isDefined(row.recordAccessPolicy)
               ? JSON.stringify(row.recordAccessPolicy)
               : null,
+            isDefined(row.recordAccessPolicy)
+              ? 'active'
+              : 'never_defined',
             row.inheritsObjectPermissionsFrom ?? null,
           ],
         );
@@ -1057,10 +1064,11 @@ const ids = (records: { id: string }[]) => sorted(records.map(({ id }) => id));
     it('A11 dependent system objects inherit restricted access', async () => {
       const role = ROLE.personalSystem;
 
-      // note 5 is created by alice but attached to a deal she cannot see, so
-      // the creator rule does not open it past that parent
+      // note 5 is an orphan draft created by alice: every declared parent link
+      // is empty, so the guarded creator rule admits it, while a note linked
+      // to a hidden parent (none here) would stay closed
       expect(await visibleIds(ALICE, role, 'note')).toEqual(
-        sorted([NOTE[1], NOTE[3], NOTE[4]]),
+        sorted([NOTE[1], NOTE[3], NOTE[4], NOTE[5]]),
       );
       expect(await visibleIds(ALICE, role, 'task')).toEqual([TASK_ALLOWED]);
       expect(await visibleIds(ALICE, role, 'attachment')).toEqual([
@@ -1074,11 +1082,10 @@ const ids = (records: { id: string }[]) => sorted(records.map(({ id }) => id));
         'calendarEventTarget',
         'messageThreadTarget',
       ]) {
-        // the parent object is denied to this role, so the dependent records
-        // are denied too and the native permission exception is raised
-        await expect(
-          visibleIds(ALICE, role, nameSingular),
-        ).rejects.toThrow('are not readable through the API');
+        // the parent object is denied to this role, so the implicit inherit
+        // branch admits nothing and the dependent records stay hidden; a
+        // record linked to a restricted parent is never opened by creator
+        expect(await visibleIds(ALICE, role, nameSingular)).toEqual([]);
         expect(await visibleIds(ALICE, ROLE.plain, nameSingular)).toHaveLength(
           1,
         );

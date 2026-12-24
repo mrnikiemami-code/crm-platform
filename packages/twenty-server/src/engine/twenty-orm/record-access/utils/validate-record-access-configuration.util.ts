@@ -1,10 +1,12 @@
 import { STANDARD_OBJECTS } from 'twenty-shared/metadata';
-import { type RecordAccessPolicy, FieldMetadataType } from 'twenty-shared/types';
+import { type RecordAccessPolicy } from 'twenty-shared/types';
 import { isDefined, parseRecordAccessPolicy } from 'twenty-shared/utils';
+
 import { RECORD_ACCESS_LIMITS } from 'src/engine/twenty-orm/record-access/constants/record-access-limits.constant';
 import { getRecordAccessPolicyRuleSets } from 'src/engine/twenty-orm/record-access/utils/get-record-access-policy-rule-sets.util';
 import {
   type RecordAccessPathField,
+  type RecordAccessPathResolution,
   resolveRecordAccessPath,
 } from 'src/engine/twenty-orm/record-access/utils/resolve-record-access-path-step.util';
 
@@ -14,63 +16,63 @@ export type RecordAccessConfigurationEntry = {
   inheritsObjectPermissionsFrom?: string[] | null;
 };
 
-const getMorphSiblingTargets = ({
-  morphId,
-  objectMetadataUniversalIdentifier,
-  fieldsByUniversalIdentifier,
+const getPathError = ({
+  ruleKind,
+  resolution,
 }: {
-  morphId: string | null | undefined;
-  objectMetadataUniversalIdentifier: string;
-  fieldsByUniversalIdentifier: Partial<Record<string, RecordAccessPathField>>;
-}): string[] =>
-  isDefined(morphId)
-    ? Object.values(fieldsByUniversalIdentifier).flatMap((field) =>
-        isDefined(field) &&
-        field.type === FieldMetadataType.MORPH_RELATION &&
-        field.morphId === morphId &&
-        field.objectMetadataUniversalIdentifier ===
-          objectMetadataUniversalIdentifier &&
-        isDefined(field.relationTargetObjectMetadataUniversalIdentifier)
-          ? [field.relationTargetObjectMetadataUniversalIdentifier]
-          : [],
-      )
-    : [];
+  ruleKind: 'member' | 'inherit';
+  resolution: RecordAccessPathResolution<RecordAccessPathField>;
+}): string => {
+  if (resolution.kind === 'resolved') {
+    return '';
+  }
+
+  if (resolution.reason === 'unknown-target-object') {
+    return `Path of a ${ruleKind} rule points at an unknown object`;
+  }
+
+  return `Path of a ${ruleKind} rule does not follow relation fields of the object`;
+};
+
+const getFinalTargets = (
+  resolution: Extract<
+    RecordAccessPathResolution<RecordAccessPathField>,
+    { kind: 'resolved' }
+  >,
+): string[] => {
+  const lastSteps = resolution.resolvedSteps.slice(-1);
+
+  return lastSteps.map((step) => step.targetObjectUniversalIdentifier);
+};
 
 const getInheritedObjectUniversalIdentifiers = ({
   policy,
   objectMetadataUniversalIdentifier,
   fieldsByUniversalIdentifier,
+  objectUniversalIdentifiers,
 }: {
   policy: RecordAccessPolicy;
   objectMetadataUniversalIdentifier: string;
   fieldsByUniversalIdentifier: Partial<Record<string, RecordAccessPathField>>;
+  objectUniversalIdentifiers: Set<string>;
 }): string[] =>
   getRecordAccessPolicyRuleSets(policy).flatMap((ruleSet) =>
     ruleSet.rules.flatMap((rule) => {
-      if (rule.kind !== 'inherit') {
+      if (rule.kind !== 'inherit' || rule.path.length === 0) {
         return [];
       }
 
-      const resolvedPath = resolveRecordAccessPath({
+      const resolution = resolveRecordAccessPath({
         path: rule.path,
         startObjectUniversalIdentifier: objectMetadataUniversalIdentifier,
         fieldsByUniversalIdentifier,
+        objectUniversalIdentifiers,
       });
-      const lastStep = resolvedPath?.[resolvedPath.length - 1];
 
-      // a morph step resolves once per branch: each branch is its own edge
-      if (!isDefined(lastStep)) {
-        return [];
-      }
-
-      return lastStep.field.type === FieldMetadataType.MORPH_RELATION
-        ? getMorphSiblingTargets({
-            morphId: lastStep.field.morphId,
-            objectMetadataUniversalIdentifier:
-              lastStep.field.objectMetadataUniversalIdentifier,
-            fieldsByUniversalIdentifier,
-          })
-        : [lastStep.targetObjectUniversalIdentifier];
+      // a broken path is rejected separately, it creates no inheritance edge
+      return resolution.kind === 'resolved'
+        ? getFinalTargets(resolution)
+        : [];
     }),
   );
 
@@ -158,29 +160,28 @@ export const validateRecordAccessConfiguration = ({
           continue;
         }
 
-        const resolvedPath = resolveRecordAccessPath({
+        const resolution = resolveRecordAccessPath({
           path: rule.path,
           startObjectUniversalIdentifier: objectUniversalIdentifier,
           fieldsByUniversalIdentifier,
+          objectUniversalIdentifiers,
         });
 
-        if (!isDefined(resolvedPath)) {
+        if (resolution.kind === 'broken') {
           errors.push(
-            `Path of a ${rule.kind} rule does not follow relation fields of the object`,
+            getPathError({ ruleKind: rule.kind, resolution }),
           );
           continue;
         }
 
-        // every step of every branch must land on an object that still exists,
-        // otherwise the engine runs a join the validator never saw
-        const unresolvedStep = resolvedPath.find(
+        const unresolvedTarget = resolution.resolvedSteps.find(
           (resolvedStep) =>
             !objectUniversalIdentifiers.has(
               resolvedStep.targetObjectUniversalIdentifier,
             ),
         );
 
-        if (isDefined(unresolvedStep)) {
+        if (isDefined(unresolvedTarget)) {
           errors.push(
             `Path of a ${rule.kind} rule points at an unknown object`,
           );
@@ -188,32 +189,22 @@ export const validateRecordAccessConfiguration = ({
         }
 
         if (rule.kind === 'member') {
-          // a member rule has to end at a workspace member on every branch
-          const targetObjectUniversalIdentifiers = resolvedPath[
-            resolvedPath.length - 1
-          ]?.field.type === FieldMetadataType.MORPH_RELATION
-            ? getMorphSiblingTargets({
-                morphId: resolvedPath[resolvedPath.length - 1]?.field.morphId,
-                objectMetadataUniversalIdentifier:
-                  resolvedPath[resolvedPath.length - 1]?.field
-                    .objectMetadataUniversalIdentifier,
-                fieldsByUniversalIdentifier,
-              })
-            : [
-                resolvedPath[resolvedPath.length - 1]
-                  ?.targetObjectUniversalIdentifier,
-              ];
+          const finalTargets =
+            rule.path.length === 0
+              ? [objectUniversalIdentifier]
+              : getFinalTargets(resolution);
 
+          // every branch of a member rule has to end at a workspace member,
+          // a morph group with one foreign branch is rejected
           if (
-            targetObjectUniversalIdentifiers.some(
+            finalTargets.length === 0 ||
+            finalTargets.some(
               (targetObjectUniversalIdentifier) =>
                 targetObjectUniversalIdentifier !==
                 STANDARD_OBJECTS.workspaceMember.universalIdentifier,
             )
           ) {
-            errors.push(
-              'Path of a member rule must end at a workspace member',
-            );
+            errors.push('Path of a member rule must end at a workspace member');
           }
         }
       }
@@ -243,6 +234,7 @@ export const validateRecordAccessConfiguration = ({
           objectMetadataUniversalIdentifier:
             sameRoleEntry.objectMetadataUniversalIdentifier,
           fieldsByUniversalIdentifier,
+          objectUniversalIdentifiers,
         }),
       );
     }
@@ -253,6 +245,10 @@ export const validateRecordAccessConfiguration = ({
   }
 
   const inheritsFrom = entry.inheritsObjectPermissionsFrom ?? [];
+
+  if (!Array.isArray(inheritsFrom)) {
+    return [...errors, 'Object permissions cannot be inherited from an invalid source'];
+  }
 
   for (const sourceObjectUniversalIdentifier of inheritsFrom) {
     if (
@@ -269,7 +265,9 @@ export const validateRecordAccessConfiguration = ({
     const permissionEdges = new Map<string, string[]>(
       roleEntries.map((sameRoleEntry) => [
         sameRoleEntry.objectMetadataUniversalIdentifier,
-        sameRoleEntry.inheritsObjectPermissionsFrom ?? [],
+        Array.isArray(sameRoleEntry.inheritsObjectPermissionsFrom)
+          ? sameRoleEntry.inheritsObjectPermissionsFrom
+          : [],
       ]),
     );
 

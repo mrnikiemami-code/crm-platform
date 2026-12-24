@@ -192,9 +192,13 @@ export class JwtAuthStrategy extends PassportStrategy(Strategy, 'jwt') {
 
     const workspaceMemberId = flatWorkspaceMemberMaps.idByUserId[user.id];
 
-    const workspaceMember = isDefined(workspaceMemberId)
+    // a soft-deleted membership is revoked even while its row is still cached
+    const cachedWorkspaceMember = isDefined(workspaceMemberId)
       ? flatWorkspaceMemberMaps.byId[workspaceMemberId]
       : undefined;
+    const workspaceMember = isDefined(cachedWorkspaceMember?.deletedAt)
+      ? undefined
+      : cachedWorkspaceMember;
 
     assertIsDefinedOrThrow(
       workspaceMember,

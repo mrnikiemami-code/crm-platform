@@ -12,6 +12,7 @@ import { PurgeSoftDeletedRowLevelPermissionPredicatesCommand } from 'src/databas
 import { InstallSalesFunnelSyncCommand } from 'src/database/commands/upgrade-version-command/2-42/2-42-workspace-command-1793510000000-install-sales-funnel-sync.command';
 import { InstallRecordAccessSyncCommand } from 'src/database/commands/upgrade-version-command/2-42/2-42-workspace-command-1794600000000-install-record-access-sync.command';
 import { RemoveRetiredEntityPermissionScopeDeclarationCommand } from 'src/database/commands/upgrade-version-command/2-42/2-42-workspace-command-1798032600002-remove-retired-entity-permission-scope-declaration.command';
+import { BackfillRecordAccessPolicyStateCommand } from 'src/database/commands/upgrade-version-command/2-42/2-42-workspace-command-1798032600004-backfill-record-access-policy-state.command';
 import { EntityPermissionScopeInventoryCommand } from 'src/database/commands/upgrade-version-command/2-42/entity-permission-scope-inventory.command';
 import { WorkspaceIteratorModule } from 'src/database/commands/command-runners/workspace-iterator.module';
 import { UnpinCreationCommandsOnRecordSelectionCommand } from 'src/database/commands/upgrade-version-command/2-42/2-42-workspace-command-1789634112046-unpin-creation-commands-on-record-selection.command';
@@ -54,6 +55,7 @@ import { WorkspaceSchemaMigrationRunnerActionHandlersModule } from 'src/engine/w
     InstallSalesFunnelSyncCommand,
     InstallRecordAccessSyncCommand,
     RemoveRetiredEntityPermissionScopeDeclarationCommand,
+    BackfillRecordAccessPolicyStateCommand,
     EntityPermissionScopeInventoryCommand,
   ],
   exports: [RelinkWorkflowVersionsToCoreWorkflowsCommand],

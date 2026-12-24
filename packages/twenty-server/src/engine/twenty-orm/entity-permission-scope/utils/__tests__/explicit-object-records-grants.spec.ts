@@ -107,4 +107,150 @@ describe('explicit object records grants', () => {
       false,
     );
   });
+
+  it('caps explicit grants along the inheritance chain instead of keeping the dependent grant', () => {
+    const compute = (override?: Record<string, unknown>) =>
+      new WorkspaceRolesPermissionsCacheService().computeForCache({
+        workspaceId: 'workspace-id',
+        rows: {
+          role: [
+            {
+              id: 'role-id',
+              canReadAllObjectRecords: false,
+              canUpdateAllObjectRecords: false,
+              canSoftDeleteAllObjectRecords: false,
+              canDestroyAllObjectRecords: false,
+              canUpdateAllSettings: false,
+            },
+          ],
+          objectPermission: {
+            byRoleId: new Map([
+              [
+                'role-id',
+                [
+                  {
+                    objectMetadataId: 'item-id',
+                    canReadObjectRecords: true,
+                    canUpdateObjectRecords: true,
+                    inheritsObjectPermissionsFrom: ['parent-uid'],
+                  },
+                  {
+                    objectMetadataId: 'parent-id',
+                    ...override,
+                  },
+                ],
+              ],
+            ]),
+          },
+          rolePermissionFlag: { byRoleId: new Map() },
+          permissionFlag: [],
+          fieldPermission: { byRoleId: new Map() },
+          rowLevelPermissionPredicate: { byRoleId: new Map() },
+          rowLevelPermissionPredicateGroup: { byRoleId: new Map() },
+          objectMetadata: [
+            {
+              id: 'parent-id',
+              isSystem: false,
+              universalIdentifier: 'parent-uid',
+              labelIdentifierFieldMetadataId: null,
+            },
+            {
+              id: 'item-id',
+              isSystem: false,
+              universalIdentifier: 'item-uid',
+              labelIdentifierFieldMetadataId: null,
+            },
+          ],
+        },
+      } as never)['role-id'];
+
+    const dependantWithDeny = compute({ canReadObjectRecords: true, canUpdateObjectRecords: false })['item-id'] as ObjectPermissionsWithExplicitGrants;
+
+    expect(dependantWithDeny.canReadObjectRecords).toBe(true);
+    expect(dependantWithDeny.canUpdateObjectRecords).toBe(false);
+    expect(dependantWithDeny.explicitObjectRecordsGrants).toEqual({
+      canReadObjectRecords: true,
+      canUpdateObjectRecords: false,
+    });
+
+    const dependantWithDefault = compute()['item-id'] as ObjectPermissionsWithExplicitGrants;
+
+    // the parent row carries no explicit grant, so access comes from the broad default only
+    expect(dependantWithDefault.explicitObjectRecordsGrants).toEqual({
+      canReadObjectRecords: false,
+      canUpdateObjectRecords: false,
+    });
+  });
+
+  it('caps explicit grants on a dependent object when the parent is denied and the dependent is a cycle', () => {
+    const computed = new WorkspaceRolesPermissionsCacheService().computeForCache({
+      workspaceId: 'workspace-id',
+      rows: {
+        role: [
+          {
+            id: 'role-id',
+            canReadAllObjectRecords: false,
+            canUpdateAllObjectRecords: false,
+            canSoftDeleteAllObjectRecords: false,
+            canDestroyAllObjectRecords: false,
+            canUpdateAllSettings: false,
+          },
+        ],
+        objectPermission: {
+          byRoleId: new Map([
+            [
+              'role-id',
+              [
+                {
+                  objectMetadataId: 'item-id',
+                  canReadObjectRecords: true,
+                  canUpdateObjectRecords: true,
+                  inheritsObjectPermissionsFrom: ['parent-uid'],
+                },
+                {
+                  objectMetadataId: 'parent-id',
+                  canReadObjectRecords: true,
+                  canUpdateObjectRecords: true,
+                  inheritsObjectPermissionsFrom: ['item-uid'],
+                },
+              ],
+            ],
+          ]),
+        },
+        rolePermissionFlag: { byRoleId: new Map() },
+        permissionFlag: [],
+        fieldPermission: { byRoleId: new Map() },
+        rowLevelPermissionPredicate: { byRoleId: new Map() },
+        rowLevelPermissionPredicateGroup: { byRoleId: new Map() },
+        objectMetadata: [
+          {
+            id: 'parent-id',
+            isSystem: false,
+            universalIdentifier: 'parent-uid',
+            labelIdentifierFieldMetadataId: null,
+          },
+          {
+            id: 'item-id',
+            isSystem: false,
+            universalIdentifier: 'item-uid',
+            labelIdentifierFieldMetadataId: null,
+          },
+        ],
+      },
+    } as never)['role-id'];
+
+    const dependant = computed['item-id'] as ObjectPermissionsWithExplicitGrants;
+    const parent = computed['parent-id'] as ObjectPermissionsWithExplicitGrants;
+
+    expect(dependant.explicitObjectRecordsGrants).toEqual({
+      canReadObjectRecords: false,
+      canUpdateObjectRecords: false,
+    });
+    expect(parent.explicitObjectRecordsGrants).toEqual({
+      canReadObjectRecords: false,
+      canUpdateObjectRecords: false,
+    });
+  });
 });
+
+

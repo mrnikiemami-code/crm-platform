@@ -109,19 +109,28 @@ not architect-accepted until re-verified under the phase acceptance criteria.
 
 ### Phase 1 — Local resolution and baseline typecheck (F17)
 
-- Status: TODO
-- Completed work: none
-- Verification result: not run
-- Remaining work: build local twenty-shared, verify destination realpath, create local link, run full baseline typecheck
-- Next action: start phase 1
+- Status: DONE (not architect-accepted)
+- Completed work: built local `packages/twenty-shared/dist` with the official package build commands (`npx vite build`, `npx tsgo -p tsconfig.lib.json --declaration --emitDeclarationOnly --noEmit false --outDir dist --rootDir src`, `npx tsc-alias`); verified destination realpath (`packages/twenty-server` is not a link) before creating a local junction `packages/twenty-server/node_modules/twenty-shared -> D:\CrmSource\twenty-g040-phase1\packages\twenty-shared`; verified TS (`tsgo --listFiles` resolves `D:/CrmSource/twenty-g040-phase1/packages/twenty-shared/dist/...`), Jest (`require.resolve('twenty-shared/utils')` resolves the worktree dist) and Runtime (node resolves the worktree dist and exposes `parseRecordAccessPolicy`).
+- Verification result: full baseline typecheck `npx tsgo -p tsconfig.json --noEmit` in `packages/twenty-server` exit 0, zero baseline errors. No file written under `D:\CrmSource\twenty` (only pre-existing untracked docs listed by external repo status; unchanged).
+- Remaining work: none for phase 1
+- Next action: phase 2
 
 ### Phase 2 — Record access evaluation core (F01, F02, F03, F04, F05, F07)
 
-- Status: TODO
-- Completed work: none
-- Verification result: not run
-- Remaining work: all phase 2 changes and targeted verification
-- Next action: after phase 1
+- Status: DONE (not architect-accepted)
+- Completed work:
+  - F01: removed `hasGuardedCreatorRuleSet`; explicit policies and the implicit parental restriction are compiled separately and ANDed. `buildImplicitRestriction` mirrors `resolveImplicitInheritedRecordAccessPolicy` (declared parent inherit rules + guarded Creator).
+  - F02/F05: shared strict relation step resolver `resolve-record-access-relation-step.util.ts` returns `{ kind: 'resolved', branches } | { kind: 'broken', reason }`; runtime step resolver, path validator and configuration validator use it, so broken MORPH siblings, broken O2M inverse, wrong ownership/type/target all fail closed.
+  - F03: `compileEmptyInheritLinks` returns `1=0` for broken metadata and distinguishes genuinely empty relations (NULL FK, zero child rows, all morph siblings NULL) from missing/soft-deleted parents; creator is guarded in ANY and ALL sets against every declared parent field and rule-set inherit link.
+  - F04: `RecordAccessEvaluation` budget is threaded through all referenced policy calls including `buildImplicitRestriction`/probe paths; exhaustion always ends in `denied`.
+  - F07: `compileInheritTerminal` always evaluates the parent for `select` and ANDs the `update` parent scope only when `requireParentWritable === true` on a write.
+  - Updated fixtures/mocks for strict universal-identifier resolution and phase-2 unit specs.
+  - Updated A11 acceptance expectation: orphan creator note 5 is admitted by the guarded creator rule; dependent system objects with a denied parent return empty (no native exception) instead of opening.
+- Verification result:
+  - unit: `build-record-access-gate.util.spec.ts`, `validate-record-access-configuration.util.spec.ts`, `build-row-access-policy.util.spec.ts` — 3 suites, 38/38 tests passed.
+  - PostgreSQL: `record-access-acceptance.postgres.spec.ts` against isolated `access01_acceptance_test` (twenty-db-1) — 12/12 passed.
+- Remaining work: none for phase 2
+- Next action: phase 3
 
 ### Phase 3 — Lifecycle schema/migration, policy lifecycle, membership, permission inheritance and cache invalidation (F13, F10, F06, F08, F14)
 

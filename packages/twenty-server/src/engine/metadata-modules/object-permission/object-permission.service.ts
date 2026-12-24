@@ -19,6 +19,7 @@ import {
   PermissionsExceptionMessage,
 } from 'src/engine/metadata-modules/permissions/permissions.exception';
 import { WorkspaceMigrationBuilderException } from 'src/engine/workspace-manager/workspace-migration/exceptions/workspace-migration-builder-exception';
+import { isRecordAccessPolicyRowActive } from 'src/engine/twenty-orm/record-access/utils/resolve-record-access-policy-lifecycle.util';
 import { WorkspaceMigrationValidateBuildAndRunService } from 'src/engine/workspace-manager/workspace-migration/services/workspace-migration-validate-build-and-run-service';
 import { type UniversalFlatObjectPermission } from 'src/engine/workspace-manager/workspace-migration/universal-flat-entity/types/universal-flat-object-permission.type';
 
@@ -154,11 +155,23 @@ export class ObjectPermissionService {
         const effectiveRecordAccessPolicy =
           desired.recordAccessPolicy !== undefined
             ? desired.recordAccessPolicy
-            : current.recordAccessPolicy;
+            : (current.recordAccessPolicy ?? null);
         const effectiveInheritsObjectPermissionsFrom =
           desired.inheritsObjectPermissionsFrom !== undefined
             ? desired.inheritsObjectPermissionsFrom
             : current.inheritsObjectPermissionsFrom;
+        // the state and the JSONB change together in one row update: omitted
+        // policy keeps the stored state, an explicit null clears it and a
+        // policy marks it active
+        const effectiveRecordAccessPolicyState =
+          desired.recordAccessPolicy === null
+            ? 'cleared'
+            : isDefined(desired.recordAccessPolicy)
+              ? 'active'
+              : (current.recordAccessPolicyState ??
+                (isDefined(current.recordAccessPolicy)
+                  ? 'active'
+                  : 'never_defined'));
 
         const canChanged =
           effectiveCanRead !== current.canReadObjectRecords ||
@@ -167,6 +180,7 @@ export class ObjectPermissionService {
           effectiveCanDestroy !== current.canDestroyObjectRecords ||
           JSON.stringify(effectiveRecordAccessPolicy ?? null) !==
             JSON.stringify(current.recordAccessPolicy ?? null) ||
+          effectiveRecordAccessPolicyState !== current.recordAccessPolicyState ||
           JSON.stringify(effectiveInheritsObjectPermissionsFrom ?? null) !==
             JSON.stringify(current.inheritsObjectPermissionsFrom ?? null);
 
@@ -184,6 +198,7 @@ export class ObjectPermissionService {
             canSoftDeleteObjectRecords: effectiveCanSoftDelete,
             canDestroyObjectRecords: effectiveCanDestroy,
             recordAccessPolicy: effectiveRecordAccessPolicy ?? null,
+            recordAccessPolicyState: effectiveRecordAccessPolicyState,
             inheritsObjectPermissionsFrom:
               effectiveInheritsObjectPermissionsFrom ?? null,
             createdAt: current.createdAt,
@@ -197,7 +212,10 @@ export class ObjectPermissionService {
       if (!desiredByObjectMetadataId.has(current.objectMetadataId)) {
         // dropping the row would silently reopen every record of the object
         if (
-          isDefined(current.recordAccessPolicy) ||
+          isRecordAccessPolicyRowActive({
+            recordAccessPolicyState: current.recordAccessPolicyState,
+            recordAccessPolicy: current.recordAccessPolicy,
+          }) ||
           isNonEmptyArray(current.inheritsObjectPermissionsFrom)
         ) {
           throw new PermissionsException(
@@ -216,11 +234,13 @@ export class ObjectPermissionService {
           roleUniversalIdentifier: current.roleUniversalIdentifier,
           objectMetadataUniversalIdentifier:
             current.objectMetadataUniversalIdentifier,
-          canReadObjectRecords: current.canReadObjectRecords,
-          canUpdateObjectRecords: current.canUpdateObjectRecords,
-          canSoftDeleteObjectRecords: current.canSoftDeleteObjectRecords,
-          canDestroyObjectRecords: current.canDestroyObjectRecords,
-          recordAccessPolicy: current.recordAccessPolicy,
+          canReadObjectRecords: current.canReadObjectRecords ?? null,
+          canUpdateObjectRecords: current.canUpdateObjectRecords ?? null,
+          canSoftDeleteObjectRecords:
+            current.canSoftDeleteObjectRecords ?? null,
+          canDestroyObjectRecords: current.canDestroyObjectRecords ?? null,
+          recordAccessPolicy: current.recordAccessPolicy ?? null,
+          recordAccessPolicyState: current.recordAccessPolicyState,
           inheritsObjectPermissionsFrom: current.inheritsObjectPermissionsFrom,
           createdAt: current.createdAt,
           updatedAt: current.updatedAt,

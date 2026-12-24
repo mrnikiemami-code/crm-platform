@@ -1,0 +1,2 @@
+export const ADD_RECORD_ACCESS_POLICY_STATE_TO_OBJECT_PERMISSION_UPGRADE_COMMAND_NAME =
+  '2.42.0_AddRecordAccessPolicyStateToObjectPermissionFastInstanceCommand_1798032600003';

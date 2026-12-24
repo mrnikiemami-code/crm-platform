@@ -12,11 +12,9 @@ import {
   type ObjectsPermissionsByRoleId,
   type RestrictedFieldsPermissions,
 } from 'twenty-shared/types';
-import {
-  isDefined,
-  isNonEmptyArray,
-  parseRecordAccessPolicy,
-} from 'twenty-shared/utils';
+import { isDefined, isNonEmptyArray } from 'twenty-shared/utils';
+
+import { resolveRecordAccessPolicyLifecycle } from 'src/engine/twenty-orm/record-access/utils/resolve-record-access-policy-lifecycle.util';
 
 import { WorkspaceCacheProvider } from 'src/engine/workspace-cache/interfaces/workspace-cache-provider.service';
 
@@ -243,11 +241,15 @@ export class WorkspaceRolesPermissionsCacheService extends WorkspaceCacheProvide
         // a stored policy that no longer parses is a damaged active policy, not
         // an absent one: it reaches the engine as `null` so the record gate
         // denies instead of reopening every record of the object
-        const parsedRecordAccessPolicy = isDefined(
-          objectPermissionRow?.recordAccessPolicy,
-        )
-          ? parseRecordAccessPolicy(objectPermissionRow.recordAccessPolicy)
-          : undefined;
+        const recordAccessPolicyLifecycle = resolveRecordAccessPolicyLifecycle({
+          recordAccessPolicyState:
+            objectPermissionRow?.recordAccessPolicyState,
+          recordAccessPolicy: objectPermissionRow?.recordAccessPolicy,
+        });
+        const parsedRecordAccessPolicy =
+          recordAccessPolicyLifecycle.kind === 'policy'
+            ? recordAccessPolicyLifecycle.policy
+            : undefined;
 
         const objectPermissions: ObjectPermissionsWithExplicitGrants = {
           canReadObjectRecords: canRead,
