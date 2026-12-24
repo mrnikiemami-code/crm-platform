@@ -156,6 +156,14 @@ Status: `ACCESS_01_PHASE_3_PARTIAL_BLOCKED`. Source and test corrections are in 
 
 Remaining gates and expected/actual results are recorded in `ACCEPTANCE.md`. No Phase 4 work started.
 
+#### Final fast-closure attempt
+
+- Local and remote started at architect correction `426a99ae8e0e14f445d21f328e4c7ddbf3f53c76`; fast-forward reported up to date. The production fix was not rewritten. The new runtime-step regression passed all three cases, including rejection of a partially mapped MORPH and direct/reverse native controls.
+- The direct server typecheck reported no production or new test diagnostics. Its only diagnostic was `TS2578` in the unrelated untracked `tmp-check-orm.spec.ts:10`; that file was preserved.
+- Confirmed the two named test databases on `twenty-db-1` and confirmed the Dev app and worker use `default`. Auto mode blocked the authorized `DROP DATABASE ... WITH (FORCE)` operation before execution (`Cloud Storage Mass Delete`). A non-destructive check found `test` empty; auto mode separately blocked provisioning the scoped login and grants on `test` (`Permission Grant`). Verified that no temporary role or credential file was created. Neither PostgreSQL acceptance nor native A09/R10 ran. No command used `--force` to bypass native upgrade checks.
+- A task-only Redis container started on a loopback port and passed `PING`. No app, cache, queue or Pub/Sub test was started. Auto mode blocked stopping and removing the task container (`Interfere With Workloads`); it remained running at the last check as `access01-phase3-redis`. `.env.test` remained byte-for-byte unchanged, and Dev Redis was not modified.
+- Status remains `ACCESS_01_PHASE_3_PARTIAL_BLOCKED`. No Phase 4 or ACCESS-02 work started.
+
 ### Phase 4 — Metadata drop guards without global state (F09, F11)
 
 - Status: TODO
