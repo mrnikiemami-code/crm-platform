@@ -206,22 +206,22 @@ Remaining gates and expected/actual results are recorded in `ACCEPTANCE.md`. No 
 - Replaced the Apple seed dependency with `createNativeRecordAccessWorkspace`, a reusable fixture helper that uses native GraphQL signup, workspace creation, token exchange and activation. The test verified an ACTIVE workspace and a real administrator workspace member. The suite used the resulting admin token and invite to provision two ordinary users, assign native roles, query standard opportunity metadata and create the two test records. Native activation retains its built-in provisioning; no dev seed, direct SQL fixture writes, or security mocks were used.
 - The existing HTTP integration suite passed: 1 suite, 1 test, exit 0, 6.933 s total. Every original assertion ran: exact subject/control visibility after policy, role and assignment changes, `UNAUTHENTICATED` after native membership removal with the original subject bearer, both records still visible to the control, and checked teardown. This is independent of the prior membership listener and expiry evidence.
 - The launcher verified isolated loopback Redis for cache, queue and Pub/Sub and restored `.env.test` byte-for-byte. No Apple reseed or cleanup was needed. Both test databases, isolated Redis and verified backups were retained; DEV was not modified. The scoped SQL fixture remains 14/14 and fresh current-schema initialization remains PASS; neither was repeated. Direct server typecheck reported only the unrelated `tmp-check-orm.spec.ts:10` (`TS2578`).
-- Phase 3 status: `ACCESS_01_PHASE_3_PARTIAL_BLOCKED`. The historical native upgrade and advanced resume gates still lack passing evidence; the current-schema HTTP pass does not cover them.
+- Current architect disposition: `ACCESS_01_PHASE_3_ACCEPTED_WITH_DEFERRED_MIGRATION_GATES`. Historical native upgrade and advanced resume remain mandatory in ACCESS-04, not PASS. Current-schema HTTP evidence does not cover them.
 
 ### Phase 4 — Metadata drop guards without global state (F09, F11)
 
-- Status: TODO
-- Completed work: none
+- Status: APPROVED_FOR_EXECUTION (P4.01–P4.10; PLAN.md §10 and latest owner direction)
+- Completed work: source/design audit only; no Phase 4 implementation claimed.
 - Verification result: not run
-- Remaining work: remove global state, authoritative pre-migration snapshot, workspace migration lock covering snapshot/validation/apply, complete drop guards
-- Next action: after phase 3
+- Remaining work: execute the binding ten packages, including native-first cache decision gate and protected writer coverage.
+- Next action: P4.01; continue independent packages where possible. Stop before Phase 5.
 
 ### Phase 5 — Application sync protection (F12)
 
 - Status: TODO
 - Completed work: none
 - Verification result: not run
-- Remaining work: workspace-owned lifecycle state, manifest converter, sync tests
+- Remaining work: verify existing workspace-owned lifecycle and manifest converter implementation; correct only proven gaps and run targeted sync tests
 - Next action: after phase 4
 
 ### Phase 6 — Real dynamic business grouping and read path coverage (F15, F16)
