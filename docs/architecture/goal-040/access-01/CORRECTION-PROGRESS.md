@@ -180,6 +180,12 @@ Remaining gates and expected/actual results are recorded in `ACCEPTANCE.md`. No 
 - Retain the verified archive at `twenty-db-1:/tmp/access01-phase3-dump.sgiYqV6q/dev.dump` (mode `0600` in a `0700` directory; SHA-256 `203c8c0fb6aacba981d5cd5a28013b5d7aa75c2a7f7d03b80add37b39d5262c1`). It is outside Git; the container-local archive and OS temp files do not survive container replacement or temp-file cleanup, respectively. Do not remove the test databases, test Redis, or backup as Phase 3 cleanup.
 - Status: `ACCESS_01_PHASE_3_PARTIAL_BLOCKED`. No Phase 4 or ACCESS-02 work started.
 
+#### Fresh current-schema test initialization
+
+- Replaced only the backed-up application schemas in `test`, without dropping either test database. Ran the existing TypeORM `migration:run` with the core datasource, then ran `run-instance-commands --include-slow` with no `--force`. Both exited 0. Verified the two record-access fast receipts and the finalizer receipt, all completed and non-initial. Verified JSONB policy storage, the inheritance array, and `recordAccessPolicyState NOT NULL DEFAULT 'never_defined'`. There were no provisioned workspaces during the instance run; this is fresh schema evidence, not a historical data backfill or advanced resume.
+- After switching the local test storage path to the ignored `.local-storage/access01-phase3`, `workspace:seed:dev --light` created the ACTIVE Apple workspace, its schema, users, roles, and opportunity metadata. It exited 0 but logged `Resource path must not contain backslashes` in logic-function prefill on Windows, so the full light seed is not verified. A09/R10 was blocked before launch by Auto mode (`Credential Materialization` for the temporary `.env.test` override); no HTTP or membership-removal result is claimed.
+- `.env.test` was restored byte-for-byte. Both databases, isolated Redis, local test storage, and the verified backup were retained. The separate PostgreSQL fixture remains 14/14; it was not rerun. Phase 3 remains `ACCESS_01_PHASE_3_PARTIAL_BLOCKED`.
+
 ### Phase 4 — Metadata drop guards without global state (F09, F11)
 
 - Status: TODO
