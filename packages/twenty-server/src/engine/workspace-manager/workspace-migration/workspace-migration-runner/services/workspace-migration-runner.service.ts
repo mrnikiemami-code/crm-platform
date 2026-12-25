@@ -1,3 +1,12 @@
+import { WorkspaceEntity } from 'src/engine/core-modules/workspace/workspace.entity';
+import { acquireWorkspaceMetadataWriteLock } from 'src/engine/workspace-manager/workspace-migration/workspace-migration-runner/utils/acquire-workspace-metadata-write-lock.util';
+import { getWorkspaceMigrationRecordAccessDependency } from 'src/engine/workspace-manager/workspace-migration/workspace-migration-runner/utils/get-workspace-migration-record-access-dependency.util';
+import {
+  getChangedWorkspaceMigrationSource,
+  getProtectedWorkspaceMigrationMetadataNames,
+  type ProtectedWorkspaceMigrationSource,
+} from 'src/engine/workspace-manager/workspace-migration/workspace-migration-runner/utils/verify-protected-workspace-migration-source.util';
+import { WorkspaceMigrationRefusal } from 'src/engine/workspace-manager/workspace-migration/workspace-migration-runner/exceptions/workspace-migration-refusal.exception';
 import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 
@@ -185,6 +194,7 @@ export class WorkspaceMigrationRunnerService {
 
   run = async (args: {
     workspaceMigration: WorkspaceMigration;
+    source?: ProtectedWorkspaceMigrationSource;
     workspaceId: string;
   }): Promise<{
     allFlatEntityMaps: AllFlatEntityMaps;
@@ -220,9 +230,11 @@ export class WorkspaceMigrationRunnerService {
 
   private executeRun = async ({
     workspaceMigration: { actions, applicationUniversalIdentifier },
+    source,
     workspaceId,
   }: {
     workspaceMigration: WorkspaceMigration;
+    source?: ProtectedWorkspaceMigrationSource;
     workspaceId: string;
   }): Promise<{
     allFlatEntityMaps: AllFlatEntityMaps;
@@ -273,6 +285,23 @@ export class WorkspaceMigrationRunnerService {
       getMetadataFlatEntityMapsKey,
     );
 
+    const protectedNames = getProtectedWorkspaceMigrationMetadataNames(
+      actions,
+      source,
+    );
+    const searchVectorOnly =
+      !source &&
+      actions.length > 0 &&
+      actions.every(
+        (action) =>
+          action.metadataName === 'fieldMetadata' &&
+          action.type === 'update' &&
+          action.rebuildSearchVector === true &&
+          Object.entries(action.update).every(
+            ([key, value]) => key === 'universalSettings' && value === null,
+          ),
+      );
+    const protectedApply = protectedNames.length > 0 && !searchVectorOnly;
     const cachedAllFlatEntityMaps =
       await this.flatEntityMapsCacheService.getOrRecomputeManyOrAllFlatEntityMaps<
         typeof allFlatEntityMapsKeys
@@ -323,7 +352,7 @@ export class WorkspaceMigrationRunnerService {
       flatApplicationMaps.idByUniversalIdentifier[
         applicationUniversalIdentifier
       ];
-    const flatApplication = isDefined(applicationId)
+    let flatApplication = isDefined(applicationId)
       ? flatApplicationMaps.byId[applicationId]
       : undefined;
 
@@ -339,8 +368,7 @@ export class WorkspaceMigrationRunnerService {
 
     this.logger.perfTime('Runner', 'Transaction execution');
 
-    await queryRunner.connect();
-    await queryRunner.startTransaction();
+    let dispatched = false;
 
     const allMetadataEvents: MetadataEvent[] = [];
     const allAfterCommitSideEffects: AfterCommitSideEffect[] = [];
@@ -356,9 +384,124 @@ export class WorkspaceMigrationRunnerService {
       );
 
     try {
+      await queryRunner.connect();
+      await queryRunner.startTransaction();
       await queryRunner.query(`SET LOCAL lock_timeout = '8s'`);
 
+      if (protectedApply) {
+        await acquireWorkspaceMetadataWriteLock(queryRunner, workspaceId);
+
+        const workspace = await queryRunner.manager.findOne(WorkspaceEntity, {
+          where: { id: workspaceId },
+        });
+        const rebind = source?.callerSource?.rebind;
+
+        if (
+          !source ||
+          !workspace ||
+          (rebind && workspace.defaultRoleId !== rebind.defaultRoleId)
+        ) {
+          throw new WorkspaceMigrationRefusal(
+            'conflict',
+            applicationUniversalIdentifier,
+          );
+        }
+
+        const keys = [
+          ...new Set([
+            ...allFlatEntityMapsKeys,
+            ...(source.callerSource ? ['flatRoleMaps' as const] : []),
+            ...(rebind ? ['flatRoleTargetMaps' as const] : []),
+            ...protectedNames.map(getMetadataFlatEntityMapsKey),
+            ...(Object.keys(
+              source.dependencyAllFlatEntityMaps ?? {},
+            ) as (keyof AllFlatEntityMaps)[]),
+            'flatObjectMetadataMaps',
+            'flatFieldMetadataMaps',
+            'flatObjectPermissionMaps',
+            'flatApplicationMaps',
+          ] as const),
+        ];
+        const committed = await this.workspaceCacheService.readCommittedMaps(
+          queryRunner.manager,
+          workspaceId,
+          keys,
+        );
+        const changed = getChangedWorkspaceMigrationSource({
+          actions,
+          applicationUniversalIdentifier,
+          committedMaps: committed,
+          source,
+        });
+
+        if (
+          changed ||
+          committed.flatApplicationMaps.idByUniversalIdentifier[
+            applicationUniversalIdentifier
+          ] !== applicationId
+        ) {
+          throw new WorkspaceMigrationRefusal(
+            'conflict',
+            changed ?? applicationUniversalIdentifier,
+          );
+        }
+
+        const dependency = await getWorkspaceMigrationRecordAccessDependency({
+          actions,
+          committedMaps: committed,
+          queryRunner,
+          workspaceId,
+        });
+
+        if (dependency) {
+          throw new WorkspaceMigrationRefusal(
+            'dependency',
+            dependency.universalIdentifier,
+          );
+        }
+
+        allFlatEntityMaps = committed;
+        flatApplication = committed.flatApplicationMaps.byId[applicationId];
+        if (!flatApplication) {
+          throw new WorkspaceMigrationRefusal(
+            'conflict',
+            applicationUniversalIdentifier,
+          );
+        }
+        if (rebind) {
+          const updates = actions.filter(
+            (action) =>
+              action.metadataName === 'roleTarget' && action.type === 'update',
+          );
+          const firstDelete = actions.findIndex(
+            (action) =>
+              action.metadataName === 'role' && action.type === 'delete',
+          );
+          if (firstDelete < 0) {
+            throw new WorkspaceMigrationRefusal(
+              'conflict',
+              rebind.defaultRoleId,
+            );
+          }
+          const remaining = actions.filter(
+            (action) => !updates.some((update) => update === action),
+          );
+          const insertion = remaining.findIndex(
+            (action) =>
+              action.metadataName === 'role' && action.type === 'delete',
+          );
+          actions.splice(
+            0,
+            actions.length,
+            ...remaining.slice(0, insertion),
+            ...updates,
+            ...remaining.slice(insertion),
+          );
+        }
+      }
+
       for (const action of actions) {
+        dispatched = true;
         const actionStart = performance.now();
         const {
           partialOptimisticCache,
@@ -448,7 +591,9 @@ export class WorkspaceMigrationRunnerService {
         }`,
         'Runner',
       );
-      await this.logBlockingDbActivity();
+      if (dispatched) {
+        await this.logBlockingDbActivity();
+      }
 
       if (queryRunner.isTransactionActive && !queryRunner.isReleased) {
         await queryRunner
@@ -464,6 +609,17 @@ export class WorkspaceMigrationRunnerService {
           `[install-perf] skipping rollback (txnActive=${queryRunner.isTransactionActive} released=${queryRunner.isReleased})`,
           'Runner',
         );
+      }
+
+      if (!dispatched) {
+        if (protectedApply && error?.code === '55P03') {
+          throw new WorkspaceMigrationRefusal(
+            'conflict',
+            applicationUniversalIdentifier,
+          );
+        }
+
+        throw error;
       }
 
       const invertedActions = [...actions].reverse();
@@ -505,6 +661,14 @@ export class WorkspaceMigrationRunnerService {
       });
     } finally {
       await queryRunner.release();
+    }
+
+    if (actions.length === 0) {
+      return {
+        allFlatEntityMaps,
+        metadataEvents: [],
+        hasSchemaMetadataChanged: false,
+      };
     }
 
     const postCommitInvalidateStart = performance.now();

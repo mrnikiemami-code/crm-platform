@@ -6,8 +6,6 @@ import { FieldMetadataType, isFieldMetadataTypeWithDefaultValue } from 'twenty-s
 import { isDefined } from 'twenty-shared/utils';
 
 import { FieldMetadataExceptionCode } from 'src/engine/metadata-modules/field-metadata/field-metadata.exception';
-import { PermissionsExceptionCode } from 'src/engine/metadata-modules/permissions/permissions.exception';
-import { getActiveRecordAccessDroppedByMetadata } from 'src/engine/workspace-manager/workspace-migration/workspace-migration-builder/validators/utils/record-access-dropped-metadata.util';
 import { createEmptyFlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/constant/create-empty-flat-entity-maps.constant';
 import { findFlatEntityByUniversalIdentifier } from 'src/engine/metadata-modules/flat-entity/utils/find-flat-entity-by-universal-identifier.util';
 import { FLAT_FIELD_METADATA_RELATION_PROPERTIES_TO_COMPARE } from 'src/engine/metadata-modules/flat-field-metadata/constants/flat-field-metadata-relation-properties-to-compare.constant';
@@ -349,15 +347,6 @@ export class FlatFieldMetadataValidatorService {
         userFriendlyMessage: msg`Cannot delete, please update the label identifier field first`,
       });
     }
-
-    // a record access policy walks the relation this field carries: dropping the
-    // field would leave the policy unresolvable
-    validationResult.errors.push(
-      ...getActiveRecordAccessDroppedByMetadata({
-        objectUniversalIdentifiers: [],
-        fieldUniversalIdentifiers: [universalIdentifier],
-      }),
-    );
 
     return validationResult;
   }

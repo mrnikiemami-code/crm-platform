@@ -31,7 +31,10 @@ import {
   WorkspaceCacheExceptionCode,
 } from 'src/engine/workspace-cache/exceptions/workspace-cache.exception';
 import { WorkspaceCacheMetricsService } from 'src/engine/workspace-cache/services/workspace-cache-metrics.service';
-import { WorkspaceCacheRowsBatchLoader } from 'src/engine/workspace-cache/services/workspace-cache-rows-batch-loader';
+import {
+  WorkspaceCacheRowsBatchLoader,
+  type WorkspaceCacheRowsSource,
+} from 'src/engine/workspace-cache/services/workspace-cache-rows-batch-loader';
 import {
   WorkspaceCacheKeyName,
   type WorkspaceCacheDataMap,
@@ -508,6 +511,31 @@ export class WorkspaceCacheService implements OnModuleInit, OnModuleDestroy {
     }
 
     return { redisEntries, missingInRedis };
+  }
+
+  async readCommittedMaps<const K extends WorkspaceCacheKeyName[]>(
+    source: WorkspaceCacheRowsSource,
+    workspaceId: string,
+    keys: K,
+  ): Promise<WorkspaceCacheResult<K>> {
+    const loader = new WorkspaceCacheRowsBatchLoader(source, workspaceId);
+
+    await loader.loadRows(this.collectRowsRequirements(keys));
+
+    const result: Partial<WorkspaceCacheDataMap> = {};
+
+    for (const key of keys) {
+      const provider = this.getProviderOrThrow(key);
+
+      Object.assign(result, {
+        [key]: await provider.computeForCache({
+          workspaceId,
+          rows: loader.readRows(provider.rowsRequirement),
+        }),
+      });
+    }
+
+    return result as WorkspaceCacheResult<K>;
   }
 
   private async recomputeDataFromProvider(

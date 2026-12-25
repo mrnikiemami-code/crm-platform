@@ -244,20 +244,22 @@ export class ObjectPermissionService {
       }
     }
 
-    if (
-      flatEntityToCreate.length === 0 &&
-      flatEntityToUpdate.length === 0 &&
-      flatEntityToDelete.length === 0
-    ) {
-      const unchanged = currentObjectPermissionsForRole.filter((op) =>
-        desiredByObjectMetadataId.has(op.objectMetadataId),
-      );
-      return unchanged;
-    }
-
     const buildAndRunResult =
       await this.workspaceMigrationValidateBuildAndRunService.validateBuildAndRunWorkspaceMigration(
         {
+          callerSource: {
+            roles: [flatRole],
+            objects: Object.values(
+              flatObjectMetadataMaps.byUniversalIdentifier,
+            ).filter(
+              (object) =>
+                isDefined(object) && desiredByObjectMetadataId.has(object.id),
+            ),
+            permissions: {
+              roleId: input.roleId,
+              rows: currentObjectPermissionsForRole,
+            },
+          },
           allFlatEntityOperationByMetadataName: {
             objectPermission: {
               flatEntityToCreate,

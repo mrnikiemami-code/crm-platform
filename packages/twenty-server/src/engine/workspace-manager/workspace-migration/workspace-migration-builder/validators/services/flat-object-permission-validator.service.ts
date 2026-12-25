@@ -23,7 +23,6 @@ import { getEmptyFlatEntityValidationError } from 'src/engine/workspace-manager/
 import { FlatEntityUpdateValidationArgs } from 'src/engine/workspace-manager/workspace-migration/workspace-migration-builder/types/universal-flat-entity-update-validation-args.type';
 import { UniversalFlatEntityValidationArgs } from 'src/engine/workspace-manager/workspace-migration/workspace-migration-builder/types/universal-flat-entity-validation-args.type';
 import { validateRoleBelongsToCallerApplication } from 'src/engine/workspace-manager/workspace-migration/workspace-migration-builder/validators/utils/validate-role-belongs-to-caller-application.util';
-import { publishObjectPermissionRecordAccessEntries } from 'src/engine/workspace-manager/workspace-migration/workspace-migration-builder/validators/utils/record-access-dropped-metadata.util';
 
 @Injectable()
 export class FlatObjectPermissionValidatorService {
@@ -321,15 +320,6 @@ export class FlatObjectPermissionValidatorService {
   }: UniversalFlatEntityValidationArgs<
     typeof ALL_METADATA_NAME.objectPermission
   >): FailedFlatEntityValidation<'objectPermission', 'delete'> {
-    // object and field deletions are validated without the object permission
-    // maps, so this run publishes the entries they need to answer "would this
-    // drop open a policy"
-    publishObjectPermissionRecordAccessEntries(
-      Object.values(
-        optimisticFlatObjectPermissionMaps.byUniversalIdentifier,
-      ).filter(isDefined),
-    );
-
     const validationResult = getEmptyFlatEntityValidationError({
       flatEntityMinimalInformation: {
         universalIdentifier,
