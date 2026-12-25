@@ -88,3 +88,18 @@ WHERE ((((EXISTS (SELECT 1 FROM "ws"."person" AS "ra_39624089"
 - Write after-state admission (`assertWrittenRecordsAdmitted`) is a contract stub; create/update-after enforcement is ACCESS-02 scope. Update/delete/restore already filter on the before-scope.
 - Deleting a field or object referenced by an active policy is not rejected by the validator yet; the policy then compiles to FALSE (denied), never open.
 - A11 took about 1.5 s on the first implicit-inheritance query (morph fan-out across every target object); memoization and performance are ACCESS-05 scope.
+
+## Current architect disposition and Phase 4 gates (planned, not executed)
+
+Phase 3: ACCESS_01_PHASE_3_ACCEPTED_WITH_DEFERRED_MIGRATION_GATES. Historical native upgrade and advanced resume are mandatory ACCESS-04 gates; their BLOCKED/UNVERIFIED results above are unchanged. Existing A09/R10 PASS is limited to the executed native fixture, not multi-process concurrency or publication failure.
+
+| Phase 4 gate | Required result | Actual |
+|---|---|---|
+| F09/F11 authoritative guard | No global state; committed dependency and cascade checks before handlers; stale/no-op refusal; unrelated native edits allowed | NOT RUN |
+| Protected writer coverage | Shared transaction boundary or proven safe exclusion; atomic rebind; direct writers and terminal teardown classified | NOT RUN |
+| Concurrency | Same-workspace serialization or bounded conflict; cross-workspace independence; rollback and release; damaged state denied | NOT RUN |
+| Native cache security | New admissions after restrictive commit cannot use stale permissions or bindings; deterministic cross-process, rejected publication, publication failure, rollback and mixed-generation checks | NOT RUN |
+| Native-first scope | Smallest compatible existing/upstream correction; no unauthorized schema or framework; concrete blocker if insufficient | NOT RUN |
+| Delivery | Focused affected verification and actual candidate SHA; no Phase 5 execution | NOT RUN |
+
+PLAN.md §10 and its latest binding owner direction govern implementation. Historical §9 acceptance matrix remains applicable where not superseded. No Phase 4 acceptance is claimed by this documentation update.
