@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 import gql from 'graphql-tag';
+import { createNativeRecordAccessWorkspace } from 'test/integration/graphql/utils/create-native-record-access-workspace.util';
 import { createRoleOperation } from 'test/integration/graphql/utils/create-custom-role-operation-factory.util';
 import { createOneOperationFactory } from 'test/integration/graphql/utils/create-one-operation-factory.util';
 import { deleteOneOperationFactory } from 'test/integration/graphql/utils/delete-one-operation-factory.util';
@@ -16,9 +17,21 @@ import { STANDARD_OBJECTS } from 'twenty-shared/metadata';
 import { type RecordAccessPolicy } from 'twenty-shared/types';
 
 import { ErrorCode } from 'src/engine/core-modules/graphql/utils/graphql-errors.util';
-import { SEED_APPLE_WORKSPACE_ID } from 'src/engine/workspace-manager/dev-seeder/core/constants/seeder-workspaces.constant';
 
 describe('A09/R10: record access on the next authenticated request', () => {
+  let fixture: Awaited<ReturnType<typeof createNativeRecordAccessWorkspace>>;
+
+  beforeAll(async () => {
+    fixture = await createNativeRecordAccessWorkspace();
+  });
+
+  const requestAsAdmin = (
+    operation: Parameters<typeof makeGraphqlAPIRequest>[0],
+  ) => makeGraphqlAPIRequest(operation, fixture.adminToken);
+  const requestMetadataAsAdmin = (
+    operation: Parameters<typeof makeMetadataAPIRequest>[0],
+  ) => makeMetadataAPIRequest(operation, fixture.adminToken);
+
   const memberIds = new Set<string>();
   const roleIds: string[] = [];
   const recordIds: string[] = [];
@@ -26,7 +39,7 @@ describe('A09/R10: record access on the next authenticated request', () => {
 
   const removeMember = async (memberId: string) => {
     expect(memberIds.has(memberId)).toBe(true);
-    const response = await makeMetadataAPIRequest({
+    const response = await requestMetadataAsAdmin({
       query: gql`
         mutation RemoveMember($memberId: String!) {
           deleteUserFromWorkspace(workspaceMemberIdToDelete: $memberId) {
@@ -58,12 +71,12 @@ describe('A09/R10: record access on the next authenticated request', () => {
           gqlFields: 'id',
           recordId,
         };
-        const deleted = await makeGraphqlAPIRequest(
+        const deleted = await requestAsAdmin(
           deleteOneOperationFactory(operation),
         );
         expect(deleted.body.errors).toBeUndefined();
         expect(deleted.body.data.deleteOpportunity.id).toBe(recordId);
-        const destroyed = await makeGraphqlAPIRequest(
+        const destroyed = await requestAsAdmin(
           destroyOneOperationFactory(operation),
         );
         expect(destroyed.body.errors).toBeUndefined();
@@ -80,7 +93,7 @@ describe('A09/R10: record access on the next authenticated request', () => {
 
       if (objectMetadataId !== undefined) {
         await attempt(`clear policy for role ${roleId}`, async () => {
-          const cleared = await makeMetadataAPIRequest(
+          const cleared = await requestMetadataAsAdmin(
             createUpsertObjectPermissionsOperation(
               roleId,
               [{ objectMetadataId, recordAccessPolicy: null }],
@@ -95,7 +108,7 @@ describe('A09/R10: record access on the next authenticated request', () => {
         });
       }
       await attempt(`delete role ${roleId}`, async () => {
-        const response = await makeMetadataAPIRequest({
+        const response = await requestMetadataAsAdmin({
           query: gql`
             mutation DeleteFixtureRole($roleId: UUID!) {
               deleteOneRole(roleId: $roleId)
@@ -111,7 +124,7 @@ describe('A09/R10: record access on the next authenticated request', () => {
   });
 
   it('applies policy, role, assignment and membership changes without renewing credentials', async () => {
-    const objects = await makeMetadataAPIRequest({
+    const objects = await requestMetadataAsAdmin({
       query: gql`
         query {
           objects(paging: { first: 1000 }) {
@@ -132,7 +145,7 @@ describe('A09/R10: record access on the next authenticated request', () => {
     ).node.id;
 
     const createRole = async (canReadAllObjectRecords: boolean) => {
-      const response = await makeMetadataAPIRequest(
+      const response = await requestMetadataAsAdmin(
         createRoleOperation({
           label: `Access ${randomUUID().slice(0, 12)}`,
           description: 'Disposable record access role',
@@ -157,6 +170,7 @@ describe('A09/R10: record access on the next authenticated request', () => {
       const { data, errors } = await updateWorkspaceMemberRole({
         input: { workspaceMemberId, roleId },
         gqlFields: 'id roles { id }',
+        token: fixture.adminToken,
       });
       expect(errors).toBeUndefined();
       expect(data.updateWorkspaceMemberRole).toMatchObject({
@@ -169,15 +183,15 @@ describe('A09/R10: record access on the next authenticated request', () => {
       const response = await makeMetadataAPIRequest(
         signUpInWorkspaceOperationFactory({
           email,
-          workspaceId: SEED_APPLE_WORKSPACE_ID,
-          workspaceInviteHash: 'apple.dev-invite-hash',
+          workspaceId: fixture.workspaceId,
+          workspaceInviteHash: fixture.inviteHash,
         }),
         null,
       );
       expect(response.body.errors).toBeUndefined();
       const { workspace, loginToken } = response.body.data.signUpInWorkspace;
-      expect(workspace.id).toBe(SEED_APPLE_WORKSPACE_ID);
-      const lookup = await makeGraphqlAPIRequest({
+      expect(workspace.id).toBe(fixture.workspaceId);
+      const lookup = await requestAsAdmin({
         query: gql`
           query Member($email: String!) {
             workspaceMember(filter: { userEmail: { eq: $email } }) {
@@ -196,8 +210,7 @@ describe('A09/R10: record access on the next authenticated request', () => {
       await assign(memberId, roleId);
       const { data, errors } = await getAuthTokensFromLoginToken({
         loginToken: loginToken.token,
-        origin:
-          workspace.workspaceUrls?.subdomainUrl ?? 'http://localhost:3001',
+        origin: workspace.workspaceUrls?.subdomainUrl,
       });
       expect(errors).toBeUndefined();
       const token =
@@ -210,7 +223,7 @@ describe('A09/R10: record access on the next authenticated request', () => {
     const control = await join(controlRole);
     expect(subject.memberId).not.toBe(control.memberId);
     for (const ownerId of [subject.memberId, control.memberId]) {
-      const created = await makeGraphqlAPIRequest(
+      const created = await requestAsAdmin(
         createOneOperationFactory({
           objectMetadataSingularName: 'opportunity',
           gqlFields: 'id ownerId',
@@ -264,7 +277,7 @@ describe('A09/R10: record access on the next authenticated request', () => {
       recordAccessPolicy: RecordAccessPolicy | null,
       expected: string[],
     ) => {
-      const response = await makeMetadataAPIRequest(
+      const response = await requestMetadataAsAdmin(
         createUpsertObjectPermissionsOperation(
           policyRole,
           [
@@ -314,7 +327,7 @@ describe('A09/R10: record access on the next authenticated request', () => {
     await assign(subject.memberId, mutableRole);
     await check(ErrorCode.FORBIDDEN);
     for (const canReadAllObjectRecords of [true, false]) {
-      const response = await makeMetadataAPIRequest(
+      const response = await requestMetadataAsAdmin(
         updateOneRoleQueryFactory({
           input: {
             idToUpdate: mutableRole,
@@ -338,7 +351,7 @@ describe('A09/R10: record access on the next authenticated request', () => {
     await check([recordIds[0]]);
     await removeMember(subject.memberId);
     await check(ErrorCode.UNAUTHENTICATED);
-    const removedMember = await makeGraphqlAPIRequest({
+    const removedMember = await requestAsAdmin({
       query: gql`
         query RemovedFixtureMember($id: UUID!) {
           workspaceMembers(filter: { id: { eq: $id } }) {
