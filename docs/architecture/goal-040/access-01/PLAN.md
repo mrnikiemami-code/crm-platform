@@ -970,7 +970,7 @@ Evidence is produced only at final delivery after phase 7 acceptance, not after 
 11. **Backfill evidence:** valid evidence of prior active policy prevents JSONB-NULL → `never_defined`.
 12. **Resolution safety:** check realpath of destination before creating local link; no write on external repo.
 
-## 9. Phase 4 proposal (F09/F11) | Pending Chief Architect approval
+## 9. Phase 4 source audit and proposal (historical; superseded by §10)
 
 **Audit baseline:** `faa2d8a517d1136ca24df26e2ece1cdff0664137`, `feat/crm129-g040-fast-dev`. Local HEAD and the remote ref matched before the audit. A depth-1, 550-token query of the existing Graphify graph located the migration orchestrator and drop utility; findings below were checked against source. No build, test execution, database write, or source/test change was performed. No Phase 4 runtime result is claimed.
 
@@ -1073,3 +1073,41 @@ The file names below locate the planned edits; proposed new test files are not p
 4. **Other writers and rollback.** Confirm remaining protected direct/legacy writers, including membership roleTarget deletion, workflow agent-role cleanup and full workspace teardown, must use the same boundary or are explicitly offline/quiesced with a supported lifecycle exclusion. Do not amend committed historical commands or bypass the guard in system mode. No schema/format/permission-engine change is proposed. Roll back failed transactions through the runner. If a deployed fix must be reverted later, stop destructive metadata operations until equivalent protection is restored; reverting the change must not be treated as permission to make unsafe drops. A new lock service, bespoke cache, trigger, data migration or broad rewrite requires separate approval.
 
 **Planning exit:** `ACCESS_01_PHASE_4_MINIMAL_PLAN_READY_FOR_ARCHITECT_REVIEW`. Stop here; explicit Chief Architect approval is required before any implementation or runtime acceptance work.
+
+
+## 10. Chief Architect decision — shortest safe Phase 4 execution
+
+This section supersedes conflicting implementation choices, estimates and planning stop markers in §9; §9 remains the source audit record. Scope is F09/F11 only. No new planning cycle. Speed is the primary optimization subject to fail-closed correctness and preserving native behavior. Do not claim complete writer coverage until the implementation gate proves it.
+
+### Binding implementation decisions
+
+- Keep the existing runner transaction, native handlers, cache publication and rollback. Use one workspace-namespaced transaction advisory key, existing bounded lock wait, same QueryRunner manager, fresh READ COMMITTED statements after acquisition. No version column, schema migration, new runner, Redis lock or general transaction framework.
+- Reuse WorkspaceCacheRowsBatchLoader and existing mappers where compatible. One authoritative projection of required metadata, indexed once. Compare original source expectations (including absent rows, complete relevant sets, omitted patch values and app ownership) against locked rows; reject stale or incomplete intent with a stable conflict. Do not rebuild twice or introduce a generic provenance framework. Carry only inputs actually consumed by protected actions. Validate and dispatch the same verified actions and resolution maps. Protected no-ops must also check their original inputs. Dry-run remains advisory. Pre-dispatch refusal must not compensate unexecuted actions.
+- One pure dependency guard, no global publisher, reuse existing strict relation/lifecycle/inheritance helpers. Protect committed explicit and implicit dependencies, role/object/app cascades, damaged state and same-batch clear/drop. Allow unrelated changes and approved implicit-only leaves. No changes to runtime SQL compiler.
+- Role deletion: use native roleTarget updates before source-role delete only for verified surviving default-role rebinds; preserve eligibility, exact target set, actor/default restrictions, native cache and rollback. Do not rewrite ordinary assignment. Check affected cardinality for the rebind. Workflow agent-only cleanup: retain automatic cleanup for safe roles, but skip protected or uncertain cleanup (leave unused role); perform the eligibility/assignment/dependency check and deletion under the same workspace fence, preferably native guarded migration. Never use ordinary default-role rebind for cleanup. No workflow redesign.
+- Membership: inspected deleteUserWorkspace has NO explicit shared transaction. Soft deletion gates access by membership; hard deletion directly deletes RoleTarget then membership. Do not pretend an existing transaction exists. Use the smallest same-manager transaction/fence for relevant direct target/liveness writes where needed to serialize rebind; revocation must remain allowed. Verify API-key/agent cascade and liveness paths; no blanket lock on business-record writes.
+- Default role: updateWorkspaceById spreads a previously read entire entity into save. Prevent unrelated settings saves from restoring stale defaultRoleId; fence explicit default-role changes only. Preserve unrelated DNS/settings behavior.
+- ApplicationService.delete has its own transaction and updates file references before deleting the app. Acquire same key and recheck locked app identity and remaining owned/cascade dependencies BEFORE first update. Keep existing hook and storage ordering. Earlier committed migration cannot be rolled back by later refusal; no claim of cross-transaction atomicity. No App Sync redesign; F12 full ownership/reinstall acceptance remains Phase 5.
+- Historical maintenance and terminal workspace purge: no rewrite of historical commands or teardown. Prove existing operational exclusion/admission drain for overlapping protected writes, or fail closed at affected boundary and report precise blocker. Do not silently disable normal workspace deletion or assume its session lock is the same fence. Audit actual direct writers using targeted rg/call sites, not full graph rebuild. Existing direct search-vector routes may retain native behavior only for verified non-domain action shapes.
+- Keep lock off ordinary CRM reads/writes/search/reporting. ACCESS-05 owns million-record benchmark. No new infrastructure, branch, worktree, port, database, browser run or intermediate full build.
+
+### Ten execution packages (replace §9 estimates and execution sequence)
+
+| ID | Deliverable | Local acceptance |
+|---|---|---|
+| P4.01 | Targeted writer inventory and minimal source expectation contract | Every protected route classified; missing provenance rejected; no generic framework |
+| P4.02 | Shared transaction key, fresh projection, stale/no-op check and pre-dispatch refusal | Same manager; no handler on conflict; existing rollback/publication retained |
+| P4.03 | Pure central guard; remove global publisher | No cross-workspace/order leakage; committed snapshot used |
+| P4.04 | Explicit dependency footprint using strict helpers | Direct/reverse/junction/MORPH/member terminal and benign changes |
+| P4.05 | Implicit parents and permission inheritance | Protect incoming/source dependencies; approved leaf and prior clear controls |
+| P4.06 | Native role rebind ordering, guarded workflow cleanup, direct target/default-role boundary | No partial rebind, no lost revocation, safe cleanup preserved |
+| P4.07 | App slice freshness and final app-delete guard; maintenance exclusion | Cross-app dependency protected; no lifecycle rewrite; exact exclusion proof or blocker |
+| P4.08 | One focused native integration suite using existing fixture | Real rejection preserves metadata, schema, bindings and record restriction; positive controls |
+| P4.09 | Deterministic real PG concurrency and damaged-state cases | Both writer orders, stale/no-op/app slice, cross-workspace, rollback/release, direct writer coverage |
+| P4.10 | Final affected verification and evidence in existing records | Actual results and SHA, no repeated unaffected suites, no Phase 5 |
+
+Execute in dependency order; combine overlapping tests and use existing fixtures. No formal report per subtask, no repeated source reads or speculative refactors. One affected typecheck if shared types change, one focused native gate and scoped PG cases, no full regression or browser. Keep existing test DBs and isolated Redis. Final evidence only in ACCEPTANCE.md and CORRECTION-PROGRESS.md. Existing §9 acceptance matrix remains binding except that maintenance exclusion is a source/operational proof, not a mandate to redesign teardown.
+
+The prior 42–66h estimate is not an approved commitment; it includes alternatives and broader verification. Do not replace it with an invented duration. Optimize actual execution by reuse and eliminating duplicated work; report actual elapsed time and any concrete blocker. No arbitrary time cutoff or security shortcut.
+
+Architect approves this bounded implementation direction, not a claim that all writers have already been proven. Stop only for a concrete unresolved security boundary, incompatible native contract requiring broader redesign, or failed acceptance that cannot be fixed within scope. No further planning-only round. Final marker: `ACCESS_01_PHASE_4_READY_FOR_ARCHITECT_REVIEW` only after actual acceptance; otherwise report exact blocker. Do not start Phase 5.
