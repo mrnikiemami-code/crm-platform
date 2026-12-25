@@ -9,6 +9,10 @@ Checkpoint status: `ACCESS_01_PAUSED_FOR_EXECUTION_WORKFLOW_REPAIR`
 
 This document is the single authoritative reference for the ACCESS-01 correction work. It is self-contained: it lists every finding, the agreed technical solution, the final seven-phase order, affected files and functions, dependencies, acceptance criteria, the traceability matrix, and the architectural constraints. Do not re-open architecture decisions confirmed here. Execute with `EXECUTE.md`.
 
+## Current execution authority
+
+Phase 3 is accepted with deferred historical migration gates (mandatory ACCESS-04, not PASS). Phase 4 is authorized under §10, P4.01–P4.10 and the latest binding owner direction. Earlier phase-specific stop instructions, §9 planning exit, historical estimates and candidate architecture alternatives are retained only for traceability and do not override current execution. EXECUTE.md is the current dispatch; CORRECTION-PROGRESS.md records actual status; ACCEPTANCE.md distinguishes executed evidence from planned gates. No new security revision column or independent cache architecture is authorized. Stop before Phase 5.
+
 ## 1. Objective
 
 Fix every finding F01 through F18 without rewriting the confirmed ACCESS-01 architecture. One central native Record Access engine stays in place. All corrections are incremental and must preserve native Twenty behaviour for objects without a policy.
