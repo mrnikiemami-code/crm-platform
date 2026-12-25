@@ -1,0 +1,205 @@
+diff --git a/packages/twenty-server/src/engine/workspace-manager/workspace-migration/workspace-migration-runner/utils/verify-protected-workspace-migration-source.util.ts b/packages/twenty-server/src/engine/workspace-manager/workspace-migration/workspace-migration-runner/utils/verify-protected-workspace-migration-source.util.ts
+--- a/packages/twenty-server/src/engine/workspace-manager/workspace-migration/workspace-migration-runner/utils/verify-protected-workspace-migration-source.util.ts
++++ b/packages/twenty-server/src/engine/workspace-manager/workspace-migration/workspace-migration-runner/utils/verify-protected-workspace-migration-source.util.ts
+@@ -61,15 +61,65 @@
+ 
+ export const getChangedWorkspaceMigrationSource = ({
+   actions,
++  traceWorkspaceId,
+   applicationUniversalIdentifier,
+   committedMaps,
+   source,
+ }: {
++  traceWorkspaceId?: string;
+   actions: AllUniversalWorkspaceMigrationAction[];
+   applicationUniversalIdentifier: string;
+   committedMaps: AllFlatEntityMaps;
+   source: ProtectedWorkspaceMigrationSource;
+ }): string | undefined => {
++  const trace = (
++    stage: string,
++    metadata: string,
++    expected?: object,
++    actual?: object,
++  ) => {
++    if (process.env.NODE_ENV !== 'test' || process.env.ACCESS01_TRACE !== '1') {
++      return;
++    }
++
++    const a = (expected ?? {}) as Record<string, unknown>;
++    const b = (actual ?? {}) as Record<string, unknown>;
++    const keys = new Set(Object.keys(a));
++
++    if (stage.startsWith('caller')) {
++      Object.keys(b).forEach((key) => keys.add(key));
++    }
++
++    const changed = [...keys].filter((key) => !isEqual(a[key], b[key]));
++    const pairedPermutations: string[] = [];
++
++    for (const key of changed.filter((k) => k.endsWith('Ids'))) {
++      const companion = key.slice(0, -3) + 'UniversalIdentifiers';
++      const pairs = (record: Record<string, unknown>) => {
++        const ids = record[key];
++        const uids = record[companion];
++
++        if (!Array.isArray(ids) || !Array.isArray(uids) ||
++          ids.length !== uids.length || new Set(ids).size !== ids.length ||
++          new Set(uids).size !== ids.length ||
++          ![...ids, ...uids].every((id) => typeof id === 'string' && id.length > 0)) {
++          return undefined;
++        }
++
++        return ids.map((id, i) => JSON.stringify([id, uids[i]])).sort();
++      };
++      const before = pairs(a);
++
++      if (before && isEqual(before, pairs(b))) {
++        pairedPermutations.push(key);
++      }
++    }
++
++    console.info('P4_SOURCE', JSON.stringify({
++      workspaceId: traceWorkspaceId, stage, metadata, changed,
++      missing: !!expected && !actual, pairedPermutations,
++    }));
++  };
+   const caller = source.callerSource;
+ 
+   if (caller) {
+@@ -82,6 +132,7 @@
+           ],
+         )
+       ) {
++        trace('caller', 'role', role, committedMaps.flatRoleMaps.byUniversalIdentifier[role.universalIdentifier]);
+         return role.universalIdentifier;
+       }
+     }
+@@ -95,6 +146,7 @@
+           'full',
+         )
+       ) {
++        trace('caller', 'objectMetadata', object, committedMaps.flatObjectMetadataMaps.byUniversalIdentifier[object.universalIdentifier]);
+         return object.universalIdentifier;
+       }
+     }
+@@ -115,6 +167,10 @@
+             ),
+         )
+       ) {
++        const byId = committedMaps.flatObjectPermissionMaps.byUniversalIdentifier;
++        const first = rows.find((entry) => !isEqual(entry, byId[entry.universalIdentifier]));
++        trace(current.length !== rows.length ? 'caller-count' : 'caller-row',
++          'objectPermission', first, first && byId[first.universalIdentifier]);
+         return roleId;
+       }
+     }
+@@ -153,6 +209,7 @@
+             ),
+         )
+       ) {
++        trace('rebind', 'roleTarget');
+         return defaultRoleId;
+       }
+     }
+@@ -176,6 +233,7 @@
+       ) {
+         continue;
+       }
++      trace('missing-maps', name);
+       return name;
+     }
+ 
+@@ -186,6 +244,7 @@
+         isDefined(expected) &&
+         (!isDefined(row) || !matchesExpectedRow(name, expected, row))
+       ) {
++        trace('from', name, expected, row);
+         return identifier;
+       }
+     }
+@@ -199,6 +258,7 @@
+               applicationUniversalIdentifier) &&
+           !isDefined(from[identifier])
+         ) {
++          trace('extra-row', name);
+           return identifier;
+         }
+       }
+@@ -206,6 +266,7 @@
+ 
+     for (const identifier of Object.keys(to)) {
+       if (!isDefined(from[identifier]) && isDefined(current[identifier])) {
++        trace('expected-absent', name);
+         return identifier;
+       }
+     }
+@@ -230,6 +291,7 @@
+         isDefined(expected) &&
+         (!isDefined(row) || !matchesExpectedRow(name, expected, row))
+       ) {
++        trace('dependency', name, expected, row);
+         return identifier;
+       }
+     }
+diff --git a/packages/twenty-server/src/engine/workspace-manager/workspace-migration/workspace-migration-runner/services/workspace-migration-runner.service.ts b/packages/twenty-server/src/engine/workspace-manager/workspace-migration/workspace-migration-runner/services/workspace-migration-runner.service.ts
+--- a/packages/twenty-server/src/engine/workspace-manager/workspace-migration/workspace-migration-runner/services/workspace-migration-runner.service.ts
++++ b/packages/twenty-server/src/engine/workspace-manager/workspace-migration/workspace-migration-runner/services/workspace-migration-runner.service.ts
+@@ -401,6 +401,9 @@
+           !workspace ||
+           (rebind && workspace.defaultRoleId !== rebind.defaultRoleId)
+         ) {
++          if (process.env.NODE_ENV === 'test' && process.env.ACCESS01_TRACE === '1') {
++            console.info('P4_RUNNER', JSON.stringify({ workspaceId, stage: !source ? 'source' : !workspace ? 'workspace' : 'default-role' }));
++          }
+           throw new WorkspaceMigrationRefusal(
+             'conflict',
+             applicationUniversalIdentifier,
+@@ -428,6 +431,7 @@
+           keys,
+         );
+         const changed = getChangedWorkspaceMigrationSource({
++          traceWorkspaceId: workspaceId,
+           actions,
+           applicationUniversalIdentifier,
+           committedMaps: committed,
+@@ -440,6 +444,9 @@
+             applicationUniversalIdentifier
+           ] !== applicationId
+         ) {
++          if (process.env.NODE_ENV === 'test' && process.env.ACCESS01_TRACE === '1') {
++            console.info('P4_RUNNER', JSON.stringify({ workspaceId, stage: changed ? 'source-row' : 'app-id' }));
++          }
+           throw new WorkspaceMigrationRefusal(
+             'conflict',
+             changed ?? applicationUniversalIdentifier,
+@@ -463,6 +470,9 @@
+         allFlatEntityMaps = committed;
+         flatApplication = committed.flatApplicationMaps.byId[applicationId];
+         if (!flatApplication) {
++          if (process.env.NODE_ENV === 'test' && process.env.ACCESS01_TRACE === '1') {
++            console.info('P4_RUNNER', JSON.stringify({ workspaceId, stage: 'missing-app' }));
++          }
+           throw new WorkspaceMigrationRefusal(
+             'conflict',
+             applicationUniversalIdentifier,
+@@ -478,6 +488,9 @@
+               action.metadataName === 'role' && action.type === 'delete',
+           );
+           if (firstDelete < 0) {
++            if (process.env.NODE_ENV === 'test' && process.env.ACCESS01_TRACE === '1') {
++              console.info('P4_RUNNER', JSON.stringify({ workspaceId, stage: 'rebind-order' }));
++            }
+             throw new WorkspaceMigrationRefusal(
+               'conflict',
+               rebind.defaultRoleId,
+@@ -613,6 +626,9 @@
+ 
+       if (!dispatched) {
+         if (protectedApply && error?.code === '55P03') {
++          if (process.env.NODE_ENV === 'test' && process.env.ACCESS01_TRACE === '1') {
++            console.info('P4_RUNNER', JSON.stringify({ workspaceId, stage: 'lock-timeout' }));
++          }
+           throw new WorkspaceMigrationRefusal(
+             'conflict',
+             applicationUniversalIdentifier,
