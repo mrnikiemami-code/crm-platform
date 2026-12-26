@@ -41,6 +41,11 @@ import {
   type RowAccessPolicySubject,
 } from 'src/engine/twenty-orm/types/row-access-policy.type';
 import { buildRowAccessPolicy } from 'src/engine/twenty-orm/utils/build-row-access-policy.util';
+import {
+  getCompanyRecordAccessTestMapping,
+  resolveCompanyRecordAccess,
+  validateCompanyRecordAccessWrites,
+} from 'src/engine/twenty-orm/utils/resolve-company-record-access.util';
 import { isObjectOperationPermitted } from 'src/engine/twenty-orm/utils/is-object-operation-permitted.util';
 import { formatData } from 'src/engine/twenty-orm/utils/format-data.util';
 import { formatResult } from 'src/engine/twenty-orm/utils/format-result.util';
@@ -956,6 +961,11 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
       updatedColumns: insertedColumns,
     });
 
+    validateCompanyRecordAccessWrites(
+      this.resolveCompanyRecordAccess(this.options.flatObjectMetadata),
+      formattedRecords,
+    );
+
     this.validateRLSPredicatesForWrittenRecords(
       this.formatResult<ObjectRecord[]>(formattedRecords),
     );
@@ -1010,6 +1020,9 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
       return { identifiers: [], generatedMaps: [], raw: [] };
     }
 
+    const companyAccess = this.resolveCompanyRecordAccess(
+      this.options.flatObjectMetadata,
+    );
     const writableRecordIds = await this.resolveWritableRecordIds({
       ids: inputs.map((input) => input.id),
       operationType: 'update',
@@ -1017,6 +1030,13 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
     const writableInputs = inputs.filter((input) =>
       writableRecordIds.has(input.id),
     );
+
+    if (
+      companyAccess.kind === 'own' &&
+      writableInputs.length !== inputs.length
+    ) {
+      validateCompanyRecordAccessWrites({ kind: 'denied' }, []);
+    }
 
     const recordsBefore: ObjectRecord[] = [];
     const recordsAfter: ObjectRecord[] = [];
@@ -1070,6 +1090,18 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
     const writtenRecords = dataByInputIndex.map((data) =>
       this.formatWriteData(data),
     );
+
+    if (companyAccess.kind === 'own') {
+      validateCompanyRecordAccessWrites(
+        companyAccess,
+        writtenRecords.flatMap((writtenRecord, index) =>
+          rawBeforeByInputIndex[index].flatMap((record) => [
+            record,
+            { ...record, ...writtenRecord },
+          ]),
+        ),
+      );
+    }
 
     await this.validateInheritedParentsAreWritableOrThrow({
       writtenRecords,
@@ -1529,6 +1561,19 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
       updatedColumns: isDefined(setColumns) ? Object.keys(setColumns) : [],
     });
 
+    const companyAccess = this.resolveCompanyRecordAccess(
+      this.options.flatObjectMetadata,
+    );
+
+    validateCompanyRecordAccessWrites(companyAccess, recordsBefore);
+
+    if (companyAccess.kind === 'own' && isDefined(setColumns)) {
+      validateCompanyRecordAccessWrites(
+        companyAccess,
+        recordsBefore.map((record) => ({ ...record, ...setColumns })),
+      );
+    }
+
     if (kind === 'update' && isDefined(setColumns)) {
       this.validateRLSPredicatesForWrittenRecords(
         this.formatResult<ObjectRecord[]>(
@@ -1967,8 +2012,21 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
     });
   }
 
+  private resolveCompanyRecordAccess(objectMetadata: FlatObjectMetadata) {
+    return resolveCompanyRecordAccess({
+      authContext: this.options.authContext,
+      internalContext: this.options.internalContext,
+      objectMetadata,
+      testMapping: this.options.shouldBypassPermissionChecks
+        ? undefined
+        : getCompanyRecordAccessTestMapping(),
+    });
+  }
+
   private resolveRowAccessPolicySubject(): RowAccessPolicySubject {
     return {
+      resolveCompanyRecordAccess: (objectMetadata) =>
+        this.resolveCompanyRecordAccess(objectMetadata),
       objectsPermissions: this.options.objectRecordsPermissions,
       principalIds: resolvePrincipalIdsFromAuthContext({
         authContext: this.options.authContext,

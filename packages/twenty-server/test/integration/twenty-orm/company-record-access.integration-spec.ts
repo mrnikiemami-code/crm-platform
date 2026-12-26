@@ -1,0 +1,720 @@
+import { generateKeyPairSync, randomUUID } from 'crypto';
+
+import { type JwtKeyManagerService } from 'src/engine/core-modules/jwt/services/jwt-key-manager.service';
+import { MessageQueue } from 'src/engine/core-modules/message-queue/message-queue.constants';
+import { type MessageQueueService } from 'src/engine/core-modules/message-queue/services/message-queue.service';
+import { getQueueToken } from 'src/engine/core-modules/message-queue/utils/get-queue-token.util';
+import { type WorkspaceCacheService } from 'src/engine/workspace-cache/services/workspace-cache.service';
+import { getBuiltinModule } from 'node:process';
+
+import { Client } from 'pg';
+
+import { type FindOperator } from 'typeorm';
+
+import { type AccessTokenService } from 'src/engine/core-modules/auth/token/services/access-token.service';
+import { type UserWorkspaceAuthContext } from 'src/engine/core-modules/auth/types/workspace-auth-context.type';
+import { AuthProviderEnum } from 'src/engine/core-modules/workspace/types/workspace.type';
+import { type RoleService } from 'src/engine/metadata-modules/role/role.service';
+import { type RowLevelPermissionPredicateService } from 'src/engine/metadata-modules/row-level-permission-predicate/services/row-level-permission-predicate.service';
+import { type PoolQueryExecutor } from 'src/engine/twenty-orm/executor/pool-query-executor';
+import { type WorkspaceRepository } from 'src/engine/twenty-orm/repository/workspace-repository';
+import { buildSystemAuthContext } from 'src/engine/twenty-orm/utils/build-system-auth-context.util';
+import { WorkspaceOrmManager } from 'src/engine/twenty-orm/workspace-orm.manager';
+import { RowLevelPermissionPredicateOperand } from 'twenty-shared/types';
+
+import { findManyOperationFactory } from 'test/integration/graphql/utils/find-many-operation-factory.util';
+import { findOneOperationFactory } from 'test/integration/graphql/utils/find-one-operation-factory.util';
+import { makeGraphqlAPIRequest } from 'test/integration/graphql/utils/make-graphql-api-request.util';
+import { search } from 'test/integration/graphql/utils/search.util';
+import { type ApplicationService } from 'src/engine/core-modules/application/application.service';
+import { type UserRoleService } from 'src/engine/metadata-modules/user-role/user-role.service';
+import { getAppProviderByClassName } from 'test/integration/utils/get-app-provider-by-class-name.util';
+import { jestExpectToBeDefined } from 'test/utils/jest-expect-to-be-defined.util.test';
+
+const FIXTURE_MEMBERS = Array.from({ length: 2 }, () => ({
+  userId: randomUUID(),
+  userWorkspaceId: randomUUID(),
+  memberId: randomUUID(),
+}));
+const [{ memberId: OWN_MEMBER }, { memberId: OTHER_MEMBER }] = FIXTURE_MEMBERS;
+const OWN_COMPANY = randomUUID();
+const OTHER_COMPANY = randomUUID();
+const UNOWNED_COMPANY = randomUUID();
+const OWN_PERSON = randomUUID();
+const OTHER_PERSON = randomUUID();
+const ADDITIONAL_COMPANIES = Array.from({ length: 9 }, () => randomUUID());
+const WRITE_COMPANIES = Array.from({ length: 3 }, () => randomUUID());
+const COMPANY_IDS = [OWN_COMPANY, OTHER_COMPANY, UNOWNED_COMPANY];
+const FIXTURE_LABEL = `recordaccessprobe${randomUUID().replace(/-/g, '')}`;
+const DENIED = { code: 'PERMISSION_DENIED' };
+
+const runtimeEnv = getBuiltinModule('node:process')!.env;
+const setMode = (
+  workspaceId: string,
+  roleId: string,
+  mode: 'ALL' | 'OWN' | 'NONE',
+) => {
+  runtimeEnv.COMPANY_RECORD_ACCESS_TEST_MAPPING = JSON.stringify({
+    [workspaceId]: { [roleId]: mode },
+  });
+};
+
+const listCompanies = (accessToken: string, first?: number, after?: string) =>
+  makeGraphqlAPIRequest(
+    findManyOperationFactory({
+      objectMetadataSingularName: 'company',
+      objectMetadataPluralName: 'companies',
+      gqlFields: 'id',
+      filter: { id: { in: COMPANY_IDS } },
+      orderBy: [{ name: 'AscNullsLast' }],
+      first,
+      after,
+    }),
+    accessToken,
+  );
+
+const getCompany = (accessToken: string, id: string) =>
+  makeGraphqlAPIRequest(
+    findOneOperationFactory({
+      objectMetadataSingularName: 'company',
+      gqlFields: 'id',
+      filter: { id: { eq: id } },
+    }),
+    accessToken,
+  );
+
+const getListedIds = (response: Awaited<ReturnType<typeof listCompanies>>) => {
+  expect(response.body.errors).toBeUndefined();
+
+  return response.body.data.companies.edges.map(
+    (edge: { node: { id: string } }) => edge.node.id,
+  );
+};
+
+describe('Company record access prototype', () => {
+  let manager: WorkspaceOrmManager;
+  let roleId: string;
+  let workspaceId: string;
+  let workspaceSchema: string;
+  let memberToken: string;
+  let otherMemberToken: string;
+  let userAuth: UserWorkspaceAuthContext;
+  let systemAuth: ReturnType<typeof buildSystemAuthContext>;
+  let fixtureUsersCreated = false;
+  let fixtureRecordsStarted = false;
+  let restoreSigningFixture: (() => void) | undefined;
+
+  let whereId: (id: string | string[]) => { id: string | FindOperator<string[]> };
+
+  const mode = (access: 'ALL' | 'OWN' | 'NONE') =>
+    setMode(workspaceId, roleId, access);
+  const list = (first?: number, after?: string) =>
+    listCompanies(memberToken, first, after);
+
+  const withSystem = <TResult>(
+    run: (
+      company: WorkspaceRepository,
+      person: WorkspaceRepository,
+    ) => Promise<TResult>,
+  ) =>
+    manager.executeInWorkspaceContext(
+      () =>
+        run(
+          manager.getRepository(
+            'company',
+            { shouldBypassPermissionChecks: true },
+            { shouldSkipEventEmission: true },
+          ),
+          manager.getRepository(
+            'person',
+            { shouldBypassPermissionChecks: true },
+            { shouldSkipEventEmission: true },
+          ),
+        ),
+      systemAuth,
+    );
+
+  const withUser = <TResult>(
+    run: (
+      company: WorkspaceRepository,
+      person: WorkspaceRepository,
+    ) => Promise<TResult>,
+  ) =>
+    manager.executeInWorkspaceContext(
+      () =>
+        run(
+          manager.getRepository(
+            'company',
+            { intersectionOf: [roleId] },
+            { shouldSkipEventEmission: true },
+          ),
+          manager.getRepository(
+            'person',
+            { intersectionOf: [roleId] },
+            { shouldSkipEventEmission: true },
+          ),
+        ),
+      userAuth,
+    );
+
+  beforeAll(async () => {
+    const [database] = await global.testDataSource.query(
+      'SELECT current_database() AS name',
+    );
+
+    expect(database.name).toBe('crm_company_access_test');
+
+    const [fixture] = await global.testDataSource.query(
+      `SELECT w.id AS "workspaceId", w."databaseSchema" FROM core.workspace w
+       WHERE w."activationStatus" = 'ACTIVE' AND w."deletedAt" IS NULL
+         AND w."defaultRoleId" IS NOT NULL AND w."workspaceCustomApplicationId" IS NOT NULL
+         AND (SELECT count(*) FROM core."objectMetadata" o WHERE o."workspaceId" = w.id
+              AND o."isActive" AND o."nameSingular" IN ('company', 'person', 'workspaceMember')) = 3
+       ORDER BY (SELECT count(*) FROM core."userWorkspace" m WHERE m."workspaceId" = w.id) DESC, w.id
+       LIMIT 1`,
+    );
+
+    expect(fixture).toBeDefined();
+    workspaceId = fixture.workspaceId;
+    workspaceSchema = fixture.databaseSchema;
+    expect(workspaceSchema).toMatch(/^workspace_[a-z0-9]+$/);
+    systemAuth = buildSystemAuthContext(workspaceId);
+    manager = getAppProviderByClassName<WorkspaceOrmManager>(
+      'WorkspaceOrmManager',
+    );
+
+    const roles = getAppProviderByClassName<RoleService>('RoleService');
+    expect(await roles.getWorkspaceRoles(workspaceId)).toEqual(
+      expect.arrayContaining([expect.objectContaining({ label: 'Admin' })]),
+    );
+
+    const keys = getAppProviderByClassName<JwtKeyManagerService>(
+      'JwtKeyManagerService',
+    );
+    // The DEV archive's private key stays encrypted and untouched; only this harness trusts the fixture key.
+    const fixtureKeyId = randomUUID();
+    const { privateKey, publicKey } = generateKeyPairSync('ec', {
+      namedCurve: 'P-256',
+    });
+    const publicKeyPem = publicKey
+      .export({ format: 'pem', type: 'spki' })
+      .toString();
+    const signingKey = jest
+      .spyOn(keys, 'getCurrentSigningKey')
+      .mockResolvedValue({
+        id: fixtureKeyId,
+        privateKeyPem: privateKey
+          .export({ format: 'pem', type: 'pkcs8' })
+          .toString(),
+      });
+    const verificationKey = jest
+      .spyOn(keys, 'getValidPublicKeyPemById')
+      .mockImplementation(async (keyId) =>
+        keyId === fixtureKeyId ? publicKeyPem : null,
+      );
+    const webhookQueue = global.app.get<MessageQueueService>(
+      getQueueToken(MessageQueue.webhookQueue),
+    );
+    const webhookEnqueue = jest
+      .spyOn(webhookQueue, 'add')
+      .mockResolvedValue(undefined);
+    restoreSigningFixture = () => {
+      webhookEnqueue.mockRestore();
+      signingKey.mockRestore();
+      verificationKey.mockRestore();
+    };
+
+    const tokens =
+      getAppProviderByClassName<AccessTokenService>('AccessTokenService');
+    const issueToken = async (userId: string) =>
+      (
+        await tokens.generateAccessToken({
+          userId,
+          workspaceId,
+          authProvider: AuthProviderEnum.Password,
+        })
+      ).token;
+
+    const applications =
+      getAppProviderByClassName<ApplicationService>('ApplicationService');
+    const { workspaceCustomFlatApplication } =
+      await applications.findWorkspaceTwentyStandardAndCustomApplicationOrThrow(
+        { workspaceId },
+      );
+    const role = await roles.createRole({
+      workspaceId,
+      ownerFlatApplication: workspaceCustomFlatApplication,
+      input: {
+        label: `Company Record Access ${FIXTURE_LABEL}`,
+        description:
+          'Native Company permissions shared by every prototype mode',
+        icon: 'IconSettings',
+        canUpdateAllSettings: false,
+        canAccessAllTools: true,
+        canReadAllObjectRecords: true,
+        canUpdateAllObjectRecords: true,
+        canSoftDeleteAllObjectRecords: true,
+        canDestroyAllObjectRecords: true,
+        canBeAssignedToUsers: true,
+        canBeAssignedToAgents: false,
+        canBeAssignedToApiKeys: false,
+      },
+    });
+
+    roleId = role.id;
+
+    await global.testDataSource.transaction(async (databaseManager) => {
+      for (const { userId, userWorkspaceId } of FIXTURE_MEMBERS) {
+        await databaseManager.query(
+          'INSERT INTO core."user" (id, email, "firstName", "isEmailVerified") VALUES ($1, $2, $3, true)',
+          [userId, `${userId}@example.invalid`, 'Record access fixture'],
+        );
+        await databaseManager.query(
+          'INSERT INTO core."userWorkspace" (id, "workspaceId", "userId") VALUES ($1, $2, $3)',
+          [userWorkspaceId, workspaceId, userId],
+        );
+      }
+    });
+    fixtureUsersCreated = true;
+
+    await manager.executeInWorkspaceContext(async () => {
+      const members = manager.getRepository(
+        'workspaceMember',
+        { shouldBypassPermissionChecks: true },
+        { shouldSkipEventEmission: true },
+      );
+      await members.insert(
+        FIXTURE_MEMBERS.map(({ userId, memberId }) => ({
+          id: memberId,
+          userId,
+          userEmail: `${userId}@example.invalid`,
+          name: { firstName: 'Record access fixture' },
+        })),
+      );
+    }, systemAuth);
+
+    const cache = getAppProviderByClassName<WorkspaceCacheService>(
+      'WorkspaceCacheService',
+    );
+    await cache.invalidateAndRecompute(workspaceId, [
+      'flatWorkspaceMemberMaps',
+    ]);
+
+    const userRoles =
+      getAppProviderByClassName<UserRoleService>('UserRoleService');
+    await userRoles.assignRoleToManyUserWorkspace({
+      workspaceId,
+      roleId,
+      userWorkspaceIds: FIXTURE_MEMBERS.map(
+        ({ userWorkspaceId }) => userWorkspaceId,
+      ),
+    });
+    [memberToken, otherMemberToken] = await Promise.all(
+      FIXTURE_MEMBERS.map(({ userId }) => issueToken(userId)),
+    );
+
+    const context = await tokens.validateToken(memberToken);
+    const { user, workspace, userWorkspaceId, workspaceMember } = context;
+    jestExpectToBeDefined(user);
+    jestExpectToBeDefined(workspace);
+    jestExpectToBeDefined(userWorkspaceId);
+    jestExpectToBeDefined(workspaceMember);
+    expect(workspaceMember.id).toBe(OWN_MEMBER);
+    userAuth = {
+      type: 'user',
+      user,
+      workspace,
+      userWorkspaceId,
+      workspaceMember,
+      workspaceMemberId: workspaceMember.id,
+    };
+
+    await withUser(async (company) => {
+      const builder = company.createQueryBuilder();
+      const where = jest.spyOn(builder, 'where');
+      const createBuilder = jest
+        .spyOn(company, 'createQueryBuilder')
+        .mockReturnValue(builder);
+      try {
+        // This read builds both the object and operator inside the running application.
+        await company['resolveWritableRecordIds']({
+          ids: [randomUUID()],
+          operationType: 'update',
+        });
+        const nativeCriteria = where.mock.calls[0]?.[0] as {
+          id: FindOperator<string[]>;
+        };
+        const CriteriaObject: ObjectConstructor =
+          Object.getPrototypeOf(nativeCriteria).constructor;
+        const NativeFindOperator = nativeCriteria.id
+          .constructor as typeof FindOperator;
+        whereId = (id) =>
+          CriteriaObject.assign(new CriteriaObject(), {
+            id:
+              typeof id === 'string'
+                ? id
+                : new NativeFindOperator('in', id, true, true),
+          });
+      } finally {
+        createBuilder.mockRestore();
+        where.mockRestore();
+      }
+    });
+
+    fixtureRecordsStarted = true;
+    await withSystem(async (company, person) => {
+      await company.insert([
+        {
+          id: OWN_COMPANY,
+          name: `${FIXTURE_LABEL} A`,
+          accountOwnerId: OWN_MEMBER,
+        },
+        {
+          id: OTHER_COMPANY,
+          name: `${FIXTURE_LABEL} B`,
+          accountOwnerId: OTHER_MEMBER,
+        },
+        {
+          id: UNOWNED_COMPANY,
+          name: `${FIXTURE_LABEL} C`,
+          accountOwnerId: null,
+        },
+        ...ADDITIONAL_COMPANIES.map((id) => ({
+          id,
+          name: 'Query-count fixture',
+          accountOwnerId: OWN_MEMBER,
+        })),
+      ]);
+      await person.insert([
+        { id: OWN_PERSON, companyId: OWN_COMPANY },
+        { id: OTHER_PERSON, companyId: OTHER_COMPANY },
+      ]);
+    });
+  }, 60000);
+
+  afterEach(() => {
+    delete runtimeEnv.COMPANY_RECORD_ACCESS_TEST_MAPPING;
+  });
+
+  afterAll(async () => {
+    if (fixtureRecordsStarted) {
+      await withSystem(async (company, person) => {
+        await person.delete(whereId([OWN_PERSON, OTHER_PERSON]));
+        await company.delete(
+          whereId([
+            ...COMPANY_IDS,
+            ...ADDITIONAL_COMPANIES,
+            ...WRITE_COMPANIES,
+          ]),
+        );
+      });
+    }
+
+    if (roleId) {
+      const roles = getAppProviderByClassName<RoleService>('RoleService');
+      await roles.deleteRole({ workspaceId, roleId });
+    }
+    if (fixtureUsersCreated) {
+      await manager.executeInWorkspaceContext(async () => {
+        const members = manager.getRepository(
+          'workspaceMember',
+          { shouldBypassPermissionChecks: true },
+          { shouldSkipEventEmission: true },
+        );
+        await members.delete(FIXTURE_MEMBERS.map(({ memberId }) => memberId));
+      }, systemAuth);
+      await global.testDataSource.transaction(async (databaseManager) => {
+        const userWorkspaceIds = FIXTURE_MEMBERS.map(
+          ({ userWorkspaceId }) => userWorkspaceId,
+        );
+        await databaseManager.query(
+          'DELETE FROM core."roleTarget" WHERE "userWorkspaceId" = ANY($1::uuid[])',
+          [userWorkspaceIds],
+        );
+        await databaseManager.query(
+          'DELETE FROM core."userWorkspace" WHERE id = ANY($1::uuid[])',
+          [userWorkspaceIds],
+        );
+        await databaseManager.query(
+          'DELETE FROM core."user" WHERE id = ANY($1::uuid[])',
+          [FIXTURE_MEMBERS.map(({ userId }) => userId)],
+        );
+      });
+    }
+    restoreSigningFixture?.();
+  }, 60000);
+
+  it('keeps native behavior off and scopes list, pagination, lookup, count, search, and joins', async () => {
+    expect(getListedIds(await list())).toEqual(COMPANY_IDS);
+
+    mode('ALL');
+    expect(getListedIds(await list())).toEqual(COMPANY_IDS);
+    expect(getListedIds(await listCompanies(otherMemberToken))).toEqual(
+      COMPANY_IDS,
+    );
+    const firstPage = await list(1);
+
+    expect(getListedIds(firstPage)).toEqual([OWN_COMPANY]);
+    expect(firstPage.body.data.companies.pageInfo.hasNextPage).toBe(true);
+    expect(
+      getListedIds(
+        await list(2, firstPage.body.data.companies.pageInfo.endCursor),
+      ),
+    ).toEqual([OTHER_COMPANY, UNOWNED_COMPANY]);
+
+    mode('OWN');
+    expect(getListedIds(await list(1))).toEqual([OWN_COMPANY]);
+    expect(getListedIds(await listCompanies(otherMemberToken))).toEqual([
+      OTHER_COMPANY,
+    ]);
+    expect(
+      (await getCompany(memberToken, OWN_COMPANY)).body.data.company,
+    ).toEqual({
+      id: OWN_COMPANY,
+    });
+    expect(
+      (await getCompany(memberToken, OTHER_COMPANY)).body.data?.company ?? null,
+    ).toBeNull();
+
+    const searchResult = await search({
+      searchInput: FIXTURE_LABEL,
+      limit: 10,
+      includedObjectNameSingulars: ['company'],
+      accessToken: memberToken,
+    });
+
+    expect(searchResult.errors).toBeUndefined();
+    expect(
+      searchResult.data?.search.edges.map(({ node }) => node.recordId),
+    ).toEqual([OWN_COMPANY]);
+
+    await withUser(async (company, person) => {
+      expect(
+        await company
+          .createQueryBuilder('companyProbe')
+          .where(whereId(COMPANY_IDS))
+          .getCount(),
+      ).toBe(1);
+      expect(
+        await person
+          .createQueryBuilder('personProbe')
+          .where(whereId([OWN_PERSON, OTHER_PERSON]))
+          .innerJoin('personProbe.company', 'companyProbe')
+          .getCount(),
+      ).toBe(1);
+      expect(
+        await person
+          .createQueryBuilder()
+          .where(whereId([OWN_PERSON, OTHER_PERSON]))
+          .getCount(),
+      ).toBe(2);
+    });
+
+    mode('NONE');
+    const denied = await list();
+
+    expect(denied.body.errors).toHaveLength(1);
+    expect(denied.body.data?.companies ?? null).toBeNull();
+    await withUser(async (_, person) => {
+      expect(
+        await person
+          .createQueryBuilder()
+          .where(whereId([OWN_PERSON, OTHER_PERSON]))
+          .getCount(),
+      ).toBe(2);
+    });
+  });
+
+  it('executes the same number of SQL queries for one or ten returned Company rows', async () => {
+    mode('OWN');
+    await withUser(async (company) => {
+      const executor = company['options'].executor as PoolQueryExecutor;
+      const query = jest.spyOn(executor, 'execute');
+
+      try {
+        const read = (limit: number) =>
+          company
+            .createQueryBuilder()
+            .where(whereId([OWN_COMPANY, ...ADDITIONAL_COMPANIES]))
+            .take(limit)
+            .getMany();
+
+        expect(await read(1)).toHaveLength(1);
+        const oneRowQueryCount = query.mock.calls.length;
+
+        query.mockClear();
+        expect(await read(10)).toHaveLength(10);
+        expect(oneRowQueryCount).toBe(1);
+        expect(query).toHaveBeenCalledTimes(oneRowQueryCount);
+      } finally {
+        query.mockRestore();
+      }
+    });
+  });
+
+  it('validates formatted writes and leaves the database unchanged when denied', async () => {
+    const [ownedWrite, anotherOwnedWrite, deniedInsert] = WRITE_COMPANIES;
+
+    mode('OWN');
+    await withUser(async (company) => {
+      expect(
+        (
+          await company.insert({
+            id: ownedWrite,
+            name: 'Owned write',
+            accountOwnerId: OWN_MEMBER.toUpperCase(),
+          })
+        ).identifiers,
+      ).toEqual([{ id: ownedWrite }]);
+      await expect(
+        company.insert([
+          { id: anotherOwnedWrite, accountOwnerId: OWN_MEMBER },
+          { id: deniedInsert, accountOwnerId: null },
+        ]),
+      ).rejects.toMatchObject(DENIED);
+      const verification = new Client({
+        connectionString: runtimeEnv.PG_DATABASE_URL,
+        options: '-c default_transaction_read_only=on',
+      });
+      try {
+        await verification.connect();
+        const database = await verification.query<{ name: string }>(
+          'SELECT current_database() AS name',
+        );
+        expect(database.rows).toEqual([{ name: 'crm_company_access_test' }]);
+        const records = await verification.query<{ id: string }>(
+          `SELECT id FROM "${workspaceSchema}".company WHERE id = ANY($1::uuid[])`,
+          [[ownedWrite, anotherOwnedWrite, deniedInsert]],
+        );
+        expect(records.rows).toEqual([{ id: ownedWrite }]);
+      } finally {
+        await verification.end();
+      }
+      expect(await company.findOneBy(whereId(anotherOwnedWrite))).toBeNull();
+
+      await company.save({
+        id: anotherOwnedWrite,
+        name: 'Another owned write',
+        accountOwnerId: OWN_MEMBER,
+      });
+      await company.upsert({ id: ownedWrite, name: 'Owned upsert' }, ['id']);
+      await expect(
+        company.upsert({ id: OTHER_COMPANY, name: 'Denied' }, ['id']),
+      ).rejects.toMatchObject(DENIED);
+      await expect(
+        company.save({ id: ownedWrite, accountOwnerId: OTHER_MEMBER }),
+      ).rejects.toMatchObject(DENIED);
+      await expect(
+        company.update(ownedWrite, { accountOwnerId: null }),
+      ).rejects.toMatchObject(DENIED);
+      await expect(
+        company.updateMany([
+          { criteria: ownedWrite, partialEntity: { name: 'Must not change' } },
+          {
+            criteria: anotherOwnedWrite,
+            partialEntity: { accountOwnerId: OTHER_MEMBER },
+          },
+        ]),
+      ).rejects.toMatchObject(DENIED);
+      await expect(
+        company.updateMany([
+          { criteria: ownedWrite, partialEntity: { name: 'Must not change' } },
+          { criteria: OTHER_COMPANY, partialEntity: { name: 'Denied' } },
+        ]),
+      ).rejects.toMatchObject(DENIED);
+      expect((await company.findOneBy(whereId(ownedWrite)))?.name).toBe(
+        'Owned upsert',
+      );
+
+      expect(
+        (
+          await company.updateMany([
+            {
+              criteria: ownedWrite,
+              partialEntity: { name: 'Owned batch update' },
+            },
+            {
+              criteria: anotherOwnedWrite,
+              partialEntity: { name: 'Owned batch update' },
+            },
+          ])
+        ).affected,
+      ).toBe(2);
+      expect(
+        (await company.update(ownedWrite, { name: 'Owned update' })).affected,
+      ).toBe(1);
+      expect(
+        (await company.update(OTHER_COMPANY, { name: 'Denied' })).affected,
+      ).toBe(0);
+      expect((await company.softDelete(OTHER_COMPANY)).affected).toBe(0);
+      expect((await company.softDelete(ownedWrite)).affected).toBe(1);
+      expect((await company.restore(ownedWrite)).affected).toBe(1);
+      expect((await company.delete(OTHER_COMPANY)).affected).toBe(0);
+      expect((await company.delete(anotherOwnedWrite)).affected).toBe(1);
+    });
+
+    await withSystem(async (company) => {
+      await company.softDelete(OTHER_COMPANY);
+    });
+    await withUser(async (company) => {
+      expect((await company.restore(OTHER_COMPANY)).affected).toBe(0);
+    });
+    await withSystem(async (company) => {
+      expect(await company.findOneBy(whereId(OTHER_COMPANY))).toBeNull();
+      await company.restore(OTHER_COMPANY);
+      expect((await company.findOneBy(whereId(OTHER_COMPANY)))?.name).toBe(
+        `${FIXTURE_LABEL} B`,
+      );
+      expect(await company.findOneBy(whereId(deniedInsert))).toBeNull();
+    });
+
+    mode('NONE');
+    await withUser(async (company) => {
+      await expect(
+        company.insert({ id: deniedInsert, accountOwnerId: OWN_MEMBER }),
+      ).rejects.toMatchObject(DENIED);
+      await expect(company.delete(ownedWrite)).rejects.toMatchObject(DENIED);
+    });
+    await withSystem(async (company) => {
+      expect(await company.findOneBy(whereId(deniedInsert))).toBeNull();
+      expect((await company.findOneBy(whereId(ownedWrite)))?.name).toBe(
+        'Owned update',
+      );
+    });
+  });
+
+  it('does not let ALL override a native row restriction', async () => {
+    const [company] = await global.testDataSource.query(
+      `SELECT o.id, f.id AS "fieldId" FROM core."objectMetadata" o
+       JOIN core."fieldMetadata" f ON f."objectMetadataId" = o.id AND f.name = 'name'
+       WHERE o."workspaceId" = $1 AND o."nameSingular" = 'company'`,
+      [workspaceId],
+    );
+    expect(company).toBeDefined();
+
+    const predicates =
+      getAppProviderByClassName<RowLevelPermissionPredicateService>(
+        'RowLevelPermissionPredicateService',
+      );
+    await predicates.upsertRowLevelPermissionPredicates({
+      workspaceId,
+      input: {
+        roleId,
+        objectMetadataId: company.id,
+        predicates: [
+          {
+            fieldMetadataId: company.fieldId,
+            operand: RowLevelPermissionPredicateOperand.CONTAINS,
+            value: `${FIXTURE_LABEL} B`,
+          },
+        ],
+        predicateGroups: [],
+      },
+    });
+
+    mode('ALL');
+    expect(getListedIds(await list())).toEqual([OTHER_COMPANY]);
+    mode('OWN');
+    expect(getListedIds(await list())).toEqual([]);
+  });
+});
