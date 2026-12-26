@@ -164,7 +164,6 @@ export class FlatObjectMetadataValidatorService {
           userFriendlyMessage: msg`Standard objects cannot be deleted`,
         });
       }
-
     }
 
     return validationResult;

@@ -9,8 +9,4 @@ export const fromFlatObjectPermissionToObjectPermissionDto = (
   canUpdateObjectRecords: flatObjectPermission.canUpdateObjectRecords,
   canSoftDeleteObjectRecords: flatObjectPermission.canSoftDeleteObjectRecords,
   canDestroyObjectRecords: flatObjectPermission.canDestroyObjectRecords,
-  recordAccessPolicy: flatObjectPermission.recordAccessPolicy,
-  recordAccessPolicyState: flatObjectPermission.recordAccessPolicyState,
-  inheritsObjectPermissionsFrom:
-    flatObjectPermission.inheritsObjectPermissionsFrom,
 });

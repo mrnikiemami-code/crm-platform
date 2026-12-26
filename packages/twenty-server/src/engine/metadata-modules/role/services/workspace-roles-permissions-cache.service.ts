@@ -12,19 +12,12 @@ import {
   type ObjectsPermissionsByRoleId,
   type RestrictedFieldsPermissions,
 } from 'twenty-shared/types';
-import { isDefined, isNonEmptyArray } from 'twenty-shared/utils';
-
-import { resolveRecordAccessPolicyLifecycle } from 'src/engine/twenty-orm/record-access/utils/resolve-record-access-policy-lifecycle.util';
+import { isDefined } from 'twenty-shared/utils';
 
 import { WorkspaceCacheProvider } from 'src/engine/workspace-cache/interfaces/workspace-cache-provider.service';
 
 import { RolePermissionFlagEntity } from 'src/engine/metadata-modules/role-permission-flag/role-permission-flag.entity';
 import { RoleEntity } from 'src/engine/metadata-modules/role/role.entity';
-import { applyObjectPermissionInheritance } from 'src/engine/metadata-modules/role/utils/apply-object-permission-inheritance.util';
-import {
-  type ExplicitObjectRecordsGrants,
-  type ObjectPermissionsWithExplicitGrants,
-} from 'src/engine/twenty-orm/entity-permission-scope/types/object-permissions-with-explicit-grants.type';
 import { WorkspaceCache } from 'src/engine/workspace-cache/decorators/workspace-cache.decorator';
 import { type WorkspaceCacheProviderContext } from 'src/engine/workspace-cache/types/workspace-cache-provider-context.type';
 import { type WorkspaceCacheRowsRequirement } from 'src/engine/workspace-cache/types/workspace-cache-rows-requirement.type';
@@ -94,12 +87,6 @@ export class WorkspaceRolesPermissionsCacheService extends WorkspaceCacheProvide
     );
 
     const permissionsByRoleId: ObjectsPermissionsByRoleId = {};
-    const objectMetadataIdByUniversalIdentifier = new Map(
-      workspaceObjectMetadataCollection.map((objectMetadata) => [
-        objectMetadata.universalIdentifier,
-        objectMetadata.id,
-      ]),
-    );
 
     for (const role of roles) {
       const roleObjectPermissions =
@@ -135,10 +122,6 @@ export class WorkspaceRolesPermissionsCacheService extends WorkspaceCacheProvide
         let canUpdate = role.canUpdateAllObjectRecords;
         let canSoftDelete = role.canSoftDeleteAllObjectRecords;
         let canDestroy = role.canDestroyAllObjectRecords;
-        let explicitObjectRecordsGrants: ExplicitObjectRecordsGrants = {
-          canReadObjectRecords: false,
-          canUpdateObjectRecords: false,
-        };
         const restrictedFields: RestrictedFieldsPermissions = {};
 
         const isWorkspaceMemberObject =
@@ -200,13 +183,6 @@ export class WorkspaceRolesPermissionsCacheService extends WorkspaceCacheProvide
               objectRecordPermissionsOverride?.canDestroyObjectRecords,
               canDestroy,
             );
-            explicitObjectRecordsGrants = {
-              canReadObjectRecords:
-                objectRecordPermissionsOverride?.canReadObjectRecords === true,
-              canUpdateObjectRecords:
-                objectRecordPermissionsOverride?.canUpdateObjectRecords ===
-                true,
-            };
           }
 
           const fieldPermissionsForObject = roleFieldPermissions.filter(
@@ -233,39 +209,11 @@ export class WorkspaceRolesPermissionsCacheService extends WorkspaceCacheProvide
           }
         }
 
-        const objectPermissionRow = roleObjectPermissions.find(
-          (objectPermission) =>
-            objectPermission.objectMetadataId === objectMetadataId,
-        );
-
-        // a stored policy that no longer parses is a damaged active policy, not
-        // an absent one: it reaches the engine as `null` so the record gate
-        // denies instead of reopening every record of the object
-        const recordAccessPolicyLifecycle = isDefined(objectPermissionRow)
-          ? resolveRecordAccessPolicyLifecycle(objectPermissionRow)
-          : undefined;
-        const parsedRecordAccessPolicy =
-          recordAccessPolicyLifecycle?.kind === 'policy'
-            ? recordAccessPolicyLifecycle.policy
-            : undefined;
-
-        const objectPermissions: ObjectPermissionsWithExplicitGrants = {
+        objectRecordsPermissions[objectMetadataId] = {
           canReadObjectRecords: canRead,
           canUpdateObjectRecords: canUpdate,
           canSoftDeleteObjectRecords: canSoftDelete,
           canDestroyObjectRecords: canDestroy,
-          explicitObjectRecordsGrants,
-          ...(parsedRecordAccessPolicy !== undefined
-            ? { recordAccessPolicies: [parsedRecordAccessPolicy] }
-            : {}),
-          ...(isNonEmptyArray(
-            objectPermissionRow?.inheritsObjectPermissionsFrom,
-          )
-            ? {
-                inheritsObjectPermissionsFrom:
-                  objectPermissionRow.inheritsObjectPermissionsFrom,
-              }
-            : {}),
           restrictedFields,
           rowLevelPermissionPredicates: roleRowLevelPermissionPredicates.filter(
             (rowLevelPermissionPredicate) =>
@@ -278,14 +226,7 @@ export class WorkspaceRolesPermissionsCacheService extends WorkspaceCacheProvide
                 objectMetadataId,
             ),
         };
-
-        objectRecordsPermissions[objectMetadataId] = objectPermissions;
       }
-
-      applyObjectPermissionInheritance({
-        objectsPermissions: objectRecordsPermissions,
-        objectMetadataIdByUniversalIdentifier,
-      });
 
       permissionsByRoleId[role.id] = objectRecordsPermissions;
     }

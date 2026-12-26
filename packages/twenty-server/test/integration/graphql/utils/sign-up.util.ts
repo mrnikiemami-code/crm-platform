@@ -66,7 +66,7 @@ export const signUp = async ({
         ...input,
       },
     },
-    null,
+    undefined, // Public endpoint - no authentication required
   );
 
   if (expectToFail === true) {

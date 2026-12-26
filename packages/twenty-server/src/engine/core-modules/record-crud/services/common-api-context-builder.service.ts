@@ -22,10 +22,6 @@ import { type FlatFieldMetadata } from 'src/engine/metadata-modules/flat-field-m
 import { type FlatObjectMetadata } from 'src/engine/metadata-modules/flat-object-metadata/types/flat-object-metadata.type';
 import { buildObjectIdByNameMaps } from 'src/engine/metadata-modules/flat-object-metadata/utils/build-object-id-by-name-maps.util';
 import { UserRoleService } from 'src/engine/metadata-modules/user-role/user-role.service';
-import {
-  getEntityPermissionScopeIndex,
-  isEntityPermissionScopedObject,
-} from 'src/engine/twenty-orm/entity-permission-scope/utils/get-entity-permission-scope-index.util';
 import { type RolePermissionConfig } from 'src/engine/twenty-orm/types/role-permission-config';
 import { getObjectsPermissionsFromRolePermissionConfig } from 'src/engine/twenty-orm/utils/get-objects-permissions-from-role-permission-config.util';
 import { WorkspaceCacheService } from 'src/engine/workspace-cache/services/workspace-cache.service';
@@ -98,30 +94,6 @@ export class CommonApiContextBuilderService {
     if (!isDefined(flatObjectMetadata)) {
       throw new RecordCrudException(
         `Object metadata for ${objectName} not found`,
-        RecordCrudExceptionCode.INVALID_REQUEST,
-      );
-    }
-
-    // Automations without a role run as the system and would skip the
-    // permission anchor gate entirely
-    if (
-      isDefined(rolePermissionConfig) &&
-      'shouldBypassPermissionChecks' in rolePermissionConfig &&
-      isEntityPermissionScopedObject(
-        getEntityPermissionScopeIndex({
-          flatObjectMetadataMaps,
-          flatFieldMetadataMaps,
-          declaration: (
-            await this.workspaceCacheService.getOrRecompute(workspaceId, [
-              'entityPermissionScopeDeclaration',
-            ])
-          ).entityPermissionScopeDeclaration,
-        }),
-        flatObjectMetadata,
-      )
-    ) {
-      throw new RecordCrudException(
-        `Object ${objectName} is permission-scoped and cannot be accessed without a role`,
         RecordCrudExceptionCode.INVALID_REQUEST,
       );
     }

@@ -1,5 +1,4 @@
 import gql from 'graphql-tag';
-import { type RecordAccessPolicy } from 'twenty-shared/types';
 
 export const createUpsertObjectPermissionsOperation = (
   roleId: string,
@@ -9,7 +8,6 @@ export const createUpsertObjectPermissionsOperation = (
     canUpdateObjectRecords?: boolean;
     canSoftDeleteObjectRecords?: boolean;
     canDestroyObjectRecords?: boolean;
-    recordAccessPolicy?: RecordAccessPolicy | null;
   }>,
   selectedFields: string[] = [
     'objectMetadataId',

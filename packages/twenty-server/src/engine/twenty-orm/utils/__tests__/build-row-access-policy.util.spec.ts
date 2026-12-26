@@ -1,10 +1,5 @@
-import {
-  FieldMetadataType,
-  MetadataReadability,
-  RelationType,
-} from 'twenty-shared/types';
+import { MetadataReadability } from 'twenty-shared/types';
 
-import { getFlatFieldMetadataMock } from 'src/engine/metadata-modules/flat-field-metadata/__mocks__/get-flat-field-metadata.mock';
 import { getFlatObjectMetadataMock } from 'src/engine/metadata-modules/flat-object-metadata/__mocks__/get-flat-object-metadata.mock';
 import { type FlatObjectMetadata } from 'src/engine/metadata-modules/flat-object-metadata/types/flat-object-metadata.type';
 import {
@@ -43,72 +38,20 @@ const buildObject = ({
     readabilityParentFieldUniversalIdentifiers: null,
   } as Parameters<typeof getFlatObjectMetadataMock>[0]);
 
-// the parents the spec probes are the ones the object metadata declares
-const attachment = {
-  ...buildObject({
-    id: 'attachment',
-    readability: MetadataReadability.INHERITED,
-  }),
-  readabilityParentFieldUniversalIdentifiers: [
-    'target-note-field-id-uid',
-    'target-person-field-id-uid',
-  ],
-  fieldIds: ['target-note-field-id', 'target-person-field-id'] as string[],
-};
-
-const attachmentFieldIds = [
-  'target-note-field-id',
-  'target-person-field-id',
-] as const;
-
+const attachment = buildObject({
+  id: 'attachment',
+  readability: MetadataReadability.INHERITED,
+});
 const note = buildObject({ id: 'note', readability: MetadataReadability.OPEN });
 const person = buildObject({
   id: 'person',
   readability: MetadataReadability.PRIVATE,
 });
 
-const attachmentFields = [note, person].map((parent, index) =>
-  getFlatFieldMetadataMock({
-    id: attachmentFieldIds[index],
-    universalIdentifier: `${attachmentFieldIds[index]}-uid`,
-    objectMetadataId: attachment.id,
-    objectMetadataUniversalIdentifier: attachment.universalIdentifier,
-    name: parent.nameSingular,
-    type: FieldMetadataType.RELATION,
-    relationTargetObjectMetadataId: parent.id,
-    relationTargetObjectMetadataUniversalIdentifier: parent.universalIdentifier,
-    settings: {
-      relationType: RelationType.MANY_TO_ONE,
-      joinColumnName: `target${parent.nameSingular}`,
-    },
-  } as never),
-);
-
 const environment: RowAccessPolicyEnvironment = {
   isRecordSharingEnabled: true,
-  entityPermissionScopeDeclaration: { status: 'absent' },
-  flatFieldMetadataMaps: {
-    byUniversalIdentifier: Object.fromEntries(
-      attachmentFields.map((field) => [field.universalIdentifier, field]),
-    ),
-    universalIdentifierById: Object.fromEntries(
-      attachmentFields.map((field) => [field.id, field.universalIdentifier]),
-    ),
-  } as never,
-  flatObjectMetadataMaps: {
-    byUniversalIdentifier: Object.fromEntries(
-      [note, person, attachment].map((object) => [
-        object.universalIdentifier,
-        object,
-      ]),
-    ),
-    universalIdentifierById: Object.fromEntries(
-      [note, person, attachment].map((object) => [
-        object.id,
-        object.universalIdentifier,
-      ]),
-    ),
-  } as never,
+  flatFieldMetadataMaps: { byId: {} } as never,
+  flatObjectMetadataMaps: { byId: {} } as never,
   recordShareTableExpression: '"workspace"."recordShare"',
   resolveTableExpression: (objectMetadataId) =>
     `"workspace"."${objectMetadataId}"`,
@@ -235,16 +178,9 @@ describe('buildRowAccessPolicy', () => {
     expect(sql).not.toContain('targetPersonId');
   });
 
-  // ownership lifts the record share gate of a parent, not its record access
-  it('keeps an INHERITED object open for its owning application while the parents are open', () => {
+  it('keeps an INHERITED object open for its owning application', () => {
     expect(
-      build(
-        {
-          ...readEverything,
-          isOwningApplication: () => true,
-        },
-        attachment,
-      ),
+      build({ ...readEverything, isOwningApplication: () => true }, attachment),
     ).toEqual({ kind: 'open' });
   });
 });

@@ -78,7 +78,7 @@ describe('JwtAuthStrategy', () => {
                 'workspace-member-id': {
                   id: 'workspace-member-id',
                   userId: 'valid-user-id',
-                  workspaceId,
+                  workspaceId: 'workspace-id',
                   createdAt: new Date(),
                   updatedAt: new Date(),
                   deletedAt: null,
@@ -247,9 +247,7 @@ describe('JwtAuthStrategy', () => {
         workspaceId: validWorkspaceId,
       };
 
-      workspaceStore[validWorkspaceId] = Object.assign(new WorkspaceEntity(), {
-        id: validWorkspaceId,
-      });
+      workspaceStore[validWorkspaceId] = new WorkspaceEntity();
 
       strategy = createStrategy();
 
@@ -282,9 +280,7 @@ describe('JwtAuthStrategy', () => {
         workspaceId: validWorkspaceId,
       };
 
-      workspaceStore[validWorkspaceId] = Object.assign(new WorkspaceEntity(), {
-        id: validWorkspaceId,
-      });
+      workspaceStore[validWorkspaceId] = new WorkspaceEntity();
       userStore[validUserId] = { lastName: 'lastNameDefault' };
 
       userWorkspaceRepository.findOne.mockResolvedValue(null);
@@ -316,14 +312,11 @@ describe('JwtAuthStrategy', () => {
       const payload = {
         sub: validUserId,
         type: JwtTokenTypeEnum.ACCESS,
-        workspaceMemberId: randomUUID(),
         userWorkspaceId: validUserWorkspaceId,
         workspaceId: validWorkspaceId,
       };
 
-      workspaceStore[validWorkspaceId] = Object.assign(new WorkspaceEntity(), {
-        id: validWorkspaceId,
-      });
+      workspaceStore[validWorkspaceId] = new WorkspaceEntity();
       userStore[validUserId] = {
         id: validUserId,
         lastName: 'lastNameDefault',
@@ -342,8 +335,6 @@ describe('JwtAuthStrategy', () => {
           if (keyName === 'userWorkspaceEntity') {
             return {
               id: validUserWorkspaceId,
-              userId: validUserId,
-              workspaceId: validWorkspaceId,
               user: { id: validUserId, lastName: 'lastNameDefault' },
               workspace: { id: validWorkspaceId },
             };
@@ -359,86 +350,8 @@ describe('JwtAuthStrategy', () => {
 
       expect(user.user?.lastName).toBe('lastNameDefault');
       expect(user.userWorkspaceId).toBe(validUserWorkspaceId);
-      expect(user.workspaceMemberId).toBe('workspace-member-id');
-      expect(user.workspaceMember?.id).toBe(user.workspaceMemberId);
     });
 
-    it('should reject an ACCESS token when the cached workspace member is soft-deleted', async () => {
-      const validUserId = 'valid-user-id';
-      const validUserWorkspaceId = randomUUID();
-      const validWorkspaceId = randomUUID();
-
-      const payload = {
-        sub: validUserId,
-        type: JwtTokenTypeEnum.ACCESS,
-        userWorkspaceId: validUserWorkspaceId,
-        workspaceId: validWorkspaceId,
-      };
-
-      const mockWorkspace = new WorkspaceEntity();
-
-      mockWorkspace.id = validWorkspaceId;
-      mockWorkspace.activationStatus = WorkspaceActivationStatus.ACTIVE;
-      workspaceStore[validWorkspaceId] = mockWorkspace;
-      userStore[validUserId] = { id: validUserId, lastName: 'lastNameDefault' };
-
-      coreEntityCacheService.get.mockImplementation(
-        async (keyName: string, entityId: string) => {
-          if (keyName === 'workspaceEntity') {
-            return workspaceStore[entityId] ?? null;
-          }
-
-          if (keyName === 'user') {
-            return userStore[entityId] ?? null;
-          }
-
-          if (keyName === 'userWorkspaceEntity') {
-            return {
-              id: validUserWorkspaceId,
-              workspaceId: validWorkspaceId,
-              userId: validUserId,
-            };
-          }
-
-          return null;
-        },
-      );
-
-      workspaceCacheService.getOrRecompute.mockImplementation(
-        async (workspaceId: string, cacheKeys: string[]) => {
-          const result: Record<string, any> = {};
-
-          if (cacheKeys.includes('flatWorkspaceMemberMaps')) {
-            result.flatWorkspaceMemberMaps = {
-              byId: {
-                'workspace-member-id': {
-                  id: 'workspace-member-id',
-                  userId: validUserId,
-                  workspaceId,
-                  createdAt: new Date(),
-                  updatedAt: new Date(),
-                  deletedAt: new Date(),
-                },
-              },
-              idByUserId: {
-                [validUserId]: 'workspace-member-id',
-              },
-            };
-          }
-
-          return result;
-        },
-      );
-
-      strategy = createStrategy();
-
-      await expect(
-        strategy.validate(payload as JwtPayload),
-      ).rejects.toMatchObject({
-        code: AuthExceptionCode.FORBIDDEN_EXCEPTION,
-        message: 'User is not a member of the workspace',
-      });
-    });
     it('should reject when the user workspace belongs to a different workspace than the token', async () => {
       const validUserId = 'valid-user-id';
       const validUserWorkspaceId = randomUUID();
@@ -471,7 +384,6 @@ describe('JwtAuthStrategy', () => {
           if (keyName === 'userWorkspaceEntity') {
             return {
               id: validUserWorkspaceId,
-              userId: validUserId,
               workspaceId: otherWorkspaceId,
               user: { id: validUserId },
               workspace: { id: otherWorkspaceId },
@@ -671,7 +583,6 @@ describe('JwtAuthStrategy', () => {
           if (keyName === 'userWorkspaceEntity') {
             return {
               id: validUserWorkspaceId,
-              userId: validUserId,
               workspaceId: validWorkspaceId,
               user: { id: validUserId },
               workspace: { id: validWorkspaceId },
@@ -758,7 +669,6 @@ describe('JwtAuthStrategy', () => {
           if (keyName === 'userWorkspaceEntity') {
             return {
               id: validUserWorkspaceId,
-              userId: validUserId,
               workspaceId: validWorkspaceId,
               user: { id: validUserId },
               workspace: { id: validWorkspaceId },
@@ -929,7 +839,6 @@ describe('JwtAuthStrategy', () => {
           if (keyName === 'userWorkspaceEntity') {
             return {
               id: validUserWorkspaceId,
-              userId: validUserId,
               workspaceId: validWorkspaceId,
               user: mockUser,
               workspace: mockWorkspace,
@@ -998,7 +907,6 @@ describe('JwtAuthStrategy', () => {
           if (keyName === 'userWorkspaceEntity') {
             return {
               id: validUserWorkspaceId,
-              userId: validUserId,
               workspaceId: validWorkspaceId,
               user: mockUser,
               workspace: mockWorkspace,
@@ -1061,7 +969,6 @@ describe('JwtAuthStrategy', () => {
           if (keyName === 'userWorkspaceEntity') {
             return {
               id: validUserWorkspaceId,
-              userId: validUserId,
               workspaceId: validWorkspaceId,
               user: mockUser,
               workspace: mockWorkspace,
@@ -1137,7 +1044,6 @@ describe('JwtAuthStrategy', () => {
           if (keyName === 'userWorkspaceEntity') {
             return {
               id: validUserWorkspaceId,
-              userId: validUserId,
               workspaceId: validWorkspaceId,
               user: mockUser,
               workspace: mockWorkspace,
@@ -1247,7 +1153,6 @@ describe('JwtAuthStrategy', () => {
           if (keyName === 'userWorkspaceEntity') {
             return {
               id: validUserWorkspaceId,
-              userId: validUserId,
               workspaceId: validWorkspaceId,
               user: mockUser,
               workspace: mockWorkspace,
@@ -1329,7 +1234,6 @@ describe('JwtAuthStrategy', () => {
           if (keyName === 'userWorkspaceEntity') {
             return {
               id: validUserWorkspaceId,
-              userId: validUserId,
               workspaceId: validWorkspaceId,
               user: mockUser,
               workspace: mockWorkspace,
@@ -1383,9 +1287,7 @@ describe('JwtAuthStrategy', () => {
         isImpersonating: true,
       };
 
-      workspaceStore[validWorkspaceId] = Object.assign(new WorkspaceEntity(), {
-        id: validWorkspaceId,
-      });
+      workspaceStore[validWorkspaceId] = new WorkspaceEntity();
       userStore[validUserId] = { id: validUserId, lastName: 'lastNameDefault' };
 
       coreEntityCacheService.get.mockImplementation(
@@ -1401,8 +1303,6 @@ describe('JwtAuthStrategy', () => {
           if (keyName === 'userWorkspaceEntity') {
             return {
               id: validUserWorkspaceId,
-              userId: validUserId,
-              workspaceId: validWorkspaceId,
               user: { id: validUserId, lastName: 'lastNameDefault' },
               workspace: { id: validWorkspaceId },
             };

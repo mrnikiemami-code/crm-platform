@@ -86,7 +86,6 @@ export const ALL_METADATA_REQUIRED_METADATA_FOR_VALIDATION = {
   objectPermission: {
     role: true,
     objectMetadata: true,
-    fieldMetadata: true,
   },
   fieldPermission: {
     role: true,

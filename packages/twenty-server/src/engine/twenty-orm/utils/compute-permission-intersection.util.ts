@@ -1,12 +1,8 @@
 import {
   type ObjectsPermissions,
-  type RecordAccessPolicy,
   type RestrictedFieldPermissions,
   type RowLevelPermissionPredicate,
 } from 'twenty-shared/types';
-import { isDefined } from 'twenty-shared/utils';
-
-import { type ObjectPermissionsWithExplicitGrants } from 'src/engine/twenty-orm/entity-permission-scope/types/object-permissions-with-explicit-grants.type';
 
 // An intersection has no combined predicate tree to expose, since each role
 // compiles separately. Keeping a field constrained by one role alone would
@@ -55,37 +51,21 @@ export const computePermissionIntersection = (
     let canUpdateObjectRecords = true;
     let canSoftDeleteObjectRecords = true;
     let canDestroyObjectRecords = true;
-    let hasExplicitGrants = false;
-    let canExplicitlyReadObjectRecords = true;
-    let canExplicitlyUpdateObjectRecords = true;
     const restrictedFields: Record<string, RestrictedFieldPermissions> = {};
     const rowLevelPermissionPredicatesPerRole: RowLevelPermissionPredicate[][] =
       [];
-    const recordAccessPolicies: (RecordAccessPolicy | null)[] = [];
 
     for (const permissions of permissionsArray) {
-      const objPerm = permissions[objectMetadataId] as
-        | ObjectPermissionsWithExplicitGrants
-        | undefined;
+      const objPerm = permissions[objectMetadataId];
 
       if (!objPerm) {
         canReadObjectRecords = false;
         canUpdateObjectRecords = false;
         canSoftDeleteObjectRecords = false;
         canDestroyObjectRecords = false;
-        canExplicitlyReadObjectRecords = false;
-        canExplicitlyUpdateObjectRecords = false;
         rowLevelPermissionPredicatesPerRole.push([]);
         continue;
       }
-
-      hasExplicitGrants ||= isDefined(objPerm.explicitObjectRecordsGrants);
-      canExplicitlyReadObjectRecords =
-        canExplicitlyReadObjectRecords &&
-        objPerm.explicitObjectRecordsGrants?.canReadObjectRecords === true;
-      canExplicitlyUpdateObjectRecords =
-        canExplicitlyUpdateObjectRecords &&
-        objPerm.explicitObjectRecordsGrants?.canUpdateObjectRecords === true;
 
       canReadObjectRecords =
         canReadObjectRecords && objPerm.canReadObjectRecords === true;
@@ -100,7 +80,6 @@ export const computePermissionIntersection = (
       rowLevelPermissionPredicatesPerRole.push(
         objPerm.rowLevelPermissionPredicates,
       );
-      recordAccessPolicies.push(...(objPerm.recordAccessPolicies ?? []));
 
       if (objPerm.restrictedFields) {
         for (const [fieldName, fieldPerm] of Object.entries(
@@ -129,28 +108,17 @@ export const computePermissionIntersection = (
       }
     }
 
-    const intersectedPermissions: ObjectPermissionsWithExplicitGrants = {
+    result[objectMetadataId] = {
       canReadObjectRecords,
       canUpdateObjectRecords,
       canSoftDeleteObjectRecords,
       canDestroyObjectRecords,
-      ...(hasExplicitGrants
-        ? {
-            explicitObjectRecordsGrants: {
-              canReadObjectRecords: canExplicitlyReadObjectRecords,
-              canUpdateObjectRecords: canExplicitlyUpdateObjectRecords,
-            },
-          }
-        : {}),
       restrictedFields,
       rowLevelPermissionPredicates: intersectRowLevelPermissionPredicates(
         rowLevelPermissionPredicatesPerRole,
       ),
       rowLevelPermissionPredicateGroups: [],
-      ...(recordAccessPolicies.length > 0 ? { recordAccessPolicies } : {}),
     };
-
-    result[objectMetadataId] = intersectedPermissions;
   }
 
   return result;

@@ -1,7 +1,3 @@
-import { msg } from '@lingui/core/macro';
-import { PermissionsExceptionCode } from 'src/engine/metadata-modules/permissions/permissions.exception';
-import { EMPTY_ORCHESTRATOR_FAILURE_REPORT } from 'src/engine/workspace-manager/workspace-migration/constant/empty-orchestrator-failure-report.constant';
-import { WorkspaceMigrationRefusal } from 'src/engine/workspace-manager/workspace-migration/workspace-migration-runner/exceptions/workspace-migration-refusal.exception';
 import { Injectable } from '@nestjs/common';
 
 import {
@@ -43,7 +39,6 @@ type ValidateBuildAndRunWorkspaceMigrationFromMatriceArgs = {
   allFlatEntityOperationByMetadataName: AllFlatEntityOperationByMetadataName;
   isSystemBuild?: boolean;
   applicationUniversalIdentifier: string;
-  callerSource?: WorkspaceMigrationOrchestratorBuildArgs['callerSource'];
   dryRun?: boolean;
 };
 
@@ -52,7 +47,6 @@ type ValidateBuildAndRunWorkspaceMigrationFromRecordArgs = {
   allFlatEntityOperationRecordByMetadataName: AllFlatEntityOperationRecordByMetadataName;
   isSystemBuild?: boolean;
   applicationUniversalIdentifier: string;
-  callerSource?: WorkspaceMigrationOrchestratorBuildArgs['callerSource'];
   dryRun?: boolean;
 };
 
@@ -68,7 +62,6 @@ type ComputeAndRunWorkspaceMigrationFromResolvedOperationsArgs = {
   allFlatEntityOperationRecordByMetadataName: AllFlatEntityOperationRecordByMetadataName;
   isSystemBuild: boolean;
   applicationUniversalIdentifier: string;
-  callerSource?: WorkspaceMigrationOrchestratorBuildArgs['callerSource'];
   dryRun?: boolean;
 } & FlatEntityMapsBundle;
 
@@ -105,12 +98,6 @@ export class WorkspaceMigrationValidateBuildAndRunService {
     const { idByUniversalIdentifierByMetadataName, dryRun, ...buildArgs } =
       args;
 
-    const source = structuredClone({
-      fromToAllFlatEntityMaps: buildArgs.fromToAllFlatEntityMaps,
-      dependencyAllFlatEntityMaps: buildArgs.dependencyAllFlatEntityMaps,
-      callerSource: buildArgs.callerSource,
-      sourceCoverage: buildArgs.sourceCoverage ?? 'application',
-    });
     const buildStart = performance.now();
     const validateAndBuildResult =
       await this.workspaceMigrationBuildOrchestratorService
@@ -166,7 +153,7 @@ export class WorkspaceMigrationValidateBuildAndRunService {
       workspaceMigration: validateAndBuildResult.workspaceMigration,
     });
 
-    if (dryRun === true) {
+    if (dryRun === true || workspaceMigration.actions.length === 0) {
       return {
         status: 'success',
         workspaceMigration,
@@ -195,48 +182,11 @@ export class WorkspaceMigrationValidateBuildAndRunService {
     });
 
     const runStart = performance.now();
-    const result = await this.workspaceMigrationRunnerService
-      .run({
+    const { hasSchemaMetadataChanged, metadataEvents } =
+      await this.workspaceMigrationRunnerService.run({
         workspaceId: args.workspaceId,
         workspaceMigration,
-        source,
-      })
-      .catch((error: unknown) => {
-        if (!(error instanceof WorkspaceMigrationRefusal)) {
-          throw error;
-        }
-
-        return error;
       });
-
-    if (result instanceof WorkspaceMigrationRefusal) {
-      const report = EMPTY_ORCHESTRATOR_FAILURE_REPORT();
-
-      report.objectPermission.push({
-        metadataName: 'objectPermission',
-        type: result.kind === 'dependency' ? 'delete' : 'update',
-        flatEntityMinimalInformation: {
-          universalIdentifier: result.universalIdentifier,
-        },
-        errors: [
-          {
-            code:
-              result.kind === 'dependency'
-                ? PermissionsExceptionCode.RECORD_ACCESS_ACTIVE_POLICY_CANNOT_BE_DROPPED
-                : 'WORKSPACE_MIGRATION_SOURCE_CONFLICT',
-            message: result.message,
-            userFriendlyMessage:
-              result.kind === 'dependency'
-                ? msg`Clear the dependent record access policy or detach the dependency before removing this metadata.`
-                : msg`Workspace metadata changed. Reload and try again.`,
-          },
-        ],
-      });
-
-      return { status: 'fail', report };
-    }
-
-    const { hasSchemaMetadataChanged, metadataEvents } = result;
     const runMs = performance.now() - runStart;
 
     this.logger.perf(
@@ -261,7 +211,6 @@ export class WorkspaceMigrationValidateBuildAndRunService {
     workspaceId,
     isSystemBuild = false,
     applicationUniversalIdentifier,
-    callerSource,
     dryRun,
   }: ValidateBuildAndRunWorkspaceMigrationFromMatriceArgs): Promise<
     | WorkspaceMigrationOrchestratorFailedResult
@@ -277,7 +226,6 @@ export class WorkspaceMigrationValidateBuildAndRunService {
       workspaceId,
       isSystemBuild,
       applicationUniversalIdentifier,
-      callerSource,
       dryRun,
     });
   }
@@ -333,7 +281,6 @@ export class WorkspaceMigrationValidateBuildAndRunService {
     workspaceId,
     isSystemBuild = false,
     applicationUniversalIdentifier,
-    callerSource,
     dryRun,
     skipSideEffectExpandEngine,
   }: ValidateBuildAndRunWorkspaceMigrationFromRecordInternalArgs): Promise<
@@ -385,7 +332,6 @@ export class WorkspaceMigrationValidateBuildAndRunService {
       workspaceId,
       isSystemBuild,
       applicationUniversalIdentifier,
-      callerSource,
       dryRun,
       flatApplicationMaps,
       allRelatedFlatEntityMaps,
@@ -398,7 +344,6 @@ export class WorkspaceMigrationValidateBuildAndRunService {
     workspaceId,
     isSystemBuild,
     applicationUniversalIdentifier,
-    callerSource,
     dryRun,
     flatApplicationMaps,
     allRelatedFlatEntityMaps,
@@ -433,12 +378,10 @@ export class WorkspaceMigrationValidateBuildAndRunService {
         applicationUniversalIdentifier,
       },
       fromToAllFlatEntityMaps,
-      sourceCoverage: 'selected',
       workspaceId,
       dependencyAllFlatEntityMaps,
       additionalCacheDataMaps,
       idByUniversalIdentifierByMetadataName,
-      callerSource,
       dryRun,
     });
   }

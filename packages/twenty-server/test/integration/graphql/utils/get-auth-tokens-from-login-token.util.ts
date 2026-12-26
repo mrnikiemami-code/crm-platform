@@ -47,7 +47,7 @@ export const getAuthTokensFromLoginToken = async ({
         origin,
       },
     },
-    null,
+    undefined, // Public endpoint - no authentication required
   );
 
   if (expectToFail === true) {

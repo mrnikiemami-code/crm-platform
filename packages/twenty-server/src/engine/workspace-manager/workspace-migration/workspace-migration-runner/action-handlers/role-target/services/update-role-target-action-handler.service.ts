@@ -1,4 +1,3 @@
-import { WorkspaceMigrationRefusal } from 'src/engine/workspace-manager/workspace-migration/workspace-migration-runner/exceptions/workspace-migration-refusal.exception';
 import { Injectable } from '@nestjs/common';
 
 import { WorkspaceMigrationRunnerActionHandler } from 'src/engine/workspace-manager/workspace-migration/workspace-migration-runner/interfaces/workspace-migration-runner-action-handler-service.interface';
@@ -57,14 +56,7 @@ export class UpdateRoleTargetActionHandlerService extends WorkspaceMigrationRunn
     const roleTargetRepository =
       queryRunner.manager.getRepository<RoleTargetEntity>(RoleTargetEntity);
 
-    const result = await roleTargetRepository.update(
-      { id: entityId, workspaceId },
-      update,
-    );
-
-    if (result.affected !== 1) {
-      throw new WorkspaceMigrationRefusal('conflict', entityId);
-    }
+    await roleTargetRepository.update({ id: entityId, workspaceId }, update);
   }
 
   async executeForWorkspaceSchema(

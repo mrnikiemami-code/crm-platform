@@ -2,22 +2,10 @@ import { Injectable } from '@nestjs/common';
 
 import { msg, t } from '@lingui/core/macro';
 import { ALL_METADATA_NAME } from 'twenty-shared/metadata';
-import {
-  isDefined,
-  isNonEmptyArray,
-  parseRecordAccessPolicy,
-} from 'twenty-shared/utils';
+import { isDefined } from 'twenty-shared/utils';
 
 import { findFlatEntityByUniversalIdentifier } from 'src/engine/metadata-modules/flat-entity/utils/find-flat-entity-by-universal-identifier.util';
 import { PermissionsExceptionCode } from 'src/engine/metadata-modules/permissions/permissions.exception';
-import {
-  type RecordAccessConfigurationEntry,
-  validateRecordAccessConfiguration,
-} from 'src/engine/twenty-orm/record-access/utils/validate-record-access-configuration.util';
-import { getRecordAccessPolicyRuleSets } from 'src/engine/twenty-orm/record-access/utils/get-record-access-policy-rule-sets.util';
-import { isRecordAccessPolicyRowActive } from 'src/engine/twenty-orm/record-access/utils/resolve-record-access-policy-lifecycle.util';
-import { resolveRecordAccessPath } from 'src/engine/twenty-orm/record-access/utils/resolve-record-access-path-step.util';
-import { type UniversalFlatObjectPermission } from 'src/engine/workspace-manager/workspace-migration/universal-flat-entity/types/universal-flat-object-permission.type';
 import { FailedFlatEntityValidation } from 'src/engine/workspace-manager/workspace-migration/workspace-migration-builder/builders/types/failed-flat-entity-validation.type';
 import { getEmptyFlatEntityValidationError } from 'src/engine/workspace-manager/workspace-migration/workspace-migration-builder/builders/utils/get-flat-entity-validation-error.util';
 import { FlatEntityUpdateValidationArgs } from 'src/engine/workspace-manager/workspace-migration/workspace-migration-builder/types/universal-flat-entity-update-validation-args.type';
@@ -32,7 +20,6 @@ export class FlatObjectPermissionValidatorService {
       flatObjectPermissionMaps: optimisticFlatObjectPermissionMaps,
       flatRoleMaps,
       flatObjectMetadataMaps,
-      flatFieldMetadataMaps,
     },
     buildOptions,
   }: UniversalFlatEntityValidationArgs<
@@ -127,71 +114,7 @@ export class FlatObjectPermissionValidatorService {
       });
     }
 
-    validationResult.errors.push(
-      ...this.validateRecordAccess({
-        flatObjectPermission: flatObjectPermissionToValidate,
-        optimisticFlatObjectPermissionMaps,
-        flatObjectMetadataMaps,
-        flatFieldMetadataMaps,
-      }),
-    );
-
     return validationResult;
-  }
-
-  private validateRecordAccess({
-    flatObjectPermission,
-    optimisticFlatObjectPermissionMaps,
-    flatObjectMetadataMaps,
-    flatFieldMetadataMaps,
-  }: {
-    flatObjectPermission: Pick<
-      UniversalFlatObjectPermission,
-      | 'roleUniversalIdentifier'
-      | 'objectMetadataUniversalIdentifier'
-      | 'recordAccessPolicy'
-      | 'inheritsObjectPermissionsFrom'
-    >;
-  } & Pick<
-    UniversalFlatEntityValidationArgs<
-      typeof ALL_METADATA_NAME.objectPermission
-    >['optimisticFlatEntityMapsAndRelatedFlatEntityMaps'],
-    'flatObjectMetadataMaps' | 'flatFieldMetadataMaps'
-  > & {
-      optimisticFlatObjectPermissionMaps: UniversalFlatEntityValidationArgs<
-        typeof ALL_METADATA_NAME.objectPermission
-      >['optimisticFlatEntityMapsAndRelatedFlatEntityMaps']['flatObjectPermissionMaps'];
-    }) {
-    if (
-      !isDefined(flatObjectPermission.recordAccessPolicy) &&
-      !isNonEmptyArray(flatObjectPermission.inheritsObjectPermissionsFrom)
-    ) {
-      return [];
-    }
-
-    const sameRoleEntries = Object.values(
-      optimisticFlatObjectPermissionMaps.byUniversalIdentifier,
-    ).filter(
-      (objectPermission) =>
-        isDefined(objectPermission) &&
-        objectPermission.roleUniversalIdentifier ===
-          flatObjectPermission.roleUniversalIdentifier,
-    ) as RecordAccessConfigurationEntry[];
-
-    const errors = validateRecordAccessConfiguration({
-      entry: flatObjectPermission,
-      sameRoleEntries,
-      fieldsByUniversalIdentifier: flatFieldMetadataMaps.byUniversalIdentifier,
-      objectUniversalIdentifiers: new Set(
-        Object.keys(flatObjectMetadataMaps.byUniversalIdentifier),
-      ),
-    }).map((message) => ({
-      code: PermissionsExceptionCode.INVALID_RECORD_ACCESS_POLICY,
-      message,
-      userFriendlyMessage: msg`The record access policy is invalid.`,
-    }));
-
-    return errors;
   }
 
   validateFlatObjectPermissionUpdate({
@@ -201,7 +124,6 @@ export class FlatObjectPermissionValidatorService {
       flatObjectPermissionMaps: optimisticFlatObjectPermissionMaps,
       flatRoleMaps,
       flatObjectMetadataMaps,
-      flatFieldMetadataMaps,
     },
     buildOptions,
   }: FlatEntityUpdateValidationArgs<
@@ -299,15 +221,6 @@ export class FlatObjectPermissionValidatorService {
       });
     }
 
-    validationResult.errors.push(
-      ...this.validateRecordAccess({
-        flatObjectPermission: updatedFlatObjectPermission,
-        optimisticFlatObjectPermissionMaps,
-        flatObjectMetadataMaps,
-        flatFieldMetadataMaps,
-      }),
-    );
-
     return validationResult;
   }
 
@@ -340,21 +253,6 @@ export class FlatObjectPermissionValidatorService {
         userFriendlyMessage: msg`Object permission not found`,
       });
     } else {
-      // dropping the row drops the policy with it: deleting an object (or a
-      // role) must never silently reopen the records it restricts
-      if (
-        isRecordAccessPolicyRowActive(existingFlatObjectPermission) ||
-        isNonEmptyArray(
-          existingFlatObjectPermission.inheritsObjectPermissionsFrom,
-        )
-      ) {
-        validationResult.errors.push({
-          code: PermissionsExceptionCode.RECORD_ACCESS_ACTIVE_POLICY_CANNOT_BE_DROPPED,
-          message: t`Object permission carries an active record access policy`,
-          userFriendlyMessage: msg`This role restricts records of this object. Clear that policy explicitly before removing the object or the role.`,
-        });
-      }
-
       const referencedRole = findFlatEntityByUniversalIdentifier({
         universalIdentifier:
           existingFlatObjectPermission.roleUniversalIdentifier,
