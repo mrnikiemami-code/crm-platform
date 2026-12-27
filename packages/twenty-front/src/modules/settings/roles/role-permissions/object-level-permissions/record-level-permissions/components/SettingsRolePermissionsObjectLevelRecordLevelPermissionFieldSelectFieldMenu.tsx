@@ -4,6 +4,7 @@ import { useLingui } from '@lingui/react/macro';
 import { getFilterTypeFromFieldType } from 'twenty-shared/utils';
 
 import { CoreObjectNameSingular, FieldMetadataType } from 'twenty-shared/types';
+import { getRecordAccessMemberFields } from '@/settings/roles/role-permissions/object-level-permissions/record-level-permissions/independent/getRecordAccessMemberFields';
 import { useObjectMetadataItem } from '@/object-metadata/hooks/useObjectMetadataItem';
 import { type FieldMetadataItem } from '@/object-metadata/types/FieldMetadataItem';
 import { AdvancedFilterFieldSelectSearchInput } from '@/object-record/advanced-filter/components/AdvancedFilterFieldSelectSearchInput';
@@ -62,6 +63,10 @@ export const SettingsRolePermissionsObjectLevelRecordLevelPermissionFieldSelectF
         objectNameSingular: CoreObjectNameSingular.WorkspaceMember,
       });
 
+    const memberFields = getRecordAccessMemberFields(
+      workspaceMemberObjectMetadataItem,
+    );
+
     const isPredicateFieldMetadataItem = (
       fieldMetadataItem: FieldMetadataItem,
     ) => {
@@ -86,8 +91,7 @@ export const SettingsRolePermissionsObjectLevelRecordLevelPermissionFieldSelectF
 
       return (
         getComparableWorkspaceMemberRelationFields({
-          workspaceMemberFieldMetadataItems:
-            workspaceMemberObjectMetadataItem?.fields ?? [],
+          workspaceMemberFieldMetadataItems: memberFields,
           targetObjectMetadataId:
             fieldMetadataItem.relation?.targetObjectMetadata.id,
         }).length > 0

@@ -14,6 +14,7 @@ import { isDefined } from 'twenty-shared/utils';
 import { IconUserCircle, IconX, useIcons } from 'twenty-ui/icon';
 import { themeCssVariables } from 'twenty-ui/theme-constants';
 
+import { getRecordAccessMemberFields } from '@/settings/roles/role-permissions/object-level-permissions/record-level-permissions/independent/getRecordAccessMemberFields';
 import { useObjectMetadataItem } from '@/object-metadata/hooks/useObjectMetadataItem';
 import { fieldMetadataItemUsedInDropdownComponentSelector } from '@/object-record/object-filter-dropdown/states/fieldMetadataItemUsedInDropdownComponentSelector';
 import { getCompositeSubFieldLabel } from '@/object-record/object-filter-dropdown/utils/getCompositeSubFieldLabel';
@@ -117,20 +118,18 @@ export const SettingsRolePermissionsObjectLevelRecordLevelPermissionMeValueSelec
       selectedFieldMetadataItem.relation?.targetObjectMetadata.nameSingular ===
         CoreObjectNameSingular.WorkspaceMember;
 
-    const getCompatibleWorkspaceMemberFields = () => {
-      if (!isDefined(workspaceMemberMetadataItem)) {
-        return [];
-      }
+    const memberFields = getRecordAccessMemberFields(workspaceMemberMetadataItem);
 
+    const getCompatibleWorkspaceMemberFields = () => {
       if (selectedFieldMetadataItem?.type === FieldMetadataType.RELATION) {
         return getComparableWorkspaceMemberRelationFields({
-          workspaceMemberFieldMetadataItems: workspaceMemberMetadataItem.fields,
+          workspaceMemberFieldMetadataItems: memberFields,
           targetObjectMetadataId:
             selectedFieldMetadataItem.relation?.targetObjectMetadata.id,
         });
       }
 
-      return workspaceMemberMetadataItem.fields.filter((field) => {
+      return memberFields.filter((field) => {
         if (
           field.name === 'createdAt' ||
           field.name === 'updatedAt' ||
@@ -189,7 +188,7 @@ export const SettingsRolePermissionsObjectLevelRecordLevelPermissionMeValueSelec
       subFieldName?: string | null;
     }> = [];
 
-    const idField = workspaceMemberMetadataItem?.fields.find(
+    const idField = memberFields.find(
       (field) => field.name === 'id',
     );
 
