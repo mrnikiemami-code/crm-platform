@@ -1568,6 +1568,78 @@ describe('Company record access prototype', () => {
     expect(await readRules()).toEqual(before);
   });
 
+  it('rejects rule saves with a valid license but no RLS entitlement', async () => {
+    const { company } = await getStorageTargets();
+    const activeService =
+      getAppProviderByClassName<RowLevelPermissionPredicateService>(
+        'RowLevelPermissionPredicateService',
+      );
+    const activeBilling = activeService['billingService'];
+    const activeConfig = activeBilling['twentyConfigService'];
+    const subscription = activeBilling['billingSubscriptionService'];
+    const cache = activeService['workspaceCacheService'];
+    const license = activeService['enterprisePlanService'];
+    const billingConfig = new Proxy(activeConfig, {
+      get(target, property, receiver) {
+        if (property === 'get') {
+          return (key: Parameters<typeof target.get>[0]) =>
+            key === 'IS_BILLING_ENABLED' ? true : target.get(key);
+        }
+
+        return Reflect.get(target, property, receiver);
+      },
+    });
+    const NativeBilling = activeBilling.constructor as new (
+      ...args: ConstructorParameters<typeof BillingService>
+    ) => BillingService;
+    const billing = new NativeBilling(
+      billingConfig,
+      subscription,
+      activeBilling['billingProductService'],
+      activeBilling['stripeCustomerService'],
+      activeBilling['billingSubscriptionRepository'],
+      activeBilling['billingCustomerRepository'],
+    );
+    const NativePredicateService = activeService.constructor as new (
+      ...args: ConstructorParameters<typeof RowLevelPermissionPredicateService>
+    ) => RowLevelPermissionPredicateService;
+    const service = new NativePredicateService(
+      activeService['workspaceMigrationValidateBuildAndRunService'],
+      activeService['flatEntityMapsCacheService'],
+      cache,
+      billing,
+      activeService['applicationService'],
+      license,
+    );
+    const readRules = () =>
+      global.testDataSource.query(
+        `SELECT id FROM core."rowLevelPermissionPredicate"
+         WHERE "workspaceId" = $1 AND "roleId" = $2 AND "objectMetadataId" = $3`,
+        [workspaceId, roleId, company.id],
+      );
+
+    expect(license.isValid()).toBe(true);
+    expect(activeBilling.isBillingEnabled()).toBe(false);
+    expect(billing.isBillingEnabled()).toBe(true);
+    expect(
+      await billing.hasEntitlement(workspaceId, BillingEntitlementKey.RLS),
+    ).toBe(false);
+    const before = await readRules();
+
+    await expect(
+      service.upsertRowLevelPermissionPredicates({
+        workspaceId,
+        input: {
+          roleId,
+          objectMetadataId: company.id,
+          predicates: [storageCondition(company.fieldId, FIXTURE_LABEL)],
+          predicateGroups: [],
+        },
+      }),
+    ).rejects.toThrow('Row level permission predicate feature is disabled');
+    expect(await readRules()).toEqual(before);
+  });
+
   it('keeps concurrent Role/Object saves isolated and reads committed rules from a fresh process', async () => {
     const { company, lead } = await getStorageTargets();
     const roles = getAppProviderByClassName<RoleService>('RoleService');
@@ -1798,7 +1870,12 @@ describe('Company record access prototype', () => {
       readNative.mockImplementation(timeResolver(nativeResolver));
       readIndependent.mockImplementation(timeResolver(independentResolver));
 
-      for (const limit of [1, 10, 100]) {
+      const limits =
+        runtimeEnv.ACCESS01_BENCHMARK_100_ONLY === 'true'
+          ? [100]
+          : [1, 10, 100];
+
+      for (const limit of limits) {
         const samples = {
           native: {
             elapsed: [] as number[],
@@ -1903,4 +1980,262 @@ describe('Company record access prototype', () => {
       await saveStorageRules(company.id, []);
     }
   }, 60000);
+
+  it('keeps stored rules and Company records isolated across two active workspaces', async () => {
+    const { company } = await getStorageTargets();
+    const [secondary]: {
+      workspaceId: string;
+      objectId: string;
+      fieldId: string;
+    }[] = await global.testDataSource.query(
+      `SELECT workspace.id AS "workspaceId", object.id AS "objectId", field.id AS "fieldId"
+         FROM core.workspace workspace
+         JOIN core."objectMetadata" object ON object."workspaceId" = workspace.id
+         JOIN core."fieldMetadata" field ON field."objectMetadataId" = object.id
+         WHERE workspace.id <> $1 AND workspace."activationStatus" = 'ACTIVE'
+           AND workspace."deletedAt" IS NULL AND workspace."workspaceCustomApplicationId" IS NOT NULL
+           AND workspace."databaseSchema" <> $2 AND object."nameSingular" = 'company'
+           AND object."isActive" AND field.name = 'name'
+         ORDER BY workspace.id LIMIT 1`,
+      [workspaceId, workspaceSchema],
+    );
+
+    if (!secondary) {
+      throw new Error(
+        'The isolated database has no second active workspace with Company metadata',
+      );
+    }
+
+    const roles = getAppProviderByClassName<RoleService>('RoleService');
+    const applications =
+      getAppProviderByClassName<ApplicationService>('ApplicationService');
+    const { workspaceCustomFlatApplication } =
+      await applications.findWorkspaceTwentyStandardAndCustomApplicationOrThrow(
+        {
+          workspaceId: secondary.workspaceId,
+        },
+      );
+    const secondaryRole = await roles.createRole({
+      workspaceId: secondary.workspaceId,
+      ownerFlatApplication: workspaceCustomFlatApplication,
+      input: {
+        label: `${FIXTURE_LABEL} workspace`,
+        description: '',
+        icon: 'IconSettings',
+      },
+    });
+    const service =
+      getAppProviderByClassName<RowLevelPermissionPredicateService>(
+        'RowLevelPermissionPredicateService',
+      );
+    const save = (
+      scope: {
+        workspaceId: string;
+        roleId: string;
+        objectId: string;
+        fieldId: string;
+      },
+      value?: string,
+    ) =>
+      service.upsertRowLevelPermissionPredicates({
+        workspaceId: scope.workspaceId,
+        input: {
+          roleId: scope.roleId,
+          objectMetadataId: scope.objectId,
+          predicateGroups: [],
+          predicates:
+            value === undefined ? [] : [storageCondition(scope.fieldId, value)],
+        },
+      });
+    const primary = {
+      workspaceId,
+      roleId,
+      objectId: company.id,
+      fieldId: company.fieldId,
+    };
+    const other = { ...secondary, roleId: secondaryRole.id };
+    const recordId = randomUUID();
+    const primaryValue = `${FIXTURE_LABEL} primary`;
+    const secondaryValue = `${FIXTURE_LABEL} secondary`;
+    const withCompany = <TResult>(
+      targetWorkspaceId: string,
+      run: (repository: WorkspaceRepository) => Promise<TResult>,
+    ) =>
+      manager.executeInWorkspaceContext(
+        () =>
+          run(
+            manager.getRepository(
+              'company',
+              { shouldBypassPermissionChecks: true },
+              { shouldSkipEventEmission: true },
+            ),
+          ),
+        buildSystemAuthContext(targetWorkspaceId),
+      );
+
+    try {
+      const [first, second] = await Promise.all([
+        save(primary, primaryValue),
+        save(other, secondaryValue),
+      ]);
+      const [firstRule] = first.predicates;
+      const [secondRule] = second.predicates;
+
+      jestExpectToBeDefined(firstRule);
+      jestExpectToBeDefined(secondRule);
+      expect(
+        await service.findById(firstRule.id, other.workspaceId),
+      ).toBeNull();
+      expect(
+        await service.findById(secondRule.id, primary.workspaceId),
+      ).toBeNull();
+      await withCompany(primary.workspaceId, (repository) =>
+        repository.insert({ id: recordId, name: primaryValue }),
+      );
+      expect(
+        await withCompany(other.workspaceId, (repository) =>
+          repository.findOneBy(whereId(recordId)),
+        ),
+      ).toBeNull();
+      await withCompany(other.workspaceId, (repository) =>
+        repository.insert({ id: recordId, name: secondaryValue }),
+      );
+      expect(
+        (
+          await withCompany(primary.workspaceId, (repository) =>
+            repository.findOneBy(whereId(recordId)),
+          )
+        )?.name,
+      ).toBe(primaryValue);
+      expect(
+        (
+          await withCompany(other.workspaceId, (repository) =>
+            repository.findOneBy(whereId(recordId)),
+          )
+        )?.name,
+      ).toBe(secondaryValue);
+    } finally {
+      await withCompany(primary.workspaceId, (repository) =>
+        repository.delete(recordId),
+      );
+      await withCompany(other.workspaceId, (repository) =>
+        repository.delete(recordId),
+      );
+      await save(primary);
+      await save(other);
+      await roles.deleteRole({
+        workspaceId: secondary.workspaceId,
+        roleId: secondaryRole.id,
+      });
+    }
+  }, 60000);
+
+  const restartStage = runtimeEnv.ACCESS01_RESTART_STAGE;
+  const restartTest =
+    restartStage === 'save' || restartStage === 'read' ? it : it.skip;
+
+  restartTest(
+    'persists and reapplies rules across separate integration app processes',
+    async () => {
+      const runId = runtimeEnv.ACCESS01_RESTART_RUN_ID ?? '';
+
+      expect(runId).toMatch(/^[a-f0-9]{32}$/);
+      const { company } = await getStorageTargets();
+      const roles = getAppProviderByClassName<RoleService>('RoleService');
+      const service =
+        getAppProviderByClassName<RowLevelPermissionPredicateService>(
+          'RowLevelPermissionPredicateService',
+        );
+      const label = `access01-restart-${runId}`;
+      const save = (targetRoleId: string, keepRule: boolean) =>
+        service.upsertRowLevelPermissionPredicates({
+          workspaceId,
+          input: {
+            objectMetadataId: company.id,
+            roleId: targetRoleId,
+            predicates: keepRule
+              ? [storageCondition(company.fieldId, label)]
+              : [],
+            predicateGroups: [],
+          },
+        });
+      const remove = async (targetRoleId: string) => {
+        await save(targetRoleId, false);
+        await roles.deleteRole({ workspaceId, roleId: targetRoleId });
+      };
+      const existingRole = (await roles.getWorkspaceRoles(workspaceId)).find(
+        (role) => role.label === label,
+      );
+
+      if (restartStage === 'save') {
+        expect(existingRole).toBeUndefined();
+        const applications =
+          getAppProviderByClassName<ApplicationService>('ApplicationService');
+        const { workspaceCustomFlatApplication } =
+          await applications.findWorkspaceTwentyStandardAndCustomApplicationOrThrow(
+            { workspaceId },
+          );
+        const restartRole = await roles.createRole({
+          workspaceId,
+          ownerFlatApplication: workspaceCustomFlatApplication,
+          input: {
+            label,
+            description: '',
+            icon: 'IconSettings',
+            canReadAllObjectRecords: true,
+          },
+        });
+
+        try {
+          const saved = await save(restartRole.id, true);
+
+          expect(saved.predicates).toEqual([
+            expect.objectContaining({ roleId: restartRole.id, value: label }),
+          ]);
+        } catch (error) {
+          await remove(restartRole.id);
+          throw error;
+        }
+
+        return;
+      }
+
+      jestExpectToBeDefined(existingRole);
+      try {
+        const cache = getAppProviderByClassName<WorkspaceCacheService>(
+          'WorkspaceCacheService',
+        );
+
+        await cache.invalidateAndRecompute(workspaceId, [
+          'flatRowLevelPermissionPredicateMaps',
+          'rolesPermissions',
+        ]);
+        expect(
+          await service.findByRoleAndObject(
+            workspaceId,
+            existingRole.id,
+            company.id,
+          ),
+        ).toEqual([
+          expect.objectContaining({ roleId: existingRole.id, value: label }),
+        ]);
+        expect(runtimeEnv.RECORD_ACCESS_TEST_MAPPING).toBeUndefined();
+        await withSystem((repository) =>
+          repository.update(OWN_COMPANY, { name: label }),
+        );
+        const userRoles =
+          getAppProviderByClassName<UserRoleService>('UserRoleService');
+
+        await userRoles.assignRoleToManyUserWorkspace({
+          workspaceId,
+          roleId: existingRole.id,
+          userWorkspaceIds: [FIXTURE_MEMBERS[0].userWorkspaceId],
+        });
+        expect(getListedIds(await list())).toEqual([OWN_COMPANY]);
+      } finally {
+        await remove(existingRole.id);
+      }
+    },
+    60000,
+  );
 });
