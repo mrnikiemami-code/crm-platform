@@ -473,6 +473,13 @@ export const createRecordMatcher = ({
       valueType: FieldMetadataType,
       subField?: string,
     ): SqlTruth => {
+      // An omitted value, including a relation with no id, is not SQL NULL.
+      if (actual === undefined) {
+        throw new Error(
+          `Final row level permission value is missing for "${key}"`,
+        );
+      }
+
       if (!isPlainObject(operators) || Object.keys(operators).length === 0) {
         throw new Error(
           `Invalid row level permission operator filter for "${key}"`,

@@ -453,6 +453,39 @@ const verifyPredicate = (
       ).toBe(false);
     });
 
+    it('distinguishes incomplete write values from explicit SQL NULL', () => {
+      const check = (
+        record: Record<string, unknown>,
+        filter: Parameters<typeof matchIndependentPredicate>[0]['filter'],
+      ) =>
+        matchIndependentPredicate({
+          record,
+          filter,
+          flatObjectMetadata,
+          flatFieldMetadataMaps,
+        });
+
+      const missing = 'Final row level permission value is missing';
+      const city = { address: { addressCity: { is: 'NULL' } } } as const;
+
+      expect(() =>
+        check({ jobTitle: undefined }, { jobTitle: { is: 'NULL' } }),
+      ).toThrow(missing);
+      expect(() => check({ company: {} }, { company: { is: 'NULL' } })).toThrow(
+        missing,
+      );
+      expect(() =>
+        check({ addressAddressCity: undefined }, city),
+      ).toThrow(missing);
+      expect(() =>
+        check({ address: { addressCity: undefined } }, city),
+      ).toThrow(missing);
+
+      expect(check({ jobTitle: null }, { jobTitle: { is: 'NULL' } })).toBe(true);
+      expect(check({ addressAddressCity: null }, city)).toBe(true);
+      expect(check({ address: { addressCity: null } }, city)).toBe(true);
+    });
+
     it('does not interpret an omitted write column as a known SQL NULL', () => {
       expect(() =>
         isRecordMatchingRLSRowLevelPermissionPredicate({
