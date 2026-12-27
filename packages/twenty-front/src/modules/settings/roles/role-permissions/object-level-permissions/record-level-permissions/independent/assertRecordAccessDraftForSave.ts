@@ -31,8 +31,10 @@ export const hasLoadedRecordAccessRules = (
   Array.isArray(draft.rowLevelPermissionPredicates) &&
   Array.isArray(draft.rowLevelPermissionPredicateGroups);
 
+export class InvalidRecordAccessDraftError extends Error {}
+
 const invalid = (): never => {
-  throw new Error(
+  throw new InvalidRecordAccessDraftError(
     'Incomplete or inconsistent record access rules. Reload the role before saving.',
   );
 };

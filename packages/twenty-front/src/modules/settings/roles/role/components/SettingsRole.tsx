@@ -7,6 +7,7 @@ import { SettingsRolePermissions } from '@/settings/roles/role-permissions/compo
 import { SettingsRoleSettings } from '@/settings/roles/role-settings/components/SettingsRoleSettings';
 import { SettingsRoleLabelContainer } from '@/settings/roles/role/components/SettingsRoleLabelContainer';
 import { SETTINGS_ROLE_DETAIL_TABS } from '@/settings/roles/role/constants/SettingsRoleDetailTabs';
+import { InvalidRecordAccessDraftError } from '@/settings/roles/role-permissions/object-level-permissions/record-level-permissions/independent/assertRecordAccessDraftForSave';
 import { useSaveDraftRoleToDB } from '@/settings/roles/role/hooks/useSaveDraftRoleToDB';
 import { settingsDraftRoleFamilyState } from '@/settings/roles/states/settingsDraftRoleFamilyState';
 import { settingsPersistedRoleFamilyState } from '@/settings/roles/states/settingsPersistedRoleFamilyState';
@@ -112,8 +113,6 @@ export const SettingsRole = ({ roleId, isCreateMode }: SettingsRoleProps) => {
   };
 
   const handleSave = async () => {
-    setIsSaving(true);
-
     const dirtyFields = getDirtyFields(
       settingsDraftRole,
       settingsPersistedRole,
@@ -127,9 +126,20 @@ export const SettingsRole = ({ roleId, isCreateMode }: SettingsRoleProps) => {
       return;
     }
 
+    setIsSaving(true);
+
     try {
       await saveDraftRoleToDB();
       await loadCurrentUser();
+    } catch (error) {
+      if (!(error instanceof InvalidRecordAccessDraftError)) {
+        throw error;
+      }
+
+      enqueueToast({
+        variant: 'error',
+        children: t`Record access rules are incomplete or inconsistent. Reload the role before saving.`,
+      });
     } finally {
       setIsSaving(false);
     }

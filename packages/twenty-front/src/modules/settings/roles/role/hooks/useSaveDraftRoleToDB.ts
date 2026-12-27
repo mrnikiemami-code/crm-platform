@@ -456,10 +456,6 @@ export const useSaveDraftRoleToDB = ({
         apiKeyIds: settingsDraftRole.apiKeys.map((apiKey) => apiKey.id),
       });
     }
-
-    if (isDefined(onSuccess)) {
-      await onSuccess(roleId);
-    }
   };
 
   const saveDraftRoleToDB = async () => {
