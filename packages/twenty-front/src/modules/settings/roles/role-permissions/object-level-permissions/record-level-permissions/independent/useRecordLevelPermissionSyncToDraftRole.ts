@@ -7,7 +7,7 @@ import { replaceRecordAccessObjectRules } from '@/settings/roles/role-permission
 import {
   convertRecordFilterGroupToPredicateGroup,
   convertRecordFilterToPredicate,
-} from '@/settings/roles/role-permissions/object-level-permissions/record-level-permissions/utils/recordLevelPermissionPredicateConversion';
+} from '@/settings/roles/role-permissions/object-level-permissions/record-level-permissions/independent/recordAccessPredicateConversion';
 import { settingsDraftRoleFamilyState } from '@/settings/roles/states/settingsDraftRoleFamilyState';
 import { useSetAtomFamilyState } from '@/ui/utilities/state/jotai/hooks/useSetAtomFamilyState';
 

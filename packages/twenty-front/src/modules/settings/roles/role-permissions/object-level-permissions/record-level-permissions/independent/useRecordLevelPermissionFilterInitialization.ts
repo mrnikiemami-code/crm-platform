@@ -8,7 +8,7 @@ import { hasCompleteRecordAccessEditorGraph } from '@/settings/roles/role-permis
 import {
   convertPredicateGroupToRecordFilterGroup,
   convertPredicateToRecordFilter,
-} from '@/settings/roles/role-permissions/object-level-permissions/record-level-permissions/utils/recordLevelPermissionPredicateConversion';
+} from '@/settings/roles/role-permissions/object-level-permissions/record-level-permissions/independent/recordAccessPredicateConversion';
 import { type RoleWithPartialMembers } from '@/settings/roles/types/RoleWithPartialMembers';
 
 type UseRecordLevelPermissionFilterInitializationProps = {
