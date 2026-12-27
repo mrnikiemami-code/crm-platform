@@ -1,3 +1,5 @@
+import { randomBytes } from 'node:crypto';
+
 import {
   compositeTypeDefinitions,
   type RecordGqlOperationFilter,
@@ -17,6 +19,8 @@ import {
   TwentyOrmException,
   TwentyOrmExceptionCode,
 } from 'src/engine/twenty-orm/exceptions/twenty-orm.exception';
+import { serializeJsonbWriteValue } from 'src/engine/twenty-orm/sql/utils/serialize-jsonb-write-value.util';
+import { type WorkspaceTableShape } from 'src/engine/twenty-orm/table-shape/types/workspace-table-shape.type';
 import { type SqlCondition } from 'src/engine/twenty-orm/types/row-access-policy.type';
 
 const SQL_IDENTIFIER_PATTERN = /^[a-zA-Z0-9_]+$/;
@@ -34,17 +38,33 @@ const conjoin = (conditions: string[]): string =>
     ? `(${conditions.join(' AND ')})`
     : (conditions[0] ?? TRUE_CONDITION);
 
-export const renderRowLevelPermissionFilterToSql = ({
-  recordFilter,
-  tableAlias,
-  objectMetadata,
-  flatFieldMetadataMaps,
-}: {
+type RenderArgs = {
   recordFilter: RecordGqlOperationFilter;
   tableAlias: string;
   objectMetadata: FlatObjectMetadata;
   flatFieldMetadataMaps: FlatEntityMaps<OrmFlatFieldMetadata>;
-}): SqlCondition | null => {
+};
+
+type UpdateValues = {
+  columns: Record<string, unknown>;
+  tableShape: Pick<WorkspaceTableShape, 'columnShapeByColumnName'>;
+};
+
+export const renderRowLevelPermissionFilterToSql = (
+  args: RenderArgs,
+): SqlCondition | null => renderFilter(args);
+
+// Recheck the proposed row against the live, unchanged columns in UPDATE.
+// Keep the original predicate on the old row as well.
+export const renderUpdatedRowPermissionFilter = (
+  args: RenderArgs,
+  update: UpdateValues,
+): SqlCondition | null => renderFilter(args, update);
+
+const renderFilter = (
+  { recordFilter, tableAlias, objectMetadata, flatFieldMetadataMaps }: RenderArgs,
+  update?: UpdateValues,
+): SqlCondition | null => {
   if (!isPlainObject(recordFilter)) {
     return invalidFilter('Expected a row level permission filter object');
   }
@@ -63,6 +83,8 @@ export const renderRowLevelPermissionFilterToSql = ({
   );
   const parameters: Record<string, unknown> = {};
 
+  let changed = false;
+
   const renderOperators = (
     operators: unknown,
     column: string,
@@ -77,6 +99,22 @@ export const renderRowLevelPermissionFilterToSql = ({
       return invalidFilter(
         'Invalid row level permission column or operator filter',
       );
+    }
+
+    let replacement: string | undefined;
+
+    if (update && Object.prototype.hasOwnProperty.call(update.columns, column)) {
+      const parameter = `rlsSet_${randomBytes(8).toString('hex')}`;
+
+      parameters[parameter] = serializeJsonbWriteValue(
+        update.tableShape.columnShapeByColumnName[column],
+        update.columns[column],
+      );
+      // ELSE supplies the column type to PostgreSQL even for a bound NULL.
+      replacement = `(CASE WHEN TRUE THEN :${parameter} ELSE "${tableAlias}"."${column}" END)`;
+    } else if (update && column === 'updatedAt') {
+      // Mirrors WorkspaceMutationQueryBuilder.withUpdatedAtMaintenance.
+      replacement = 'CURRENT_TIMESTAMP';
     }
 
     return Object.entries(operators).map(([operator, value]) => {
@@ -97,7 +135,21 @@ export const renderRowLevelPermissionFilterToSql = ({
 
       Object.assign(parameters, params);
 
-      return `(${sql})`;
+      if (replacement === undefined) {
+        return `(${sql})`;
+      }
+
+      // Only substitute the exact identifier emitted by the shared helper.
+      // Values stay in the parameter map, including LIKE and array operands.
+      const reference = `"${tableAlias}"."${column}"`;
+
+      if (!sql.includes(reference)) {
+        return invalidFilter('Missing SQL column in row permission condition');
+      }
+
+      changed = true;
+
+      return `(${sql.split(reference).join(replacement)})`;
     });
   };
 
@@ -182,5 +234,7 @@ export const renderRowLevelPermissionFilterToSql = ({
     );
   };
 
-  return { sql: renderNode(recordFilter), parameters };
+  const sql = renderNode(recordFilter);
+
+  return update && !changed ? null : { sql, parameters };
 };

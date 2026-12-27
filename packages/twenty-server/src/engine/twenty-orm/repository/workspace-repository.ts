@@ -48,7 +48,10 @@ import {
   validateMetadataRecordAccessWrites,
 } from 'src/engine/twenty-orm/utils/apply-metadata-record-access.util';
 import { resolveMetadataRecordAccess } from 'src/engine/twenty-orm/utils/resolve-metadata-record-access.util';
-import { renderRowLevelPermissionFilterToSql } from 'src/engine/twenty-orm/utils/independent-record-access/render-row-level-permission-filter-to-sql.util';
+import {
+  renderRowLevelPermissionFilterToSql,
+  renderUpdatedRowPermissionFilter,
+} from 'src/engine/twenty-orm/utils/independent-record-access/render-row-level-permission-filter-to-sql.util';
 import { resolveRowLevelPermissionRecordFilter } from 'src/engine/twenty-orm/utils/independent-record-access/resolve-row-level-permission-record-filter.util';
 import {
   validateRecordsAgainstRLSFilter,
@@ -1033,23 +1036,9 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
       throwMetadataRecordAccessDenied();
     }
 
-    // Reuse only this batch's root filter. Parents and joined objects have
-    // their own metadata, and a transactional repository has its own context.
     const root = this.options.flatObjectMetadata;
-    const subject = this.resolveRowAccessPolicySubject();
-    const resolveFilter = subject.resolveRowLevelPermissionRecordFilter;
-    const rootFilter = this.options.shouldBypassPermissionChecks
-      ? null
-      : resolveFilter(root);
-    const batchSubject: RowAccessPolicySubject = {
-      ...subject,
-      resolveRowLevelPermissionRecordFilter: (object) =>
-        object === root ? rootFilter : resolveFilter(object),
-      resolveMetadataRecordAccess: (object) =>
-        object === root
-          ? metadataAccess
-          : this.resolveMetadataRecordAccess(object),
-    };
+    const { rootFilter, subject: batchSubject } =
+      this.resolveUpdatePolicy(metadataAccess);
 
     if (
       !this.options.isTransactional &&
@@ -1194,10 +1183,14 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
           setColumns,
         );
 
-        selectQueryBuilder.andWhere(
+        selectQueryBuilder.andWhereRowPolicy(
           finalCondition.sql,
           finalCondition.parameters,
         );
+      }
+
+      if (isDefined(rootFilter)) {
+        this.applyUpdatedRowFilter(selectQueryBuilder, rootFilter, setColumns);
       }
 
       const result = await selectQueryBuilder
@@ -1561,8 +1554,18 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
     columnsToReturn: string[];
     data?: Partial<ObjectRecord>;
   }): Promise<ObjectRecord[]> {
+    const metadataAccess = this.resolveMetadataRecordAccess(
+      this.options.flatObjectMetadata,
+    );
+    const updatePolicy =
+      kind === 'update' ? this.resolveUpdatePolicy(metadataAccess) : undefined;
+
     if (!rowLevelPermissionsApplied) {
-      this.applyRowLevelPermissionPredicates(selectQueryBuilder, kind);
+      this.applyRowLevelPermissionPredicates(
+        selectQueryBuilder,
+        kind,
+        updatePolicy?.subject,
+      );
     }
 
     const eventSelectQueryBuilder =
@@ -1628,10 +1631,6 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
       updatedColumns: isDefined(setColumns) ? Object.keys(setColumns) : [],
     });
 
-    const metadataAccess = this.resolveMetadataRecordAccess(
-      this.options.flatObjectMetadata,
-    );
-
     validateMetadataRecordAccessWrites(metadataAccess, recordsBefore);
 
     if (metadataAccess.kind === 'restricted' && isDefined(setColumns)) {
@@ -1646,16 +1645,25 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
         setColumns,
       );
 
-      selectQueryBuilder.andWhere(
+      selectQueryBuilder.andWhereRowPolicy(
         finalCondition.sql,
         finalCondition.parameters,
       );
     }
 
-    if (kind === 'update' && isDefined(setColumns)) {
-      this.validateRLSPredicatesForWrittenRecords(
-        recordsBefore.map((record) => ({ ...record, ...setColumns })),
-        'Updated record does not satisfy row-level security constraints of your current role',
+    if (isDefined(updatePolicy?.rootFilter) && isDefined(setColumns)) {
+      validateRecordsAgainstRLSFilter({
+        records: recordsBefore.map((record) => ({ ...record, ...setColumns })),
+        filter: updatePolicy.rootFilter,
+        objectMetadata: this.options.flatObjectMetadata,
+        internalContext: this.options.internalContext,
+        errorMessage:
+          'Updated record does not satisfy row-level security constraints of your current role',
+      });
+      this.applyUpdatedRowFilter(
+        selectQueryBuilder,
+        updatePolicy.rootFilter,
+        setColumns,
       );
     }
 
@@ -2092,6 +2100,52 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
     });
   }
 
+  private resolveUpdatePolicy(
+    metadataAccess: ReturnType<typeof resolveMetadataRecordAccess>,
+  ) {
+    // Reuse only this operation's root filter. Parents and joined objects have
+    // their own metadata, and a transactional repository has its own context.
+    const root = this.options.flatObjectMetadata;
+    const subject = this.resolveRowAccessPolicySubject();
+    const resolveFilter = subject.resolveRowLevelPermissionRecordFilter;
+    const rootFilter = this.options.shouldBypassPermissionChecks
+      ? null
+      : resolveFilter(root);
+    const updateSubject: RowAccessPolicySubject = {
+      ...subject,
+      resolveRowLevelPermissionRecordFilter: (object) =>
+        object === root ? rootFilter : resolveFilter(object),
+      resolveMetadataRecordAccess: (object) =>
+        object === root
+          ? metadataAccess
+          : this.resolveMetadataRecordAccess(object),
+    };
+
+    return { rootFilter, subject: updateSubject };
+  }
+
+  private applyUpdatedRowFilter(
+    builder: WorkspaceSelectQueryBuilder,
+    recordFilter: NonNullable<
+      ReturnType<typeof resolveRowLevelPermissionRecordFilter>
+    >,
+    columns: Record<string, unknown>,
+  ): void {
+    const condition = renderUpdatedRowPermissionFilter(
+      {
+        recordFilter,
+        tableAlias: builder.alias,
+        objectMetadata: this.options.flatObjectMetadata,
+        flatFieldMetadataMaps: this.options.internalContext.flatFieldMetadataMaps,
+      },
+      { columns, tableShape: this.options.tableShape },
+    );
+
+    if (condition) {
+      builder.andWhereRowPolicy(condition.sql, condition.parameters);
+    }
+  }
+
   private resolveMetadataRecordAccess(objectMetadata: FlatObjectMetadata) {
     return resolveMetadataRecordAccess({
       authContext: this.options.authContext,
@@ -2196,7 +2250,7 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
     parameters: ObjectLiteral;
   }): void {
     if (alias === queryBuilder.alias) {
-      queryBuilder.andWhere(sql, parameters);
+      queryBuilder.andWhereRowPolicy(sql, parameters);
 
       return;
     }

@@ -37,6 +37,7 @@ import {
   normaliseColumnExpression,
   quoteColumn,
   quoteQualifiedAliasReferences,
+  renderUserWhereExpression,
   type ColumnSelection,
   type ExistsFilterClause,
   type ToManyDedupOrder,
@@ -174,6 +175,18 @@ export class WorkspaceSelectQueryBuilder implements WhereExpressionLike {
     this.parameters = { ...this.parameters, ...source.parameters };
 
     return this;
+  }
+
+  // Constrain the entire caller expression, including top-level OR branches.
+  andWhereRowPolicy(sql: string, parameters: Record<string, unknown>): this {
+    if (this.whereClauses.some((clause) => clause.operator === 'or')) {
+      const expression = renderUserWhereExpression(this.whereClauses);
+
+      this.whereClauses.length = 0;
+      this.whereClauses.push({ operator: 'and', sql: `(${expression})` });
+    }
+
+    return this.andWhere(sql, parameters);
   }
 
   andWhere(

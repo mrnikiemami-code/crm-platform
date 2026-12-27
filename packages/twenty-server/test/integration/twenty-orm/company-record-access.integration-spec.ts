@@ -55,7 +55,10 @@ import { renderRowLevelPermissionFilterToSql as renderIndependentFilter } from '
 import { resolveRowLevelPermissionRecordFilter as resolveIndependentFilter } from 'src/engine/twenty-orm/utils/independent-record-access/resolve-row-level-permission-record-filter.util';
 import { resolveWorkspaceMemberPredicateValue as resolveIndependentMemberValue } from 'src/engine/twenty-orm/utils/independent-record-access/resolve-workspace-member-predicate-value.util';
 import { resolveWorkspaceMemberPredicateValue as resolveNativeMemberValue } from 'src/engine/twenty-orm/utils/resolve-workspace-member-predicate-value.util';
-import { validateRLSPredicatesForRecords as validateIndependentWrites } from 'src/engine/twenty-orm/utils/independent-record-access/validate-rls-predicates-for-records.util';
+import {
+  validateRecordsAgainstRLSFilter,
+  validateRLSPredicatesForRecords as validateIndependentWrites,
+} from 'src/engine/twenty-orm/utils/independent-record-access/validate-rls-predicates-for-records.util';
 import { buildRowLevelPermissionRecordFilter as buildNativeFilter } from 'src/engine/twenty-orm/utils/build-row-level-permission-record-filter.util';
 import { isRecordMatchingRLSRowLevelPermissionPredicate as matchNativePredicate } from 'src/engine/twenty-orm/utils/is-record-matching-rls-row-level-permission-predicate.util';
 import { renderRowLevelPermissionFilterToSql as renderNativeFilter } from 'src/engine/twenty-orm/utils/render-row-level-permission-filter-to-sql.util';
@@ -133,11 +136,17 @@ jest.mock(
 );
 jest.mock(
   'src/engine/twenty-orm/utils/independent-record-access/validate-rls-predicates-for-records.util',
-  () =>
-    traceFunction(
+  () => {
+    const traced = traceFunction(
       'src/engine/twenty-orm/utils/independent-record-access/validate-rls-predicates-for-records.util',
       'validateRLSPredicatesForRecords',
-    ),
+    );
+
+    return {
+      ...traced,
+      validateRecordsAgainstRLSFilter: jest.fn(traced.validateRecordsAgainstRLSFilter),
+    };
+  },
 );
 jest.mock(
   'src/engine/twenty-orm/utils/build-row-level-permission-record-filter.util',
@@ -1112,6 +1121,14 @@ describe('Company record access prototype', () => {
         query.mockRestore();
       }
 
+      const disjunction = await appRepository
+        .createQueryBuilder()
+        .where(whereId(OWN_COMPANY))
+        .orWhere(whereId(OTHER_COMPANY))
+        .getMany();
+
+      expect(disjunction.map(({ id }) => id)).toEqual([OTHER_COMPANY]);
+
       await expect(
         repository.insert({ id: extraCompany, name: allowedName }),
       ).resolves.toMatchObject({
@@ -1247,7 +1264,7 @@ describe('Company record access prototype', () => {
             objectMetadata: expect.objectContaining({ id: lead.id }),
           }),
         );
-        expect(validateIndependentWrites).toHaveBeenCalledWith(
+        expect(validateRecordsAgainstRLSFilter).toHaveBeenCalledWith(
           expect.objectContaining({
             objectMetadata: expect.objectContaining({ id: lead.id }),
           }),
@@ -1526,6 +1543,101 @@ describe('Company record access prototype', () => {
     value,
     id,
   });
+
+  it('rechecks a stored OR rule when another writer changes the other field', async () => {
+    const { company } = await getStorageTargets();
+    const [employees] = await global.testDataSource.query(
+      `SELECT id FROM core."fieldMetadata"
+       WHERE "objectMetadataId" = $1 AND name = 'employees' AND "deletedAt" IS NULL`,
+      [company.id],
+    );
+    jestExpectToBeDefined(employees);
+    const id = randomUUID();
+    const groupId = randomUUID();
+    const initialName = `${FIXTURE_LABEL} concurrent`;
+    const table = `"${workspaceSchema}".company`;
+
+    try {
+      const saved = await makeMetadataAPIRequest(
+        upsertRowLevelPermissionPredicatesQueryFactory({
+          input: {
+            roleId,
+            objectMetadataId: company.id,
+            predicateGroups: [
+              {
+                id: groupId,
+                objectMetadataId: company.id,
+                logicalOperator: RowLevelPermissionPredicateGroupLogicalOperator.OR,
+              },
+            ],
+            predicates: [
+              {
+                ...storageCondition(company.fieldId, FIXTURE_LABEL),
+                rowLevelPermissionPredicateGroupId: groupId,
+              },
+              {
+                fieldMetadataId: employees.id,
+                operand: RowLevelPermissionPredicateOperand.IS,
+                value: '42',
+                rowLevelPermissionPredicateGroupId: groupId,
+              },
+            ],
+          },
+        }),
+        adminToken,
+      );
+      expect(saved.body.errors).toBeUndefined();
+
+      await withSystem((repository) =>
+        repository.insert({ id, name: initialName, employees: 42 }),
+      );
+      await withUser(async (repository) => {
+        // First prove the unchanged sibling alone permits this rename.
+        expect((await repository.update(id, { name: 'Other' })).affected).toBe(1);
+        expect((await repository.update(id, { name: initialName })).affected).toBe(1);
+
+        const executor = repository['options'].executor as PoolQueryExecutor;
+        const execute = executor.execute.bind(executor);
+        let interleaved = false;
+        const spy = jest.spyOn(executor, 'execute').mockImplementation(
+          async (statement) => {
+            if (!interleaved && /^UPDATE\s/i.test(statement.text.trimStart())) {
+              // Commit B between A's validated snapshot and A's actual UPDATE.
+              interleaved = true;
+              await global.testDataSource.query(
+                `UPDATE ${table} SET employees = 7 WHERE id = $1`,
+                [id],
+              );
+            }
+
+            return execute(statement);
+          },
+        );
+
+        try {
+          const result = await repository.update(id, { name: 'Other' });
+          expect(interleaved).toBe(true);
+          expect(result.affected).toBe(0);
+        } finally {
+          spy.mockRestore();
+        }
+      });
+
+      expect(
+        await global.testDataSource.query(
+          `SELECT name, employees::int AS employees FROM ${table} WHERE id = $1`,
+          [id],
+        ),
+      ).toEqual([{ name: initialName, employees: 7 }]);
+    } finally {
+      try {
+        await withSystem((repository) => repository.delete(id));
+      } finally {
+        const cleared = await saveStorageRules(company.id, []);
+        expect(cleared.body.errors).toBeUndefined();
+      }
+    }
+  }, 60000);
 
   it('rejects unlicensed rule saves without changing stored rules', async () => {
     const { company } = await getStorageTargets();
