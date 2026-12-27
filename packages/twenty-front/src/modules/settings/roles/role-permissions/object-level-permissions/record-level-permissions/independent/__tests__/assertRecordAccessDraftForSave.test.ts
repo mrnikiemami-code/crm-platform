@@ -1,4 +1,7 @@
-import { assertRecordAccessDraftForSave } from '../assertRecordAccessDraftForSave';
+import {
+  assertRecordAccessDraftForSave,
+  hasLoadedRecordAccessRules,
+} from '../assertRecordAccessDraftForSave';
 
 const group = {
   id: 'g',
@@ -91,4 +94,16 @@ it('rejects invalid operators, dangling links, cross-object links and cycles', (
       check({ ...persisted, rowLevelPermissionPredicateGroups: groups }),
     ).toThrow();
   }
+});
+
+it('waits for both rule collections before mounting the editor', () => {
+  expect(hasLoadedRecordAccessRules('role', { id: 'role' })).toBe(false);
+  expect(hasLoadedRecordAccessRules('other', persisted)).toBe(false);
+  expect(
+    hasLoadedRecordAccessRules('role', {
+      id: 'role',
+      rowLevelPermissionPredicates: [],
+      rowLevelPermissionPredicateGroups: [],
+    }),
+  ).toBe(true);
 });

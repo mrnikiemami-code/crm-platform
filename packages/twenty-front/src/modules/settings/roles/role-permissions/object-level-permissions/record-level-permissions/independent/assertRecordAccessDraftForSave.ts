@@ -19,6 +19,18 @@ type RoleSnapshot = {
   rowLevelPermissionPredicateGroups?: Group[] | null;
 };
 
+export const hasLoadedRecordAccessRules = (
+  roleId: string,
+  draft: RoleSnapshot,
+): draft is RoleSnapshot & {
+  rowLevelPermissionPredicates: Predicate[];
+  rowLevelPermissionPredicateGroups: Group[];
+} =>
+  roleId.length > 0 &&
+  draft.id === roleId &&
+  Array.isArray(draft.rowLevelPermissionPredicates) &&
+  Array.isArray(draft.rowLevelPermissionPredicateGroups);
+
 const invalid = (): never => {
   throw new Error(
     'Incomplete or inconsistent record access rules. Reload the role before saving.',
@@ -33,16 +45,12 @@ export const assertRecordAccessDraftForSave = (
   persisted: RoleSnapshot | undefined,
   isCreateMode: boolean,
 ) => {
-  if (!roleId || draft.id !== roleId || (!isCreateMode && !persisted)) {
+  if (!hasLoadedRecordAccessRules(roleId, draft) || (!isCreateMode && !persisted)) {
     return invalid();
   }
 
   const predicates = draft.rowLevelPermissionPredicates;
   const groups = draft.rowLevelPermissionPredicateGroups;
-
-  if (!Array.isArray(predicates) || !Array.isArray(groups)) {
-    return invalid();
-  }
 
   const validateScope = <T extends Rule>(
     current: T[],
