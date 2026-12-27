@@ -21,6 +21,11 @@ type MayMatch = (value: string | null) => boolean;
 const mayMatchUnknown: MayMatch = () => true;
 
 const parseOptionValues = (value: RowLevelPermissionPredicate['value']) => {
+  // An unset raw value is not the explicit empty option (['']).
+  if (typeof value === 'string' && value.trim() === '') {
+    return undefined;
+  }
+
   const values: unknown =
     typeof value === 'string'
       ? value.trimStart().startsWith('[')

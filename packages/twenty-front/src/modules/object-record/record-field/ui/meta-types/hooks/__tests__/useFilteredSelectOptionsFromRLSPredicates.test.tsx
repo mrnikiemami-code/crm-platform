@@ -326,3 +326,49 @@ it('keeps compatible additions visible through the real MULTI_SELECT input but r
     getFiltered([predicate(CONTAINS, 'A')], [], 'MULTI_SELECT').filteredOptions,
   ).toBe(OPTIONS);
 });
+
+it.each([
+  { fieldType: 'SELECT' as const, operand: IS },
+  { fieldType: 'MULTI_SELECT' as const, operand: CONTAINS },
+  { fieldType: 'SELECT' as const, operand: IS_NOT },
+  { fieldType: 'MULTI_SELECT' as const, operand: DOES_NOT_CONTAIN },
+])(
+  'keeps options and clearing available for an unset $fieldType/$operand value',
+  ({ fieldType, operand }) => {
+    for (const value of ['', '  ', '[]', [], null]) {
+      expect(getFiltered([predicate(operand, value)], [], fieldType)).toEqual({
+        filteredOptions: OPTIONS,
+        canSelectEmpty: true,
+      });
+    }
+  },
+);
+
+it.each([
+  { fieldType: 'SELECT' as const, operand: IS },
+  { fieldType: 'MULTI_SELECT' as const, operand: CONTAINS },
+])(
+  'preserves explicit empty and nonempty $fieldType options',
+  ({ fieldType, operand }) => {
+    for (const value of [[''], '[""]']) {
+      expect(getFiltered([predicate(operand, value)], [], fieldType)).toEqual({
+        filteredOptions: [],
+        canSelectEmpty: true,
+      });
+    }
+
+    expect(
+      getFiltered([predicate(operand, ['A', ''])], [], fieldType),
+    ).toEqual({
+      filteredOptions: fieldType === 'SELECT' ? [OPTIONS[2]] : OPTIONS,
+      canSelectEmpty: true,
+    });
+  },
+);
+
+it('does not discard an explicit IS_EMPTY rule with an unset value', () => {
+  expect(getFiltered([predicate(IS_EMPTY, '')])).toEqual({
+    filteredOptions: [],
+    canSelectEmpty: true,
+  });
+});
