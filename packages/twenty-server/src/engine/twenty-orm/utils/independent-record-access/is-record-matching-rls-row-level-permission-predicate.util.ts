@@ -94,6 +94,105 @@ const matchesLikePattern = (
   return matches[characters.length] === 1;
 };
 
+// Compare PostgreSQL NUMERIC strings without passing their digits through
+// floating point or expanding exponent notation into a padded string.
+const decimalParts = (value: unknown) => {
+  if (
+    typeof value !== 'string' &&
+    (typeof value !== 'number' ||
+      !Number.isFinite(value) ||
+      Math.abs(value) > Number.MAX_SAFE_INTEGER)
+  ) {
+    throw new Error('Invalid or imprecise row permission decimal');
+  }
+
+  const match = /^([+-]?)(\d*)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/.exec(
+    String(value).trim(),
+  );
+
+  if (!match || (!match[2] && !match[3])) {
+    throw new Error('Invalid row permission decimal');
+  }
+
+  const exponent = Number(match[4] ?? 0);
+  const fraction = match[3] ?? '';
+  const significant = (match[2] + fraction).replace(/^0+/, '');
+  const magnitude = significant.length - fraction.length + exponent;
+
+  if (!Number.isSafeInteger(exponent) || !Number.isSafeInteger(magnitude)) {
+    throw new Error('Invalid row permission decimal exponent');
+  }
+
+  let end = significant.length;
+
+  while (end > 0 && significant[end - 1] === '0') {
+    end--;
+  }
+
+  return {
+    sign: end === 0 ? 0 : match[1] === '-' ? -1 : 1,
+    magnitude,
+    digits: significant.slice(0, end),
+  };
+};
+
+const compareDecimals = (
+  left: ReturnType<typeof decimalParts>,
+  right: ReturnType<typeof decimalParts>,
+): number => {
+  if (left.sign !== right.sign) return left.sign - right.sign;
+  if (left.sign === 0) return 0;
+  if (left.magnitude !== right.magnitude) {
+    return left.sign * (left.magnitude - right.magnitude);
+  }
+  if (left.digits === right.digits) return 0;
+
+  return left.sign * (left.digits < right.digits ? -1 : 1);
+};
+
+const matchesOrder = (operator: string, order: number): boolean => {
+  switch (operator) {
+    case 'eq':
+    case 'eqStrict':
+      return order === 0;
+    case 'neq':
+      return order !== 0;
+    case 'lt':
+      return order < 0;
+    case 'lte':
+      return order <= 0;
+    case 'gt':
+      return order > 0;
+    case 'gte':
+      return order >= 0;
+    default:
+      throw new Error('Unsupported row permission ordering operator');
+  }
+};
+
+const timestampMicros = (value: unknown): bigint => {
+  const millis = types.isDate(value)
+    ? value.getTime()
+    : typeof value === 'string'
+      ? Date.parse(value)
+      : NaN;
+
+  if (!Number.isFinite(millis)) {
+    throw new Error('Invalid date in row level permission comparison');
+  }
+
+  const fraction =
+    typeof value === 'string' ? /\.(\d+)/.exec(value)?.[1] : undefined;
+
+  if (fraction && /[1-9]/.test(fraction.slice(6))) {
+    throw new Error('Unsupported sub-microsecond row permission timestamp');
+  }
+
+  const remainder = (fraction ?? '').slice(3, 6).padEnd(3, '0');
+
+  return BigInt(millis) * BigInt(1000) + BigInt(remainder);
+};
+
 const normalizeComparable = (
   value: unknown,
   type: FieldMetadataType,
@@ -103,8 +202,9 @@ const normalizeComparable = (
     case FieldMetadataType.MORPH_RELATION:
     case FieldMetadataType.UUID:
       return normalizeRecordAccessUuid(value) ?? value;
-    case FieldMetadataType.DATE:
-    case FieldMetadataType.DATE_TIME: {
+    case FieldMetadataType.DATE_TIME:
+      return timestampMicros(value);
+    case FieldMetadataType.DATE: {
       const timestamp = types.isDate(value)
         ? value.getTime()
         : typeof value === 'string'
@@ -117,8 +217,7 @@ const normalizeComparable = (
 
       return timestamp;
     }
-    case FieldMetadataType.NUMBER:
-    case FieldMetadataType.NUMERIC: {
+    case FieldMetadataType.NUMBER: {
       const number =
         typeof value === 'string' && value.trim() !== ''
           ? Number(value)
@@ -214,6 +313,23 @@ const evaluateOperator = ({
     return null;
   }
 
+  if (valueType === FieldMetadataType.NUMERIC) {
+    const left = decimalParts(actual);
+    const compare = (other: unknown) => compareDecimals(left, decimalParts(other));
+
+    if (operator === 'in') {
+      if (!Array.isArray(expected) || expected.some((item) => !isDefined(item))) {
+        throw new Error('Invalid row permission decimal list');
+      }
+
+      return expected.some((item) => compare(item) === 0);
+    }
+
+    if (!isDefined(expected)) return null;
+
+    return matchesOrder(operator, compare(expected));
+  }
+
   const left = normalizeComparable(actual, valueType);
 
   if (operator === 'isEmptyArray') {
@@ -271,6 +387,15 @@ const evaluateOperator = ({
 
   const right = normalizeComparable(expected, valueType);
 
+  if (typeof left === 'bigint' && typeof right === 'bigint') {
+    // computeWhereConditionParts uses [value, value + 1 ms) for DATE_TIME.
+    // A composite's subfield uses the parent's SQL operator instead.
+    const upper =
+      right + BigInt(fieldType === FieldMetadataType.DATE_TIME ? 1000 : 1);
+
+    return matchesOrder(operator, left < right ? -1 : left >= upper ? 1 : 0);
+  }
+
   switch (operator) {
     case 'eq':
     case 'eqStrict':
@@ -282,16 +407,7 @@ const evaluateOperator = ({
     case 'lt':
     case 'lte':
       if (typeof left === 'number' && typeof right === 'number') {
-        switch (operator) {
-          case 'gt':
-            return left > right;
-          case 'gte':
-            return left >= right;
-          case 'lt':
-            return left < right;
-          case 'lte':
-            return left <= right;
-        }
+        return matchesOrder(operator, left - right);
       }
       break;
     case 'like':

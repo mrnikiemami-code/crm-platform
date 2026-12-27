@@ -130,6 +130,12 @@ const verifyPredicate = (
   });
 
   const fieldMetadata = [
+    createMockFlatFieldMetadata('price-id', 'price', FieldMetadataType.NUMERIC),
+    createMockFlatFieldMetadata(
+      'deadline-id',
+      'deadline',
+      FieldMetadataType.DATE_TIME,
+    ),
     createMockFlatFieldMetadata(
       'job-title-id',
       'jobTitle',
@@ -371,6 +377,60 @@ const verifyPredicate = (
   });
 
   if (!matchesPartialAddress) {
+    it('preserves decimal precision, sign, exponent and IN membership', () => {
+      const price = '12345678901234567890.000000000000000001';
+
+      expect(
+        matchIndependentPredicate({
+          record: { ...baseRecord, price },
+          filter: {
+            price: {
+              gt: '12345678901234567890',
+              lt: '12345678901234567890.000000000000000002',
+              in: ['12345678901234567890000000000000000001e-18'],
+            },
+          },
+          flatObjectMetadata,
+          flatFieldMetadataMaps,
+        }),
+      ).toBe(true);
+      expect(
+        matchIndependentPredicate({
+          record: { ...baseRecord, price: '-0.100000000000000001' },
+          filter: { price: { eq: '-0.1' } },
+          flatObjectMetadata,
+          flatFieldMetadataMaps,
+        }),
+      ).toBe(false);
+    });
+
+    it('uses the half-open millisecond timestamp window but exact IN', () => {
+      const start = '2026-01-01T00:00:00.000900Z';
+      const deadline = '2026-01-01T03:30:00.001899+03:30';
+
+      expect(
+        matchIndependentPredicate({
+          record: { ...baseRecord, deadline },
+          filter: {
+            and: [
+              { deadline: { eq: start, lte: start } },
+              { not: { deadline: { in: [start] } } },
+            ],
+          },
+          flatObjectMetadata,
+          flatFieldMetadataMaps,
+        }),
+      ).toBe(true);
+      expect(
+        matchIndependentPredicate({
+          record: { ...baseRecord, deadline: '2026-01-01T00:00:00.001900Z' },
+          filter: { deadline: { gt: start, neq: start } },
+          flatObjectMetadata,
+          flatFieldMetadataMaps,
+        }),
+      ).toBe(true);
+    });
+
     it('does not grant access when negating a comparison against SQL NULL', () => {
       expect(
         isRecordMatchingRLSRowLevelPermissionPredicate({
