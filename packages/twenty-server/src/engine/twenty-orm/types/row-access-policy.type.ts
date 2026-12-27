@@ -20,6 +20,12 @@ export type RowAccessPolicy =
   | { kind: 'gated'; condition: SqlCondition };
 
 export type RowAccessPolicySubject = {
+  renderRowLevelPermissionFilterToSql?: (args: {
+    recordFilter: RecordGqlOperationFilter;
+    tableAlias: string;
+    objectMetadata: FlatObjectMetadata;
+    flatFieldMetadataMaps: FlatEntityMaps<OrmFlatFieldMetadata>;
+  }) => SqlCondition | null;
   resolveMetadataRecordAccess?: (
     objectMetadata: FlatObjectMetadata,
   ) => MetadataRecordAccess;

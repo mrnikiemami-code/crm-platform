@@ -985,7 +985,9 @@ describe('Company record access prototype', () => {
     }
   });
 
-  it('persists native Role/Object rules and does not let ALL override them', async () => {
+  it('enforces stored Role/Object rules without a test mapping', async () => {
+    expect(runtimeEnv.RECORD_ACCESS_TEST_MAPPING).toBeUndefined();
+    expect(process.env.RECORD_ACCESS_TEST_MAPPING).toBeUndefined();
     const objects: { name: string; id: string; fieldId: string }[] =
       await global.testDataSource.query(
         `SELECT o."nameSingular" AS name, o.id, f.id AS "fieldId"
@@ -1084,9 +1086,6 @@ describe('Company record access prototype', () => {
         }),
       ]),
     );
-    mode('ALL');
-    process.env.RECORD_ACCESS_TEST_MAPPING =
-      runtimeEnv.RECORD_ACCESS_TEST_MAPPING;
     jest.clearAllMocks();
     const allowedName = `${FIXTURE_LABEL} B`;
     const extraCompany = WRITE_COMPANIES[2];
@@ -1135,6 +1134,17 @@ describe('Company record access prototype', () => {
           },
         ]),
       ).rejects.toMatchObject({ code: 'RLS_VALIDATION_FAILED' });
+      const persisted = await global.testDataSource.query(
+        `SELECT id, name FROM "${workspaceSchema}".company WHERE id = ANY($1::uuid[])`,
+        [[extraCompany, OTHER_COMPANY]],
+      );
+      expect(persisted).toHaveLength(2);
+      expect(persisted).toEqual(
+        expect.arrayContaining([
+          { id: extraCompany, name: allowedName },
+          { id: OTHER_COMPANY, name: allowedName },
+        ]),
+      );
       expect((await repository.findOneBy(whereId(extraCompany)))?.name).toBe(
         allowedName,
       );
@@ -1215,18 +1225,11 @@ describe('Company record access prototype', () => {
         );
       });
       await withLeadRepository(false, async (appRepository) => {
-        runtimeEnv.RECORD_ACCESS_TEST_MAPPING = JSON.stringify({
-          [workspaceId]: {
-            [appRepository['options'].flatObjectMetadata.universalIdentifier]: {
-              [roleId]: 'ALL',
-            },
-          },
-        });
-        process.env.RECORD_ACCESS_TEST_MAPPING =
-          runtimeEnv.RECORD_ACCESS_TEST_MAPPING;
         jest.clearAllMocks();
         const repository = traceRepository(appRepository);
 
+        const visible = await appRepository.findBy(whereId(leadIds));
+        expect(visible.map(({ id }) => id)).toEqual([leadRecordId]);
         expect(
           (await repository.findBy(whereId(leadIds))).map(({ id }) => id),
         ).toEqual([leadRecordId]);
@@ -1234,7 +1237,7 @@ describe('Company record access prototype', () => {
           repository.update(leadRecordId, { name: `${FIXTURE_LABEL} allowed` }),
         ).resolves.toMatchObject({ affected: 1 });
         await expect(
-          repository.update(leadRecordId, { name: 'Outside the policy' }),
+          appRepository.update(leadRecordId, { name: 'Outside the policy' }),
         ).rejects.toMatchObject({ code: 'RLS_VALIDATION_FAILED' });
         expect((await repository.findOneBy(whereId(leadRecordId)))?.name).toBe(
           `${FIXTURE_LABEL} allowed`,
@@ -1258,6 +1261,9 @@ describe('Company record access prototype', () => {
       });
     }
 
+    // The legacy overlay may narrow access, but cannot choose the RLS engine.
+    mode('ALL');
+    expect(getListedIds(await list())).toEqual([OTHER_COMPANY]);
     mode('OWN');
     expect(getListedIds(await list())).toEqual([]);
     delete runtimeEnv.RECORD_ACCESS_TEST_MAPPING;
@@ -1270,10 +1276,10 @@ describe('Company record access prototype', () => {
 
       expect(visible.map(({ id }) => id)).toEqual([OTHER_COMPANY]);
     });
-    expect(resolveNativeFilter).toHaveBeenCalled();
-    expect(renderNativeFilter).toHaveBeenCalled();
-    expect(resolveIndependentFilter).not.toHaveBeenCalled();
-    expect(renderIndependentFilter).not.toHaveBeenCalled();
+    expect(resolveIndependentFilter).toHaveBeenCalled();
+    expect(renderIndependentFilter).toHaveBeenCalled();
+    expect(resolveNativeFilter).not.toHaveBeenCalled();
+    expect(renderNativeFilter).not.toHaveBeenCalled();
 
     const rejected = await save(company.id, [
       condition(company.fieldId, `${FIXTURE_LABEL} A`, predicate.id),
@@ -1788,6 +1794,13 @@ describe('Company record access prototype', () => {
     const independentResolver = readIndependent.getMockImplementation();
     jestExpectToBeDefined(nativeResolver);
     jestExpectToBeDefined(independentResolver);
+    const render = jest.mocked(renderIndependentFilter);
+    const nativeRenderer = jest.mocked(renderNativeFilter).getMockImplementation();
+    const independentRenderer = render.getMockImplementation();
+    jestExpectToBeDefined(nativeRenderer);
+    jestExpectToBeDefined(independentRenderer);
+    expect(runtimeEnv.RECORD_ACCESS_TEST_MAPPING).toBeUndefined();
+    expect(process.env.RECORD_ACCESS_TEST_MAPPING).toBeUndefined();
 
     const concurrency = 8;
     const warmupBatches = 4;
@@ -1835,15 +1848,19 @@ describe('Company record access prototype', () => {
 
       return { elapsed, statement: statements[0] };
     };
+    // Only the traced Jest repository switches implementations. The running
+    // application and the saved role are identical in both measurements.
+    const timedNative = timeResolver(nativeResolver);
+    const timedIndependent = timeResolver(independentResolver);
     const selectPath = (path: 'native' | 'independent') => {
-      if (path === 'independent') {
-        mode('ALL');
-        process.env.RECORD_ACCESS_TEST_MAPPING =
-          runtimeEnv.RECORD_ACCESS_TEST_MAPPING;
-      } else {
-        delete runtimeEnv.RECORD_ACCESS_TEST_MAPPING;
-        delete process.env.RECORD_ACCESS_TEST_MAPPING;
-      }
+      readIndependent.mockImplementation(
+        path === 'native'
+          ? (timedNative as typeof resolveIndependentFilter)
+          : timedIndependent,
+      );
+      render.mockImplementation(
+        path === 'native' ? nativeRenderer : independentRenderer,
+      );
     };
     const plans: {
       path: string;
@@ -1867,8 +1884,6 @@ describe('Company record access prototype', () => {
           })),
         ),
       );
-      readNative.mockImplementation(timeResolver(nativeResolver));
-      readIndependent.mockImplementation(timeResolver(independentResolver));
 
       const limits =
         runtimeEnv.ACCESS01_BENCHMARK_100_ONLY === 'true'
@@ -1920,6 +1935,7 @@ describe('Company record access prototype', () => {
             // Jest's pass-through mocks otherwise retain a statement and scope per sample.
             readNative.mockClear();
             readIndependent.mockClear();
+            render.mockClear();
           }
         }
 
@@ -1935,7 +1951,7 @@ describe('Company record access prototype', () => {
             concurrency,
             samples: elapsed.length,
             errors,
-            queriesPerRead: 1,
+            repositoryStatementsPerRead: 1,
             p50Milliseconds: percentile(elapsed, 0.5),
             p95Milliseconds: percentile(elapsed, 0.95),
             policyP50Microseconds: percentile(policy, 0.5) * 1000,
@@ -1973,9 +1989,8 @@ describe('Company record access prototype', () => {
         })}\n`,
       );
     } finally {
-      readNative.mockImplementation(nativeResolver);
+      render.mockImplementation(independentRenderer);
       readIndependent.mockImplementation(independentResolver);
-      selectPath('native');
       await withSystem((repository) => repository.delete(whereId(ids)));
       await saveStorageRules(company.id, []);
     }

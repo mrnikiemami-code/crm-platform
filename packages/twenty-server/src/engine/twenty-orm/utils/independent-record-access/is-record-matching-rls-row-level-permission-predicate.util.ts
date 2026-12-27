@@ -291,29 +291,30 @@ const evaluateOperator = ({
   );
 };
 
-export const isRecordMatchingRLSRowLevelPermissionPredicate = ({
-  record,
-  filter,
-  flatObjectMetadata,
-  flatFieldMetadataMaps,
-  shouldIgnoreSoftDeleteDefaultFilter,
-}: {
+type MatchArgs = {
   record: Record<string, unknown>;
   filter: RecordGqlOperationFilter;
   flatObjectMetadata: FlatObjectMetadata;
   flatFieldMetadataMaps: FlatEntityMaps<OrmFlatFieldMetadata>;
   shouldIgnoreSoftDeleteDefaultFilter?: boolean;
-}): boolean => {
-  if (!shouldIgnoreSoftDeleteDefaultFilter && isDefined(record.deletedAt)) {
-    return false;
-  }
+};
 
+export const createRecordMatcher = ({
+  filter,
+  flatObjectMetadata,
+  flatFieldMetadataMaps,
+  shouldIgnoreSoftDeleteDefaultFilter,
+}: Omit<MatchArgs, 'record'>) => {
   const fieldMaps = buildFieldMapsFromFlatObjectMetadata(
     flatFieldMetadataMaps,
     flatObjectMetadata,
   );
 
-  const evaluateField = (key: string, conditions: unknown): SqlTruth => {
+  const evaluateField = (
+    record: MatchArgs['record'],
+    key: string,
+    conditions: unknown,
+  ): SqlTruth => {
     const { fieldMetadata, isReferencedByFieldName } =
       resolveFilterKeyFieldMetadata({
         filterKey: key,
@@ -420,7 +421,7 @@ export const isRecordMatchingRLSRowLevelPermissionPredicate = ({
     );
   };
 
-  const evaluateNode = (node: unknown): SqlTruth => {
+  const evaluateNode = (record: MatchArgs['record'], node: unknown): SqlTruth => {
     if (!isPlainObject(node)) {
       throw new Error('Expected a row level permission filter object');
     }
@@ -428,7 +429,7 @@ export const isRecordMatchingRLSRowLevelPermissionPredicate = ({
     return combineTruth(
       Object.entries(node).map(([key, value]) => {
         if (key === 'not') {
-          const result = evaluateNode(value);
+          const result = evaluateNode(record, value);
 
           return result === null ? null : !result;
         }
@@ -438,15 +439,24 @@ export const isRecordMatchingRLSRowLevelPermissionPredicate = ({
 
           return (
             children.length === 0 ||
-            combineTruth(children.map(evaluateNode), key)
+            combineTruth(
+              children.map((child) => evaluateNode(record, child)),
+              key,
+            )
           );
         }
 
-        return evaluateField(key, value);
+        return evaluateField(record, key, value);
       }),
       'and',
     );
   };
 
-  return evaluateNode(filter) === true;
+  return (record: MatchArgs['record']): boolean =>
+    (shouldIgnoreSoftDeleteDefaultFilter || !isDefined(record.deletedAt)) &&
+    evaluateNode(record, filter) === true;
 };
+
+export const isRecordMatchingRLSRowLevelPermissionPredicate = (
+  args: MatchArgs,
+): boolean => createRecordMatcher(args)(args.record);
