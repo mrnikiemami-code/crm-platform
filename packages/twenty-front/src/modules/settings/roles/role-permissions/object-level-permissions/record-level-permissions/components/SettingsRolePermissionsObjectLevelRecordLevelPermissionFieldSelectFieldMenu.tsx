@@ -4,8 +4,8 @@ import { useLingui } from '@lingui/react/macro';
 import { getFilterTypeFromFieldType } from 'twenty-shared/utils';
 
 import { CoreObjectNameSingular, FieldMetadataType } from 'twenty-shared/types';
-import { getRecordAccessMemberFields } from '@/settings/roles/role-permissions/object-level-permissions/record-level-permissions/independent/getRecordAccessMemberFields';
 import { useObjectMetadataItem } from '@/object-metadata/hooks/useObjectMetadataItem';
+import { useRecordAccessMemberMetadata } from '@/settings/roles/role-permissions/object-level-permissions/record-level-permissions/independent/useRecordAccessMemberMetadata';
 import { type FieldMetadataItem } from '@/object-metadata/types/FieldMetadataItem';
 import { AdvancedFilterFieldSelectSearchInput } from '@/object-record/advanced-filter/components/AdvancedFilterFieldSelectSearchInput';
 import { useAdvancedFilterFieldSelectDropdown } from '@/object-record/advanced-filter/hooks/useAdvancedFilterFieldSelectDropdown';
@@ -58,14 +58,10 @@ export const SettingsRolePermissionsObjectLevelRecordLevelPermissionFieldSelectF
       objectMetadataItem.id,
     );
 
-    const { objectMetadataItem: workspaceMemberObjectMetadataItem } =
-      useObjectMetadataItem({
-        objectNameSingular: CoreObjectNameSingular.WorkspaceMember,
-      });
-
-    const memberFields = getRecordAccessMemberFields(
-      workspaceMemberObjectMetadataItem,
-    );
+    const { objectMetadataItem: member } = useObjectMetadataItem({
+      objectNameSingular: CoreObjectNameSingular.WorkspaceMember,
+    });
+    const workspaceMemberObjectMetadataItem = useRecordAccessMemberMetadata(member);
 
     const isPredicateFieldMetadataItem = (
       fieldMetadataItem: FieldMetadataItem,
@@ -91,7 +87,8 @@ export const SettingsRolePermissionsObjectLevelRecordLevelPermissionFieldSelectF
 
       return (
         getComparableWorkspaceMemberRelationFields({
-          workspaceMemberFieldMetadataItems: memberFields,
+          workspaceMemberFieldMetadataItems:
+            workspaceMemberObjectMetadataItem?.fields ?? [],
           targetObjectMetadataId:
             fieldMetadataItem.relation?.targetObjectMetadata.id,
         }).length > 0
