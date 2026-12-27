@@ -1704,4 +1704,203 @@ describe('Company record access prototype', () => {
       await roles.deleteRole({ workspaceId, roleId: otherRole.id });
     }
   }, 60000);
+
+  it('compares native and independent warm record reads with eight concurrent ORM requests', async () => {
+    const { company } = await getStorageTargets();
+    const ids = Array.from({ length: 100 }, () => randomUUID()).sort();
+    const { readNative, readIndependent } = {
+      readNative: jest.mocked(resolveNativeFilter),
+      readIndependent: jest.mocked(resolveIndependentFilter),
+    };
+    const nativeResolver = readNative.getMockImplementation();
+    const independentResolver = readIndependent.getMockImplementation();
+    jestExpectToBeDefined(nativeResolver);
+    jestExpectToBeDefined(independentResolver);
+
+    const concurrency = 8;
+    const warmupBatches = 4;
+    const measuredBatches = 48;
+    const policyTimes: number[] = [];
+    const timeResolver =
+      <TInput, TResult>(resolve: (input: TInput) => TResult) =>
+      (input: TInput) => {
+        const started = performance.now();
+        try {
+          return resolve(input);
+        } finally {
+          policyTimes.push(performance.now() - started);
+        }
+      };
+    const percentile = (samples: number[], percentileRank: number) =>
+      [...samples].sort((left, right) => left - right)[
+        Math.ceil(samples.length * percentileRank) - 1
+      ];
+    const read = async (limit: number) => {
+      const started = performance.now();
+      const { rows, statements } = await withUser(async (repository) => {
+        const query = jest.spyOn(repository['options'].executor, 'execute');
+
+        try {
+          const rows = await traceRepository(repository)
+            .createQueryBuilder()
+            .where('"company"."id" = ANY(:fixtureIds)', { fixtureIds: ids })
+            .orderBy('company.id', 'ASC')
+            .take(limit)
+            .getMany();
+
+          return {
+            rows,
+            statements: query.mock.calls.map(([statement]) => statement),
+          };
+        } finally {
+          query.mockRestore();
+        }
+      });
+      const elapsed = performance.now() - started;
+
+      expect(rows.map(({ id }) => id)).toEqual(ids.slice(0, limit));
+      expect(statements).toHaveLength(1);
+
+      return { elapsed, statement: statements[0] };
+    };
+    const selectPath = (path: 'native' | 'independent') => {
+      if (path === 'independent') {
+        mode('ALL');
+        process.env.RECORD_ACCESS_TEST_MAPPING =
+          runtimeEnv.RECORD_ACCESS_TEST_MAPPING;
+      } else {
+        delete runtimeEnv.RECORD_ACCESS_TEST_MAPPING;
+        delete process.env.RECORD_ACCESS_TEST_MAPPING;
+      }
+    };
+    const plans: {
+      path: string;
+      limit: number;
+      text: string;
+      values: unknown[];
+    }[] = [];
+    const measurements = [];
+
+    try {
+      const saved = await saveStorageRules(company.id, [
+        storageCondition(company.fieldId, FIXTURE_LABEL),
+      ]);
+      expect(saved.body.errors).toBeUndefined();
+      await withSystem((repository) =>
+        repository.insert(
+          ids.map((id) => ({
+            id,
+            name: FIXTURE_LABEL,
+            accountOwnerId: OWN_MEMBER,
+          })),
+        ),
+      );
+      readNative.mockImplementation(timeResolver(nativeResolver));
+      readIndependent.mockImplementation(timeResolver(independentResolver));
+
+      for (const limit of [1, 10, 100]) {
+        const samples = {
+          native: {
+            elapsed: [] as number[],
+            policy: [] as number[],
+            errors: 0,
+          },
+          independent: {
+            elapsed: [] as number[],
+            policy: [] as number[],
+            errors: 0,
+          },
+        };
+
+        for (let batch = 0; batch < warmupBatches + measuredBatches; batch++) {
+          const paths =
+            batch % 2 === 0
+              ? (['native', 'independent'] as const)
+              : (['independent', 'native'] as const);
+
+          for (const path of paths) {
+            selectPath(path);
+            policyTimes.length = 0;
+            const reads = await Promise.allSettled(
+              Array.from({ length: concurrency }, () => read(limit)),
+            );
+
+            for (const result of reads) {
+              if (result.status === 'rejected') {
+                samples[path].errors++;
+                continue;
+              }
+              if (batch >= warmupBatches) {
+                samples[path].elapsed.push(result.value.elapsed);
+              }
+            }
+            if (batch >= warmupBatches) {
+              samples[path].policy.push(...policyTimes);
+            }
+            if (batch === warmupBatches && reads[0].status === 'fulfilled') {
+              plans.push({ path, limit, ...reads[0].value.statement });
+            }
+            // Jest's pass-through mocks otherwise retain a statement and scope per sample.
+            readNative.mockClear();
+            readIndependent.mockClear();
+          }
+        }
+
+        for (const path of ['native', 'independent'] as const) {
+          const { elapsed, policy, errors } = samples[path];
+
+          expect(errors).toBe(0);
+          expect(elapsed).toHaveLength(measuredBatches * concurrency);
+          expect(policy).toHaveLength(elapsed.length);
+          measurements.push({
+            path,
+            rows: limit,
+            concurrency,
+            samples: elapsed.length,
+            errors,
+            queriesPerRead: 1,
+            p50Milliseconds: percentile(elapsed, 0.5),
+            p95Milliseconds: percentile(elapsed, 0.95),
+            policyP50Microseconds: percentile(policy, 0.5) * 1000,
+            policyP95Microseconds: percentile(policy, 0.95) * 1000,
+          });
+        }
+      }
+
+      const explained = [];
+      for (const { path, limit, text, values } of plans) {
+        const [explain] = await global.testDataSource.query(
+          `EXPLAIN (FORMAT JSON) ${text}`,
+          values,
+        );
+        const plan = explain['QUERY PLAN'][0].Plan;
+
+        explained.push({
+          path,
+          limit,
+          node: plan['Node Type'],
+          scan: plan.Plans?.[0]?.['Node Type'],
+        });
+      }
+      const indexes: { indexname: string }[] =
+        await global.testDataSource.query(
+          'SELECT indexname FROM pg_indexes WHERE schemaname = $1 AND tablename = $2 ORDER BY indexname',
+          [workspaceSchema, 'company'],
+        );
+
+      process.stdout.write(
+        `ACCESS01 warm read evidence ${JSON.stringify({
+          measurements,
+          explained,
+          indexes: indexes.map(({ indexname }) => indexname),
+        })}\n`,
+      );
+    } finally {
+      readNative.mockImplementation(nativeResolver);
+      readIndependent.mockImplementation(independentResolver);
+      selectPath('native');
+      await withSystem((repository) => repository.delete(whereId(ids)));
+      await saveStorageRules(company.id, []);
+    }
+  }, 60000);
 });
