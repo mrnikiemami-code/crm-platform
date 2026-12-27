@@ -7,7 +7,7 @@ import {
   FieldMetadataType,
   type RecordGqlOperationFilter,
 } from 'twenty-shared/types';
-import { isDefined, isPlainObject } from 'twenty-shared/utils';
+import { isDefined, isPlainObject, isValidUuid } from 'twenty-shared/utils';
 
 import { findPostgresDefaultNullEquivalentValue } from 'src/engine/api/common/common-args-processors/data-arg-processor/utils/find-postgres-default-null-equivalent-value.util';
 import { resolveFilterKeyFieldMetadata } from 'src/engine/api/graphql/graphql-query-runner/graphql-query-parsers/utils/resolve-filter-key-field-metadata.util';
@@ -17,7 +17,10 @@ import { type OrmFlatFieldMetadata } from 'src/engine/metadata-modules/flat-fiel
 import { buildFieldMapsFromFlatObjectMetadata } from 'src/engine/metadata-modules/flat-field-metadata/utils/build-field-maps-from-flat-object-metadata.util';
 import { isMorphOrRelationFlatFieldMetadata } from 'src/engine/metadata-modules/flat-field-metadata/utils/is-morph-or-relation-flat-field-metadata.util';
 import { type FlatObjectMetadata } from 'src/engine/metadata-modules/flat-object-metadata/types/flat-object-metadata.type';
-import { normalizeRecordAccessUuid } from 'src/engine/twenty-orm/utils/resolve-metadata-record-access.util';
+import {
+  TwentyOrmException,
+  TwentyOrmExceptionCode,
+} from 'src/engine/twenty-orm/exceptions/twenty-orm.exception';
 
 type SqlTruth = boolean | null;
 
@@ -36,13 +39,32 @@ const matchesLikePattern = (
   pattern: string,
   insensitive: boolean,
 ): boolean => {
-  const characters = Array.from(
-    insensitive ? candidate.toLowerCase() : candidate,
-  );
-  const tokens = Array.from(insensitive ? pattern.toLowerCase() : pattern);
-  let matches = characters.map(() => false);
+  const value = insensitive ? candidate.toLowerCase() : candidate;
+  const expression = insensitive ? pattern.toLowerCase() : pattern;
 
-  matches.unshift(true);
+  // Common literal, prefix, suffix and substring filters need no DP table.
+  if (!expression.includes('\\') && !expression.includes('_')) {
+    if (!expression.includes('%')) {
+      return value === expression;
+    }
+
+    const leading = expression.startsWith('%');
+    const trailing = expression.endsWith('%');
+    const literal = expression.slice(leading ? 1 : 0, trailing ? -1 : undefined);
+
+    if (!literal.includes('%')) {
+      if (leading && trailing) return value.includes(literal);
+
+      return leading ? value.endsWith(literal) : value.startsWith(literal);
+    }
+  }
+
+  // One slot per Unicode code point, reused for every token.
+  const characters = Array.from(value);
+  const tokens = Array.from(expression);
+  const matches = new Uint8Array(characters.length + 1);
+
+  matches[0] = 1;
 
   for (let index = 0; index < tokens.length; index++) {
     const escaped = tokens[index] === '\\';
@@ -56,21 +78,122 @@ const matchesLikePattern = (
 
     if (!escaped && token === '%') {
       for (let position = 1; position < matches.length; position++) {
-        matches[position] ||= matches[position - 1];
+        matches[position] |= matches[position - 1];
       }
     } else {
-      matches = [
-        false,
-        ...characters.map(
-          (character, position) =>
-            matches[position] &&
-            ((!escaped && token === '_') || token === character),
-        ),
-      ];
+      // Read the previous row from right to left before overwriting it.
+      const wildcard = !escaped && token === '_';
+
+      for (let position = characters.length; position > 0; position--) {
+        matches[position] =
+          wildcard || token === characters[position - 1]
+            ? matches[position - 1]
+            : 0;
+      }
+      matches[0] = 0;
     }
   }
 
-  return matches[characters.length];
+  return matches[characters.length] === 1;
+};
+
+// Compare PostgreSQL NUMERIC strings without passing their digits through
+// floating point or expanding exponent notation into a padded string.
+const decimalParts = (value: unknown) => {
+  if (
+    typeof value !== 'string' &&
+    (typeof value !== 'number' ||
+      !Number.isFinite(value) ||
+      Math.abs(value) > Number.MAX_SAFE_INTEGER)
+  ) {
+    throw new Error('Invalid or imprecise row permission decimal');
+  }
+
+  const match = /^([+-]?)(\d*)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/.exec(
+    String(value).trim(),
+  );
+
+  if (!match || (!match[2] && !match[3])) {
+    throw new Error('Invalid row permission decimal');
+  }
+
+  const exponent = Number(match[4] ?? 0);
+  const fraction = match[3] ?? '';
+  const significant = (match[2] + fraction).replace(/^0+/, '');
+  const magnitude = significant.length - fraction.length + exponent;
+
+  if (!Number.isSafeInteger(exponent) || !Number.isSafeInteger(magnitude)) {
+    throw new Error('Invalid row permission decimal exponent');
+  }
+
+  let end = significant.length;
+
+  while (end > 0 && significant[end - 1] === '0') {
+    end--;
+  }
+
+  return {
+    sign: end === 0 ? 0 : match[1] === '-' ? -1 : 1,
+    magnitude,
+    digits: significant.slice(0, end),
+  };
+};
+
+const compareDecimals = (
+  left: ReturnType<typeof decimalParts>,
+  right: ReturnType<typeof decimalParts>,
+): number => {
+  if (left.sign !== right.sign) return left.sign - right.sign;
+  if (left.sign === 0) return 0;
+  if (left.magnitude !== right.magnitude) {
+    return left.sign * (left.magnitude - right.magnitude);
+  }
+  if (left.digits === right.digits) return 0;
+
+  return left.sign * (left.digits < right.digits ? -1 : 1);
+};
+
+const matchesOrder = (operator: string, order: number): boolean => {
+  switch (operator) {
+    case 'eq':
+    case 'eqStrict':
+      return order === 0;
+    case 'neq':
+      return order !== 0;
+    case 'lt':
+      return order < 0;
+    case 'lte':
+      return order <= 0;
+    case 'gt':
+      return order > 0;
+    case 'gte':
+      return order >= 0;
+    default:
+      throw new Error('Unsupported row permission ordering operator');
+  }
+};
+
+const timestampMicros = (value: unknown): bigint => {
+  const millis = types.isDate(value)
+    ? value.getTime()
+    : typeof value === 'string'
+      ? Date.parse(value)
+      : NaN;
+
+  if (!Number.isFinite(millis)) {
+    throw new Error('Invalid date in row level permission comparison');
+  }
+
+  const fraction =
+    typeof value === 'string' ? /\.(\d+)/.exec(value)?.[1] : undefined;
+
+  if (fraction && /[1-9]/.test(fraction.slice(6))) {
+    throw new Error('Unsupported sub-microsecond row permission timestamp');
+  }
+
+  const remainder = (fraction ?? '').slice(3, 6).padEnd(3, '0');
+
+  return BigInt(millis) * BigInt(1000) + BigInt(remainder);
 };
 
 const normalizeComparable = (
@@ -81,9 +204,12 @@ const normalizeComparable = (
     case FieldMetadataType.RELATION:
     case FieldMetadataType.MORPH_RELATION:
     case FieldMetadataType.UUID:
-      return normalizeRecordAccessUuid(value) ?? value;
-    case FieldMetadataType.DATE:
-    case FieldMetadataType.DATE_TIME: {
+      return typeof value === 'string' && isValidUuid(value)
+        ? value.toLowerCase()
+        : value;
+    case FieldMetadataType.DATE_TIME:
+      return timestampMicros(value);
+    case FieldMetadataType.DATE: {
       const timestamp = types.isDate(value)
         ? value.getTime()
         : typeof value === 'string'
@@ -96,8 +222,7 @@ const normalizeComparable = (
 
       return timestamp;
     }
-    case FieldMetadataType.NUMBER:
-    case FieldMetadataType.NUMERIC: {
+    case FieldMetadataType.NUMBER: {
       const number =
         typeof value === 'string' && value.trim() !== ''
           ? Number(value)
@@ -193,6 +318,23 @@ const evaluateOperator = ({
     return null;
   }
 
+  if (valueType === FieldMetadataType.NUMERIC) {
+    const left = decimalParts(actual);
+    const compare = (other: unknown) => compareDecimals(left, decimalParts(other));
+
+    if (operator === 'in') {
+      if (!Array.isArray(expected) || expected.some((item) => !isDefined(item))) {
+        throw new Error('Invalid row permission decimal list');
+      }
+
+      return expected.some((item) => compare(item) === 0);
+    }
+
+    if (!isDefined(expected)) return null;
+
+    return matchesOrder(operator, compare(expected));
+  }
+
   const left = normalizeComparable(actual, valueType);
 
   if (operator === 'isEmptyArray') {
@@ -250,6 +392,15 @@ const evaluateOperator = ({
 
   const right = normalizeComparable(expected, valueType);
 
+  if (typeof left === 'bigint' && typeof right === 'bigint') {
+    // computeWhereConditionParts uses [value, value + 1 ms) for DATE_TIME.
+    // A composite's subfield uses the parent's SQL operator instead.
+    const upper =
+      right + BigInt(fieldType === FieldMetadataType.DATE_TIME ? 1000 : 1);
+
+    return matchesOrder(operator, left < right ? -1 : left >= upper ? 1 : 0);
+  }
+
   switch (operator) {
     case 'eq':
     case 'eqStrict':
@@ -261,16 +412,7 @@ const evaluateOperator = ({
     case 'lt':
     case 'lte':
       if (typeof left === 'number' && typeof right === 'number') {
-        switch (operator) {
-          case 'gt':
-            return left > right;
-          case 'gte':
-            return left >= right;
-          case 'lt':
-            return left < right;
-          case 'lte':
-            return left <= right;
-        }
+        return matchesOrder(operator, left - right);
       }
       break;
     case 'like':
@@ -291,39 +433,70 @@ const evaluateOperator = ({
   );
 };
 
-export const isRecordMatchingRLSRowLevelPermissionPredicate = ({
-  record,
-  filter,
-  flatObjectMetadata,
-  flatFieldMetadataMaps,
-  shouldIgnoreSoftDeleteDefaultFilter,
-}: {
+type MatchArgs = {
   record: Record<string, unknown>;
   filter: RecordGqlOperationFilter;
   flatObjectMetadata: FlatObjectMetadata;
   flatFieldMetadataMaps: FlatEntityMaps<OrmFlatFieldMetadata>;
   shouldIgnoreSoftDeleteDefaultFilter?: boolean;
-}): boolean => {
-  if (!shouldIgnoreSoftDeleteDefaultFilter && isDefined(record.deletedAt)) {
-    return false;
-  }
+};
 
+const prepareRecordMatcher = (
+  {
+    filter,
+    flatObjectMetadata,
+    flatFieldMetadataMaps,
+    shouldIgnoreSoftDeleteDefaultFilter,
+  }: Omit<MatchArgs, 'record'>,
+  batch: boolean,
+) => {
   const fieldMaps = buildFieldMapsFromFlatObjectMetadata(
     flatFieldMetadataMaps,
     flatObjectMetadata,
   );
 
-  const evaluateField = (key: string, conditions: unknown): SqlTruth => {
-    const { fieldMetadata, isReferencedByFieldName } =
-      resolveFilterKeyFieldMetadata({
-        filterKey: key,
-        ...fieldMaps,
-        flatFieldMetadataMaps,
-      });
+  const resolveField = (filterKey: string) =>
+    resolveFilterKeyFieldMetadata({
+      filterKey,
+      ...fieldMaps,
+      flatFieldMetadataMaps,
+    });
+  // Only metadata is shared within one batch. Every value and decision
+  // still comes from the current record. Single writes need no extra map.
+  const fields = batch
+    ? new Map<string, ReturnType<typeof resolveField>>()
+    : undefined;
+
+  const evaluateField = (
+    record: MatchArgs['record'],
+    key: string,
+    conditions: unknown,
+  ): SqlTruth => {
+    let resolved = fields?.get(key);
+
+    if (!resolved) {
+      resolved = resolveField(key);
+      fields?.set(key, resolved);
+    }
+
+    const { fieldMetadata, isReferencedByFieldName } = resolved;
 
     if (!isDefined(fieldMetadata)) {
       throw new Error(
         `Field metadata item "${key}" not found for "${flatObjectMetadata.nameSingular}"`,
+      );
+    }
+
+    // A generated tsvector is not an authoritative final value before
+    // PostgreSQL writes the row. Reject even under NOT or an OR sibling.
+    if (
+      fieldMetadata.type === FieldMetadataType.TS_VECTOR &&
+      isPlainObject(conditions) &&
+      Object.prototype.hasOwnProperty.call(conditions, 'search')
+    ) {
+      throw new TwentyOrmException(
+        'Cannot evaluate row level permission operator "search" in memory',
+        TwentyOrmExceptionCode.RLS_VALIDATION_FAILED,
       );
     }
 
@@ -335,6 +508,13 @@ export const isRecordMatchingRLSRowLevelPermissionPredicate = ({
       valueType: FieldMetadataType,
       subField?: string,
     ): SqlTruth => {
+      // An omitted value, including a relation with no id, is not SQL NULL.
+      if (actual === undefined) {
+        throw new Error(
+          `Final row level permission value is missing for "${key}"`,
+        );
+      }
+
       if (!isPlainObject(operators) || Object.keys(operators).length === 0) {
         throw new Error(
           `Invalid row level permission operator filter for "${key}"`,
@@ -420,7 +600,7 @@ export const isRecordMatchingRLSRowLevelPermissionPredicate = ({
     );
   };
 
-  const evaluateNode = (node: unknown): SqlTruth => {
+  const evaluateNode = (record: MatchArgs['record'], node: unknown): SqlTruth => {
     if (!isPlainObject(node)) {
       throw new Error('Expected a row level permission filter object');
     }
@@ -428,7 +608,7 @@ export const isRecordMatchingRLSRowLevelPermissionPredicate = ({
     return combineTruth(
       Object.entries(node).map(([key, value]) => {
         if (key === 'not') {
-          const result = evaluateNode(value);
+          const result = evaluateNode(record, value);
 
           return result === null ? null : !result;
         }
@@ -438,15 +618,27 @@ export const isRecordMatchingRLSRowLevelPermissionPredicate = ({
 
           return (
             children.length === 0 ||
-            combineTruth(children.map(evaluateNode), key)
+            combineTruth(
+              children.map((child) => evaluateNode(record, child)),
+              key,
+            )
           );
         }
 
-        return evaluateField(key, value);
+        return evaluateField(record, key, value);
       }),
       'and',
     );
   };
 
-  return evaluateNode(filter) === true;
+  return (record: MatchArgs['record']): boolean =>
+    (shouldIgnoreSoftDeleteDefaultFilter || !isDefined(record.deletedAt)) &&
+    evaluateNode(record, filter) === true;
 };
+
+export const createRecordMatcher = (args: Omit<MatchArgs, 'record'>) =>
+  prepareRecordMatcher(args, true);
+
+export const isRecordMatchingRLSRowLevelPermissionPredicate = (
+  args: MatchArgs,
+): boolean => prepareRecordMatcher(args, false)(args.record);

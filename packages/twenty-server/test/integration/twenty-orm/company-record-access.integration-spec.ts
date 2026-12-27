@@ -1,5 +1,6 @@
 import { generateKeyPairSync, randomUUID } from 'crypto';
 import { execFileSync } from 'node:child_process';
+import { Session } from 'node:inspector/promises';
 
 import { BillingEntitlementKey } from 'src/engine/core-modules/billing/enums/billing-entitlement-key.enum';
 import { type BillingService } from 'src/engine/core-modules/billing/services/billing.service';
@@ -25,12 +26,16 @@ import { type AccessTokenService } from 'src/engine/core-modules/auth/token/serv
 import { type UserWorkspaceAuthContext } from 'src/engine/core-modules/auth/types/workspace-auth-context.type';
 import { AuthProviderEnum } from 'src/engine/core-modules/workspace/types/workspace.type';
 import { type RoleService } from 'src/engine/metadata-modules/role/role.service';
+import { type FlatFieldMetadata } from 'src/engine/metadata-modules/flat-field-metadata/types/flat-field-metadata.type';
+import { type FlatObjectMetadata } from 'src/engine/metadata-modules/flat-object-metadata/types/flat-object-metadata.type';
+import { compileNamedParameters } from 'src/engine/twenty-orm/sql/utils/compile-named-parameters.util';
 import { type PoolQueryExecutor } from 'src/engine/twenty-orm/executor/pool-query-executor';
 import { WorkspaceRepository } from 'src/engine/twenty-orm/repository/workspace-repository';
 import { buildSystemAuthContext } from 'src/engine/twenty-orm/utils/build-system-auth-context.util';
 import { WorkspaceOrmManager } from 'src/engine/twenty-orm/workspace-orm.manager';
-import { STANDARD_OBJECTS } from 'twenty-shared/metadata';
 import {
+  FieldMetadataType,
+  type RecordGqlOperationFilter,
   RowLevelPermissionPredicateGroupLogicalOperator,
   RowLevelPermissionPredicateOperand,
 } from 'twenty-shared/types';
@@ -56,7 +61,10 @@ import { renderRowLevelPermissionFilterToSql as renderIndependentFilter } from '
 import { resolveRowLevelPermissionRecordFilter as resolveIndependentFilter } from 'src/engine/twenty-orm/utils/independent-record-access/resolve-row-level-permission-record-filter.util';
 import { resolveWorkspaceMemberPredicateValue as resolveIndependentMemberValue } from 'src/engine/twenty-orm/utils/independent-record-access/resolve-workspace-member-predicate-value.util';
 import { resolveWorkspaceMemberPredicateValue as resolveNativeMemberValue } from 'src/engine/twenty-orm/utils/resolve-workspace-member-predicate-value.util';
-import { validateRLSPredicatesForRecords as validateIndependentWrites } from 'src/engine/twenty-orm/utils/independent-record-access/validate-rls-predicates-for-records.util';
+import {
+  validateRecordsAgainstRLSFilter,
+  validateRLSPredicatesForRecords as validateIndependentWrites,
+} from 'src/engine/twenty-orm/utils/independent-record-access/validate-rls-predicates-for-records.util';
 import { buildRowLevelPermissionRecordFilter as buildNativeFilter } from 'src/engine/twenty-orm/utils/build-row-level-permission-record-filter.util';
 import { isRecordMatchingRLSRowLevelPermissionPredicate as matchNativePredicate } from 'src/engine/twenty-orm/utils/is-record-matching-rls-row-level-permission-predicate.util';
 import { renderRowLevelPermissionFilterToSql as renderNativeFilter } from 'src/engine/twenty-orm/utils/render-row-level-permission-filter-to-sql.util';
@@ -134,11 +142,19 @@ jest.mock(
 );
 jest.mock(
   'src/engine/twenty-orm/utils/independent-record-access/validate-rls-predicates-for-records.util',
-  () =>
-    traceFunction(
+  () => {
+    const traced = traceFunction(
       'src/engine/twenty-orm/utils/independent-record-access/validate-rls-predicates-for-records.util',
       'validateRLSPredicatesForRecords',
-    ),
+    );
+
+    return {
+      ...traced,
+      validateRecordsAgainstRLSFilter: jest.fn(
+        traced.validateRecordsAgainstRLSFilter,
+      ),
+    };
+  },
 );
 jest.mock(
   'src/engine/twenty-orm/utils/build-row-level-permission-record-filter.util',
@@ -214,30 +230,9 @@ const WRITE_COMPANIES = Array.from({ length: 3 }, () => randomUUID());
 const COMPANY_IDS = [OWN_COMPANY, OTHER_COMPANY, UNOWNED_COMPANY];
 const FIXTURE_LABEL = `recordaccessprobe${randomUUID().replace(/-/g, '')}`;
 const DENIED = { code: 'PERMISSION_DENIED' };
+const RLS_VALIDATION_FAILED = { code: 'RLS_VALIDATION_FAILED' };
 
 const runtimeEnv = getBuiltinModule('node:process')!.env;
-const setMode = (
-  workspaceId: string,
-  roleId: string,
-  mode: 'ALL' | 'OWN' | 'NONE',
-) => {
-  runtimeEnv.RECORD_ACCESS_TEST_MAPPING = JSON.stringify({
-    [workspaceId]: {
-      [STANDARD_OBJECTS.company.universalIdentifier]: {
-        [roleId]:
-          mode === 'OWN'
-            ? {
-                mode,
-                fieldUniversalIdentifier:
-                  STANDARD_OBJECTS.company.fields.accountOwner
-                    .universalIdentifier,
-              }
-            : mode,
-      },
-    },
-  });
-};
-
 const listCompanies = (accessToken: string, first?: number, after?: string) =>
   makeGraphqlAPIRequest(
     findManyOperationFactory({
@@ -270,7 +265,7 @@ const getListedIds = (response: Awaited<ReturnType<typeof listCompanies>>) => {
   );
 };
 
-describe('Company record access prototype', () => {
+describe('Stored record access', () => {
   let manager: WorkspaceOrmManager;
   let roleId: string;
   let workspaceId: string;
@@ -282,14 +277,13 @@ describe('Company record access prototype', () => {
   let systemAuth: ReturnType<typeof buildSystemAuthContext>;
   let fixtureUsersCreated = false;
   let fixtureRecordsStarted = false;
+  const ruleObjectsToClear = new Set<string>();
   let restoreSigningFixture: (() => void) | undefined;
 
   let whereId: (id: string | string[]) => {
     id: string | FindOperator<string[]>;
   };
 
-  const mode = (access: 'ALL' | 'OWN' | 'NONE') =>
-    setMode(workspaceId, roleId, access);
   const list = (first?: number, after?: string) =>
     listCompanies(memberToken, first, after);
 
@@ -470,7 +464,7 @@ describe('Company record access prototype', () => {
       input: {
         label: `Company Record Access ${FIXTURE_LABEL}`,
         description:
-          'Native Company permissions shared by every prototype mode',
+          'Native object permissions shared by the stored rule fixtures',
         icon: 'IconSettings',
         canUpdateAllSettings: false,
         canAccessAllTools: true,
@@ -619,9 +613,13 @@ describe('Company record access prototype', () => {
     });
   }, 60000);
 
-  afterEach(() => {
-    delete runtimeEnv.RECORD_ACCESS_TEST_MAPPING;
-    delete process.env.RECORD_ACCESS_TEST_MAPPING;
+  afterEach(async () => {
+    for (const objectMetadataId of ruleObjectsToClear) {
+      const cleared = await saveStorageRules(objectMetadataId, []);
+
+      expect(cleared.body.errors).toBeUndefined();
+      ruleObjectsToClear.delete(objectMetadataId);
+    }
   });
 
   afterAll(async () => {
@@ -675,7 +673,6 @@ describe('Company record access prototype', () => {
   it('keeps native behavior off and scopes list, pagination, lookup, count, search, and joins', async () => {
     expect(getListedIds(await list())).toEqual(COMPANY_IDS);
 
-    mode('ALL');
     expect(getListedIds(await list())).toEqual(COMPANY_IDS);
     expect(getListedIds(await listCompanies(otherMemberToken))).toEqual(
       COMPANY_IDS,
@@ -690,7 +687,7 @@ describe('Company record access prototype', () => {
       ),
     ).toEqual([OTHER_COMPANY, UNOWNED_COMPANY]);
 
-    mode('OWN');
+    await saveCompanyOwnershipMode('OWN');
     expect(getListedIds(await list(1))).toEqual([OWN_COMPANY]);
     expect(getListedIds(await listCompanies(otherMemberToken))).toEqual([
       OTHER_COMPANY,
@@ -738,11 +735,8 @@ describe('Company record access prototype', () => {
       ).toBe(2);
     });
 
-    mode('NONE');
-    const denied = await list();
-
-    expect(denied.body.errors).toHaveLength(1);
-    expect(denied.body.data?.companies ?? null).toBeNull();
+    await saveCompanyOwnershipMode('NONE');
+    expect(getListedIds(await list())).toEqual([]);
     await withUser(async (_, person) => {
       expect(
         await person
@@ -754,7 +748,7 @@ describe('Company record access prototype', () => {
   });
 
   it('executes the same number of SQL queries for one or ten returned Company rows', async () => {
-    mode('OWN');
+    await saveCompanyOwnershipMode('OWN');
     await withUser(async (company) => {
       const executor = company['options'].executor as PoolQueryExecutor;
       const query = jest.spyOn(executor, 'execute');
@@ -783,7 +777,7 @@ describe('Company record access prototype', () => {
   it('validates formatted writes and leaves the database unchanged when denied', async () => {
     const [ownedWrite, anotherOwnedWrite, deniedInsert] = WRITE_COMPANIES;
 
-    mode('OWN');
+    await saveCompanyOwnershipMode('OWN');
     await withUser(async (company) => {
       expect(
         (
@@ -799,7 +793,7 @@ describe('Company record access prototype', () => {
           { id: anotherOwnedWrite, accountOwnerId: OWN_MEMBER },
           { id: deniedInsert, accountOwnerId: null },
         ]),
-      ).rejects.toMatchObject(DENIED);
+      ).rejects.toMatchObject(RLS_VALIDATION_FAILED);
       const verification = new Client({
         connectionString: runtimeEnv.PG_DATABASE_URL,
         options: '-c default_transaction_read_only=on',
@@ -831,10 +825,10 @@ describe('Company record access prototype', () => {
       ).rejects.toMatchObject(DENIED);
       await expect(
         company.save({ id: ownedWrite, accountOwnerId: OTHER_MEMBER }),
-      ).rejects.toMatchObject(DENIED);
+      ).rejects.toMatchObject(RLS_VALIDATION_FAILED);
       await expect(
         company.update(ownedWrite, { accountOwnerId: null }),
-      ).rejects.toMatchObject(DENIED);
+      ).rejects.toMatchObject(RLS_VALIDATION_FAILED);
       await expect(
         company.updateMany([
           { criteria: ownedWrite, partialEntity: { name: 'Must not change' } },
@@ -843,7 +837,7 @@ describe('Company record access prototype', () => {
             partialEntity: { accountOwnerId: OTHER_MEMBER },
           },
         ]),
-      ).rejects.toMatchObject(DENIED);
+      ).rejects.toMatchObject(RLS_VALIDATION_FAILED);
       await expect(
         company.updateMany([
           { criteria: ownedWrite, partialEntity: { name: 'Must not change' } },
@@ -896,12 +890,12 @@ describe('Company record access prototype', () => {
       expect(await company.findOneBy(whereId(deniedInsert))).toBeNull();
     });
 
-    mode('NONE');
+    await saveCompanyOwnershipMode('NONE');
     await withUser(async (company) => {
       await expect(
         company.insert({ id: deniedInsert, accountOwnerId: OWN_MEMBER }),
-      ).rejects.toMatchObject(DENIED);
-      await expect(company.delete(ownedWrite)).rejects.toMatchObject(DENIED);
+      ).rejects.toMatchObject(RLS_VALIDATION_FAILED);
+      expect((await company.delete(ownedWrite)).affected).toBe(0);
     });
     await withSystem(async (company) => {
       expect(await company.findOneBy(whereId(deniedInsert))).toBeNull();
@@ -913,7 +907,7 @@ describe('Company record access prototype', () => {
 
   it('applies the same read and write contract to a custom WorkspaceMember relation', async () => {
     const [metadata] = await global.testDataSource.query(
-      `SELECT o."universalIdentifier" AS "objectIdentifier", f."universalIdentifier" AS "ownerIdentifier"
+      `SELECT o.id AS "objectId", f.id AS "ownerId"
        FROM core."objectMetadata" o
        JOIN core.workspace w ON w.id = o."workspaceId" AND w."workspaceCustomApplicationId" = o."applicationId"
        JOIN core."fieldMetadata" f ON f."objectMetadataId" = o.id AND f.name = 'assignedTo'
@@ -944,16 +938,7 @@ describe('Company record access prototype', () => {
         );
       });
 
-      runtimeEnv.RECORD_ACCESS_TEST_MAPPING = JSON.stringify({
-        [workspaceId]: {
-          [metadata.objectIdentifier]: {
-            [roleId]: {
-              mode: 'OWN',
-              fieldUniversalIdentifier: metadata.ownerIdentifier,
-            },
-          },
-        },
-      });
+      await saveOwnershipMode(metadata.objectId, metadata.ownerId, 'OWN');
 
       await withLeadRepository(false, async (lead) => {
         expect((await lead.findBy(whereId(ids))).map(({ id }) => id)).toEqual([
@@ -967,7 +952,7 @@ describe('Company record access prototype', () => {
         ).rejects.toMatchObject(DENIED);
         await expect(
           lead.update(owned, { assignedToId: OTHER_MEMBER }),
-        ).rejects.toMatchObject(DENIED);
+        ).rejects.toMatchObject(RLS_VALIDATION_FAILED);
         expect((await lead.findOneBy(whereId(owned)))?.name).toBe(
           FIXTURE_LABEL,
         );
@@ -986,7 +971,7 @@ describe('Company record access prototype', () => {
     }
   });
 
-  it('persists native Role/Object rules and does not let ALL override them', async () => {
+  it('enforces stored Role/Object rules without a test mapping', async () => {
     const objects: { name: string; id: string; fieldId: string }[] =
       await global.testDataSource.query(
         `SELECT o."nameSingular" AS name, o.id, f.id AS "fieldId"
@@ -1050,6 +1035,8 @@ describe('Company record access prototype', () => {
     expect(unauthorized.body.errors).toEqual(expect.any(Array));
     expect(await readRoleRules()).toEqual([]);
 
+    ruleObjectsToClear.add(company.id);
+    ruleObjectsToClear.add(lead.id);
     const savedLead = await save(lead.id, [
       condition(lead.fieldId, FIXTURE_LABEL),
     ]);
@@ -1085,9 +1072,6 @@ describe('Company record access prototype', () => {
         }),
       ]),
     );
-    mode('ALL');
-    process.env.RECORD_ACCESS_TEST_MAPPING =
-      runtimeEnv.RECORD_ACCESS_TEST_MAPPING;
     jest.clearAllMocks();
     const allowedName = `${FIXTURE_LABEL} B`;
     const extraCompany = WRITE_COMPANIES[2];
@@ -1114,6 +1098,14 @@ describe('Company record access prototype', () => {
         query.mockRestore();
       }
 
+      const disjunction = await appRepository
+        .createQueryBuilder()
+        .where(whereId(OWN_COMPANY))
+        .orWhere(whereId(OTHER_COMPANY))
+        .getMany();
+
+      expect(disjunction.map(({ id }) => id)).toEqual([OTHER_COMPANY]);
+
       await expect(
         repository.insert({ id: extraCompany, name: allowedName }),
       ).resolves.toMatchObject({
@@ -1136,6 +1128,17 @@ describe('Company record access prototype', () => {
           },
         ]),
       ).rejects.toMatchObject({ code: 'RLS_VALIDATION_FAILED' });
+      const persisted = await global.testDataSource.query(
+        `SELECT id, name FROM "${workspaceSchema}".company WHERE id = ANY($1::uuid[])`,
+        [[extraCompany, OTHER_COMPANY]],
+      );
+      expect(persisted).toHaveLength(2);
+      expect(persisted).toEqual(
+        expect.arrayContaining([
+          { id: extraCompany, name: allowedName },
+          { id: OTHER_COMPANY, name: allowedName },
+        ]),
+      );
       expect((await repository.findOneBy(whereId(extraCompany)))?.name).toBe(
         allowedName,
       );
@@ -1216,26 +1219,35 @@ describe('Company record access prototype', () => {
         );
       });
       await withLeadRepository(false, async (appRepository) => {
-        runtimeEnv.RECORD_ACCESS_TEST_MAPPING = JSON.stringify({
-          [workspaceId]: {
-            [appRepository['options'].flatObjectMetadata.universalIdentifier]: {
-              [roleId]: 'ALL',
-            },
-          },
-        });
-        process.env.RECORD_ACCESS_TEST_MAPPING =
-          runtimeEnv.RECORD_ACCESS_TEST_MAPPING;
         jest.clearAllMocks();
         const repository = traceRepository(appRepository);
 
+        const visible = await appRepository.findBy(whereId(leadIds));
+        expect(visible.map(({ id }) => id)).toEqual([leadRecordId]);
         expect(
           (await repository.findBy(whereId(leadIds))).map(({ id }) => id),
         ).toEqual([leadRecordId]);
+        const options = repository['options'];
+        const runInNewTransaction = options.runInNewTransaction;
+        const traceTransaction = jest
+          .spyOn(options, 'runInNewTransaction')
+          .mockImplementation((work) =>
+            runInNewTransaction((transactional) =>
+              work(traceRepository(transactional)),
+            ),
+          );
+
+        try {
+          await expect(
+            repository.update(leadRecordId, {
+              name: `${FIXTURE_LABEL} allowed`,
+            }),
+          ).resolves.toMatchObject({ affected: 1 });
+        } finally {
+          traceTransaction.mockRestore();
+        }
         await expect(
-          repository.update(leadRecordId, { name: `${FIXTURE_LABEL} allowed` }),
-        ).resolves.toMatchObject({ affected: 1 });
-        await expect(
-          repository.update(leadRecordId, { name: 'Outside the policy' }),
+          appRepository.update(leadRecordId, { name: 'Outside the policy' }),
         ).rejects.toMatchObject({ code: 'RLS_VALIDATION_FAILED' });
         expect((await repository.findOneBy(whereId(leadRecordId)))?.name).toBe(
           `${FIXTURE_LABEL} allowed`,
@@ -1245,7 +1257,7 @@ describe('Company record access prototype', () => {
             objectMetadata: expect.objectContaining({ id: lead.id }),
           }),
         );
-        expect(validateIndependentWrites).toHaveBeenCalledWith(
+        expect(validateRecordsAgainstRLSFilter).toHaveBeenCalledWith(
           expect.objectContaining({
             objectMetadata: expect.objectContaining({ id: lead.id }),
           }),
@@ -1259,10 +1271,6 @@ describe('Company record access prototype', () => {
       });
     }
 
-    mode('OWN');
-    expect(getListedIds(await list())).toEqual([]);
-    delete runtimeEnv.RECORD_ACCESS_TEST_MAPPING;
-    delete process.env.RECORD_ACCESS_TEST_MAPPING;
     jest.clearAllMocks();
     await withUser(async (repository) => {
       const visible = await traceRepository(repository).findBy(
@@ -1271,10 +1279,10 @@ describe('Company record access prototype', () => {
 
       expect(visible.map(({ id }) => id)).toEqual([OTHER_COMPANY]);
     });
-    expect(resolveNativeFilter).toHaveBeenCalled();
-    expect(renderNativeFilter).toHaveBeenCalled();
-    expect(resolveIndependentFilter).not.toHaveBeenCalled();
-    expect(renderIndependentFilter).not.toHaveBeenCalled();
+    expect(resolveIndependentFilter).toHaveBeenCalled();
+    expect(renderIndependentFilter).toHaveBeenCalled();
+    expect(resolveNativeFilter).not.toHaveBeenCalled();
+    expect(renderNativeFilter).not.toHaveBeenCalled();
 
     const rejected = await save(company.id, [
       condition(company.fieldId, `${FIXTURE_LABEL} A`, predicate.id),
@@ -1515,6 +1523,51 @@ describe('Company record access prototype', () => {
       adminToken,
     );
 
+  const currentMemberPredicate = (fieldMetadataId: string) => ({
+    fieldMetadataId,
+    operand: RowLevelPermissionPredicateOperand.IS,
+    value: JSON.stringify({
+      isCurrentWorkspaceMemberSelected: true,
+      selectedRecordIds: [],
+    }),
+  });
+
+  const saveOwnershipMode = async (
+    objectMetadataId: string,
+    fieldMetadataId: string,
+    mode: 'OWN' | 'NONE',
+  ) => {
+    const own = currentMemberPredicate(fieldMetadataId);
+    const predicates =
+      mode === 'OWN'
+        ? [own]
+        : [own, { ...own, operand: RowLevelPermissionPredicateOperand.IS_NOT }];
+
+    ruleObjectsToClear.add(objectMetadataId);
+    const saved = await saveStorageRules(objectMetadataId, predicates);
+
+    expect(saved.body.errors).toBeUndefined();
+  };
+
+  const getCompanyOwnerField = async (companyId: string) => {
+    const [owner] = await global.testDataSource.query<{ id: string }[]>(
+      `SELECT id FROM core."fieldMetadata"
+       WHERE "objectMetadataId" = $1 AND name = 'accountOwner' AND "isActive" = TRUE`,
+      [companyId],
+    );
+
+    jestExpectToBeDefined(owner);
+
+    return owner;
+  };
+
+  const saveCompanyOwnershipMode = async (mode: 'OWN' | 'NONE') => {
+    const { company } = await getStorageTargets();
+    const owner = await getCompanyOwnerField(company.id);
+
+    await saveOwnershipMode(company.id, owner.id, mode);
+  };
+
   const storageCondition = (
     fieldMetadataId: string,
     value: string,
@@ -1525,6 +1578,492 @@ describe('Company record access prototype', () => {
     value,
     id,
   });
+
+  it('enforces ALL, OWN and NONE using stored rules for both members', async () => {
+    const { company } = await getStorageTargets();
+    const owner = await getCompanyOwnerField(company.id);
+    const own = currentMemberPredicate(owner.id);
+    const save = async (
+      predicates: UpsertRowLevelPermissionPredicatesInput['predicates'],
+    ) => {
+      const response = await saveStorageRules(company.id, predicates);
+
+      expect(response.body.errors).toBeUndefined();
+    };
+    const visible = async () => [
+      getListedIds(await list()),
+      getListedIds(await listCompanies(otherMemberToken)),
+    ];
+
+    expect(await visible()).toEqual([COMPANY_IDS, COMPANY_IDS]);
+
+    try {
+      await save([own]);
+      expect(await visible()).toEqual([[OWN_COMPANY], [OTHER_COMPANY]]);
+
+      await withUser(async (repository, person) => {
+        expect(
+          await person
+            .createQueryBuilder('personProbe')
+            .where(whereId([OWN_PERSON, OTHER_PERSON]))
+            .innerJoin('personProbe.company', 'companyProbe')
+            .getCount(),
+        ).toBe(1);
+        await expect(
+          repository.update(OWN_COMPANY, { accountOwnerId: OTHER_MEMBER }),
+        ).rejects.toMatchObject({ code: 'RLS_VALIDATION_FAILED' });
+      });
+      expect(
+        await global.testDataSource.query(
+          `SELECT "accountOwnerId" FROM "${workspaceSchema}".company WHERE id = $1`,
+          [OWN_COMPANY],
+        ),
+      ).toEqual([{ accountOwnerId: OWN_MEMBER }]);
+
+      // Two contradictory ungrouped predicates are intersected by the ORM.
+      await save([
+        own,
+        { ...own, operand: RowLevelPermissionPredicateOperand.IS_NOT },
+      ]);
+      expect(await visible()).toEqual([[], []]);
+      await withUser(async (repository) => {
+        expect(
+          (await repository.update(OWN_COMPANY, { name: 'Not allowed' }))
+            .affected,
+        ).toBe(0);
+      });
+    } finally {
+      await save([]);
+    }
+
+    expect(await visible()).toEqual([COMPANY_IDS, COMPANY_IDS]);
+  }, 60000);
+
+  it('compares stored-rule write matching with PostgreSQL truth values', async () => {
+    // Typed projections exercise PostgreSQL without creating tables or
+    // modifying the workspace field definitions.
+    const fields = [
+      { name: 'searchVector', type: FieldMetadataType.TS_VECTOR },
+      { name: 'price', type: FieldMetadataType.NUMERIC },
+      { name: 'deadline', type: FieldMetadataType.DATE_TIME },
+      { name: 'label', type: FieldMetadataType.TEXT },
+      { name: 'amount', type: FieldMetadataType.CURRENCY },
+    ].map(
+      ({ name, type }) =>
+        ({
+          name,
+          type,
+          id: name,
+          universalIdentifier: name,
+        }) as FlatFieldMetadata,
+    );
+    const objectMetadata = {
+      id: 'probe',
+      nameSingular: 'probe',
+      fieldIds: fields.map((field) => field.id),
+    } as FlatObjectMetadata;
+    const flatFieldMetadataMaps = {
+      byUniversalIdentifier: Object.fromEntries(
+        fields.map((field) => [field.universalIdentifier, field]),
+      ),
+      universalIdentifierById: Object.fromEntries(
+        fields.map((field) => [field.id, field.universalIdentifier]),
+      ),
+      universalIdentifiersByApplicationId: {},
+    };
+    // Exercise the database's actual lexemes, accents and NULL semantics.
+    // The in-memory write guard must not approximate this with a substring.
+    const searchArgs = {
+      recordFilter: { searchVector: { search: 'cafe' } },
+      tableAlias: 'probe',
+      objectMetadata,
+      flatFieldMetadataMaps,
+    };
+    const vector = renderIndependentFilter(searchArgs);
+    const reference = renderNativeFilter(searchArgs);
+
+    jestExpectToBeDefined(vector);
+    jestExpectToBeDefined(reference);
+
+    const searchStatement = compileNamedParameters(
+      `SELECT (${vector.sql}) IS TRUE AS matched,
+              (${reference.sql}) IS TRUE AS expected
+       FROM (VALUES (1, to_tsvector('simple', 'café')),
+                    (2, to_tsvector('simple', 'tea')),
+                    (3, NULL::tsvector)) AS probe(ordinal, "searchVector")
+       ORDER BY probe.ordinal`,
+      { ...vector.parameters, ...reference.parameters },
+    );
+
+    expect(
+      await global.testDataSource.query(
+        searchStatement.text,
+        searchStatement.values,
+      ),
+    ).toEqual([
+      { matched: true, expected: true },
+      { matched: false, expected: false },
+      { matched: false, expected: false },
+    ]);
+
+    const start = '2026-01-01T00:00:00.000900Z';
+    const filters: RecordGqlOperationFilter[] = [
+      { price: { gt: '12345678901234567890' } },
+      { price: { eq: '12345678901234567890.000000000000000001' } },
+      { price: { in: ['0.1', '-0.1'] } },
+      { deadline: { eq: start } },
+      { deadline: { gt: start } },
+      { deadline: { in: [start] } },
+      { label: { ilike: '%crm%' } },
+      { not: { label: { eq: 'hidden' } } },
+      { or: [{ label: { is: 'NULL' } }, { label: { eq: 'visible' } }] },
+      { amount: { amountMicros: { gte: 1000 } } },
+    ];
+    const examples = [
+      {
+        price: '12345678901234567890.000000000000000001',
+        deadline: '2026-01-01T03:30:00.001899+03:30',
+        label: 'آزمون CRM',
+        amountAmountMicros: 1000,
+      },
+      {
+        price: '-0.100000000000000001',
+        deadline: '2026-01-01T00:00:00.001900Z',
+        label: null,
+        amountAmountMicros: 999,
+      },
+      { price: '0.10', deadline: start, label: '', amountAmountMicros: null },
+    ];
+    const parameters: Record<string, unknown> = {};
+    const projections = filters.map((recordFilter, index) => {
+      const rendered = renderIndependentFilter({
+        recordFilter,
+        tableAlias: 'probe',
+        objectMetadata,
+        flatFieldMetadataMaps,
+      });
+
+      jestExpectToBeDefined(rendered);
+      Object.assign(parameters, rendered.parameters);
+
+      return `(${rendered.sql}) IS TRUE AS "check${index}"`;
+    });
+    const statement = compileNamedParameters(
+      `SELECT probe.ordinal, ${projections.join(', ')}
+       FROM jsonb_to_recordset(:examples::jsonb) AS probe(
+         ordinal int, price numeric, deadline timestamptz,
+         label text, "amountAmountMicros" bigint
+       ) ORDER BY probe.ordinal`,
+      {
+        ...parameters,
+        examples: JSON.stringify(
+          examples.map((record, ordinal) => ({ ordinal, ...record })),
+        ),
+      },
+    );
+    const rows = await global.testDataSource.query(
+      statement.text,
+      statement.values,
+    );
+
+    expect(rows).toHaveLength(examples.length);
+    for (const [ordinal, record] of examples.entries()) {
+      for (const [index, filter] of filters.entries()) {
+        const matched = matchIndependentPredicate({
+          record,
+          filter,
+          flatObjectMetadata: objectMetadata,
+          flatFieldMetadataMaps,
+        });
+
+        expect({ ordinal, index, matched }).toEqual({
+          ordinal,
+          index,
+          matched: rows[ordinal][`check${index}`],
+        });
+      }
+    }
+  });
+
+  it('rechecks a stored OR rule when another writer changes the other field', async () => {
+    const { company } = await getStorageTargets();
+    const [customerCode] = await global.testDataSource.query(
+      `SELECT id FROM core."fieldMetadata"
+       WHERE "objectMetadataId" = $1 AND name = 'customerCode' AND "isActive" = TRUE`,
+      [company.id],
+    );
+    jestExpectToBeDefined(customerCode);
+    const id = randomUUID();
+    const secondId = randomUUID();
+    const groupId = randomUUID();
+    const initialName = `${FIXTURE_LABEL} concurrent`;
+    const table = `"${workspaceSchema}".company`;
+
+    const observeAutomaticTransaction = (
+      repository: WorkspaceRepository,
+      beforeUpdate: (index: number) => Promise<void>,
+      counts: number[],
+    ) => {
+      const options = repository['options'];
+      const runInNewTransaction = options.runInNewTransaction;
+
+      return jest
+        .spyOn(options, 'runInNewTransaction')
+        .mockImplementation((work) =>
+          runInNewTransaction(async (transactional) => {
+            const executor = transactional['options'].executor;
+            const execute = executor.execute.bind(executor);
+            const spy = jest
+              .spyOn(executor, 'execute')
+              .mockImplementation(async (statement) => {
+                if (!/^UPDATE\s/i.test(statement.text.trimStart())) {
+                  return execute(statement);
+                }
+
+                await beforeUpdate(counts.length);
+
+                const rows = await execute(statement);
+
+                counts.push(rows.length);
+
+                return rows;
+              });
+
+            try {
+              return await work(transactional);
+            } finally {
+              spy.mockRestore();
+            }
+          }),
+        );
+    };
+
+    try {
+      const saved = await makeMetadataAPIRequest(
+        upsertRowLevelPermissionPredicatesQueryFactory({
+          input: {
+            roleId,
+            objectMetadataId: company.id,
+            predicateGroups: [
+              {
+                id: groupId,
+                objectMetadataId: company.id,
+                logicalOperator:
+                  RowLevelPermissionPredicateGroupLogicalOperator.OR,
+              },
+            ],
+            predicates: [
+              {
+                ...storageCondition(company.fieldId, FIXTURE_LABEL),
+                rowLevelPermissionPredicateGroupId: groupId,
+              },
+              {
+                ...storageCondition(customerCode.id, 'eligible'),
+                rowLevelPermissionPredicateGroupId: groupId,
+              },
+            ],
+          },
+        }),
+        adminToken,
+      );
+      expect(saved.body.errors).toBeUndefined();
+
+      await withSystem((repository) =>
+        repository.insert({ id, name: initialName, customerCode: 'eligible' }),
+      );
+      await withUser(async (repository) => {
+        // First prove the unchanged sibling alone permits this rename.
+        expect((await repository.update(id, { name: 'Other' })).affected).toBe(
+          1,
+        );
+        expect(
+          (await repository.update(id, { name: initialName })).affected,
+        ).toBe(1);
+
+        const returnedCounts: number[] = [];
+        const transaction = observeAutomaticTransaction(
+          repository,
+          async () => {
+            // Commit B between A's snapshot and A's actual UPDATE.
+            await global.testDataSource.query(
+              `UPDATE ${table} SET "customerCode" = 'changed' WHERE id = $1`,
+              [id],
+            );
+          },
+          returnedCounts,
+        );
+
+        try {
+          const result = await repository.update(id, { name: 'Other' });
+          expect(transaction).toHaveBeenCalledTimes(1);
+          expect(returnedCounts).toEqual([0]);
+          expect(result.affected).toBe(0);
+        } finally {
+          transaction.mockRestore();
+        }
+      });
+
+      expect(
+        await global.testDataSource.query(
+          `SELECT name, "customerCode" FROM ${table} WHERE id = $1`,
+          [id],
+        ),
+      ).toEqual([{ name: initialName, customerCode: 'changed' }]);
+
+      // A live-row refusal on the second UPDATE must also roll back the
+      // first UPDATE, while preserving the other connection's commit.
+      await withSystem((repository) =>
+        repository.insert({
+          id: secondId,
+          name: initialName,
+          customerCode: 'eligible',
+        }),
+      );
+      const returnedCounts: number[] = [];
+
+      await withUser(async (repository) => {
+        const transaction = observeAutomaticTransaction(
+          repository,
+          async (index) => {
+            if (index === 1) {
+              await global.testDataSource.query(
+                `UPDATE ${table} SET "customerCode" = 'changed' WHERE id = $1`,
+                [secondId],
+              );
+            }
+          },
+          returnedCounts,
+        );
+
+        try {
+          await expect(
+            repository.updateMany([
+              {
+                criteria: id,
+                partialEntity: { name: `${FIXTURE_LABEL} rollback` },
+              },
+              { criteria: secondId, partialEntity: { name: 'Other' } },
+            ]),
+          ).rejects.toMatchObject(DENIED);
+          expect(transaction).toHaveBeenCalledTimes(1);
+        } finally {
+          transaction.mockRestore();
+        }
+      });
+
+      expect(returnedCounts).toEqual([1, 0]);
+      expect(
+        await global.testDataSource.query(
+          `SELECT name, "customerCode" FROM ${table}
+           WHERE id IN ($1, $2)`,
+          [id, secondId],
+        ),
+      ).toEqual([
+        { name: initialName, customerCode: 'changed' },
+        { name: initialName, customerCode: 'changed' },
+      ]);
+
+      // Unlike updateMany, update(criteria, patch) emits a single UPDATE
+      // statement. Force it to match only one of the two validated rows.
+      await global.testDataSource.query(
+        `UPDATE ${table} SET "customerCode" = 'eligible' WHERE id IN ($1, $2)`,
+        [id, secondId],
+      );
+      const multiRowCounts: number[] = [];
+
+      await withUser(async (repository) => {
+        const transaction = observeAutomaticTransaction(
+          repository,
+          async () => {
+            await global.testDataSource.query(
+              `UPDATE ${table} SET "customerCode" = 'changed' WHERE id = $1`,
+              [secondId],
+            );
+          },
+          multiRowCounts,
+        );
+
+        try {
+          await expect(
+            repository.update([id, secondId], { name: 'Other' }),
+          ).rejects.toMatchObject(DENIED);
+          expect(transaction).toHaveBeenCalledTimes(1);
+        } finally {
+          transaction.mockRestore();
+        }
+      });
+
+      expect(multiRowCounts).toEqual([1]);
+      expect(
+        await global.testDataSource.query(
+          `SELECT id, name, "customerCode" FROM ${table}
+           WHERE id IN ($1, $2)`,
+          [id, secondId],
+        ),
+      ).toEqual(
+        expect.arrayContaining([
+          { id, name: initialName, customerCode: 'eligible' },
+          { id: secondId, name: initialName, customerCode: 'changed' },
+        ]),
+      );
+
+      // A row that enters the caller's criteria after the snapshot must not
+      // get the patch, even if it satisfies the final stored policy.
+      const newCandidateCounts: number[] = [];
+
+      await withUser(async (repository) => {
+        const transaction = observeAutomaticTransaction(
+          repository,
+          async () => {
+            await global.testDataSource.query(
+              `UPDATE ${table} SET "customerCode" = 'eligible' WHERE id = $1`,
+              [secondId],
+            );
+          },
+          newCandidateCounts,
+        );
+
+        try {
+          const result = await repository.update(
+            [
+              Object.assign(whereId(id), { customerCode: 'eligible' }),
+              Object.assign(whereId(secondId), { customerCode: 'eligible' }),
+            ],
+            { name: 'Other' },
+          );
+
+          expect(result.affected).toBe(1);
+          expect(transaction).toHaveBeenCalledTimes(1);
+        } finally {
+          transaction.mockRestore();
+        }
+      });
+
+      expect(newCandidateCounts).toEqual([1]);
+      expect(
+        await global.testDataSource.query(
+          `SELECT id, name, "customerCode" FROM ${table}
+           WHERE id IN ($1, $2)`,
+          [id, secondId],
+        ),
+      ).toEqual(
+        expect.arrayContaining([
+          { id, name: 'Other', customerCode: 'eligible' },
+          { id: secondId, name: initialName, customerCode: 'eligible' },
+        ]),
+      );
+    } finally {
+      try {
+        await withSystem(async (repository) => {
+          await repository.delete(id);
+          await repository.delete(secondId);
+        });
+      } finally {
+        const cleared = await saveStorageRules(company.id, []);
+        expect(cleared.body.errors).toBeUndefined();
+      }
+    }
+  }, 60000);
 
   it('rejects unlicensed rule saves without changing stored rules', async () => {
     const { company } = await getStorageTargets();
@@ -1793,6 +2332,13 @@ describe('Company record access prototype', () => {
     const independentResolver = readIndependent.getMockImplementation();
     jestExpectToBeDefined(nativeResolver);
     jestExpectToBeDefined(independentResolver);
+    const render = jest.mocked(renderIndependentFilter);
+    const nativeRenderer = jest
+      .mocked(renderNativeFilter)
+      .getMockImplementation();
+    const independentRenderer = render.getMockImplementation();
+    jestExpectToBeDefined(nativeRenderer);
+    jestExpectToBeDefined(independentRenderer);
 
     const concurrency = 8;
     const warmupBatches = 4;
@@ -1840,15 +2386,19 @@ describe('Company record access prototype', () => {
 
       return { elapsed, statement: statements[0] };
     };
+    // Only the traced Jest repository switches implementations. The running
+    // application and the saved role are identical in both measurements.
+    const timedNative = timeResolver(nativeResolver);
+    const timedIndependent = timeResolver(independentResolver);
     const selectPath = (path: 'native' | 'independent') => {
-      if (path === 'independent') {
-        mode('ALL');
-        process.env.RECORD_ACCESS_TEST_MAPPING =
-          runtimeEnv.RECORD_ACCESS_TEST_MAPPING;
-      } else {
-        delete runtimeEnv.RECORD_ACCESS_TEST_MAPPING;
-        delete process.env.RECORD_ACCESS_TEST_MAPPING;
-      }
+      readIndependent.mockImplementation(
+        path === 'native'
+          ? (timedNative as typeof resolveIndependentFilter)
+          : timedIndependent,
+      );
+      render.mockImplementation(
+        path === 'native' ? nativeRenderer : independentRenderer,
+      );
     };
     const plans: {
       path: string;
@@ -1872,8 +2422,6 @@ describe('Company record access prototype', () => {
           })),
         ),
       );
-      readNative.mockImplementation(timeResolver(nativeResolver));
-      readIndependent.mockImplementation(timeResolver(independentResolver));
 
       const limits =
         runtimeEnv.ACCESS01_BENCHMARK_100_ONLY === 'true'
@@ -1925,6 +2473,7 @@ describe('Company record access prototype', () => {
             // Jest's pass-through mocks otherwise retain a statement and scope per sample.
             readNative.mockClear();
             readIndependent.mockClear();
+            render.mockClear();
           }
         }
 
@@ -1940,7 +2489,7 @@ describe('Company record access prototype', () => {
             concurrency,
             samples: elapsed.length,
             errors,
-            queriesPerRead: 1,
+            repositoryStatementsPerRead: 1,
             p50Milliseconds: percentile(elapsed, 0.5),
             p95Milliseconds: percentile(elapsed, 0.95),
             policyP50Microseconds: percentile(policy, 0.5) * 1000,
@@ -1978,9 +2527,8 @@ describe('Company record access prototype', () => {
         })}\n`,
       );
     } finally {
-      readNative.mockImplementation(nativeResolver);
+      render.mockImplementation(independentRenderer);
       readIndependent.mockImplementation(independentResolver);
-      selectPath('native');
       await withSystem((repository) => repository.delete(whereId(ids)));
       await saveStorageRules(company.id, []);
     }
@@ -2139,6 +2687,17 @@ describe('Company record access prototype', () => {
     expect(runtimeEnv.RECORD_ACCESS_TEST_MAPPING).toBeUndefined();
     expect(process.env.RECORD_ACCESS_TEST_MAPPING).toBeUndefined();
     const { company, lead } = await getStorageTargets();
+    const [memberName] = await global.testDataSource.query<{ id: string }[]>(
+      `SELECT field.id FROM core."fieldMetadata" field
+       JOIN core."objectMetadata" object ON object.id = field."objectMetadataId"
+       WHERE object."workspaceId" = $1 AND object."nameSingular" = 'workspaceMember'
+         AND field.name = 'name'`,
+      [workspaceId],
+    );
+
+    jestExpectToBeDefined(memberName);
+
+    const insertedCompanyId = randomUUID();
     const leadIds = [randomUUID(), randomUUID()];
     const value = `${FIXTURE_LABEL} native`;
     const originalValue = `${FIXTURE_LABEL} A`;
@@ -2153,6 +2712,8 @@ describe('Company record access prototype', () => {
         .spyOn(global.app.get<MessageQueueService>(getQueueToken(queue)), 'add')
         .mockResolvedValue(undefined),
     );
+
+    const profiler = new Session();
 
     try {
       await withSystem((repository) =>
@@ -2174,9 +2735,20 @@ describe('Company record access prototype', () => {
         { ...lead, ids: leadIds, visibleId: leadIds[0] },
       ];
 
+      // The app's modules are loaded outside Jest's registry.
+      profiler.connect();
+      await profiler.post('Profiler.enable');
+      await profiler.post('Profiler.startPreciseCoverage', { callCount: true });
+
       for (const target of targets) {
         const saved = await saveStorageRules(target.id, [
           storageCondition(target.fieldId, value),
+          {
+            fieldMetadataId: target.fieldId,
+            operand: RowLevelPermissionPredicateOperand.DOES_NOT_CONTAIN,
+            workspaceMemberFieldMetadataId: memberName.id,
+            workspaceMemberSubFieldName: 'firstName',
+          },
         ]);
 
         expect(saved.body.errors).toBeUndefined();
@@ -2241,15 +2813,92 @@ describe('Company record access prototype', () => {
         );
         await read(expectedValue);
       }
+
+      await withUser(async (repository) => {
+        await expect(
+          repository.insert({ id: insertedCompanyId, name: value }),
+        ).resolves.toMatchObject({ identifiers: [{ id: insertedCompanyId }] });
+      });
+
+      const { result } = await profiler.post('Profiler.takePreciseCoverage');
+
+      await profiler.post('Profiler.stopPreciseCoverage');
+      const countCalls = (fileSuffix: string, name: string) =>
+        result
+          .filter(({ url }) => url.replace(/\\/g, '/').endsWith(fileSuffix))
+          .flatMap(({ functions }) => functions)
+          .filter(({ functionName }) => functionName === name)
+          .reduce((count, { ranges }) => count + (ranges[0]?.count ?? 0), 0);
+      const contracts = [
+        [
+          'resolve-row-level-permission-record-filter',
+          'resolveRowLevelPermissionRecordFilter',
+        ],
+        [
+          'build-row-level-permission-record-filter',
+          'buildRowLevelPermissionRecordFilter',
+        ],
+        [
+          'resolve-workspace-member-predicate-value',
+          'resolveWorkspaceMemberPredicateValue',
+        ],
+        [
+          'render-row-level-permission-filter-to-sql',
+          'renderRowLevelPermissionFilterToSql',
+        ],
+        [
+          'validate-rls-predicates-for-records',
+          'validateRecordsAgainstRLSFilter',
+        ],
+        [
+          'validate-rls-predicates-for-records',
+          'validateRLSPredicatesForRecords',
+        ],
+        [
+          'is-record-matching-rls-row-level-permission-predicate',
+          'isRecordMatchingRLSRowLevelPermissionPredicate',
+        ],
+      ];
+
+      for (const [module, name] of contracts) {
+        expect({
+          name,
+          called:
+            countCalls(
+              `/utils/independent-record-access/${module}.util.ts`,
+              name,
+            ) > 0,
+        }).toEqual({ name, called: true });
+        expect(countCalls(`/utils/${module}.util.ts`, name)).toBe(0);
+      }
+      for (const name of [
+        'computePredicateGroupOperations',
+        'computePredicateOperations',
+      ]) {
+        expect(
+          countCalls(
+            '/utils/compute-row-level-permission-operations.util.ts',
+            name,
+          ),
+        ).toBe(2);
+        expect(
+          countCalls(
+            '/services/row-level-permission-predicate.service.ts',
+            name,
+          ),
+        ).toBe(0);
+      }
     } finally {
+      profiler.disconnect();
       for (const eventQueue of eventQueues) {
         eventQueue.mockRestore();
       }
       await saveStorageRules(company.id, []);
       await saveStorageRules(lead.id, []);
-      await withSystem((repository) =>
-        repository.update(OWN_COMPANY, { name: originalValue }),
-      );
+      await withSystem(async (repository) => {
+        await repository.delete(insertedCompanyId);
+        await repository.update(OWN_COMPANY, { name: originalValue });
+      });
       await withLeadRepository(true, async (repository) => {
         await repository.delete(whereId(leadIds));
       });
@@ -2345,7 +2994,6 @@ describe('Company record access prototype', () => {
         ).toEqual([
           expect.objectContaining({ roleId: existingRole.id, value: label }),
         ]);
-        expect(runtimeEnv.RECORD_ACCESS_TEST_MAPPING).toBeUndefined();
         await withSystem((repository) =>
           repository.update(OWN_COMPANY, { name: label }),
         );

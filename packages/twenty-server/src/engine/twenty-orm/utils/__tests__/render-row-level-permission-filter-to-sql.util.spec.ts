@@ -9,7 +9,10 @@ import { type FlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/typ
 import { type FlatFieldMetadata } from 'src/engine/metadata-modules/flat-field-metadata/types/flat-field-metadata.type';
 import { type FlatObjectMetadata } from 'src/engine/metadata-modules/flat-object-metadata/types/flat-object-metadata.type';
 import { UNSATISFIABLE_RECORD_FILTER } from 'src/engine/twenty-orm/constants/unsatisfiable-record-filter.constant';
-import { renderRowLevelPermissionFilterToSql as renderIndependentFilter } from 'src/engine/twenty-orm/utils/independent-record-access/render-row-level-permission-filter-to-sql.util';
+import {
+  renderRowLevelPermissionFilterToSql as renderIndependentFilter,
+  renderUpdatedRowPermissionFilter,
+} from 'src/engine/twenty-orm/utils/independent-record-access/render-row-level-permission-filter-to-sql.util';
 import { renderRowLevelPermissionFilterToSql as renderNativeFilter } from 'src/engine/twenty-orm/utils/render-row-level-permission-filter-to-sql.util';
 
 const rendererImplementations = [
@@ -355,6 +358,63 @@ const verifyRenderer = (
 describe.each(rendererImplementations)('%s SQL renderer', verifyRenderer);
 
 describe('independent renderer validation', () => {
+  const tableShape = { columnShapeByColumnName: {} };
+
+  it('checks both the proposed value and the live sibling in an OR', () => {
+    const proposed = "client's new value";
+    const condition = renderUpdatedRowPermissionFilter(
+      {
+        ...baseArgs,
+        recordFilter: { or: [{ name: { eq: 'old' } }, { employees: { gt: 1 } }] },
+      },
+      { columns: { name: proposed }, tableShape },
+    );
+
+    expect(condition?.sql).toContain('CASE WHEN TRUE THEN :rlsSet_');
+    expect(condition?.sql).toContain('ELSE "company"."name" END');
+    expect(condition?.sql).toContain('OR ("company"."employees" >');
+    expect(condition?.sql).not.toContain(proposed);
+    expect(Object.values(condition?.parameters ?? {})).toEqual(
+      expect.arrayContaining([proposed, 'old', 1]),
+    );
+  });
+
+  it('binds explicit NULL for a relation and ignores unrelated changes', () => {
+    const args = {
+      ...baseArgs,
+      recordFilter: { not: { accountOwnerId: { is: 'NULL' } } },
+    } satisfies Parameters<typeof renderUpdatedRowPermissionFilter>[0];
+    const condition = renderUpdatedRowPermissionFilter(args, {
+      columns: { accountOwnerId: null },
+      tableShape,
+    });
+
+    expect(condition?.sql).toContain('NOT (');
+    expect(condition?.sql).toContain('ELSE "company"."accountOwnerId" END');
+    expect(Object.values(condition?.parameters ?? {})).toContain(null);
+    expect(
+      renderUpdatedRowPermissionFilter(args, {
+        columns: { name: 'renamed' },
+        tableShape,
+      }),
+    ).toBeNull();
+  });
+
+  it('rechecks physical composite columns with bound values', () => {
+    const condition = renderUpdatedRowPermissionFilter(
+      {
+        ...baseArgs,
+        recordFilter: { annualRecurringRevenue: { amountMicros: { gte: 10 } } },
+      },
+      { columns: { annualRecurringRevenueAmountMicros: 11 }, tableShape },
+    );
+
+    expect(condition?.sql).toContain(
+      'ELSE "company"."annualRecurringRevenueAmountMicros" END',
+    );
+    expect(Object.values(condition?.parameters ?? {})).toContain(11);
+  });
+
   it('rejects an empty leaf under OR instead of widening the filter', () => {
     expect(() =>
       renderIndependentFilter({

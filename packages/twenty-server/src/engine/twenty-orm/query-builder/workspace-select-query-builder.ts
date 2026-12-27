@@ -37,6 +37,7 @@ import {
   normaliseColumnExpression,
   quoteColumn,
   quoteQualifiedAliasReferences,
+  renderUserWhereExpression,
   type ColumnSelection,
   type ExistsFilterClause,
   type ToManyDedupOrder,
@@ -116,7 +117,33 @@ export class WorkspaceSelectQueryBuilder implements WhereExpressionLike {
   }
 
   clone(): WorkspaceSelectQueryBuilder {
-    const cloned = new WorkspaceSelectQueryBuilder(this.alias, this.context);
+    return this.cloneWithContext(this.context);
+  }
+
+  // A protected mutation must execute using the transactional repository's
+  // executor and callbacks, not the original pool-backed builder.
+  cloneInContextOf(
+    target: WorkspaceSelectQueryBuilder,
+  ): WorkspaceSelectQueryBuilder {
+    if (
+      target.alias !== this.alias ||
+      target.tableShape.objectMetadataId !== this.tableShape.objectMetadataId ||
+      target.tableShape.schemaName !== this.tableShape.schemaName ||
+      target.tableShape.tableName !== this.tableShape.tableName
+    ) {
+      throw new TwentyOrmException(
+        'Cannot rebind a query builder to a different table or alias',
+        TwentyOrmExceptionCode.INVALID_QUERY,
+      );
+    }
+
+    return this.cloneWithContext(target.context);
+  }
+
+  private cloneWithContext(
+    context: QueryBuilderContext,
+  ): WorkspaceSelectQueryBuilder {
+    const cloned = new WorkspaceSelectQueryBuilder(this.alias, context);
 
     cloned.whereClauses.push(...this.whereClauses);
     cloned.existsFilterClauses.push(
@@ -174,6 +201,18 @@ export class WorkspaceSelectQueryBuilder implements WhereExpressionLike {
     this.parameters = { ...this.parameters, ...source.parameters };
 
     return this;
+  }
+
+  // Constrain the entire caller expression, including top-level OR branches.
+  andWhereRowPolicy(sql: string, parameters: Record<string, unknown>): this {
+    if (this.whereClauses.some((clause) => clause.operator === 'or')) {
+      const expression = renderUserWhereExpression(this.whereClauses);
+
+      this.whereClauses.length = 0;
+      this.whereClauses.push({ operator: 'and', sql: `(${expression})` });
+    }
+
+    return this.andWhere(sql, parameters);
   }
 
   andWhere(

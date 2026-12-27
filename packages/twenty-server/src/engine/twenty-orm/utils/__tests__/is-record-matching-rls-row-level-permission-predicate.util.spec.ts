@@ -11,7 +11,10 @@ import { type FlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/typ
 import { type FlatFieldMetadata } from 'src/engine/metadata-modules/flat-field-metadata/types/flat-field-metadata.type';
 import { type FlatObjectMetadata } from 'src/engine/metadata-modules/flat-object-metadata/types/flat-object-metadata.type';
 import { UNSATISFIABLE_RECORD_FILTER } from 'src/engine/twenty-orm/constants/unsatisfiable-record-filter.constant';
-import { isRecordMatchingRLSRowLevelPermissionPredicate as matchIndependentPredicate } from 'src/engine/twenty-orm/utils/independent-record-access/is-record-matching-rls-row-level-permission-predicate.util';
+import {
+  createRecordMatcher,
+  isRecordMatchingRLSRowLevelPermissionPredicate as matchIndependentPredicate,
+} from 'src/engine/twenty-orm/utils/independent-record-access/is-record-matching-rls-row-level-permission-predicate.util';
 import { isRecordMatchingRLSRowLevelPermissionPredicate as matchNativePredicate } from 'src/engine/twenty-orm/utils/is-record-matching-rls-row-level-permission-predicate.util';
 
 const implementations = [
@@ -130,6 +133,17 @@ const verifyPredicate = (
   });
 
   const fieldMetadata = [
+    createMockFlatFieldMetadata(
+      'search-vector-id',
+      'searchVector',
+      FieldMetadataType.TS_VECTOR,
+    ),
+    createMockFlatFieldMetadata('price-id', 'price', FieldMetadataType.NUMERIC),
+    createMockFlatFieldMetadata(
+      'deadline-id',
+      'deadline',
+      FieldMetadataType.DATE_TIME,
+    ),
     createMockFlatFieldMetadata(
       'job-title-id',
       'jobTitle',
@@ -371,6 +385,60 @@ const verifyPredicate = (
   });
 
   if (!matchesPartialAddress) {
+    it('preserves decimal precision, sign, exponent and IN membership', () => {
+      const price = '12345678901234567890.000000000000000001';
+
+      expect(
+        matchIndependentPredicate({
+          record: { ...baseRecord, price },
+          filter: {
+            price: {
+              gt: '12345678901234567890',
+              lt: '12345678901234567890.000000000000000002',
+              in: ['12345678901234567890000000000000000001e-18'],
+            },
+          },
+          flatObjectMetadata,
+          flatFieldMetadataMaps,
+        }),
+      ).toBe(true);
+      expect(
+        matchIndependentPredicate({
+          record: { ...baseRecord, price: '-0.100000000000000001' },
+          filter: { price: { eq: '-0.1' } },
+          flatObjectMetadata,
+          flatFieldMetadataMaps,
+        }),
+      ).toBe(false);
+    });
+
+    it('uses the half-open millisecond timestamp window but exact IN', () => {
+      const start = '2026-01-01T00:00:00.000900Z';
+      const deadline = '2026-01-01T03:30:00.001899+03:30';
+
+      expect(
+        matchIndependentPredicate({
+          record: { ...baseRecord, deadline },
+          filter: {
+            and: [
+              { deadline: { eq: start, lte: start } },
+              { not: { deadline: { in: [start] } } },
+            ],
+          },
+          flatObjectMetadata,
+          flatFieldMetadataMaps,
+        }),
+      ).toBe(true);
+      expect(
+        matchIndependentPredicate({
+          record: { ...baseRecord, deadline: '2026-01-01T00:00:00.001900Z' },
+          filter: { deadline: { gt: start, neq: start } },
+          flatObjectMetadata,
+          flatFieldMetadataMaps,
+        }),
+      ).toBe(true);
+    });
+
     it('does not grant access when negating a comparison against SQL NULL', () => {
       expect(
         isRecordMatchingRLSRowLevelPermissionPredicate({
@@ -393,6 +461,104 @@ const verifyPredicate = (
       ).toBe(false);
     });
 
+    it('denies a vector write even when the generated column is absent', () => {
+      expect(() =>
+        matchIndependentPredicate({
+          record: baseRecord,
+          filter: { searchVector: { search: 'Engineer' } },
+          flatObjectMetadata,
+          flatFieldMetadataMaps,
+        }),
+      ).toThrow(expect.objectContaining({ code: 'RLS_VALIDATION_FAILED' }));
+    });
+
+    it('rejects unsupported vector search even under NOT or a matching OR', () => {
+      const search = { searchVector: { search: 'Engineer' } };
+
+      const filters: Parameters<typeof matchIndependentPredicate>[0]['filter'][] = [
+        search,
+        { not: search },
+        { or: [{ jobTitle: { eq: 'Engineer' } }, search] },
+      ];
+
+      for (const filter of filters) {
+        expect(() =>
+          matchIndependentPredicate({
+            record: { ...baseRecord, searchVector: 'Engineer' },
+            filter,
+            flatObjectMetadata,
+            flatFieldMetadataMaps,
+          }),
+        ).toThrow('Cannot evaluate row level permission operator "search"');
+      }
+    });
+
+    it('reuses batch field lookups without reusing record decisions', () => {
+      let reads = 0;
+      const maps = buildFlatFieldMetadataMaps(fieldMetadata);
+
+      const match = createRecordMatcher({
+        filter: { jobTitle: { eq: 'Engineer' } },
+        flatObjectMetadata,
+        flatFieldMetadataMaps: {
+          ...maps,
+          get byUniversalIdentifier() {
+            reads++;
+
+            return maps.byUniversalIdentifier;
+          },
+        },
+      });
+
+      expect(match(baseRecord)).toBe(true);
+
+      const firstReads = reads;
+
+      expect(firstReads).toBeGreaterThan(0);
+      for (let index = 1; index < 100; index++) {
+        const allowed = index % 2 === 0;
+
+        expect(
+          match({ ...baseRecord, jobTitle: allowed ? 'Engineer' : 'Other' }),
+        ).toBe(allowed);
+      }
+
+      expect(reads).toBe(firstReads);
+    });
+
+    it('distinguishes incomplete write values from explicit SQL NULL', () => {
+      const check = (
+        record: Record<string, unknown>,
+        filter: Parameters<typeof matchIndependentPredicate>[0]['filter'],
+      ) =>
+        matchIndependentPredicate({
+          record,
+          filter,
+          flatObjectMetadata,
+          flatFieldMetadataMaps,
+        });
+
+      const missing = 'Final row level permission value is missing';
+      const city = { address: { addressCity: { is: 'NULL' } } } as const;
+
+      expect(() =>
+        check({ jobTitle: undefined }, { jobTitle: { is: 'NULL' } }),
+      ).toThrow(missing);
+      expect(() => check({ company: {} }, { company: { is: 'NULL' } })).toThrow(
+        missing,
+      );
+      expect(() =>
+        check({ addressAddressCity: undefined }, city),
+      ).toThrow(missing);
+      expect(() =>
+        check({ address: { addressCity: undefined } }, city),
+      ).toThrow(missing);
+
+      expect(check({ jobTitle: null }, { jobTitle: { is: 'NULL' } })).toBe(true);
+      expect(check({ addressAddressCity: null }, city)).toBe(true);
+      expect(check({ address: { addressCity: null } }, city)).toBe(true);
+    });
+
     it('does not interpret an omitted write column as a known SQL NULL', () => {
       expect(() =>
         isRecordMatchingRLSRowLevelPermissionPredicate({
@@ -402,6 +568,42 @@ const verifyPredicate = (
           flatFieldMetadataMaps,
         }),
       ).toThrow('Final row level permission value is missing');
+    });
+
+    it.each([
+      ['Engineer', 'Engineer', true],
+      ['Engineer', 'Eng%', true],
+      ['Engineer', '%eer', true],
+      ['Engineer', '%gin%', true],
+      ['Engineer', 'Eng%er', true],
+      ['Engineer', '%Eng', false],
+      ['Engineer', 'E%%e_r', true],
+      ['a_b%', 'a\\_b\\%', true],
+      ['axb%', 'a\\_b\\%', false],
+      ['😀', '_', true],
+      ['😀', '__', false],
+      ['', '%', true],
+      ['', '_', false],
+    ] as const)('matches %s against LIKE %s', (value, pattern, expected) => {
+      expect(
+        isRecordMatchingRLSRowLevelPermissionPredicate({
+          record: { ...baseRecord, jobTitle: value },
+          filter: { jobTitle: { like: pattern } },
+          flatObjectMetadata,
+          flatFieldMetadataMaps,
+        }),
+      ).toBe(expected);
+    });
+
+    it('rejects a dangling LIKE escape', () => {
+      expect(() =>
+        isRecordMatchingRLSRowLevelPermissionPredicate({
+          record: baseRecord,
+          filter: { jobTitle: { like: 'Engineer\\' } },
+          flatObjectMetadata,
+          flatFieldMetadataMaps,
+        }),
+      ).toThrow('Invalid trailing escape');
     });
 
     it('applies SQL LIKE wildcards to the complete value', () => {

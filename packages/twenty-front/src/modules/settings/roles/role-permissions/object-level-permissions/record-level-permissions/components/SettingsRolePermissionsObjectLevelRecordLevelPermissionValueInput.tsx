@@ -138,8 +138,10 @@ export const SettingsRolePermissionsObjectLevelRecordLevelPermissionValueInput =
         return null;
       }
 
-      const workspaceMemberField = workspaceMemberMetadataItem?.fields.find(
-        (field) => field.id === dynamicValue.workspaceMemberFieldMetadataId,
+      const workspaceMemberField = workspaceMemberMetadataItem.readableFields.find(
+        (field) =>
+          field.isActive &&
+          field.id === dynamicValue.workspaceMemberFieldMetadataId,
       );
 
       if (isDefined(workspaceMemberField)) {
@@ -164,11 +166,8 @@ export const SettingsRolePermissionsObjectLevelRecordLevelPermissionValueInput =
         return baseLabel;
       }
 
-      return (
-        dynamicValue.workspaceMemberSubFieldName ??
-        dynamicValue.workspaceMemberFieldMetadataId
-      );
-    }, [dynamicValue, workspaceMemberMetadataItem?.fields]);
+      return t`Unavailable field`;
+    }, [dynamicValue, workspaceMemberMetadataItem.readableFields]);
 
     const handleSelectDynamicValue = (
       workspaceMemberFieldMetadataId: string,

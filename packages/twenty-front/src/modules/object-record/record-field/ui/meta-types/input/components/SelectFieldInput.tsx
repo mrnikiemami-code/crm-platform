@@ -72,10 +72,13 @@ export const SelectFieldInput = () => {
   });
 
   const fieldLabel = fieldDefinition.label;
-  const optionIds = [
-    t`No ${fieldLabel}`,
-    ...filteredOptions.map((option) => option.value),
-  ];
+  const canClear =
+    fieldDefinition.metadata.isNullable && canSelectEmpty && Boolean(fieldLabel);
+  const optionIds = filteredOptions.map((option) => option.value);
+
+  if (canClear) {
+    optionIds.unshift(t`No ${fieldLabel}`);
+  }
 
   return (
     <SelectInput
@@ -97,11 +100,7 @@ export const SelectFieldInput = () => {
       onCancel={onCancel}
       defaultOption={selectedOption}
       onFilterChange={setFilteredOptions}
-      onClear={
-        fieldDefinition.metadata.isNullable && canSelectEmpty
-          ? handleClearField
-          : undefined
-      }
+      onClear={canClear ? handleClearField : undefined}
       clearLabel={fieldDefinition.label}
       onAddSelectOption={canAddSelectOption ? addSelectOption : undefined}
     />

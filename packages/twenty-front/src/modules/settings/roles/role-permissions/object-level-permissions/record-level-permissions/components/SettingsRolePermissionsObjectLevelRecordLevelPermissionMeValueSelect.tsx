@@ -15,6 +15,7 @@ import { IconUserCircle, IconX, useIcons } from 'twenty-ui/icon';
 import { themeCssVariables } from 'twenty-ui/theme-constants';
 
 import { useObjectMetadataItem } from '@/object-metadata/hooks/useObjectMetadataItem';
+import { useRecordAccessMemberMetadata } from '@/settings/roles/role-permissions/object-level-permissions/record-level-permissions/independent/useRecordAccessMemberMetadata';
 import { fieldMetadataItemUsedInDropdownComponentSelector } from '@/object-record/object-filter-dropdown/states/fieldMetadataItemUsedInDropdownComponentSelector';
 import { getCompositeSubFieldLabel } from '@/object-record/object-filter-dropdown/utils/getCompositeSubFieldLabel';
 import { getCompositeSubFieldType } from '@/object-record/object-filter-dropdown/utils/getCompositeSubFieldType';
@@ -74,10 +75,10 @@ export const SettingsRolePermissionsObjectLevelRecordLevelPermissionMeValueSelec
     const { closeDropdown } = useCloseDropdown();
     const [searchInput, setSearchInput] = useState('');
 
-    const { objectMetadataItem: workspaceMemberMetadataItem } =
-      useObjectMetadataItem({
-        objectNameSingular: CoreObjectNameSingular.WorkspaceMember,
-      });
+    const { objectMetadataItem: member } = useObjectMetadataItem({
+      objectNameSingular: CoreObjectNameSingular.WorkspaceMember,
+    });
+    const workspaceMemberMetadataItem = useRecordAccessMemberMetadata(member);
 
     const selectedFieldMetadataItem = useAtomComponentSelectorValue(
       fieldMetadataItemUsedInDropdownComponentSelector,

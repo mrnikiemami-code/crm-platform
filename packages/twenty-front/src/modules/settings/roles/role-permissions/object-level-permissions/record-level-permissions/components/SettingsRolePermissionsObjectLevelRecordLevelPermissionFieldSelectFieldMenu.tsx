@@ -5,6 +5,7 @@ import { getFilterTypeFromFieldType } from 'twenty-shared/utils';
 
 import { CoreObjectNameSingular } from 'twenty-shared/types';
 import { useObjectMetadataItem } from '@/object-metadata/hooks/useObjectMetadataItem';
+import { useRecordAccessMemberMetadata } from '@/settings/roles/role-permissions/object-level-permissions/record-level-permissions/independent/useRecordAccessMemberMetadata';
 import { type FieldMetadataItem } from '@/object-metadata/types/FieldMetadataItem';
 import { AdvancedFilterFieldSelectSearchInput } from '@/object-record/advanced-filter/components/AdvancedFilterFieldSelectSearchInput';
 import { useAdvancedFilterFieldSelectDropdown } from '@/object-record/advanced-filter/hooks/useAdvancedFilterFieldSelectDropdown';
@@ -58,10 +59,10 @@ export const SettingsRolePermissionsObjectLevelRecordLevelPermissionFieldSelectF
     const filterableFieldMetadataItems =
       useRecordAccessFilterableFields(objectMetadataItem);
 
-    const { objectMetadataItem: workspaceMemberObjectMetadataItem } =
-      useObjectMetadataItem({
-        objectNameSingular: CoreObjectNameSingular.WorkspaceMember,
-      });
+    const { objectMetadataItem: member } = useObjectMetadataItem({
+      objectNameSingular: CoreObjectNameSingular.WorkspaceMember,
+    });
+    const workspaceMemberObjectMetadataItem = useRecordAccessMemberMetadata(member);
 
     const workspaceMemberFieldMetadataItems =
       workspaceMemberObjectMetadataItem?.fields;

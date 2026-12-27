@@ -1,5 +1,7 @@
 /* @license Enterprise */
 
+import { hasLoadedRecordAccessRules } from '@/settings/roles/role-permissions/object-level-permissions/record-level-permissions/independent/assertRecordAccessDraftForSave';
+import { type RoleWithPartialMembers } from '@/settings/roles/types/RoleWithPartialMembers';
 import { styled } from '@linaria/react';
 import { t } from '@lingui/core/macro';
 import { isDefined } from 'twenty-shared/utils';
@@ -54,11 +56,30 @@ export const SettingsRolePermissionsObjectLevelRecordLevelPermissionFilterBuilde
     roleId,
     objectMetadataItem,
   }: SettingsRolePermissionsObjectLevelRecordLevelPermissionFilterBuilderContentProps) => {
-    const settingsDraftRole = useAtomFamilyStateValue(
-      settingsDraftRoleFamilyState,
-      roleId,
-    );
+    const draft = useAtomFamilyStateValue(settingsDraftRoleFamilyState, roleId);
+    // Do not let a partially loaded role initialize the editor as an empty
+    // policy. Mount a fresh editor when the selected role or object changes.
+    if (!hasLoadedRecordAccessRules(roleId, draft)) {
+      return <div>{t`Record access rules are not ready to edit.`}</div>;
+    }
 
+    return (
+      <RecordAccessEditor
+        key={`${roleId}:${objectMetadataItem.id}`}
+        roleId={roleId}
+        objectMetadataItem={objectMetadataItem}
+        settingsDraftRole={draft}
+      />
+    );
+  };
+
+type RecordAccessEditorProps =
+  SettingsRolePermissionsObjectLevelRecordLevelPermissionFilterBuilderContentProps & {
+    settingsDraftRole: RoleWithPartialMembers;
+  };
+
+const RecordAccessEditor =
+  ({ roleId, objectMetadataItem, settingsDraftRole }: RecordAccessEditorProps) => {
     const filterableFieldMetadataItems =
       useRecordAccessFilterableFields(objectMetadataItem);
 

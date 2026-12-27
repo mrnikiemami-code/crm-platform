@@ -1,3 +1,4 @@
+import { InvalidNumberFieldsContext } from '@/object-record/record-field/ui/form-types/contexts/InvalidNumberFieldsContext';
 import { SaveAndCancelButtons } from '@/settings/components/SaveAndCancelButtons/SaveAndCancelButtons';
 import { SettingsPageContainer } from '@/settings/components/SettingsPageContainer';
 import { SettingsPageLayout } from '@/settings/components/layout/SettingsPageLayout';
@@ -7,6 +8,7 @@ import { SettingsRolePermissions } from '@/settings/roles/role-permissions/compo
 import { SettingsRoleSettings } from '@/settings/roles/role-settings/components/SettingsRoleSettings';
 import { SettingsRoleLabelContainer } from '@/settings/roles/role/components/SettingsRoleLabelContainer';
 import { SETTINGS_ROLE_DETAIL_TABS } from '@/settings/roles/role/constants/SettingsRoleDetailTabs';
+import { InvalidRecordAccessDraftError } from '@/settings/roles/role-permissions/object-level-permissions/record-level-permissions/independent/assertRecordAccessDraftForSave';
 import { useSaveDraftRoleToDB } from '@/settings/roles/role/hooks/useSaveDraftRoleToDB';
 import { settingsDraftRoleFamilyState } from '@/settings/roles/states/settingsDraftRoleFamilyState';
 import { settingsPersistedRoleFamilyState } from '@/settings/roles/states/settingsPersistedRoleFamilyState';
@@ -46,6 +48,7 @@ export const SettingsRole = ({ roleId, isCreateMode }: SettingsRoleProps) => {
 
   const navigateSettings = useNavigateSettings();
 
+  const [invalidNumberFields] = useState(() => new Set<string>());
   const [isSaving, setIsSaving] = useState(false);
 
   const settingsRolesIsLoading = useAtomStateValue(settingsRolesIsLoadingState);
@@ -112,7 +115,15 @@ export const SettingsRole = ({ roleId, isCreateMode }: SettingsRoleProps) => {
   };
 
   const handleSave = async () => {
-    setIsSaving(true);
+    // Invalid input stays local to the field. Do not persist its previous
+    // valid value when the user saves another change in the same role.
+    if (invalidNumberFields.size > 0) {
+      enqueueToast({
+        variant: 'error',
+        children: t`Correct invalid numbers in permissions before saving.`,
+      });
+      return;
+    }
 
     const dirtyFields = getDirtyFields(
       settingsDraftRole,
@@ -127,9 +138,20 @@ export const SettingsRole = ({ roleId, isCreateMode }: SettingsRoleProps) => {
       return;
     }
 
+    setIsSaving(true);
+
     try {
       await saveDraftRoleToDB();
       await loadCurrentUser();
+    } catch (error) {
+      if (!(error instanceof InvalidRecordAccessDraftError)) {
+        throw error;
+      }
+
+      enqueueToast({
+        variant: 'error',
+        children: t`Record access rules are incomplete or inconsistent. Reload the role before saving.`,
+      });
     } finally {
       setIsSaving(false);
     }
@@ -183,10 +205,12 @@ export const SettingsRole = ({ roleId, isCreateMode }: SettingsRoleProps) => {
           <SettingsRoleAssignment roleId={roleId} isCreateMode={isCreateMode} />
         )}
         {activeTabId === SETTINGS_ROLE_DETAIL_TABS.TABS_IDS.PERMISSIONS && (
-          <SettingsRolePermissions
-            roleId={roleId}
-            isEditable={isRoleEditable}
-          />
+          <InvalidNumberFieldsContext.Provider value={invalidNumberFields}>
+            <SettingsRolePermissions
+              roleId={roleId}
+              isEditable={isRoleEditable}
+            />
+          </InvalidNumberFieldsContext.Provider>
         )}
         {activeTabId === SETTINGS_ROLE_DETAIL_TABS.TABS_IDS.SETTINGS && (
           <SettingsRoleSettings
