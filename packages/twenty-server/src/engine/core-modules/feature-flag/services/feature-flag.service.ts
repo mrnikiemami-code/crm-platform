@@ -2,6 +2,9 @@ import { Injectable } from '@nestjs/common';
 
 import { FeatureFlagKey } from 'twenty-shared/types';
 
+import { BILLING_ENTITLEMENT_STATE_LOCK_OPTIONS } from 'src/engine/core-modules/billing/constants/billing-entitlement-state-lock-options.constant';
+import { buildBillingEntitlementStateLockKey } from 'src/engine/core-modules/billing/utils/build-billing-entitlement-state-lock-key.util';
+import { CacheLockService } from 'src/engine/core-modules/cache-lock/cache-lock.service';
 import { type FeatureFlagMap } from 'src/engine/core-modules/feature-flag/interfaces/feature-flag-map.interface';
 
 import { type FeatureFlagDTO } from 'src/engine/core-modules/feature-flag/dtos/feature-flag.dto';
@@ -22,6 +25,7 @@ export class FeatureFlagService {
     @InjectWorkspaceScopedRepository(FeatureFlagEntity)
     private readonly featureFlagRepository: WorkspaceScopedRepository<FeatureFlagEntity>,
     private readonly workspaceCacheService: WorkspaceCacheService,
+    private readonly cacheLockService: CacheLockService,
   ) {}
 
   public async isFeatureEnabled(
@@ -62,7 +66,11 @@ export class FeatureFlagService {
     keys: FeatureFlagKey[],
     workspaceId: string,
   ): Promise<void> {
-    if (keys.length > 0) {
+    if (keys.length === 0) {
+      return;
+    }
+
+    await this.withRecordAccessActivationLock(keys, workspaceId, async () => {
       await this.featureFlagRepository.upsert(
         workspaceId,
         keys.map((key) => ({ key, value: true })),
@@ -75,7 +83,7 @@ export class FeatureFlagService {
       await this.workspaceCacheService.invalidateAndRecompute(workspaceId, [
         'featureFlagsMap',
       ]);
-    }
+    });
   }
 
   public async upsertWorkspaceFeatureFlag({
@@ -107,25 +115,49 @@ export class FeatureFlagService {
       );
     }
 
-    const existingFeatureFlag = await this.featureFlagRepository.findOne(
+    return this.withRecordAccessActivationLock(
+      [featureFlag],
       workspaceId,
-      { where: { key: featureFlag } },
-    );
+      async () => {
+        const existingFeatureFlag = await this.featureFlagRepository.findOne(
+          workspaceId,
+          { where: { key: featureFlag } },
+        );
 
-    if (existingFeatureFlag?.value === value) {
-      return existingFeatureFlag;
+        if (existingFeatureFlag?.value === value) {
+          return existingFeatureFlag;
+        }
+
+        const result = await this.featureFlagRepository.upsertAndReturnOne(
+          workspaceId,
+          { key: featureFlag, value },
+          ['workspaceId', 'key'],
+        );
+
+        await this.workspaceCacheService.invalidateAndRecompute(workspaceId, [
+          'featureFlagsMap',
+        ]);
+
+        return result;
+      },
+    );
+  }
+
+  // Serialize the flag change and its cache publication with the existing
+  // RLS entitlement cleanup. Other feature flags do not acquire this lock.
+  private async withRecordAccessActivationLock<T>(
+    keys: FeatureFlagKey[],
+    workspaceId: string,
+    action: () => Promise<T>,
+  ): Promise<T> {
+    if (keys.includes(FeatureFlagKey.IS_INDEPENDENT_RECORD_ACCESS_ENABLED)) {
+      return this.cacheLockService.withLock(
+        action,
+        buildBillingEntitlementStateLockKey(workspaceId),
+        BILLING_ENTITLEMENT_STATE_LOCK_OPTIONS,
+      );
     }
 
-    const result = await this.featureFlagRepository.upsertAndReturnOne(
-      workspaceId,
-      { key: featureFlag, value },
-      ['workspaceId', 'key'],
-    );
-
-    await this.workspaceCacheService.invalidateAndRecompute(workspaceId, [
-      'featureFlagsMap',
-    ]);
-
-    return result;
+    return action();
   }
 }

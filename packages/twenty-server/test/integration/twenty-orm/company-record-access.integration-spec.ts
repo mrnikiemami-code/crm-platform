@@ -5,6 +5,7 @@ import { Session } from 'node:inspector/promises';
 import { BillingEntitlementKey } from 'src/engine/core-modules/billing/enums/billing-entitlement-key.enum';
 import { type BillingService } from 'src/engine/core-modules/billing/services/billing.service';
 import { type EnterprisePlanService } from 'src/engine/core-modules/enterprise/services/enterprise-plan.service';
+import { type FeatureFlagService } from 'src/engine/core-modules/feature-flag/services/feature-flag.service';
 
 import { type JwtKeyManagerService } from 'src/engine/core-modules/jwt/services/jwt-key-manager.service';
 import { MessageQueue } from 'src/engine/core-modules/message-queue/message-queue.constants';
@@ -35,6 +36,7 @@ import { WorkspaceRepository } from 'src/engine/twenty-orm/repository/workspace-
 import { buildSystemAuthContext } from 'src/engine/twenty-orm/utils/build-system-auth-context.util';
 import { WorkspaceOrmManager } from 'src/engine/twenty-orm/workspace-orm.manager';
 import {
+  FeatureFlagKey,
   FieldMetadataType,
   MetadataReadability,
   type RecordGqlOperationFilter,
@@ -2798,6 +2800,97 @@ describe('Stored record access', () => {
         workspaceId: secondary.workspaceId,
         roleId: secondaryRole.id,
       });
+    }
+  }, 60000);
+
+  it('enables only the opted-in workspace to manage independent rules without an enterprise plan', async () => {
+    const { company } = await getStorageTargets();
+    const flags =
+      getAppProviderByClassName<FeatureFlagService>('FeatureFlagService');
+    const service =
+      getAppProviderByClassName<RowLevelPermissionPredicateService>(
+        'RowLevelPermissionPredicateService',
+      );
+    const flag = FeatureFlagKey.IS_INDEPENDENT_RECORD_ACCESS_ENABLED;
+    const previousFlag = (
+      await flags.getWorkspaceFeatureFlagsMap(workspaceId)
+    )[flag];
+    const license = service['enterprisePlanService'];
+    const originalLicense = license['cachedValidityPayload'];
+    const groupId = randomUUID();
+    const input: UpsertRowLevelPermissionPredicatesInput = {
+      roleId,
+      objectMetadataId: company.id,
+      predicates: [
+        {
+          ...storageCondition(company.fieldId, `${FIXTURE_LABEL} A`),
+          rowLevelPermissionPredicateGroupId: groupId,
+        },
+      ],
+      predicateGroups: [
+        {
+          id: groupId,
+          objectMetadataId: company.id,
+          logicalOperator: RowLevelPermissionPredicateGroupLogicalOperator.AND,
+          positionInRowLevelPermissionPredicateGroup: 0,
+        },
+      ],
+    };
+    const save = () =>
+      makeMetadataAPIRequest(
+        upsertRowLevelPermissionPredicatesQueryFactory({ input }),
+        adminToken,
+      );
+
+    try {
+      await flags.upsertWorkspaceFeatureFlag({
+        workspaceId,
+        featureFlag: flag,
+        value: true,
+      });
+      license['cachedValidityPayload'] = null;
+      expect(license.isValid()).toBe(false);
+
+      const saved = await save();
+      expect(saved.body.errors).toBeUndefined();
+      const { data, errors } = await findRoles({
+        gqlFields: 'id rowLevelPermissionPredicates { objectMetadataId value } rowLevelPermissionPredicateGroups { id }',
+        token: adminToken,
+      });
+      expect(errors).toBeUndefined();
+      const role = data?.getRoles.find(({ id }) => id === roleId);
+      expect(role?.rowLevelPermissionPredicates).toEqual(
+        expect.arrayContaining([
+          { objectMetadataId: company.id, value: `${FIXTURE_LABEL} A` },
+        ]),
+      );
+      expect(role?.rowLevelPermissionPredicateGroups).toContainEqual({
+        id: groupId,
+      });
+      expect(getListedIds(await list())).toEqual([OWN_COMPANY]);
+      const cleared = await saveStorageRules(company.id, []);
+
+      expect(cleared.body.errors).toBeUndefined();
+    } finally {
+      // Restore the authorized fixture before removing this test's data.
+      license['cachedValidityPayload'] = originalLicense;
+      try {
+        await saveStorageRules(company.id, []);
+      } finally {
+        if (previousFlag === undefined) {
+          await flags['featureFlagRepository'].delete(workspaceId, { key: flag });
+          await service['workspaceCacheService'].invalidateAndRecompute(
+            workspaceId,
+            ['featureFlagsMap'],
+          );
+        } else {
+          await flags.upsertWorkspaceFeatureFlag({
+            workspaceId,
+            featureFlag: flag,
+            value: previousFlag,
+          });
+        }
+      }
     }
   }, 60000);
 

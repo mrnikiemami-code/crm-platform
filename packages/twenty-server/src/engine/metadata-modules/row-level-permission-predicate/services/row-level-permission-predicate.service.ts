@@ -38,6 +38,7 @@ import { type FlatRowLevelPermissionPredicate } from 'src/engine/metadata-module
 import { computePredicateGroupOperations, computePredicateOperations } from 'src/engine/metadata-modules/row-level-permission-predicate/utils/compute-row-level-permission-operations.util';
 import { validateRowLevelPermissionRuleOwnershipOrThrow } from 'src/engine/metadata-modules/row-level-permission-predicate/utils/validate-row-level-permission-rule-ownership.util';
 import { buildObjectIdByNameMaps } from 'src/engine/metadata-modules/flat-object-metadata/utils/build-object-id-by-name-maps.util';
+import { isIndependentRecordAccessEnabled } from 'src/engine/metadata-modules/row-level-permission-predicate/utils/is-independent-record-access-enabled.util';
 import { WorkspaceCacheService } from 'src/engine/workspace-cache/services/workspace-cache.service';
 import { WorkspaceMigrationBuilderException } from 'src/engine/workspace-manager/workspace-migration/exceptions/workspace-migration-builder-exception';
 import { WorkspaceMigrationValidateBuildAndRunService } from 'src/engine/workspace-manager/workspace-migration/services/workspace-migration-validate-build-and-run-service';
@@ -560,6 +561,15 @@ export class RowLevelPermissionPredicateService {
   private async hasRowLevelPermissionFeature(
     workspaceId: string,
   ): Promise<boolean> {
+    if (
+      await isIndependentRecordAccessEnabled(
+        this.workspaceCacheService,
+        workspaceId,
+      )
+    ) {
+      return true;
+    }
+
     const hasValidEnterprisePlan = this.enterprisePlanService.isValid();
 
     const isRowLevelPermissionEnabled =

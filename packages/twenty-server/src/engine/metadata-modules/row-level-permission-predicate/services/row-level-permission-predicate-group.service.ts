@@ -14,6 +14,7 @@ import { RowLevelPermissionPredicateGroupDTO } from 'src/engine/metadata-modules
 import { RowLevelPermissionPredicateGroupEntity } from 'src/engine/metadata-modules/row-level-permission-predicate/entities/row-level-permission-predicate-group.entity';
 import { InjectWorkspaceScopedRepository } from 'src/engine/twenty-orm/workspace-scoped-repository/inject-workspace-scoped-repository.decorator';
 import { WorkspaceScopedRepository } from 'src/engine/twenty-orm/workspace-scoped-repository/workspace-scoped-repository';
+import { isIndependentRecordAccessEnabled } from 'src/engine/metadata-modules/row-level-permission-predicate/utils/is-independent-record-access-enabled.util';
 import { WorkspaceCacheService } from 'src/engine/workspace-cache/services/workspace-cache.service';
 
 @Injectable()
@@ -122,6 +123,17 @@ export class RowLevelPermissionPredicateGroupService {
   }
 
   public async deleteAllRowLevelPermissionPredicateGroups(workspaceId: string) {
+    // Billing reconciliation must not remove an independent workspace's
+    // access rules. Activation uses the same workspace lock as reconciliation.
+    if (
+      await isIndependentRecordAccessEnabled(
+        this.workspaceCacheService,
+        workspaceId,
+      )
+    ) {
+      return;
+    }
+
     // Callers reconcile a whole fleet, so most workspaces have nothing to
     // delete. Checking first keeps that a read, and lets callers ask on every
     // pass instead of only on the revoke transition, which is what makes the
@@ -151,6 +163,15 @@ export class RowLevelPermissionPredicateGroupService {
   private async hasRowLevelPermissionFeature(
     workspaceId: string,
   ): Promise<boolean> {
+    if (
+      await isIndependentRecordAccessEnabled(
+        this.workspaceCacheService,
+        workspaceId,
+      )
+    ) {
+      return true;
+    }
+
     const hasValidEnterprisePlan = this.enterprisePlanService.isValid();
 
     const isRowLevelPermissionEnabled =

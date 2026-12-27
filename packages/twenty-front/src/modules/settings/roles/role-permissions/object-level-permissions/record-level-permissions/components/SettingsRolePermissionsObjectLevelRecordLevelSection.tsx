@@ -29,19 +29,19 @@ const StyledCardContainer = styled.div`
 type SettingsRolePermissionsObjectLevelRecordLevelSectionProps = {
   objectMetadataItem: EnrichedObjectMetadataItem;
   roleId: string;
-  hasOrganizationPlan: boolean;
+  isRecordAccessEnabled: boolean;
 };
 
 export const SettingsRolePermissionsObjectLevelRecordLevelSection = ({
   objectMetadataItem,
   roleId,
-  hasOrganizationPlan,
+  isRecordAccessEnabled,
 }: SettingsRolePermissionsObjectLevelRecordLevelSectionProps) => {
   const navigateSettings = useNavigateSettings();
   const billing = useAtomStateValue(billingState);
   const isBillingEnabled = billing?.isBillingEnabled ?? false;
 
-  if (!hasOrganizationPlan) {
+  if (!isRecordAccessEnabled) {
     return (
       <Section.Root>
         <Section.Header

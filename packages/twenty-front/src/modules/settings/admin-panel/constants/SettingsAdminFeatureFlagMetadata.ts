@@ -46,6 +46,10 @@ export const SETTINGS_ADMIN_FEATURE_FLAG_METADATA: Partial<
     label: msg`Message and calendar target reads`,
     description: msg`Use target relations to find messages and calendar events linked to records.`,
   },
+  [FeatureFlagKey.IS_INDEPENDENT_RECORD_ACCESS_ENABLED]: {
+    label: msg`Independent record access`,
+    description: msg`Enable independent record-level rules for this workspace.`,
+  },
   [FeatureFlagKey.IS_RECORD_SHARING_ENABLED]: {
     label: msg`Record sharing`,
     description: msg`Allow sharing individual records with workspace members.`,

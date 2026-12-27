@@ -1,5 +1,6 @@
 import { NavigationButton } from '@/ui/input/components/NavigationButton';
 import { currentWorkspaceState } from '@/auth/states/currentWorkspaceState';
+import { useIsFeatureEnabled } from '@/workspace/hooks/useIsFeatureEnabled';
 import { useObjectMetadataItemById } from '@/object-metadata/hooks/useObjectMetadataItemById';
 import { mapRLSOperandToRecordFilterOperand } from '@/object-record/record-filter/utils/mapRLSOperandToRecordFilterOperand';
 import { SettingsPageContainer } from '@/settings/components/SettingsPageContainer';
@@ -24,6 +25,7 @@ import { useQuery } from '@apollo/client/react';
 import {
   type BillingEntitlement,
   BillingEntitlementKey,
+  FeatureFlagKey,
   FindOneAgentDocument,
 } from '~/generated-metadata/graphql';
 
@@ -64,6 +66,10 @@ export const SettingsRolePermissionsObjectLevelObjectForm = ({
         entitlement.key === BillingEntitlementKey.RLS &&
         entitlement.value === true,
     ) ?? false;
+
+  const isIndependentRecordAccessEnabled = useIsFeatureEnabled(
+    FeatureFlagKey.IS_INDEPENDENT_RECORD_ACCESS_ENABLED,
+  );
 
   const objectMetadataItem = objectMetadata.objectMetadataItem;
 
@@ -180,7 +186,9 @@ export const SettingsRolePermissionsObjectLevelObjectForm = ({
         <SettingsRolePermissionsObjectLevelRecordLevelSection
           objectMetadataItem={objectMetadataItem}
           roleId={roleId}
-          hasOrganizationPlan={isRLSBillingEntitlementEnabled}
+          isRecordAccessEnabled={
+            isIndependentRecordAccessEnabled || isRLSBillingEntitlementEnabled
+          }
         />
       </SettingsPageContainer>
     </SettingsPageLayout>
