@@ -16,6 +16,7 @@ export const getFilterTypeFromFieldType = (
     case FieldMetadataType.FULL_NAME:
       return 'FULL_NAME';
     case FieldMetadataType.NUMBER:
+    case FieldMetadataType.NUMERIC:
       return 'NUMBER';
     case FieldMetadataType.CURRENCY:
       return 'CURRENCY';

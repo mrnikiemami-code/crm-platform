@@ -9,7 +9,10 @@ import { isStandaloneVariableString } from 'twenty-shared/workflow';
 import { t } from '@lingui/core/macro';
 import isEmpty from 'lodash.isempty';
 import { useId, useState } from 'react';
-import { isDefined } from 'twenty-shared/utils';
+import {
+  isDefined,
+  normalizeExactNumericFilterValue,
+} from 'twenty-shared/utils';
 import {
   canBeCastAsNumberOrNull,
   castAsNumberOrNull,
@@ -26,6 +29,7 @@ type FormNumberFieldInputProps = {
   placeholder?: string;
   error?: string;
   onError?: (error: string | undefined) => void;
+  preserveNumericString?: boolean;
 };
 
 type FormNumberFieldInputValue =
@@ -49,6 +53,7 @@ export const FormNumberFieldInput = ({
   hint,
   readonly,
   error: errorFromProps,
+  preserveNumericString = false,
 }: FormNumberFieldInputProps) => {
   const instanceId = useId();
   const [errorMessage, setErrorMessage] = useState<string | undefined>(
@@ -68,6 +73,22 @@ export const FormNumberFieldInput = ({
       };
 
   const persistNumber = (newValue: string) => {
+    if (preserveNumericString) {
+      const exactValue =
+        newValue === '' ? '' : normalizeExactNumericFilterValue(newValue);
+
+      if (exactValue === null) {
+        setErrorMessage(t`Invalid number`);
+        onError?.(t`Invalid number`);
+        return;
+      }
+
+      setErrorMessage(undefined);
+      onError?.(undefined);
+      onChange(exactValue);
+      return;
+    }
+
     if (!canBeCastAsNumberOrNull(newValue)) {
       setErrorMessage(t`Invalid number`);
       onError?.(t`Invalid number`);

@@ -52,6 +52,7 @@ import {
   resolveRelativeDateFilterStringified,
   type RecordFilter,
 } from '@/utils';
+import { buildExactNumericFilter } from '@/utils/filter/utils/exactNumericFilter';
 import { arrayOfStringsOrVariablesSchema } from '@/utils/filter/utils/validation-schemas/arrayOfStringsOrVariablesSchema';
 import {
   actorSourceFilterValueSchema,
@@ -273,6 +274,16 @@ const buildDirectFieldGqlOperationFilter = ({
   const subFieldName = recordFilter.subFieldName;
 
   const isSubFieldFilter = isNonEmptyString(subFieldName);
+
+  // NUMERIC uses the same operands as NUMBER, but the BigFloat/SQL
+  // parameter must remain an exact decimal string (not a JS FloatFilter).
+  if (fieldMetadataItem.type === FieldMetadataType.NUMERIC) {
+    return buildExactNumericFilter({
+      fieldName: fieldMetadataItem.name,
+      operand: recordFilter.operand,
+      value: recordFilter.value,
+    });
+  }
 
   const filterType = getFilterTypeFromFieldType(fieldMetadataItem.type);
 

@@ -20,6 +20,7 @@ import { getCompositeSubFieldLabel } from '@/object-record/object-filter-dropdow
 import { getCompositeSubFieldType } from '@/object-record/object-filter-dropdown/utils/getCompositeSubFieldType';
 import { isCompositeFieldType } from '@/object-record/object-filter-dropdown/utils/isCompositeFieldType';
 import { FormFieldInput } from '@/object-record/record-field/ui/components/FormFieldInput';
+import { FormNumberFieldInput } from '@/object-record/record-field/ui/form-types/components/FormNumberFieldInput';
 import { FormMultiSelectFieldInput } from '@/object-record/record-field/ui/form-types/components/FormMultiSelectFieldInput';
 import { currentRecordFiltersComponentState } from '@/object-record/record-filter/states/currentRecordFiltersComponentState';
 import { type CompositeFieldType } from '@/settings/data-model/types/CompositeFieldType';
@@ -311,6 +312,22 @@ export const SettingsRolePermissionsObjectLevelRecordLevelPermissionValueInput =
               options={fieldMetadataItem?.options ?? []}
               VariablePicker={RecordLevelPermissionPicker}
               dropdownWidth={200}
+            />
+          </StyledFormFieldInputWrapper>
+        </StyledContainer>
+      );
+    }
+
+    if (fieldDefinition.type === FieldMetadataType.NUMERIC) {
+      return (
+        <StyledContainer>
+          <StyledFormFieldInputWrapper>
+            <FormNumberFieldInput
+              label=""
+              defaultValue={recordFilter.value}
+              onChange={handleChange}
+              VariablePicker={RecordLevelPermissionPicker}
+              preserveNumericString
             />
           </StyledFormFieldInputWrapper>
         </StyledContainer>
