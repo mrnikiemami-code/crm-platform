@@ -19,9 +19,9 @@ export const MultiSelectFieldInput = () => {
     fieldDefinition.fieldMetadataId,
   );
 
-  const { onSubmit } = useContext(FieldInputEventContext);
+  const { onSubmit, onCancel } = useContext(FieldInputEventContext);
 
-  const { filteredOptions: selectOptions } =
+  const { filteredOptions: selectOptions, canSelectEmpty } =
     useFilteredSelectOptionsFromRLSPredicates({
       fieldMetadataId: fieldDefinition.fieldMetadataId,
       objectMetadataNameSingular:
@@ -38,6 +38,13 @@ export const MultiSelectFieldInput = () => {
   );
 
   const handleCancel = () => {
+    // Allow a temporary empty draft while changing selections, but do not
+    // submit it on close when the field's policy rules out an empty value.
+    if (!canSelectEmpty && !draftValue?.length) {
+      onCancel?.();
+      return;
+    }
+
     onSubmit?.({ newValue: draftValue });
   };
 
