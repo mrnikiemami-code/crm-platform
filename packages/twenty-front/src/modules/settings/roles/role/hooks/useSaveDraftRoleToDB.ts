@@ -21,6 +21,7 @@ import {
   UpsertObjectPermissionsDocument,
   UpsertPermissionFlagsDocument,
 } from '~/generated-metadata/graphql';
+import { assertRecordAccessDraftForSave } from '@/settings/roles/role-permissions/object-level-permissions/record-level-permissions/independent/assertRecordAccessDraftForSave';
 import { getDirtyFields } from '~/utils/getDirtyFields';
 
 const ROLE_BASIC_KEYS: Array<keyof Role> = [
@@ -462,6 +463,18 @@ export const useSaveDraftRoleToDB = ({
   };
 
   const saveDraftRoleToDB = async () => {
+    if (
+      isDefined(dirtyFields.rowLevelPermissionPredicates) ||
+      isDefined(dirtyFields.rowLevelPermissionPredicateGroups)
+    ) {
+      assertRecordAccessDraftForSave(
+        roleId,
+        settingsDraftRole,
+        settingsPersistedRole,
+        isCreateMode,
+      );
+    }
+
     removeUselessFieldPermissions();
 
     if (isCreateMode) {
