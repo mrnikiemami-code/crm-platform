@@ -133,6 +133,11 @@ const verifyPredicate = (
   });
 
   const fieldMetadata = [
+    createMockFlatFieldMetadata(
+      'search-vector-id',
+      'searchVector',
+      FieldMetadataType.TS_VECTOR,
+    ),
     createMockFlatFieldMetadata('price-id', 'price', FieldMetadataType.NUMERIC),
     createMockFlatFieldMetadata(
       'deadline-id',
@@ -454,6 +459,27 @@ const verifyPredicate = (
           flatFieldMetadataMaps,
         }),
       ).toBe(false);
+    });
+
+    it('rejects unsupported vector search even under NOT or a matching OR', () => {
+      const search = { searchVector: { search: 'Engineer' } };
+
+      const filters: Parameters<typeof matchIndependentPredicate>[0]['filter'][] = [
+        search,
+        { not: search },
+        { or: [{ jobTitle: { eq: 'Engineer' } }, search] },
+      ];
+
+      for (const filter of filters) {
+        expect(() =>
+          matchIndependentPredicate({
+            record: { ...baseRecord, searchVector: 'Engineer' },
+            filter,
+            flatObjectMetadata,
+            flatFieldMetadataMaps,
+          }),
+        ).toThrow('Cannot evaluate row level permission operator "search"');
+      }
     });
 
     it('reuses batch field lookups without reusing record decisions', () => {
