@@ -216,6 +216,13 @@ export class WorkspaceDataSource {
       authContext: this.authContext,
       executor,
       objectRecordsPermissions,
+      repositoryRoleIds: !isDefined(rolePermissionConfig)
+        ? undefined
+        : 'intersectionOf' in rolePermissionConfig
+          ? rolePermissionConfig.intersectionOf
+          : 'unionOf' in rolePermissionConfig
+            ? rolePermissionConfig.unionOf
+            : undefined,
       shouldBypassPermissionChecks,
       shouldSkipEventEmission: shouldSkipEventEmission ?? false,
       tableShapeByObjectMetadataId: (targetObjectMetadataId) =>

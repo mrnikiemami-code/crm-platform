@@ -20,6 +20,7 @@ import { type PoolQueryExecutor } from 'src/engine/twenty-orm/executor/pool-quer
 import { type WorkspaceRepository } from 'src/engine/twenty-orm/repository/workspace-repository';
 import { buildSystemAuthContext } from 'src/engine/twenty-orm/utils/build-system-auth-context.util';
 import { WorkspaceOrmManager } from 'src/engine/twenty-orm/workspace-orm.manager';
+import { STANDARD_OBJECTS } from 'twenty-shared/metadata';
 import { RowLevelPermissionPredicateOperand } from 'twenty-shared/types';
 
 import { findManyOperationFactory } from 'test/integration/graphql/utils/find-many-operation-factory.util';
@@ -54,8 +55,20 @@ const setMode = (
   roleId: string,
   mode: 'ALL' | 'OWN' | 'NONE',
 ) => {
-  runtimeEnv.COMPANY_RECORD_ACCESS_TEST_MAPPING = JSON.stringify({
-    [workspaceId]: { [roleId]: mode },
+  runtimeEnv.RECORD_ACCESS_TEST_MAPPING = JSON.stringify({
+    [workspaceId]: {
+      [STANDARD_OBJECTS.company.universalIdentifier]: {
+        [roleId]:
+          mode === 'OWN'
+            ? {
+                mode,
+                fieldUniversalIdentifier:
+                  STANDARD_OBJECTS.company.fields.accountOwner
+                    .universalIdentifier,
+              }
+            : mode,
+      },
+    },
   });
 };
 
@@ -104,7 +117,9 @@ describe('Company record access prototype', () => {
   let fixtureRecordsStarted = false;
   let restoreSigningFixture: (() => void) | undefined;
 
-  let whereId: (id: string | string[]) => { id: string | FindOperator<string[]> };
+  let whereId: (id: string | string[]) => {
+    id: string | FindOperator<string[]>;
+  };
 
   const mode = (access: 'ALL' | 'OWN' | 'NONE') =>
     setMode(workspaceId, roleId, access);
@@ -393,7 +408,7 @@ describe('Company record access prototype', () => {
   }, 60000);
 
   afterEach(() => {
-    delete runtimeEnv.COMPANY_RECORD_ACCESS_TEST_MAPPING;
+    delete runtimeEnv.RECORD_ACCESS_TEST_MAPPING;
   });
 
   afterAll(async () => {
@@ -681,6 +696,87 @@ describe('Company record access prototype', () => {
         'Owned update',
       );
     });
+  });
+
+  it('applies the same read and write contract to a custom WorkspaceMember relation', async () => {
+    const [metadata] = await global.testDataSource.query(
+      `SELECT o."universalIdentifier" AS "objectIdentifier", f."universalIdentifier" AS "ownerIdentifier"
+       FROM core."objectMetadata" o
+       JOIN core.workspace w ON w.id = o."workspaceId" AND w."workspaceCustomApplicationId" = o."applicationId"
+       JOIN core."fieldMetadata" f ON f."objectMetadataId" = o.id AND f.name = 'assignedTo'
+       WHERE o."workspaceId" = $1 AND o."nameSingular" = 'eventLead'`,
+      [workspaceId],
+    );
+
+    jestExpectToBeDefined(metadata);
+
+    const owned = randomUUID();
+    const other = randomUUID();
+    const ids = [owned, other];
+    const withLeadRepository = (
+      useSystem: boolean,
+      run: (repository: WorkspaceRepository) => Promise<void>,
+    ) =>
+      manager.executeInWorkspaceContext(
+        () =>
+          run(
+            manager.getRepository(
+              'eventLead',
+              useSystem
+                ? { shouldBypassPermissionChecks: true }
+                : { intersectionOf: [roleId] },
+              { shouldSkipEventEmission: true },
+            ),
+          ),
+        useSystem ? systemAuth : userAuth,
+      );
+
+    try {
+      await withLeadRepository(true, async (lead) => {
+        await lead.insert([
+          { id: owned, name: FIXTURE_LABEL, assignedToId: OWN_MEMBER },
+          { id: other, name: FIXTURE_LABEL, assignedToId: OTHER_MEMBER },
+        ]);
+      });
+
+      runtimeEnv.RECORD_ACCESS_TEST_MAPPING = JSON.stringify({
+        [workspaceId]: {
+          [metadata.objectIdentifier]: {
+            [roleId]: {
+              mode: 'OWN',
+              fieldUniversalIdentifier: metadata.ownerIdentifier,
+            },
+          },
+        },
+      });
+
+      await withLeadRepository(false, async (lead) => {
+        expect((await lead.findBy(whereId(ids))).map(({ id }) => id)).toEqual([
+          owned,
+        ]);
+        await expect(
+          lead.updateMany([
+            { criteria: owned, partialEntity: { name: 'must roll back' } },
+            { criteria: other, partialEntity: { name: 'not permitted' } },
+          ]),
+        ).rejects.toMatchObject(DENIED);
+        await expect(
+          lead.update(owned, { assignedToId: OTHER_MEMBER }),
+        ).rejects.toMatchObject(DENIED);
+        expect((await lead.findOneBy(whereId(owned)))?.name).toBe(
+          FIXTURE_LABEL,
+        );
+        expect((await lead.softDelete(owned)).affected).toBe(1);
+        expect((await lead.restore(owned)).affected).toBe(1);
+      });
+    } finally {
+      await withLeadRepository(true, async (lead) => {
+        expect((await lead.findOneBy(whereId(other)))?.name).toBe(
+          FIXTURE_LABEL,
+        );
+        await lead.delete(whereId(ids));
+      });
+    }
   });
 
   it('does not let ALL override a native row restriction', async () => {

@@ -42,10 +42,12 @@ import {
 } from 'src/engine/twenty-orm/types/row-access-policy.type';
 import { buildRowAccessPolicy } from 'src/engine/twenty-orm/utils/build-row-access-policy.util';
 import {
-  getCompanyRecordAccessTestMapping,
-  resolveCompanyRecordAccess,
-  validateCompanyRecordAccessWrites,
-} from 'src/engine/twenty-orm/utils/resolve-company-record-access.util';
+  getTestWorkspaceRecordAccessRules,
+  renderMetadataRecordAccessCondition,
+  throwMetadataRecordAccessDenied,
+  validateMetadataRecordAccessWrites,
+} from 'src/engine/twenty-orm/utils/apply-metadata-record-access.util';
+import { resolveMetadataRecordAccess } from 'src/engine/twenty-orm/utils/resolve-metadata-record-access.util';
 import { isObjectOperationPermitted } from 'src/engine/twenty-orm/utils/is-object-operation-permitted.util';
 import { formatData } from 'src/engine/twenty-orm/utils/format-data.util';
 import { formatResult } from 'src/engine/twenty-orm/utils/format-result.util';
@@ -128,6 +130,7 @@ type WorkspaceRepositoryOptions<TEntity extends ObjectLiteral> = {
   authContext: WorkspaceAuthContext;
   executor: QueryExecutor;
   objectRecordsPermissions: ObjectsPermissions;
+  repositoryRoleIds?: string[];
   shouldBypassPermissionChecks: boolean;
   // Suppresses the CREATED/UPDATED/DELETED database events this repository
   // would otherwise emit, and with them the snapshot SELECT that reads every
@@ -961,8 +964,8 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
       updatedColumns: insertedColumns,
     });
 
-    validateCompanyRecordAccessWrites(
-      this.resolveCompanyRecordAccess(this.options.flatObjectMetadata),
+    validateMetadataRecordAccessWrites(
+      this.resolveMetadataRecordAccess(this.options.flatObjectMetadata),
       formattedRecords,
     );
 
@@ -1020,9 +1023,19 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
       return { identifiers: [], generatedMaps: [], raw: [] };
     }
 
-    const companyAccess = this.resolveCompanyRecordAccess(
+    const metadataAccess = this.resolveMetadataRecordAccess(
       this.options.flatObjectMetadata,
     );
+    if (metadataAccess.kind === 'denied') {
+      throwMetadataRecordAccessDenied();
+    }
+
+    if (metadataAccess.kind === 'restricted' && !this.options.isTransactional) {
+      return this.runAtomically((repository) =>
+        repository.runBatchUpdate({ inputs, columnsToReturn }),
+      );
+    }
+
     const writableRecordIds = await this.resolveWritableRecordIds({
       ids: inputs.map((input) => input.id),
       operationType: 'update',
@@ -1032,10 +1045,10 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
     );
 
     if (
-      companyAccess.kind === 'own' &&
+      metadataAccess.kind === 'restricted' &&
       writableInputs.length !== inputs.length
     ) {
-      validateCompanyRecordAccessWrites({ kind: 'denied' }, []);
+      throwMetadataRecordAccessDenied();
     }
 
     const recordsBefore: ObjectRecord[] = [];
@@ -1091,9 +1104,9 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
       this.formatWriteData(data),
     );
 
-    if (companyAccess.kind === 'own') {
-      validateCompanyRecordAccessWrites(
-        companyAccess,
+    if (metadataAccess.kind === 'restricted') {
+      validateMetadataRecordAccessWrites(
+        metadataAccess,
         writtenRecords.flatMap((writtenRecord, index) =>
           rawBeforeByInputIndex[index].flatMap((record) => [
             record,
@@ -1139,6 +1152,19 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
 
       this.applyRowLevelPermissionPredicates(selectQueryBuilder, 'update');
 
+      if (metadataAccess.kind === 'restricted') {
+        const finalCondition = renderMetadataRecordAccessCondition(
+          metadataAccess.condition,
+          selectQueryBuilder.alias,
+          setColumns,
+        );
+
+        selectQueryBuilder.andWhere(
+          finalCondition.sql,
+          finalCondition.parameters,
+        );
+      }
+
       const result = await selectQueryBuilder
         .update()
         .set(setColumns)
@@ -1148,6 +1174,10 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
       generatedMaps.push(...(result.generatedMaps as ObjectRecord[]));
 
       if (result.generatedMaps.length === 0) {
+        if (metadataAccess.kind === 'restricted') {
+          throwMetadataRecordAccessDenied();
+        }
+
         continue;
       }
 
@@ -1561,16 +1591,27 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
       updatedColumns: isDefined(setColumns) ? Object.keys(setColumns) : [],
     });
 
-    const companyAccess = this.resolveCompanyRecordAccess(
+    const metadataAccess = this.resolveMetadataRecordAccess(
       this.options.flatObjectMetadata,
     );
 
-    validateCompanyRecordAccessWrites(companyAccess, recordsBefore);
+    validateMetadataRecordAccessWrites(metadataAccess, recordsBefore);
 
-    if (companyAccess.kind === 'own' && isDefined(setColumns)) {
-      validateCompanyRecordAccessWrites(
-        companyAccess,
+    if (metadataAccess.kind === 'restricted' && isDefined(setColumns)) {
+      validateMetadataRecordAccessWrites(
+        metadataAccess,
         recordsBefore.map((record) => ({ ...record, ...setColumns })),
+      );
+
+      const finalCondition = renderMetadataRecordAccessCondition(
+        metadataAccess.condition,
+        selectQueryBuilder.alias,
+        setColumns,
+      );
+
+      selectQueryBuilder.andWhere(
+        finalCondition.sql,
+        finalCondition.parameters,
       );
     }
 
@@ -2012,21 +2053,24 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
     });
   }
 
-  private resolveCompanyRecordAccess(objectMetadata: FlatObjectMetadata) {
-    return resolveCompanyRecordAccess({
+  private resolveMetadataRecordAccess(objectMetadata: FlatObjectMetadata) {
+    return resolveMetadataRecordAccess({
       authContext: this.options.authContext,
       internalContext: this.options.internalContext,
       objectMetadata,
-      testMapping: this.options.shouldBypassPermissionChecks
+      repositoryRoleIds: this.options.repositoryRoleIds,
+      workspaceRules: this.options.shouldBypassPermissionChecks
         ? undefined
-        : getCompanyRecordAccessTestMapping(),
+        : getTestWorkspaceRecordAccessRules(
+            this.options.internalContext.workspaceId,
+          ),
     });
   }
 
   private resolveRowAccessPolicySubject(): RowAccessPolicySubject {
     return {
-      resolveCompanyRecordAccess: (objectMetadata) =>
-        this.resolveCompanyRecordAccess(objectMetadata),
+      resolveMetadataRecordAccess: (objectMetadata) =>
+        this.resolveMetadataRecordAccess(objectMetadata),
       objectsPermissions: this.options.objectRecordsPermissions,
       principalIds: resolvePrincipalIdsFromAuthContext({
         authContext: this.options.authContext,

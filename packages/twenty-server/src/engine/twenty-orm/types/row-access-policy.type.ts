@@ -9,7 +9,7 @@ import { type FlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/typ
 import { type OrmFlatFieldMetadata } from 'src/engine/metadata-modules/flat-field-metadata/types/orm-flat-field-metadata.type';
 import { type FlatObjectMetadata } from 'src/engine/metadata-modules/flat-object-metadata/types/flat-object-metadata.type';
 import { type OperationType } from 'src/engine/twenty-orm/repository/permissions.utils';
-import { type CompanyRecordAccess } from 'src/engine/twenty-orm/utils/resolve-company-record-access.util';
+import { type MetadataRecordAccess } from 'src/engine/twenty-orm/utils/resolve-metadata-record-access.util';
 import { type WorkspaceRelationShape } from 'src/engine/twenty-orm/table-shape/types/workspace-table-shape.type';
 
 export type SqlCondition = { sql: string; parameters: ObjectLiteral };
@@ -20,9 +20,9 @@ export type RowAccessPolicy =
   | { kind: 'gated'; condition: SqlCondition };
 
 export type RowAccessPolicySubject = {
-  resolveCompanyRecordAccess?: (
+  resolveMetadataRecordAccess?: (
     objectMetadata: FlatObjectMetadata,
-  ) => CompanyRecordAccess;
+  ) => MetadataRecordAccess;
   objectsPermissions: ObjectsPermissions | undefined;
   principalIds: string[] | undefined;
   isOwningApplication: (objectMetadata: FlatObjectMetadata) => boolean;
