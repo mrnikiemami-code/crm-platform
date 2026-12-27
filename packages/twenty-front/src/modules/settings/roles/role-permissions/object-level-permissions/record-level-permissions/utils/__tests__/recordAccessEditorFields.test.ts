@@ -109,6 +109,12 @@ describe('isPredicateFieldMetadataItem', () => {
       fallbackRegionField,
       buildRelationField('assignedTeam', 'team'),
       buildRelationField('assignedCompany', 'company'),
+      buildRelationField('reverseRegion', 'region', RelationType.ONE_TO_MANY),
+      buildRelationField(
+        'reverseOwner',
+        CoreObjectNameSingular.WorkspaceMember,
+        RelationType.ONE_TO_MANY,
+      ),
     ];
     const comparableWorkspaceMemberRelationTargetIds =
       getComparableWorkspaceMemberRelationTargetIds(
@@ -188,6 +194,13 @@ describe('getCompatibleWorkspaceMemberFields', () => {
       getCompatibleWorkspaceMemberFields({
         workspaceMemberFieldMetadataItems,
         selectedFieldMetadataItem: unresolvedRelationField,
+        targetFieldType: FieldMetadataType.RELATION,
+      }),
+    ).toEqual([]);
+    expect(
+      getCompatibleWorkspaceMemberFields({
+        workspaceMemberFieldMetadataItems,
+        selectedFieldMetadataItem: memberRegionsField,
         targetFieldType: FieldMetadataType.RELATION,
       }),
     ).toEqual([]);

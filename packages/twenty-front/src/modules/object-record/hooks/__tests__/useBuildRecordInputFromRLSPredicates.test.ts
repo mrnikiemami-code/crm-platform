@@ -330,6 +330,159 @@ const buildDefaults = (
   });
 
 describe('RLS defaults for record creation', () => {
+  it.each([
+    RowLevelPermissionPredicateOperand.IS,
+    RowLevelPermissionPredicateOperand.GREATER_THAN_OR_EQUAL,
+    RowLevelPermissionPredicateOperand.LESS_THAN_OR_EQUAL,
+  ])('copies an exact dynamic numeric boundary for %s', (operand) => {
+    expect(
+      buildDefaults(
+        [
+          createPredicate({
+            operand,
+            value: null,
+            workspaceMemberFieldMetadataId: 'member-amount',
+          }),
+        ],
+        [],
+        {
+          workspaceMemberFields: [
+            {
+              ...objectMetadataItem.fields[0],
+              id: 'member-amount',
+              name: 'memberAmount',
+            },
+          ],
+          currentWorkspaceMemberRecord: { memberAmount: exactValue },
+        },
+      ),
+    ).toEqual({ amount: exactValue });
+  });
+
+  it.each([
+    [
+      FieldMetadataType.NUMERIC,
+      RowLevelPermissionPredicateOperand.IS_NOT,
+      exactValue,
+    ],
+    [
+      FieldMetadataType.TEXT,
+      RowLevelPermissionPredicateOperand.DOES_NOT_CONTAIN,
+      'Member',
+    ],
+    [
+      FieldMetadataType.DATE,
+      RowLevelPermissionPredicateOperand.IS_BEFORE,
+      '2026-12-28',
+    ],
+    [
+      FieldMetadataType.DATE_TIME,
+      RowLevelPermissionPredicateOperand.IS_BEFORE,
+      '2026-12-28T13:00:00Z',
+    ],
+    [
+      FieldMetadataType.NUMERIC,
+      RowLevelPermissionPredicateOperand.IS_EMPTY,
+      exactValue,
+    ],
+    [
+      FieldMetadataType.NUMERIC,
+      RowLevelPermissionPredicateOperand.IS_NOT_EMPTY,
+      exactValue,
+    ],
+    [
+      FieldMetadataType.NUMERIC,
+      RowLevelPermissionPredicateOperand.IS_NOT_NULL,
+      exactValue,
+    ],
+    [
+      FieldMetadataType.DATE,
+      RowLevelPermissionPredicateOperand.IS_IN_PAST,
+      '2026-12-28',
+    ],
+    [
+      FieldMetadataType.DATE,
+      RowLevelPermissionPredicateOperand.IS_IN_FUTURE,
+      '2026-12-28',
+    ],
+    [
+      FieldMetadataType.DATE,
+      RowLevelPermissionPredicateOperand.IS_TODAY,
+      '2026-12-28',
+    ],
+    [
+      FieldMetadataType.DATE,
+      RowLevelPermissionPredicateOperand.IS_RELATIVE,
+      '2026-12-28',
+    ],
+  ] as const)(
+    'does not copy an incompatible dynamic value for %s / %s',
+    (type, operand, value) => {
+      const field = { ...objectMetadataItem.fields[0], type };
+      const object = { ...objectMetadataItem, fields: [field] };
+      const predicate = createPredicate({
+        operand,
+        value: null,
+        workspaceMemberFieldMetadataId: 'member-field',
+      });
+      const member = {
+        objectMetadataItem: object,
+        workspaceMemberFields: [
+          { ...field, id: 'member-field', name: 'memberValue' },
+        ],
+        currentWorkspaceMemberRecord: { memberValue: value },
+      };
+
+      expect(buildDefaults([predicate], [], member)).toEqual({});
+      // No lookup or false missing-member error for a skipped default.
+      expect(
+        buildDefaults([predicate], [], { objectMetadataItem: object }),
+      ).toEqual({});
+    },
+  );
+
+  it.each([
+    [
+      FieldMetadataType.TEXT,
+      RowLevelPermissionPredicateOperand.CONTAINS,
+      'Member',
+    ],
+    [
+      FieldMetadataType.DATE,
+      RowLevelPermissionPredicateOperand.IS_AFTER,
+      '2026-12-28',
+    ],
+    [
+      FieldMetadataType.DATE_TIME,
+      RowLevelPermissionPredicateOperand.IS_AFTER,
+      '2026-12-28T13:00:00Z',
+    ],
+  ] as const)(
+    'preserves positive dynamic defaults for %s / %s',
+    (type, operand, value) => {
+      const field = { ...objectMetadataItem.fields[0], type };
+      const memberField = { ...field, id: 'member-field', name: 'memberValue' };
+
+      expect(
+        buildDefaults(
+          [
+            createPredicate({
+              operand,
+              value: null,
+              workspaceMemberFieldMetadataId: memberField.id,
+            }),
+          ],
+          [],
+          {
+            objectMetadataItem: { ...objectMetadataItem, fields: [field] },
+            workspaceMemberFields: [memberField],
+            currentWorkspaceMemberRecord: { memberValue: value },
+          },
+        ),
+      ).toEqual({ amount: value });
+    },
+  );
+
   it('passes grouped defaults and caller overrides to the native creation form', async () => {
     jest.mocked(getObjectPermissionsForObject).mockReturnValue({
       objectMetadataId: objectMetadataItem.id,
@@ -462,7 +615,7 @@ describe('RLS defaults for record creation', () => {
     ).toEqual({ amount: exactValue });
   });
 
-  it('merges dynamic and static composite leaves and reads relation foreign keys, including null', () => {
+  it('merges dynamic and static composite leaves and reads relation foreign keys without inventing defaults', () => {
     const fullNameField = {
       ...objectMetadataItem.fields[0],
       id: 'full-name',
@@ -489,13 +642,14 @@ describe('RLS defaults for record creation', () => {
       workspaceMemberFields: [fullNameField, memberRelationField],
       currentWorkspaceMemberRecord: {
         fullName: { firstName: 'Member', lastName: 'Surname' },
-        memberCompanyId: null,
+        memberCompanyId: 'company-id',
         memberCompany: { id: 'not-the-foreign-key' },
       },
     };
     const predicates = [
       createPredicate({
         id: 'first',
+        operand: RowLevelPermissionPredicateOperand.CONTAINS,
         fieldMetadataId: 'full-name',
         subFieldName: 'firstName',
         value: null,
@@ -504,6 +658,7 @@ describe('RLS defaults for record creation', () => {
       }),
       createPredicate({
         id: 'last',
+        operand: RowLevelPermissionPredicateOperand.CONTAINS,
         fieldMetadataId: 'full-name',
         subFieldName: 'lastName',
         value: null,
@@ -527,8 +682,31 @@ describe('RLS defaults for record creation', () => {
 
     expect(buildDefaults(predicates, [], options)).toEqual({
       fullName: { firstName: 'Static', lastName: 'Surname' },
-      companyId: null,
+      companyId: 'company-id',
     });
+    expect(
+      buildDefaults(predicates, [], {
+        ...options,
+        currentWorkspaceMemberRecord: {
+          ...options.currentWorkspaceMemberRecord,
+          memberCompanyId: null,
+        },
+      }),
+    ).toEqual({ fullName: { firstName: 'Static', lastName: 'Surname' } });
+    expect(
+      buildDefaults(
+        predicates.map((predicate) =>
+          predicate.id === 'relation'
+            ? {
+                ...predicate,
+                operand: RowLevelPermissionPredicateOperand.IS_NOT,
+              }
+            : predicate,
+        ),
+        [],
+        options,
+      ),
+    ).toEqual({ fullName: { firstName: 'Static', lastName: 'Surname' } });
     expect(() =>
       buildDefaults(predicates, [], {
         ...options,

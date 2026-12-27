@@ -1,7 +1,10 @@
 import { type FieldMetadataItem } from '@/object-metadata/types/FieldMetadataItem';
 import { isCompositeFieldType } from '@/object-record/object-filter-dropdown/utils/isCompositeFieldType';
 import { RECORD_LEVEL_PERMISSION_PREDICATE_FIELD_TYPES } from '@/settings/roles/role-permissions/object-level-permissions/record-level-permissions/constants/RecordLevelPermissionPredicateFieldTypes';
-import { getComparableWorkspaceMemberRelationFields } from '@/settings/roles/role-permissions/object-level-permissions/record-level-permissions/independent/getComparableWorkspaceMemberRelationFields';
+import {
+  getComparableWorkspaceMemberRelationFields,
+  getComparableWorkspaceMemberRelationTargetId,
+} from '@/settings/roles/role-permissions/object-level-permissions/record-level-permissions/independent/getComparableWorkspaceMemberRelationFields';
 import {
   compositeTypeDefinitions,
   FieldMetadataType,
@@ -24,8 +27,9 @@ export const getCompatibleWorkspaceMemberFields = ({
   if (selectedFieldMetadataItem?.type === FieldMetadataType.RELATION) {
     return getComparableWorkspaceMemberRelationFields({
       workspaceMemberFieldMetadataItems,
-      targetObjectMetadataId:
-        selectedFieldMetadataItem.relation?.targetObjectMetadata.id,
+      targetObjectMetadataId: getComparableWorkspaceMemberRelationTargetId(
+        selectedFieldMetadataItem,
+      ),
     });
   }
 

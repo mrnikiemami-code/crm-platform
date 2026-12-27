@@ -24,6 +24,7 @@ import {
   type RowLevelPermissionPredicate,
   type RowLevelPermissionPredicateGroup,
   RowLevelPermissionPredicateGroupLogicalOperator,
+  ViewFilterOperand,
 } from 'twenty-shared/types';
 import { isDefined, isPlainObject } from 'twenty-shared/utils';
 
@@ -215,6 +216,15 @@ export const getWorkspaceMemberFieldValue = ({
   return value;
 };
 
+// Copying the member's value is only a useful default if that value itself
+// can satisfy the operand. IS_AFTER is inclusive (gte) in the native filter.
+const canPrefillWorkspaceMemberValue = (operand: ViewFilterOperand): boolean =>
+  operand === ViewFilterOperand.IS ||
+  operand === ViewFilterOperand.CONTAINS ||
+  operand === ViewFilterOperand.GREATER_THAN_OR_EQUAL ||
+  operand === ViewFilterOperand.LESS_THAN_OR_EQUAL ||
+  operand === ViewFilterOperand.IS_AFTER;
+
 const indexFieldsById = (fields: readonly FieldMetadataItem[] = []) => {
   const fieldsById = new Map<string, FieldMetadataItem>();
 
@@ -287,12 +297,22 @@ export const buildRecordInputFromRLSPredicates = ({
       continue;
     }
 
+    if (!canPrefillWorkspaceMemberValue(filter.operand)) {
+      continue;
+    }
+
     workspaceMemberFieldsById ??= indexFieldsById(workspaceMemberFields);
     const value = getWorkspaceMemberFieldValue({
       ...filter.rlsDynamicValue,
       workspaceMemberFieldsById,
       currentWorkspaceMemberRecord,
     });
+    // An unresolved member value is unsatisfiable in the backend. Do not
+    // overwrite a native default with null or try to invent a permitted value.
+    if (!isDefined(value)) {
+      continue;
+    }
+
     const inputFieldName = getRecordInputFieldName(field);
 
     if (!isCompositeFieldType(field.type)) {

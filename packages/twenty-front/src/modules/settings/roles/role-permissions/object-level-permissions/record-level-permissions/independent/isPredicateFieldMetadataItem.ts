@@ -39,12 +39,14 @@ export const isPredicateFieldMetadataItem = ({
     return false;
   }
 
-  const targetObjectMetadata = fieldMetadataItem.relation?.targetObjectMetadata;
+  const targetId = getComparableWorkspaceMemberRelationTargetId(
+    fieldMetadataItem,
+  );
 
   return (
-    targetObjectMetadata?.nameSingular ===
+    isDefined(targetId) &&
+    (fieldMetadataItem.relation?.targetObjectMetadata.nameSingular ===
       CoreObjectNameSingular.WorkspaceMember ||
-    (isDefined(targetObjectMetadata?.id) &&
-      comparableWorkspaceMemberRelationTargetIds.has(targetObjectMetadata.id))
+      comparableWorkspaceMemberRelationTargetIds.has(targetId))
   );
 };
