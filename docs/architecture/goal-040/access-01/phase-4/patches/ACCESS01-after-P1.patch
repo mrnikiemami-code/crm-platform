@@ -1,0 +1,294 @@
+diff --git a/packages/twenty-server/src/engine/workspace-manager/workspace-migration/workspace-migration-runner/utils/matches-object-metadata-source.util.ts b/packages/twenty-server/src/engine/workspace-manager/workspace-migration/workspace-migration-runner/utils/matches-object-metadata-source.util.ts
+--- a/packages/twenty-server/src/engine/workspace-manager/workspace-migration/workspace-migration-runner/utils/matches-object-metadata-source.util.ts
++++ b/packages/twenty-server/src/engine/workspace-manager/workspace-migration/workspace-migration-runner/utils/matches-object-metadata-source.util.ts
+@@ -1,9 +1,47 @@
+ import isEqual from 'lodash.isequal';
+ 
+-const reverseReferences = [
+-  ['viewIds', 'viewUniversalIdentifiers'],
+-  ['pageLayoutIds', 'pageLayoutUniversalIdentifiers'],
+-] as const;
++import { type AllMetadataName } from 'twenty-shared/metadata';
++
++// Only inverse projections of the same related rows. Never infer from suffixes.
++const inverseRelations: Partial<Record<AllMetadataName, readonly string[]>> = {
++  objectMetadata: [
++    'view',
++    'indexMetadata',
++    'searchFieldMetadata',
++    'field',
++    'objectPermission',
++    'fieldPermission',
++    'pageLayout',
++    'commandMenuItem',
++    'navigationMenuItem',
++  ],
++  fieldMetadata: [
++    'kanbanAggregateOperationView',
++    'calendarView',
++    'calendarEndView',
++    'mainGroupByFieldMetadataView',
++    'viewField',
++    'viewFilter',
++    'fieldPermission',
++    'viewSort',
++    'searchFieldMetadata',
++  ],
++  role: [
++    'roleTarget',
++    'objectPermission',
++    'rolePermissionFlag',
++    'fieldPermission',
++    'rowLevelPermissionPredicate',
++    'rowLevelPermissionPredicateGroup',
++  ],
++  permissionFlag: [
++    'rolePermissionFlag',
++  ],
++  rowLevelPermissionPredicateGroup: [
++    'childRowLevelPermissionPredicateGroup',
++    'rowLevelPermissionPredicate',
++  ],
++};
+ 
+ // Compare the two columns as one relation. Never sort them independently.
+ const hasSamePairs = (
+@@ -59,7 +97,8 @@
+   return pairs.size === 0;
+ };
+ 
+-export const matchesObjectMetadataSource = (
++export const matchesMetadataSource = (
++  name: AllMetadataName,
+   expected: object,
+   current: object | undefined,
+   mode: 'full' | 'projection',
+@@ -70,42 +109,60 @@
+ 
+   const left = expected as Record<string, unknown>;
+   const right = current as Record<string, unknown>;
+-  const keys = Object.keys(left);
++  const full = mode === 'full';
+ 
+-  if (mode === 'full' && keys.length !== Object.keys(right).length) {
+-    return false;
++  if (full && isEqual(left, right)) {
++    return true;
+   }
+ 
+   const checked = new Set<string>();
++  let normalized: Record<string, unknown> | undefined;
+ 
+-  return keys.every((key) => {
+-    if (mode === 'full' && !Object.prototype.hasOwnProperty.call(right, key)) {
++  for (const key of Object.keys(left)) {
++    if (checked.has(key) || isEqual(left[key], right[key])) {
++      continue;
++    }
++
++    const relation = inverseRelations[name]?.find(
++      (base) => key === base + 'Ids' || key === base + 'UniversalIdentifiers',
++    );
++
++    if (!relation) {
+       return false;
+     }
+ 
+-    if (checked.has(key) || isEqual(left[key], right[key])) {
+-      return true;
+-    }
+-
+-    const pair = reverseReferences.find(
+-      ([ids, identifiers]) => key === ids || key === identifiers,
+-    );
+-
+-    if (!pair) {
+-      return false;
+-    }
+-
+-    const [ids, identifiers] = pair;
++    const ids = relation + 'Ids';
++    const uids = relation + 'UniversalIdentifiers';
+ 
+     if (
+-      !hasSamePairs(left[ids], left[identifiers], right[ids], right[identifiers])
++      ![ids, uids].every(
++        (column) =>
++          Object.prototype.hasOwnProperty.call(left, column) &&
++          Object.prototype.hasOwnProperty.call(right, column),
++      ) ||
++      !hasSamePairs(left[ids], left[uids], right[ids], right[uids])
+     ) {
+       return false;
+     }
+ 
+     checked.add(ids);
+-    checked.add(identifiers);
++    checked.add(uids);
+ 
+-    return true;
+-  });
++    if (full) {
++      normalized ??= { ...right };
++      normalized[ids] = left[ids];
++      normalized[uids] = left[uids];
++    }
++  }
++
++  return !full || (normalized !== undefined && isEqual(left, normalized));
+ };
++
++export const matchesObjectMetadataSource = (
++  expected: object,
++  current: object | undefined,
++  mode: 'full' | 'projection',
++) => matchesMetadataSource('objectMetadata', expected, current, mode);
++
++export const matchesFieldMetadataSource = (expected: object, current: object) =>
++  matchesMetadataSource('fieldMetadata', expected, current, 'projection');
+diff --git a/packages/twenty-server/src/engine/workspace-manager/workspace-migration/workspace-migration-runner/utils/verify-protected-workspace-migration-source.util.ts b/packages/twenty-server/src/engine/workspace-manager/workspace-migration/workspace-migration-runner/utils/verify-protected-workspace-migration-source.util.ts
+--- a/packages/twenty-server/src/engine/workspace-manager/workspace-migration/workspace-migration-runner/utils/verify-protected-workspace-migration-source.util.ts
++++ b/packages/twenty-server/src/engine/workspace-manager/workspace-migration/workspace-migration-runner/utils/verify-protected-workspace-migration-source.util.ts
+@@ -7,7 +7,7 @@
+ import { type WorkspaceMigrationOrchestratorBuildArgs } from 'src/engine/workspace-manager/workspace-migration/types/workspace-migration-orchestrator.type';
+ import { type AllUniversalWorkspaceMigrationAction } from 'src/engine/workspace-manager/workspace-migration/workspace-migration-builder/types/workspace-migration-action-common';
+ 
+-import { matchesObjectMetadataSource } from './matches-object-metadata-source.util';
++import { matchesMetadataSource } from './matches-object-metadata-source.util';
+ 
+ const PROTECTED_METADATA_NAMES = [
+   'objectMetadata',
+@@ -45,20 +45,6 @@
+       ),
+   );
+ 
+-const matchesExpectedRow = (
+-  name: AllMetadataName,
+-  expected: object,
+-  current: object,
+-) => {
+-  if (name === 'objectMetadata') {
+-    return matchesObjectMetadataSource(expected, current, 'projection');
+-  }
+-
+-  return Object.entries(expected).every(([key, value]) =>
+-    isEqual(value, (current as Record<string, unknown>)[key]),
+-  );
+-};
+-
+ export const getChangedWorkspaceMigrationSource = ({
+   actions,
+   applicationUniversalIdentifier,
+@@ -75,11 +61,13 @@
+   if (caller) {
+     for (const role of caller.roles) {
+       if (
+-        !isEqual(
++        !matchesMetadataSource(
++          'role',
+           role,
+           committedMaps.flatRoleMaps.byUniversalIdentifier[
+             role.universalIdentifier
+           ],
++          'full',
+         )
+       ) {
+         return role.universalIdentifier;
+@@ -87,7 +75,8 @@
+     }
+     for (const object of caller.objects ?? []) {
+       if (
+-        !matchesObjectMetadataSource(
++        !matchesMetadataSource(
++          'objectMetadata',
+           object,
+           committedMaps.flatObjectMetadataMaps.byUniversalIdentifier[
+             object.universalIdentifier
+@@ -184,7 +173,8 @@
+ 
+       if (
+         isDefined(expected) &&
+-        (!isDefined(row) || !matchesExpectedRow(name, expected, row))
++        (!isDefined(row) ||
++          !matchesMetadataSource(name, expected, row, 'projection'))
+       ) {
+         return identifier;
+       }
+@@ -228,7 +218,8 @@
+ 
+       if (
+         isDefined(expected) &&
+-        (!isDefined(row) || !matchesExpectedRow(name, expected, row))
++        (!isDefined(row) ||
++          !matchesMetadataSource(name, expected, row, 'projection'))
+       ) {
+         return identifier;
+       }
+diff --git a/packages/twenty-server/src/engine/workspace-manager/workspace-migration/workspace-migration-runner/utils/__tests__/metadata-source-relations.util.spec.ts b/packages/twenty-server/src/engine/workspace-manager/workspace-migration/workspace-migration-runner/utils/__tests__/metadata-source-relations.util.spec.ts
+new file mode 100644
+--- /dev/null
++++ b/packages/twenty-server/src/engine/workspace-manager/workspace-migration/workspace-migration-runner/utils/__tests__/metadata-source-relations.util.spec.ts
+@@ -0,0 +1,63 @@
++import { matchesMetadataSource } from '../matches-object-metadata-source.util';
++
++const cases = [
++  ['objectMetadata', 'view'],
++  ['objectMetadata', 'indexMetadata'],
++  ['objectMetadata', 'searchFieldMetadata'],
++  ['objectMetadata', 'field'],
++  ['objectMetadata', 'objectPermission'],
++  ['objectMetadata', 'fieldPermission'],
++  ['objectMetadata', 'pageLayout'],
++  ['objectMetadata', 'commandMenuItem'],
++  ['objectMetadata', 'navigationMenuItem'],
++  ['fieldMetadata', 'kanbanAggregateOperationView'],
++  ['fieldMetadata', 'calendarView'],
++  ['fieldMetadata', 'calendarEndView'],
++  ['fieldMetadata', 'mainGroupByFieldMetadataView'],
++  ['fieldMetadata', 'viewField'],
++  ['fieldMetadata', 'viewFilter'],
++  ['fieldMetadata', 'fieldPermission'],
++  ['fieldMetadata', 'viewSort'],
++  ['fieldMetadata', 'searchFieldMetadata'],
++  ['role', 'roleTarget'],
++  ['role', 'objectPermission'],
++  ['role', 'rolePermissionFlag'],
++  ['role', 'fieldPermission'],
++  ['role', 'rowLevelPermissionPredicate'],
++  ['role', 'rowLevelPermissionPredicateGroup'],
++  ['permissionFlag', 'rolePermissionFlag'],
++  ['rowLevelPermissionPredicateGroup', 'childRowLevelPermissionPredicateGroup'],
++  ['rowLevelPermissionPredicateGroup', 'rowLevelPermissionPredicate'],
++] as const;
++
++for (const [name, base] of cases) {
++  const ids = base + 'Ids';
++  const uids = base + 'UniversalIdentifiers';
++  const expected = { [ids]: ['1', '2'], [uids]: ['a', 'b'] };
++  const current = { [ids]: ['2', '1'], [uids]: ['b', 'a'] };
++
++  for (const mode of ['projection', 'full'] as const) {
++    it(`${name}.${base} accepts paired permutations only in ${mode}`, () => {
++      const matches = (row: object) =>
++        matchesMetadataSource(name, expected, row, mode);
++
++      expect(matches(current)).toBe(true);
++      expect(matches({ ...current, [uids]: ['a', 'b'] })).toBe(false);
++      expect(matches({ ...current, [ids]: ['2', '3'] })).toBe(false);
++      expect(matches({ [ids]: ['1'], [uids]: ['a'] })).toBe(false);
++      expect(matches({ [ids]: ['1', '1'], [uids]: ['a', 'a'] })).toBe(false);
++      expect(matches({ [ids]: ['2', '1'] })).toBe(false);
++      expect(matches({ ...current, other: true })).toBe(mode === 'projection');
++      expect(matchesMetadataSource('agent', expected, current, mode)).toBe(false);
++    });
++  }
++}
++
++it('keeps ordered scalar arrays and unknown pair names strict', () => {
++  for (const key of ['evaluationInputs', 'options', 'unknownIds']) {
++    const before = { [key]: ['a', 'b'], unknownUniversalIdentifiers: ['1', '2'] };
++    const after = { [key]: ['b', 'a'], unknownUniversalIdentifiers: ['2', '1'] };
++
++    expect(matchesMetadataSource('agent', before, after, 'projection')).toBe(false);
++  }
++});
