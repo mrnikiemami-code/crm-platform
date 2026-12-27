@@ -20,6 +20,7 @@ import { Client } from 'pg';
 import { type DataSource, type FindOperator } from 'typeorm';
 
 import { type UpsertRowLevelPermissionPredicatesInput } from 'src/engine/metadata-modules/row-level-permission-predicate/dtos/inputs/upsert-row-level-permission-predicates.input';
+import { type RowLevelPermissionPredicateGroupService } from 'src/engine/metadata-modules/row-level-permission-predicate/services/row-level-permission-predicate-group.service';
 import { upsertRowLevelPermissionPredicatesQueryFactory } from 'test/integration/metadata/suites/row-level-permission-predicate/utils/upsert-row-level-permission-predicates-query-factory.util';
 import { findRoles } from 'test/integration/metadata/suites/role/utils/find-roles.util';
 import { makeMetadataAPIRequest } from 'test/integration/metadata/suites/utils/make-metadata-api-request.util';
@@ -2812,21 +2813,15 @@ describe('Stored record access', () => {
         'RowLevelPermissionPredicateService',
       );
     const flag = FeatureFlagKey.IS_INDEPENDENT_RECORD_ACCESS_ENABLED;
-    const previousFlag = (
-      await flags.getWorkspaceFeatureFlagsMap(workspaceId)
-    )[flag];
+    const previousFlag = (await flags.getWorkspaceFeatureFlagsMap(workspaceId))[
+      flag
+    ];
     const license = service['enterprisePlanService'];
     const originalLicense = license['cachedValidityPayload'];
     const groupId = randomUUID();
-    const input: UpsertRowLevelPermissionPredicatesInput = {
+    const input: Omit<UpsertRowLevelPermissionPredicatesInput, 'predicates'> = {
       roleId,
       objectMetadataId: company.id,
-      predicates: [
-        {
-          ...storageCondition(company.fieldId, `${FIXTURE_LABEL} A`),
-          rowLevelPermissionPredicateGroupId: groupId,
-        },
-      ],
       predicateGroups: [
         {
           id: groupId,
@@ -2836,9 +2831,19 @@ describe('Stored record access', () => {
         },
       ],
     };
-    const save = () =>
+    const save = (value: string) =>
       makeMetadataAPIRequest(
-        upsertRowLevelPermissionPredicatesQueryFactory({ input }),
+        upsertRowLevelPermissionPredicatesQueryFactory({
+          input: {
+            ...input,
+            predicates: [
+              {
+                ...storageCondition(company.fieldId, value),
+                rowLevelPermissionPredicateGroupId: groupId,
+              },
+            ],
+          },
+        }),
         adminToken,
       );
 
@@ -2851,26 +2856,60 @@ describe('Stored record access', () => {
       license['cachedValidityPayload'] = null;
       expect(license.isValid()).toBe(false);
 
-      const saved = await save();
+      const saved = await save(`${FIXTURE_LABEL} A`);
       expect(saved.body.errors).toBeUndefined();
-      const { data, errors } = await findRoles({
-        gqlFields: 'id rowLevelPermissionPredicates { objectMetadataId value } rowLevelPermissionPredicateGroups { id }',
-        token: adminToken,
-      });
-      expect(errors).toBeUndefined();
-      const role = data?.getRoles.find(({ id }) => id === roleId);
-      expect(role?.rowLevelPermissionPredicates).toEqual(
-        expect.arrayContaining([
-          { objectMetadataId: company.id, value: `${FIXTURE_LABEL} A` },
-        ]),
-      );
-      expect(role?.rowLevelPermissionPredicateGroups).toContainEqual({
-        id: groupId,
-      });
+      const readRole = async () => {
+        const { data, errors } = await findRoles({
+          gqlFields:
+            'id rowLevelPermissionPredicates { objectMetadataId value } rowLevelPermissionPredicateGroups { id }',
+          token: adminToken,
+        });
+
+        expect(errors).toBeUndefined();
+        const role = data?.getRoles.find(({ id }) => id === roleId);
+
+        jestExpectToBeDefined(role);
+
+        return role;
+      };
+      const expectStoredRule = async (value: string) => {
+        const role = await readRole();
+
+        expect(role.rowLevelPermissionPredicates).toContainEqual({
+          objectMetadataId: company.id,
+          value,
+        });
+        expect(role.rowLevelPermissionPredicateGroups).toContainEqual({
+          id: groupId,
+        });
+      };
+
+      await expectStoredRule(`${FIXTURE_LABEL} A`);
       expect(getListedIds(await list())).toEqual([OWN_COMPANY]);
+
+      const updated = await save(`${FIXTURE_LABEL} B`);
+
+      expect(updated.body.errors).toBeUndefined();
+
+      const groups =
+        getAppProviderByClassName<RowLevelPermissionPredicateGroupService>(
+          'RowLevelPermissionPredicateGroupService',
+        );
+
+      await groups.deleteAllRowLevelPermissionPredicateGroups(workspaceId);
+      await expectStoredRule(`${FIXTURE_LABEL} B`);
+
       const cleared = await saveStorageRules(company.id, []);
 
       expect(cleared.body.errors).toBeUndefined();
+      const role = await readRole();
+
+      expect(role.rowLevelPermissionPredicates).not.toContainEqual(
+        expect.objectContaining({ objectMetadataId: company.id }),
+      );
+      expect(role.rowLevelPermissionPredicateGroups).not.toContainEqual({
+        id: groupId,
+      });
     } finally {
       // Restore the authorized fixture before removing this test's data.
       license['cachedValidityPayload'] = originalLicense;
@@ -2878,7 +2917,9 @@ describe('Stored record access', () => {
         await saveStorageRules(company.id, []);
       } finally {
         if (previousFlag === undefined) {
-          await flags['featureFlagRepository'].delete(workspaceId, { key: flag });
+          await flags['featureFlagRepository'].delete(workspaceId, {
+            key: flag,
+          });
           await service['workspaceCacheService'].invalidateAndRecompute(
             workspaceId,
             ['featureFlagsMap'],

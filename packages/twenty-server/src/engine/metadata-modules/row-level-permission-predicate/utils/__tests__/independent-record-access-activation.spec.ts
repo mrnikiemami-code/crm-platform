@@ -13,7 +13,8 @@ const OTHER_WORKSPACE = 'other-workspace';
 describe('independent record access activation', () => {
   const cache = {
     getOrRecompute: jest.fn(async (workspaceId: string) => ({
-      featureFlagsMap: workspaceId === ENABLED_WORKSPACE ? { [FLAG]: true } : {},
+      featureFlagsMap:
+        workspaceId === ENABLED_WORKSPACE ? { [FLAG]: true } : {},
     })),
     invalidateAndRecompute: jest.fn(),
   };
@@ -41,6 +42,13 @@ describe('independent record access activation', () => {
     },
   ) as RowLevelPermissionPredicateGroupService;
 
+  const checkFeature = [
+    (workspaceId: string) =>
+      predicates['hasRowLevelPermissionFeature'](workspaceId),
+    (workspaceId: string) =>
+      groups['hasRowLevelPermissionFeature'](workspaceId),
+  ];
+
   beforeEach(() => {
     jest.clearAllMocks();
     license.isValid.mockReturnValue(false);
@@ -48,18 +56,14 @@ describe('independent record access activation', () => {
   });
 
   it('activates both metadata services only for the opted-in workspace', async () => {
-    for (const service of [predicates, groups]) {
-      await expect(
-        service['hasRowLevelPermissionFeature'](ENABLED_WORKSPACE),
-      ).resolves.toBe(true);
+    for (const isEnabled of checkFeature) {
+      await expect(isEnabled(ENABLED_WORKSPACE)).resolves.toBe(true);
     }
     expect(license.isValid).not.toHaveBeenCalled();
     expect(billing.hasEntitlement).not.toHaveBeenCalled();
 
-    for (const service of [predicates, groups]) {
-      await expect(
-        service['hasRowLevelPermissionFeature'](OTHER_WORKSPACE),
-      ).resolves.toBe(false);
+    for (const isEnabled of checkFeature) {
+      await expect(isEnabled(OTHER_WORKSPACE)).resolves.toBe(false);
     }
     expect(billing.hasEntitlement).toHaveBeenCalledWith(
       OTHER_WORKSPACE,
@@ -76,10 +80,8 @@ describe('independent record access activation', () => {
       license.isValid.mockReturnValue(valid);
       billing.hasEntitlement.mockResolvedValue(entitled);
 
-      for (const service of [predicates, groups]) {
-        await expect(
-          service['hasRowLevelPermissionFeature'](OTHER_WORKSPACE),
-        ).resolves.toBe(expected);
+      for (const isEnabled of checkFeature) {
+        await expect(isEnabled(OTHER_WORKSPACE)).resolves.toBe(expected);
       }
     }
   });
@@ -91,14 +93,11 @@ describe('independent record access activation', () => {
 
     await groups.deleteAllRowLevelPermissionPredicateGroups(OTHER_WORKSPACE);
     expect(repository.delete).toHaveBeenCalledWith(OTHER_WORKSPACE, {});
-    expect(cache.invalidateAndRecompute).toHaveBeenCalledWith(
-      OTHER_WORKSPACE,
-      [
-        'rolesPermissions',
-        'flatRowLevelPermissionPredicateMaps',
-        'flatRowLevelPermissionPredicateGroupMaps',
-      ],
-    );
+    expect(cache.invalidateAndRecompute).toHaveBeenCalledWith(OTHER_WORKSPACE, [
+      'rolesPermissions',
+      'flatRowLevelPermissionPredicateMaps',
+      'flatRowLevelPermissionPredicateGroupMaps',
+    ]);
   });
 
   it('serializes only the independent flag with billing cleanup', async () => {
@@ -106,7 +105,9 @@ describe('independent record access activation', () => {
       findOne: jest.fn(async () => null),
       upsertAndReturnOne: jest.fn(async () => ({ value: true })),
     };
-    const withLock = jest.fn(async (action: () => Promise<unknown>) => action());
+    const withLock = jest.fn(async (action: () => Promise<unknown>) =>
+      action(),
+    );
     const service = Object.assign(Object.create(FeatureFlagService.prototype), {
       featureFlagRepository,
       workspaceCacheService: cache,
