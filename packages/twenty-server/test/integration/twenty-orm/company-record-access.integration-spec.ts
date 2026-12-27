@@ -25,12 +25,17 @@ import { type AccessTokenService } from 'src/engine/core-modules/auth/token/serv
 import { type UserWorkspaceAuthContext } from 'src/engine/core-modules/auth/types/workspace-auth-context.type';
 import { AuthProviderEnum } from 'src/engine/core-modules/workspace/types/workspace.type';
 import { type RoleService } from 'src/engine/metadata-modules/role/role.service';
+import { type FlatFieldMetadata } from 'src/engine/metadata-modules/flat-field-metadata/types/flat-field-metadata.type';
+import { type FlatObjectMetadata } from 'src/engine/metadata-modules/flat-object-metadata/types/flat-object-metadata.type';
+import { compileNamedParameters } from 'src/engine/twenty-orm/sql/utils/compile-named-parameters.util';
 import { type PoolQueryExecutor } from 'src/engine/twenty-orm/executor/pool-query-executor';
 import { WorkspaceRepository } from 'src/engine/twenty-orm/repository/workspace-repository';
 import { buildSystemAuthContext } from 'src/engine/twenty-orm/utils/build-system-auth-context.util';
 import { WorkspaceOrmManager } from 'src/engine/twenty-orm/workspace-orm.manager';
 import { STANDARD_OBJECTS } from 'twenty-shared/metadata';
 import {
+  FieldMetadataType,
+  type RecordGqlOperationFilter,
   RowLevelPermissionPredicateGroupLogicalOperator,
   RowLevelPermissionPredicateOperand,
 } from 'twenty-shared/types';
@@ -1542,6 +1547,108 @@ describe('Company record access prototype', () => {
     operand: RowLevelPermissionPredicateOperand.CONTAINS,
     value,
     id,
+  });
+
+  it('compares stored-rule write matching with PostgreSQL truth values', async () => {
+    // Typed projections exercise PostgreSQL without creating tables or
+    // modifying the workspace field definitions.
+    const fields = [
+      { name: 'price', type: FieldMetadataType.NUMERIC },
+      { name: 'deadline', type: FieldMetadataType.DATE_TIME },
+      { name: 'label', type: FieldMetadataType.TEXT },
+      { name: 'amount', type: FieldMetadataType.CURRENCY },
+    ].map(
+      ({ name, type }) =>
+        ({ name, type, id: name, universalIdentifier: name }) as FlatFieldMetadata,
+    );
+    const objectMetadata = {
+      id: 'probe',
+      nameSingular: 'probe',
+      fieldIds: fields.map((field) => field.id),
+    } as FlatObjectMetadata;
+    const flatFieldMetadataMaps = {
+      byUniversalIdentifier: Object.fromEntries(
+        fields.map((field) => [field.universalIdentifier, field]),
+      ),
+      universalIdentifierById: Object.fromEntries(
+        fields.map((field) => [field.id, field.universalIdentifier]),
+      ),
+      universalIdentifiersByApplicationId: {},
+    };
+    const start = '2026-01-01T00:00:00.000900Z';
+    const filters: RecordGqlOperationFilter[] = [
+      { price: { gt: '12345678901234567890' } },
+      { price: { eq: '12345678901234567890.000000000000000001' } },
+      { price: { in: ['0.1', '-0.1'] } },
+      { deadline: { eq: start } },
+      { deadline: { gt: start } },
+      { deadline: { in: [start] } },
+      { label: { ilike: '%crm%' } },
+      { not: { label: { eq: 'hidden' } } },
+      { or: [{ label: { is: 'NULL' } }, { label: { eq: 'visible' } }] },
+      { amount: { amountMicros: { gte: 1000 } } },
+    ];
+    const examples = [
+      {
+        price: '12345678901234567890.000000000000000001',
+        deadline: '2026-01-01T03:30:00.001899+03:30',
+        label: 'آزمون CRM',
+        amountAmountMicros: 1000,
+      },
+      {
+        price: '-0.100000000000000001',
+        deadline: '2026-01-01T00:00:00.001900Z',
+        label: null,
+        amountAmountMicros: 999,
+      },
+      { price: '0.10', deadline: start, label: '', amountAmountMicros: null },
+    ];
+    const parameters: Record<string, unknown> = {};
+    const projections = filters.map((recordFilter, index) => {
+      const rendered = renderIndependentFilter({
+        recordFilter,
+        tableAlias: 'probe',
+        objectMetadata,
+        flatFieldMetadataMaps,
+      });
+
+      jestExpectToBeDefined(rendered);
+      Object.assign(parameters, rendered.parameters);
+
+      return `(${rendered.sql}) IS TRUE AS "check${index}"`;
+    });
+    const statement = compileNamedParameters(
+      `SELECT probe.ordinal, ${projections.join(', ')}
+       FROM jsonb_to_recordset(:examples::jsonb) AS probe(
+         ordinal int, price numeric, deadline timestamptz,
+         label text, "amountAmountMicros" bigint
+       ) ORDER BY probe.ordinal`,
+      {
+        ...parameters,
+        examples: JSON.stringify(
+          examples.map((record, ordinal) => ({ ordinal, ...record })),
+        ),
+      },
+    );
+    const rows = await global.testDataSource.query(statement.text, statement.values);
+
+    expect(rows).toHaveLength(examples.length);
+    for (const [ordinal, record] of examples.entries()) {
+      for (const [index, filter] of filters.entries()) {
+        const matched = matchIndependentPredicate({
+          record,
+          filter,
+          flatObjectMetadata: objectMetadata,
+          flatFieldMetadataMaps,
+        });
+
+        expect({ ordinal, index, matched }).toEqual({
+          ordinal,
+          index,
+          matched: rows[ordinal][`check${index}`],
+        });
+      }
+    }
   });
 
   it('rechecks a stored OR rule when another writer changes the other field', async () => {
