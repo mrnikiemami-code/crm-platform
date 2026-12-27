@@ -7,7 +7,7 @@ import {
   FieldMetadataType,
   type RecordGqlOperationFilter,
 } from 'twenty-shared/types';
-import { isDefined, isPlainObject } from 'twenty-shared/utils';
+import { isDefined, isPlainObject, isValidUuid } from 'twenty-shared/utils';
 
 import { findPostgresDefaultNullEquivalentValue } from 'src/engine/api/common/common-args-processors/data-arg-processor/utils/find-postgres-default-null-equivalent-value.util';
 import { resolveFilterKeyFieldMetadata } from 'src/engine/api/graphql/graphql-query-runner/graphql-query-parsers/utils/resolve-filter-key-field-metadata.util';
@@ -21,7 +21,6 @@ import {
   TwentyOrmException,
   TwentyOrmExceptionCode,
 } from 'src/engine/twenty-orm/exceptions/twenty-orm.exception';
-import { normalizeRecordAccessUuid } from 'src/engine/twenty-orm/utils/resolve-metadata-record-access.util';
 
 type SqlTruth = boolean | null;
 
@@ -205,7 +204,9 @@ const normalizeComparable = (
     case FieldMetadataType.RELATION:
     case FieldMetadataType.MORPH_RELATION:
     case FieldMetadataType.UUID:
-      return normalizeRecordAccessUuid(value) ?? value;
+      return typeof value === 'string' && isValidUuid(value)
+        ? value.toLowerCase()
+        : value;
     case FieldMetadataType.DATE_TIME:
       return timestampMicros(value);
     case FieldMetadataType.DATE: {

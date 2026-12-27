@@ -383,7 +383,7 @@ describe('independent renderer validation', () => {
     const args = {
       ...baseArgs,
       recordFilter: { not: { accountOwnerId: { is: 'NULL' } } },
-    };
+    } satisfies Parameters<typeof renderUpdatedRowPermissionFilter>[0];
     const condition = renderUpdatedRowPermissionFilter(args, {
       columns: { accountOwnerId: null },
       tableShape,

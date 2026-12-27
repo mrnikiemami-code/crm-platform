@@ -1,7 +1,6 @@
 import { randomBytes } from 'node:crypto';
-import { env } from 'node:process';
 
-import { isDefined, isPlainObject } from 'twenty-shared/utils';
+import { isDefined } from 'twenty-shared/utils';
 
 import {
   PermissionsException,
@@ -13,30 +12,8 @@ import {
   normalizeRecordAccessUuid,
   type MetadataRecordAccess,
   type MetadataRecordAccessCondition,
-} from 'src/engine/twenty-orm/utils/resolve-metadata-record-access.util';
+} from './resolve-metadata-record-access.util';
 import { escapeIdentifier } from 'src/engine/workspace-manager/workspace-migration/utils/remove-sql-injection.util';
-
-export const getTestWorkspaceRecordAccessRules = (
-  workspaceId: string,
-): unknown => {
-  const mapping = env.RECORD_ACCESS_TEST_MAPPING;
-
-  if (env.NODE_ENV !== 'test' || !isDefined(mapping)) {
-    return undefined;
-  }
-
-  try {
-    const workspaceRules: unknown = JSON.parse(mapping);
-
-    return isPlainObject(workspaceRules)
-      ? Object.prototype.hasOwnProperty.call(workspaceRules, workspaceId)
-        ? (workspaceRules[workspaceId] ?? false)
-        : undefined
-      : false;
-  } catch {
-    return false;
-  }
-};
 
 export const renderMetadataRecordAccessCondition = (
   condition: MetadataRecordAccessCondition,

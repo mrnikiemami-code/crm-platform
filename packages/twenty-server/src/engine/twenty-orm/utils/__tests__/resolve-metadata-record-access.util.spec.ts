@@ -6,9 +6,9 @@ import { getStandardFlatObjectMetadataMock } from 'src/engine/metadata-modules/f
 import {
   renderMetadataRecordAccessCondition,
   validateMetadataRecordAccessWrites,
-} from 'src/engine/twenty-orm/utils/apply-metadata-record-access.util';
+} from './fixtures/apply-metadata-record-access.util';
 import { buildSystemAuthContext } from 'src/engine/twenty-orm/utils/build-system-auth-context.util';
-import { resolveMetadataRecordAccess } from 'src/engine/twenty-orm/utils/resolve-metadata-record-access.util';
+import { resolveMetadataRecordAccess } from './fixtures/resolve-metadata-record-access.util';
 
 const WORKSPACE_ID = '11111111-1111-4111-8111-111111111111';
 const USER_WORKSPACE_ID = '22222222-2222-4222-8222-222222222222';

@@ -8,7 +8,6 @@ import {
 } from 'src/engine/twenty-orm/types/row-access-policy.type';
 import { combineSqlConditions } from 'src/engine/twenty-orm/utils/combine-sql-conditions.util';
 import { isObjectOperationPermitted } from 'src/engine/twenty-orm/utils/is-object-operation-permitted.util';
-import { renderMetadataRecordAccessCondition } from 'src/engine/twenty-orm/utils/apply-metadata-record-access.util';
 import { renderRowLevelPermissionFilterToSql } from 'src/engine/twenty-orm/utils/render-row-level-permission-filter-to-sql.util';
 
 export const buildRowAccessPolicy = ({
@@ -40,22 +39,8 @@ export const buildRowAccessPolicy = ({
     return { kind: 'denied' };
   }
 
-  const metadataAccess = subject.resolveMetadataRecordAccess?.(
-    target.flatObjectMetadata,
-  );
-
-  if (metadataAccess?.kind === 'denied') {
-    return { kind: 'denied' };
-  }
-
   const conditions = [
     buildRolePredicate(context, target),
-    metadataAccess?.kind === 'restricted'
-      ? renderMetadataRecordAccessCondition(
-          metadataAccess.condition,
-          target.tableAlias,
-        )
-      : undefined,
     recordShareGate.kind === 'gated' ? recordShareGate.condition : undefined,
   ].filter(isDefined);
 

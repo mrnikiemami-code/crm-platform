@@ -1,5 +1,6 @@
 import { generateKeyPairSync, randomUUID } from 'crypto';
 import { execFileSync } from 'node:child_process';
+import { Session } from 'node:inspector/promises';
 
 import { BillingEntitlementKey } from 'src/engine/core-modules/billing/enums/billing-entitlement-key.enum';
 import { type BillingService } from 'src/engine/core-modules/billing/services/billing.service';
@@ -32,7 +33,6 @@ import { type PoolQueryExecutor } from 'src/engine/twenty-orm/executor/pool-quer
 import { WorkspaceRepository } from 'src/engine/twenty-orm/repository/workspace-repository';
 import { buildSystemAuthContext } from 'src/engine/twenty-orm/utils/build-system-auth-context.util';
 import { WorkspaceOrmManager } from 'src/engine/twenty-orm/workspace-orm.manager';
-import { STANDARD_OBJECTS } from 'twenty-shared/metadata';
 import {
   FieldMetadataType,
   type RecordGqlOperationFilter,
@@ -49,6 +49,7 @@ import { findManyOperationFactory } from 'test/integration/graphql/utils/find-ma
 import { findOneOperationFactory } from 'test/integration/graphql/utils/find-one-operation-factory.util';
 import { makeGraphqlAPIRequest } from 'test/integration/graphql/utils/make-graphql-api-request.util';
 import { search } from 'test/integration/graphql/utils/search.util';
+import { updateOneOperationFactory } from 'test/integration/graphql/utils/update-one-operation-factory.util';
 import { type ApplicationService } from 'src/engine/core-modules/application/application.service';
 import { type UserRoleService } from 'src/engine/metadata-modules/user-role/user-role.service';
 import { getAppProviderByClassName } from 'test/integration/utils/get-app-provider-by-class-name.util';
@@ -149,7 +150,9 @@ jest.mock(
 
     return {
       ...traced,
-      validateRecordsAgainstRLSFilter: jest.fn(traced.validateRecordsAgainstRLSFilter),
+      validateRecordsAgainstRLSFilter: jest.fn(
+        traced.validateRecordsAgainstRLSFilter,
+      ),
     };
   },
 );
@@ -227,30 +230,9 @@ const WRITE_COMPANIES = Array.from({ length: 3 }, () => randomUUID());
 const COMPANY_IDS = [OWN_COMPANY, OTHER_COMPANY, UNOWNED_COMPANY];
 const FIXTURE_LABEL = `recordaccessprobe${randomUUID().replace(/-/g, '')}`;
 const DENIED = { code: 'PERMISSION_DENIED' };
+const RLS_VALIDATION_FAILED = { code: 'RLS_VALIDATION_FAILED' };
 
 const runtimeEnv = getBuiltinModule('node:process')!.env;
-const setMode = (
-  workspaceId: string,
-  roleId: string,
-  mode: 'ALL' | 'OWN' | 'NONE',
-) => {
-  runtimeEnv.RECORD_ACCESS_TEST_MAPPING = JSON.stringify({
-    [workspaceId]: {
-      [STANDARD_OBJECTS.company.universalIdentifier]: {
-        [roleId]:
-          mode === 'OWN'
-            ? {
-                mode,
-                fieldUniversalIdentifier:
-                  STANDARD_OBJECTS.company.fields.accountOwner
-                    .universalIdentifier,
-              }
-            : mode,
-      },
-    },
-  });
-};
-
 const listCompanies = (accessToken: string, first?: number, after?: string) =>
   makeGraphqlAPIRequest(
     findManyOperationFactory({
@@ -283,7 +265,7 @@ const getListedIds = (response: Awaited<ReturnType<typeof listCompanies>>) => {
   );
 };
 
-describe('Company record access prototype', () => {
+describe('Stored record access', () => {
   let manager: WorkspaceOrmManager;
   let roleId: string;
   let workspaceId: string;
@@ -295,14 +277,13 @@ describe('Company record access prototype', () => {
   let systemAuth: ReturnType<typeof buildSystemAuthContext>;
   let fixtureUsersCreated = false;
   let fixtureRecordsStarted = false;
+  const ruleObjectsToClear = new Set<string>();
   let restoreSigningFixture: (() => void) | undefined;
 
   let whereId: (id: string | string[]) => {
     id: string | FindOperator<string[]>;
   };
 
-  const mode = (access: 'ALL' | 'OWN' | 'NONE') =>
-    setMode(workspaceId, roleId, access);
   const list = (first?: number, after?: string) =>
     listCompanies(memberToken, first, after);
 
@@ -483,7 +464,7 @@ describe('Company record access prototype', () => {
       input: {
         label: `Company Record Access ${FIXTURE_LABEL}`,
         description:
-          'Native Company permissions shared by every prototype mode',
+          'Native object permissions shared by the stored rule fixtures',
         icon: 'IconSettings',
         canUpdateAllSettings: false,
         canAccessAllTools: true,
@@ -632,9 +613,13 @@ describe('Company record access prototype', () => {
     });
   }, 60000);
 
-  afterEach(() => {
-    delete runtimeEnv.RECORD_ACCESS_TEST_MAPPING;
-    delete process.env.RECORD_ACCESS_TEST_MAPPING;
+  afterEach(async () => {
+    for (const objectMetadataId of ruleObjectsToClear) {
+      const cleared = await saveStorageRules(objectMetadataId, []);
+
+      expect(cleared.body.errors).toBeUndefined();
+      ruleObjectsToClear.delete(objectMetadataId);
+    }
   });
 
   afterAll(async () => {
@@ -688,7 +673,6 @@ describe('Company record access prototype', () => {
   it('keeps native behavior off and scopes list, pagination, lookup, count, search, and joins', async () => {
     expect(getListedIds(await list())).toEqual(COMPANY_IDS);
 
-    mode('ALL');
     expect(getListedIds(await list())).toEqual(COMPANY_IDS);
     expect(getListedIds(await listCompanies(otherMemberToken))).toEqual(
       COMPANY_IDS,
@@ -703,7 +687,7 @@ describe('Company record access prototype', () => {
       ),
     ).toEqual([OTHER_COMPANY, UNOWNED_COMPANY]);
 
-    mode('OWN');
+    await saveCompanyOwnershipMode('OWN');
     expect(getListedIds(await list(1))).toEqual([OWN_COMPANY]);
     expect(getListedIds(await listCompanies(otherMemberToken))).toEqual([
       OTHER_COMPANY,
@@ -751,11 +735,8 @@ describe('Company record access prototype', () => {
       ).toBe(2);
     });
 
-    mode('NONE');
-    const denied = await list();
-
-    expect(denied.body.errors).toHaveLength(1);
-    expect(denied.body.data?.companies ?? null).toBeNull();
+    await saveCompanyOwnershipMode('NONE');
+    expect(getListedIds(await list())).toEqual([]);
     await withUser(async (_, person) => {
       expect(
         await person
@@ -767,7 +748,7 @@ describe('Company record access prototype', () => {
   });
 
   it('executes the same number of SQL queries for one or ten returned Company rows', async () => {
-    mode('OWN');
+    await saveCompanyOwnershipMode('OWN');
     await withUser(async (company) => {
       const executor = company['options'].executor as PoolQueryExecutor;
       const query = jest.spyOn(executor, 'execute');
@@ -796,7 +777,7 @@ describe('Company record access prototype', () => {
   it('validates formatted writes and leaves the database unchanged when denied', async () => {
     const [ownedWrite, anotherOwnedWrite, deniedInsert] = WRITE_COMPANIES;
 
-    mode('OWN');
+    await saveCompanyOwnershipMode('OWN');
     await withUser(async (company) => {
       expect(
         (
@@ -812,7 +793,7 @@ describe('Company record access prototype', () => {
           { id: anotherOwnedWrite, accountOwnerId: OWN_MEMBER },
           { id: deniedInsert, accountOwnerId: null },
         ]),
-      ).rejects.toMatchObject(DENIED);
+      ).rejects.toMatchObject(RLS_VALIDATION_FAILED);
       const verification = new Client({
         connectionString: runtimeEnv.PG_DATABASE_URL,
         options: '-c default_transaction_read_only=on',
@@ -844,10 +825,10 @@ describe('Company record access prototype', () => {
       ).rejects.toMatchObject(DENIED);
       await expect(
         company.save({ id: ownedWrite, accountOwnerId: OTHER_MEMBER }),
-      ).rejects.toMatchObject(DENIED);
+      ).rejects.toMatchObject(RLS_VALIDATION_FAILED);
       await expect(
         company.update(ownedWrite, { accountOwnerId: null }),
-      ).rejects.toMatchObject(DENIED);
+      ).rejects.toMatchObject(RLS_VALIDATION_FAILED);
       await expect(
         company.updateMany([
           { criteria: ownedWrite, partialEntity: { name: 'Must not change' } },
@@ -856,7 +837,7 @@ describe('Company record access prototype', () => {
             partialEntity: { accountOwnerId: OTHER_MEMBER },
           },
         ]),
-      ).rejects.toMatchObject(DENIED);
+      ).rejects.toMatchObject(RLS_VALIDATION_FAILED);
       await expect(
         company.updateMany([
           { criteria: ownedWrite, partialEntity: { name: 'Must not change' } },
@@ -909,12 +890,12 @@ describe('Company record access prototype', () => {
       expect(await company.findOneBy(whereId(deniedInsert))).toBeNull();
     });
 
-    mode('NONE');
+    await saveCompanyOwnershipMode('NONE');
     await withUser(async (company) => {
       await expect(
         company.insert({ id: deniedInsert, accountOwnerId: OWN_MEMBER }),
-      ).rejects.toMatchObject(DENIED);
-      await expect(company.delete(ownedWrite)).rejects.toMatchObject(DENIED);
+      ).rejects.toMatchObject(RLS_VALIDATION_FAILED);
+      expect((await company.delete(ownedWrite)).affected).toBe(0);
     });
     await withSystem(async (company) => {
       expect(await company.findOneBy(whereId(deniedInsert))).toBeNull();
@@ -926,7 +907,7 @@ describe('Company record access prototype', () => {
 
   it('applies the same read and write contract to a custom WorkspaceMember relation', async () => {
     const [metadata] = await global.testDataSource.query(
-      `SELECT o."universalIdentifier" AS "objectIdentifier", f."universalIdentifier" AS "ownerIdentifier"
+      `SELECT o.id AS "objectId", f.id AS "ownerId"
        FROM core."objectMetadata" o
        JOIN core.workspace w ON w.id = o."workspaceId" AND w."workspaceCustomApplicationId" = o."applicationId"
        JOIN core."fieldMetadata" f ON f."objectMetadataId" = o.id AND f.name = 'assignedTo'
@@ -957,16 +938,7 @@ describe('Company record access prototype', () => {
         );
       });
 
-      runtimeEnv.RECORD_ACCESS_TEST_MAPPING = JSON.stringify({
-        [workspaceId]: {
-          [metadata.objectIdentifier]: {
-            [roleId]: {
-              mode: 'OWN',
-              fieldUniversalIdentifier: metadata.ownerIdentifier,
-            },
-          },
-        },
-      });
+      await saveOwnershipMode(metadata.objectId, metadata.ownerId, 'OWN');
 
       await withLeadRepository(false, async (lead) => {
         expect((await lead.findBy(whereId(ids))).map(({ id }) => id)).toEqual([
@@ -980,7 +952,7 @@ describe('Company record access prototype', () => {
         ).rejects.toMatchObject(DENIED);
         await expect(
           lead.update(owned, { assignedToId: OTHER_MEMBER }),
-        ).rejects.toMatchObject(DENIED);
+        ).rejects.toMatchObject(RLS_VALIDATION_FAILED);
         expect((await lead.findOneBy(whereId(owned)))?.name).toBe(
           FIXTURE_LABEL,
         );
@@ -1000,8 +972,6 @@ describe('Company record access prototype', () => {
   });
 
   it('enforces stored Role/Object rules without a test mapping', async () => {
-    expect(runtimeEnv.RECORD_ACCESS_TEST_MAPPING).toBeUndefined();
-    expect(process.env.RECORD_ACCESS_TEST_MAPPING).toBeUndefined();
     const objects: { name: string; id: string; fieldId: string }[] =
       await global.testDataSource.query(
         `SELECT o."nameSingular" AS name, o.id, f.id AS "fieldId"
@@ -1065,6 +1035,8 @@ describe('Company record access prototype', () => {
     expect(unauthorized.body.errors).toEqual(expect.any(Array));
     expect(await readRoleRules()).toEqual([]);
 
+    ruleObjectsToClear.add(company.id);
+    ruleObjectsToClear.add(lead.id);
     const savedLead = await save(lead.id, [
       condition(lead.fieldId, FIXTURE_LABEL),
     ]);
@@ -1255,9 +1227,25 @@ describe('Company record access prototype', () => {
         expect(
           (await repository.findBy(whereId(leadIds))).map(({ id }) => id),
         ).toEqual([leadRecordId]);
-        await expect(
-          repository.update(leadRecordId, { name: `${FIXTURE_LABEL} allowed` }),
-        ).resolves.toMatchObject({ affected: 1 });
+        const options = repository['options'];
+        const runInNewTransaction = options.runInNewTransaction;
+        const traceTransaction = jest
+          .spyOn(options, 'runInNewTransaction')
+          .mockImplementation((work) =>
+            runInNewTransaction((transactional) =>
+              work(traceRepository(transactional)),
+            ),
+          );
+
+        try {
+          await expect(
+            repository.update(leadRecordId, {
+              name: `${FIXTURE_LABEL} allowed`,
+            }),
+          ).resolves.toMatchObject({ affected: 1 });
+        } finally {
+          traceTransaction.mockRestore();
+        }
         await expect(
           appRepository.update(leadRecordId, { name: 'Outside the policy' }),
         ).rejects.toMatchObject({ code: 'RLS_VALIDATION_FAILED' });
@@ -1283,13 +1271,6 @@ describe('Company record access prototype', () => {
       });
     }
 
-    // The legacy overlay may narrow access, but cannot choose the RLS engine.
-    mode('ALL');
-    expect(getListedIds(await list())).toEqual([OTHER_COMPANY]);
-    mode('OWN');
-    expect(getListedIds(await list())).toEqual([]);
-    delete runtimeEnv.RECORD_ACCESS_TEST_MAPPING;
-    delete process.env.RECORD_ACCESS_TEST_MAPPING;
     jest.clearAllMocks();
     await withUser(async (repository) => {
       const visible = await traceRepository(repository).findBy(
@@ -1503,15 +1484,19 @@ describe('Company record access prototype', () => {
   });
 
   const getStorageTargets = async () => {
-    const targets: { name: string; id: string; fieldId: string }[] =
-      await global.testDataSource.query(
-        `SELECT object."nameSingular" AS name, object.id, field.id AS "fieldId"
+    const targets: {
+      name: string;
+      plural: string;
+      id: string;
+      fieldId: string;
+    }[] = await global.testDataSource.query(
+      `SELECT object."nameSingular" AS name, object."namePlural" AS plural, object.id, field.id AS "fieldId"
          FROM core."objectMetadata" object
          JOIN core."fieldMetadata" field ON field."objectMetadataId" = object.id
          WHERE object."workspaceId" = $1 AND field.name = 'name'
            AND object."nameSingular" IN ('company', 'eventLead')`,
-        [workspaceId],
-      );
+      [workspaceId],
+    );
     const company = targets.find(({ name }) => name === 'company');
     const lead = targets.find(({ name }) => name === 'eventLead');
 
@@ -1538,6 +1523,51 @@ describe('Company record access prototype', () => {
       adminToken,
     );
 
+  const currentMemberPredicate = (fieldMetadataId: string) => ({
+    fieldMetadataId,
+    operand: RowLevelPermissionPredicateOperand.IS,
+    value: JSON.stringify({
+      isCurrentWorkspaceMemberSelected: true,
+      selectedRecordIds: [],
+    }),
+  });
+
+  const saveOwnershipMode = async (
+    objectMetadataId: string,
+    fieldMetadataId: string,
+    mode: 'OWN' | 'NONE',
+  ) => {
+    const own = currentMemberPredicate(fieldMetadataId);
+    const predicates =
+      mode === 'OWN'
+        ? [own]
+        : [own, { ...own, operand: RowLevelPermissionPredicateOperand.IS_NOT }];
+
+    ruleObjectsToClear.add(objectMetadataId);
+    const saved = await saveStorageRules(objectMetadataId, predicates);
+
+    expect(saved.body.errors).toBeUndefined();
+  };
+
+  const getCompanyOwnerField = async (companyId: string) => {
+    const [owner] = await global.testDataSource.query<{ id: string }[]>(
+      `SELECT id FROM core."fieldMetadata"
+       WHERE "objectMetadataId" = $1 AND name = 'accountOwner' AND "isActive" = TRUE`,
+      [companyId],
+    );
+
+    jestExpectToBeDefined(owner);
+
+    return owner;
+  };
+
+  const saveCompanyOwnershipMode = async (mode: 'OWN' | 'NONE') => {
+    const { company } = await getStorageTargets();
+    const owner = await getCompanyOwnerField(company.id);
+
+    await saveOwnershipMode(company.id, owner.id, mode);
+  };
+
   const storageCondition = (
     fieldMetadataId: string,
     value: string,
@@ -1550,25 +1580,9 @@ describe('Company record access prototype', () => {
   });
 
   it('enforces ALL, OWN and NONE using stored rules for both members', async () => {
-    expect(runtimeEnv.RECORD_ACCESS_TEST_MAPPING).toBeUndefined();
-    expect(process.env.RECORD_ACCESS_TEST_MAPPING).toBeUndefined();
-
     const { company } = await getStorageTargets();
-    const [owner] = await global.testDataSource.query(
-      `SELECT id FROM core."fieldMetadata"
-       WHERE "objectMetadataId" = $1 AND name = 'accountOwner' AND "isActive" = TRUE`,
-      [company.id],
-    );
-
-    jestExpectToBeDefined(owner);
-    const own = {
-      fieldMetadataId: owner.id,
-      operand: RowLevelPermissionPredicateOperand.IS,
-      value: JSON.stringify({
-        isCurrentWorkspaceMemberSelected: true,
-        selectedRecordIds: [],
-      }),
-    };
+    const owner = await getCompanyOwnerField(company.id);
+    const own = currentMemberPredicate(owner.id);
     const save = async (
       predicates: UpsertRowLevelPermissionPredicatesInput['predicates'],
     ) => {
@@ -1614,7 +1628,8 @@ describe('Company record access prototype', () => {
       expect(await visible()).toEqual([[], []]);
       await withUser(async (repository) => {
         expect(
-          (await repository.update(OWN_COMPANY, { name: 'Not allowed' })).affected,
+          (await repository.update(OWN_COMPANY, { name: 'Not allowed' }))
+            .affected,
         ).toBe(0);
       });
     } finally {
@@ -1635,7 +1650,12 @@ describe('Company record access prototype', () => {
       { name: 'amount', type: FieldMetadataType.CURRENCY },
     ].map(
       ({ name, type }) =>
-        ({ name, type, id: name, universalIdentifier: name }) as FlatFieldMetadata,
+        ({
+          name,
+          type,
+          id: name,
+          universalIdentifier: name,
+        }) as FlatFieldMetadata,
     );
     const objectMetadata = {
       id: 'probe',
@@ -1676,7 +1696,10 @@ describe('Company record access prototype', () => {
     );
 
     expect(
-      await global.testDataSource.query(searchStatement.text, searchStatement.values),
+      await global.testDataSource.query(
+        searchStatement.text,
+        searchStatement.values,
+      ),
     ).toEqual([
       { matched: true, expected: true },
       { matched: false, expected: false },
@@ -1738,7 +1761,10 @@ describe('Company record access prototype', () => {
         ),
       },
     );
-    const rows = await global.testDataSource.query(statement.text, statement.values);
+    const rows = await global.testDataSource.query(
+      statement.text,
+      statement.values,
+    );
 
     expect(rows).toHaveLength(examples.length);
     for (const [ordinal, record] of examples.entries()) {
@@ -1760,15 +1786,13 @@ describe('Company record access prototype', () => {
   });
 
   it('rechecks a stored OR rule when another writer changes the other field', async () => {
-    expect(runtimeEnv.RECORD_ACCESS_TEST_MAPPING).toBeUndefined();
-    expect(process.env.RECORD_ACCESS_TEST_MAPPING).toBeUndefined();
     const { company } = await getStorageTargets();
-    const [employees] = await global.testDataSource.query(
+    const [customerCode] = await global.testDataSource.query(
       `SELECT id FROM core."fieldMetadata"
-       WHERE "objectMetadataId" = $1 AND name = 'employees' AND "isActive" = TRUE`,
+       WHERE "objectMetadataId" = $1 AND name = 'customerCode' AND "isActive" = TRUE`,
       [company.id],
     );
-    jestExpectToBeDefined(employees);
+    jestExpectToBeDefined(customerCode);
     const id = randomUUID();
     const secondId = randomUUID();
     const groupId = randomUUID();
@@ -1789,8 +1813,9 @@ describe('Company record access prototype', () => {
           runInNewTransaction(async (transactional) => {
             const executor = transactional['options'].executor;
             const execute = executor.execute.bind(executor);
-            const spy = jest.spyOn(executor, 'execute').mockImplementation(
-              async (statement) => {
+            const spy = jest
+              .spyOn(executor, 'execute')
+              .mockImplementation(async (statement) => {
                 if (!/^UPDATE\s/i.test(statement.text.trimStart())) {
                   return execute(statement);
                 }
@@ -1802,8 +1827,7 @@ describe('Company record access prototype', () => {
                 counts.push(rows.length);
 
                 return rows;
-              },
-            );
+              });
 
             try {
               return await work(transactional);
@@ -1824,7 +1848,8 @@ describe('Company record access prototype', () => {
               {
                 id: groupId,
                 objectMetadataId: company.id,
-                logicalOperator: RowLevelPermissionPredicateGroupLogicalOperator.OR,
+                logicalOperator:
+                  RowLevelPermissionPredicateGroupLogicalOperator.OR,
               },
             ],
             predicates: [
@@ -1833,9 +1858,7 @@ describe('Company record access prototype', () => {
                 rowLevelPermissionPredicateGroupId: groupId,
               },
               {
-                fieldMetadataId: employees.id,
-                operand: RowLevelPermissionPredicateOperand.IS,
-                value: '42',
+                ...storageCondition(customerCode.id, 'eligible'),
                 rowLevelPermissionPredicateGroupId: groupId,
               },
             ],
@@ -1846,12 +1869,16 @@ describe('Company record access prototype', () => {
       expect(saved.body.errors).toBeUndefined();
 
       await withSystem((repository) =>
-        repository.insert({ id, name: initialName, employees: 42 }),
+        repository.insert({ id, name: initialName, customerCode: 'eligible' }),
       );
       await withUser(async (repository) => {
         // First prove the unchanged sibling alone permits this rename.
-        expect((await repository.update(id, { name: 'Other' })).affected).toBe(1);
-        expect((await repository.update(id, { name: initialName })).affected).toBe(1);
+        expect((await repository.update(id, { name: 'Other' })).affected).toBe(
+          1,
+        );
+        expect(
+          (await repository.update(id, { name: initialName })).affected,
+        ).toBe(1);
 
         const returnedCounts: number[] = [];
         const transaction = observeAutomaticTransaction(
@@ -1859,7 +1886,7 @@ describe('Company record access prototype', () => {
           async () => {
             // Commit B between A's snapshot and A's actual UPDATE.
             await global.testDataSource.query(
-              `UPDATE ${table} SET employees = 7 WHERE id = $1`,
+              `UPDATE ${table} SET "customerCode" = 'changed' WHERE id = $1`,
               [id],
             );
           },
@@ -1878,15 +1905,19 @@ describe('Company record access prototype', () => {
 
       expect(
         await global.testDataSource.query(
-          `SELECT name, employees::int AS employees FROM ${table} WHERE id = $1`,
+          `SELECT name, "customerCode" FROM ${table} WHERE id = $1`,
           [id],
         ),
-      ).toEqual([{ name: initialName, employees: 7 }]);
+      ).toEqual([{ name: initialName, customerCode: 'changed' }]);
 
       // A live-row refusal on the second UPDATE must also roll back the
       // first UPDATE, while preserving the other connection's commit.
       await withSystem((repository) =>
-        repository.insert({ id: secondId, name: initialName, employees: 42 }),
+        repository.insert({
+          id: secondId,
+          name: initialName,
+          customerCode: 'eligible',
+        }),
       );
       const returnedCounts: number[] = [];
 
@@ -1896,7 +1927,7 @@ describe('Company record access prototype', () => {
           async (index) => {
             if (index === 1) {
               await global.testDataSource.query(
-                `UPDATE ${table} SET employees = 7 WHERE id = $1`,
+                `UPDATE ${table} SET "customerCode" = 'changed' WHERE id = $1`,
                 [secondId],
               );
             }
@@ -1923,19 +1954,19 @@ describe('Company record access prototype', () => {
       expect(returnedCounts).toEqual([1, 0]);
       expect(
         await global.testDataSource.query(
-          `SELECT name, employees::int AS employees FROM ${table}
+          `SELECT name, "customerCode" FROM ${table}
            WHERE id IN ($1, $2)`,
           [id, secondId],
         ),
       ).toEqual([
-        { name: initialName, employees: 7 },
-        { name: initialName, employees: 7 },
+        { name: initialName, customerCode: 'changed' },
+        { name: initialName, customerCode: 'changed' },
       ]);
 
       // Unlike updateMany, update(criteria, patch) emits a single UPDATE
       // statement. Force it to match only one of the two validated rows.
       await global.testDataSource.query(
-        `UPDATE ${table} SET employees = 42 WHERE id IN ($1, $2)`,
+        `UPDATE ${table} SET "customerCode" = 'eligible' WHERE id IN ($1, $2)`,
         [id, secondId],
       );
       const multiRowCounts: number[] = [];
@@ -1945,7 +1976,7 @@ describe('Company record access prototype', () => {
           repository,
           async () => {
             await global.testDataSource.query(
-              `UPDATE ${table} SET employees = 7 WHERE id = $1`,
+              `UPDATE ${table} SET "customerCode" = 'changed' WHERE id = $1`,
               [secondId],
             );
           },
@@ -1965,14 +1996,14 @@ describe('Company record access prototype', () => {
       expect(multiRowCounts).toEqual([1]);
       expect(
         await global.testDataSource.query(
-          `SELECT id, name, employees::int AS employees FROM ${table}
+          `SELECT id, name, "customerCode" FROM ${table}
            WHERE id IN ($1, $2)`,
           [id, secondId],
         ),
       ).toEqual(
         expect.arrayContaining([
-          { id, name: initialName, employees: 42 },
-          { id: secondId, name: initialName, employees: 7 },
+          { id, name: initialName, customerCode: 'eligible' },
+          { id: secondId, name: initialName, customerCode: 'changed' },
         ]),
       );
 
@@ -1985,7 +2016,7 @@ describe('Company record access prototype', () => {
           repository,
           async () => {
             await global.testDataSource.query(
-              `UPDATE ${table} SET employees = 42 WHERE id = $1`,
+              `UPDATE ${table} SET "customerCode" = 'eligible' WHERE id = $1`,
               [secondId],
             );
           },
@@ -1995,8 +2026,8 @@ describe('Company record access prototype', () => {
         try {
           const result = await repository.update(
             [
-              { id, employees: 42 },
-              { id: secondId, employees: 42 },
+              Object.assign(whereId(id), { customerCode: 'eligible' }),
+              Object.assign(whereId(secondId), { customerCode: 'eligible' }),
             ],
             { name: 'Other' },
           );
@@ -2011,14 +2042,14 @@ describe('Company record access prototype', () => {
       expect(newCandidateCounts).toEqual([1]);
       expect(
         await global.testDataSource.query(
-          `SELECT id, name, employees::int AS employees FROM ${table}
+          `SELECT id, name, "customerCode" FROM ${table}
            WHERE id IN ($1, $2)`,
           [id, secondId],
         ),
       ).toEqual(
         expect.arrayContaining([
-          { id, name: 'Other', employees: 42 },
-          { id: secondId, name: initialName, employees: 42 },
+          { id, name: 'Other', customerCode: 'eligible' },
+          { id: secondId, name: initialName, customerCode: 'eligible' },
         ]),
       );
     } finally {
@@ -2302,12 +2333,12 @@ describe('Company record access prototype', () => {
     jestExpectToBeDefined(nativeResolver);
     jestExpectToBeDefined(independentResolver);
     const render = jest.mocked(renderIndependentFilter);
-    const nativeRenderer = jest.mocked(renderNativeFilter).getMockImplementation();
+    const nativeRenderer = jest
+      .mocked(renderNativeFilter)
+      .getMockImplementation();
     const independentRenderer = render.getMockImplementation();
     jestExpectToBeDefined(nativeRenderer);
     jestExpectToBeDefined(independentRenderer);
-    expect(runtimeEnv.RECORD_ACCESS_TEST_MAPPING).toBeUndefined();
-    expect(process.env.RECORD_ACCESS_TEST_MAPPING).toBeUndefined();
 
     const concurrency = 8;
     const warmupBatches = 4;
@@ -2652,6 +2683,226 @@ describe('Company record access prototype', () => {
     }
   }, 60000);
 
+  it('enforces Role settings through native GraphQL reads and writes without a test mapping', async () => {
+    const { company, lead } = await getStorageTargets();
+    const [memberName] = await global.testDataSource.query<{ id: string }[]>(
+      `SELECT field.id FROM core."fieldMetadata" field
+       JOIN core."objectMetadata" object ON object.id = field."objectMetadataId"
+       WHERE object."workspaceId" = $1 AND object."nameSingular" = 'workspaceMember'
+         AND field.name = 'name'`,
+      [workspaceId],
+    );
+
+    jestExpectToBeDefined(memberName);
+
+    const insertedCompanyId = randomUUID();
+    const leadIds = [randomUUID(), randomUUID()];
+    const value = `${FIXTURE_LABEL} native`;
+    const originalValue = `${FIXTURE_LABEL} A`;
+    const expectedValue = `${value} updated`;
+    const actor = { name: 'Record access fixture' };
+    // The isolated launcher disables workers, so these side effects cannot drain.
+    const eventQueues = [
+      MessageQueue.entityEventsToDbQueue,
+      MessageQueue.eventLogQueue,
+    ].map((queue) =>
+      jest
+        .spyOn(global.app.get<MessageQueueService>(getQueueToken(queue)), 'add')
+        .mockResolvedValue(undefined),
+    );
+
+    const profiler = new Session();
+
+    try {
+      await withSystem((repository) =>
+        repository.update(OWN_COMPANY, { name: value }),
+      );
+      await withLeadRepository(true, async (repository) => {
+        await repository.insert(
+          leadIds.map((id, index) => ({
+            id,
+            name: index === 0 ? value : 'Outside the policy',
+            createdBy: actor,
+            updatedBy: actor,
+            assignedToId: OWN_MEMBER,
+          })),
+        );
+      });
+      const targets = [
+        { ...company, ids: COMPANY_IDS, visibleId: OWN_COMPANY },
+        { ...lead, ids: leadIds, visibleId: leadIds[0] },
+      ];
+
+      // The app's modules are loaded outside Jest's registry.
+      profiler.connect();
+      await profiler.post('Profiler.enable');
+      await profiler.post('Profiler.startPreciseCoverage', { callCount: true });
+
+      for (const target of targets) {
+        const saved = await saveStorageRules(target.id, [
+          storageCondition(target.fieldId, value),
+          {
+            fieldMetadataId: target.fieldId,
+            operand: RowLevelPermissionPredicateOperand.DOES_NOT_CONTAIN,
+            workspaceMemberFieldMetadataId: memberName.id,
+            workspaceMemberSubFieldName: 'firstName',
+          },
+        ]);
+
+        expect(saved.body.errors).toBeUndefined();
+      }
+      const { data, errors } = await findRoles({
+        gqlFields: 'id rowLevelPermissionPredicates { objectMetadataId value }',
+        token: adminToken,
+      });
+
+      expect(errors).toBeUndefined();
+      expect(
+        data?.getRoles.find(({ id }) => id === roleId)
+          ?.rowLevelPermissionPredicates,
+      ).toEqual(
+        expect.arrayContaining(
+          targets.map((target) => ({ objectMetadataId: target.id, value })),
+        ),
+      );
+      for (const target of targets) {
+        const read = async (recordName: string) => {
+          const response = await makeGraphqlAPIRequest(
+            findManyOperationFactory({
+              objectMetadataSingularName: target.name,
+              objectMetadataPluralName: target.plural,
+              gqlFields: 'id name',
+              filter: { id: { in: target.ids } },
+            }),
+            memberToken,
+          );
+
+          expect(response.body.errors).toBeUndefined();
+          expect(response.body.data[target.plural].edges).toEqual([
+            expect.objectContaining({
+              node: { id: target.visibleId, name: recordName },
+            }),
+          ]);
+        };
+        const update = (name: string) =>
+          makeGraphqlAPIRequest(
+            updateOneOperationFactory({
+              objectMetadataSingularName: target.name,
+              gqlFields: 'id name',
+              recordId: target.visibleId,
+              data: { name },
+            }),
+            memberToken,
+          );
+
+        await read(value);
+        const allowed = await update(expectedValue);
+
+        expect(allowed.body.errors).toBeUndefined();
+        const denied = await update('Outside the policy');
+
+        expect(denied.body.errors).toEqual(
+          expect.arrayContaining([
+            expect.objectContaining({
+              message:
+                'Updated record does not satisfy row-level security constraints of your current role',
+            }),
+          ]),
+        );
+        await read(expectedValue);
+      }
+
+      await withUser(async (repository) => {
+        await expect(
+          repository.insert({ id: insertedCompanyId, name: value }),
+        ).resolves.toMatchObject({ identifiers: [{ id: insertedCompanyId }] });
+      });
+
+      const { result } = await profiler.post('Profiler.takePreciseCoverage');
+
+      await profiler.post('Profiler.stopPreciseCoverage');
+      const countCalls = (fileSuffix: string, name: string) =>
+        result
+          .filter(({ url }) => url.replace(/\\/g, '/').endsWith(fileSuffix))
+          .flatMap(({ functions }) => functions)
+          .filter(({ functionName }) => functionName === name)
+          .reduce((count, { ranges }) => count + (ranges[0]?.count ?? 0), 0);
+      const contracts = [
+        [
+          'resolve-row-level-permission-record-filter',
+          'resolveRowLevelPermissionRecordFilter',
+        ],
+        [
+          'build-row-level-permission-record-filter',
+          'buildRowLevelPermissionRecordFilter',
+        ],
+        [
+          'resolve-workspace-member-predicate-value',
+          'resolveWorkspaceMemberPredicateValue',
+        ],
+        [
+          'render-row-level-permission-filter-to-sql',
+          'renderRowLevelPermissionFilterToSql',
+        ],
+        [
+          'validate-rls-predicates-for-records',
+          'validateRecordsAgainstRLSFilter',
+        ],
+        [
+          'validate-rls-predicates-for-records',
+          'validateRLSPredicatesForRecords',
+        ],
+        [
+          'is-record-matching-rls-row-level-permission-predicate',
+          'isRecordMatchingRLSRowLevelPermissionPredicate',
+        ],
+      ];
+
+      for (const [module, name] of contracts) {
+        expect({
+          name,
+          called:
+            countCalls(
+              `/utils/independent-record-access/${module}.util.ts`,
+              name,
+            ) > 0,
+        }).toEqual({ name, called: true });
+        expect(countCalls(`/utils/${module}.util.ts`, name)).toBe(0);
+      }
+      for (const name of [
+        'computePredicateGroupOperations',
+        'computePredicateOperations',
+      ]) {
+        expect(
+          countCalls(
+            '/utils/compute-row-level-permission-operations.util.ts',
+            name,
+          ),
+        ).toBe(2);
+        expect(
+          countCalls(
+            '/services/row-level-permission-predicate.service.ts',
+            name,
+          ),
+        ).toBe(0);
+      }
+    } finally {
+      profiler.disconnect();
+      for (const eventQueue of eventQueues) {
+        eventQueue.mockRestore();
+      }
+      await saveStorageRules(company.id, []);
+      await saveStorageRules(lead.id, []);
+      await withSystem(async (repository) => {
+        await repository.delete(insertedCompanyId);
+        await repository.update(OWN_COMPANY, { name: originalValue });
+      });
+      await withLeadRepository(true, async (repository) => {
+        await repository.delete(whereId(leadIds));
+      });
+    }
+  }, 60000);
+
   const restartStage = runtimeEnv.ACCESS01_RESTART_STAGE;
   const restartTest =
     restartStage === 'save' || restartStage === 'read' ? it : it.skip;
@@ -2741,7 +2992,6 @@ describe('Company record access prototype', () => {
         ).toEqual([
           expect.objectContaining({ roleId: existingRole.id, value: label }),
         ]);
-        expect(runtimeEnv.RECORD_ACCESS_TEST_MAPPING).toBeUndefined();
         await withSystem((repository) =>
           repository.update(OWN_COMPANY, { name: label }),
         );

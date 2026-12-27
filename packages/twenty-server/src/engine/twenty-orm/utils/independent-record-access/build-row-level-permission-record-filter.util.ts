@@ -20,6 +20,7 @@ import {
   PermissionsException,
   PermissionsExceptionCode,
 } from 'src/engine/metadata-modules/permissions/permissions.exception';
+import { type FlatRowLevelPermissionPredicateGroup } from 'src/engine/metadata-modules/row-level-permission-predicate/types/flat-row-level-permission-predicate-group.type';
 import { type FlatRowLevelPermissionPredicate } from 'src/engine/metadata-modules/row-level-permission-predicate/types/flat-row-level-permission-predicate.type';
 import { UNSATISFIABLE_RECORD_FILTER } from 'src/engine/twenty-orm/constants/unsatisfiable-record-filter.constant';
 import { type WorkspaceInternalContext } from 'src/engine/twenty-orm/interfaces/workspace-internal-context.interface';
@@ -197,10 +198,11 @@ export const buildRowLevelPermissionRecordFilter = (
           break;
         }
 
-        const group = findFlatEntityByIdInFlatEntityMaps({
-          flatEntityId: currentGroupId,
-          flatEntityMaps: args.flatRowLevelPermissionPredicateGroupMaps,
-        });
+        const group: FlatRowLevelPermissionPredicateGroup | undefined =
+          findFlatEntityByIdInFlatEntityMaps({
+            flatEntityId: currentGroupId,
+            flatEntityMaps: args.flatRowLevelPermissionPredicateGroupMaps,
+          });
 
         if (
           !isDefined(group) ||

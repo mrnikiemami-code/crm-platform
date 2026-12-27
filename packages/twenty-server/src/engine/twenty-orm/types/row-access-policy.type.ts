@@ -9,7 +9,6 @@ import { type FlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/typ
 import { type OrmFlatFieldMetadata } from 'src/engine/metadata-modules/flat-field-metadata/types/orm-flat-field-metadata.type';
 import { type FlatObjectMetadata } from 'src/engine/metadata-modules/flat-object-metadata/types/flat-object-metadata.type';
 import { type OperationType } from 'src/engine/twenty-orm/repository/permissions.utils';
-import { type MetadataRecordAccess } from 'src/engine/twenty-orm/utils/resolve-metadata-record-access.util';
 import { type WorkspaceRelationShape } from 'src/engine/twenty-orm/table-shape/types/workspace-table-shape.type';
 
 export type SqlCondition = { sql: string; parameters: ObjectLiteral };
@@ -26,9 +25,6 @@ export type RowAccessPolicySubject = {
     objectMetadata: FlatObjectMetadata;
     flatFieldMetadataMaps: FlatEntityMaps<OrmFlatFieldMetadata>;
   }) => SqlCondition | null;
-  resolveMetadataRecordAccess?: (
-    objectMetadata: FlatObjectMetadata,
-  ) => MetadataRecordAccess;
   objectsPermissions: ObjectsPermissions | undefined;
   principalIds: string[] | undefined;
   isOwningApplication: (objectMetadata: FlatObjectMetadata) => boolean;
