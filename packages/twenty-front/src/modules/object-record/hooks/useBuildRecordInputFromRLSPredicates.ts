@@ -1,7 +1,7 @@
 /* @license Enterprise */
 
 import { type EnrichedObjectMetadataItem } from '@/object-metadata/types/EnrichedObjectMetadataItem';
-import { convertPredicateToRecordFilter } from '@/settings/roles/role-permissions/object-level-permissions/record-level-permissions/utils/recordLevelPermissionPredicateConversion';
+import { convertPredicateToRecordFilter } from '@/settings/roles/role-permissions/object-level-permissions/record-level-permissions/independent/recordAccessPredicateConversion';
 
 import { currentWorkspaceMemberState } from '@/auth/states/currentWorkspaceMemberState';
 import { useObjectMetadataItem } from '@/object-metadata/hooks/useObjectMetadataItem';
@@ -10,7 +10,7 @@ import { getObjectPermissionsForObject } from '@/object-metadata/utils/getObject
 import { useFindOneRecord } from '@/object-record/hooks/useFindOneRecord';
 import { useObjectPermissions } from '@/object-record/hooks/useObjectPermissions';
 import { isCompositeFieldType } from '@/object-record/object-filter-dropdown/utils/isCompositeFieldType';
-import { buildRecordInputFromFilter } from '@/object-record/record-table/utils/buildRecordInputFromFilter';
+import { buildRecordInputFromRLSStaticFilters } from '@/settings/roles/role-permissions/object-level-permissions/record-level-permissions/independent/buildRecordInputFromRLSStaticFilters';
 import { buildCompositeValueFromSubField } from '@/object-record/record-table/utils/buildValueFromFilter';
 import { type ObjectRecord } from '@/object-record/types/ObjectRecord';
 import { isUndefined } from '@sniptt/guards';
@@ -179,14 +179,15 @@ export const useBuildRecordInputFromRLSPredicates = ({
       }
     });
 
-    // Only process filters without rlsDynamicValue in buildRecordInputFromFilter
+    // Only process filters without rlsDynamicValue in the static builder
     // Filters with rlsDynamicValue are already handled above
     const staticFilters = rlsPredicatesAsRecordFilters.filter(
       (filter) => !isDefined(filter.rlsDynamicValue),
     );
 
-    const recordInputFromStaticFilters = buildRecordInputFromFilter({
+    const recordInputFromStaticFilters = buildRecordInputFromRLSStaticFilters({
       currentRecordFilters: staticFilters,
+      fieldMetadataItemMap,
       objectMetadataItem,
       currentWorkspaceMember: currentWorkspaceMember ?? undefined,
       timeZone: userTimezone,
