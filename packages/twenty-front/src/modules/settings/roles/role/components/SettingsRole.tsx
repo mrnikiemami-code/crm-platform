@@ -1,3 +1,4 @@
+import { InvalidNumberFieldsContext } from '@/object-record/record-field/ui/form-types/contexts/InvalidNumberFieldsContext';
 import { SaveAndCancelButtons } from '@/settings/components/SaveAndCancelButtons/SaveAndCancelButtons';
 import { SettingsPageContainer } from '@/settings/components/SettingsPageContainer';
 import { SettingsPageLayout } from '@/settings/components/layout/SettingsPageLayout';
@@ -47,6 +48,7 @@ export const SettingsRole = ({ roleId, isCreateMode }: SettingsRoleProps) => {
 
   const navigateSettings = useNavigateSettings();
 
+  const [invalidNumberFields] = useState(() => new Set<string>());
   const [isSaving, setIsSaving] = useState(false);
 
   const settingsRolesIsLoading = useAtomStateValue(settingsRolesIsLoadingState);
@@ -113,6 +115,16 @@ export const SettingsRole = ({ roleId, isCreateMode }: SettingsRoleProps) => {
   };
 
   const handleSave = async () => {
+    // Invalid input stays local to the field. Do not persist its previous
+    // valid value when the user saves another change in the same role.
+    if (invalidNumberFields.size > 0) {
+      enqueueToast({
+        variant: 'error',
+        children: t`Correct invalid numbers in permissions before saving.`,
+      });
+      return;
+    }
+
     const dirtyFields = getDirtyFields(
       settingsDraftRole,
       settingsPersistedRole,
@@ -193,10 +205,12 @@ export const SettingsRole = ({ roleId, isCreateMode }: SettingsRoleProps) => {
           <SettingsRoleAssignment roleId={roleId} isCreateMode={isCreateMode} />
         )}
         {activeTabId === SETTINGS_ROLE_DETAIL_TABS.TABS_IDS.PERMISSIONS && (
-          <SettingsRolePermissions
-            roleId={roleId}
-            isEditable={isRoleEditable}
-          />
+          <InvalidNumberFieldsContext.Provider value={invalidNumberFields}>
+            <SettingsRolePermissions
+              roleId={roleId}
+              isEditable={isRoleEditable}
+            />
+          </InvalidNumberFieldsContext.Provider>
         )}
         {activeTabId === SETTINGS_ROLE_DETAIL_TABS.TABS_IDS.SETTINGS && (
           <SettingsRoleSettings

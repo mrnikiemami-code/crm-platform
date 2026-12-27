@@ -1,3 +1,4 @@
+import { useReportInvalidNumber } from '@/object-record/record-field/ui/form-types/contexts/InvalidNumberFieldsContext';
 import { FormFieldInputContainer } from '@/ui/input/components/FormFieldInputContainer';
 import { FormFieldInputInnerContainer } from '@/object-record/record-field/ui/form-types/components/FormFieldInputInnerContainer';
 import { FormFieldInputRowContainer } from '@/object-record/record-field/ui/form-types/components/FormFieldInputRowContainer';
@@ -54,6 +55,8 @@ export const FormNumberFieldInput = ({
   const [errorMessage, setErrorMessage] = useState<string | undefined>(
     undefined,
   );
+
+  useReportInvalidNumber(instanceId, Boolean(errorMessage) && !readonly);
 
   const draftValue: FormNumberFieldInputValue = isStandaloneVariableString(
     defaultValue,
