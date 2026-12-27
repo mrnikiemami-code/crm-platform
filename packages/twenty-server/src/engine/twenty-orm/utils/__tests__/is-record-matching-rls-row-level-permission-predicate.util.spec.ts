@@ -11,7 +11,10 @@ import { type FlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/typ
 import { type FlatFieldMetadata } from 'src/engine/metadata-modules/flat-field-metadata/types/flat-field-metadata.type';
 import { type FlatObjectMetadata } from 'src/engine/metadata-modules/flat-object-metadata/types/flat-object-metadata.type';
 import { UNSATISFIABLE_RECORD_FILTER } from 'src/engine/twenty-orm/constants/unsatisfiable-record-filter.constant';
-import { isRecordMatchingRLSRowLevelPermissionPredicate as matchIndependentPredicate } from 'src/engine/twenty-orm/utils/independent-record-access/is-record-matching-rls-row-level-permission-predicate.util';
+import {
+  createRecordMatcher,
+  isRecordMatchingRLSRowLevelPermissionPredicate as matchIndependentPredicate,
+} from 'src/engine/twenty-orm/utils/independent-record-access/is-record-matching-rls-row-level-permission-predicate.util';
 import { isRecordMatchingRLSRowLevelPermissionPredicate as matchNativePredicate } from 'src/engine/twenty-orm/utils/is-record-matching-rls-row-level-permission-predicate.util';
 
 const implementations = [
@@ -451,6 +454,39 @@ const verifyPredicate = (
           flatFieldMetadataMaps,
         }),
       ).toBe(false);
+    });
+
+    it('reuses batch field lookups without reusing record decisions', () => {
+      let reads = 0;
+      const maps = buildFlatFieldMetadataMaps(fieldMetadata);
+
+      const match = createRecordMatcher({
+        filter: { jobTitle: { eq: 'Engineer' } },
+        flatObjectMetadata,
+        flatFieldMetadataMaps: {
+          ...maps,
+          get byUniversalIdentifier() {
+            reads++;
+
+            return maps.byUniversalIdentifier;
+          },
+        },
+      });
+
+      expect(match(baseRecord)).toBe(true);
+
+      const firstReads = reads;
+
+      expect(firstReads).toBeGreaterThan(0);
+      for (let index = 1; index < 100; index++) {
+        const allowed = index % 2 === 0;
+
+        expect(
+          match({ ...baseRecord, jobTitle: allowed ? 'Engineer' : 'Other' }),
+        ).toBe(allowed);
+      }
+
+      expect(reads).toBe(firstReads);
     });
 
     it('distinguishes incomplete write values from explicit SQL NULL', () => {

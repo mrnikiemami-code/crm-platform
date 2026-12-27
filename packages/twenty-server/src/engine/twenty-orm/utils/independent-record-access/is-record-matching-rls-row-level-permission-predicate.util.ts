@@ -436,28 +436,45 @@ type MatchArgs = {
   shouldIgnoreSoftDeleteDefaultFilter?: boolean;
 };
 
-export const createRecordMatcher = ({
-  filter,
-  flatObjectMetadata,
-  flatFieldMetadataMaps,
-  shouldIgnoreSoftDeleteDefaultFilter,
-}: Omit<MatchArgs, 'record'>) => {
+const prepareRecordMatcher = (
+  {
+    filter,
+    flatObjectMetadata,
+    flatFieldMetadataMaps,
+    shouldIgnoreSoftDeleteDefaultFilter,
+  }: Omit<MatchArgs, 'record'>,
+  batch: boolean,
+) => {
   const fieldMaps = buildFieldMapsFromFlatObjectMetadata(
     flatFieldMetadataMaps,
     flatObjectMetadata,
   );
+
+  const resolveField = (filterKey: string) =>
+    resolveFilterKeyFieldMetadata({
+      filterKey,
+      ...fieldMaps,
+      flatFieldMetadataMaps,
+    });
+  // Only metadata is shared within one batch. Every value and decision
+  // still comes from the current record. Single writes need no extra map.
+  const fields = batch
+    ? new Map<string, ReturnType<typeof resolveField>>()
+    : undefined;
 
   const evaluateField = (
     record: MatchArgs['record'],
     key: string,
     conditions: unknown,
   ): SqlTruth => {
-    const { fieldMetadata, isReferencedByFieldName } =
-      resolveFilterKeyFieldMetadata({
-        filterKey: key,
-        ...fieldMaps,
-        flatFieldMetadataMaps,
-      });
+    let resolved = fields?.get(key);
+
+    if (!resolved) {
+      resolved = resolveField(key);
+      fields?.set(key, resolved);
+    }
+
+    const { fieldMetadata, isReferencedByFieldName } = resolved;
 
     if (!isDefined(fieldMetadata)) {
       throw new Error(
@@ -601,6 +618,9 @@ export const createRecordMatcher = ({
     evaluateNode(record, filter) === true;
 };
 
+export const createRecordMatcher = (args: Omit<MatchArgs, 'record'>) =>
+  prepareRecordMatcher(args, true);
+
 export const isRecordMatchingRLSRowLevelPermissionPredicate = (
   args: MatchArgs,
-): boolean => createRecordMatcher(args)(args.record);
+): boolean => prepareRecordMatcher(args, false)(args.record);
