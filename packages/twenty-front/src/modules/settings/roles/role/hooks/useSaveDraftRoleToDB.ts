@@ -4,6 +4,10 @@ import { useUpdateAgentRole } from '@/settings/roles/hooks/useUpdateAgentRole';
 import { useUpdateApiKeyRole } from '@/settings/roles/hooks/useUpdateApiKeyRole';
 import { useUpdateWorkspaceMemberRole } from '@/settings/roles/hooks/useUpdateWorkspaceMemberRole';
 import { useRemoveFieldPermissionInDraftRole } from '@/settings/roles/role-permissions/object-level-permissions/field-permissions/hooks/useRemoveFieldPermissionInDraftRole';
+import {
+  getChangedRecordAccessObjects,
+  getRecordAccessReferencedGroups,
+} from '@/settings/roles/role-permissions/object-level-permissions/record-level-permissions/independent/recordAccessDraftRules';
 import { newFieldPermissionsFilter } from '@/settings/roles/role/utils/newFieldPermissionsFilter';
 import { settingsDraftRoleFamilyState } from '@/settings/roles/states/settingsDraftRoleFamilyState';
 import { settingsPersistedRoleFamilyState } from '@/settings/roles/states/settingsPersistedRoleFamilyState';
@@ -258,69 +262,15 @@ export const useSaveDraftRoleToDB = ({
   const upsertRowLevelPermissionPredicatesForRole = async (
     targetRoleId: string,
   ) => {
-    const predicates = settingsDraftRole.rowLevelPermissionPredicates ?? [];
-    const predicateGroups =
-      settingsDraftRole.rowLevelPermissionPredicateGroups ?? [];
-
-    const predicatesByObject = predicates.reduce(
-      (acc, predicate) => {
-        const objectMetadataId = predicate.objectMetadataId;
-
-        if (!isDefined(acc[objectMetadataId])) {
-          acc[objectMetadataId] = [];
-        }
-        acc[objectMetadataId].push(predicate);
-
-        return acc;
-      },
-      {} as Record<string, typeof predicates>,
+    const changedObjects = getChangedRecordAccessObjects(
+      settingsDraftRole,
+      settingsPersistedRole,
+      roleId,
     );
 
-    const persistedPredicates =
-      settingsPersistedRole?.rowLevelPermissionPredicates ?? [];
-    const persistedObjectIds = new Set(
-      persistedPredicates.map((predicate) => predicate.objectMetadataId),
-    );
-
-    for (const objectMetadataId of persistedObjectIds) {
-      if (!isDefined(predicatesByObject[objectMetadataId])) {
-        predicatesByObject[objectMetadataId] = [];
-      }
-    }
-
-    for (const [objectMetadataId, objectPredicates] of Object.entries(
-      predicatesByObject,
-    )) {
-      const objectUsedGroupIds = new Set(
-        objectPredicates
-          .map((p) => p.rowLevelPermissionPredicateGroupId)
-          .filter(isDefined),
-      );
-
-      const includeParentGroupsForObject = (groupId: string) => {
-        const group = predicateGroups.find((g) => g.id === groupId);
-        if (
-          isDefined(group?.parentRowLevelPermissionPredicateGroupId) &&
-          !objectUsedGroupIds.has(
-            group.parentRowLevelPermissionPredicateGroupId,
-          )
-        ) {
-          objectUsedGroupIds.add(
-            group.parentRowLevelPermissionPredicateGroupId,
-          );
-          includeParentGroupsForObject(
-            group.parentRowLevelPermissionPredicateGroupId,
-          );
-        }
-      };
-
-      for (const groupId of objectUsedGroupIds) {
-        includeParentGroupsForObject(groupId);
-      }
-
-      const objectPredicateGroups = predicateGroups.filter((group) =>
-        objectUsedGroupIds.has(group.id),
-      );
+    for (const [objectMetadataId, objectRules] of changedObjects) {
+      const objectPredicates = objectRules.predicates;
+      const objectPredicateGroups = getRecordAccessReferencedGroups(objectRules);
 
       await upsertRowLevelPermissionPredicates({
         variables: {

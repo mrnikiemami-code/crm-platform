@@ -6,8 +6,19 @@ import {
 
 import { type EnrichedObjectMetadataItem } from '@/object-metadata/types/EnrichedObjectMetadataItem';
 import { type FieldMetadataItem } from '@/object-metadata/types/FieldMetadataItem';
-import { useRecordLevelPermissionFilterInitialization } from '@/settings/roles/role-permissions/object-level-permissions/record-level-permissions/hooks/useRecordLevelPermissionFilterInitialization';
-import { useRecordLevelPermissionSyncToDraftRole } from '@/settings/roles/role-permissions/object-level-permissions/record-level-permissions/hooks/useRecordLevelPermissionSyncToDraftRole';
+import {
+  buildRecordAccessEditorChildren,
+  getChangedRecordAccessObjects,
+  getRecordAccessReferencedGroups,
+  hasCompleteRecordAccessEditorGraph,
+  replaceRecordAccessObjectRules,
+} from '@/settings/roles/role-permissions/object-level-permissions/record-level-permissions/independent/recordAccessDraftRules';
+import {
+  convertPredicateGroupToRecordFilterGroup,
+  convertPredicateToRecordFilter,
+} from '@/settings/roles/role-permissions/object-level-permissions/record-level-permissions/utils/recordLevelPermissionPredicateConversion';
+import { useRecordLevelPermissionFilterInitialization } from '@/settings/roles/role-permissions/object-level-permissions/record-level-permissions/independent/useRecordLevelPermissionFilterInitialization';
+import { useRecordLevelPermissionSyncToDraftRole } from '@/settings/roles/role-permissions/object-level-permissions/record-level-permissions/independent/useRecordLevelPermissionSyncToDraftRole';
 import { settingsDraftRoleFamilyState } from '@/settings/roles/states/settingsDraftRoleFamilyState';
 import { jotaiStore } from '@/ui/utilities/state/jotai/jotaiStore';
 import {
@@ -173,4 +184,158 @@ it('does not overwrite the draft before initialization and removes only the acti
   expect(jotaiStore.get(draftAtom).rowLevelPermissionPredicateGroups).toEqual([
     customRoot,
   ]);
+});
+
+it('does not initialize or drop a persisted condition until its field metadata is available', () => {
+  const setCurrentRecordFilters = jest.fn();
+  const setCurrentRecordFilterGroups = jest.fn();
+  const { result, rerender } = renderHook(
+    ({ fields }: { fields: FieldMetadataItem[] }) =>
+      useRecordLevelPermissionFilterInitialization({
+        roleId: ROLE_ID,
+        objectMetadataItem: COMPANY_OBJECT,
+        settingsDraftRole: draft,
+        filterableFieldMetadataItems: fields,
+        setCurrentRecordFilters,
+        setCurrentRecordFilterGroups,
+        setRecordFilterUsedInAdvancedFilterDropdownRow: jest.fn(),
+      }),
+    { initialProps: { fields: [] as FieldMetadataItem[] } },
+  );
+  expect(result.current.hasInitialized).toBe(false);
+  expect(setCurrentRecordFilters).not.toHaveBeenCalled();
+  expect(setCurrentRecordFilterGroups).not.toHaveBeenCalled();
+
+  rerender({ fields: [FIELD] });
+  expect(result.current.hasInitialized).toBe(true);
+  expect(setCurrentRecordFilters).toHaveBeenLastCalledWith([
+    expect.objectContaining({ id: companyPredicate.id }),
+  ]);
+});
+
+it('preserves the exact draft on an unchanged visit and ignores array ordering', () => {
+  const normalized = {
+    ...companyPredicate,
+    value: null,
+    subFieldName: null,
+  };
+  expect(
+    replaceRecordAccessObjectRules(
+      draft,
+      ROLE_ID,
+      COMPANY_OBJECT.id,
+      [normalized],
+      [companyLeaf, companyBranch, companyRoot],
+    ),
+  ).toBe(draft);
+  expect(
+    getChangedRecordAccessObjects(
+      {
+        ...draft,
+        rowLevelPermissionPredicates: [customPredicate, companyPredicate],
+        rowLevelPermissionPredicateGroups: [
+          ...draft.rowLevelPermissionPredicateGroups,
+        ].reverse(),
+      },
+      draft,
+      ROLE_ID,
+    ).size,
+  ).toBe(0);
+});
+
+it('sends only a changed object and includes deletion of its last rule', () => {
+  const changed = replaceRecordAccessObjectRules(
+    draft,
+    ROLE_ID,
+    COMPANY_OBJECT.id,
+    [],
+    [],
+  );
+  expect([...getChangedRecordAccessObjects(changed, draft, ROLE_ID)]).toEqual([
+    [COMPANY_OBJECT.id, { predicates: [], groups: [] }],
+  ]);
+  expect(changed.rowLevelPermissionPredicates).toEqual([customPredicate]);
+  expect(changed.rowLevelPermissionPredicateGroups).toEqual([customRoot]);
+});
+
+it('retains scoped ancestors and rejects disconnected/cyclic group metadata', () => {
+  const validGroups = [companyRoot, companyBranch, companyLeaf];
+  expect(
+    hasCompleteRecordAccessEditorGraph([companyPredicate], validGroups),
+  ).toBe(true);
+  expect(
+    getRecordAccessReferencedGroups({
+      predicates: [companyPredicate],
+      groups: validGroups,
+    }),
+  ).toEqual(validGroups);
+  expect(
+    hasCompleteRecordAccessEditorGraph([companyPredicate], [companyRoot, companyLeaf]),
+  ).toBe(false);
+  expect(
+    hasCompleteRecordAccessEditorGraph([companyPredicate], [
+      companyRoot,
+      { ...companyBranch, parentRowLevelPermissionPredicateGroupId: companyLeaf.id },
+      companyLeaf,
+    ]),
+  ).toBe(false);
+});
+
+it('preserves nested groups and leaf rows for the real editor with mixed branch ordering', () => {
+  const filter = convertPredicateToRecordFilter(companyPredicate, FIELD);
+  if (filter === null) {
+    throw new Error('Test predicate must be convertible');
+  }
+  const groups = [companyRoot, companyBranch, companyLeaf].map(
+    convertPredicateGroupToRecordFilterGroup,
+  );
+  const direct = { ...filter, id: 'direct', recordFilterGroupId: companyRoot.id, positionInRecordFilterGroup: 2 };
+  const standalone = { ...filter, id: 'standalone', recordFilterGroupId: undefined };
+  const tree = buildRecordAccessEditorChildren([filter, direct, standalone], groups);
+  expect(tree.topLevelChildren.map((child) => child.id)).toEqual([companyRoot.id, standalone.id]);
+  expect(tree.childrenByGroupId.get(companyRoot.id)?.map((child) => child.id)).toEqual([companyBranch.id, direct.id]);
+  expect(tree.childrenByGroupId.get(companyBranch.id)?.map((child) => child.id)).toEqual([companyLeaf.id]);
+  expect(tree.childrenByGroupId.get(companyLeaf.id)?.map((child) => child.id)).toEqual([filter.id]);
+});
+
+// A newly created role has no previous rules; an existing role with only
+// group removal still needs an explicit empty request.
+it('handles new roles and explicit group-only deletion', () => {
+  expect([...getChangedRecordAccessObjects(draft, null, ROLE_ID).keys()]).toEqual([
+    COMPANY_OBJECT.id,
+    CUSTOM_OBJECT.id,
+  ]);
+  const before = {
+    ...draft,
+    rowLevelPermissionPredicates: [],
+    rowLevelPermissionPredicateGroups: [companyRoot],
+  };
+  const after = { ...before, rowLevelPermissionPredicateGroups: [] };
+  expect([...getChangedRecordAccessObjects(after, before, ROLE_ID)]).toEqual([
+    [COMPANY_OBJECT.id, { predicates: [], groups: [] }],
+  ]);
+});
+
+it('does not rewrite a different role and preserves the untouched predicate on edit', () => {
+  expect(replaceRecordAccessObjectRules(draft, 'another-role', COMPANY_OBJECT.id, [], [])).toBe(draft);
+  const edited = replaceRecordAccessObjectRules(
+    draft,
+    ROLE_ID,
+    COMPANY_OBJECT.id,
+    [{ ...companyPredicate, workspaceMemberFieldMetadataId: 'another-member-field' }],
+    [companyRoot, companyBranch, companyLeaf],
+  );
+  expect(edited.rowLevelPermissionPredicates?.find((p) => p.id === customPredicate.id)).toBe(customPredicate);
+  expect([...getChangedRecordAccessObjects(edited, draft, ROLE_ID).keys()]).toEqual([COMPANY_OBJECT.id]);
+});
+
+it('allows independent root and ungrouped predicates without changing their grouping', () => {
+  expect(hasCompleteRecordAccessEditorGraph(
+    [{ ...companyPredicate, rowLevelPermissionPredicateGroupId: null }],
+    [],
+  )).toBe(true);
+  expect(hasCompleteRecordAccessEditorGraph(
+    [companyPredicate],
+    [companyRoot, companyBranch, companyLeaf, { ...companyRoot, id: 'second-root' }],
+  )).toBe(true);
 });

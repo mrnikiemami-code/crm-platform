@@ -1,6 +1,6 @@
 /* @license Enterprise */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { isDefined } from 'twenty-shared/utils';
 
 import { type FieldMetadataItem } from '@/object-metadata/types/FieldMetadataItem';
@@ -34,68 +34,105 @@ export const useRecordLevelPermissionFilterInitialization = ({
   setCurrentRecordFilterGroups,
   setRecordFilterUsedInAdvancedFilterDropdownRow,
 }: UseRecordLevelPermissionFilterInitializationProps) => {
-  const [initializedScope, setInitializedScope] = useState<{
-    roleId: string;
-    objectMetadataId: string;
-  }>();
-  const objectMetadataId = objectMetadataItem.id;
-  const hasInitialized =
-    initializedScope?.roleId === roleId &&
-    initializedScope.objectMetadataId === objectMetadataId;
+  const [hasInitialized, setHasInitialized] = useState(false);
+  const [lastInitializedRoleId, setLastInitializedRoleId] =
+    useState<string>('');
+  const [lastInitializedObjectId, setLastInitializedObjectId] =
+    useState<string>('');
+
+  const initialFilters = useMemo(() => {
+    const predicates = settingsDraftRole.rowLevelPermissionPredicates ?? [];
+    const objectPredicates = predicates.filter(
+      (predicate) => predicate.objectMetadataId === objectMetadataItem.id,
+    );
+
+    return objectPredicates
+      .map((predicate) => {
+        const fieldMetadataItem = filterableFieldMetadataItems.find(
+          (fieldMetadataItemToFind) =>
+            fieldMetadataItemToFind.id === predicate.fieldMetadataId,
+        );
+        return convertPredicateToRecordFilter(predicate, fieldMetadataItem);
+      })
+      .filter(isDefined);
+  }, [
+    settingsDraftRole.rowLevelPermissionPredicates,
+    objectMetadataItem.id,
+    filterableFieldMetadataItems,
+  ]);
+
+  const initialFilterGroups = useMemo(() => {
+    const predicateGroups =
+      settingsDraftRole.rowLevelPermissionPredicateGroups ?? [];
+
+    const objectPredicateGroupIds = new Set(
+      (settingsDraftRole.rowLevelPermissionPredicates ?? [])
+        .filter(
+          (predicate) => predicate.objectMetadataId === objectMetadataItem.id,
+        )
+        .map((predicate) => predicate.rowLevelPermissionPredicateGroupId)
+        .filter(isDefined),
+    );
+
+    const relevantGroups = predicateGroups.filter(
+      (group) =>
+        objectPredicateGroupIds.has(group.id) ||
+        (isDefined(group.parentRowLevelPermissionPredicateGroupId) &&
+          objectPredicateGroupIds.has(
+            group.parentRowLevelPermissionPredicateGroupId,
+          )),
+    );
+
+    const rootGroups = predicateGroups.filter(
+      (group) =>
+        !group.parentRowLevelPermissionPredicateGroupId &&
+        relevantGroups.some(
+          (relevantGroup) =>
+            relevantGroup.id === group.id ||
+            relevantGroup.parentRowLevelPermissionPredicateGroupId === group.id,
+        ),
+    );
+
+    const allRelevantGroups = [...new Set([...rootGroups, ...relevantGroups])];
+
+    return allRelevantGroups.map(convertPredicateGroupToRecordFilterGroup);
+  }, [
+    settingsDraftRole.rowLevelPermissionPredicateGroups,
+    settingsDraftRole.rowLevelPermissionPredicates,
+    objectMetadataItem.id,
+  ]);
 
   useEffect(() => {
-    if (hasInitialized || settingsDraftRole.id !== roleId) {
-      return;
-    }
+    const isRoleOrObjectChanged =
+      lastInitializedRoleId !== roleId ||
+      lastInitializedObjectId !== objectMetadataItem.id;
 
-    const fieldMetadataById = new Map(
-      filterableFieldMetadataItems.map((field) => [field.id, field]),
-    );
-    const initialFilters = [];
+    const isDraftRolePopulated = settingsDraftRole.id === roleId;
 
-    for (const predicate of settingsDraftRole.rowLevelPermissionPredicates ??
-      []) {
-      if (
-        predicate.objectMetadataId !== objectMetadataId ||
-        predicate.roleId !== roleId
-      ) {
-        continue;
+    const shouldInitialize =
+      isDraftRolePopulated && (isRoleOrObjectChanged || !hasInitialized);
+
+    if (shouldInitialize) {
+      setCurrentRecordFilters(initialFilters);
+      setCurrentRecordFilterGroups(initialFilterGroups);
+
+      for (const filter of initialFilters) {
+        setRecordFilterUsedInAdvancedFilterDropdownRow(filter);
       }
 
-      const filter = convertPredicateToRecordFilter(
-        predicate,
-        fieldMetadataById.get(predicate.fieldMetadataId),
-      );
-
-      if (isDefined(filter)) {
-        initialFilters.push(filter);
-      }
+      setHasInitialized(true);
+      setLastInitializedRoleId(roleId);
+      setLastInitializedObjectId(objectMetadataItem.id);
     }
-
-    const initialFilterGroups = (
-      settingsDraftRole.rowLevelPermissionPredicateGroups ?? []
-    )
-      .filter(
-        (group) =>
-          group.objectMetadataId === objectMetadataId &&
-          group.roleId === roleId,
-      )
-      .map(convertPredicateGroupToRecordFilterGroup);
-
-    setCurrentRecordFilters(initialFilters);
-    setCurrentRecordFilterGroups(initialFilterGroups);
-
-    for (const filter of initialFilters) {
-      setRecordFilterUsedInAdvancedFilterDropdownRow(filter);
-    }
-
-    setInitializedScope({ roleId, objectMetadataId });
   }, [
     roleId,
-    objectMetadataId,
-    settingsDraftRole,
-    filterableFieldMetadataItems,
+    objectMetadataItem.id,
+    settingsDraftRole.id,
+    initialFilters,
+    initialFilterGroups,
     hasInitialized,
+    lastInitializedRoleId,
+    lastInitializedObjectId,
     setCurrentRecordFilters,
     setCurrentRecordFilterGroups,
     setRecordFilterUsedInAdvancedFilterDropdownRow,

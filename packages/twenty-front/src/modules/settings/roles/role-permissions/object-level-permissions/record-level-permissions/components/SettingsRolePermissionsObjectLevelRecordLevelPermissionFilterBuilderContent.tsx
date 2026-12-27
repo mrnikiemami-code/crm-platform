@@ -9,19 +9,16 @@ import { themeCssVariables } from 'twenty-ui/theme-constants';
 
 import { CommandMenuButton } from '@/command-menu/components/CommandMenuButton';
 import { type EnrichedObjectMetadataItem } from '@/object-metadata/types/EnrichedObjectMetadataItem';
-import { useChildRecordFiltersAndRecordFilterGroups } from '@/object-record/advanced-filter/hooks/useChildRecordFiltersAndRecordFilterGroups';
 import { useSetRecordFilterUsedInAdvancedFilterDropdownRow } from '@/object-record/advanced-filter/hooks/useSetRecordFilterUsedInAdvancedFilterDropdownRow';
 import { AdvancedFilterContext } from '@/object-record/advanced-filter/states/context/AdvancedFilterContext';
 import { rootLevelRecordFilterGroupComponentSelector } from '@/object-record/advanced-filter/states/rootLevelRecordFilterGroupComponentSelector';
-import { isRecordFilterGroupChildARecordFilterGroup } from '@/object-record/advanced-filter/utils/isRecordFilterGroupChildARecordFilterGroup';
 import { currentRecordFilterGroupsComponentState } from '@/object-record/record-filter-group/states/currentRecordFilterGroupsComponentState';
 import { useFilterableFieldMetadataItems } from '@/object-record/record-filter/hooks/useFilterableFieldMetadataItems';
 import { currentRecordFiltersComponentState } from '@/object-record/record-filter/states/currentRecordFiltersComponentState';
-import { type RecordFilter } from '@/object-record/record-filter/types/RecordFilter';
-import { SettingsRolePermissionsObjectLevelRecordLevelPermissionFilterRow } from '@/settings/roles/role-permissions/object-level-permissions/record-level-permissions/components/SettingsRolePermissionsObjectLevelRecordLevelPermissionFilterRow';
+import { RecordAccessRulesRows } from '@/settings/roles/role-permissions/object-level-permissions/record-level-permissions/independent/RecordAccessRulesRows';
 import { useRecordLevelPermissionFilterActions } from '@/settings/roles/role-permissions/object-level-permissions/record-level-permissions/hooks/useRecordLevelPermissionFilterActions';
-import { useRecordLevelPermissionFilterInitialization } from '@/settings/roles/role-permissions/object-level-permissions/record-level-permissions/hooks/useRecordLevelPermissionFilterInitialization';
-import { useRecordLevelPermissionSyncToDraftRole } from '@/settings/roles/role-permissions/object-level-permissions/record-level-permissions/hooks/useRecordLevelPermissionSyncToDraftRole';
+import { useRecordLevelPermissionFilterInitialization } from '@/settings/roles/role-permissions/object-level-permissions/record-level-permissions/independent/useRecordLevelPermissionFilterInitialization';
+import { useRecordLevelPermissionSyncToDraftRole } from '@/settings/roles/role-permissions/object-level-permissions/record-level-permissions/independent/useRecordLevelPermissionSyncToDraftRole';
 import { settingsDraftRoleFamilyState } from '@/settings/roles/states/settingsDraftRoleFamilyState';
 import { useAtomComponentSelectorValue } from '@/ui/utilities/state/jotai/hooks/useAtomComponentSelectorValue';
 import { useAtomComponentStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomComponentStateValue';
@@ -89,11 +86,6 @@ export const SettingsRolePermissionsObjectLevelRecordLevelPermissionFilterBuilde
       rootLevelRecordFilterGroupComponentSelector,
     );
 
-    const { childRecordFiltersAndRecordFilterGroups } =
-      useChildRecordFiltersAndRecordFilterGroups({
-        recordFilterGroupId: rootRecordFilterGroup?.id,
-      });
-
     const { hasInitialized } = useRecordLevelPermissionFilterInitialization({
       roleId,
       objectMetadataItem,
@@ -117,24 +109,19 @@ export const SettingsRolePermissionsObjectLevelRecordLevelPermissionFilterBuilde
         objectMetadataItem,
       });
 
+    if (!hasInitialized) {
+      return <div>{t`Record access rules are not ready to edit.`}</div>;
+    }
+
     return (
       <AdvancedFilterContext.Provider value={{ objectMetadataItem }}>
-        {isDefined(rootRecordFilterGroup) ? (
+        {currentRecordFilters.length > 0 || currentRecordFilterGroups.length > 0 ? (
           <StyledContainer>
             <StyledFiltersContainer>
-              {childRecordFiltersAndRecordFilterGroups
-                .filter(
-                  (child): child is RecordFilter =>
-                    !isRecordFilterGroupChildARecordFilterGroup(child),
-                )
-                .map((child, index) => (
-                  <SettingsRolePermissionsObjectLevelRecordLevelPermissionFilterRow
-                    key={child.id}
-                    recordFilter={child}
-                    index={index}
-                    recordFilterGroup={rootRecordFilterGroup}
-                  />
-                ))}
+              <RecordAccessRulesRows
+                filters={currentRecordFilters}
+                groups={currentRecordFilterGroups}
+              />
             </StyledFiltersContainer>
             <StyledActionButtonWrapper>
               <CommandMenuButton
@@ -144,7 +131,11 @@ export const SettingsRolePermissionsObjectLevelRecordLevelPermissionFilterBuilde
                   shortLabel: t`Add rule`,
                   key: 'add-rule',
                 }}
-                onClick={() => handleAddFilter(rootRecordFilterGroup)}
+                onClick={() =>
+                  isDefined(rootRecordFilterGroup)
+                    ? handleAddFilter(rootRecordFilterGroup)
+                    : handleCreateFirstFilter()
+                }
               />
             </StyledActionButtonWrapper>
           </StyledContainer>

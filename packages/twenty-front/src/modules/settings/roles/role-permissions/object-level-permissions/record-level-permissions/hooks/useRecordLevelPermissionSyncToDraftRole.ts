@@ -1,6 +1,7 @@
 /* @license Enterprise */
 
 import { useCallback, useEffect } from 'react';
+import { isDefined } from 'twenty-shared/utils';
 
 import { type EnrichedObjectMetadataItem } from '@/object-metadata/types/EnrichedObjectMetadataItem';
 import { type RecordFilterGroup } from '@/object-record/record-filter-group/types/RecordFilterGroup';
@@ -33,24 +34,32 @@ export const useRecordLevelPermissionSyncToDraftRole = ({
   );
 
   const syncToDraftRole = useCallback(() => {
-    if (!hasInitialized) {
-      return;
-    }
-
     setSettingsDraftRole((previousRole) => {
-      if (previousRole.id !== roleId) {
-        return previousRole;
-      }
-
       const otherObjectPredicates = (
         previousRole.rowLevelPermissionPredicates ?? []
       ).filter(
         (predicate) => predicate.objectMetadataId !== objectMetadataItem.id,
       );
 
+      const currentObjectGroupIds = new Set(
+        currentRecordFilters
+          .map((filter) => filter.recordFilterGroupId)
+          .filter(isDefined),
+      );
+
+      const currentObjectRootGroupIds = new Set(
+        currentRecordFilterGroups
+          .filter((group) => !group.parentRecordFilterGroupId)
+          .map((group) => group.id),
+      );
+
       const otherObjectGroups = (
         previousRole.rowLevelPermissionPredicateGroups ?? []
-      ).filter((group) => group.objectMetadataId !== objectMetadataItem.id);
+      ).filter(
+        (group) =>
+          !currentObjectGroupIds.has(group.id) &&
+          !currentObjectRootGroupIds.has(group.id),
+      );
 
       const newPredicates = currentRecordFilters.map((filter) =>
         convertRecordFilterToPredicate(filter, roleId, objectMetadataItem.id),
@@ -81,13 +90,14 @@ export const useRecordLevelPermissionSyncToDraftRole = ({
     currentRecordFilterGroups,
     objectMetadataItem.id,
     roleId,
-    hasInitialized,
     setSettingsDraftRole,
   ]);
 
   useEffect(() => {
-    syncToDraftRole();
-  }, [syncToDraftRole]);
+    if (hasInitialized) {
+      syncToDraftRole();
+    }
+  }, [syncToDraftRole, hasInitialized]);
 
   return { syncToDraftRole };
 };
