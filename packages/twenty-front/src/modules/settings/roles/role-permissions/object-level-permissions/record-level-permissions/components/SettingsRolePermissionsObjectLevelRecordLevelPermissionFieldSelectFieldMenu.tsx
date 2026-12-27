@@ -17,9 +17,9 @@ import { objectFilterDropdownIsSelectingCompositeFieldComponentState } from '@/o
 import { objectFilterDropdownSearchInputComponentState } from '@/object-record/object-filter-dropdown/states/objectFilterDropdownSearchInputComponentState';
 import { objectFilterDropdownSubMenuFieldTypeComponentState } from '@/object-record/object-filter-dropdown/states/objectFilterDropdownSubMenuFieldTypeComponentState';
 import { isCompositeFilterableFieldType } from '@/object-record/object-filter-dropdown/utils/isCompositeFilterableFieldType';
-import { useFilterableFieldMetadataItems } from '@/object-record/record-filter/hooks/useFilterableFieldMetadataItems';
 import { RECORD_LEVEL_PERMISSION_PREDICATE_FIELD_TYPES } from '@/settings/roles/role-permissions/object-level-permissions/record-level-permissions/constants/RecordLevelPermissionPredicateFieldTypes';
-import { getComparableWorkspaceMemberRelationFields } from '@/settings/roles/role-permissions/object-level-permissions/record-level-permissions/utils/getComparableWorkspaceMemberRelationFields';
+import { getComparableWorkspaceMemberRelationFields } from '@/settings/roles/role-permissions/object-level-permissions/record-level-permissions/independent/getComparableWorkspaceMemberRelationFields';
+import { useRecordAccessFilterableFields } from '@/settings/roles/role-permissions/object-level-permissions/record-level-permissions/independent/useRecordAccessFilterableFields';
 import { DropdownContent } from '@/ui/layout/dropdown/components/DropdownContent';
 import { DropdownMenuItemsContainer } from '@/ui/layout/dropdown/components/DropdownMenuItemsContainer';
 import { DropdownMenuSectionLabel } from '@/ui/layout/dropdown/components/DropdownMenuSectionLabel';
@@ -53,9 +53,8 @@ export const SettingsRolePermissionsObjectLevelRecordLevelPermissionFieldSelectF
 
     const { objectMetadataItem } = useContext(AdvancedFilterContext);
 
-    const { filterableFieldMetadataItems } = useFilterableFieldMetadataItems(
-      objectMetadataItem.id,
-    );
+    const filterableFieldMetadataItems =
+      useRecordAccessFilterableFields(objectMetadataItem);
 
     const { objectMetadataItem: workspaceMemberObjectMetadataItem } =
       useObjectMetadataItem({

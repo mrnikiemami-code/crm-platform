@@ -13,10 +13,10 @@ import { useSetRecordFilterUsedInAdvancedFilterDropdownRow } from '@/object-reco
 import { AdvancedFilterContext } from '@/object-record/advanced-filter/states/context/AdvancedFilterContext';
 import { rootLevelRecordFilterGroupComponentSelector } from '@/object-record/advanced-filter/states/rootLevelRecordFilterGroupComponentSelector';
 import { currentRecordFilterGroupsComponentState } from '@/object-record/record-filter-group/states/currentRecordFilterGroupsComponentState';
-import { useFilterableFieldMetadataItems } from '@/object-record/record-filter/hooks/useFilterableFieldMetadataItems';
 import { currentRecordFiltersComponentState } from '@/object-record/record-filter/states/currentRecordFiltersComponentState';
 import { RecordAccessRulesRows } from '@/settings/roles/role-permissions/object-level-permissions/record-level-permissions/independent/RecordAccessRulesRows';
-import { useRecordLevelPermissionFilterActions } from '@/settings/roles/role-permissions/object-level-permissions/record-level-permissions/hooks/useRecordLevelPermissionFilterActions';
+import { useRecordAccessFilterableFields } from '@/settings/roles/role-permissions/object-level-permissions/record-level-permissions/independent/useRecordAccessFilterableFields';
+import { useRecordLevelPermissionFilterActions } from '@/settings/roles/role-permissions/object-level-permissions/record-level-permissions/independent/useRecordLevelPermissionFilterActions';
 import { useRecordLevelPermissionFilterInitialization } from '@/settings/roles/role-permissions/object-level-permissions/record-level-permissions/independent/useRecordLevelPermissionFilterInitialization';
 import { useRecordLevelPermissionSyncToDraftRole } from '@/settings/roles/role-permissions/object-level-permissions/record-level-permissions/independent/useRecordLevelPermissionSyncToDraftRole';
 import { settingsDraftRoleFamilyState } from '@/settings/roles/states/settingsDraftRoleFamilyState';
@@ -59,9 +59,8 @@ export const SettingsRolePermissionsObjectLevelRecordLevelPermissionFilterBuilde
       roleId,
     );
 
-    const { filterableFieldMetadataItems } = useFilterableFieldMetadataItems(
-      objectMetadataItem.id,
-    );
+    const filterableFieldMetadataItems =
+      useRecordAccessFilterableFields(objectMetadataItem);
 
     const setCurrentRecordFilters = useSetAtomComponentState(
       currentRecordFiltersComponentState,
