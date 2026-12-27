@@ -3,7 +3,7 @@
 import { useLingui } from '@lingui/react/macro';
 import { getFilterTypeFromFieldType } from 'twenty-shared/utils';
 
-import { CoreObjectNameSingular, FieldMetadataType } from 'twenty-shared/types';
+import { CoreObjectNameSingular } from 'twenty-shared/types';
 import { useObjectMetadataItem } from '@/object-metadata/hooks/useObjectMetadataItem';
 import { type FieldMetadataItem } from '@/object-metadata/types/FieldMetadataItem';
 import { AdvancedFilterFieldSelectSearchInput } from '@/object-record/advanced-filter/components/AdvancedFilterFieldSelectSearchInput';
@@ -17,8 +17,10 @@ import { objectFilterDropdownIsSelectingCompositeFieldComponentState } from '@/o
 import { objectFilterDropdownSearchInputComponentState } from '@/object-record/object-filter-dropdown/states/objectFilterDropdownSearchInputComponentState';
 import { objectFilterDropdownSubMenuFieldTypeComponentState } from '@/object-record/object-filter-dropdown/states/objectFilterDropdownSubMenuFieldTypeComponentState';
 import { isCompositeFilterableFieldType } from '@/object-record/object-filter-dropdown/utils/isCompositeFilterableFieldType';
-import { RECORD_LEVEL_PERMISSION_PREDICATE_FIELD_TYPES } from '@/settings/roles/role-permissions/object-level-permissions/record-level-permissions/constants/RecordLevelPermissionPredicateFieldTypes';
-import { getComparableWorkspaceMemberRelationFields } from '@/settings/roles/role-permissions/object-level-permissions/record-level-permissions/independent/getComparableWorkspaceMemberRelationFields';
+import {
+  getComparableWorkspaceMemberRelationTargetIds,
+  isPredicateFieldMetadataItem,
+} from '@/settings/roles/role-permissions/object-level-permissions/record-level-permissions/independent/isPredicateFieldMetadataItem';
 import { useRecordAccessFilterableFields } from '@/settings/roles/role-permissions/object-level-permissions/record-level-permissions/independent/useRecordAccessFilterableFields';
 import { DropdownContent } from '@/ui/layout/dropdown/components/DropdownContent';
 import { DropdownMenuItemsContainer } from '@/ui/layout/dropdown/components/DropdownMenuItemsContainer';
@@ -29,7 +31,7 @@ import { SelectableListItem } from '@/ui/layout/selectable-list/components/Selec
 import { useSelectableList } from '@/ui/layout/selectable-list/hooks/useSelectableList';
 import { useAtomComponentState } from '@/ui/utilities/state/jotai/hooks/useAtomComponentState';
 import { useSetAtomComponentState } from '@/ui/utilities/state/jotai/hooks/useSetAtomComponentState';
-import { useContext } from 'react';
+import { useContext, useMemo } from 'react';
 
 type SettingsRolePermissionsObjectLevelRecordLevelPermissionFieldSelectFieldMenuProps =
   {
@@ -61,45 +63,25 @@ export const SettingsRolePermissionsObjectLevelRecordLevelPermissionFieldSelectF
         objectNameSingular: CoreObjectNameSingular.WorkspaceMember,
       });
 
-    const isPredicateFieldMetadataItem = (
-      fieldMetadataItem: FieldMetadataItem,
-    ) => {
-      if (
-        RECORD_LEVEL_PERMISSION_PREDICATE_FIELD_TYPES.includes(
-          fieldMetadataItem.type,
-        )
-      ) {
-        return true;
-      }
+    const workspaceMemberFieldMetadataItems =
+      workspaceMemberObjectMetadataItem?.fields;
 
-      if (fieldMetadataItem.type !== FieldMetadataType.RELATION) {
-        return false;
-      }
-
-      if (
-        fieldMetadataItem.relation?.targetObjectMetadata.nameSingular ===
-        CoreObjectNameSingular.WorkspaceMember
-      ) {
-        return true;
-      }
-
-      return (
-        getComparableWorkspaceMemberRelationFields({
-          workspaceMemberFieldMetadataItems:
-            workspaceMemberObjectMetadataItem?.fields ?? [],
-          targetObjectMetadataId:
-            fieldMetadataItem.relation?.targetObjectMetadata.id,
-        }).length > 0
-      );
-    };
-
+    const comparableWorkspaceMemberRelationTargetIds = useMemo(
+      () =>
+        getComparableWorkspaceMemberRelationTargetIds(
+          workspaceMemberFieldMetadataItems,
+        ),
+      [workspaceMemberFieldMetadataItems],
+    );
+    const searchInput = objectFilterDropdownSearchInput.toLocaleLowerCase();
     const filteredFieldMetadataItems = filterableFieldMetadataItems
       .filter(
         (fieldMetadataItem) =>
-          fieldMetadataItem.label
-            .toLocaleLowerCase()
-            .includes(objectFilterDropdownSearchInput.toLocaleLowerCase()) &&
-          isPredicateFieldMetadataItem(fieldMetadataItem),
+          fieldMetadataItem.label.toLocaleLowerCase().includes(searchInput) &&
+          isPredicateFieldMetadataItem({
+            fieldMetadataItem,
+            comparableWorkspaceMemberRelationTargetIds,
+          }),
       )
       .sort((a, b) => a.label.localeCompare(b.label));
 

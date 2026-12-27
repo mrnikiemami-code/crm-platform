@@ -2,17 +2,59 @@ import { renderHook } from '@testing-library/react';
 
 import { type EnrichedObjectMetadataItem } from '@/object-metadata/types/EnrichedObjectMetadataItem';
 import { getObjectPermissionsForObject } from '@/object-metadata/utils/getObjectPermissionsForObject';
-import { useBuildRecordInputFromRLSPredicates } from '@/object-record/hooks/useBuildRecordInputFromRLSPredicates';
+import {
+  buildRecordInputFromRLSPredicates,
+  useBuildRecordInputFromRLSPredicates,
+} from '@/object-record/hooks/independent/useBuildRecordInputFromRLSPredicates';
+import { useCreateNewRecord } from '@/object-record/hooks/useCreateNewRecord';
+import { useRecordCreationForm } from '@/object-record/record-form/hooks/useRecordCreationForm';
 import { type RecordFilter } from '@/object-record/record-filter/types/RecordFilter';
 import { buildRecordInputFromFilter } from '@/object-record/record-table/utils/buildRecordInputFromFilter';
 import { buildRecordInputFromRLSStaticFilters } from '@/settings/roles/role-permissions/object-level-permissions/record-level-permissions/independent/buildRecordInputFromRLSStaticFilters';
 import { convertPredicateToRecordFilter } from '@/settings/roles/role-permissions/object-level-permissions/record-level-permissions/independent/recordAccessPredicateConversion';
-import { ViewFilterOperand } from 'twenty-shared/types';
+import {
+  FieldMetadataType,
+  RelationType,
+  type RowLevelPermissionPredicateGroup,
+  RowLevelPermissionPredicateGroupLogicalOperator,
+  ViewFilterOperand,
+} from 'twenty-shared/types';
 import {
   type RowLevelPermissionPredicate,
   RowLevelPermissionPredicateOperand,
 } from '~/generated-metadata/graphql';
 
+jest.mock('@/object-record/hooks/useBuildRecordInputFromRLSPredicates', () => ({
+  useBuildRecordInputFromRLSPredicates: () => {
+    throw new Error('Record creation must use the independent defaults hook');
+  },
+}));
+jest.mock('@/object-record/hooks/useCreateOneRecord', () => ({
+  useCreateOneRecord: () => ({ createOneRecord: jest.fn() }),
+}));
+jest.mock('@/object-record/record-form/hooks/useRecordCreationForm', () => ({
+  useRecordCreationForm: jest.fn(),
+}));
+jest.mock('@/object-record/record-index/hooks/useResolveOpenRecordIn', () => ({
+  useResolveOpenRecordIn: jest.fn(),
+}));
+jest.mock('@/object-record/record-store/hooks/useUpsertRecordsInStore', () => ({
+  useUpsertRecordsInStore: () => ({ upsertRecordsInStore: jest.fn() }),
+}));
+jest.mock(
+  '@/object-record/record-title-cell/states/newRecordTitleCellToOpenState',
+  () => ({}),
+);
+jest.mock('@/side-panel/hooks/useOpenRecordInSidePanel', () => ({
+  useOpenRecordInSidePanel: () => ({ openRecordInSidePanel: jest.fn() }),
+}));
+jest.mock('@/side-panel/hooks/useSidePanelMenu', () => ({
+  useSidePanelMenu: () => ({ closeSidePanelMenu: jest.fn() }),
+}));
+jest.mock('@/ui/layout/hooks/useWorkspaceSurface', () => ({
+  useWorkspaceSurface: () => ({ type: 'page' }),
+}));
+jest.mock('~/hooks/useNavigateApp', () => ({ useNavigateApp: jest.fn() }));
 jest.mock('@/auth/states/currentWorkspaceMemberState', () => ({
   currentWorkspaceMemberState: {},
 }));
@@ -204,6 +246,7 @@ describe('RLS NUMERIC record defaults', () => {
           value: '1',
         }),
       ],
+      rowLevelPermissionPredicateGroups: [],
     } as unknown as ReturnType<typeof getObjectPermissionsForObject>);
 
     const { result } = renderHook(() =>
@@ -222,6 +265,279 @@ describe('RLS NUMERIC record defaults', () => {
     expect(convertPredicateToRecordFilter).toHaveBeenCalledWith(
       dynamicPredicate,
       fieldMetadataItemMap.get('dynamic'),
+    );
+
+    const { result: withoutDefault } = renderHook(() =>
+      useBuildRecordInputFromRLSPredicates(),
+    );
+
+    expect(
+      withoutDefault.current.buildRecordInputFromRLSPredicates({
+        objectMetadataItem,
+      }),
+    ).toEqual(result.current.buildRecordInputFromRLSPredicates());
+  });
+});
+
+type RecordInputOptions = Parameters<
+  typeof buildRecordInputFromRLSPredicates
+>[0];
+type Predicate =
+  RecordInputOptions['permissions']['rowLevelPermissionPredicates'][number] & {
+    rowLevelPermissionPredicateGroupId?: string | null;
+  };
+
+const createPredicate = (overrides: Partial<Predicate> = {}): Predicate => ({
+  id: 'predicate',
+  roleId: 'role',
+  objectMetadataId: 'object',
+  fieldMetadataId: 'numeric',
+  operand: RowLevelPermissionPredicateOperand.IS,
+  value: exactValue,
+  subFieldName: null,
+  workspaceMemberFieldMetadataId: null,
+  workspaceMemberSubFieldName: null,
+  rowLevelPermissionPredicateGroupId: null,
+  ...overrides,
+});
+
+const createGroup = (
+  id: string,
+  overrides: Partial<RowLevelPermissionPredicateGroup> = {},
+): RowLevelPermissionPredicateGroup => ({
+  id,
+  roleId: 'role',
+  objectMetadataId: 'object',
+  logicalOperator: RowLevelPermissionPredicateGroupLogicalOperator.AND,
+  parentRowLevelPermissionPredicateGroupId: null,
+  positionInRowLevelPermissionPredicateGroup: null,
+  ...overrides,
+});
+
+const buildDefaults = (
+  predicates: Predicate[],
+  groups: RowLevelPermissionPredicateGroup[] = [],
+  overrides: Partial<RecordInputOptions> = {},
+) =>
+  buildRecordInputFromRLSPredicates({
+    objectMetadataItem,
+    permissions: {
+      rowLevelPermissionPredicates: predicates,
+      rowLevelPermissionPredicateGroups: groups,
+    },
+    timeZone: 'UTC',
+    ...overrides,
+  });
+
+describe('RLS defaults for record creation', () => {
+  it('passes grouped defaults and caller overrides to the native creation form', async () => {
+    jest.mocked(getObjectPermissionsForObject).mockReturnValue({
+      objectMetadataId: objectMetadataItem.id,
+      canReadObjectRecords: true,
+      canUpdateObjectRecords: true,
+      canSoftDeleteObjectRecords: true,
+      canDestroyObjectRecords: true,
+      restrictedFields: {},
+      rowLevelPermissionPredicates: [
+        createPredicate(),
+        createPredicate({
+          id: 'either-number',
+          fieldMetadataId: 'number',
+          value: '5',
+          rowLevelPermissionPredicateGroupId: 'either',
+        }),
+        createPredicate({
+          id: 'either-text',
+          fieldMetadataId: 'text',
+          value: 'alternative',
+          rowLevelPermissionPredicateGroupId: 'either',
+        }),
+      ],
+      rowLevelPermissionPredicateGroups: [
+        createGroup('either', {
+          logicalOperator: RowLevelPermissionPredicateGroupLogicalOperator.OR,
+        }),
+      ],
+    });
+    const requestRecordCreation = jest.fn().mockResolvedValue(undefined);
+    jest
+      .mocked(useRecordCreationForm)
+      .mockReturnValue({ requestRecordCreation });
+    const { result } = renderHook(() =>
+      useCreateNewRecord({ objectMetadataItem }),
+    );
+
+    await result.current.createNewRecord({ name: 'User input' });
+
+    expect(requestRecordCreation).toHaveBeenCalledWith({
+      initialDraftRecord: { amount: exactValue, name: 'User input' },
+      createRecord: expect.any(Function),
+    });
+  });
+
+  it('keeps required AND siblings and never prefills competing OR branches', () => {
+    expect(
+      buildDefaults(
+        [
+          createPredicate({ rowLevelPermissionPredicateGroupId: 'root' }),
+          createPredicate({
+            id: 'direct',
+            fieldMetadataId: 'text',
+            value: 'alternative',
+            rowLevelPermissionPredicateGroupId: 'either',
+          }),
+          createPredicate({
+            id: 'nested',
+            fieldMetadataId: 'dynamic',
+            value: null,
+            workspaceMemberFieldMetadataId: 'not-loaded',
+            rowLevelPermissionPredicateGroupId: 'nested',
+          }),
+          createPredicate({
+            id: 'required',
+            fieldMetadataId: 'number',
+            value: '5',
+            rowLevelPermissionPredicateGroupId: 'unary',
+          }),
+        ],
+        [
+          createGroup('nested', {
+            parentRowLevelPermissionPredicateGroupId: 'either',
+          }),
+          createGroup('either', {
+            logicalOperator: RowLevelPermissionPredicateGroupLogicalOperator.OR,
+            parentRowLevelPermissionPredicateGroupId: 'root',
+          }),
+          createGroup('root'),
+          createGroup('unary', {
+            logicalOperator: RowLevelPermissionPredicateGroupLogicalOperator.OR,
+          }),
+          createGroup('empty', {
+            parentRowLevelPermissionPredicateGroupId: 'unary',
+          }),
+        ],
+      ),
+    ).toEqual({ amount: exactValue, quantity: 5 });
+  });
+
+  it('ignores malformed links and omitted group IDs without losing explicit ungrouped defaults', () => {
+    expect(
+      buildDefaults(
+        [
+          createPredicate(),
+          createPredicate({
+            id: 'cycle',
+            fieldMetadataId: 'text',
+            value: 'cycle',
+            rowLevelPermissionPredicateGroupId: 'cycle',
+          }),
+          createPredicate({
+            id: 'foreign',
+            roleId: 'another-role',
+            fieldMetadataId: 'text',
+            value: 'foreign',
+            rowLevelPermissionPredicateGroupId: 'root',
+          }),
+          createPredicate({
+            id: 'other-object',
+            fieldMetadataId: 'text',
+            value: 'other',
+            rowLevelPermissionPredicateGroupId: 'foreign-object',
+          }),
+          createPredicate({
+            id: 'omitted',
+            fieldMetadataId: 'text',
+            value: 'omitted',
+            rowLevelPermissionPredicateGroupId: undefined,
+          }),
+        ],
+        [
+          createGroup('cycle', {
+            parentRowLevelPermissionPredicateGroupId: 'cycle',
+          }),
+          createGroup('root'),
+          createGroup('foreign-object', { objectMetadataId: 'another-object' }),
+        ],
+      ),
+    ).toEqual({ amount: exactValue });
+  });
+
+  it('merges dynamic and static composite leaves and reads relation foreign keys, including null', () => {
+    const fullNameField = {
+      ...objectMetadataItem.fields[0],
+      id: 'full-name',
+      name: 'fullName',
+      type: FieldMetadataType.FULL_NAME,
+    };
+    const relationField = {
+      ...objectMetadataItem.fields[0],
+      id: 'company',
+      name: 'company',
+      type: FieldMetadataType.RELATION,
+      settings: { relationType: RelationType.MANY_TO_ONE },
+    };
+    const memberRelationField = {
+      ...relationField,
+      id: 'member-company',
+      name: 'memberCompany',
+    };
+    const options = {
+      objectMetadataItem: {
+        ...objectMetadataItem,
+        fields: [fullNameField, relationField],
+      },
+      workspaceMemberFields: [fullNameField, memberRelationField],
+      currentWorkspaceMemberRecord: {
+        fullName: { firstName: 'Member', lastName: 'Surname' },
+        memberCompanyId: null,
+        memberCompany: { id: 'not-the-foreign-key' },
+      },
+    };
+    const predicates = [
+      createPredicate({
+        id: 'first',
+        fieldMetadataId: 'full-name',
+        subFieldName: 'firstName',
+        value: null,
+        workspaceMemberFieldMetadataId: 'full-name',
+        workspaceMemberSubFieldName: 'firstName',
+      }),
+      createPredicate({
+        id: 'last',
+        fieldMetadataId: 'full-name',
+        subFieldName: 'lastName',
+        value: null,
+        workspaceMemberFieldMetadataId: 'full-name',
+        workspaceMemberSubFieldName: 'lastName',
+      }),
+      createPredicate({
+        id: 'static-first',
+        operand: RowLevelPermissionPredicateOperand.CONTAINS,
+        fieldMetadataId: 'full-name',
+        subFieldName: 'firstName',
+        value: 'Static',
+      }),
+      createPredicate({
+        id: 'relation',
+        fieldMetadataId: 'company',
+        value: null,
+        workspaceMemberFieldMetadataId: 'member-company',
+      }),
+    ];
+
+    expect(buildDefaults(predicates, [], options)).toEqual({
+      fullName: { firstName: 'Static', lastName: 'Surname' },
+      companyId: null,
+    });
+    expect(() =>
+      buildDefaults(predicates, [], {
+        ...options,
+        currentWorkspaceMemberRecord: {
+          fullName: options.currentWorkspaceMemberRecord.fullName,
+        },
+      }),
+    ).toThrow(
+      'Current workspace member field value not found for field: memberCompany',
     );
   });
 });
