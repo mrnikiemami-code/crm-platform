@@ -36,13 +36,32 @@ const matchesLikePattern = (
   pattern: string,
   insensitive: boolean,
 ): boolean => {
-  const characters = Array.from(
-    insensitive ? candidate.toLowerCase() : candidate,
-  );
-  const tokens = Array.from(insensitive ? pattern.toLowerCase() : pattern);
-  let matches = characters.map(() => false);
+  const value = insensitive ? candidate.toLowerCase() : candidate;
+  const expression = insensitive ? pattern.toLowerCase() : pattern;
 
-  matches.unshift(true);
+  // Common literal, prefix, suffix and substring filters need no DP table.
+  if (!expression.includes('\\') && !expression.includes('_')) {
+    if (!expression.includes('%')) {
+      return value === expression;
+    }
+
+    const leading = expression.startsWith('%');
+    const trailing = expression.endsWith('%');
+    const literal = expression.slice(leading ? 1 : 0, trailing ? -1 : undefined);
+
+    if (!literal.includes('%')) {
+      if (leading && trailing) return value.includes(literal);
+
+      return leading ? value.endsWith(literal) : value.startsWith(literal);
+    }
+  }
+
+  // One slot per Unicode code point, reused for every token.
+  const characters = Array.from(value);
+  const tokens = Array.from(expression);
+  const matches = new Uint8Array(characters.length + 1);
+
+  matches[0] = 1;
 
   for (let index = 0; index < tokens.length; index++) {
     const escaped = tokens[index] === '\\';
@@ -56,21 +75,23 @@ const matchesLikePattern = (
 
     if (!escaped && token === '%') {
       for (let position = 1; position < matches.length; position++) {
-        matches[position] ||= matches[position - 1];
+        matches[position] |= matches[position - 1];
       }
     } else {
-      matches = [
-        false,
-        ...characters.map(
-          (character, position) =>
-            matches[position] &&
-            ((!escaped && token === '_') || token === character),
-        ),
-      ];
+      // Read the previous row from right to left before overwriting it.
+      const wildcard = !escaped && token === '_';
+
+      for (let position = characters.length; position > 0; position--) {
+        matches[position] =
+          wildcard || token === characters[position - 1]
+            ? matches[position - 1]
+            : 0;
+      }
+      matches[0] = 0;
     }
   }
 
-  return matches[characters.length];
+  return matches[characters.length] === 1;
 };
 
 const normalizeComparable = (

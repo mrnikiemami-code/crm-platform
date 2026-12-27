@@ -33,6 +33,8 @@ export const resolveRowLevelPermissionRecordFilter = ({
     return UNSATISFIABLE_RECORD_FILTER;
   }
 
+  const memberObjectId = internalContext.objectIdByNameSingular.workspaceMember;
+
   return buildRowLevelPermissionRecordFilter({
     flatRowLevelPermissionPredicateMaps:
       internalContext.flatRowLevelPermissionPredicateMaps,
@@ -45,10 +47,11 @@ export const resolveRowLevelPermissionRecordFilter = ({
       userWorkspaceRoleMap: internalContext.userWorkspaceRoleMap,
       apiKeyRoleMap: internalContext.apiKeyRoleMap,
     }),
-    workspaceMember: isUserAuthContext(authContext)
-      ? authContext.workspaceMember
-      : undefined,
-    workspaceMemberObjectMetadataId:
-      internalContext.objectIdByNameSingular.workspaceMember,
+    // Without the member object id a dynamic field's owner cannot be verified.
+    workspaceMember:
+      memberObjectId && isUserAuthContext(authContext)
+        ? authContext.workspaceMember
+        : undefined,
+    workspaceMemberObjectMetadataId: memberObjectId,
   });
 };

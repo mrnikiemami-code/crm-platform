@@ -179,12 +179,21 @@ export const buildRowLevelPermissionRecordFilter = (
       filters.push(compilePredicate(predicate, args));
       filtersByGroup.set(groupId, filters);
 
+      if (!isDefined(groupId) || groupOperators.has(groupId)) {
+        continue;
+      }
+
       const visited = new Set<string>();
-      let currentGroupId = groupId;
+      let currentGroupId: string | null = groupId;
 
       while (isDefined(currentGroupId)) {
         if (visited.has(currentGroupId)) {
           invalidGroup = true;
+          break;
+        }
+
+        // A completed path is reusable only after excluding a cycle in this path.
+        if (groupOperators.has(currentGroupId)) {
           break;
         }
 
@@ -209,7 +218,8 @@ export const buildRowLevelPermissionRecordFilter = (
 
         visited.add(currentGroupId);
         groupOperators.set(currentGroupId, group.logicalOperator);
-        const parentId = group.parentRowLevelPermissionPredicateGroupId ?? null;
+        const parentId: string | null =
+          group.parentRowLevelPermissionPredicateGroupId ?? null;
         const siblings = groupsByParent.get(parentId) ?? new Set<string>();
         siblings.add(currentGroupId);
         groupsByParent.set(parentId, siblings);

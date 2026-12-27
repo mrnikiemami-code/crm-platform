@@ -404,6 +404,42 @@ const verifyPredicate = (
       ).toThrow('Final row level permission value is missing');
     });
 
+    it.each([
+      ['Engineer', 'Engineer', true],
+      ['Engineer', 'Eng%', true],
+      ['Engineer', '%eer', true],
+      ['Engineer', '%gin%', true],
+      ['Engineer', 'Eng%er', true],
+      ['Engineer', '%Eng', false],
+      ['Engineer', 'E%%e_r', true],
+      ['a_b%', 'a\\_b\\%', true],
+      ['axb%', 'a\\_b\\%', false],
+      ['😀', '_', true],
+      ['😀', '__', false],
+      ['', '%', true],
+      ['', '_', false],
+    ] as const)('matches %s against LIKE %s', (value, pattern, expected) => {
+      expect(
+        isRecordMatchingRLSRowLevelPermissionPredicate({
+          record: { ...baseRecord, jobTitle: value },
+          filter: { jobTitle: { like: pattern } },
+          flatObjectMetadata,
+          flatFieldMetadataMaps,
+        }),
+      ).toBe(expected);
+    });
+
+    it('rejects a dangling LIKE escape', () => {
+      expect(() =>
+        isRecordMatchingRLSRowLevelPermissionPredicate({
+          record: baseRecord,
+          filter: { jobTitle: { like: 'Engineer\\' } },
+          flatObjectMetadata,
+          flatFieldMetadataMaps,
+        }),
+      ).toThrow('Invalid trailing escape');
+    });
+
     it('applies SQL LIKE wildcards to the complete value', () => {
       expect(
         isRecordMatchingRLSRowLevelPermissionPredicate({

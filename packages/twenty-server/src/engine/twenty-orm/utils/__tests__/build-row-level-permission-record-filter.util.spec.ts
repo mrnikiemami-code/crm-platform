@@ -366,6 +366,38 @@ describe('independent resolveRowLevelPermissionRecordFilter', () => {
     apiKey: { id: 'restricted-key' },
   } as WorkspaceAuthContext;
 
+  it('requires verified member metadata for dynamic values only', () => {
+    const user = {
+      type: 'user',
+      workspace: { id: workspaceId },
+      userWorkspaceId: 'membership',
+      workspaceMember: buildWorkspaceMember({ locale: 'fr-FR' }),
+    } as UserWorkspaceAuthContext;
+    const resolve = (roleId: string, memberId?: string) =>
+      resolveRowLevelPermissionRecordFilter({
+        authContext: user,
+        internalContext: {
+          ...internalContext,
+          userWorkspaceRoleMap: { membership: roleId },
+          objectIdByNameSingular: memberId
+            ? { workspaceMember: memberId }
+            : ({} as Record<string, string>),
+        },
+        objectMetadata,
+      });
+
+    expect(resolve(LOCALE_BOUND_ROLE_ID, WORKSPACE_MEMBER_OBJECT_ID)).toEqual({
+      name: { ilike: '%fr-FR%' },
+    });
+    expect(resolve(LOCALE_BOUND_ROLE_ID)).toEqual(UNSATISFIABLE_RECORD_FILTER);
+    expect(resolve(LOCALE_BOUND_ROLE_ID, 'different-object')).toEqual(
+      UNSATISFIABLE_RECORD_FILTER,
+    );
+    expect(resolve(USER_ROLE_ID)).toEqual({
+      name: { ilike: '%visible-to-user%' },
+    });
+  });
+
   it('uses the API key role and only the target object rules', () => {
     expect(
       resolveRowLevelPermissionRecordFilter({
@@ -381,6 +413,35 @@ describe('independent resolveRowLevelPermissionRecordFilter', () => {
         objectMetadata: { ...objectMetadata, id: 'other-object' },
       }),
     ).toBeNull();
+  });
+
+  it('rejects an indirect cycle even when group paths are reused', () => {
+    const groups = buildMaps([
+      buildPredicateGroup(
+        'nested-or-group',
+        NESTED_GROUP_ROLE_ID,
+        RowLevelPermissionPredicateGroupLogicalOperator.OR,
+        'nested-and-group',
+      ),
+      buildPredicateGroup(
+        'nested-and-group',
+        NESTED_GROUP_ROLE_ID,
+        RowLevelPermissionPredicateGroupLogicalOperator.AND,
+        'nested-or-group',
+      ),
+    ]) as FlatRowLevelPermissionPredicateGroupMaps;
+
+    expect(
+      buildIndependentRowFilter({
+        flatRowLevelPermissionPredicateMaps,
+        flatRowLevelPermissionPredicateGroupMaps: groups,
+        flatFieldMetadataMaps,
+        objectMetadata,
+        roleIds: [NESTED_GROUP_ROLE_ID],
+        workspaceMember: buildWorkspaceMember({ locale: 'fr-FR' }),
+        workspaceMemberObjectMetadataId: WORKSPACE_MEMBER_OBJECT_ID,
+      }),
+    ).toEqual(UNSATISFIABLE_RECORD_FILTER);
   });
 
   it('denies a role whose stored predicate group refers back to itself', () => {
