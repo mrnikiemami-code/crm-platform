@@ -3,6 +3,7 @@ import {
   MetadataReadability,
   MetadataWritability,
   ObjectOpenRecordIn,
+  RelationType,
   type ObjectRecord,
 } from 'twenty-shared/types';
 
@@ -10,9 +11,19 @@ import { type FlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/typ
 import { type FlatFieldMetadata } from 'src/engine/metadata-modules/flat-field-metadata/types/flat-field-metadata.type';
 import { type FlatObjectMetadata } from 'src/engine/metadata-modules/flat-object-metadata/types/flat-object-metadata.type';
 import { UNSATISFIABLE_RECORD_FILTER } from 'src/engine/twenty-orm/constants/unsatisfiable-record-filter.constant';
-import { isRecordMatchingRLSRowLevelPermissionPredicate } from 'src/engine/twenty-orm/utils/is-record-matching-rls-row-level-permission-predicate.util';
+import { isRecordMatchingRLSRowLevelPermissionPredicate as matchIndependentPredicate } from 'src/engine/twenty-orm/utils/independent-record-access/is-record-matching-rls-row-level-permission-predicate.util';
+import { isRecordMatchingRLSRowLevelPermissionPredicate as matchNativePredicate } from 'src/engine/twenty-orm/utils/is-record-matching-rls-row-level-permission-predicate.util';
 
-describe('isRecordMatchingRLSRowLevelPermissionPredicate', () => {
+const implementations = [
+  ['native', matchNativePredicate, true],
+  ['independent', matchIndependentPredicate, false],
+] as const;
+
+const verifyPredicate = (
+  _: string,
+  isRecordMatchingRLSRowLevelPermissionPredicate: typeof matchIndependentPredicate,
+  matchesPartialAddress: boolean,
+) => {
   const createMockFlatObjectMetadata = (
     fieldIds: string[],
   ): FlatObjectMetadata => ({
@@ -136,6 +147,7 @@ describe('isRecordMatchingRLSRowLevelPermissionPredicate', () => {
       FieldMetadataType.RELATION,
       {
         joinColumnName: 'companyId',
+        relationType: RelationType.MANY_TO_ONE,
       },
     ),
   ];
@@ -283,7 +295,7 @@ describe('isRecordMatchingRLSRowLevelPermissionPredicate', () => {
     expect(result).toBe(false);
   });
 
-  it('matches composite address filters using at least one sub-field', () => {
+  it('evaluates a composite with one matching and one nonmatching subfield', () => {
     const result = isRecordMatchingRLSRowLevelPermissionPredicate({
       record: baseRecord,
       filter: {
@@ -300,7 +312,7 @@ describe('isRecordMatchingRLSRowLevelPermissionPredicate', () => {
       flatFieldMetadataMaps,
     });
 
-    expect(result).toBe(true);
+    expect(result).toBe(matchesPartialAddress);
   });
 
   it('supports relation join column filters', () => {
@@ -357,4 +369,52 @@ describe('isRecordMatchingRLSRowLevelPermissionPredicate', () => {
       }),
     ).toBe(false);
   });
-});
+
+  if (!matchesPartialAddress) {
+    it('does not grant access when negating a comparison against SQL NULL', () => {
+      expect(
+        isRecordMatchingRLSRowLevelPermissionPredicate({
+          record: { ...baseRecord, jobTitle: null },
+          filter: { not: { jobTitle: { eq: 'Engineer' } } },
+          flatObjectMetadata,
+          flatFieldMetadataMaps,
+        }),
+      ).toBe(false);
+    });
+
+    it('compares the physical composite column before presentation defaults', () => {
+      expect(
+        isRecordMatchingRLSRowLevelPermissionPredicate({
+          record: { ...baseRecord, addressAddressCity: null },
+          filter: { not: { address: { addressCity: { eq: 'London' } } } },
+          flatObjectMetadata,
+          flatFieldMetadataMaps,
+        }),
+      ).toBe(false);
+    });
+
+    it('does not interpret an omitted write column as a known SQL NULL', () => {
+      expect(() =>
+        isRecordMatchingRLSRowLevelPermissionPredicate({
+          record: { deletedAt: null },
+          filter: { jobTitle: { is: 'NULL' } },
+          flatObjectMetadata,
+          flatFieldMetadataMaps,
+        }),
+      ).toThrow('Final row level permission value is missing');
+    });
+
+    it('applies SQL LIKE wildcards to the complete value', () => {
+      expect(
+        isRecordMatchingRLSRowLevelPermissionPredicate({
+          record: baseRecord,
+          filter: { jobTitle: { ilike: 'e_g%r' } },
+          flatObjectMetadata,
+          flatFieldMetadataMaps,
+        }),
+      ).toBe(true);
+    });
+  }
+};
+
+describe.each(implementations)('%s RLS record evaluator', verifyPredicate);

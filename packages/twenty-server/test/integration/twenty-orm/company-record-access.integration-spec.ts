@@ -9,15 +9,19 @@ import { getBuiltinModule } from 'node:process';
 
 import { Client } from 'pg';
 
-import { type FindOperator } from 'typeorm';
+import { type DataSource, type FindOperator } from 'typeorm';
+
+import { type UpsertRowLevelPermissionPredicatesInput } from 'src/engine/metadata-modules/row-level-permission-predicate/dtos/inputs/upsert-row-level-permission-predicates.input';
+import { upsertRowLevelPermissionPredicatesQueryFactory } from 'test/integration/metadata/suites/row-level-permission-predicate/utils/upsert-row-level-permission-predicates-query-factory.util';
+import { findRoles } from 'test/integration/metadata/suites/role/utils/find-roles.util';
+import { makeMetadataAPIRequest } from 'test/integration/metadata/suites/utils/make-metadata-api-request.util';
 
 import { type AccessTokenService } from 'src/engine/core-modules/auth/token/services/access-token.service';
 import { type UserWorkspaceAuthContext } from 'src/engine/core-modules/auth/types/workspace-auth-context.type';
 import { AuthProviderEnum } from 'src/engine/core-modules/workspace/types/workspace.type';
 import { type RoleService } from 'src/engine/metadata-modules/role/role.service';
-import { type RowLevelPermissionPredicateService } from 'src/engine/metadata-modules/row-level-permission-predicate/services/row-level-permission-predicate.service';
 import { type PoolQueryExecutor } from 'src/engine/twenty-orm/executor/pool-query-executor';
-import { type WorkspaceRepository } from 'src/engine/twenty-orm/repository/workspace-repository';
+import { WorkspaceRepository } from 'src/engine/twenty-orm/repository/workspace-repository';
 import { buildSystemAuthContext } from 'src/engine/twenty-orm/utils/build-system-auth-context.util';
 import { WorkspaceOrmManager } from 'src/engine/twenty-orm/workspace-orm.manager';
 import { STANDARD_OBJECTS } from 'twenty-shared/metadata';
@@ -32,7 +36,137 @@ import { type UserRoleService } from 'src/engine/metadata-modules/user-role/user
 import { getAppProviderByClassName } from 'test/integration/utils/get-app-provider-by-class-name.util';
 import { jestExpectToBeDefined } from 'test/utils/jest-expect-to-be-defined.util.test';
 
-const FIXTURE_MEMBERS = Array.from({ length: 2 }, () => ({
+import { buildRowLevelPermissionRecordFilter as buildIndependentFilter } from 'src/engine/twenty-orm/utils/independent-record-access/build-row-level-permission-record-filter.util';
+import { isRecordMatchingRLSRowLevelPermissionPredicate as matchIndependentPredicate } from 'src/engine/twenty-orm/utils/independent-record-access/is-record-matching-rls-row-level-permission-predicate.util';
+import { renderRowLevelPermissionFilterToSql as renderIndependentFilter } from 'src/engine/twenty-orm/utils/independent-record-access/render-row-level-permission-filter-to-sql.util';
+import { resolveRowLevelPermissionRecordFilter as resolveIndependentFilter } from 'src/engine/twenty-orm/utils/independent-record-access/resolve-row-level-permission-record-filter.util';
+import { resolveWorkspaceMemberPredicateValue as resolveIndependentMemberValue } from 'src/engine/twenty-orm/utils/independent-record-access/resolve-workspace-member-predicate-value.util';
+import { resolveWorkspaceMemberPredicateValue as resolveNativeMemberValue } from 'src/engine/twenty-orm/utils/resolve-workspace-member-predicate-value.util';
+import { validateRLSPredicatesForRecords as validateIndependentWrites } from 'src/engine/twenty-orm/utils/independent-record-access/validate-rls-predicates-for-records.util';
+import { buildRowLevelPermissionRecordFilter as buildNativeFilter } from 'src/engine/twenty-orm/utils/build-row-level-permission-record-filter.util';
+import { isRecordMatchingRLSRowLevelPermissionPredicate as matchNativePredicate } from 'src/engine/twenty-orm/utils/is-record-matching-rls-row-level-permission-predicate.util';
+import { renderRowLevelPermissionFilterToSql as renderNativeFilter } from 'src/engine/twenty-orm/utils/render-row-level-permission-filter-to-sql.util';
+import { resolveRowLevelPermissionRecordFilter as resolveNativeFilter } from 'src/engine/twenty-orm/utils/resolve-row-level-permission-record-filter.util';
+import { validateRLSPredicatesForRecords as validateNativeWrites } from 'src/engine/twenty-orm/utils/validate-rls-predicates-for-records.util';
+
+function traceFunction(moduleName: string, functionName: string) {
+  const actual = jest.requireActual(moduleName);
+
+  return { ...actual, [functionName]: jest.fn(actual[functionName]) };
+}
+
+const traceRepository = (
+  repository: WorkspaceRepository,
+): WorkspaceRepository => {
+  const options = repository['options'];
+
+  // Global setup loads the app outside Jest's module registry.
+  const tracedRepository = new WorkspaceRepository(options);
+
+  tracedRepository.formatResult = repository.formatResult.bind(repository);
+
+  return tracedRepository;
+};
+
+jest.mock(
+  'src/engine/twenty-orm/utils/independent-record-access/build-row-level-permission-record-filter.util',
+  () =>
+    traceFunction(
+      'src/engine/twenty-orm/utils/independent-record-access/build-row-level-permission-record-filter.util',
+      'buildRowLevelPermissionRecordFilter',
+    ),
+);
+jest.mock(
+  'src/engine/twenty-orm/utils/independent-record-access/is-record-matching-rls-row-level-permission-predicate.util',
+  () =>
+    traceFunction(
+      'src/engine/twenty-orm/utils/independent-record-access/is-record-matching-rls-row-level-permission-predicate.util',
+      'isRecordMatchingRLSRowLevelPermissionPredicate',
+    ),
+);
+jest.mock(
+  'src/engine/twenty-orm/utils/independent-record-access/render-row-level-permission-filter-to-sql.util',
+  () =>
+    traceFunction(
+      'src/engine/twenty-orm/utils/independent-record-access/render-row-level-permission-filter-to-sql.util',
+      'renderRowLevelPermissionFilterToSql',
+    ),
+);
+jest.mock(
+  'src/engine/twenty-orm/utils/independent-record-access/resolve-row-level-permission-record-filter.util',
+  () =>
+    traceFunction(
+      'src/engine/twenty-orm/utils/independent-record-access/resolve-row-level-permission-record-filter.util',
+      'resolveRowLevelPermissionRecordFilter',
+    ),
+);
+jest.mock(
+  'src/engine/twenty-orm/utils/independent-record-access/validate-rls-predicates-for-records.util',
+  () =>
+    traceFunction(
+      'src/engine/twenty-orm/utils/independent-record-access/validate-rls-predicates-for-records.util',
+      'validateRLSPredicatesForRecords',
+    ),
+);
+jest.mock(
+  'src/engine/twenty-orm/utils/build-row-level-permission-record-filter.util',
+  () =>
+    traceFunction(
+      'src/engine/twenty-orm/utils/build-row-level-permission-record-filter.util',
+      'buildRowLevelPermissionRecordFilter',
+    ),
+);
+jest.mock(
+  'src/engine/twenty-orm/utils/is-record-matching-rls-row-level-permission-predicate.util',
+  () =>
+    traceFunction(
+      'src/engine/twenty-orm/utils/is-record-matching-rls-row-level-permission-predicate.util',
+      'isRecordMatchingRLSRowLevelPermissionPredicate',
+    ),
+);
+jest.mock(
+  'src/engine/twenty-orm/utils/render-row-level-permission-filter-to-sql.util',
+  () =>
+    traceFunction(
+      'src/engine/twenty-orm/utils/render-row-level-permission-filter-to-sql.util',
+      'renderRowLevelPermissionFilterToSql',
+    ),
+);
+jest.mock(
+  'src/engine/twenty-orm/utils/resolve-row-level-permission-record-filter.util',
+  () =>
+    traceFunction(
+      'src/engine/twenty-orm/utils/resolve-row-level-permission-record-filter.util',
+      'resolveRowLevelPermissionRecordFilter',
+    ),
+);
+jest.mock(
+  'src/engine/twenty-orm/utils/validate-rls-predicates-for-records.util',
+  () =>
+    traceFunction(
+      'src/engine/twenty-orm/utils/validate-rls-predicates-for-records.util',
+      'validateRLSPredicatesForRecords',
+    ),
+);
+
+jest.mock(
+  'src/engine/twenty-orm/utils/independent-record-access/resolve-workspace-member-predicate-value.util',
+  () =>
+    traceFunction(
+      'src/engine/twenty-orm/utils/independent-record-access/resolve-workspace-member-predicate-value.util',
+      'resolveWorkspaceMemberPredicateValue',
+    ),
+);
+jest.mock(
+  'src/engine/twenty-orm/utils/resolve-workspace-member-predicate-value.util',
+  () =>
+    traceFunction(
+      'src/engine/twenty-orm/utils/resolve-workspace-member-predicate-value.util',
+      'resolveWorkspaceMemberPredicateValue',
+    ),
+);
+
+const FIXTURE_MEMBERS = Array.from({ length: 3 }, () => ({
   userId: randomUUID(),
   userWorkspaceId: randomUUID(),
   memberId: randomUUID(),
@@ -111,6 +245,7 @@ describe('Company record access prototype', () => {
   let workspaceSchema: string;
   let memberToken: string;
   let otherMemberToken: string;
+  let adminToken: string;
   let userAuth: UserWorkspaceAuthContext;
   let systemAuth: ReturnType<typeof buildSystemAuthContext>;
   let fixtureUsersCreated = false;
@@ -172,12 +307,51 @@ describe('Company record access prototype', () => {
       userAuth,
     );
 
-  beforeAll(async () => {
-    const [database] = await global.testDataSource.query(
-      'SELECT current_database() AS name',
+  const withLeadRepository = (
+    useSystem: boolean,
+    run: (repository: WorkspaceRepository) => Promise<void>,
+  ) =>
+    manager.executeInWorkspaceContext(
+      () =>
+        run(
+          manager.getRepository(
+            'eventLead',
+            useSystem
+              ? { shouldBypassPermissionChecks: true }
+              : { intersectionOf: [roleId] },
+            { shouldSkipEventEmission: true },
+          ),
+        ),
+      useSystem ? systemAuth : userAuth,
     );
 
-    expect(database.name).toBe('crm_company_access_test');
+  beforeAll(async () => {
+    const applicationDataSource =
+      getAppProviderByClassName<DataSource>('DataSource');
+    const identityQuery = `SELECT current_database() AS name,
+      current_user AS account, inet_server_addr()::text AS host,
+      inet_server_port() AS port`;
+
+    expect(runtimeEnv.NODE_ENV).toBe('test');
+    expect(Boolean(runtimeEnv.PG_DATABASE_URL)).toBe(true);
+    for (const { options } of [applicationDataSource, global.testDataSource]) {
+      expect(
+        options.type === 'postgres' &&
+          options.url === runtimeEnv.PG_DATABASE_URL,
+      ).toBe(true);
+    }
+
+    const [database] = await global.testDataSource.query(identityQuery);
+
+    expect(database).toEqual({
+      name: 'crm_company_access_test',
+      account: 'access01_phase3_runner',
+      host: expect.any(String),
+      port: 5432,
+    });
+    expect(await applicationDataSource.query(identityQuery)).toEqual([
+      database,
+    ]);
 
     const [fixture] = await global.testDataSource.query(
       `SELECT w.id AS "workspaceId", w."databaseSchema" FROM core.workspace w
@@ -199,9 +373,11 @@ describe('Company record access prototype', () => {
     );
 
     const roles = getAppProviderByClassName<RoleService>('RoleService');
-    expect(await roles.getWorkspaceRoles(workspaceId)).toEqual(
-      expect.arrayContaining([expect.objectContaining({ label: 'Admin' })]),
+    const adminRole = (await roles.getWorkspaceRoles(workspaceId)).find(
+      ({ label, canUpdateAllSettings }) =>
+        label === 'Admin' && canUpdateAllSettings,
     );
+    jestExpectToBeDefined(adminRole);
 
     const keys = getAppProviderByClassName<JwtKeyManagerService>(
       'JwtKeyManagerService',
@@ -317,14 +493,18 @@ describe('Company record access prototype', () => {
 
     const userRoles =
       getAppProviderByClassName<UserRoleService>('UserRoleService');
+    const [member, otherMember, admin] = FIXTURE_MEMBERS;
     await userRoles.assignRoleToManyUserWorkspace({
       workspaceId,
       roleId,
-      userWorkspaceIds: FIXTURE_MEMBERS.map(
-        ({ userWorkspaceId }) => userWorkspaceId,
-      ),
+      userWorkspaceIds: [member.userWorkspaceId, otherMember.userWorkspaceId],
     });
-    [memberToken, otherMemberToken] = await Promise.all(
+    await userRoles.assignRoleToManyUserWorkspace({
+      workspaceId,
+      roleId: adminRole.id,
+      userWorkspaceIds: [admin.userWorkspaceId],
+    });
+    [memberToken, otherMemberToken, adminToken] = await Promise.all(
       FIXTURE_MEMBERS.map(({ userId }) => issueToken(userId)),
     );
 
@@ -409,6 +589,7 @@ describe('Company record access prototype', () => {
 
   afterEach(() => {
     delete runtimeEnv.RECORD_ACCESS_TEST_MAPPING;
+    delete process.env.RECORD_ACCESS_TEST_MAPPING;
   });
 
   afterAll(async () => {
@@ -713,30 +894,22 @@ describe('Company record access prototype', () => {
     const owned = randomUUID();
     const other = randomUUID();
     const ids = [owned, other];
-    const withLeadRepository = (
-      useSystem: boolean,
-      run: (repository: WorkspaceRepository) => Promise<void>,
-    ) =>
-      manager.executeInWorkspaceContext(
-        () =>
-          run(
-            manager.getRepository(
-              'eventLead',
-              useSystem
-                ? { shouldBypassPermissionChecks: true }
-                : { intersectionOf: [roleId] },
-              { shouldSkipEventEmission: true },
-            ),
-          ),
-        useSystem ? systemAuth : userAuth,
-      );
 
     try {
       await withLeadRepository(true, async (lead) => {
-        await lead.insert([
-          { id: owned, name: FIXTURE_LABEL, assignedToId: OWN_MEMBER },
-          { id: other, name: FIXTURE_LABEL, assignedToId: OTHER_MEMBER },
-        ]);
+        const actor = { name: 'Record access fixture' };
+
+        await lead.insert(
+          [
+            { id: owned, assignedToId: OWN_MEMBER },
+            { id: other, assignedToId: OTHER_MEMBER },
+          ].map((record) => ({
+            ...record,
+            name: FIXTURE_LABEL,
+            createdBy: actor,
+            updatedBy: actor,
+          })),
+        );
       });
 
       runtimeEnv.RECORD_ACCESS_TEST_MAPPING = JSON.stringify({
@@ -769,48 +942,349 @@ describe('Company record access prototype', () => {
         expect((await lead.softDelete(owned)).affected).toBe(1);
         expect((await lead.restore(owned)).affected).toBe(1);
       });
-    } finally {
       await withLeadRepository(true, async (lead) => {
         expect((await lead.findOneBy(whereId(other)))?.name).toBe(
           FIXTURE_LABEL,
         );
+      });
+    } finally {
+      await withLeadRepository(true, async (lead) => {
         await lead.delete(whereId(ids));
       });
     }
   });
 
-  it('does not let ALL override a native row restriction', async () => {
-    const [company] = await global.testDataSource.query(
-      `SELECT o.id, f.id AS "fieldId" FROM core."objectMetadata" o
-       JOIN core."fieldMetadata" f ON f."objectMetadataId" = o.id AND f.name = 'name'
-       WHERE o."workspaceId" = $1 AND o."nameSingular" = 'company'`,
-      [workspaceId],
-    );
-    expect(company).toBeDefined();
-
-    const predicates =
-      getAppProviderByClassName<RowLevelPermissionPredicateService>(
-        'RowLevelPermissionPredicateService',
+  it('persists native Role/Object rules and does not let ALL override them', async () => {
+    const objects: { name: string; id: string; fieldId: string }[] =
+      await global.testDataSource.query(
+        `SELECT o."nameSingular" AS name, o.id, f.id AS "fieldId"
+         FROM core."objectMetadata" o
+         JOIN core."fieldMetadata" f ON f."objectMetadataId" = o.id AND f.name = 'name'
+         WHERE o."workspaceId" = $1 AND o."nameSingular" IN ('company', 'eventLead', 'workspaceMember')`,
+        [workspaceId],
       );
-    await predicates.upsertRowLevelPermissionPredicates({
-      workspaceId,
-      input: {
-        roleId,
-        objectMetadataId: company.id,
-        predicates: [
-          {
-            fieldMetadataId: company.fieldId,
-            operand: RowLevelPermissionPredicateOperand.CONTAINS,
-            value: `${FIXTURE_LABEL} B`,
-          },
-        ],
-        predicateGroups: [],
+    const company = objects.find(({ name }) => name === 'company');
+    const lead = objects.find(({ name }) => name === 'eventLead');
+    const member = objects.find(({ name }) => name === 'workspaceMember');
+
+    jestExpectToBeDefined(company);
+    jestExpectToBeDefined(lead);
+    jestExpectToBeDefined(member);
+
+    const save = (
+      objectMetadataId: string,
+      predicates: UpsertRowLevelPermissionPredicatesInput['predicates'],
+      token = adminToken,
+    ) =>
+      makeMetadataAPIRequest(
+        upsertRowLevelPermissionPredicatesQueryFactory({
+          input: { roleId, objectMetadataId, predicates, predicateGroups: [] },
+        }),
+        token,
+      );
+    const condition = (
+      fieldMetadataId: string,
+      value: string,
+      id?: string,
+    ) => ({
+      id,
+      fieldMetadataId,
+      operand: RowLevelPermissionPredicateOperand.CONTAINS,
+      value,
+    });
+    const readRoleRules = async () => {
+      const { data, errors } = await findRoles({
+        gqlFields:
+          'id rowLevelPermissionPredicates { id objectMetadataId value }',
+        token: adminToken,
+      });
+
+      expect(errors).toBeUndefined();
+
+      return data?.getRoles.find(({ id }) => id === roleId)
+        ?.rowLevelPermissionPredicates;
+    };
+
+    const readStoredRules = () =>
+      global.testDataSource.query(
+        `SELECT id, "objectMetadataId", value FROM core."rowLevelPermissionPredicate"
+         WHERE "workspaceId" = $1 AND "roleId" = $2 AND "deletedAt" IS NULL`,
+        [workspaceId, roleId],
+      );
+
+    const companyRule = condition(company.fieldId, `${FIXTURE_LABEL} B`);
+    const unauthorized = await save(company.id, [companyRule], memberToken);
+
+    expect(unauthorized.body.errors).toEqual(expect.any(Array));
+    expect(await readRoleRules()).toEqual([]);
+
+    const savedLead = await save(lead.id, [
+      condition(lead.fieldId, FIXTURE_LABEL),
+    ]);
+    expect(savedLead.body.errors).toBeUndefined();
+    const leadPredicate =
+      savedLead.body.data.upsertRowLevelPermissionPredicates.predicates[0];
+    const saved = await save(company.id, [
+      companyRule,
+      {
+        fieldMetadataId: company.fieldId,
+        operand: RowLevelPermissionPredicateOperand.DOES_NOT_CONTAIN,
+        workspaceMemberFieldMetadataId: member.fieldId,
+        workspaceMemberSubFieldName: 'firstName',
       },
+    ]);
+    expect(saved.body.errors).toBeUndefined();
+    const predicate =
+      saved.body.data.upsertRowLevelPermissionPredicates.predicates.find(
+        ({ value }: { value: unknown }) => value === companyRule.value,
+      );
+
+    jestExpectToBeDefined(predicate);
+
+    expect(await readRoleRules()).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: predicate.id,
+          objectMetadataId: company.id,
+        }),
+        expect.objectContaining({
+          id: leadPredicate.id,
+          objectMetadataId: lead.id,
+        }),
+      ]),
+    );
+    mode('ALL');
+    process.env.RECORD_ACCESS_TEST_MAPPING =
+      runtimeEnv.RECORD_ACCESS_TEST_MAPPING;
+    jest.clearAllMocks();
+    const allowedName = `${FIXTURE_LABEL} B`;
+    const extraCompany = WRITE_COMPANIES[2];
+
+    await withUser(async (appRepository) => {
+      const repository = traceRepository(appRepository);
+      const executor = repository['options'].executor as PoolQueryExecutor;
+      const query = jest.spyOn(executor, 'execute');
+
+      try {
+        const visible = await repository.findBy(whereId(COMPANY_IDS));
+
+        expect(visible.map(({ id }) => id)).toEqual([OTHER_COMPANY]);
+        expect(query).toHaveBeenCalledWith(
+          expect.objectContaining({
+            text: expect.stringMatching(/"company"\."name"::text ILIKE \$\d+/),
+            values: expect.arrayContaining([
+              `%${allowedName}%`,
+              '%Record access fixture%',
+            ]),
+          }),
+        );
+      } finally {
+        query.mockRestore();
+      }
+
+      await expect(
+        repository.insert({ id: extraCompany, name: allowedName }),
+      ).resolves.toMatchObject({
+        identifiers: [{ id: extraCompany }],
+      });
+      await expect(
+        repository.update(extraCompany, {
+          name: `${allowedName} Record access fixture`,
+        }),
+      ).rejects.toMatchObject({ code: 'RLS_VALIDATION_FAILED' });
+      await expect(
+        appRepository.updateMany([
+          {
+            criteria: extraCompany,
+            partialEntity: { name: `${allowedName} valid` },
+          },
+          {
+            criteria: OTHER_COMPANY,
+            partialEntity: { name: 'Outside the policy' },
+          },
+        ]),
+      ).rejects.toMatchObject({ code: 'RLS_VALIDATION_FAILED' });
+      expect((await repository.findOneBy(whereId(extraCompany)))?.name).toBe(
+        allowedName,
+      );
+      expect((await repository.findOneBy(whereId(OTHER_COMPANY)))?.name).toBe(
+        allowedName,
+      );
+      expect((await repository.delete(extraCompany)).affected).toBe(1);
     });
 
-    mode('ALL');
+    const implementations = {
+      resolveRowLevelPermissionRecordFilter: [
+        resolveIndependentFilter,
+        resolveNativeFilter,
+      ],
+      buildRowLevelPermissionRecordFilter: [
+        buildIndependentFilter,
+        buildNativeFilter,
+      ],
+      resolveWorkspaceMemberPredicateValue: [
+        resolveIndependentMemberValue,
+        resolveNativeMemberValue,
+      ],
+      renderRowLevelPermissionFilterToSql: [
+        renderIndependentFilter,
+        renderNativeFilter,
+      ],
+      isRecordMatchingRLSRowLevelPermissionPredicate: [
+        matchIndependentPredicate,
+        matchNativePredicate,
+      ],
+      validateRLSPredicatesForRecords: [
+        validateIndependentWrites,
+        validateNativeWrites,
+      ],
+    };
+
+    expect(
+      Object.fromEntries(
+        Object.entries(implementations).map(
+          ([contract, [independent, native]]) => [
+            contract,
+            {
+              independent: jest.mocked(independent).mock.calls.length > 0,
+              native: jest.mocked(native).mock.calls.length,
+            },
+          ],
+        ),
+      ),
+    ).toEqual(
+      Object.fromEntries(
+        Object.keys(implementations).map((contract) => [
+          contract,
+          { independent: true, native: 0 },
+        ]),
+      ),
+    );
+
     expect(getListedIds(await list())).toEqual([OTHER_COMPANY]);
+
+    const leadRecordId = randomUUID();
+    const hiddenLeadRecordId = randomUUID();
+    const leadIds = [leadRecordId, hiddenLeadRecordId];
+
+    try {
+      await withLeadRepository(true, async (repository) => {
+        const actor = { name: 'Record access fixture' };
+
+        await repository.insert(
+          [
+            { id: leadRecordId, name: FIXTURE_LABEL },
+            { id: hiddenLeadRecordId, name: 'Outside the policy' },
+          ].map((record) => ({
+            ...record,
+            createdBy: actor,
+            updatedBy: actor,
+            assignedToId: OWN_MEMBER,
+          })),
+        );
+      });
+      await withLeadRepository(false, async (appRepository) => {
+        runtimeEnv.RECORD_ACCESS_TEST_MAPPING = JSON.stringify({
+          [workspaceId]: {
+            [appRepository['options'].flatObjectMetadata.universalIdentifier]: {
+              [roleId]: 'ALL',
+            },
+          },
+        });
+        process.env.RECORD_ACCESS_TEST_MAPPING =
+          runtimeEnv.RECORD_ACCESS_TEST_MAPPING;
+        jest.clearAllMocks();
+        const repository = traceRepository(appRepository);
+
+        expect(
+          (await repository.findBy(whereId(leadIds))).map(({ id }) => id),
+        ).toEqual([leadRecordId]);
+        await expect(
+          repository.update(leadRecordId, { name: `${FIXTURE_LABEL} allowed` }),
+        ).resolves.toMatchObject({ affected: 1 });
+        await expect(
+          repository.update(leadRecordId, { name: 'Outside the policy' }),
+        ).rejects.toMatchObject({ code: 'RLS_VALIDATION_FAILED' });
+        expect((await repository.findOneBy(whereId(leadRecordId)))?.name).toBe(
+          `${FIXTURE_LABEL} allowed`,
+        );
+        expect(renderIndependentFilter).toHaveBeenCalledWith(
+          expect.objectContaining({
+            objectMetadata: expect.objectContaining({ id: lead.id }),
+          }),
+        );
+        expect(validateIndependentWrites).toHaveBeenCalledWith(
+          expect.objectContaining({
+            objectMetadata: expect.objectContaining({ id: lead.id }),
+          }),
+        );
+        expect(renderNativeFilter).not.toHaveBeenCalled();
+        expect(validateNativeWrites).not.toHaveBeenCalled();
+      });
+    } finally {
+      await withLeadRepository(true, async (repository) => {
+        await repository.delete(whereId(leadIds));
+      });
+    }
+
     mode('OWN');
     expect(getListedIds(await list())).toEqual([]);
+    delete runtimeEnv.RECORD_ACCESS_TEST_MAPPING;
+    delete process.env.RECORD_ACCESS_TEST_MAPPING;
+    jest.clearAllMocks();
+    await withUser(async (repository) => {
+      const visible = await traceRepository(repository).findBy(
+        whereId(COMPANY_IDS),
+      );
+
+      expect(visible.map(({ id }) => id)).toEqual([OTHER_COMPANY]);
+    });
+    expect(resolveNativeFilter).toHaveBeenCalled();
+    expect(renderNativeFilter).toHaveBeenCalled();
+    expect(resolveIndependentFilter).not.toHaveBeenCalled();
+    expect(renderIndependentFilter).not.toHaveBeenCalled();
+
+    const rejected = await save(company.id, [
+      condition(company.fieldId, `${FIXTURE_LABEL} A`, predicate.id),
+      condition(lead.fieldId, FIXTURE_LABEL),
+    ]);
+    expect(rejected.body.errors).toEqual(expect.any(Array));
+    expect(await readStoredRules()).toEqual(
+      expect.arrayContaining([
+        {
+          id: predicate.id,
+          objectMetadataId: company.id,
+          value: `${FIXTURE_LABEL} B`,
+        },
+        {
+          id: leadPredicate.id,
+          objectMetadataId: lead.id,
+          value: FIXTURE_LABEL,
+        },
+      ]),
+    );
+    expect(getListedIds(await list())).toEqual([OTHER_COMPANY]);
+    expect(await readRoleRules()).toContainEqual(
+      expect.objectContaining({
+        id: predicate.id,
+        value: `${FIXTURE_LABEL} B`,
+      }),
+    );
+
+    const updated = await save(company.id, [
+      condition(company.fieldId, `${FIXTURE_LABEL} A`, predicate.id),
+    ]);
+    expect(updated.body.errors).toBeUndefined();
+    expect(getListedIds(await list())).toEqual([OWN_COMPANY]);
+
+    const removed = await save(company.id, []);
+    expect(removed.body.errors).toBeUndefined();
+    expect(getListedIds(await list())).toHaveLength(3);
+    expect(await readRoleRules()).toEqual([
+      expect.objectContaining({
+        id: leadPredicate.id,
+        objectMetadataId: lead.id,
+      }),
+    ]);
   });
 });

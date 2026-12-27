@@ -3,7 +3,10 @@ import {
   RowLevelPermissionPredicateGroupLogicalOperator,
 } from 'twenty-shared/types';
 
-import { type UserWorkspaceAuthContext } from 'src/engine/core-modules/auth/types/workspace-auth-context.type';
+import {
+  type UserWorkspaceAuthContext,
+  type WorkspaceAuthContext,
+} from 'src/engine/core-modules/auth/types/workspace-auth-context.type';
 import { type FlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/types/flat-entity-maps.type';
 import { addFlatEntityToFlatEntityMapsOrThrow } from 'src/engine/metadata-modules/flat-entity/utils/add-flat-entity-to-flat-entity-maps-or-throw.util';
 import { createEmptyFlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/constant/create-empty-flat-entity-maps.constant';
@@ -13,6 +16,8 @@ import { type FlatRowLevelPermissionPredicateGroupMaps } from 'src/engine/metada
 import { type FlatRowLevelPermissionPredicateMaps } from 'src/engine/metadata-modules/row-level-permission-predicate/types/flat-row-level-permission-predicate-maps.type';
 import { UNSATISFIABLE_RECORD_FILTER } from 'src/engine/twenty-orm/constants/unsatisfiable-record-filter.constant';
 import { buildRowLevelPermissionRecordFilter } from 'src/engine/twenty-orm/utils/build-row-level-permission-record-filter.util';
+import { buildRowLevelPermissionRecordFilter as buildIndependentRowFilter } from 'src/engine/twenty-orm/utils/independent-record-access/build-row-level-permission-record-filter.util';
+import { resolveRowLevelPermissionRecordFilter } from 'src/engine/twenty-orm/utils/independent-record-access/resolve-row-level-permission-record-filter.util';
 
 const OBJECT_ID = 'object-1';
 const WORKSPACE_MEMBER_OBJECT_ID = 'workspace-member-object';
@@ -173,6 +178,7 @@ const buildPredicateGroup = (
   id,
   universalIdentifier: id,
   roleId,
+  objectMetadataId: OBJECT_ID,
   logicalOperator,
   parentRowLevelPermissionPredicateGroupId,
   deletedAt: null,
@@ -213,20 +219,22 @@ const buildWorkspaceMember = (workspaceMember: Record<string, unknown>) =>
     ...workspaceMember,
   }) as unknown as UserWorkspaceAuthContext['workspaceMember'];
 
-const build = (
-  roleIds: string[],
-  workspaceMember?: UserWorkspaceAuthContext['workspaceMember'],
-) =>
-  buildRowLevelPermissionRecordFilter({
-    flatRowLevelPermissionPredicateMaps,
-    flatRowLevelPermissionPredicateGroupMaps,
-    flatFieldMetadataMaps,
-    objectMetadata: flatObjectMetadata,
-    roleIds,
-    workspaceMember,
-  });
-
-describe('buildRowLevelPermissionRecordFilter', () => {
+describe.each([
+  { implementation: 'native', compile: buildRowLevelPermissionRecordFilter },
+  { implementation: 'independent', compile: buildIndependentRowFilter },
+])('$implementation buildRowLevelPermissionRecordFilter', ({ compile }) => {
+  const build = (
+    roleIds: string[],
+    workspaceMember?: UserWorkspaceAuthContext['workspaceMember'],
+  ) =>
+    compile({
+      flatRowLevelPermissionPredicateMaps,
+      flatRowLevelPermissionPredicateGroupMaps,
+      flatFieldMetadataMaps,
+      objectMetadata: flatObjectMetadata,
+      roleIds,
+      workspaceMember,
+    });
   it('should return null when no role is given', () => {
     expect(build([])).toBeNull();
   });
@@ -337,5 +345,74 @@ describe('buildRowLevelPermissionRecordFilter', () => {
         ],
       });
     });
+  });
+});
+
+describe('independent resolveRowLevelPermissionRecordFilter', () => {
+  const workspaceId = 'workspace-1';
+  const objectMetadata = { ...flatObjectMetadata, workspaceId };
+  const internalContext = {
+    workspaceId,
+    flatFieldMetadataMaps,
+    flatRowLevelPermissionPredicateMaps,
+    flatRowLevelPermissionPredicateGroupMaps,
+    apiKeyRoleMap: { 'restricted-key': USER_ROLE_ID },
+    userWorkspaceRoleMap: {},
+    objectIdByNameSingular: { workspaceMember: WORKSPACE_MEMBER_OBJECT_ID },
+  };
+  const authContext = {
+    type: 'apiKey',
+    workspace: { id: workspaceId },
+    apiKey: { id: 'restricted-key' },
+  } as WorkspaceAuthContext;
+
+  it('uses the API key role and only the target object rules', () => {
+    expect(
+      resolveRowLevelPermissionRecordFilter({
+        authContext,
+        internalContext,
+        objectMetadata,
+      }),
+    ).toEqual({ name: { ilike: '%visible-to-user%' } });
+    expect(
+      resolveRowLevelPermissionRecordFilter({
+        authContext,
+        internalContext,
+        objectMetadata: { ...objectMetadata, id: 'other-object' },
+      }),
+    ).toBeNull();
+  });
+
+  it('denies a role whose stored predicate group refers back to itself', () => {
+    const groupMaps = buildMaps([
+      buildPredicateGroup(
+        'or-group',
+        OR_GROUP_ROLE_ID,
+        RowLevelPermissionPredicateGroupLogicalOperator.OR,
+        'or-group',
+      ),
+    ]) as FlatRowLevelPermissionPredicateGroupMaps;
+
+    expect(
+      resolveRowLevelPermissionRecordFilter({
+        authContext,
+        internalContext: {
+          ...internalContext,
+          flatRowLevelPermissionPredicateGroupMaps: groupMaps,
+          apiKeyRoleMap: { 'restricted-key': OR_GROUP_ROLE_ID },
+        },
+        objectMetadata,
+      }),
+    ).toEqual(UNSATISFIABLE_RECORD_FILTER);
+  });
+
+  it('does not interpret an out-of-workspace scope as unrestricted', () => {
+    expect(
+      resolveRowLevelPermissionRecordFilter({
+        authContext,
+        internalContext,
+        objectMetadata: { ...objectMetadata, workspaceId: 'other-workspace' },
+      }),
+    ).toEqual(UNSATISFIABLE_RECORD_FILTER);
   });
 });

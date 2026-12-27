@@ -9,6 +9,7 @@ import {
 import { combineSqlConditions } from 'src/engine/twenty-orm/utils/combine-sql-conditions.util';
 import { isObjectOperationPermitted } from 'src/engine/twenty-orm/utils/is-object-operation-permitted.util';
 import { renderMetadataRecordAccessCondition } from 'src/engine/twenty-orm/utils/apply-metadata-record-access.util';
+import { renderRowLevelPermissionFilterToSql as renderIndependentRowLevelPermissionFilterToSql } from 'src/engine/twenty-orm/utils/independent-record-access/render-row-level-permission-filter-to-sql.util';
 import { renderRowLevelPermissionFilterToSql } from 'src/engine/twenty-orm/utils/render-row-level-permission-filter-to-sql.util';
 
 export const buildRowAccessPolicy = ({
@@ -49,7 +50,11 @@ export const buildRowAccessPolicy = ({
   }
 
   const conditions = [
-    buildRolePredicate(context, target),
+    buildRolePredicate(
+      context,
+      target,
+      metadataAccess?.kind === 'all' || metadataAccess?.kind === 'restricted',
+    ),
     metadataAccess?.kind === 'restricted'
       ? renderMetadataRecordAccessCondition(
           metadataAccess.condition,
@@ -69,6 +74,7 @@ export const buildRowAccessPolicy = ({
 const buildRolePredicate = (
   { subject, environment }: RowAccessPolicyContext,
   { tableAlias, flatObjectMetadata }: RowAccessPolicyTarget,
+  useIndependentRenderer: boolean,
 ): SqlCondition | undefined => {
   const recordFilter =
     subject.resolveRowLevelPermissionRecordFilter(flatObjectMetadata);
@@ -77,8 +83,12 @@ const buildRolePredicate = (
     return undefined;
   }
 
+  const renderFilter = useIndependentRenderer
+    ? renderIndependentRowLevelPermissionFilterToSql
+    : renderRowLevelPermissionFilterToSql;
+
   return (
-    renderRowLevelPermissionFilterToSql({
+    renderFilter({
       recordFilter,
       tableAlias,
       objectMetadata: flatObjectMetadata,

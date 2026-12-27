@@ -47,7 +47,12 @@ import {
   throwMetadataRecordAccessDenied,
   validateMetadataRecordAccessWrites,
 } from 'src/engine/twenty-orm/utils/apply-metadata-record-access.util';
-import { resolveMetadataRecordAccess } from 'src/engine/twenty-orm/utils/resolve-metadata-record-access.util';
+import {
+  resolveMetadataRecordAccess,
+  type MetadataRecordAccess,
+} from 'src/engine/twenty-orm/utils/resolve-metadata-record-access.util';
+import { resolveRowLevelPermissionRecordFilter as resolveIndependentRowLevelPermissionRecordFilter } from 'src/engine/twenty-orm/utils/independent-record-access/resolve-row-level-permission-record-filter.util';
+import { validateRLSPredicatesForRecords as validateIndependentRLSPredicatesForRecords } from 'src/engine/twenty-orm/utils/independent-record-access/validate-rls-predicates-for-records.util';
 import { isObjectOperationPermitted } from 'src/engine/twenty-orm/utils/is-object-operation-permitted.util';
 import { formatData } from 'src/engine/twenty-orm/utils/format-data.util';
 import { formatResult } from 'src/engine/twenty-orm/utils/format-result.util';
@@ -964,13 +969,15 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
       updatedColumns: insertedColumns,
     });
 
-    validateMetadataRecordAccessWrites(
-      this.resolveMetadataRecordAccess(this.options.flatObjectMetadata),
-      formattedRecords,
+    const metadataAccess = this.resolveMetadataRecordAccess(
+      this.options.flatObjectMetadata,
     );
 
+    validateMetadataRecordAccessWrites(metadataAccess, formattedRecords);
+
     this.validateRLSPredicatesForWrittenRecords(
-      this.formatResult<ObjectRecord[]>(formattedRecords),
+      formattedRecords,
+      metadataAccess,
     );
 
     await this.validateInheritedParentsAreWritableOrThrow({
@@ -1030,7 +1037,7 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
       throwMetadataRecordAccessDenied();
     }
 
-    if (metadataAccess.kind === 'restricted' && !this.options.isTransactional) {
+    if (metadataAccess.kind !== 'off' && !this.options.isTransactional) {
       return this.runAtomically((repository) =>
         repository.runBatchUpdate({ inputs, columnsToReturn }),
       );
@@ -1140,9 +1147,8 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
       const rawBeforeForInput = rawBeforeByInputIndex[index];
 
       this.validateRLSPredicatesForWrittenRecords(
-        this.formatResult<ObjectRecord[]>(
-          rawBeforeForInput.map((record) => ({ ...record, ...setColumns })),
-        ),
+        rawBeforeForInput.map((record) => ({ ...record, ...setColumns })),
+        metadataAccess,
         'Updated record does not satisfy row-level security constraints of your current role',
       );
 
@@ -1617,9 +1623,8 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
 
     if (kind === 'update' && isDefined(setColumns)) {
       this.validateRLSPredicatesForWrittenRecords(
-        this.formatResult<ObjectRecord[]>(
-          recordsBefore.map((record) => ({ ...record, ...setColumns })),
-        ),
+        recordsBefore.map((record) => ({ ...record, ...setColumns })),
+        metadataAccess,
         'Updated record does not satisfy row-level security constraints of your current role',
       );
     }
@@ -1836,11 +1841,20 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
   }
 
   private validateRLSPredicatesForWrittenRecords(
-    records: ObjectRecord[],
+    records: Record<string, unknown>[],
+    metadataAccess: MetadataRecordAccess,
     errorMessage?: string,
   ): void {
-    validateRLSPredicatesForRecords({
-      records,
+    const validatePredicates =
+      metadataAccess.kind === 'off'
+        ? validateRLSPredicatesForRecords
+        : validateIndependentRLSPredicatesForRecords;
+
+    validatePredicates({
+      records:
+        metadataAccess.kind === 'off'
+          ? this.formatResult<ObjectRecord[]>(records)
+          : records,
       objectMetadata: this.options.flatObjectMetadata,
       internalContext: this.options.internalContext,
       authContext: this.options.authContext,
@@ -2082,12 +2096,18 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
           authContext: this.options.authContext,
           owningApplicationId: objectMetadata.applicationId,
         }),
-      resolveRowLevelPermissionRecordFilter: (objectMetadata) =>
-        resolveRowLevelPermissionRecordFilter({
+      resolveRowLevelPermissionRecordFilter: (objectMetadata) => {
+        const resolveFilter =
+          this.resolveMetadataRecordAccess(objectMetadata).kind === 'off'
+            ? resolveRowLevelPermissionRecordFilter
+            : resolveIndependentRowLevelPermissionRecordFilter;
+
+        return resolveFilter({
           internalContext: this.options.internalContext,
           authContext: this.options.authContext,
           objectMetadata,
-        }),
+        });
+      },
     };
   }
 

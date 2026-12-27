@@ -9,7 +9,13 @@ import { type FlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/typ
 import { type FlatFieldMetadata } from 'src/engine/metadata-modules/flat-field-metadata/types/flat-field-metadata.type';
 import { type FlatObjectMetadata } from 'src/engine/metadata-modules/flat-object-metadata/types/flat-object-metadata.type';
 import { UNSATISFIABLE_RECORD_FILTER } from 'src/engine/twenty-orm/constants/unsatisfiable-record-filter.constant';
-import { renderRowLevelPermissionFilterToSql } from 'src/engine/twenty-orm/utils/render-row-level-permission-filter-to-sql.util';
+import { renderRowLevelPermissionFilterToSql as renderIndependentFilter } from 'src/engine/twenty-orm/utils/independent-record-access/render-row-level-permission-filter-to-sql.util';
+import { renderRowLevelPermissionFilterToSql as renderNativeFilter } from 'src/engine/twenty-orm/utils/render-row-level-permission-filter-to-sql.util';
+
+const rendererImplementations = [
+  ['native', renderNativeFilter],
+  ['independent', renderIndependentFilter],
+] as const;
 
 const createFlatFieldMetadata = (
   overrides: Partial<FlatFieldMetadata>,
@@ -87,13 +93,16 @@ const findParameterKeyByValue = (
     ([, parameterValue]) => parameterValue === value,
   )?.[0];
 
-describe('renderRowLevelPermissionFilterToSql', () => {
-  const baseArgs = {
-    tableAlias: 'company',
-    objectMetadata: companyObjectMetadata,
-    flatFieldMetadataMaps,
-  };
+const baseArgs = {
+  tableAlias: 'company',
+  objectMetadata: companyObjectMetadata,
+  flatFieldMetadataMaps,
+};
 
+const verifyRenderer = (
+  _: string,
+  renderRowLevelPermissionFilterToSql: typeof renderNativeFilter,
+) => {
   it('returns null for an empty filter', () => {
     expect(
       renderRowLevelPermissionFilterToSql({
@@ -340,5 +349,28 @@ describe('renderRowLevelPermissionFilterToSql', () => {
     expect(findParameterKeyByValue(parameters, 2)).toMatch(
       /^employees[0-9a-f]{10}$/,
     );
+  });
+};
+
+describe.each(rendererImplementations)('%s SQL renderer', verifyRenderer);
+
+describe('independent renderer validation', () => {
+  it('rejects an empty leaf under OR instead of widening the filter', () => {
+    expect(() =>
+      renderIndependentFilter({
+        ...baseArgs,
+        recordFilter: { or: [{ name: {} }, { employees: { eq: 2 } }] },
+      }),
+    ).toThrow('Invalid row level permission column or operator filter');
+  });
+
+  it('rejects an alias that cannot be emitted as a SQL identifier', () => {
+    expect(() =>
+      renderIndependentFilter({
+        ...baseArgs,
+        tableAlias: 'invalid"alias',
+        recordFilter: { employees: { eq: 2 } },
+      }),
+    ).toThrow('Invalid row level permission table alias');
   });
 });
