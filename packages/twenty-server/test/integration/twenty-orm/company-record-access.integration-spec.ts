@@ -1,4 +1,9 @@
 import { generateKeyPairSync, randomUUID } from 'crypto';
+import { execFileSync } from 'node:child_process';
+
+import { BillingEntitlementKey } from 'src/engine/core-modules/billing/enums/billing-entitlement-key.enum';
+import { type BillingService } from 'src/engine/core-modules/billing/services/billing.service';
+import { type EnterprisePlanService } from 'src/engine/core-modules/enterprise/services/enterprise-plan.service';
 
 import { type JwtKeyManagerService } from 'src/engine/core-modules/jwt/services/jwt-key-manager.service';
 import { MessageQueue } from 'src/engine/core-modules/message-queue/message-queue.constants';
@@ -1468,4 +1473,235 @@ describe('Company record access prototype', () => {
       }),
     ]);
   });
+
+  const getStorageTargets = async () => {
+    const targets: { name: string; id: string; fieldId: string }[] =
+      await global.testDataSource.query(
+        `SELECT object."nameSingular" AS name, object.id, field.id AS "fieldId"
+         FROM core."objectMetadata" object
+         JOIN core."fieldMetadata" field ON field."objectMetadataId" = object.id
+         WHERE object."workspaceId" = $1 AND field.name = 'name'
+           AND object."nameSingular" IN ('company', 'eventLead')`,
+        [workspaceId],
+      );
+    const company = targets.find(({ name }) => name === 'company');
+    const lead = targets.find(({ name }) => name === 'eventLead');
+
+    jestExpectToBeDefined(company);
+    jestExpectToBeDefined(lead);
+
+    return { company, lead };
+  };
+
+  const saveStorageRules = (
+    objectMetadataId: string,
+    predicates: UpsertRowLevelPermissionPredicatesInput['predicates'],
+    targetRoleId = roleId,
+  ) =>
+    makeMetadataAPIRequest(
+      upsertRowLevelPermissionPredicatesQueryFactory({
+        input: {
+          roleId: targetRoleId,
+          objectMetadataId,
+          predicates,
+          predicateGroups: [],
+        },
+      }),
+      adminToken,
+    );
+
+  const storageCondition = (
+    fieldMetadataId: string,
+    value: string,
+    id?: string,
+  ) => ({
+    fieldMetadataId,
+    operand: RowLevelPermissionPredicateOperand.CONTAINS,
+    value,
+    id,
+  });
+
+  it('rejects unlicensed rule saves without changing stored rules', async () => {
+    const { company } = await getStorageTargets();
+    const service =
+      getAppProviderByClassName<RowLevelPermissionPredicateService>(
+        'RowLevelPermissionPredicateService',
+      );
+    const license: EnterprisePlanService = service['enterprisePlanService'];
+    const billing: BillingService = service['billingService'];
+    const originalLicense = license['cachedValidityPayload'];
+    const save = () =>
+      saveStorageRules(company.id, [
+        storageCondition(company.fieldId, FIXTURE_LABEL),
+      ]);
+    const expectDenied = async () => {
+      const response = await save();
+
+      expect(response.body.errors).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            message: 'Row level permission predicate feature is disabled',
+          }),
+        ]),
+      );
+    };
+    const readRules = () =>
+      global.testDataSource.query(
+        `SELECT id, value FROM core."rowLevelPermissionPredicate"
+       WHERE "workspaceId" = $1 AND "roleId" = $2 AND "objectMetadataId" = $3 AND "deletedAt" IS NULL`,
+        [workspaceId, roleId, company.id],
+      );
+    const before = await readRules();
+
+    try {
+      expect(license.isValid()).toBe(true);
+      expect(
+        await billing.hasEntitlement(workspaceId, BillingEntitlementKey.RLS),
+      ).toBe(true);
+      license['cachedValidityPayload'] = null;
+      expect(license.isValid()).toBe(false);
+      await expectDenied();
+    } finally {
+      license['cachedValidityPayload'] = originalLicense;
+    }
+
+    expect(await readRules()).toEqual(before);
+  });
+
+  it('keeps concurrent Role/Object saves isolated and reads committed rules from a fresh process', async () => {
+    const { company, lead } = await getStorageTargets();
+    const roles = getAppProviderByClassName<RoleService>('RoleService');
+    const { workspaceCustomFlatApplication } =
+      await getAppProviderByClassName<ApplicationService>(
+        'ApplicationService',
+      ).findWorkspaceTwentyStandardAndCustomApplicationOrThrow({ workspaceId });
+    const otherRole = await roles.createRole({
+      workspaceId,
+      ownerFlatApplication: workspaceCustomFlatApplication,
+      input: {
+        label: `${FIXTURE_LABEL} secondary role`,
+        description: '',
+        icon: 'IconSettings',
+      },
+    });
+
+    try {
+      const [savedCompany, savedLead, savedOtherRole] = await Promise.all([
+        saveStorageRules(company.id, [
+          storageCondition(company.fieldId, `${FIXTURE_LABEL} company`),
+        ]),
+        saveStorageRules(lead.id, [
+          storageCondition(lead.fieldId, `${FIXTURE_LABEL} lead`),
+        ]),
+        saveStorageRules(
+          company.id,
+          [storageCondition(company.fieldId, `${FIXTURE_LABEL} secondary`)],
+          otherRole.id,
+        ),
+      ]);
+
+      for (const response of [savedCompany, savedLead, savedOtherRole]) {
+        expect(response.body.errors).toBeUndefined();
+      }
+
+      const companyPredicate =
+        savedCompany.body.data.upsertRowLevelPermissionPredicates.predicates[0];
+      const leadPredicate =
+        savedLead.body.data.upsertRowLevelPermissionPredicates.predicates[0];
+      const otherPredicate =
+        savedOtherRole.body.data.upsertRowLevelPermissionPredicates
+          .predicates[0];
+      const [rejectedRole, rejectedObject] = await Promise.all([
+        saveStorageRules(
+          company.id,
+          [
+            storageCondition(
+              company.fieldId,
+              `${FIXTURE_LABEL} forbidden`,
+              companyPredicate.id,
+            ),
+          ],
+          otherRole.id,
+        ),
+        saveStorageRules(company.id, [
+          storageCondition(
+            company.fieldId,
+            `${FIXTURE_LABEL} partial`,
+            companyPredicate.id,
+          ),
+          storageCondition(
+            company.fieldId,
+            `${FIXTURE_LABEL} forbidden`,
+            leadPredicate.id,
+          ),
+        ]),
+      ]);
+
+      for (const response of [rejectedRole, rejectedObject]) {
+        expect(response.body.errors).toEqual(
+          expect.arrayContaining([
+            expect.objectContaining({
+              message: expect.stringContaining('different role or object'),
+            }),
+          ]),
+        );
+      }
+
+      const freshRead = execFileSync(
+        process.execPath,
+        [
+          '-e',
+          `
+        const { Client } = require('pg');
+        (async () => {
+          const client = new Client({ connectionString: process.env.PG_DATABASE_URL });
+          try {
+            await client.connect();
+            const { rows: [identity] } = await client.query('SELECT current_database() AS database, current_user AS account');
+            if (identity.database !== 'crm_company_access_test' || identity.account !== 'access01_phase3_runner') throw new Error();
+            const { rows } = await client.query(
+              'SELECT id, value FROM core."rowLevelPermissionPredicate" WHERE "workspaceId" = $1 AND "roleId" = ANY($2::uuid[]) AND "deletedAt" IS NULL ORDER BY id',
+              [process.argv[1], process.argv.slice(2)],
+            );
+            process.stdout.write(JSON.stringify(rows));
+          } finally {
+            await client.end();
+          }
+        })().catch(() => { process.exitCode = 1; });
+      `,
+          workspaceId,
+          roleId,
+          otherRole.id,
+        ],
+        { encoding: 'utf8', env: runtimeEnv, timeout: 10000 },
+      );
+      const expectedRules = [
+        companyPredicate,
+        leadPredicate,
+        otherPredicate,
+      ].map(({ id, value }) => ({ id, value }));
+
+      expect(JSON.parse(freshRead)).toEqual(
+        expect.arrayContaining(expectedRules),
+      );
+      const { data, errors } = await findRoles({
+        gqlFields: 'id rowLevelPermissionPredicates { id value }',
+        token: adminToken,
+      });
+
+      expect(errors).toBeUndefined();
+      expect(
+        data?.getRoles.find(({ id }) => id === roleId)
+          ?.rowLevelPermissionPredicates,
+      ).toEqual(expect.arrayContaining(expectedRules.slice(0, 2)));
+      expect(
+        data?.getRoles.find(({ id }) => id === otherRole.id)
+          ?.rowLevelPermissionPredicates,
+      ).toEqual([expectedRules[2]]);
+    } finally {
+      await saveStorageRules(company.id, []);
+      await saveStorageRules(lead.id, []);
+      await roles.deleteRole({ workspaceId, roleId: otherRole.id });
+    }
+  }, 60000);
 });
