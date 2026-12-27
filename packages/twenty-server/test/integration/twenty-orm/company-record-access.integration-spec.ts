@@ -1652,14 +1652,17 @@ describe('Company record access prototype', () => {
   });
 
   it('rechecks a stored OR rule when another writer changes the other field', async () => {
+    expect(runtimeEnv.RECORD_ACCESS_TEST_MAPPING).toBeUndefined();
+    expect(process.env.RECORD_ACCESS_TEST_MAPPING).toBeUndefined();
     const { company } = await getStorageTargets();
     const [employees] = await global.testDataSource.query(
       `SELECT id FROM core."fieldMetadata"
-       WHERE "objectMetadataId" = $1 AND name = 'employees' AND "deletedAt" IS NULL`,
+       WHERE "objectMetadataId" = $1 AND name = 'employees' AND "isActive" = TRUE`,
       [company.id],
     );
     jestExpectToBeDefined(employees);
     const id = randomUUID();
+    const secondId = randomUUID();
     const groupId = randomUUID();
     const initialName = `${FIXTURE_LABEL} concurrent`;
     const table = `"${workspaceSchema}".company`;
@@ -1736,9 +1739,72 @@ describe('Company record access prototype', () => {
           [id],
         ),
       ).toEqual([{ name: initialName, employees: 7 }]);
+
+      // A live-row refusal on the second UPDATE must also roll back the
+      // first UPDATE, while preserving the other connection's commit.
+      await withSystem((repository) =>
+        repository.insert({ id: secondId, name: initialName, employees: 42 }),
+      );
+      const returnedCounts: number[] = [];
+
+      await withUser(async (repository) => {
+        await expect(
+          repository['options'].runInNewTransaction(async (transactional) => {
+            const executor = transactional['options'].executor;
+            const execute = executor.execute.bind(executor);
+            const spy = jest.spyOn(executor, 'execute').mockImplementation(
+              async (statement) => {
+                if (!/^UPDATE\s/i.test(statement.text.trimStart())) {
+                  return execute(statement);
+                }
+
+                if (returnedCounts.length === 1) {
+                  await global.testDataSource.query(
+                    `UPDATE ${table} SET employees = 7 WHERE id = $1`,
+                    [secondId],
+                  );
+                }
+
+                const rows = await execute(statement);
+
+                returnedCounts.push(rows.length);
+
+                return rows;
+              },
+            );
+
+            try {
+              await transactional.updateMany([
+                {
+                  criteria: id,
+                  partialEntity: { name: `${FIXTURE_LABEL} rollback` },
+                },
+                { criteria: secondId, partialEntity: { name: 'Other' } },
+              ]);
+            } finally {
+              spy.mockRestore();
+            }
+          }),
+        ).rejects.toMatchObject(DENIED);
+      });
+
+      expect(returnedCounts).toEqual([1, 0]);
+      expect(
+        await global.testDataSource.query(
+          `SELECT name, employees::int AS employees FROM ${table}
+           WHERE id IN ($1, $2)`,
+          [id, secondId],
+        ),
+      ).toEqual([
+        { name: initialName, employees: 7 },
+        { name: initialName, employees: 7 },
+      ]);
     } finally {
       try {
-        await withSystem((repository) => repository.delete(id));
+        await withSystem(async (repository) => {
+          await repository.delete(id);
+          await repository.delete(secondId);
+        });
       } finally {
         const cleared = await saveStorageRules(company.id, []);
         expect(cleared.body.errors).toBeUndefined();
