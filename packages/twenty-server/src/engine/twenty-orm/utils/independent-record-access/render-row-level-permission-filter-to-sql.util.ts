@@ -62,7 +62,12 @@ export const renderUpdatedRowPermissionFilter = (
 ): SqlCondition | null => renderFilter(args, update);
 
 const renderFilter = (
-  { recordFilter, tableAlias, objectMetadata, flatFieldMetadataMaps }: RenderArgs,
+  {
+    recordFilter,
+    tableAlias,
+    objectMetadata,
+    flatFieldMetadataMaps,
+  }: RenderArgs,
   update?: UpdateValues,
 ): SqlCondition | null => {
   if (!isPlainObject(recordFilter)) {
@@ -103,7 +108,10 @@ const renderFilter = (
 
     let replacement: string | undefined;
 
-    if (update && Object.prototype.hasOwnProperty.call(update.columns, column)) {
+    if (
+      update &&
+      Object.prototype.hasOwnProperty.call(update.columns, column)
+    ) {
       const parameter = `rlsSet_${randomBytes(8).toString('hex')}`;
 
       parameters[parameter] = serializeJsonbWriteValue(

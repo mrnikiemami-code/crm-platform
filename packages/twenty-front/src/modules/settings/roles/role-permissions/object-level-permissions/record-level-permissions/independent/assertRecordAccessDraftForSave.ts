@@ -47,7 +47,10 @@ export const assertRecordAccessDraftForSave = (
   persisted: RoleSnapshot | undefined,
   isCreateMode: boolean,
 ) => {
-  if (!hasLoadedRecordAccessRules(roleId, draft) || (!isCreateMode && !persisted)) {
+  if (
+    !hasLoadedRecordAccessRules(roleId, draft) ||
+    (!isCreateMode && !persisted)
+  ) {
     return invalid();
   }
 
@@ -100,7 +103,10 @@ export const assertRecordAccessDraftForSave = (
 
   validateScope(predicates, persisted?.rowLevelPermissionPredicates);
 
-  const byId = validateScope(groups, persisted?.rowLevelPermissionPredicateGroups);
+  const byId = validateScope(
+    groups,
+    persisted?.rowLevelPermissionPredicateGroups,
+  );
   const children = new Map<string, Group[]>();
   const pending: Group[] = [];
 

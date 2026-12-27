@@ -1,6 +1,6 @@
 import { type FieldMetadataItem } from '@/object-metadata/types/FieldMetadataItem';
 
-import { getRecordAccessMemberFields } from '../getRecordAccessMemberFields';
+import { getRecordAccessMemberFields } from '@/settings/roles/role-permissions/object-level-permissions/record-level-permissions/independent/getRecordAccessMemberFields';
 
 it('shows only active readable member fields and preserves their order', () => {
   const field = (id: string, isActive: boolean) =>

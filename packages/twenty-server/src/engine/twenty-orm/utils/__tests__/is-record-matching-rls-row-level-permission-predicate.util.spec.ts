@@ -475,7 +475,9 @@ const verifyPredicate = (
     it('rejects unsupported vector search even under NOT or a matching OR', () => {
       const search = { searchVector: { search: 'Engineer' } };
 
-      const filters: Parameters<typeof matchIndependentPredicate>[0]['filter'][] = [
+      const filters: Parameters<
+        typeof matchIndependentPredicate
+      >[0]['filter'][] = [
         search,
         { not: search },
         { or: [{ jobTitle: { eq: 'Engineer' } }, search] },
@@ -547,14 +549,16 @@ const verifyPredicate = (
       expect(() => check({ company: {} }, { company: { is: 'NULL' } })).toThrow(
         missing,
       );
-      expect(() =>
-        check({ addressAddressCity: undefined }, city),
-      ).toThrow(missing);
+      expect(() => check({ addressAddressCity: undefined }, city)).toThrow(
+        missing,
+      );
       expect(() =>
         check({ address: { addressCity: undefined } }, city),
       ).toThrow(missing);
 
-      expect(check({ jobTitle: null }, { jobTitle: { is: 'NULL' } })).toBe(true);
+      expect(check({ jobTitle: null }, { jobTitle: { is: 'NULL' } })).toBe(
+        true,
+      );
       expect(check({ addressAddressCity: null }, city)).toBe(true);
       expect(check({ address: { addressCity: null } }, city)).toBe(true);
     });

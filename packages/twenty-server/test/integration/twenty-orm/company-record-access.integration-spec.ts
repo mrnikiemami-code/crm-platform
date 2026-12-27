@@ -10,6 +10,7 @@ import { type JwtKeyManagerService } from 'src/engine/core-modules/jwt/services/
 import { MessageQueue } from 'src/engine/core-modules/message-queue/message-queue.constants';
 import { type MessageQueueService } from 'src/engine/core-modules/message-queue/services/message-queue.service';
 import { getQueueToken } from 'src/engine/core-modules/message-queue/utils/get-queue-token.util';
+import { type RecordShareService } from 'src/engine/core-modules/record-share/services/record-share.service';
 import { type WorkspaceCacheService } from 'src/engine/workspace-cache/services/workspace-cache.service';
 import { getBuiltinModule } from 'node:process';
 
@@ -35,7 +36,11 @@ import { buildSystemAuthContext } from 'src/engine/twenty-orm/utils/build-system
 import { WorkspaceOrmManager } from 'src/engine/twenty-orm/workspace-orm.manager';
 import {
   FieldMetadataType,
+  MetadataReadability,
   type RecordGqlOperationFilter,
+  RecordShareAccessLevel,
+  RecordSharePrincipalType,
+  RecordShareRowCause,
   RowLevelPermissionPredicateGroupLogicalOperator,
   RowLevelPermissionPredicateOperand,
 } from 'twenty-shared/types';
@@ -745,6 +750,119 @@ describe('Stored record access', () => {
           .getCount(),
       ).toBe(2);
     });
+  });
+
+  it('intersects stored role rules with shares and inherits the resulting Company access', async () => {
+    const sourceId = randomUUID();
+    const recordShareService =
+      getAppProviderByClassName<RecordShareService>('RecordShareService');
+    const { company } = await getStorageTargets();
+    const share = (recordId: string) =>
+      recordShareService.insertMany({
+        workspaceId,
+        recordShares: [
+          {
+            recordId,
+            objectMetadataId: company.id,
+            principalId: userAuth.workspaceMemberId,
+            principalType: RecordSharePrincipalType.WORKSPACE_MEMBER,
+            accessLevel: RecordShareAccessLevel.READ,
+            rowCause: RecordShareRowCause.MANUAL,
+            sourceId,
+          },
+        ],
+      });
+
+    const read = () =>
+      withUser(async (companyRepository, personRepository) => {
+        const companyOptions = companyRepository['options'];
+        const personOptions = personRepository['options'];
+        const { internalContext } = companyOptions;
+        const companyField = Object.values(
+          internalContext.flatFieldMetadataMaps.byUniversalIdentifier,
+        ).find(
+          (field) =>
+            field?.objectMetadataId === personOptions.flatObjectMetadata.id &&
+            field.name === 'company',
+        );
+
+        jestExpectToBeDefined(companyField);
+        const privateCompany = {
+          ...companyOptions.flatObjectMetadata,
+          readability: MetadataReadability.PRIVATE,
+        };
+        const inheritedPerson = {
+          ...personOptions.flatObjectMetadata,
+          readability: MetadataReadability.INHERITED,
+          readabilityParentFieldUniversalIdentifiers: [
+            companyField.universalIdentifier,
+          ],
+        };
+        // Keep the two fixture policies local to these repository instances.
+        const sharingContext = {
+          ...internalContext,
+          isRecordSharingEnabled: true,
+          flatObjectMetadataMaps: {
+            ...internalContext.flatObjectMetadataMaps,
+            byUniversalIdentifier: {
+              ...internalContext.flatObjectMetadataMaps.byUniversalIdentifier,
+              [privateCompany.universalIdentifier]: privateCompany,
+              [inheritedPerson.universalIdentifier]: inheritedPerson,
+            },
+          },
+        };
+        const readIds = async (
+          repository: WorkspaceRepository,
+          flatObjectMetadata: FlatObjectMetadata,
+          ids: string[],
+        ) => {
+          const Repository =
+            repository.constructor as typeof WorkspaceRepository;
+          const scopedRepository = new Repository({
+            ...repository['options'],
+            flatObjectMetadata,
+            internalContext: sharingContext,
+          });
+
+          const rows = await scopedRepository
+            .createQueryBuilder()
+            .where(whereId(ids))
+            .getMany();
+
+          return rows.map(({ id }) => id);
+        };
+
+        return {
+          companies: await readIds(
+            companyRepository,
+            privateCompany,
+            COMPANY_IDS,
+          ),
+          people: await readIds(personRepository, inheritedPerson, [
+            OWN_PERSON,
+            OTHER_PERSON,
+          ]),
+        };
+      });
+
+    try {
+      await share(OTHER_COMPANY);
+      expect(await read()).toEqual({
+        companies: [OTHER_COMPANY],
+        people: [OTHER_PERSON],
+      });
+
+      await saveCompanyOwnershipMode('OWN');
+      expect(await read()).toEqual({ companies: [], people: [] });
+
+      await share(OWN_COMPANY);
+      expect(await read()).toEqual({
+        companies: [OWN_COMPANY],
+        people: [OWN_PERSON],
+      });
+    } finally {
+      await recordShareService.deleteBySourceId({ workspaceId, sourceId });
+    }
   });
 
   it('executes the same number of SQL queries for one or ten returned Company rows', async () => {

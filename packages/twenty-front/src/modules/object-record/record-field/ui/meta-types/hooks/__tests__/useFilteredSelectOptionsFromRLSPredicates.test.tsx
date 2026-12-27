@@ -357,12 +357,12 @@ it.each([
       });
     }
 
-    expect(
-      getFiltered([predicate(operand, ['A', ''])], [], fieldType),
-    ).toEqual({
-      filteredOptions: fieldType === 'SELECT' ? [OPTIONS[2]] : OPTIONS,
-      canSelectEmpty: true,
-    });
+    expect(getFiltered([predicate(operand, ['A', ''])], [], fieldType)).toEqual(
+      {
+        filteredOptions: fieldType === 'SELECT' ? [OPTIONS[2]] : OPTIONS,
+        canSelectEmpty: true,
+      },
+    );
   },
 );
 

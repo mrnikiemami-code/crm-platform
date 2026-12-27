@@ -365,7 +365,9 @@ describe('independent renderer validation', () => {
     const condition = renderUpdatedRowPermissionFilter(
       {
         ...baseArgs,
-        recordFilter: { or: [{ name: { eq: 'old' } }, { employees: { gt: 1 } }] },
+        recordFilter: {
+          or: [{ name: { eq: 'old' } }, { employees: { gt: 1 } }],
+        },
       },
       { columns: { name: proposed }, tableShape },
     );

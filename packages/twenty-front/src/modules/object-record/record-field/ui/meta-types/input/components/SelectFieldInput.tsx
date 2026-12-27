@@ -73,7 +73,9 @@ export const SelectFieldInput = () => {
 
   const fieldLabel = fieldDefinition.label;
   const canClear =
-    fieldDefinition.metadata.isNullable && canSelectEmpty && Boolean(fieldLabel);
+    fieldDefinition.metadata.isNullable &&
+    canSelectEmpty &&
+    Boolean(fieldLabel);
   const optionIds = filteredOptions.map((option) => option.value);
 
   if (canClear) {

@@ -42,7 +42,9 @@ describe('exact NUMERIC filtering', () => {
   it('uses numeric operators rather than text operators', () => {
     const type = getFilterTypeFromFieldType(FieldMetadataType.NUMERIC);
     expect(type).toBe('NUMBER');
-    expect(getFilterOperandsForFilterableFieldType({ filterType: type })).toEqual([
+    expect(
+      getFilterOperandsForFilterableFieldType({ filterType: type }),
+    ).toEqual([
       ViewFilterOperand.IS,
       ViewFilterOperand.IS_NOT,
       ViewFilterOperand.GREATER_THAN_OR_EQUAL,

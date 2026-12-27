@@ -1,7 +1,7 @@
 import {
   assertRecordAccessDraftForSave,
   hasLoadedRecordAccessRules,
-} from '../assertRecordAccessDraftForSave';
+} from '@/settings/roles/role-permissions/object-level-permissions/record-level-permissions/independent/assertRecordAccessDraftForSave';
 
 const group = {
   id: 'g',
@@ -68,7 +68,11 @@ it('rejects incomplete or foreign drafts before deriving deletions', () => {
     {
       ...persisted,
       rowLevelPermissionPredicates: [
-        { ...rule, objectMetadataId: 'lead', rowLevelPermissionPredicateGroupId: null },
+        {
+          ...rule,
+          objectMetadataId: 'lead',
+          rowLevelPermissionPredicateGroupId: null,
+        },
       ],
     },
   ]) {

@@ -50,7 +50,10 @@ const matchesLikePattern = (
 
     const leading = expression.startsWith('%');
     const trailing = expression.endsWith('%');
-    const literal = expression.slice(leading ? 1 : 0, trailing ? -1 : undefined);
+    const literal = expression.slice(
+      leading ? 1 : 0,
+      trailing ? -1 : undefined,
+    );
 
     if (!literal.includes('%')) {
       if (leading && trailing) return value.includes(literal);
@@ -320,10 +323,14 @@ const evaluateOperator = ({
 
   if (valueType === FieldMetadataType.NUMERIC) {
     const left = decimalParts(actual);
-    const compare = (other: unknown) => compareDecimals(left, decimalParts(other));
+    const compare = (other: unknown) =>
+      compareDecimals(left, decimalParts(other));
 
     if (operator === 'in') {
-      if (!Array.isArray(expected) || expected.some((item) => !isDefined(item))) {
+      if (
+        !Array.isArray(expected) ||
+        expected.some((item) => !isDefined(item))
+      ) {
         throw new Error('Invalid row permission decimal list');
       }
 
@@ -600,7 +607,10 @@ const prepareRecordMatcher = (
     );
   };
 
-  const evaluateNode = (record: MatchArgs['record'], node: unknown): SqlTruth => {
+  const evaluateNode = (
+    record: MatchArgs['record'],
+    node: unknown,
+  ): SqlTruth => {
     if (!isPlainObject(node)) {
       throw new Error('Expected a row level permission filter object');
     }

@@ -5,7 +5,10 @@ export const InvalidNumberFieldsContext = createContext<Set<string> | null>(
   null,
 );
 
-export const useReportInvalidNumber = (instanceId: string, invalid: boolean) => {
+export const useReportInvalidNumber = (
+  instanceId: string,
+  invalid: boolean,
+) => {
   const invalidFields = useContext(InvalidNumberFieldsContext);
 
   useLayoutEffect(() => {

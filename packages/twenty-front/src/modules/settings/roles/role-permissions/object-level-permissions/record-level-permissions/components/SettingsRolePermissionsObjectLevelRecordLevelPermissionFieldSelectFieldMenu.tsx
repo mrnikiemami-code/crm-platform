@@ -62,7 +62,8 @@ export const SettingsRolePermissionsObjectLevelRecordLevelPermissionFieldSelectF
     const { objectMetadataItem: member } = useObjectMetadataItem({
       objectNameSingular: CoreObjectNameSingular.WorkspaceMember,
     });
-    const workspaceMemberObjectMetadataItem = useRecordAccessMemberMetadata(member);
+    const workspaceMemberObjectMetadataItem =
+      useRecordAccessMemberMetadata(member);
 
     const workspaceMemberFieldMetadataItems =
       workspaceMemberObjectMetadataItem?.fields;

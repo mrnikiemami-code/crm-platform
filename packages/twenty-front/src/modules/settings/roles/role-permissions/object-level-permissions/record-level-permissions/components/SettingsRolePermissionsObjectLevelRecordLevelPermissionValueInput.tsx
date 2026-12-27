@@ -138,11 +138,12 @@ export const SettingsRolePermissionsObjectLevelRecordLevelPermissionValueInput =
         return null;
       }
 
-      const workspaceMemberField = workspaceMemberMetadataItem.readableFields.find(
-        (field) =>
-          field.isActive &&
-          field.id === dynamicValue.workspaceMemberFieldMetadataId,
-      );
+      const workspaceMemberField =
+        workspaceMemberMetadataItem.readableFields.find(
+          (field) =>
+            field.isActive &&
+            field.id === dynamicValue.workspaceMemberFieldMetadataId,
+        );
 
       if (isDefined(workspaceMemberField)) {
         if (workspaceMemberField.name === 'id') {

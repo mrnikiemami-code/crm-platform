@@ -18,7 +18,9 @@ type UseRecordLevelPermissionFilterInitializationProps = {
   filterableFieldMetadataItems: FieldMetadataItem[];
   setCurrentRecordFilters: (filters: RecordFilter[]) => void;
   setCurrentRecordFilterGroups: (groups: RecordFilterGroup[]) => void;
-  setRecordFilterUsedInAdvancedFilterDropdownRow: (filter: RecordFilter) => void;
+  setRecordFilterUsedInAdvancedFilterDropdownRow: (
+    filter: RecordFilter,
+  ) => void;
 };
 
 export const useRecordLevelPermissionFilterInitialization = ({
@@ -36,7 +38,8 @@ export const useRecordLevelPermissionFilterInitialization = ({
     objectMetadataId: string;
   }>();
   const fieldsById = useMemo(
-    () => new Map(filterableFieldMetadataItems.map((field) => [field.id, field])),
+    () =>
+      new Map(filterableFieldMetadataItems.map((field) => [field.id, field])),
     [filterableFieldMetadataItems],
   );
   const predicates = useMemo(
@@ -52,7 +55,8 @@ export const useRecordLevelPermissionFilterInitialization = ({
     () =>
       (settingsDraftRole.rowLevelPermissionPredicateGroups ?? []).filter(
         (group) =>
-          group.roleId === roleId && group.objectMetadataId === objectMetadataId,
+          group.roleId === roleId &&
+          group.objectMetadataId === objectMetadataId,
       ),
     [
       settingsDraftRole.rowLevelPermissionPredicateGroups,
@@ -67,7 +71,9 @@ export const useRecordLevelPermissionFilterInitialization = ({
   const canInitialize = useMemo(
     () =>
       settingsDraftRole.id === roleId &&
-      predicates.every((predicate) => fieldsById.has(predicate.fieldMetadataId)) &&
+      predicates.every((predicate) =>
+        fieldsById.has(predicate.fieldMetadataId),
+      ) &&
       hasCompleteRecordAccessEditorGraph(predicates, groups),
     [settingsDraftRole.id, roleId, predicates, fieldsById, groups],
   );

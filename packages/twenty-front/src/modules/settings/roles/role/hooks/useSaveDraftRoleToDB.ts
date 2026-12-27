@@ -271,7 +271,8 @@ export const useSaveDraftRoleToDB = ({
 
     for (const [objectMetadataId, objectRules] of changedObjects) {
       const objectPredicates = objectRules.predicates;
-      const objectPredicateGroups = getRecordAccessReferencedGroups(objectRules);
+      const objectPredicateGroups =
+        getRecordAccessReferencedGroups(objectRules);
 
       await upsertRowLevelPermissionPredicates({
         variables: {

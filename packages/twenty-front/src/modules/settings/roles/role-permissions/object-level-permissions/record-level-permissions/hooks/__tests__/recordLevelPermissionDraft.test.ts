@@ -270,14 +270,23 @@ it('retains scoped ancestors and rejects disconnected/cyclic group metadata', ()
     }),
   ).toEqual(validGroups);
   expect(
-    hasCompleteRecordAccessEditorGraph([companyPredicate], [companyRoot, companyLeaf]),
+    hasCompleteRecordAccessEditorGraph(
+      [companyPredicate],
+      [companyRoot, companyLeaf],
+    ),
   ).toBe(false);
   expect(
-    hasCompleteRecordAccessEditorGraph([companyPredicate], [
-      companyRoot,
-      { ...companyBranch, parentRowLevelPermissionPredicateGroupId: companyLeaf.id },
-      companyLeaf,
-    ]),
+    hasCompleteRecordAccessEditorGraph(
+      [companyPredicate],
+      [
+        companyRoot,
+        {
+          ...companyBranch,
+          parentRowLevelPermissionPredicateGroupId: companyLeaf.id,
+        },
+        companyLeaf,
+      ],
+    ),
   ).toBe(false);
 });
 
@@ -289,22 +298,42 @@ it('preserves nested groups and leaf rows for the real editor with mixed branch 
   const groups = [companyRoot, companyBranch, companyLeaf].map(
     convertPredicateGroupToRecordFilterGroup,
   );
-  const direct = { ...filter, id: 'direct', recordFilterGroupId: companyRoot.id, positionInRecordFilterGroup: 2 };
-  const standalone = { ...filter, id: 'standalone', recordFilterGroupId: undefined };
-  const tree = buildRecordAccessEditorChildren([filter, direct, standalone], groups);
-  expect(tree.topLevelChildren.map((child) => child.id)).toEqual([companyRoot.id, standalone.id]);
-  expect(tree.childrenByGroupId.get(companyRoot.id)?.map((child) => child.id)).toEqual([companyBranch.id, direct.id]);
-  expect(tree.childrenByGroupId.get(companyBranch.id)?.map((child) => child.id)).toEqual([companyLeaf.id]);
-  expect(tree.childrenByGroupId.get(companyLeaf.id)?.map((child) => child.id)).toEqual([filter.id]);
+  const direct = {
+    ...filter,
+    id: 'direct',
+    recordFilterGroupId: companyRoot.id,
+    positionInRecordFilterGroup: 2,
+  };
+  const standalone = {
+    ...filter,
+    id: 'standalone',
+    recordFilterGroupId: undefined,
+  };
+  const tree = buildRecordAccessEditorChildren(
+    [filter, direct, standalone],
+    groups,
+  );
+  expect(tree.topLevelChildren.map((child) => child.id)).toEqual([
+    companyRoot.id,
+    standalone.id,
+  ]);
+  expect(
+    tree.childrenByGroupId.get(companyRoot.id)?.map((child) => child.id),
+  ).toEqual([companyBranch.id, direct.id]);
+  expect(
+    tree.childrenByGroupId.get(companyBranch.id)?.map((child) => child.id),
+  ).toEqual([companyLeaf.id]);
+  expect(
+    tree.childrenByGroupId.get(companyLeaf.id)?.map((child) => child.id),
+  ).toEqual([filter.id]);
 });
 
 // A newly created role has no previous rules; an existing role with only
 // group removal still needs an explicit empty request.
 it('handles new roles and explicit group-only deletion', () => {
-  expect([...getChangedRecordAccessObjects(draft, null, ROLE_ID).keys()]).toEqual([
-    COMPANY_OBJECT.id,
-    CUSTOM_OBJECT.id,
-  ]);
+  expect([
+    ...getChangedRecordAccessObjects(draft, null, ROLE_ID).keys(),
+  ]).toEqual([COMPANY_OBJECT.id, CUSTOM_OBJECT.id]);
   const before = {
     ...draft,
     rowLevelPermissionPredicates: [],
@@ -317,25 +346,53 @@ it('handles new roles and explicit group-only deletion', () => {
 });
 
 it('does not rewrite a different role and preserves the untouched predicate on edit', () => {
-  expect(replaceRecordAccessObjectRules(draft, 'another-role', COMPANY_OBJECT.id, [], [])).toBe(draft);
+  expect(
+    replaceRecordAccessObjectRules(
+      draft,
+      'another-role',
+      COMPANY_OBJECT.id,
+      [],
+      [],
+    ),
+  ).toBe(draft);
   const edited = replaceRecordAccessObjectRules(
     draft,
     ROLE_ID,
     COMPANY_OBJECT.id,
-    [{ ...companyPredicate, workspaceMemberFieldMetadataId: 'another-member-field' }],
+    [
+      {
+        ...companyPredicate,
+        workspaceMemberFieldMetadataId: 'another-member-field',
+      },
+    ],
     [companyRoot, companyBranch, companyLeaf],
   );
-  expect(edited.rowLevelPermissionPredicates?.find((p) => p.id === customPredicate.id)).toBe(customPredicate);
-  expect([...getChangedRecordAccessObjects(edited, draft, ROLE_ID).keys()]).toEqual([COMPANY_OBJECT.id]);
+  expect(
+    edited.rowLevelPermissionPredicates?.find(
+      (p) => p.id === customPredicate.id,
+    ),
+  ).toBe(customPredicate);
+  expect([
+    ...getChangedRecordAccessObjects(edited, draft, ROLE_ID).keys(),
+  ]).toEqual([COMPANY_OBJECT.id]);
 });
 
 it('allows independent root and ungrouped predicates without changing their grouping', () => {
-  expect(hasCompleteRecordAccessEditorGraph(
-    [{ ...companyPredicate, rowLevelPermissionPredicateGroupId: null }],
-    [],
-  )).toBe(true);
-  expect(hasCompleteRecordAccessEditorGraph(
-    [companyPredicate],
-    [companyRoot, companyBranch, companyLeaf, { ...companyRoot, id: 'second-root' }],
-  )).toBe(true);
+  expect(
+    hasCompleteRecordAccessEditorGraph(
+      [{ ...companyPredicate, rowLevelPermissionPredicateGroupId: null }],
+      [],
+    ),
+  ).toBe(true);
+  expect(
+    hasCompleteRecordAccessEditorGraph(
+      [companyPredicate],
+      [
+        companyRoot,
+        companyBranch,
+        companyLeaf,
+        { ...companyRoot, id: 'second-root' },
+      ],
+    ),
+  ).toBe(true);
 });

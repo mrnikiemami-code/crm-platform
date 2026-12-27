@@ -39,9 +39,8 @@ export const isPredicateFieldMetadataItem = ({
     return false;
   }
 
-  const targetId = getComparableWorkspaceMemberRelationTargetId(
-    fieldMetadataItem,
-  );
+  const targetId =
+    getComparableWorkspaceMemberRelationTargetId(fieldMetadataItem);
 
   return (
     isDefined(targetId) &&

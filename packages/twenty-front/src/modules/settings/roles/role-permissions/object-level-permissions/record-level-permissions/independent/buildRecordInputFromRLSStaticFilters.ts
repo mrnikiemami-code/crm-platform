@@ -3,7 +3,10 @@ import { type RecordFilter } from '@/object-record/record-filter/types/RecordFil
 import { buildRecordInputFromFilter } from '@/object-record/record-table/utils/buildRecordInputFromFilter';
 import { type ObjectRecord } from '@/object-record/types/ObjectRecord';
 import { FieldMetadataType, ViewFilterOperand } from 'twenty-shared/types';
-import { isDefined, normalizeExactNumericFilterValue } from 'twenty-shared/utils';
+import {
+  isDefined,
+  normalizeExactNumericFilterValue,
+} from 'twenty-shared/utils';
 
 const getExactNumericDefault = (filter: RecordFilter): string | undefined => {
   switch (filter.operand) {
