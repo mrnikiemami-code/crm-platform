@@ -461,6 +461,17 @@ const verifyPredicate = (
       ).toBe(false);
     });
 
+    it('denies a vector write even when the generated column is absent', () => {
+      expect(() =>
+        matchIndependentPredicate({
+          record: baseRecord,
+          filter: { searchVector: { search: 'Engineer' } },
+          flatObjectMetadata,
+          flatFieldMetadataMaps,
+        }),
+      ).toThrow(expect.objectContaining({ code: 'RLS_VALIDATION_FAILED' }));
+    });
+
     it('rejects unsupported vector search even under NOT or a matching OR', () => {
       const search = { searchVector: { search: 'Engineer' } };
 

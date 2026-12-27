@@ -1549,10 +1549,86 @@ describe('Company record access prototype', () => {
     id,
   });
 
+  it('enforces ALL, OWN and NONE using stored rules for both members', async () => {
+    expect(runtimeEnv.RECORD_ACCESS_TEST_MAPPING).toBeUndefined();
+    expect(process.env.RECORD_ACCESS_TEST_MAPPING).toBeUndefined();
+
+    const { company } = await getStorageTargets();
+    const [owner] = await global.testDataSource.query(
+      `SELECT id FROM core."fieldMetadata"
+       WHERE "objectMetadataId" = $1 AND name = 'accountOwner' AND "isActive" = TRUE`,
+      [company.id],
+    );
+
+    jestExpectToBeDefined(owner);
+    const own = {
+      fieldMetadataId: owner.id,
+      operand: RowLevelPermissionPredicateOperand.IS,
+      value: JSON.stringify({
+        isCurrentWorkspaceMemberSelected: true,
+        selectedRecordIds: [],
+      }),
+    };
+    const save = async (
+      predicates: UpsertRowLevelPermissionPredicatesInput['predicates'],
+    ) => {
+      const response = await saveStorageRules(company.id, predicates);
+
+      expect(response.body.errors).toBeUndefined();
+    };
+    const visible = async () => [
+      getListedIds(await list()),
+      getListedIds(await listCompanies(otherMemberToken)),
+    ];
+
+    expect(await visible()).toEqual([COMPANY_IDS, COMPANY_IDS]);
+
+    try {
+      await save([own]);
+      expect(await visible()).toEqual([[OWN_COMPANY], [OTHER_COMPANY]]);
+
+      await withUser(async (repository, person) => {
+        expect(
+          await person
+            .createQueryBuilder('personProbe')
+            .where(whereId([OWN_PERSON, OTHER_PERSON]))
+            .innerJoin('personProbe.company', 'companyProbe')
+            .getCount(),
+        ).toBe(1);
+        await expect(
+          repository.update(OWN_COMPANY, { accountOwnerId: OTHER_MEMBER }),
+        ).rejects.toMatchObject({ code: 'RLS_VALIDATION_FAILED' });
+      });
+      expect(
+        await global.testDataSource.query(
+          `SELECT "accountOwnerId" FROM "${workspaceSchema}".company WHERE id = $1`,
+          [OWN_COMPANY],
+        ),
+      ).toEqual([{ accountOwnerId: OWN_MEMBER }]);
+
+      // Two contradictory ungrouped predicates are intersected by the ORM.
+      await save([
+        own,
+        { ...own, operand: RowLevelPermissionPredicateOperand.IS_NOT },
+      ]);
+      expect(await visible()).toEqual([[], []]);
+      await withUser(async (repository) => {
+        expect(
+          (await repository.update(OWN_COMPANY, { name: 'Not allowed' })).affected,
+        ).toBe(0);
+      });
+    } finally {
+      await save([]);
+    }
+
+    expect(await visible()).toEqual([COMPANY_IDS, COMPANY_IDS]);
+  }, 60000);
+
   it('compares stored-rule write matching with PostgreSQL truth values', async () => {
     // Typed projections exercise PostgreSQL without creating tables or
     // modifying the workspace field definitions.
     const fields = [
+      { name: 'searchVector', type: FieldMetadataType.TS_VECTOR },
       { name: 'price', type: FieldMetadataType.NUMERIC },
       { name: 'deadline', type: FieldMetadataType.DATE_TIME },
       { name: 'label', type: FieldMetadataType.TEXT },
@@ -1575,6 +1651,38 @@ describe('Company record access prototype', () => {
       ),
       universalIdentifiersByApplicationId: {},
     };
+    // Exercise the database's actual lexemes, accents and NULL semantics.
+    // The in-memory write guard must not approximate this with a substring.
+    const searchArgs = {
+      recordFilter: { searchVector: { search: 'cafe' } },
+      tableAlias: 'probe',
+      objectMetadata,
+      flatFieldMetadataMaps,
+    };
+    const vector = renderIndependentFilter(searchArgs);
+    const reference = renderNativeFilter(searchArgs);
+
+    jestExpectToBeDefined(vector);
+    jestExpectToBeDefined(reference);
+
+    const searchStatement = compileNamedParameters(
+      `SELECT (${vector.sql}) IS TRUE AS matched,
+              (${reference.sql}) IS TRUE AS expected
+       FROM (VALUES (1, to_tsvector('simple', 'café')),
+                    (2, to_tsvector('simple', 'tea')),
+                    (3, NULL::tsvector)) AS probe(ordinal, "searchVector")
+       ORDER BY probe.ordinal`,
+      { ...vector.parameters, ...reference.parameters },
+    );
+
+    expect(
+      await global.testDataSource.query(searchStatement.text, searchStatement.values),
+    ).toEqual([
+      { matched: true, expected: true },
+      { matched: false, expected: false },
+      { matched: false, expected: false },
+    ]);
+
     const start = '2026-01-01T00:00:00.000900Z';
     const filters: RecordGqlOperationFilter[] = [
       { price: { gt: '12345678901234567890' } },

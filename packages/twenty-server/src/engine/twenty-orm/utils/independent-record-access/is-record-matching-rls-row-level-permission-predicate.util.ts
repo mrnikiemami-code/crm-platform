@@ -17,6 +17,10 @@ import { type OrmFlatFieldMetadata } from 'src/engine/metadata-modules/flat-fiel
 import { buildFieldMapsFromFlatObjectMetadata } from 'src/engine/metadata-modules/flat-field-metadata/utils/build-field-maps-from-flat-object-metadata.util';
 import { isMorphOrRelationFlatFieldMetadata } from 'src/engine/metadata-modules/flat-field-metadata/utils/is-morph-or-relation-flat-field-metadata.util';
 import { type FlatObjectMetadata } from 'src/engine/metadata-modules/flat-object-metadata/types/flat-object-metadata.type';
+import {
+  TwentyOrmException,
+  TwentyOrmExceptionCode,
+} from 'src/engine/twenty-orm/exceptions/twenty-orm.exception';
 import { normalizeRecordAccessUuid } from 'src/engine/twenty-orm/utils/resolve-metadata-record-access.util';
 
 type SqlTruth = boolean | null;
@@ -479,6 +483,19 @@ const prepareRecordMatcher = (
     if (!isDefined(fieldMetadata)) {
       throw new Error(
         `Field metadata item "${key}" not found for "${flatObjectMetadata.nameSingular}"`,
+      );
+    }
+
+    // A generated tsvector is not an authoritative final value before
+    // PostgreSQL writes the row. Reject even under NOT or an OR sibling.
+    if (
+      fieldMetadata.type === FieldMetadataType.TS_VECTOR &&
+      isPlainObject(conditions) &&
+      Object.prototype.hasOwnProperty.call(conditions, 'search')
+    ) {
+      throw new TwentyOrmException(
+        'Cannot evaluate row level permission operator "search" in memory',
+        TwentyOrmExceptionCode.RLS_VALIDATION_FAILED,
       );
     }
 
