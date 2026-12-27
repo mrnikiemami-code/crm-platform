@@ -1775,6 +1775,45 @@ describe('Company record access prototype', () => {
     const initialName = `${FIXTURE_LABEL} concurrent`;
     const table = `"${workspaceSchema}".company`;
 
+    const observeAutomaticTransaction = (
+      repository: WorkspaceRepository,
+      beforeUpdate: (index: number) => Promise<void>,
+      counts: number[],
+    ) => {
+      const options = repository['options'];
+      const runInNewTransaction = options.runInNewTransaction;
+
+      return jest
+        .spyOn(options, 'runInNewTransaction')
+        .mockImplementation((work) =>
+          runInNewTransaction(async (transactional) => {
+            const executor = transactional['options'].executor;
+            const execute = executor.execute.bind(executor);
+            const spy = jest.spyOn(executor, 'execute').mockImplementation(
+              async (statement) => {
+                if (!/^UPDATE\s/i.test(statement.text.trimStart())) {
+                  return execute(statement);
+                }
+
+                await beforeUpdate(counts.length);
+
+                const rows = await execute(statement);
+
+                counts.push(rows.length);
+
+                return rows;
+              },
+            );
+
+            try {
+              return await work(transactional);
+            } finally {
+              spy.mockRestore();
+            }
+          }),
+        );
+    };
+
     try {
       const saved = await makeMetadataAPIRequest(
         upsertRowLevelPermissionPredicatesQueryFactory({
@@ -1814,30 +1853,26 @@ describe('Company record access prototype', () => {
         expect((await repository.update(id, { name: 'Other' })).affected).toBe(1);
         expect((await repository.update(id, { name: initialName })).affected).toBe(1);
 
-        const executor = repository['options'].executor as PoolQueryExecutor;
-        const execute = executor.execute.bind(executor);
-        let interleaved = false;
-        const spy = jest.spyOn(executor, 'execute').mockImplementation(
-          async (statement) => {
-            if (!interleaved && /^UPDATE\s/i.test(statement.text.trimStart())) {
-              // Commit B between A's validated snapshot and A's actual UPDATE.
-              interleaved = true;
-              await global.testDataSource.query(
-                `UPDATE ${table} SET employees = 7 WHERE id = $1`,
-                [id],
-              );
-            }
-
-            return execute(statement);
+        const returnedCounts: number[] = [];
+        const transaction = observeAutomaticTransaction(
+          repository,
+          async () => {
+            // Commit B between A's snapshot and A's actual UPDATE.
+            await global.testDataSource.query(
+              `UPDATE ${table} SET employees = 7 WHERE id = $1`,
+              [id],
+            );
           },
+          returnedCounts,
         );
 
         try {
           const result = await repository.update(id, { name: 'Other' });
-          expect(interleaved).toBe(true);
+          expect(transaction).toHaveBeenCalledTimes(1);
+          expect(returnedCounts).toEqual([0]);
           expect(result.affected).toBe(0);
         } finally {
-          spy.mockRestore();
+          transaction.mockRestore();
         }
       });
 
@@ -1856,44 +1891,33 @@ describe('Company record access prototype', () => {
       const returnedCounts: number[] = [];
 
       await withUser(async (repository) => {
-        await expect(
-          repository['options'].runInNewTransaction(async (transactional) => {
-            const executor = transactional['options'].executor;
-            const execute = executor.execute.bind(executor);
-            const spy = jest.spyOn(executor, 'execute').mockImplementation(
-              async (statement) => {
-                if (!/^UPDATE\s/i.test(statement.text.trimStart())) {
-                  return execute(statement);
-                }
-
-                if (returnedCounts.length === 1) {
-                  await global.testDataSource.query(
-                    `UPDATE ${table} SET employees = 7 WHERE id = $1`,
-                    [secondId],
-                  );
-                }
-
-                const rows = await execute(statement);
-
-                returnedCounts.push(rows.length);
-
-                return rows;
-              },
-            );
-
-            try {
-              await transactional.updateMany([
-                {
-                  criteria: id,
-                  partialEntity: { name: `${FIXTURE_LABEL} rollback` },
-                },
-                { criteria: secondId, partialEntity: { name: 'Other' } },
-              ]);
-            } finally {
-              spy.mockRestore();
+        const transaction = observeAutomaticTransaction(
+          repository,
+          async (index) => {
+            if (index === 1) {
+              await global.testDataSource.query(
+                `UPDATE ${table} SET employees = 7 WHERE id = $1`,
+                [secondId],
+              );
             }
-          }),
-        ).rejects.toMatchObject(DENIED);
+          },
+          returnedCounts,
+        );
+
+        try {
+          await expect(
+            repository.updateMany([
+              {
+                criteria: id,
+                partialEntity: { name: `${FIXTURE_LABEL} rollback` },
+              },
+              { criteria: secondId, partialEntity: { name: 'Other' } },
+            ]),
+          ).rejects.toMatchObject(DENIED);
+          expect(transaction).toHaveBeenCalledTimes(1);
+        } finally {
+          transaction.mockRestore();
+        }
       });
 
       expect(returnedCounts).toEqual([1, 0]);
@@ -1907,6 +1931,96 @@ describe('Company record access prototype', () => {
         { name: initialName, employees: 7 },
         { name: initialName, employees: 7 },
       ]);
+
+      // Unlike updateMany, update(criteria, patch) emits a single UPDATE
+      // statement. Force it to match only one of the two validated rows.
+      await global.testDataSource.query(
+        `UPDATE ${table} SET employees = 42 WHERE id IN ($1, $2)`,
+        [id, secondId],
+      );
+      const multiRowCounts: number[] = [];
+
+      await withUser(async (repository) => {
+        const transaction = observeAutomaticTransaction(
+          repository,
+          async () => {
+            await global.testDataSource.query(
+              `UPDATE ${table} SET employees = 7 WHERE id = $1`,
+              [secondId],
+            );
+          },
+          multiRowCounts,
+        );
+
+        try {
+          await expect(
+            repository.update([id, secondId], { name: 'Other' }),
+          ).rejects.toMatchObject(DENIED);
+          expect(transaction).toHaveBeenCalledTimes(1);
+        } finally {
+          transaction.mockRestore();
+        }
+      });
+
+      expect(multiRowCounts).toEqual([1]);
+      expect(
+        await global.testDataSource.query(
+          `SELECT id, name, employees::int AS employees FROM ${table}
+           WHERE id IN ($1, $2)`,
+          [id, secondId],
+        ),
+      ).toEqual(
+        expect.arrayContaining([
+          { id, name: initialName, employees: 42 },
+          { id: secondId, name: initialName, employees: 7 },
+        ]),
+      );
+
+      // A row that enters the caller's criteria after the snapshot must not
+      // get the patch, even if it satisfies the final stored policy.
+      const newCandidateCounts: number[] = [];
+
+      await withUser(async (repository) => {
+        const transaction = observeAutomaticTransaction(
+          repository,
+          async () => {
+            await global.testDataSource.query(
+              `UPDATE ${table} SET employees = 42 WHERE id = $1`,
+              [secondId],
+            );
+          },
+          newCandidateCounts,
+        );
+
+        try {
+          const result = await repository.update(
+            [
+              { id, employees: 42 },
+              { id: secondId, employees: 42 },
+            ],
+            { name: 'Other' },
+          );
+
+          expect(result.affected).toBe(1);
+          expect(transaction).toHaveBeenCalledTimes(1);
+        } finally {
+          transaction.mockRestore();
+        }
+      });
+
+      expect(newCandidateCounts).toEqual([1]);
+      expect(
+        await global.testDataSource.query(
+          `SELECT id, name, employees::int AS employees FROM ${table}
+           WHERE id IN ($1, $2)`,
+          [id, secondId],
+        ),
+      ).toEqual(
+        expect.arrayContaining([
+          { id, name: 'Other', employees: 42 },
+          { id: secondId, name: initialName, employees: 42 },
+        ]),
+      );
     } finally {
       try {
         await withSystem(async (repository) => {

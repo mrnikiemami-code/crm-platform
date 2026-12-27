@@ -1560,6 +1560,22 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
     const updatePolicy =
       kind === 'update' ? this.resolveUpdatePolicy(metadataAccess) : undefined;
 
+    // The count check below must be able to roll back a partially matched
+    // UPDATE. Keep the native (unrestricted) mutation path unchanged.
+    if (isDefined(updatePolicy?.rootFilter) && !this.options.isTransactional) {
+      return this.runAtomically((repository) =>
+        repository.runMutation({
+          selectQueryBuilder: selectQueryBuilder.cloneInContextOf(
+            repository.createQueryBuilder(selectQueryBuilder.alias),
+          ),
+          rowLevelPermissionsApplied,
+          kind,
+          columnsToReturn,
+          data,
+        }),
+      );
+    }
+
     if (!rowLevelPermissionsApplied) {
       this.applyRowLevelPermissionPredicates(
         selectQueryBuilder,
@@ -1667,6 +1683,29 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
       );
     }
 
+    // Limit a stored-rule UPDATE to rows whose before and after images were
+    // validated. Newly qualifying rows must not enter between SELECT and UPDATE.
+    let expectedUpdatedRecordCount: number | undefined;
+
+    if (isDefined(updatePolicy?.rootFilter)) {
+      const ids = recordsBefore.map((record) => record.id);
+
+      if (!ids.every(isNonEmptyString)) {
+        throwMetadataRecordAccessDenied();
+      }
+
+      const uniqueIds = [...new Set(ids)];
+
+      expectedUpdatedRecordCount = uniqueIds.length;
+      const validatedIdsCondition =
+        uniqueIds.length === 0
+          ? ALWAYS_FALSE_CONDITION
+          : { id: In(uniqueIds) };
+
+      selectQueryBuilder.andWhere(validatedIdsCondition);
+      eventSelectQueryBuilder.andWhere(validatedIdsCondition);
+    }
+
     // The delete snapshot keeps a single row for the event while every deleted
     // row may be one some record inherits through
     const recordsBeforeInheritanceCheck =
@@ -1703,6 +1742,26 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
           : columnsToReturn,
       setColumns,
     });
+
+    if (isDefined(expectedUpdatedRecordCount)) {
+      const affected = mutationResult.generatedMaps.length;
+
+      if (
+        (expectedUpdatedRecordCount > 1 &&
+          affected !== expectedUpdatedRecordCount) ||
+        affected > expectedUpdatedRecordCount
+      ) {
+        // A concurrent writer removed eligibility for at least one validated
+        // row. Throw inside the transaction before file and event effects.
+        throwMetadataRecordAccessDenied();
+      }
+
+      if (affected === 0) {
+        // Preserve the single-row refusal contract without emitting an event
+        // for a row that was not actually updated.
+        return [];
+      }
+    }
 
     if (kind === 'delete') {
       await this.releaseRecordStock(mutationResult.generatedMaps.length);
