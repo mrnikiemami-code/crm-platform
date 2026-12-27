@@ -44,6 +44,7 @@ import { findManyOperationFactory } from 'test/integration/graphql/utils/find-ma
 import { findOneOperationFactory } from 'test/integration/graphql/utils/find-one-operation-factory.util';
 import { makeGraphqlAPIRequest } from 'test/integration/graphql/utils/make-graphql-api-request.util';
 import { search } from 'test/integration/graphql/utils/search.util';
+import { updateOneOperationFactory } from 'test/integration/graphql/utils/update-one-operation-factory.util';
 import { type ApplicationService } from 'src/engine/core-modules/application/application.service';
 import { type UserRoleService } from 'src/engine/metadata-modules/user-role/user-role.service';
 import { getAppProviderByClassName } from 'test/integration/utils/get-app-provider-by-class-name.util';
@@ -1475,15 +1476,19 @@ describe('Company record access prototype', () => {
   });
 
   const getStorageTargets = async () => {
-    const targets: { name: string; id: string; fieldId: string }[] =
-      await global.testDataSource.query(
-        `SELECT object."nameSingular" AS name, object.id, field.id AS "fieldId"
+    const targets: {
+      name: string;
+      plural: string;
+      id: string;
+      fieldId: string;
+    }[] = await global.testDataSource.query(
+      `SELECT object."nameSingular" AS name, object."namePlural" AS plural, object.id, field.id AS "fieldId"
          FROM core."objectMetadata" object
          JOIN core."fieldMetadata" field ON field."objectMetadataId" = object.id
          WHERE object."workspaceId" = $1 AND field.name = 'name'
            AND object."nameSingular" IN ('company', 'eventLead')`,
-        [workspaceId],
-      );
+      [workspaceId],
+    );
     const company = targets.find(({ name }) => name === 'company');
     const lead = targets.find(({ name }) => name === 'eventLead');
 
@@ -2126,6 +2131,127 @@ describe('Company record access prototype', () => {
       await roles.deleteRole({
         workspaceId: secondary.workspaceId,
         roleId: secondaryRole.id,
+      });
+    }
+  }, 60000);
+
+  it('enforces Role settings through native GraphQL reads and writes without a test mapping', async () => {
+    expect(runtimeEnv.RECORD_ACCESS_TEST_MAPPING).toBeUndefined();
+    expect(process.env.RECORD_ACCESS_TEST_MAPPING).toBeUndefined();
+    const { company, lead } = await getStorageTargets();
+    const leadIds = [randomUUID(), randomUUID()];
+    const value = `${FIXTURE_LABEL} native`;
+    const originalValue = `${FIXTURE_LABEL} A`;
+    const expectedValue = `${value} updated`;
+    const actor = { name: 'Record access fixture' };
+    // The isolated launcher disables workers, so these side effects cannot drain.
+    const eventQueues = [
+      MessageQueue.entityEventsToDbQueue,
+      MessageQueue.eventLogQueue,
+    ].map((queue) =>
+      jest
+        .spyOn(global.app.get<MessageQueueService>(getQueueToken(queue)), 'add')
+        .mockResolvedValue(undefined),
+    );
+
+    try {
+      await withSystem((repository) =>
+        repository.update(OWN_COMPANY, { name: value }),
+      );
+      await withLeadRepository(true, async (repository) => {
+        await repository.insert(
+          leadIds.map((id, index) => ({
+            id,
+            name: index === 0 ? value : 'Outside the policy',
+            createdBy: actor,
+            updatedBy: actor,
+            assignedToId: OWN_MEMBER,
+          })),
+        );
+      });
+      const targets = [
+        { ...company, ids: COMPANY_IDS, visibleId: OWN_COMPANY },
+        { ...lead, ids: leadIds, visibleId: leadIds[0] },
+      ];
+
+      for (const target of targets) {
+        const saved = await saveStorageRules(target.id, [
+          storageCondition(target.fieldId, value),
+        ]);
+
+        expect(saved.body.errors).toBeUndefined();
+      }
+      const { data, errors } = await findRoles({
+        gqlFields: 'id rowLevelPermissionPredicates { objectMetadataId value }',
+        token: adminToken,
+      });
+
+      expect(errors).toBeUndefined();
+      expect(
+        data?.getRoles.find(({ id }) => id === roleId)
+          ?.rowLevelPermissionPredicates,
+      ).toEqual(
+        expect.arrayContaining(
+          targets.map((target) => ({ objectMetadataId: target.id, value })),
+        ),
+      );
+      for (const target of targets) {
+        const read = async (recordName: string) => {
+          const response = await makeGraphqlAPIRequest(
+            findManyOperationFactory({
+              objectMetadataSingularName: target.name,
+              objectMetadataPluralName: target.plural,
+              gqlFields: 'id name',
+              filter: { id: { in: target.ids } },
+            }),
+            memberToken,
+          );
+
+          expect(response.body.errors).toBeUndefined();
+          expect(response.body.data[target.plural].edges).toEqual([
+            expect.objectContaining({
+              node: { id: target.visibleId, name: recordName },
+            }),
+          ]);
+        };
+        const update = (name: string) =>
+          makeGraphqlAPIRequest(
+            updateOneOperationFactory({
+              objectMetadataSingularName: target.name,
+              gqlFields: 'id name',
+              recordId: target.visibleId,
+              data: { name },
+            }),
+            memberToken,
+          );
+
+        await read(value);
+        const allowed = await update(expectedValue);
+
+        expect(allowed.body.errors).toBeUndefined();
+        const denied = await update('Outside the policy');
+
+        expect(denied.body.errors).toEqual(
+          expect.arrayContaining([
+            expect.objectContaining({
+              message:
+                'Updated record does not satisfy row-level security constraints of your current role',
+            }),
+          ]),
+        );
+        await read(expectedValue);
+      }
+    } finally {
+      for (const eventQueue of eventQueues) {
+        eventQueue.mockRestore();
+      }
+      await saveStorageRules(company.id, []);
+      await saveStorageRules(lead.id, []);
+      await withSystem((repository) =>
+        repository.update(OWN_COMPANY, { name: originalValue }),
+      );
+      await withLeadRepository(true, async (repository) => {
+        await repository.delete(whereId(leadIds));
       });
     }
   }, 60000);
