@@ -35,6 +35,7 @@ import {
 } from 'src/engine/metadata-modules/row-level-permission-predicate/exceptions/row-level-permission-predicate.exception';
 import { type FlatRowLevelPermissionPredicateGroup } from 'src/engine/metadata-modules/row-level-permission-predicate/types/flat-row-level-permission-predicate-group.type';
 import { type FlatRowLevelPermissionPredicate } from 'src/engine/metadata-modules/row-level-permission-predicate/types/flat-row-level-permission-predicate.type';
+import { computePredicateGroupOperations, computePredicateOperations } from 'src/engine/metadata-modules/row-level-permission-predicate/utils/compute-row-level-permission-operations.util';
 import { validateRowLevelPermissionRuleOwnershipOrThrow } from 'src/engine/metadata-modules/row-level-permission-predicate/utils/validate-row-level-permission-rule-ownership.util';
 import { buildObjectIdByNameMaps } from 'src/engine/metadata-modules/flat-object-metadata/utils/build-object-id-by-name-maps.util';
 import { WorkspaceCacheService } from 'src/engine/workspace-cache/services/workspace-cache.service';
@@ -233,7 +234,7 @@ export class RowLevelPermissionPredicateService {
       groupsToDelete,
       flatRowLevelPermissionPredicateGroupMaps:
         flatRowLevelPermissionPredicateGroupMapsWithCreatedGroups,
-    } = this.computePredicateGroupOperations({
+    } = computePredicateGroupOperations({
       existingGroups,
       inputGroups: predicateGroups,
       roleId,
@@ -245,7 +246,7 @@ export class RowLevelPermissionPredicateService {
     });
 
     const { predicatesToCreate, predicatesToUpdate, predicatesToDelete } =
-      this.computePredicateOperations({
+      computePredicateOperations({
         existingPredicates,
         inputPredicates: predicates,
         roleId,

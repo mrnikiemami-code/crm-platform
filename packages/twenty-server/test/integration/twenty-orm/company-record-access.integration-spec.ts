@@ -25,7 +25,15 @@ import { WorkspaceRepository } from 'src/engine/twenty-orm/repository/workspace-
 import { buildSystemAuthContext } from 'src/engine/twenty-orm/utils/build-system-auth-context.util';
 import { WorkspaceOrmManager } from 'src/engine/twenty-orm/workspace-orm.manager';
 import { STANDARD_OBJECTS } from 'twenty-shared/metadata';
-import { RowLevelPermissionPredicateOperand } from 'twenty-shared/types';
+import {
+  RowLevelPermissionPredicateGroupLogicalOperator,
+  RowLevelPermissionPredicateOperand,
+} from 'twenty-shared/types';
+import { type RowLevelPermissionPredicateService } from 'src/engine/metadata-modules/row-level-permission-predicate/services/row-level-permission-predicate.service';
+import {
+  computePredicateGroupOperations,
+  computePredicateOperations,
+} from 'src/engine/metadata-modules/row-level-permission-predicate/utils/compute-row-level-permission-operations.util';
 
 import { findManyOperationFactory } from 'test/integration/graphql/utils/find-many-operation-factory.util';
 import { findOneOperationFactory } from 'test/integration/graphql/utils/find-one-operation-factory.util';
@@ -54,6 +62,24 @@ function traceFunction(moduleName: string, functionName: string) {
 
   return { ...actual, [functionName]: jest.fn(actual[functionName]) };
 }
+
+jest.mock(
+  'src/engine/metadata-modules/row-level-permission-predicate/utils/compute-row-level-permission-operations.util',
+  () => {
+    const actual = jest.requireActual<
+      typeof import('src/engine/metadata-modules/row-level-permission-predicate/utils/compute-row-level-permission-operations.util')
+    >(
+      'src/engine/metadata-modules/row-level-permission-predicate/utils/compute-row-level-permission-operations.util',
+    );
+
+    return {
+      computePredicateGroupOperations: jest.fn(
+        actual.computePredicateGroupOperations,
+      ),
+      computePredicateOperations: jest.fn(actual.computePredicateOperations),
+    };
+  },
+);
 
 const traceRepository = (
   repository: WorkspaceRepository,
@@ -1271,10 +1297,165 @@ describe('Company record access prototype', () => {
       }),
     );
 
-    const updated = await save(company.id, [
-      condition(company.fieldId, `${FIXTURE_LABEL} A`, predicate.id),
-    ]);
-    expect(updated.body.errors).toBeUndefined();
+    const nativeService =
+      getAppProviderByClassName<RowLevelPermissionPredicateService>(
+        'RowLevelPermissionPredicateService',
+      );
+    const providers = [
+      [
+        'src/engine/workspace-manager/workspace-migration/services/workspace-migration-validate-build-and-run-service',
+        'WorkspaceMigrationValidateBuildAndRunService',
+        nativeService['workspaceMigrationValidateBuildAndRunService'],
+      ],
+      [
+        'src/engine/metadata-modules/flat-entity/services/workspace-many-or-all-flat-entity-maps-cache.service',
+        'WorkspaceManyOrAllFlatEntityMapsCacheService',
+        nativeService['flatEntityMapsCacheService'],
+      ],
+      [
+        'src/engine/workspace-cache/services/workspace-cache.service',
+        'WorkspaceCacheService',
+        nativeService['workspaceCacheService'],
+      ],
+      [
+        'src/engine/core-modules/billing/services/billing.service',
+        'BillingService',
+        nativeService['billingService'],
+      ],
+      [
+        'src/engine/core-modules/application/application.service',
+        'ApplicationService',
+        nativeService['applicationService'],
+      ],
+      [
+        'src/engine/core-modules/enterprise/services/enterprise-plan.service',
+        'EnterprisePlanService',
+        nativeService['enterprisePlanService'],
+      ],
+    ] as const;
+
+    // Resolve constructor tokens from the app rather than bootstrapping its dependencies in Jest.
+    for (const [moduleName, token, provider] of providers) {
+      jest.doMock(moduleName, () => ({ [token]: provider.constructor }));
+    }
+
+    const { RowLevelPermissionPredicateService: TraceablePredicateService } =
+      jest.requireActual<
+        typeof import('src/engine/metadata-modules/row-level-permission-predicate/services/row-level-permission-predicate.service')
+      >(
+        'src/engine/metadata-modules/row-level-permission-predicate/services/row-level-permission-predicate.service',
+      );
+    const tracedService = new TraceablePredicateService(
+      providers[0][2],
+      providers[1][2],
+      providers[2][2],
+      providers[3][2],
+      providers[4][2],
+      providers[5][2],
+    );
+
+    for (const [moduleName] of providers) {
+      jest.dontMock(moduleName);
+    }
+    const legacyComputations = tracedService as unknown as {
+      computePredicateGroupOperations: typeof computePredicateGroupOperations;
+      computePredicateOperations: typeof computePredicateOperations;
+    };
+    const legacyGroups = jest.spyOn(
+      legacyComputations,
+      'computePredicateGroupOperations',
+    );
+    const legacyPredicates = jest.spyOn(
+      legacyComputations,
+      'computePredicateOperations',
+    );
+    const parentGroupId = randomUUID();
+    const childGroupId = randomUUID();
+    const parentGroup = {
+      id: parentGroupId,
+      objectMetadataId: company.id,
+      logicalOperator: RowLevelPermissionPredicateGroupLogicalOperator.AND,
+    };
+    const childGroup = {
+      ...parentGroup,
+      id: childGroupId,
+      parentRowLevelPermissionPredicateGroupId: parentGroupId,
+    };
+    const updatedPredicate = {
+      ...condition(company.fieldId, `${FIXTURE_LABEL} A`, predicate.id),
+      rowLevelPermissionPredicateGroupId: childGroupId,
+    };
+
+    const saveGroups = (input: UpsertRowLevelPermissionPredicatesInput) =>
+      makeMetadataAPIRequest(
+        upsertRowLevelPermissionPredicatesQueryFactory({ input }),
+        adminToken,
+      );
+    const input = {
+      roleId,
+      objectMetadataId: company.id,
+      predicates: [updatedPredicate],
+      predicateGroups: [parentGroup, childGroup],
+    };
+    // The HTTP app and Jest load separate module registries.
+    const traceUpsert = jest
+      .spyOn(nativeService, 'upsertRowLevelPermissionPredicates')
+      .mockImplementation(
+        tracedService.upsertRowLevelPermissionPredicates.bind(tracedService),
+      );
+
+    try {
+      const updated = await saveGroups(input);
+
+      expect(updated.body.errors).toBeUndefined();
+      expect(
+        updated.body.data.upsertRowLevelPermissionPredicates,
+      ).toMatchObject({
+        predicates: [
+          expect.objectContaining({
+            id: predicate.id,
+            rowLevelPermissionPredicateGroupId: childGroupId,
+          }),
+        ],
+        predicateGroups: expect.arrayContaining([
+          expect.objectContaining(parentGroup),
+          expect.objectContaining(childGroup),
+        ]),
+      });
+      expect(computePredicateGroupOperations).toHaveBeenCalledTimes(1);
+      expect(computePredicateOperations).toHaveBeenCalledTimes(1);
+      expect(
+        jest.mocked(computePredicateOperations).mock.calls[0][0]
+          .flatRowLevelPermissionPredicateGroupMaps,
+      ).toBe(
+        jest.mocked(computePredicateGroupOperations).mock.results[0].value
+          .flatRowLevelPermissionPredicateGroupMaps,
+      );
+      expect(legacyGroups).not.toHaveBeenCalled();
+      expect(legacyPredicates).not.toHaveBeenCalled();
+    } finally {
+      traceUpsert.mockRestore();
+      legacyGroups.mockRestore();
+      legacyPredicates.mockRestore();
+    }
+
+    const edited = await saveGroups({
+      ...input,
+      predicateGroups: [
+        parentGroup,
+        { ...childGroup, positionInRowLevelPermissionPredicateGroup: 2 },
+      ],
+    });
+
+    expect(edited.body.errors).toBeUndefined();
+    expect(
+      edited.body.data.upsertRowLevelPermissionPredicates.predicateGroups,
+    ).toContainEqual(
+      expect.objectContaining({
+        id: childGroupId,
+        positionInRowLevelPermissionPredicateGroup: 2,
+      }),
+    );
     expect(getListedIds(await list())).toEqual([OWN_COMPANY]);
 
     const removed = await save(company.id, []);
