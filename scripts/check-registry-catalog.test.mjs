@@ -6,6 +6,7 @@ import { createServer } from 'node:http';
 import { test } from 'node:test';
 
 import { buildRegistrySearchUrl } from '../packages/twenty-server/src/engine/core-modules/application/application-marketplace/utils/build-registry-search-url.util.ts';
+import { getRegistryHttpClientOptions } from '../packages/twenty-server/src/engine/core-modules/application/application-marketplace/utils/get-registry-http-client-options.util.ts';
 
 const repo = new URL('../', import.meta.url);
 const read = (path) => readFileSync(new URL(path, repo), 'utf8');
@@ -55,6 +56,28 @@ test('registry default and all 21 formerly indexed source manifests agree', () =
     assert.ok(pkg.keywords.includes(defaultKeyword), pkg.name);
     assert.ok(!pkg.keywords.includes(oldKeyword), pkg.name);
   }
+});
+
+test('marketplace and package clients share credential-free CRM defaults', () => {
+  const options = getRegistryHttpClientOptions();
+  assert.deepEqual(options, {
+    headers: { 'User-Agent': 'CRM-Marketplace' },
+    maxRedirects: 0,
+  });
+  options.headers.Authorization = 'synthetic-test';
+  assert.deepEqual(getRegistryHttpClientOptions().headers, {
+    'User-Agent': 'CRM-Marketplace',
+  });
+
+  const packageFetcher = read(
+    'packages/twenty-server/src/engine/core-modules/application/application-package/application-package-fetcher.service.ts',
+  );
+  assert.match(marketplace, /getRegistryHttpClientOptions\(\)/);
+  assert.match(packageFetcher, /\.\.\.getRegistryHttpClientOptions\(\)/);
+  assert.equal(
+    packageFetcher.match(/const httpClient = this\.getRegistryClient\(\)/g)?.length,
+    2,
+  );
 });
 
 test('configured registry subpath and paging are preserved', () => {

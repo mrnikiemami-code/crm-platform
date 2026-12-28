@@ -66,11 +66,13 @@ git grep -n -I -E 'IconTwentyStar(Filled)?' -- packages
   work=$(mktemp -d)
   cp scripts/render-crm-icons.mjs scripts/check-registry-privacy.mjs "$work/"
   cd "$work"
-  npm install --ignore-scripts --no-audit --no-fund playwright-core@1.58.2 esbuild@0.28.1 axios@1.19.0 zod@4.1.11
+  npm install --ignore-scripts --no-audit --no-fund playwright-core@1.58.2 esbuild@0.28.1 axios@1.19.0 zod@4.1.11 axios-retry@4.5.0 @lifeomic/axios-fetch@3.1.0 @sniptt/guards@0.2.0
   node render-crm-icons.mjs "$repo"
   node check-registry-privacy.mjs "$repo"
 )
 ```
+
+اسکریپت check-registry-privacy.mjs پس از آزمون سه گیرنده گسترش یافته است: اکنون SecureHttpClientService و safe agentهای اصلی را با Axios واقعی در چهار ترکیب مستقیم/پراکسی محلی و safe mode روشن/خاموش اجرا می‌کند. چهار ترکیب جدید هنوز در این محیط اجرا نشده‌اند؛ نتیجهٔ سه گیرندهٔ قبلی مربوط به کارخانهٔ سادهٔ Axios بود. جزئیات و دستور ادامه در [HANDOFF-N02](./HANDOFF-N02.md) ثبت شده است.
 
 برای بازتولید عمدی پس از تغییر crm.svg گزینهٔ `--write` بعد از مسیر ریشه، تمام ۱۱۲ PNG را بازنویسی می‌کند. دستور بالا فقط بررسی می‌کند.
 
@@ -97,4 +99,4 @@ node scripts/check-crm-assets.mjs "${FRONT_DIST:?Set the built front directory}"
 
 ۲. از خروجی build فهرست و صفحهٔ نمونهٔ تصاویر بگیرید. با نصب تازه و ارتقای PWA قبلی، حالت روشن و تیره، ورود، onboarding، sidebar و ایمیل را بررسی کنید. شمار ۴۰۴ باید صفر باشد. جهت حذف فایل‌های جانبی از توزیع، برای هر ردیف V01 در actions.json شاهد حضور یا نبود آن در بسته ثبت کنید.
 
-۳. مهاجرت سورس کلید جست‌وجوی رجیستری در [تحویل N02](./HANDOFF-N02.md) ثبت شده است. برابری ایندکس واقعی، SecureHttpClientService و پراکسی واقعی محیط ایزوله باز هستند. پذیرش سراسری همچنان BLOCKED است.
+۳. مهاجرت سورس کلید جست‌وجوی رجیستری در [تحویل N02](./HANDOFF-N02.md) ثبت شده است. برابری ایندکس واقعی و اجرای اسکریپت ارتقایافتهٔ SecureHttpClientService و پراکسی محیط ایزوله باز هستند. پذیرش سراسری همچنان BLOCKED است.

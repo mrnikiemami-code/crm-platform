@@ -14,6 +14,7 @@ import { IsNull, Not, Repository } from 'typeorm';
 import { v4 } from 'uuid';
 import { z } from 'zod';
 
+import { getRegistryHttpClientOptions } from 'src/engine/core-modules/application/application-marketplace/utils/get-registry-http-client-options.util';
 import { assertValidNpmPackageName } from 'src/engine/core-modules/application/application-package/utils/assert-valid-npm-package-name.util';
 import { extractTarballSecurely } from 'src/engine/core-modules/application/application-package/utils/extract-tarball-securely.util';
 import { assertValidNpmVersionSpec } from 'src/engine/core-modules/application/application-package/utils/is-valid-npm-version-spec.util';
@@ -284,6 +285,13 @@ export class ApplicationPackageFetcherService implements OnModuleInit {
     }
   }
 
+  private getRegistryClient() {
+    return this.secureHttpClientService.getHttpClient({
+      ...getRegistryHttpClientOptions(),
+      timeout: RESOLUTION_TIMEOUT_MS,
+    });
+  }
+
   private async fetchTarballUrl(
     registryUrl: string,
     sourcePackage: string,
@@ -299,17 +307,11 @@ export class ApplicationPackageFetcherService implements OnModuleInit {
       Accept: 'application/json',
     };
 
-    const httpClient = this.secureHttpClientService.getHttpClient({
-      timeout: RESOLUTION_TIMEOUT_MS,
-      maxRedirects: 0,
-      ...(isDefined(authToken)
-        ? {
-            headers: {
-              Authorization: `Bearer ${authToken}`,
-            },
-          }
-        : {}),
-    });
+    if (authToken) {
+      headers.Authorization = `Bearer ${authToken}`;
+    }
+
+    const httpClient = this.getRegistryClient();
 
     let response;
 
@@ -381,10 +383,7 @@ export class ApplicationPackageFetcherService implements OnModuleInit {
       headers['Authorization'] = `Bearer ${authToken}`;
     }
 
-    const httpClient = this.secureHttpClientService.getHttpClient({
-      timeout: RESOLUTION_TIMEOUT_MS,
-      maxRedirects: 0,
-    });
+    const httpClient = this.getRegistryClient();
 
     try {
       const response = await httpClient.get(tarballUrl, {

@@ -1,10 +1,9 @@
 // Run from an isolated dependency directory with the repository root as argv[2].
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
-import { createServer } from 'node:http';
+import { createServer, request } from 'node:http';
 import { resolve } from 'node:path';
 import { test } from 'node:test';
-import axios from 'axios';
 import { build } from 'esbuild';
 
 const root = resolve(process.argv[2] || '.');
@@ -14,8 +13,8 @@ const modules = resolve(
 );
 const shared = resolve(root, 'packages/twenty-shared/src/utils');
 
-// Compile the actual marketplace and package services. Nest, storage and
-// repositories are inert. Only the HTTP methods are exercised.
+// Compile the actual marketplace, package and secure HTTP client services.
+// Nest, storage and repositories are inert. Real Axios and safe agents run.
 async function services() {
   const result = await build({
     stdin: {
@@ -23,6 +22,7 @@ async function services() {
       contents: `
      export * from './application-marketplace/marketplace.service';
      export * from './application-package/application-package-fetcher.service';
+     export * from '../secure-http-client/secure-http-client.service';
    `,
     },
     bundle: true,
@@ -34,14 +34,14 @@ async function services() {
       {
         name: 'isolated-registry',
         setup(b) {
-          b.onResolve({ filter: /^(axios|zod)$/ }, ({ path }) => ({
+          b.onResolve({ filter: /^(axios|axios-retry|zod|@lifeomic\/axios-fetch|@sniptt\/guards)$/ }, ({ path }) => ({
             path: import.meta.resolve(path),
             external: true,
           }));
           b.onResolve(
             {
               filter:
-                /^src\/engine\/core-modules\/application\/application-marketplace\/utils\//,
+                /^src\/engine\/core-modules\/(?:application\/application-marketplace\/utils|secure-http-client)\//,
             },
             ({ path }) => ({
               path: resolve(root, 'packages/twenty-server', path + '.ts'),
@@ -56,7 +56,7 @@ async function services() {
             contents: `
          export * from './isBlockedOutboundHost';
          export const Injectable=()=>()=>{}, InjectRepository=()=>()=>{};
-         export class Logger { warn(){} debug(){} }
+         export class Logger { warn(){} debug(){} log(){} error(){} }
          export const FileEntity={},ApplicationEntity={},ApplicationExceptionCode={};
          export class ApplicationException extends Error {}
          export const FileFolder={},ApplicationRegistrationSourceType={};
@@ -124,14 +124,93 @@ async function receiver(t) {
   return { url: 'http://127.0.0.1:' + server.address().port, calls, server };
 }
 
-test('registry, CDN and unconfigured origin use separate receivers', async (t) => {
-  const { MarketplaceService, ApplicationPackageFetcherService } =
+
+// A forward proxy restricted to synthetic loopback origins. It cannot reach
+// an external host, even if the client sends an unexpected absolute URL.
+async function forwardProxy(t, allowedOrigins) {
+  const calls = [];
+  const unexpected = [];
+  const server = createServer((req, res) => {
+    let target;
+    try {
+      target = new URL(req.url);
+      if (
+        !allowedOrigins.includes(target.origin) ||
+        target.username ||
+        target.password
+      ) {
+        throw new Error('Unexpected fixture proxy destination');
+      }
+    } catch {
+      unexpected.push(req.url);
+      res.writeHead(502);
+      res.end();
+      return;
+    }
+    calls.push(target.origin);
+    const headers = { ...req.headers, host: target.host };
+    delete headers['proxy-authorization'];
+    delete headers['proxy-connection'];
+    const forwarded = request(
+      target,
+      { method: req.method, headers },
+      (response) => {
+        res.writeHead(response.statusCode, response.headers);
+        response.pipe(res);
+      },
+    );
+    forwarded.on('error', () => {
+      res.writeHead(502);
+      res.end();
+    });
+    req.pipe(forwarded);
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => {
+    server.closeAllConnections();
+    server.close();
+  });
+  return {
+    url: 'http://127.0.0.1:' + server.address().port,
+    calls,
+    unexpected,
+  };
+}
+
+function configureProxyEnvironment(t, proxyUrl) {
+  const keys = [
+    'HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY', 'NO_PROXY',
+    'NPM_CONFIG_HTTP_PROXY', 'NPM_CONFIG_HTTPS_PROXY', 'NPM_CONFIG_PROXY',
+    'NPM_CONFIG_NO_PROXY',
+  ].flatMap((key) => [key, key.toLowerCase()]);
+  const previous = new Map(keys.map((key) => [key, process.env[key]]));
+  t.after(() => {
+    for (const [key, value] of previous) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  });
+  for (const key of keys) delete process.env[key];
+
+  if (proxyUrl) {
+    process.env.http_proxy = proxyUrl;
+    process.env.https_proxy = proxyUrl;
+  }
+}
+
+async function checkRegistry(t, safeMode, useProxy) {
+  const { MarketplaceService, ApplicationPackageFetcherService, SecureHttpClientService } =
     await services();
   const registry = await receiver(t),
     cdn = await receiver(t),
     third = await receiver(t);
   registry.server.target = cdn.url;
   cdn.server.target = third.url;
+  const proxy = useProxy
+    ? await forwardProxy(t, [registry.url, cdn.url, third.url])
+    : undefined;
+  configureProxyEnvironment(t, proxy?.url);
   let searchKeyword = 'crm-app';
   const config = {
     get: (key) =>
@@ -139,19 +218,26 @@ test('registry, CDN and unconfigured origin use separate receivers', async (t) =
         APP_REGISTRY_URL: registry.url,
         APP_REGISTRY_CDN_URL: cdn.url,
         APP_REGISTRY_SEARCH_KEYWORD: searchKeyword,
+        OUTBOUND_HTTP_SAFE_MODE_ENABLED: safeMode,
+        OUTBOUND_HTTP_ALLOWED_INTERNAL_HOSTS: ['127.0.0.1'],
       })[key],
   };
+  const secure = new SecureHttpClientService(config);
   const http = {
     getHttpClient(options) {
       assert.equal(options.maxRedirects, 0);
-      const client = axios.create({ ...options, proxy: false, timeout: 2500 });
-      client.interceptors.request.use((request) => {
+      const client = secure.getHttpClient({
+        ...options,
+        ...(!useProxy ? { proxy: false } : {}),
+        timeout: 2500,
+      });
+      client.interceptors.request.use((requestConfig) => {
         assert.ok(
           [registry.url, cdn.url, third.url].includes(
-            new URL(request.url).origin,
+            new URL(requestConfig.url).origin,
           ),
         );
-        return request;
+        return requestConfig;
       });
       return client;
     },
@@ -273,4 +359,39 @@ test('registry, CDN and unconfigured origin use separate receivers', async (t) =
       assert.ok(cdn.calls.every((call) => call.auth === undefined));
     },
   );
-});
+  await t.test('every registry and CDN request uses the CRM agent', () => {
+    assert.ok(registry.calls.length > 0);
+    assert.ok(cdn.calls.length > 0);
+    for (const call of [...registry.calls, ...cdn.calls]) {
+      assert.equal(call.agent, 'CRM-Marketplace');
+    }
+  });
+  await t.test('vendor proxy environment stops search before transport', async () => {
+    const previous = process.env.https_proxy;
+    const counts = [registry.calls.length, cdn.calls.length, third.calls.length, proxy?.calls.length];
+    process.env.https_proxy = 'https://user:synthetic-secret@api.twenty.com';
+    try {
+      assert.deepEqual(await marketplace.fetchAppsFromRegistry(), []);
+      assert.deepEqual(
+        [registry.calls.length, cdn.calls.length, third.calls.length, proxy?.calls.length],
+        counts,
+      );
+    } finally {
+      if (previous === undefined) delete process.env.https_proxy;
+      else process.env.https_proxy = previous;
+    }
+  });
+  if (proxy) {
+    assert.deepEqual(proxy.unexpected, []);
+    assert.equal(proxy.calls.length, registry.calls.length + cdn.calls.length + third.calls.length);
+  }
+}
+
+for (const safeMode of [true, false]) {
+  for (const useProxy of [false, true]) {
+    test(
+      `registry/CDN: safe mode ${safeMode}, loopback proxy ${useProxy}`,
+      (t) => checkRegistry(t, safeMode, useProxy),
+    );
+  }
+}

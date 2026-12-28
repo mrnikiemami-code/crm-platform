@@ -6,6 +6,7 @@ import { z } from 'zod';
 
 import { buildRegistryCdnUrl } from 'src/engine/core-modules/application/application-marketplace/utils/build-registry-cdn-url.util';
 import { buildRegistrySearchUrl } from 'src/engine/core-modules/application/application-marketplace/utils/build-registry-search-url.util';
+import { getRegistryHttpClientOptions } from 'src/engine/core-modules/application/application-marketplace/utils/get-registry-http-client-options.util';
 import { getRegistryWebsiteUrl } from 'src/engine/core-modules/application/application-marketplace/utils/get-registry-website-url.util';
 import { SecureHttpClientService } from 'src/engine/core-modules/secure-http-client/secure-http-client.service';
 import { TwentyConfigService } from 'src/engine/core-modules/twenty-config/twenty-config.service';
@@ -58,10 +59,9 @@ export class MarketplaceService {
   ) {}
 
   private getRegistryClient() {
-    return this.secureHttpClientService.getHttpClient({
-      headers: { 'User-Agent': 'CRM-Marketplace' },
-      maxRedirects: 0,
-    });
+    return this.secureHttpClientService.getHttpClient(
+      getRegistryHttpClientOptions(),
+    );
   }
 
   async fetchManifestFromRegistryCdn(
