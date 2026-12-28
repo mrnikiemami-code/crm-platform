@@ -1827,6 +1827,14 @@ describe('Stored record access', () => {
 
     try {
       await moveOtherMember(temporaryRole.id);
+      const multiUserValue = JSON.stringify([OWN_MEMBER, OTHER_MEMBER]);
+      const multiUser = await saveStorageRules(company.id, [
+        { ...predicate, value: multiUserValue },
+      ]);
+      expect(multiUser.body.errors).toBeUndefined();
+      await assertStoredRule(predicate.operand, multiUserValue);
+      expect(getListedIds(await list())).toEqual([OWN_COMPANY, OTHER_COMPANY]);
+
       const multiRole = await saveStorageRules(company.id, [
         { ...predicate, value: multiRoleValue },
       ]);

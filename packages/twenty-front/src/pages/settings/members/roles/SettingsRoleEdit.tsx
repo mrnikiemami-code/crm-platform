@@ -1,6 +1,5 @@
 import { SettingsRoleRouteGuard } from '@/settings/roles/components/SettingsRoleRouteGuard';
 import { SettingsRole } from '@/settings/roles/role/components/SettingsRole';
-import { SettingsRoleEditEffect } from '@/settings/roles/role/components/SettingsRoleEditEffect';
 import { useAtomFamilyStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomFamilyStateValue';
 import { Navigate, useParams } from 'react-router-dom';
 import { SettingsPath } from 'twenty-shared/types';
@@ -23,7 +22,6 @@ export const SettingsRoleEdit = () => {
 
   return (
     <SettingsRoleRouteGuard roleId={roleId}>
-      <SettingsRoleEditEffect roleId={roleId} />
       <SettingsRole roleId={roleId} isCreateMode={isCreateMode} />
     </SettingsRoleRouteGuard>
   );
