@@ -9,6 +9,10 @@ import { useEffect, useState } from 'react';
 import { isDefined } from 'twenty-shared/utils';
 import { getLocalReportingOptions } from '@/error-handler/utils/getLocalReportingOptions';
 
+// The browser SDK permits a single Replay instance per page. Once stopped,
+// leave recordings off until reload rather than reuse a previous session.
+let replayCreated = false;
+
 export const SentryInitEffect = () => {
   const sentryConfig = useAtomStateValue(sentryConfigState);
 
@@ -17,66 +21,97 @@ export const SentryInitEffect = () => {
   const currentWorkspaceMember = useAtomStateValue(currentWorkspaceMemberState);
 
   const [isSentryInitialized, setIsSentryInitialized] = useState(false);
-  const [isSentryInitializing, setIsSentryInitializing] = useState(false);
+  const { dsn, environment, release, tracesSampleRate } = sentryConfig ?? {};
 
   useEffect(() => {
-    const reporting = getLocalReportingOptions(
-      sentryConfig?.dsn,
-      window.location.origin,
-    );
+    const reporting = getLocalReportingOptions(dsn, window.location.origin);
+
+    if (!reporting) {
+      return;
+    }
+
+    let active = true;
+    let dispose: (() => void) | undefined;
 
     const initializeSentry = async () => {
-      if (reporting && !isSentryInitialized && !isSentryInitializing) {
-        setIsSentryInitializing(true);
+      try {
+        const {
+          init,
+          setUser,
+          makeFetchTransport,
+          browserTracingIntegration,
+          replayIntegration,
+          globalHandlersIntegration,
+        } = await import('@sentry/react');
 
-        try {
-          const {
-            init,
-            browserTracingIntegration,
-            replayIntegration,
-            globalHandlersIntegration,
-          } = await import('@sentry/react');
-
-          init({
-            environment: sentryConfig?.environment ?? undefined,
-            release: sentryConfig?.release ?? undefined,
-            ...reporting,
-            // Firefox for iOS can throw from its injected YouTube quality script.
-            ignoreErrors: [
-              /^(?:TypeError: )?undefined is not an object \(evaluating 'window\.__firefox__\.refresh_youtube_quality_[A-Fa-f0-9]{32}'\)$/,
-            ],
-            integrations: [
-              browserTracingIntegration({}),
-              replayIntegration({
-                _experiments: {
-                  ignoreMutations: [
-                    `[${SENTRY_REPLAY_IGNORE_MUTATIONS_ATTRIBUTE}]`,
-                  ],
-                },
-              }),
-              globalHandlersIntegration({
-                onunhandledrejection: false, // handled in PromiseRejectionEffect
-              }),
-            ],
-            tracesSampleRate:
-              sentryConfig?.tracesSampleRate ??
-              DEFAULT_SENTRY_TRACES_SAMPLE_RATE,
-            replaysSessionSampleRate: 0.1,
-            replaysOnErrorSampleRate: 1.0,
-          });
-
-          setIsSentryInitialized(true);
-        } catch (error) {
-          // oxlint-disable-next-line no-console
-          console.error('Failed to initialize Sentry:', error);
-        } finally {
-          setIsSentryInitializing(false);
+        if (!active) {
+          return;
         }
+
+        const replay = replayCreated
+          ? undefined
+          : replayIntegration({
+              _experiments: {
+                ignoreMutations: [
+                  `[${SENTRY_REPLAY_IGNORE_MUTATIONS_ATTRIBUTE}]`,
+                ],
+              },
+            });
+
+        replayCreated = true;
+        const client = init({
+          environment: environment ?? undefined,
+          release: release ?? undefined,
+          ...reporting,
+          transport: (options) => {
+            const transport = makeFetchTransport(options);
+
+            return {
+              ...transport,
+              send: (envelope) =>
+                active ? transport.send(envelope) : Promise.resolve({}),
+            };
+          },
+          // Firefox for iOS can throw from its injected YouTube quality script.
+          ignoreErrors: [
+            /^(?:TypeError: )?undefined is not an object \(evaluating 'window\.__firefox__\.refresh_youtube_quality_[A-Fa-f0-9]{32}'\)$/,
+          ],
+          integrations: [
+            browserTracingIntegration({}),
+            ...(replay ? [replay] : []),
+            globalHandlersIntegration({
+              onunhandledrejection: false, // handled in PromiseRejectionEffect
+            }),
+          ],
+          tracesSampleRate:
+            tracesSampleRate ?? DEFAULT_SENTRY_TRACES_SAMPLE_RATE,
+          replaysSessionSampleRate: replay ? 0.1 : 0,
+          replaysOnErrorSampleRate: replay ? 1.0 : 0,
+        });
+
+        if (client) {
+          dispose = () => {
+            setUser(null);
+            client.getOptions().enabled = false;
+            void replay?.stop();
+            void client.close(1000);
+          };
+          setIsSentryInitialized(true);
+        }
+      } catch (error) {
+        // oxlint-disable-next-line no-console
+        console.error('Failed to initialize Sentry:', error);
       }
     };
 
-    initializeSentry();
-  }, [sentryConfig, isSentryInitialized, isSentryInitializing]);
+    void initializeSentry();
+
+    return () => {
+      active = false;
+      dispose?.();
+      setIsSentryInitialized(false);
+    };
+  }, [dsn, environment, release, tracesSampleRate]);
 
   useEffect(() => {
     if (!isSentryInitialized) {
