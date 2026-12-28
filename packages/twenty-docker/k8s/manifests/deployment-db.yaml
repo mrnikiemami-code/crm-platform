@@ -21,10 +21,6 @@ spec:
       labels:
         app: twentycrm-db
     spec:
-      automountServiceAccountToken: false
-      dnsPolicy: None
-      dnsConfig:
-        nameservers: ["127.0.0.1"]
       volumes:
         - name: twentycrm-db-data
           persistentVolumeClaim:
@@ -32,7 +28,7 @@ spec:
       containers:
         - name: twentycrm
           image: twentycrm/twenty-postgres-spilo:latest
-          imagePullPolicy: Never
+          imagePullPolicy: Always
           env:
             - name: PGUSER_SUPERUSER
               value: "postgres"
@@ -58,4 +54,5 @@ spec:
           volumeMounts:
             - mountPath: /home/postgres/pgdata
               name: twentycrm-db-data
+      dnsPolicy: ClusterFirst
       restartPolicy: Always

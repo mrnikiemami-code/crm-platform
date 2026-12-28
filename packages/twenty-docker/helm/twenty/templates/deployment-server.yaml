@@ -30,11 +30,6 @@ spec:
         app.kubernetes.io/instance: {{ .Release.Name }}
         app.kubernetes.io/component: server
     spec:
-      enableServiceLinks: true
-      automountServiceAccountToken: false
-      dnsPolicy: None
-      dnsConfig:
-        nameservers: ["127.0.0.1"]
       serviceAccountName: {{ include "twenty.serviceAccountName" . }}
       securityContext:
 {{- toYaml .Values.securityContext | nindent 8 }}
@@ -50,9 +45,14 @@ spec:
       affinity:
         {{- toYaml . | nindent 8 }}
       {{- end }}
+      {{- with .Values.server.dnsPolicy }}
+      dnsPolicy: {{ . }}
+      {{- end }}
+      {{- with .Values.server.dnsConfig }}
+      dnsConfig:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
       volumes:
-        - name: isolated-hosts
-          emptyDir: {}
         {{- if .Values.server.dockerDataPersistence.enabled }}
         - name: docker-data
           persistentVolumeClaim:
@@ -64,36 +64,8 @@ spec:
             claimName: {{ if .Values.server.persistence.existingClaim }}{{ .Values.server.persistence.existingClaim }}{{ else }}{{ include "twenty.fullname" . }}-server{{ end }}
         {{- end }}
       initContainers:
-        - name: internal-hosts
-          image: postgres:16-alpine
-          imagePullPolicy: Never
-          command:
-            - sh
-            - -ec
-            - |
-              cp /etc/hosts /offline/hosts
-              for component in db redis server; do
-                service="{{ include "twenty.fullname" . }}-$component"
-                key=$(printf '%s' "$service" | tr 'a-z-' 'A-Z_')
-                ip=$(printenv "${key}_SERVICE_HOST" || true)
-                if [ -z "$ip" ]; then
-                  [ "$component" = server ] && continue
-                  echo "Missing service link for $component" >&2
-                  exit 1
-                fi
-                printf '%s %s %s.{{ include "twenty.namespace" . }}.svc.cluster.local\n' "$ip" "$service" "$service" >> /offline/hosts
-              done
-          volumeMounts:
-            - name: isolated-hosts
-              mountPath: /offline
         - name: wait-for-db
           image: postgres:16-alpine
-          imagePullPolicy: Never
-          volumeMounts:
-            - name: isolated-hosts
-              mountPath: /etc/hosts
-              subPath: hosts
-              readOnly: true
           command:
             - sh
             - -c
@@ -108,12 +80,6 @@ spec:
         {{- if .Values.db.enabled }}
         - name: ensure-database-exists
           image: postgres:16-alpine
-          imagePullPolicy: Never
-          volumeMounts:
-            - name: isolated-hosts
-              mountPath: /etc/hosts
-              subPath: hosts
-              readOnly: true
           env:
             - name: PGPASSWORD
               valueFrom:
@@ -234,10 +200,6 @@ spec:
           resources:
             {{- toYaml .Values.server.resources | nindent 12 }}
           volumeMounts:
-            - name: isolated-hosts
-              mountPath: /etc/hosts
-              subPath: hosts
-              readOnly: true
             {{- if .Values.server.dockerDataPersistence.enabled }}
             - name: docker-data
               mountPath: /app/docker-data

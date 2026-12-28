@@ -1,4 +1,4 @@
-import './offline-egress';
+import './block-upstream-hosts';
 
 import { NestFactory } from '@nestjs/core';
 import { type NestExpressApplication } from '@nestjs/platform-express';
@@ -8,7 +8,6 @@ import { inspect } from 'util';
 
 import bytes from 'bytes';
 import { useContainer } from 'class-validator';
-import type { NextFunction, Request, Response } from 'express';
 import session from 'express-session';
 import graphqlUploadExpress from 'graphql-upload/graphqlUploadExpress.mjs';
 import { ApiPath } from 'twenty-shared/types';
@@ -70,16 +69,6 @@ const bootstrap = async () => {
     : (configTransformers.boolean(trustProxyRaw) ?? trustProxyRaw);
 
   app.set('trust proxy', trustProxy);
-
-  // Apply to worker scripts and subdocuments as well as the SPA.
-  app.use((_request: Request, response: Response, next: NextFunction) => {
-    response.setHeader('X-DNS-Prefetch-Control', 'off');
-    response.setHeader(
-      'Content-Security-Policy',
-      "default-src 'self'; base-uri 'self'; object-src 'none'; connect-src 'self'; form-action 'self'; frame-src 'self' blob:; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",
-    );
-    next();
-  });
 
   applyCredentialedCors(app, twentyConfigService);
 

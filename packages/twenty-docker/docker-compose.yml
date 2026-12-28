@@ -1,56 +1,12 @@
 name: twenty
 
-# The API and worker have no route to the host or Internet. Only a fixed
-# inbound TCP relay joins both networks. Preload all images before starting.
-networks:
-  default:
-    internal: true
-    driver: bridge
-    driver_opts:
-      com.docker.network.bridge.gateway_mode_ipv4: isolated
-  ingress: {}
-
-configs:
-  inbound:
-    content: |
-      defaults
-        mode tcp
-        timeout connect 5s
-        timeout client 1h
-        timeout server 1h
-      resolvers docker
-        nameserver embedded 127.0.0.11:53
-        hold valid 5s
-      listen crm
-        bind :3000
-        server api server:3000 resolvers docker init-addr last,libc,none
-
 services:
-  inbound:
-    image: haproxy:3.2-alpine
-    pull_policy: never
-    restart: always
-    networks: [ingress, default]
-    dns: ["127.0.0.1"]
-    cap_drop: [ALL]
-    security_opt: ["no-new-privileges:true"]
-    read_only: true
-    configs:
-      - source: inbound
-        target: /usr/local/etc/haproxy/haproxy.cfg
-    ports:
-      - "3000:3000"
-    depends_on:
-      server:
-        condition: service_healthy
-
   server:
     image: crm-platform:${TAG:-local}
-    pull_policy: never
-    dns: ["127.0.0.1"]
-    cap_drop: [NET_RAW, NET_ADMIN]
     volumes:
       - server-local-data:/app/packages/twenty-server/.local-storage
+    ports:
+      - "3000:3000"
     environment:
       NODE_PORT: 3000
       PG_DATABASE_URL: postgres://${PG_DATABASE_USER:-postgres}:${PG_DATABASE_PASSWORD:-postgres}@${PG_DATABASE_HOST:-db}:${PG_DATABASE_PORT:-5432}/${PG_DATABASE_NAME:-default}
@@ -59,7 +15,7 @@ services:
       DISABLE_DB_MIGRATIONS: ${DISABLE_DB_MIGRATIONS}
       DISABLE_CRON_JOBS_REGISTRATION: ${DISABLE_CRON_JOBS_REGISTRATION}
 
-      STORAGE_TYPE: ${STORAGE_TYPE:-local}
+      STORAGE_TYPE: ${STORAGE_TYPE}
       STORAGE_S3_REGION: ${STORAGE_S3_REGION}
       STORAGE_S3_NAME: ${STORAGE_S3_NAME}
       STORAGE_S3_ENDPOINT: ${STORAGE_S3_ENDPOINT}
@@ -104,9 +60,6 @@ services:
 
   worker:
     image: crm-platform:${TAG:-local}
-    pull_policy: never
-    dns: ["127.0.0.1"]
-    cap_drop: [NET_RAW, NET_ADMIN]
     volumes:
       - server-local-data:/app/packages/twenty-server/.local-storage
     command: ["yarn", "worker:prod"]
@@ -117,7 +70,7 @@ services:
       DISABLE_DB_MIGRATIONS: "true" # it already runs on the server
       DISABLE_CRON_JOBS_REGISTRATION: "true" # it already runs on the server
 
-      STORAGE_TYPE: ${STORAGE_TYPE:-local}
+      STORAGE_TYPE: ${STORAGE_TYPE}
       STORAGE_S3_REGION: ${STORAGE_S3_REGION}
       STORAGE_S3_NAME: ${STORAGE_S3_NAME}
       STORAGE_S3_ENDPOINT: ${STORAGE_S3_ENDPOINT}
@@ -157,9 +110,6 @@ services:
 
   db:
     image: postgres:16
-    pull_policy: never
-    dns: ["127.0.0.1"]
-    cap_drop: [NET_RAW, NET_ADMIN]
     volumes:
       - db-data:/var/lib/postgresql/data
     environment:
@@ -175,9 +125,6 @@ services:
 
   redis:
     image: redis
-    pull_policy: never
-    dns: ["127.0.0.1"]
-    cap_drop: [NET_RAW, NET_ADMIN]
     restart: always
     command: ["--maxmemory-policy", "noeviction"]
     healthcheck:

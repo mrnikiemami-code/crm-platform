@@ -21,14 +21,10 @@ spec:
       labels:
         app: twentycrm-redis
     spec:
-      automountServiceAccountToken: false
-      dnsPolicy: None
-      dnsConfig:
-        nameservers: ["127.0.0.1"]
       containers:
         - name: redis
           image: redis/redis-stack-server:latest
-          imagePullPolicy: Never
+          imagePullPolicy: Always
           args: ["--maxmemory-policy", "noeviction"]
           env:
             - name: PORT
@@ -45,4 +41,5 @@ spec:
               memory: "2048Mi"
               cpu: "500m"
 
+      dnsPolicy: ClusterFirst
       restartPolicy: Always

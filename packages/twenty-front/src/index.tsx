@@ -1,4 +1,4 @@
-import './offline-navigation';
+import './block-upstream-destinations';
 
 import ReactDOM from 'react-dom/client';
 

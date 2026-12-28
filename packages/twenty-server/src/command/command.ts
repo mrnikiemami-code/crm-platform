@@ -1,4 +1,4 @@
-import '../offline-egress';
+import '../block-upstream-hosts';
 
 import { CommandFactory } from 'nest-commander';
 
