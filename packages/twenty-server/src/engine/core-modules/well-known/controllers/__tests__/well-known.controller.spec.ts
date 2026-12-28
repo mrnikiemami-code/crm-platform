@@ -37,10 +37,10 @@ describe('WellKnownController', () => {
       configGet.mockReturnValue('1.2.3');
 
       const card = controller.getMcpServerCard(
-        buildMockRequest('workspace.twenty.com'),
+        buildMockRequest('workspace.crm.example'),
       );
 
-      expect(card.remotes[0].url).toBe('https://workspace.twenty.com/mcp');
+      expect(card.remotes[0].url).toBe('https://workspace.crm.example/mcp');
       expect(card.version).toBe('1.2.3');
     });
 
@@ -48,7 +48,7 @@ describe('WellKnownController', () => {
       configGet.mockReturnValue(undefined);
 
       const card = controller.getMcpServerCard(
-        buildMockRequest('workspace.twenty.com'),
+        buildMockRequest('workspace.crm.example'),
       );
 
       expect(card.version).toBe('0.0.0');
@@ -64,14 +64,14 @@ describe('WellKnownController', () => {
       configGet.mockImplementation(configReturning({}));
 
       const body = controller.getApiCatalog(
-        buildMockRequest('workspace.twenty.com'),
+        buildMockRequest('workspace.crm.example'),
       );
 
       const parsed = JSON.parse(body);
 
       expect(
         parsed.linkset.map((entry: { anchor: string }) => entry.anchor),
-      ).toContain('https://workspace.twenty.com/rest');
+      ).toContain('https://workspace.crm.example/rest');
     });
 
     it('respects the forwarded protocol', () => {
@@ -132,7 +132,7 @@ describe('WellKnownController', () => {
       );
 
       const body = controller.getApiCatalog(
-        buildMockRequest('workspace.twenty.com'),
+        buildMockRequest('workspace.crm.example'),
       );
 
       expect(JSON.parse(body).linkset[0]['service-doc']).toBeUndefined();

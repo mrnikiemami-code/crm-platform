@@ -31,6 +31,10 @@ export class WellKnownController {
     return buildMcpServerCard({
       baseUrl: getRequestBaseUrl(request),
       version,
+      publishedHelpUrl: resolvePublishedHelpUrl({
+        frontendUrl: this.twentyConfigService.get('FRONTEND_URL'),
+        serverUrl: this.twentyConfigService.get('SERVER_URL'),
+      }),
     });
   }
 
