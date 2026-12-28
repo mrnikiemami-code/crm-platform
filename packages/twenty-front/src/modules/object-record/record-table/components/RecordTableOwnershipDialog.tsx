@@ -2,6 +2,7 @@ import { apiConfigState } from '@/client-config/states/apiConfigState';
 import { type EnrichedObjectMetadataItem } from '@/object-metadata/types/EnrichedObjectMetadataItem';
 import { type FieldMetadataItem } from '@/object-metadata/types/FieldMetadataItem';
 import { DEFAULT_MUTATION_BATCH_SIZE } from '@/object-record/constants/DefaultMutationBatchSize';
+import { useRefetchAggregateQueries } from '@/object-record/hooks/useRefetchAggregateQueries';
 import { useUpdateManyRecords } from '@/object-record/hooks/useUpdateManyRecords';
 import { RECORD_OWNERSHIP_ROLE_OPTIONS } from '@/object-record/record-table/graphql/queries/recordOwnershipRoleOptions';
 import { useResetTableRowSelection } from '@/object-record/record-table/hooks/internal/useResetTableRowSelection';
@@ -10,6 +11,7 @@ import { DialogInstance } from '@/ui/layout/dialog/components/DialogInstance';
 import { useDialog } from '@/ui/layout/dialog/hooks/useDialog';
 import { Select } from '@/ui/input/components/Select';
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
+import { CombinedGraphQLErrors } from '@apollo/client/errors';
 import { useQuery } from '@apollo/client/react';
 import { styled } from '@linaria/react';
 import { plural, t } from '@lingui/core/macro';
@@ -21,6 +23,7 @@ import {
   computeRelationGqlFieldJoinColumnName,
   isDefined,
 } from 'twenty-shared/utils';
+import { useEnqueueToast } from 'twenty-ui/primitives/feedback';
 import { Button } from 'twenty-ui/primitives/input';
 import { Dialog } from 'twenty-ui/primitives/surfaces';
 import { themeCssVariables } from 'twenty-ui/theme-constants';
@@ -40,6 +43,35 @@ const StyledFields = styled.div`
 const StyledMessage = styled.div`
   color: ${themeCssVariables.font.color.secondary};
 `;
+
+const StyledSaveError = styled.div`
+  color: ${themeCssVariables.font.color.danger};
+`;
+
+const getOwnershipSaveError = (error: unknown): string => {
+  if (CombinedGraphQLErrors.is(error)) {
+    for (const graphQLError of error.errors) {
+      const message = graphQLError.extensions?.userFriendlyMessage;
+
+      if (typeof message === 'string' && message.length > 0) {
+        if (
+          message ===
+          'You cannot attach this record to a customer assigned to another member.'
+        ) {
+          return t`This record is linked to a customer assigned to another member.`;
+        }
+
+        return message;
+      }
+
+      if (graphQLError.extensions?.code === 'FORBIDDEN') {
+        return t`You do not have permission to change ownership of the selected records.`;
+      }
+    }
+  }
+
+  return t`Could not save ownership changes. Please try again.`;
+};
 
 type OwnershipMemberSelectProps = {
   dropdownId: string;
@@ -145,6 +177,7 @@ const OwnershipMemberSelect = ({
     <Select<string>
       dropdownId={dropdownId}
       label={t`Responsible member`}
+      appearance="form"
       value={value}
       emptyOption={selectedOption}
       options={options}
@@ -209,6 +242,8 @@ export const RecordTableOwnershipDialog = ({
   const { updateManyRecords } = useUpdateManyRecords({
     objectNameSingular: objectMetadataItem.nameSingular,
   });
+  const { refetchAggregateQueries } = useRefetchAggregateQueries();
+  const { enqueueToast } = useEnqueueToast();
   const apiConfig = useAtomStateValue(apiConfigState);
   const maximumBatchSize = Math.min(
     apiConfig?.mutationMaximumAffectedRecords ?? DEFAULT_MUTATION_BATCH_SIZE,
@@ -260,22 +295,37 @@ export const RecordTableOwnershipDialog = ({
         recordIdsToUpdate: recordIds,
         updateOneRecordInput: updateInput,
         skipOptimisticEffect: true,
+        skipRefetchAggregateQueries: true,
       });
 
-      if (updatedRecords.length !== recordIds.length) {
+      const returnedIds = new Set(updatedRecords.map(({ id }) => id));
+
+      if (
+        returnedIds.size !== recordIds.length ||
+        !recordIds.every((id) => returnedIds.has(id))
+      ) {
         setSaveError(t`Some selected records could not be updated.`);
         return;
       }
-
-      resetTableRowSelection();
-      handleClose();
-    } catch {
-      setSaveError(
-        t`Could not save ownership changes. Check your permissions and try again.`,
-      );
+    } catch (error) {
+      setSaveError(getOwnershipSaveError(error));
+      return;
     } finally {
       setIsSaving(false);
     }
+
+    // A failed count refresh must not be reported as a failed database write.
+    void refetchAggregateQueries({
+      objectMetadataNamePlural: objectMetadataItem.namePlural,
+    }).catch(() => {
+      enqueueToast({
+        variant: 'warning',
+        title: t`Ownership saved. Refresh the table to update its counts.`,
+      });
+    });
+
+    resetTableRowSelection();
+    handleClose();
   };
 
   return (
@@ -305,6 +355,7 @@ export const RecordTableOwnershipDialog = ({
                   <Select<string>
                     dropdownId={`${dialogId}-responsible-role`}
                     label={t`Responsible role`}
+                    appearance="form"
                     value={role}
                     options={[
                       { value: KEEP_OWNERSHIP, label: t`Leave unchanged` },
@@ -363,7 +414,9 @@ export const RecordTableOwnershipDialog = ({
                   })}
                 </StyledMessage>
               )}
-              {saveError && <StyledMessage role="alert">{saveError}</StyledMessage>}
+              {saveError && (
+                <StyledSaveError role="alert">{saveError}</StyledSaveError>
+              )}
             </StyledFields>
           </Dialog.Body>
           <Dialog.Footer>

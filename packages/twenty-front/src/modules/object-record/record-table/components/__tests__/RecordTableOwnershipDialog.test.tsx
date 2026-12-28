@@ -8,6 +8,8 @@ import userEvent from '@testing-library/user-event';
 import { type ReactNode } from 'react';
 
 const mockUpdateManyRecords = jest.fn();
+const mockRefetchAggregateQueries = jest.fn();
+const mockEnqueueToast = jest.fn();
 const mockUseRecordsForSelect = jest.fn();
 let mockMaximumAffectedRecords = 100;
 
@@ -17,6 +19,14 @@ jest.mock('@apollo/client/react', () => ({
       recordOwnershipRoleOptions: [{ id: 'role-id', label: 'Sales' }],
     },
   }),
+}));
+jest.mock('@/object-record/hooks/useRefetchAggregateQueries', () => ({
+  useRefetchAggregateQueries: () => ({
+    refetchAggregateQueries: mockRefetchAggregateQueries,
+  }),
+}));
+jest.mock('twenty-ui/primitives/feedback', () => ({
+  useEnqueueToast: () => ({ enqueueToast: mockEnqueueToast }),
 }));
 jest.mock('@/object-record/hooks/useUpdateManyRecords', () => ({
   useUpdateManyRecords: () => ({ updateManyRecords: mockUpdateManyRecords }),
@@ -121,6 +131,7 @@ const renderDialog = () => {
           {
             id: 'object-id',
             nameSingular: 'company',
+            namePlural: 'companies',
           } as EnrichedObjectMetadataItem
         }
         recordIds={['first-record', 'second-record']}
@@ -143,6 +154,8 @@ describe('RecordTableOwnershipDialog', () => {
       .mockReset()
       .mockResolvedValue([{ id: 'first-record' }, { id: 'second-record' }]);
     mockMaximumAffectedRecords = 100;
+    mockRefetchAggregateQueries.mockReset().mockResolvedValue(undefined);
+    mockEnqueueToast.mockClear();
     mockUseRecordsForSelect.mockClear();
   });
 
@@ -159,6 +172,7 @@ describe('RecordTableOwnershipDialog', () => {
     expect(mockUpdateManyRecords).toHaveBeenCalledWith(
       expect.objectContaining({
         recordIdsToUpdate: ['first-record', 'second-record'],
+        skipRefetchAggregateQueries: true,
         updateOneRecordInput: { responsibleRoleId: 'role-id' },
       }),
     );
@@ -184,6 +198,43 @@ describe('RecordTableOwnershipDialog', () => {
           accountOwnerId: 'member-id',
         },
       }),
+    );
+  });
+
+  it('does not turn a failed count refresh into a failed ownership save', async () => {
+    mockRefetchAggregateQueries.mockRejectedValueOnce(new Error('Refresh failed'));
+    const { onClose } = renderDialog();
+
+    await userEvent.click(
+      screen.getByRole('combobox', { name: 'Responsible role' }),
+    );
+    await userEvent.click(screen.getByRole('option', { name: 'Sales' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(mockEnqueueToast).toHaveBeenCalledWith(
+      expect.objectContaining({ variant: 'warning' }),
+    );
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('does not close or refresh when the selected records were not updated', async () => {
+    mockUpdateManyRecords.mockResolvedValueOnce([
+      { id: 'first-record' },
+      { id: 'other-record' },
+    ]);
+    const { onClose } = renderDialog();
+
+    await userEvent.click(
+      screen.getByRole('combobox', { name: 'Responsible role' }),
+    );
+    await userEvent.click(screen.getByRole('option', { name: 'Sales' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    expect(onClose).not.toHaveBeenCalled();
+    expect(mockRefetchAggregateQueries).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Some selected records could not be updated.',
     );
   });
 

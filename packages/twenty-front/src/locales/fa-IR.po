@@ -25617,3 +25617,23 @@ msgstr "رکوردهای انتخاب‌شده حذف شوند؟"
 #: src/modules/command-menu-item/engine-command/record/components/DeleteRecordsCommand.tsx
 msgid "{0, plural, one {Delete # selected record? It can be restored from the deleted records view.} other {Delete # selected records? They can be restored from the deleted records view.}}"
 msgstr "{0, plural, one {آیا # رکورد انتخاب‌شده حذف شود؟ می‌توانید آن را از نمای رکوردهای حذف‌شده بازیابی کنید.} other {آیا # رکورد انتخاب‌شده حذف شوند؟ می‌توانید آن‌ها را از نمای رکوردهای حذف‌شده بازیابی کنید.}}"
+
+#. js-lingui-id: 9bhtkJ
+#: src/modules/object-record/record-table/components/RecordTableOwnershipDialog.tsx
+msgid "This record is linked to a customer assigned to another member."
+msgstr "این رکورد به مشتری‌ای متصل است که مسئول دیگری دارد."
+
+#. js-lingui-id: ZRi9kb
+#: src/modules/object-record/record-table/components/RecordTableOwnershipDialog.tsx
+msgid "You do not have permission to change ownership of the selected records."
+msgstr "شما مجوز تغییر مسئول رکوردهای انتخاب‌شده را ندارید."
+
+#. js-lingui-id: 0EvhL6
+#: src/modules/object-record/record-table/components/RecordTableOwnershipDialog.tsx
+msgid "Could not save ownership changes. Please try again."
+msgstr "تغییر مسئولیت ذخیره نشد. لطفاً دوباره تلاش کنید."
+
+#. js-lingui-id: xSF1Wv
+#: src/modules/object-record/record-table/components/RecordTableOwnershipDialog.tsx
+msgid "Ownership saved. Refresh the table to update its counts."
+msgstr "مسئولیت ذخیره شد. برای به‌روزرسانی تعداد رکوردها، جدول را تازه‌سازی کنید."

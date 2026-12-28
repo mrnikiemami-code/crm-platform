@@ -19,16 +19,23 @@ export const StyledControlContainer = styled.div<{
   textAccent: SelectControlTextAccent;
   hasRightElement?: boolean;
   $variant?: FormFieldInputVariant;
+  $formAppearance?: boolean;
 }>`
   align-items: center;
-  background-color: ${({ $variant }) =>
+  background-color: ${({ $variant, $formAppearance, disabled }) =>
     $variant === 'transparent'
       ? 'transparent'
-      : themeCssVariables.background.transparent.lighter};
-  border: ${({ $variant }) =>
+      : $formAppearance && !disabled
+        ? themeCssVariables.background.primary
+        : themeCssVariables.background.transparent.lighter};
+  border: ${({ $variant, $formAppearance, disabled }) =>
     $variant === 'transparent'
       ? 'none'
-      : `1px solid ${themeCssVariables.border.color.medium}`};
+      : `1px solid ${
+          $formAppearance && !disabled
+            ? themeCssVariables.border.color.strong
+            : themeCssVariables.border.color.medium
+        }`};
   border-bottom-left-radius: ${({ $variant }) =>
     $variant === 'transparent' ? '0' : themeCssVariables.border.radius.md};
   border-bottom-right-radius: ${({ hasRightElement, $variant }) =>
@@ -37,12 +44,16 @@ export const StyledControlContainer = styled.div<{
       : hasRightElement
         ? '0'
         : themeCssVariables.border.radius.md};
-  border-right: ${({ hasRightElement, $variant }) =>
+  border-right: ${({ hasRightElement, $variant, $formAppearance, disabled }) =>
     $variant === 'transparent'
       ? 'none'
       : hasRightElement
         ? 'none'
-        : `1px solid ${themeCssVariables.border.color.medium}`};
+        : `1px solid ${
+            $formAppearance && !disabled
+              ? themeCssVariables.border.color.strong
+              : themeCssVariables.border.color.medium
+          }`};
   border-top-left-radius: ${({ $variant }) =>
     $variant === 'transparent' ? '0' : themeCssVariables.border.radius.md};
   border-top-right-radius: ${({ hasRightElement, $variant }) =>
@@ -85,11 +96,14 @@ const StyledLeadingContent = styled.div`
 
 const StyledIconChevronDownWrapper = styled.div<{
   disabled?: boolean;
+  $formAppearance?: boolean;
 }>`
-  color: ${({ disabled }) =>
+  color: ${({ disabled, $formAppearance }) =>
     disabled
       ? themeCssVariables.font.color.extraLight
-      : themeCssVariables.font.color.tertiary};
+      : $formAppearance
+        ? themeCssVariables.font.color.secondary
+        : themeCssVariables.font.color.tertiary};
   display: flex;
 `;
 
@@ -112,6 +126,7 @@ export type SelectControlProps = {
   textAccent?: SelectControlTextAccent;
   hasRightElement?: boolean;
   variant?: FormFieldInputVariant;
+  appearance?: 'default' | 'form';
 };
 
 export const SelectControl = ({
@@ -123,6 +138,7 @@ export const SelectControl = ({
   textAccent = 'default',
   hasRightElement,
   variant = 'default',
+  appearance = 'default',
 }: SelectControlProps) => {
   const { theme } = useContext(ThemeContext);
   const hasLeadingContent =
@@ -137,6 +153,7 @@ export const SelectControl = ({
       textAccent={textAccent}
       hasRightElement={hasRightElement}
       $variant={variant}
+      $formAppearance={appearance === 'form'}
       title={selectedOption.fullLabel}
     >
       {isDefined(LeftComponent) ? (
@@ -179,7 +196,10 @@ export const SelectControl = ({
           }
         />
       )}
-      <StyledIconChevronDownWrapper disabled={isDisabled}>
+      <StyledIconChevronDownWrapper
+        disabled={isDisabled}
+        $formAppearance={appearance === 'form'}
+      >
         <IconChevronDown size={theme.icon.size.md} />
       </StyledIconChevronDownWrapper>
     </StyledControlContainer>

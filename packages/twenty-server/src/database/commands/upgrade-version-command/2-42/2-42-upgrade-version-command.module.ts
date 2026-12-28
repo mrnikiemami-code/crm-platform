@@ -11,6 +11,7 @@ import { PurgeSoftDeletedViewsCommand } from 'src/database/commands/upgrade-vers
 import { PurgeSoftDeletedRowLevelPermissionPredicatesCommand } from 'src/database/commands/upgrade-version-command/2-42/2-42-workspace-command-1789978629000-purge-soft-deleted-row-level-permission-predicates.command';
 import { InstallSalesFunnelSyncCommand } from 'src/database/commands/upgrade-version-command/2-42/2-42-workspace-command-1793510000000-install-sales-funnel-sync.command';
 import { InstallRecordAccessSyncCommand } from 'src/database/commands/upgrade-version-command/2-42/2-42-workspace-command-1794600000000-install-record-access-sync.command';
+import { AllowExplicitRecordOwnershipTransferCommand } from 'src/database/commands/upgrade-version-command/2-42/2-42-workspace-command-1798426485618-allow-explicit-record-ownership-transfer.command';
 import { ProvisionRecordOwnershipMetadataCommand } from 'src/database/commands/upgrade-version-command/2-42/2-42-workspace-command-1798426485617-provision-record-ownership-metadata.command';
 import { WorkspaceIteratorModule } from 'src/database/commands/command-runners/workspace-iterator.module';
 import { UnpinCreationCommandsOnRecordSelectionCommand } from 'src/database/commands/upgrade-version-command/2-42/2-42-workspace-command-1789634112046-unpin-creation-commands-on-record-selection.command';
@@ -53,6 +54,7 @@ import { WorkspaceSchemaMigrationRunnerActionHandlersModule } from 'src/engine/w
     InstallSalesFunnelSyncCommand,
     InstallRecordAccessSyncCommand,
     ProvisionRecordOwnershipMetadataCommand,
+    AllowExplicitRecordOwnershipTransferCommand,
   ],
   exports: [RelinkWorkflowVersionsToCoreWorkflowsCommand],
 })

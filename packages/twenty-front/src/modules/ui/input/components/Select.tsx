@@ -51,6 +51,7 @@ type RemoteSelectSearch = {
 
 export type SelectProps<Value extends SelectValue> = {
   className?: string;
+  appearance?: 'default' | 'form';
   renderAsTag?: boolean;
   disabled?: boolean;
   selectSizeVariant?: SelectSizeVariant;
@@ -82,10 +83,16 @@ const StyledContainer = styled.div<{ fullWidth?: boolean }>`
   width: ${({ fullWidth }) => (fullWidth ? '100%' : 'auto')};
 `;
 
-const StyledLabel = styled.span`
-  color: ${themeCssVariables.font.color.light};
+const StyledLabel = styled.span<{ $formAppearance?: boolean }>`
+  color: ${({ $formAppearance }) =>
+    $formAppearance
+      ? themeCssVariables.font.color.primary
+      : themeCssVariables.font.color.light};
   display: block;
-  font-size: ${themeCssVariables.font.size.xs};
+  font-size: ${({ $formAppearance }) =>
+    $formAppearance
+      ? themeCssVariables.font.size.sm
+      : themeCssVariables.font.size.xs};
   font-weight: ${themeCssVariables.font.weight.semiBold};
   margin-bottom: ${themeCssVariables.spacing[1]};
 `;
@@ -102,6 +109,7 @@ const StyledDescription = styled.span`
 
 export const Select = <Value extends SelectValue>({
   className,
+  appearance = 'default',
   disabled: disabledFromProps,
   selectSizeVariant,
   dropdownId,
@@ -241,7 +249,11 @@ export const Select = <Value extends SelectValue>({
       onBlur={onBlur}
       ref={selectContainerRef}
     >
-      {isNonEmptyString(label) && <StyledLabel>{label}</StyledLabel>}
+      {isNonEmptyString(label) && (
+        <StyledLabel $formAppearance={appearance === 'form'}>
+          {label}
+        </StyledLabel>
+      )}
       {isDisabled ? (
         <SelectControl
           renderAsTag={renderAsTag}
@@ -250,6 +262,7 @@ export const Select = <Value extends SelectValue>({
           selectSizeVariant={selectSizeVariant}
           hasRightElement={hasRightElement}
           variant={variant}
+          appearance={appearance}
         />
       ) : (
         <Dropdown
@@ -275,6 +288,7 @@ export const Select = <Value extends SelectValue>({
               selectSizeVariant={selectSizeVariant}
               hasRightElement={hasRightElement}
               variant={variant}
+              appearance={appearance}
             />
           }
           dropdownComponents={

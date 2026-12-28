@@ -113,6 +113,10 @@ import {
   hasRecordOwnershipWritePermission,
   resolveRecordOwnershipFields,
 } from 'src/engine/twenty-orm/repository/utils/resolve-record-ownership-fields.util';
+import {
+  DEPENDENT_OWNERSHIP_TRANSFER_SETTING,
+  resolveDependentOwnershipTransfer,
+} from 'src/engine/twenty-orm/repository/utils/resolve-dependent-ownership-transfer.util';
 import { normalizeRecordOwnershipTargetIds } from 'src/engine/twenty-orm/repository/utils/resolve-record-ownership-target-ids.util';
 import { WorkspaceSelectQueryBuilder } from 'src/engine/twenty-orm/query-builder/workspace-select-query-builder';
 import { compileNamedParameters } from 'src/engine/twenty-orm/sql/utils/compile-named-parameters.util';
@@ -1921,18 +1925,52 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
         ? await this.fetchInheritedReadabilityChildRecords(recordsBefore)
         : undefined;
 
-    const mutationResult = await this.morphAndExecute({
-      selectQueryBuilder,
-      kind,
-      columnsToReturn:
-        kind === 'update'
-          ? getUpdateEventColumnsToReturn(
-              columnsToReturn,
-              this.options.tableShape,
-            )
-          : columnsToReturn,
-      setColumns,
-    });
+    // The legacy database triggers still enforce customer ownership on
+    // inserts and re-parenting. A native, authorized ownership-only UPDATE
+    // may assign a different member to the explicitly selected records.
+    const memberField = isDefined(normalizedTargetIds)
+      ? this.recordOwnershipFields?.member
+      : undefined;
+    const memberColumn = memberField?.settings?.joinColumnName;
+    const roleColumn = isDefined(memberField)
+      ? this.recordOwnershipFields?.role.name
+      : undefined;
+    const transferScope =
+      isDefined(normalizedTargetIds) &&
+      isDefined(setColumns) &&
+      isDefined(memberField) &&
+      isDefined(memberColumn) &&
+      isDefined(roleColumn) &&
+      ownershipFieldIds.includes(memberField.id)
+        ? resolveDependentOwnershipTransfer({
+            tableShape: this.options.tableShape,
+            setColumns,
+            memberColumn,
+            roleColumn,
+            recordIds: normalizedTargetIds,
+          })
+        : undefined;
+
+    const executeMutation = () =>
+      this.morphAndExecute({
+        selectQueryBuilder,
+        kind,
+        columnsToReturn:
+          kind === 'update'
+            ? getUpdateEventColumnsToReturn(
+                columnsToReturn,
+                this.options.tableShape,
+              )
+            : columnsToReturn,
+        setColumns,
+      });
+
+    const mutationResult = isDefined(transferScope)
+      ? await this.withDependentOwnershipTransfer(
+          transferScope,
+          executeMutation,
+        )
+      : await executeMutation();
 
     if (
       isDefined(normalizedTargetIds) &&
@@ -1995,6 +2033,39 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
     });
 
     return mutationResult.generatedMaps;
+  }
+
+  private async withDependentOwnershipTransfer<T>(
+    scope: string,
+    execute: () => Promise<T>,
+  ): Promise<T> {
+    // runMutation has already opened a transaction. Never arm a connection
+    // outside it, or let the scope survive the statement or transaction.
+    if (!this.options.isTransactional) {
+      throwRecordAccessDenied();
+    }
+
+    const setScope = (value: string) =>
+      this.executeRaw(
+        'SELECT set_config(:setting, :value, true)',
+        { setting: DEPENDENT_OWNERSHIP_TRANSFER_SETTING, value },
+      );
+
+    await setScope(scope);
+
+    let result: T;
+    try {
+      result = await execute();
+    } catch (error) {
+      // A PostgreSQL failure aborts the transaction; a cleanup query may
+      // itself fail in that case. Preserve the actual mutation error.
+      await setScope('').catch(() => undefined);
+      throw error;
+    }
+
+    await setScope('');
+
+    return result;
   }
 
   private async fetchInheritedReadabilityChildRecords(
