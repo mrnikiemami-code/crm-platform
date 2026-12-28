@@ -5,6 +5,7 @@ import { isDefined } from 'twenty-shared/utils';
 import { z } from 'zod';
 
 import { buildRegistryCdnUrl } from 'src/engine/core-modules/application/application-marketplace/utils/build-registry-cdn-url.util';
+import { getRegistryWebsiteUrl } from 'src/engine/core-modules/application/application-marketplace/utils/get-registry-website-url.util';
 import { SecureHttpClientService } from 'src/engine/core-modules/secure-http-client/secure-http-client.service';
 import { TwentyConfigService } from 'src/engine/core-modules/twenty-config/twenty-config.service';
 
@@ -153,7 +154,7 @@ export class MarketplaceService {
             version,
             description: description ?? '',
             author: author?.name ?? 'Unknown',
-            websiteUrl: links?.homepage ?? links?.npm,
+            websiteUrl: getRegistryWebsiteUrl(links?.homepage, links?.npm),
           });
         }
       }
@@ -200,10 +201,9 @@ export class MarketplaceService {
       }
 
       return parsed.data;
-    } catch (error) {
-      this.logger.warn(
-        `Failed to fetch apps from registry ${registryUrl}: ${error instanceof Error ? error.message : String(error)}`,
-      );
+    } catch {
+      // Neither registry URLs nor raw transport errors belong in logs.
+      this.logger.warn('Failed to fetch apps from the configured registry');
 
       return null;
     }

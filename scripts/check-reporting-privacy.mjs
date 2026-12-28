@@ -12,6 +12,7 @@ const endpoint = source(shared + 'isLocalReportingEndpoint.ts');
 const host = source(shared + 'isBlockedOutboundHost.ts');
 const browser = source('../packages/twenty-front/src/modules/error-handler/utils/getLocalReportingOptions.ts');
 
+const registry = source('../packages/twenty-server/src/engine/core-modules/application/application-marketplace/utils/get-registry-website-url.util.ts');
 const serverFields = source('../packages/twenty-server/src/engine/core-modules/sentry/utils/apply-workspace-sentry-fields.util.ts');
 // Record SDK writes without loading Sentry or sending any event.
 const recorder = 'data:text/javascript,' + encodeURIComponent(`
@@ -27,6 +28,9 @@ const recorder = 'data:text/javascript,' + encodeURIComponent(`
 // Load the actual TypeScript utilities without loading the workspace barrel.
 const hooks = registerHooks({
   resolve(specifier, context, next) {
+    if (specifier === 'twenty-shared/utils' && context.parentURL === registry) {
+      return { url: host, shortCircuit: true };
+    }
     if (specifier === '@sentry/node' && context.parentURL === serverFields) {
       return { url: recorder, shortCircuit: true };
     }
@@ -40,7 +44,7 @@ const hooks = registerHooks({
     return next(specifier, context);
   },
   load(url, context, next) {
-    if (![browser, endpoint, host, serverFields].includes(url)) return next(url, context);
+    if (![browser, endpoint, host, serverFields, registry].includes(url)) return next(url, context);
     return {
       format: 'module',
       source: stripTypeScriptTypes(readFileSync(new URL(url), 'utf8')),
@@ -52,6 +56,7 @@ const { getLocalReportingOptions } = await import(browser);
 const { isBlockedOutboundHost } = await import(host);
 const { applyWorkspaceSentryFields } = await import(serverFields);
 const { configure, calls } = await import(recorder);
+const { getRegistryWebsiteUrl } = await import(registry);
 hooks.deregister();
 
 const origin = 'https://crm.example:8443';
@@ -148,4 +153,15 @@ test('server scopes accept identifiers only for an active local client', (t) => 
     ['crm.user_workspace.id', 'member'],
     ['crm', { workspace_id: 'workspace', user_workspace_id: 'member' }],
   ]);
+});
+
+test('registry links reject blocked hosts and unsafe URL forms', () => {
+  const safe = 'https://packages.example/app';
+  for (const link of ['https://api.twenty.com./app', 'https://twenty.dev',
+    'javascript:void(0)', 'https://user:pass@example.org/', '/relative', 'invalid']) {
+    assert.equal(getRegistryWebsiteUrl(link, safe), safe);
+    assert.equal(getRegistryWebsiteUrl(undefined, link), undefined);
+  }
+  assert.equal(getRegistryWebsiteUrl(safe, 'https://example.org/'), safe);
+  assert.equal(getRegistryWebsiteUrl(), undefined);
 });
