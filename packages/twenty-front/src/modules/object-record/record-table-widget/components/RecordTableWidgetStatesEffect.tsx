@@ -12,6 +12,7 @@ type RecordTableWidgetStatesEffectProps = {
   isUIEditable?: boolean;
   isPageLayoutInEditMode?: boolean;
   isEmptyStateHidden?: boolean;
+  showSelectionActions?: boolean;
 };
 
 export const RecordTableWidgetStatesEffect = ({
@@ -19,6 +20,7 @@ export const RecordTableWidgetStatesEffect = ({
   isUIEditable = false,
   isPageLayoutInEditMode = false,
   isEmptyStateHidden = false,
+  showSelectionActions = false,
 }: RecordTableWidgetStatesEffectProps) => {
   const store = useStore();
 
@@ -41,7 +43,7 @@ export const RecordTableWidgetStatesEffect = ({
       isRecordTableCheckboxColumnHiddenComponentState.atomFamily({
         instanceId: recordTableId,
       }),
-      true,
+      !showSelectionActions,
     );
 
     store.set(
@@ -109,6 +111,7 @@ export const RecordTableWidgetStatesEffect = ({
     isUIEditable,
     isPageLayoutInEditMode,
     isEmptyStateHidden,
+    showSelectionActions,
   ]);
 
   return null;

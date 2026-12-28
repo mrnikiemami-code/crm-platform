@@ -2,6 +2,7 @@
 
 import {
   RecordFilterGroupLogicalOperator,
+  ViewFilterOperand,
   RowLevelPermissionPredicateGroupLogicalOperator,
   type CompositeFieldSubFieldName,
   type RecordGqlOperationFilter,
@@ -12,6 +13,7 @@ import {
   convertViewFilterValueToString,
   getFilterTypeFromFieldType,
   isDefined,
+  isRecordOwnershipRoleField,
   type RecordFilter,
   type RecordFilterGroup,
 } from 'twenty-shared/utils';
@@ -29,6 +31,7 @@ import { type FlatRowLevelPermissionPredicateGroupMaps } from 'src/engine/metada
 import { type FlatRowLevelPermissionPredicateMaps } from 'src/engine/metadata-modules/row-level-permission-predicate/types/flat-row-level-permission-predicate-maps.type';
 import { type FlatRowLevelPermissionPredicate } from 'src/engine/metadata-modules/row-level-permission-predicate/types/flat-row-level-permission-predicate.type';
 import { UNSATISFIABLE_RECORD_FILTER } from 'src/engine/twenty-orm/constants/unsatisfiable-record-filter.constant';
+import { resolveRecordOwnershipMatchingRoleIds } from 'src/engine/twenty-orm/utils/independent-record-access/resolve-record-ownership-matching-role-ids.util';
 import { resolveUnsatisfiableRecordFilterGroupIds } from 'src/engine/twenty-orm/utils/resolve-unsatisfiable-record-filter-group-ids.util';
 import { resolveWorkspaceMemberPredicateValue } from 'src/engine/twenty-orm/utils/resolve-workspace-member-predicate-value.util';
 import { validatePredicateValueCompatibility } from 'src/engine/twenty-orm/utils/validate-predicate-value-compatibility.util';
@@ -40,6 +43,7 @@ type BuildRecordFilterForRoleArgs = {
   objectMetadata: FlatObjectMetadata;
   roleId: string;
   workspaceMember?: UserWorkspaceAuthContext['workspaceMember'];
+  recordAccessRoleMemberIdsByRoleId?: ReadonlyMap<string, readonly string[]>;
 };
 
 const resolveWorkspaceMemberBoundPredicateValue = ({
@@ -97,6 +101,7 @@ const buildRecordFilterForRole = ({
   objectMetadata,
   roleId,
   workspaceMember,
+  recordAccessRoleMemberIdsByRoleId,
 }: BuildRecordFilterForRoleArgs): RecordGqlOperationFilter | null => {
   const predicates = Object.values(
     flatRowLevelPermissionPredicateMaps.byUniversalIdentifier,
@@ -127,6 +132,32 @@ const buildRecordFilterForRole = ({
         `Field metadata not found for row level predicate ${predicate.id}`,
         PermissionsExceptionCode.FIELD_METADATA_NOT_FOUND,
       );
+    }
+
+    if (isRecordOwnershipRoleField(fieldMetadata)) {
+      const matchingRoleIds =
+        predicate.workspaceId === objectMetadata.workspaceId &&
+        fieldMetadata.objectMetadataId === objectMetadata.id &&
+        fieldMetadata.isActive !== false
+          ? resolveRecordOwnershipMatchingRoleIds({
+              predicate,
+              liveRoles: recordAccessRoleMemberIdsByRoleId,
+            })
+          : [];
+
+      if (matchingRoleIds.length === 0) {
+        unsatisfiableRecordFilterIds.add(predicate.id);
+      }
+
+      recordFilters.push({
+        id: predicate.id,
+        fieldMetadataId: predicate.fieldMetadataId,
+        value: JSON.stringify(matchingRoleIds),
+        type: 'UUID',
+        operand: ViewFilterOperand.IS,
+        recordFilterGroupId: predicate.rowLevelPermissionPredicateGroupId,
+      });
+      continue;
     }
 
     const workspaceMemberFieldMetadataId =

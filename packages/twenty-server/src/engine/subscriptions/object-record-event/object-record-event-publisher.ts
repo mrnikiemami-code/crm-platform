@@ -17,6 +17,7 @@ import {
   isDefined,
   isNonEmptyArray,
   isRecordGqlOperationSignature,
+  isRecordOwnershipRoleField,
 } from 'twenty-shared/utils';
 import { FindOptionsRelations, ObjectLiteral } from 'typeorm';
 
@@ -65,6 +66,7 @@ type StreamPermissionsContext = {
   userWorkspaceRoleMap: UserWorkspaceRoleMap;
   rolesPermissions: ObjectsPermissionsByRoleId;
   flatApplicationMaps: FlatApplicationCacheMaps;
+  recordAccessRoleMemberIdsByRoleId?: ReadonlyMap<string, readonly string[]>;
 };
 
 @Injectable()
@@ -458,11 +460,13 @@ export class ObjectRecordEventPublisher {
     subscriberAuthContext: SerializableAuthContext,
     roleIds: string[],
     objectMetadata: FlatObjectMetadata,
-    permissionsContext: {
-      flatRowLevelPermissionPredicateMaps: FlatRowLevelPermissionPredicateMaps;
-      flatRowLevelPermissionPredicateGroupMaps: FlatRowLevelPermissionPredicateGroupMaps;
-      flatFieldMetadataMaps: FlatEntityMaps<FlatFieldMetadata>;
-    },
+    permissionsContext: Pick<
+      StreamPermissionsContext,
+      | 'flatRowLevelPermissionPredicateMaps'
+      | 'flatRowLevelPermissionPredicateGroupMaps'
+      | 'flatFieldMetadataMaps'
+      | 'recordAccessRoleMemberIdsByRoleId'
+    >,
     flatWorkspaceMemberMaps: FlatWorkspaceMemberMaps,
   ): RecordGqlOperationFilter | null {
     const workspaceMember = isDefined(subscriberAuthContext.workspaceMemberId)
@@ -478,6 +482,8 @@ export class ObjectRecordEventPublisher {
       objectMetadata,
       roleIds,
       workspaceMember,
+      recordAccessRoleMemberIdsByRoleId:
+        permissionsContext.recordAccessRoleMemberIdsByRoleId,
     });
   }
 
@@ -687,6 +693,15 @@ export class ObjectRecordEventPublisher {
       'flatApplicationMaps',
     ]);
 
+    const recordAccessRoleMemberIdsByRoleId = Object.values(
+      flatFieldMetadataMaps.byUniversalIdentifier,
+    ).some((field) => isDefined(field) && isRecordOwnershipRoleField(field))
+      ? await this.recordAccessPolicyService.loadEventRecordAccessRoles(
+          workspaceId,
+          Object.keys(rolesPermissions),
+        )
+      : undefined;
+
     return {
       flatRowLevelPermissionPredicateMaps,
       flatRowLevelPermissionPredicateGroupMaps,
@@ -694,6 +709,7 @@ export class ObjectRecordEventPublisher {
       userWorkspaceRoleMap,
       rolesPermissions,
       flatApplicationMaps,
+      recordAccessRoleMemberIdsByRoleId,
     };
   }
 }

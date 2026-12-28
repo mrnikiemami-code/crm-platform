@@ -3,6 +3,7 @@ import { isHiddenSystemField } from '@/object-metadata/utils/isHiddenSystemField
 import { useFilterableFieldMetadataItems } from '@/object-record/record-filter/hooks/useFilterableFieldMetadataItems';
 import { useMemo } from 'react';
 import { FieldMetadataType } from 'twenty-shared/types';
+import { isRecordOwnershipRoleField } from 'twenty-shared/utils';
 
 export const useRecordAccessFilterableFields = ({
   id,
@@ -11,24 +12,18 @@ export const useRecordAccessFilterableFields = ({
   const { filterableFieldMetadataItems } = useFilterableFieldMetadataItems(id);
 
   return useMemo(() => {
-    // The generic filter menu does not expose NUMERIC; Record Access has its own exact input.
-    if (
-      filterableFieldMetadataItems.some(
-        ({ type }) => type === FieldMetadataType.NUMERIC,
-      )
-    ) {
-      return filterableFieldMetadataItems;
-    }
-
-    const numericFields = readableFields.filter(
+    const fieldIds = new Set(
+      filterableFieldMetadataItems.map((field) => field.id),
+    );
+    const additionalFields = readableFields.filter(
       (field) =>
-        field.type === FieldMetadataType.NUMERIC &&
         field.isActive &&
-        (!isHiddenSystemField(field) || field.name === 'id'),
+        !fieldIds.has(field.id) &&
+        (isRecordOwnershipRoleField(field) ||
+          (field.type === FieldMetadataType.NUMERIC &&
+            (!isHiddenSystemField(field) || field.name === 'id'))),
     );
 
-    return numericFields.length > 0
-      ? [...filterableFieldMetadataItems, ...numericFields]
-      : filterableFieldMetadataItems;
+    return [...filterableFieldMetadataItems, ...additionalFields];
   }, [filterableFieldMetadataItems, readableFields]);
 };

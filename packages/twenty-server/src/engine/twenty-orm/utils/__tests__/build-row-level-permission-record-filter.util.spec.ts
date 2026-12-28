@@ -3,7 +3,10 @@ import {
   RowLevelPermissionPredicateGroupLogicalOperator,
   RowLevelPermissionPredicateOperand,
 } from 'twenty-shared/types';
-import { buildRecordAccessRoleValue } from 'twenty-shared/utils';
+import {
+  RECORD_OWNERSHIP_ROLE_FIELD_NAME,
+  buildRecordAccessRoleValue,
+} from 'twenty-shared/utils';
 
 import {
   type UserWorkspaceAuthContext,
@@ -500,6 +503,12 @@ describe('independent role-valued WorkspaceMember predicates', () => {
     relationTargetObjectMetadataId: WORKSPACE_MEMBER_OBJECT_ID,
     settings: { relationType: 'MANY_TO_ONE' },
   };
+  const ownershipField = {
+    ...memberField,
+    name: RECORD_OWNERSHIP_ROLE_FIELD_NAME,
+    type: FieldMetadataType.UUID,
+    isSystem: true,
+  };
   const value = buildRecordAccessRoleValue([firstRole, secondRole]);
 
   const compile = ({
@@ -507,13 +516,15 @@ describe('independent role-valued WorkspaceMember predicates', () => {
     operand = RowLevelPermissionPredicateOperand.IS,
     field = memberField,
     predicateValue = value,
+    useLegacyCompiler = false,
   }: {
     membersByRole?: ReadonlyMap<string, readonly string[]>;
     operand?: RowLevelPermissionPredicateOperand;
-    field?: typeof memberField;
+    field?: typeof memberField | typeof ownershipField;
     predicateValue?: string;
-  }) =>
-    buildIndependentRowFilter({
+    useLegacyCompiler?: boolean;
+  }) => {
+    const args = {
       flatFieldMetadataMaps: buildMaps([
         field,
       ]) as unknown as FlatEntityMaps<FlatFieldMetadata>,
@@ -529,7 +540,12 @@ describe('independent role-valued WorkspaceMember predicates', () => {
       workspaceMemberObjectMetadataId: WORKSPACE_MEMBER_OBJECT_ID,
       roleIds: [USER_ROLE_ID],
       recordAccessRoleMemberIdsByRoleId: membersByRole,
-    });
+    };
+
+    return useLegacyCompiler
+      ? buildRowLevelPermissionRecordFilter(args)
+      : buildIndependentRowFilter(args);
+  };
 
   it('recompiles the same stored rule against changed membership and deduplicates members', () => {
     expect(
@@ -577,6 +593,84 @@ describe('independent role-valued WorkspaceMember predicates', () => {
         operand,
       }),
     ).toBe(UNSATISFIABLE_RECORD_FILTER);
+  });
+
+  it('matches the stored role UUID even when the role has no members', () => {
+    expect(
+      compile({
+        field: ownershipField,
+        membersByRole: new Map([
+          [firstRole, []],
+          [secondRole, [owner]],
+        ]),
+      }),
+    ).toEqual({
+      [RECORD_OWNERSHIP_ROLE_FIELD_NAME]: { in: [firstRole, secondRole] },
+    });
+  });
+
+  it('also enforces live ownership UUIDs in the legacy event filter compiler', () => {
+    const args = {
+      field: ownershipField,
+      useLegacyCompiler: true,
+      predicateValue: buildRecordAccessRoleValue([firstRole]),
+      operand: RowLevelPermissionPredicateOperand.IS_NOT,
+    };
+
+    expect(
+      compile({
+        ...args,
+        membersByRole: new Map([
+          [firstRole, []],
+          [secondRole, []],
+        ]),
+      }),
+    ).toEqual({
+      [RECORD_OWNERSHIP_ROLE_FIELD_NAME]: { in: [secondRole] },
+    });
+    expect(compile(args)).toBe(UNSATISFIABLE_RECORD_FILTER);
+  });
+
+  it('limits negative ownership rules to other live roles', () => {
+    const args = {
+      field: ownershipField,
+      operand: RowLevelPermissionPredicateOperand.IS_NOT,
+      predicateValue: buildRecordAccessRoleValue([firstRole]),
+    };
+
+    expect(
+      compile({
+        ...args,
+        membersByRole: new Map([
+          [firstRole, []],
+          [secondRole, []],
+        ]),
+      }),
+    ).toEqual({ [RECORD_OWNERSHIP_ROLE_FIELD_NAME]: { in: [secondRole] } });
+    expect(
+      compile({ ...args, membersByRole: new Map([[secondRole, []]]) }),
+    ).toBe(UNSATISFIABLE_RECORD_FILTER);
+    expect(
+      compile({ ...args, membersByRole: new Map([[firstRole, []]]) }),
+    ).toBe(UNSATISFIABLE_RECORD_FILTER);
+  });
+
+  it('fails closed when an ownership rule is missing a live role or valid role selection', () => {
+    const args = {
+      field: ownershipField,
+      membersByRole: new Map([[firstRole, []]]),
+    };
+
+    expect(compile(args)).toBe(UNSATISFIABLE_RECORD_FILTER);
+    for (const predicateValue of [
+      '',
+      '{"recordAccessRoleIds":[]}',
+      '{"recordAccessRoleIds":["invalid"]}',
+    ]) {
+      expect(compile({ ...args, predicateValue })).toBe(
+        UNSATISFIABLE_RECORD_FILTER,
+      );
+    }
   });
 
   it('rejects role values on non-member relations and invalid envelopes', () => {

@@ -40,10 +40,12 @@ export const getReferencedRecordAccessRoleIds = ({
   workspaceId,
   predicates,
   authRoleIds,
+  predicateFilter,
 }: {
   workspaceId: string;
   predicates: FlatEntityMaps<FlatRowLevelPermissionPredicate>;
   authRoleIds: readonly string[];
+  predicateFilter?: (predicate: FlatRowLevelPermissionPredicate) => boolean;
 }): string[] => {
   const referenced = new Set<string>();
 
@@ -59,6 +61,7 @@ export const getReferencedRecordAccessRoleIds = ({
       isDefined(predicate.deletedAt) ||
       predicate.workspaceId !== workspaceId ||
       !roleIds.has(predicate.roleId) ||
+      predicateFilter?.(predicate) === false ||
       !isRecordAccessRoleOperand(predicate.operand)
     ) {
       continue;
@@ -80,11 +83,13 @@ export const loadRecordAccessRoleMemberIds = async ({
   workspaceId,
   workspaceMemberObjectMetadata,
   roleIds,
+  includeAllRoles = false,
 }: {
   dataSource: Pick<DataSource, 'query'>;
   workspaceId: string;
   workspaceMemberObjectMetadata?: FlatObjectMetadata;
   roleIds: readonly string[];
+  includeAllRoles?: boolean;
 }): Promise<RecordAccessRoleMemberMap> => {
   if (
     roleIds.length === 0 ||
@@ -108,13 +113,14 @@ export const loadRecordAccessRoleMemberIds = async ({
       FROM core."role" r
       LEFT JOIN core."roleTarget" rt
         ON rt."roleId" = r.id AND rt."workspaceId" = r."workspaceId"
+        AND r.id = ANY($2::uuid[])
       LEFT JOIN core."userWorkspace" uw
         ON uw.id = rt."userWorkspaceId"
         AND uw."workspaceId" = r."workspaceId"
         AND uw."deletedAt" IS NULL
       LEFT JOIN ${memberTable} m
         ON m."userId" = uw."userId" AND m."deletedAt" IS NULL
-      WHERE r."workspaceId" = $1 AND r.id = ANY($2::uuid[])`,
+      WHERE r."workspaceId" = $1${includeAllRoles ? '' : ' AND r.id = ANY($2::uuid[])'}`,
       [workspaceId, roleIds],
     );
 

@@ -1,6 +1,6 @@
 import { Logger } from '@nestjs/common';
 
-import { isDefined } from 'twenty-shared/utils';
+import { isDefined, isRecordOwnershipRoleField } from 'twenty-shared/utils';
 
 import type { ObjectRecordEvent } from 'twenty-shared/database-events';
 
@@ -90,6 +90,22 @@ export class CallDatabaseEventTriggerJobsJob {
       return;
     }
 
+    const recordAccessRoleMemberIdsByRoleId = Object.values(
+      flatFieldMetadataMaps.byUniversalIdentifier,
+    ).some((field) => isDefined(field) && isRecordOwnershipRoleField(field))
+      ? await this.recordAccessPolicyService.loadEventRecordAccessRoles(
+          workspaceEventBatch.workspaceId,
+          [...logicFunctionsByApplicationId.keys()]
+            .map(
+              (applicationId) =>
+                findActiveFlatApplicationById(
+                  flatApplicationMaps,
+                  applicationId,
+                )?.defaultRoleId,
+            )
+            .filter(isDefined),
+        )
+      : undefined;
     const eventRecordAccessGate =
       this.recordAccessPolicyService.buildEventRecordAccessGate(
         workspaceEventBatch,
@@ -132,6 +148,7 @@ export class CallDatabaseEventTriggerJobsJob {
             flatRowLevelPermissionPredicateMaps,
             flatRowLevelPermissionPredicateGroupMaps,
             flatFieldMetadataMaps,
+            recordAccessRoleMemberIdsByRoleId,
           }),
         );
       const restrictedFields =

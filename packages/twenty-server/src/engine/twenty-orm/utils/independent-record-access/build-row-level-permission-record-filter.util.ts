@@ -9,6 +9,7 @@ import {
   getFilterTypeFromFieldType,
   isDefined,
   isPlainObject,
+  isRecordOwnershipRoleField,
   parseRecordAccessRoleIds,
   turnRecordFilterIntoRecordGqlOperationFilter,
   type RecordFilter,
@@ -30,6 +31,7 @@ import {
   isRecordAccessRoleOperand,
   resolveRecordAccessRoleMemberIds,
 } from 'src/engine/twenty-orm/utils/independent-record-access/resolve-record-access-role-members.util';
+import { resolveRecordOwnershipMatchingRoleIds } from 'src/engine/twenty-orm/utils/independent-record-access/resolve-record-ownership-matching-role-ids.util';
 import { resolveWorkspaceMemberPredicateValue } from 'src/engine/twenty-orm/utils/independent-record-access/resolve-workspace-member-predicate-value.util';
 import { validatePredicateValueCompatibility } from 'src/engine/twenty-orm/utils/validate-predicate-value-compatibility.util';
 
@@ -82,6 +84,17 @@ const compilePredicate = (
   }
 
   let value = predicate.value;
+
+  if (isRecordOwnershipRoleField(field)) {
+    const matchingRoleIds = resolveRecordOwnershipMatchingRoleIds({
+      predicate,
+      liveRoles: recordAccessRoleMemberIdsByRoleId,
+    });
+
+    return matchingRoleIds.length > 0
+      ? { [field.name]: { in: matchingRoleIds } }
+      : UNSATISFIABLE_RECORD_FILTER;
+  }
 
   const roleIds = parseRecordAccessRoleIds(value);
 

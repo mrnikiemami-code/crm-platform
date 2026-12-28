@@ -1,4 +1,8 @@
-import { isDefined, parseRecordAccessRoleIds } from 'twenty-shared/utils';
+import {
+  isDefined,
+  isRecordOwnershipRoleField,
+  parseRecordAccessRoleIds,
+} from 'twenty-shared/utils';
 
 import { type AllFlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/types/all-flat-entity-maps.type';
 import { findFlatEntityByIdInFlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/utils/find-flat-entity-by-id-in-flat-entity-maps.util';
@@ -26,26 +30,30 @@ export const validateRecordAccessRolePredicatesOrThrow = ({
   for (const predicate of predicates) {
     const roleIds = parseRecordAccessRoleIds(predicate.value);
 
-    if (roleIds === undefined) {
-      continue;
-    }
-
     const field = findFlatEntityByIdInFlatEntityMaps({
       flatEntityId: predicate.fieldMetadataId,
       flatEntityMaps: flatFieldMetadataMaps,
     });
+    const isOwnershipRole =
+      isDefined(field) && isRecordOwnershipRoleField(field);
+
+    if (roleIds === undefined && !isOwnershipRole) {
+      continue;
+    }
 
     if (
-      roleIds === null ||
+      !isDefined(roleIds) ||
       roleIds.length === 0 ||
       !isDefined(field) ||
       field.workspaceId !== workspaceId ||
+      field.isActive === false ||
       isDefined(predicate.workspaceMemberFieldMetadataId) ||
       isDefined(predicate.subFieldName) ||
-      !isRecordAccessRoleMemberField({
-        field,
-        workspaceMemberObjectMetadataId,
-      }) ||
+      (!isOwnershipRole &&
+        !isRecordAccessRoleMemberField({
+          field,
+          workspaceMemberObjectMetadataId,
+        })) ||
       !isRecordAccessRoleOperand(predicate.operand) ||
       roleIds.some((roleId) => {
         const role = findFlatEntityByIdInFlatEntityMaps({
@@ -57,7 +65,7 @@ export const validateRecordAccessRolePredicatesOrThrow = ({
       })
     ) {
       throw new RowLevelPermissionPredicateException(
-        'Select existing roles in this workspace for a direct WorkspaceMember relation.',
+        'Select existing workspace roles for a responsible-role field or direct WorkspaceMember relation.',
         RowLevelPermissionPredicateExceptionCode.INVALID_ROW_LEVEL_PERMISSION_PREDICATE_DATA,
       );
     }

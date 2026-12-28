@@ -3,6 +3,7 @@ import { useOpenRecordFromIndexView } from '@/object-record/record-index/hooks/u
 import { RecordTable } from '@/object-record/record-table/components/RecordTable';
 import { RecordTableComponentInstance } from '@/object-record/record-table/components/RecordTableComponentInstance';
 import { RecordTableContextProvider } from '@/object-record/record-table/components/RecordTableContextProvider';
+import { RecordTableSelectionActions } from '@/object-record/record-table/components/RecordTableSelectionActions';
 import { EntityDeleteContext } from '@/object-record/record-table/contexts/EntityDeleteHookContext';
 import { useSelectAllRows } from '@/object-record/record-table/hooks/internal/useSelectAllRows';
 import { useActiveRecordTableRow } from '@/object-record/record-table/hooks/useActiveRecordTableRow';
@@ -33,12 +34,14 @@ type RecordTableWithWrappersProps = {
   objectNameSingular: string;
   recordTableId: string;
   viewBarId: string;
+  showSelectionActions?: boolean;
 };
 
 export const RecordTableWithWrappers = ({
   objectNameSingular,
   recordTableId,
   viewBarId,
+  showSelectionActions = true,
 }: RecordTableWithWrappersProps) => {
   const { selectAllRows } = useSelectAllRows(recordTableId);
 
@@ -78,6 +81,7 @@ export const RecordTableWithWrappers = ({
       >
         <EntityDeleteContext.Provider value={deleteOneRecord}>
           <StyledRecordTablePrintBoundary>
+            {showSelectionActions && <RecordTableSelectionActions />}
             <ScrollWrapper
               componentInstanceId={`record-table-scroll-${recordTableId}`}
             >

@@ -37,6 +37,7 @@ export class CommonUpdateManyQueryRunnerService extends CommonBaseQueryRunnerSer
   async run(
     args: CommonExtendedInput<UpdateManyQueryArgs>,
     queryRunnerContext: CommonExtendedQueryRunnerContext,
+    isBulkUpdate = true,
   ): Promise<ObjectRecord[]> {
     const {
       authContext,
@@ -60,6 +61,7 @@ export class CommonUpdateManyQueryRunnerService extends CommonBaseQueryRunnerSer
       columnsToReturn,
       kind: 'update',
       data: args.data,
+      isBulkUpdate,
     });
 
     if (isDefined(args.selectedFieldsResult.relations)) {

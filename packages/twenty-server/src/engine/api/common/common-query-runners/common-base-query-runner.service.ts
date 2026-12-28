@@ -70,6 +70,7 @@ import {
 import { PermissionsService } from 'src/engine/metadata-modules/permissions/permissions.service';
 import { RelationNestedQueries } from 'src/engine/twenty-orm/field-operations/relation-nested-queries/relation-nested-queries';
 import { type WorkspaceRepository } from 'src/engine/twenty-orm/repository/workspace-repository';
+import { resolveRecordOwnershipTargetIds } from 'src/engine/twenty-orm/repository/utils/resolve-record-ownership-target-ids.util';
 import { type WorkspaceTransactionScope } from 'src/engine/twenty-orm/types/workspace-transaction-scope.type';
 import { type MutationKind } from 'src/engine/twenty-orm/sql/utils/build-mutation-statement.util';
 import { getWorkspaceContext } from 'src/engine/twenty-orm/storage/orm-workspace-context.storage';
@@ -140,10 +141,11 @@ export abstract class CommonBaseQueryRunnerService<
       );
     }
 
-    const lockKeys = this.workspaceQueryHookService.getPreQueryTransactionLockKeys(
-      flatObjectMetadata.nameSingular,
-      this.operationName,
-    );
+    const lockKeys =
+      this.workspaceQueryHookService.getPreQueryTransactionLockKeys(
+        flatObjectMetadata.nameSingular,
+        this.operationName,
+      );
 
     if (lockKeys.length > 0) {
       return this.workspaceOrmManager.executeInWorkspaceContext(async () => {
@@ -152,11 +154,15 @@ export abstract class CommonBaseQueryRunnerService<
             throw new Error('Workspace transaction scope mismatch');
           }
           for (const key of lockKeys) {
-            await scope.executeRawQuery('SELECT pg_advisory_xact_lock(hashtext($1))', [
-              `${key}:${scope.workspaceId}`,
-            ]);
+            await scope.executeRawQuery(
+              'SELECT pg_advisory_xact_lock(hashtext($1))',
+              [`${key}:${scope.workspaceId}`],
+            );
           }
-          return this.executePrepared(args, { ...queryRunnerContext, transactionScope: scope });
+          return this.executePrepared(args, {
+            ...queryRunnerContext,
+            transactionScope: scope,
+          });
         };
         return queryRunnerContext.transactionScope
           ? runLocked(queryRunnerContext.transactionScope)
@@ -171,7 +177,12 @@ export abstract class CommonBaseQueryRunnerService<
     args: CommonInput<Args>,
     queryRunnerContext: CommonBaseQueryRunnerContext,
   ): Promise<CommonQueryExecutionResult<Output, Args>> {
-    const { authContext, flatObjectMetadata, flatObjectMetadataMaps, flatFieldMetadataMaps } = queryRunnerContext;
+    const {
+      authContext,
+      flatObjectMetadata,
+      flatObjectMetadataMaps,
+      flatFieldMetadataMaps,
+    } = queryRunnerContext;
     const commonQueryParser = new GraphqlQueryParser(
       flatObjectMetadata,
       flatObjectMetadataMaps,
@@ -453,12 +464,14 @@ export abstract class CommonBaseQueryRunnerService<
     columnsToReturn,
     kind,
     data,
+    isBulkUpdate,
   }: {
     queryRunnerContext: CommonExtendedQueryRunnerContext;
     filter: Partial<ObjectRecordFilter>;
     columnsToReturn: string[];
     kind: MutationKind;
     data?: Partial<ObjectRecord>;
+    isBulkUpdate?: boolean;
   }): Promise<ObjectRecord[]> {
     const { flatObjectMetadata, commonQueryParser } = queryRunnerContext;
     const alias = flatObjectMetadata.nameSingular;
@@ -499,6 +512,9 @@ export abstract class CommonBaseQueryRunnerService<
       kind,
       columnsToReturn,
       data: resolvedData,
+      isBulkUpdate,
+      ownershipTargetIds:
+        kind === 'update' ? resolveRecordOwnershipTargetIds(filter) : undefined,
     });
   }
 

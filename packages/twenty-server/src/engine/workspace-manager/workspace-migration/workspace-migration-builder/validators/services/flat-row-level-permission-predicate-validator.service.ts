@@ -577,7 +577,7 @@ export class FlatRowLevelPermissionPredicateValidatorService {
         ? undefined
         : {
             code: RowLevelPermissionPredicateExceptionCode.INVALID_ROW_LEVEL_PERMISSION_PREDICATE_DATA,
-            message: t`Select roles for a direct workspace member relation`,
+            message: t`Select roles for a responsible role field or a direct workspace member relation`,
             userFriendlyMessage: msg`Predicate value is not valid for this operand`,
           };
     }

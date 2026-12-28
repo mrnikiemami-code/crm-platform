@@ -64,6 +64,29 @@ export class RecordAccessPolicyService {
     private readonly recordSharingFeatureService: RecordSharingFeatureService,
   ) {}
 
+  async loadEventRecordAccessRoles(
+    workspaceId: string,
+    roleIds: readonly string[],
+  ) {
+    const flatMaps = await this.workspaceCacheService.getOrRecompute(
+      workspaceId,
+      [
+        'flatObjectMetadataMaps',
+        'flatFieldMetadataMapsOrm',
+        'flatRowLevelPermissionPredicateMaps',
+      ],
+    );
+
+    return this.workspaceOrmManager.loadRecordAccessRoles({
+      workspaceId,
+      roleIds,
+      flatObjectMetadataMaps: flatMaps.flatObjectMetadataMaps,
+      flatFieldMetadataMaps: flatMaps.flatFieldMetadataMapsOrm,
+      flatRowLevelPermissionPredicateMaps:
+        flatMaps.flatRowLevelPermissionPredicateMaps,
+    });
+  }
+
   // A subject receives the records a query would return it: its role must read
   // the object and the row-level filter must hold on the event snapshot before
   // the share gate of the object is consulted.

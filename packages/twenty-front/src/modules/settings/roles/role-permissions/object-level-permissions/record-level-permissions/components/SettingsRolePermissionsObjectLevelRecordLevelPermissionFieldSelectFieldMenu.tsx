@@ -1,7 +1,11 @@
 /* @license Enterprise */
 
 import { useLingui } from '@lingui/react/macro';
-import { getFilterTypeFromFieldType } from 'twenty-shared/utils';
+import {
+  buildRecordAccessRoleValue,
+  getFilterTypeFromFieldType,
+  isRecordOwnershipRoleField,
+} from 'twenty-shared/utils';
 
 import { CoreObjectNameSingular } from 'twenty-shared/types';
 import { useObjectMetadataItem } from '@/object-metadata/hooks/useObjectMetadataItem';
@@ -129,9 +133,14 @@ export const SettingsRolePermissionsObjectLevelRecordLevelPermissionFieldSelectF
       applyAdvancedFilterSourceField({
         sourceFieldMetadataItem: selectedFieldMetadataItem,
         recordFilterId,
+        initialValue: isRecordOwnershipRoleField(selectedFieldMetadataItem)
+          ? buildRecordAccessRoleValue([])
+          : undefined,
       });
 
-      pushFocusForLeafFieldValuePicker(selectedFieldMetadataItem);
+      if (!isRecordOwnershipRoleField(selectedFieldMetadataItem)) {
+        pushFocusForLeafFieldValuePicker(selectedFieldMetadataItem);
+      }
 
       closeAdvancedFilterFieldSelectDropdown();
     };

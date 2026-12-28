@@ -33,6 +33,8 @@ export const resolveRowLevelPermissionRecordFilter = ({
     flatFieldMetadataMaps: internalContext.flatFieldMetadataMaps,
     objectMetadata,
     roleIds,
+    recordAccessRoleMemberIdsByRoleId:
+      internalContext.recordAccessRoleMemberIdsByRoleId,
     workspaceMember: isUserAuthContext(authContext)
       ? authContext.workspaceMember
       : undefined,

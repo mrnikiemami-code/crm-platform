@@ -2,10 +2,15 @@ import { Injectable, type Type } from '@nestjs/common';
 
 import { type ObjectLiteral } from 'typeorm';
 
-import { type ObjectRecord } from 'twenty-shared/types';
+import {
+  RowLevelPermissionPredicateOperand,
+  type ObjectRecord,
+} from 'twenty-shared/types';
+import { isDefined, isRecordOwnershipRoleField } from 'twenty-shared/utils';
 
 import { getWorkspaceAuthContext } from 'src/engine/core-modules/auth/storage/workspace-auth-context.storage';
 import { type WorkspaceAuthContext } from 'src/engine/core-modules/auth/types/workspace-auth-context.type';
+import { type WorkspaceInternalContext } from 'src/engine/twenty-orm/interfaces/workspace-internal-context.interface';
 import { findFlatEntityByIdInFlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/utils/find-flat-entity-by-id-in-flat-entity-maps.util';
 import { getReferencedRecordAccessRoleIds } from 'src/engine/twenty-orm/utils/independent-record-access/resolve-record-access-role-members.util';
 import { resolveRoleIdsFromAuthContext } from 'src/engine/twenty-orm/utils/resolve-role-ids-from-auth-context.util';
@@ -102,6 +107,57 @@ export class WorkspaceOrmManager {
     return withWorkspaceContext(context, fn);
   }
 
+  async loadRecordAccessRoles({
+    workspaceId,
+    flatRowLevelPermissionPredicateMaps,
+    flatFieldMetadataMaps,
+    flatObjectMetadataMaps,
+    roleIds,
+  }: Pick<
+    WorkspaceInternalContext,
+    | 'workspaceId'
+    | 'flatRowLevelPermissionPredicateMaps'
+    | 'flatFieldMetadataMaps'
+    | 'flatObjectMetadataMaps'
+  > & { roleIds: readonly string[] }) {
+    const lookupArgs = {
+      workspaceId,
+      predicates: flatRowLevelPermissionPredicateMaps,
+      authRoleIds: roleIds,
+    };
+    const referencedRoleIds = getReferencedRecordAccessRoleIds(lookupArgs);
+
+    if (referencedRoleIds.length === 0) {
+      return undefined;
+    }
+
+    const includeAllRoles =
+      getReferencedRecordAccessRoleIds({
+        ...lookupArgs,
+        predicateFilter: (predicate) => {
+          if (predicate.operand !== RowLevelPermissionPredicateOperand.IS_NOT) {
+            return false;
+          }
+
+          const field = findFlatEntityByIdInFlatEntityMaps({
+            flatEntityId: predicate.fieldMetadataId,
+            flatEntityMaps: flatFieldMetadataMaps,
+          });
+
+          return isDefined(field) && isRecordOwnershipRoleField(field);
+        },
+      }).length > 0;
+
+    return this.workspaceDataSourceService.loadRecordAccessRoleMemberIds({
+      workspaceId,
+      roleIds: referencedRoleIds,
+      includeAllRoles,
+      workspaceMemberObjectMetadata: Object.values(
+        flatObjectMetadataMaps.byUniversalIdentifier,
+      ).find((object) => object?.nameSingular === 'workspaceMember'),
+    });
+  }
+
   private async loadWorkspaceContext(
     authContext: WorkspaceAuthContext,
   ): Promise<ORMWorkspaceContext> {
@@ -134,29 +190,17 @@ export class WorkspaceOrmManager {
     const { idByNameSingular: objectIdByNameSingular } =
       buildObjectIdByNameMaps(flatObjectMetadataMaps);
 
-    const referencedRoleIds = getReferencedRecordAccessRoleIds({
+    const recordAccessRoleMemberIdsByRoleId = await this.loadRecordAccessRoles({
       workspaceId,
-      predicates: flatRowLevelPermissionPredicateMaps,
-      authRoleIds: resolveRoleIdsFromAuthContext({
+      flatRowLevelPermissionPredicateMaps,
+      flatFieldMetadataMaps: flatFieldMetadataMapsOrm,
+      flatObjectMetadataMaps,
+      roleIds: resolveRoleIdsFromAuthContext({
         authContext,
         userWorkspaceRoleMap,
         apiKeyRoleMap,
       }),
     });
-    const recordAccessRoleMemberIdsByRoleId =
-      referencedRoleIds.length === 0
-        ? undefined
-        : await this.workspaceDataSourceService.loadRecordAccessRoleMemberIds({
-            workspaceId,
-            roleIds: referencedRoleIds,
-            workspaceMemberObjectMetadata:
-              objectIdByNameSingular.workspaceMember
-                ? findFlatEntityByIdInFlatEntityMaps({
-                    flatEntityId: objectIdByNameSingular.workspaceMember,
-                    flatEntityMaps: flatObjectMetadataMaps,
-                  })
-                : undefined,
-          });
 
     return {
       authContext,

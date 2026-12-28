@@ -1,6 +1,11 @@
 /* @license Enterprise */
 
 import { styled } from '@linaria/react';
+import { ViewFilterOperand } from 'twenty-shared/types';
+import { isDefined, isRecordOwnershipRoleField } from 'twenty-shared/utils';
+
+import { useFieldMetadataItemById } from '@/object-metadata/hooks/useFieldMetadataItemById';
+import { RecordAccessResponsibleRoleInput } from '@/settings/roles/role-permissions/object-level-permissions/record-level-permissions/independent/RecordAccessResponsibleRoleInput';
 
 import { AdvancedFilterSidePanelRecordFilterOperandSelect } from '@/object-record/advanced-filter/side-panel/components/AdvancedFilterSidePanelRecordFilterOperandSelect';
 import { AdvancedFilterRecordFilterOptionsDropdown } from '@/object-record/advanced-filter/components/AdvancedFilterRecordFilterOptionsDropdown';
@@ -25,6 +30,11 @@ const StyledOperandSelectContainer = styled.div`
   max-width: 100%;
 `;
 
+const RESPONSIBLE_ROLE_OPERANDS = [
+  ViewFilterOperand.IS,
+  ViewFilterOperand.IS_NOT,
+] as const;
+
 type SettingsRolePermissionsObjectLevelRecordLevelPermissionFilterRowProps = {
   recordFilter: RecordFilter;
   index: number;
@@ -37,6 +47,13 @@ export const SettingsRolePermissionsObjectLevelRecordLevelPermissionFilterRow =
     index,
     recordFilterGroup,
   }: SettingsRolePermissionsObjectLevelRecordLevelPermissionFilterRowProps) => {
+    const { fieldMetadataItem } = useFieldMetadataItemById(
+      recordFilter.fieldMetadataId,
+    );
+    const isResponsibleRole =
+      isDefined(fieldMetadataItem) &&
+      isRecordOwnershipRoleField(fieldMetadataItem);
+
     return (
       <ObjectFilterDropdownComponentInstanceContext.Provider
         value={{
@@ -56,11 +73,21 @@ export const SettingsRolePermissionsObjectLevelRecordLevelPermissionFilterRow =
           <StyledOperandSelectContainer>
             <AdvancedFilterSidePanelRecordFilterOperandSelect
               recordFilterId={recordFilter.id}
+              allowedOperands={
+                isResponsibleRole ? RESPONSIBLE_ROLE_OPERANDS : undefined
+              }
             />
           </StyledOperandSelectContainer>
-          <SettingsRolePermissionsObjectLevelRecordLevelPermissionValueInput
-            recordFilterId={recordFilter.id}
-          />
+          {isResponsibleRole ? (
+            <RecordAccessResponsibleRoleInput
+              key={recordFilter.fieldMetadataId}
+              recordFilter={recordFilter}
+            />
+          ) : (
+            <SettingsRolePermissionsObjectLevelRecordLevelPermissionValueInput
+              recordFilterId={recordFilter.id}
+            />
+          )}
           <AdvancedFilterRecordFilterOptionsDropdown
             recordFilterId={recordFilter.id}
           />

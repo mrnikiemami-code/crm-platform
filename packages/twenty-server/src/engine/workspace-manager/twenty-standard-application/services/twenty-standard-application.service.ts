@@ -13,6 +13,7 @@ import { TWENTY_STANDARD_ALL_METADATA_NAME } from 'src/engine/workspace-manager/
 import { keepWorkspaceOwnedProperties } from 'src/engine/metadata-modules/flat-entity/utils/keep-workspace-owned-properties.util';
 import { computeTwentyStandardApplicationAllFlatEntityMaps } from 'src/engine/workspace-manager/twenty-standard-application/utils/twenty-standard-application-all-flat-entity-maps.constant';
 import { WorkspaceMigrationBuilderException } from 'src/engine/workspace-manager/workspace-migration/exceptions/workspace-migration-builder-exception';
+import { RecordOwnershipMetadataProvisioningService } from 'src/engine/workspace-manager/workspace-migration/services/record-ownership-metadata-provisioning.service';
 import { WorkspaceMigrationValidateBuildAndRunService } from 'src/engine/workspace-manager/workspace-migration/services/workspace-migration-validate-build-and-run-service';
 import { FromToAllUniversalFlatEntityMaps } from 'src/engine/workspace-manager/workspace-migration/types/workspace-migration-orchestrator.type';
 
@@ -25,6 +26,7 @@ export class TwentyStandardApplicationService {
     private readonly workspaceMigrationValidateBuildAndRunService: WorkspaceMigrationValidateBuildAndRunService,
     private readonly workspaceCacheService: WorkspaceCacheService,
     private readonly workspaceOrmManager: WorkspaceOrmManager,
+    private readonly recordOwnershipMetadataProvisioningService: RecordOwnershipMetadataProvisioningService,
   ) {}
 
   async synchronizeTwentyStandardApplicationOrThrow({
@@ -32,7 +34,7 @@ export class TwentyStandardApplicationService {
   }: {
     workspaceId: string;
   }) {
-    const { twentyStandardFlatApplication } =
+    const { twentyStandardFlatApplication, workspaceCustomFlatApplication } =
       await this.applicationService.findWorkspaceTwentyStandardAndCustomApplicationOrThrow(
         {
           workspaceId,
@@ -114,6 +116,15 @@ export class TwentyStandardApplicationService {
           .byUniversalIdentifier,
       ),
     });
+
+    await this.recordOwnershipMetadataProvisioningService.provisionExistingObjects(
+      {
+        workspaceId,
+        workspaceCustomApplicationUniversalIdentifier:
+          workspaceCustomFlatApplication.universalIdentifier,
+        standardObjectsOnly: true,
+      },
+    );
   }
 
   private async seedStandardObjectInitialViewsOrThrow({

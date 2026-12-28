@@ -2,10 +2,14 @@ import { useActiveFieldMetadataItems } from '@/object-metadata/hooks/useActiveFi
 import { currentRecordFiltersComponentState } from '@/object-record/record-filter/states/currentRecordFiltersComponentState';
 import { useRecordIndexContextOrThrow } from '@/object-record/record-index/contexts/RecordIndexContext';
 import { currentRecordSortsComponentState } from '@/object-record/record-sort/states/currentRecordSortsComponentState';
+import { getRecordOwnershipFields } from '@/object-record/record-table/utils/getRecordOwnershipFields';
 import { type ObjectRecordOperationUpdateInput } from '@/object-record/types/ObjectRecordOperationUpdateInput';
 import { useAtomComponentStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomComponentStateValue';
 import { FieldMetadataType } from 'twenty-shared/types';
-import { mapById } from 'twenty-shared/utils';
+import {
+  computeRelationGqlFieldJoinColumnName,
+  mapById,
+} from 'twenty-shared/utils';
 
 export const useGetShouldResetTableVirtualizationForUpdateInputs = () => {
   const { objectMetadataItem } = useRecordIndexContextOrThrow();
@@ -68,7 +72,20 @@ export const useGetShouldResetTableVirtualizationForUpdateInputs = () => {
       }
     }
 
-    if (updatedFieldNames.has('position')) {
+    const { memberField, roleField } = getRecordOwnershipFields(
+      objectMetadataItem.fields,
+    );
+
+    // A transfer can change record visibility even without a view filter.
+    if (
+      updatedFieldNames.has('position') ||
+      (roleField && updatedFieldNames.has(roleField.name)) ||
+      (memberField &&
+        (updatedFieldNames.has(memberField.name) ||
+          updatedFieldNames.has(
+            computeRelationGqlFieldJoinColumnName(memberField),
+          )))
+    ) {
       return true;
     }
 

@@ -6,11 +6,17 @@ import {
   type ObjectRecord,
   type ObjectsPermissions,
 } from 'twenty-shared/types';
-import { assertUnreachable, isDefined } from 'twenty-shared/utils';
+import {
+  assertUnreachable,
+  isDefined,
+  isRecordOwnershipObjectEligible,
+  isValidUuid,
+} from 'twenty-shared/utils';
 import {
   DeleteResult,
   In,
   InsertResult,
+  IsNull,
   type ObjectLiteral,
   UpdateResult,
 } from 'typeorm';
@@ -103,6 +109,11 @@ import {
   getUpdateEventColumnsToReturn,
   mergeReturnedUpdateTimestamps,
 } from 'src/engine/twenty-orm/repository/utils/update-event-records.util';
+import {
+  hasRecordOwnershipWritePermission,
+  resolveRecordOwnershipFields,
+} from 'src/engine/twenty-orm/repository/utils/resolve-record-ownership-fields.util';
+import { normalizeRecordOwnershipTargetIds } from 'src/engine/twenty-orm/repository/utils/resolve-record-ownership-target-ids.util';
 import { WorkspaceSelectQueryBuilder } from 'src/engine/twenty-orm/query-builder/workspace-select-query-builder';
 import { compileNamedParameters } from 'src/engine/twenty-orm/sql/utils/compile-named-parameters.util';
 import { escapeIdentifier } from 'src/engine/workspace-manager/workspace-migration/utils/remove-sql-injection.util';
@@ -112,12 +123,12 @@ import {
   type WorkspaceTableShape,
 } from 'src/engine/twenty-orm/table-shape/types/workspace-table-shape.type';
 
-const throwRecordAccessDenied = (): never => {
+function throwRecordAccessDenied(): never {
   throw new PermissionsException(
     PermissionsExceptionMessage.PERMISSION_DENIED,
     PermissionsExceptionCode.PERMISSION_DENIED,
   );
-};
+}
 
 const ALWAYS_FALSE_CONDITION = '1=0';
 const MUTATION_EVENT_ACTIONS_BY_KIND: Record<
@@ -168,9 +179,124 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
 
   private _filesFieldSync?: FilesFieldSync;
 
+  private ownershipFields?: ReturnType<
+    typeof resolveRecordOwnershipFields
+  > | null;
+
   constructor(options: WorkspaceRepositoryOptions<TEntity>) {
     this.options = options;
     this.objectRecordsPermissions = options.objectRecordsPermissions;
+  }
+
+  private get recordOwnershipFields() {
+    if (this.ownershipFields === undefined) {
+      this.ownershipFields =
+        resolveRecordOwnershipFields(
+          this.options.flatObjectMetadata,
+          this.options.internalContext,
+        ) ?? null;
+    }
+
+    return this.ownershipFields;
+  }
+
+  private getOwnershipWriteFieldIds(
+    records: Record<string, unknown>[],
+    isBulkUpdate: boolean,
+  ): string[] {
+    const fields = this.recordOwnershipFields;
+
+    if (!isDefined(fields)) {
+      return [];
+    }
+
+    const ids = [];
+
+    if (records.some((record) => record[fields.role.name] !== undefined)) {
+      ids.push(fields.role.id);
+    }
+
+    const member = fields.member;
+    const memberColumn = member?.settings?.joinColumnName;
+
+    if (
+      isBulkUpdate &&
+      isDefined(member) &&
+      isDefined(memberColumn) &&
+      records.some(
+        (record) =>
+          record[memberColumn] !== undefined ||
+          record[member.name] !== undefined,
+      )
+    ) {
+      ids.push(member.id);
+    }
+
+    return ids;
+  }
+
+  private assertOwnershipWritePermission(fieldIds: string[]): void {
+    if (
+      fieldIds.length > 0 &&
+      !(
+        this.options.shouldBypassPermissionChecks &&
+        this.options.authContext.type === 'system'
+      ) &&
+      (!isRecordOwnershipObjectEligible(this.options.flatObjectMetadata) ||
+        this.recordOwnershipFields?.role.isActive !== true ||
+        !hasRecordOwnershipWritePermission(
+          this.objectRecordsPermissions[this.options.flatObjectMetadata.id],
+          fieldIds,
+        ))
+    ) {
+      throwRecordAccessDenied();
+    }
+  }
+
+  private async validateOwnershipRoleIds(
+    records: Record<string, unknown>[],
+  ): Promise<void> {
+    const roleField = this.recordOwnershipFields?.role;
+
+    if (!isDefined(roleField)) {
+      return;
+    }
+
+    const roleIds = new Set<string>();
+
+    for (const record of records) {
+      const roleId = record[roleField.name];
+
+      if (roleId === undefined || roleId === null) {
+        continue;
+      }
+
+      if (typeof roleId !== 'string' || !isValidUuid(roleId)) {
+        throwRecordAccessDenied();
+      }
+
+      roleIds.add(roleId.toLowerCase());
+    }
+
+    if (roleIds.size === 0) {
+      return;
+    }
+
+    // A role can be deleted, so validate and hold its native row in the same
+    // transaction as the record write. RoleEntity uses hard deletes.
+    const rows = await this.executeRaw<{ id: string }>(
+      `SELECT "id" FROM core."role"
+       WHERE "workspaceId" = :workspaceId AND "id" IN (:...roleIds)
+       ORDER BY "id" FOR KEY SHARE`,
+      {
+        workspaceId: this.options.internalContext.workspaceId,
+        roleIds: [...roleIds],
+      },
+    );
+
+    if (rows.length !== roleIds.size) {
+      throwRecordAccessDenied();
+    }
   }
 
   private get filesFieldSync(): FilesFieldSync {
@@ -189,6 +315,13 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
   }
 
   createQueryBuilder(alias?: string): WorkspaceSelectQueryBuilder {
+    return this.buildQueryBuilder(alias);
+  }
+
+  private buildQueryBuilder(
+    alias?: string,
+    ownershipWriteValidated = false,
+  ): WorkspaceSelectQueryBuilder {
     return new WorkspaceSelectQueryBuilder(
       alias ?? this.options.tableShape.nameSingular,
       {
@@ -197,6 +330,14 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
         objectRecordsPermissions: this.options.objectRecordsPermissions,
         tableShapeByObjectMetadataId: this.options.tableShapeByObjectMetadataId,
         onBeforeExecute: (queryBuilder) => this.onBeforeExecute(queryBuilder),
+        validateUpdate: (record) => {
+          if (
+            !ownershipWriteValidated &&
+            this.getOwnershipWriteFieldIds([record], false).length > 0
+          ) {
+            throwRecordAccessDenied();
+          }
+        },
         formatResult: (records) => this.formatResult(records),
       },
     );
@@ -619,6 +760,17 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
     criteria: MutationCriteria,
     partialEntity: Partial<ObjectRecord>,
   ): Promise<UpdateResult> {
+    const singleId =
+      typeof criteria === 'string'
+        ? criteria
+        : !Array.isArray(criteria) && typeof criteria.id === 'string'
+          ? criteria.id
+          : undefined;
+    const ownershipTargetIds = isDefined(singleId)
+      ? [singleId]
+      : Array.isArray(criteria) && criteria.every(isNonEmptyString)
+        ? criteria
+        : undefined;
     const records = await this.runMutation({
       selectQueryBuilder: applyMutationCriteriaToQueryBuilder(
         this.createQueryBuilder(),
@@ -628,6 +780,8 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
       kind: 'update',
       columnsToReturn: ['id'],
       data: partialEntity,
+      ownershipTargetIds,
+      isBulkUpdate: !isDefined(singleId),
     });
 
     return this.buildUpdateResult(records);
@@ -652,6 +806,7 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
         data: input.partialEntity,
       })),
       columnsToReturn: ['id'],
+      isBulkUpdate: true,
     });
 
     const updateResult = new UpdateResult();
@@ -940,6 +1095,16 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
       return { identifiers: [], generatedMaps: [], raw: [] };
     }
 
+    const ownershipFieldIds = this.getOwnershipWriteFieldIds(records, false);
+
+    this.assertOwnershipWritePermission(ownershipFieldIds);
+
+    if (ownershipFieldIds.length > 0 && !this.options.isTransactional) {
+      return this.runAtomically((repository) =>
+        repository.runInsert({ records, columnsToReturn, onConflictDoNothing }),
+      );
+    }
+
     const filesFieldDiff =
       this.filesFieldSync.computeFilesFieldDiffBeforeInsert(
         records,
@@ -969,6 +1134,10 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
       columnsToReturn,
       updatedColumns: insertedColumns,
     });
+
+    if (ownershipFieldIds.length > 0) {
+      await this.validateOwnershipRoleIds(formattedRecords);
+    }
 
     this.validateRLSPredicatesForWrittenRecords(formattedRecords);
 
@@ -1010,9 +1179,11 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
   async runBatchUpdate({
     inputs,
     columnsToReturn,
+    isBulkUpdate = inputs.length > 1,
   }: {
     inputs: { id: string; data: Partial<ObjectRecord> }[];
     columnsToReturn: string[];
+    isBulkUpdate?: boolean;
   }): Promise<{
     identifiers: { id: string }[];
     generatedMaps: ObjectRecord[];
@@ -1025,9 +1196,25 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
     const root = this.options.flatObjectMetadata;
     const { rootFilter, subject: batchSubject } = this.resolveUpdatePolicy();
 
-    if (!this.options.isTransactional && isDefined(rootFilter)) {
+    const ownershipFieldIds = this.getOwnershipWriteFieldIds(
+      inputs.map(({ data }) => data),
+      isBulkUpdate,
+    );
+    const isOwnershipUpdate = ownershipFieldIds.length > 0;
+    const requireCompleteMatch = isOwnershipUpdate || isDefined(rootFilter);
+
+    this.assertOwnershipWritePermission(ownershipFieldIds);
+
+    if (
+      isOwnershipUpdate &&
+      !isDefined(normalizeRecordOwnershipTargetIds(inputs.map(({ id }) => id)))
+    ) {
+      throwRecordAccessDenied();
+    }
+
+    if (!this.options.isTransactional && requireCompleteMatch) {
       return this.runAtomically((repository) =>
-        repository.runBatchUpdate({ inputs, columnsToReturn }),
+        repository.runBatchUpdate({ inputs, columnsToReturn, isBulkUpdate }),
       );
     }
 
@@ -1040,7 +1227,7 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
       writableRecordIds.has(input.id),
     );
 
-    if (isDefined(rootFilter) && writableInputs.length !== inputs.length) {
+    if (requireCompleteMatch && writableInputs.length !== inputs.length) {
       throwRecordAccessDenied();
     }
 
@@ -1060,7 +1247,11 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
         input.id,
       ]).getMany<ObjectRecord>({ noFormatting: true });
 
-      if (isDefined(rootFilter) && rawBefore.length !== 1) {
+      if (
+        requireCompleteMatch &&
+        (rawBefore.length !== 1 ||
+          (isOwnershipUpdate && isDefined(rawBefore[0].deletedAt)))
+      ) {
         throwRecordAccessDenied();
       }
 
@@ -1124,6 +1315,10 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
       return columns;
     });
 
+    if (isOwnershipUpdate) {
+      await this.validateOwnershipRoleIds(writtenRecords);
+    }
+
     await this.validateInheritedParentsAreWritableOrThrow({
       writtenRecords,
       affectedRecords,
@@ -1144,9 +1339,13 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
       const setColumns = writtenRecords[index];
       const rawBeforeForInput = rawBeforeByInputIndex[index];
 
-      const selectQueryBuilder = this.createQueryBuilder().where({
+      const selectQueryBuilder = this.buildQueryBuilder(undefined, true).where({
         id: input.id,
       });
+
+      if (isOwnershipUpdate && this.options.tableShape.hasDeletedAtColumn) {
+        selectQueryBuilder.andWhere({ deletedAt: IsNull() });
+      }
 
       this.applyRowLevelPermissionPredicates(
         selectQueryBuilder,
@@ -1167,7 +1366,7 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
       generatedMaps.push(...(result.generatedMaps as ObjectRecord[]));
 
       if (result.generatedMaps.length === 0) {
-        if (isDefined(rootFilter)) {
+        if (requireCompleteMatch) {
           throwRecordAccessDenied();
         }
 
@@ -1516,19 +1715,46 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
     kind,
     columnsToReturn,
     data,
+    ownershipTargetIds,
+    isBulkUpdate = true,
   }: {
     selectQueryBuilder: WorkspaceSelectQueryBuilder;
     rowLevelPermissionsApplied: boolean;
     kind: MutationKind;
     columnsToReturn: string[];
     data?: Partial<ObjectRecord>;
+    ownershipTargetIds?: string[];
+    isBulkUpdate?: boolean;
   }): Promise<ObjectRecord[]> {
     const updatePolicy =
       kind === 'update' ? this.resolveUpdatePolicy() : undefined;
 
-    // The count check below must be able to roll back a partially matched
-    // UPDATE. Keep the native (unrestricted) mutation path unchanged.
-    if (isDefined(updatePolicy?.rootFilter) && !this.options.isTransactional) {
+    const ownershipFieldIds =
+      kind === 'update' && isDefined(data)
+        ? this.getOwnershipWriteFieldIds([data], isBulkUpdate)
+        : [];
+    const isOwnershipUpdate = ownershipFieldIds.length > 0;
+    const normalizedTargetIds = isOwnershipUpdate
+      ? normalizeRecordOwnershipTargetIds(ownershipTargetIds ?? [])
+      : undefined;
+
+    this.assertOwnershipWritePermission(ownershipFieldIds);
+
+    if (isOwnershipUpdate && !isDefined(normalizedTargetIds)) {
+      throw new TwentyOrmException(
+        'An explicit, bounded record id list is required for an ownership update',
+        TwentyOrmExceptionCode.INVALID_PARAMETER,
+        {
+          userFriendlyMessage: msg`Select the records to update their ownership.`,
+        },
+      );
+    }
+
+    // The count check below must be able to roll back a partially matched update.
+    if (
+      (isOwnershipUpdate || isDefined(updatePolicy?.rootFilter)) &&
+      !this.options.isTransactional
+    ) {
       return this.runAtomically((repository) =>
         repository.runMutation({
           selectQueryBuilder: selectQueryBuilder.cloneInContextOf(
@@ -1538,6 +1764,8 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
           kind,
           columnsToReturn,
           data,
+          ownershipTargetIds,
+          isBulkUpdate,
         }),
       );
     }
@@ -1548,6 +1776,14 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
         kind,
         updatePolicy?.subject,
       );
+    }
+
+    if (isDefined(normalizedTargetIds)) {
+      selectQueryBuilder.andWhere({ id: In(normalizedTargetIds) });
+
+      if (this.options.tableShape.hasDeletedAtColumn) {
+        selectQueryBuilder.andWhere({ deletedAt: IsNull() });
+      }
     }
 
     const eventSelectQueryBuilder =
@@ -1563,6 +1799,13 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
         : await eventSelectQueryBuilder.getMany<ObjectRecord>({
             noFormatting: true,
           });
+
+    if (
+      isDefined(normalizedTargetIds) &&
+      recordsBefore.length !== normalizedTargetIds.length
+    ) {
+      throwRecordAccessDenied();
+    }
 
     if (kind === 'update' && recordsBefore.length > QUERY_MAX_RECORDS) {
       throw new TwentyOrmException(
@@ -1612,6 +1855,10 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
       columnsToReturn,
       updatedColumns: isDefined(setColumns) ? Object.keys(setColumns) : [],
     });
+
+    if (isOwnershipUpdate && isDefined(setColumns)) {
+      await this.validateOwnershipRoleIds([setColumns]);
+    }
 
     if (isDefined(updatePolicy?.rootFilter) && isDefined(setColumns)) {
       validateRecordsAgainstRLSFilter({
@@ -1686,6 +1933,13 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
           : columnsToReturn,
       setColumns,
     });
+
+    if (
+      isDefined(normalizedTargetIds) &&
+      mutationResult.generatedMaps.length !== normalizedTargetIds.length
+    ) {
+      throwRecordAccessDenied();
+    }
 
     if (isDefined(expectedUpdatedRecordCount)) {
       const affected = mutationResult.generatedMaps.length;
@@ -1827,7 +2081,11 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
     setColumns?: Record<string, unknown>;
   }): Promise<{ generatedMaps: ObjectRecord[] }> {
     if (kind === 'update') {
-      return selectQueryBuilder
+      const mutationSource = selectQueryBuilder.cloneInContextOf(
+        this.buildQueryBuilder(selectQueryBuilder.alias, true),
+      );
+
+      return mutationSource
         .update()
         .set(setColumns ?? {})
         .returning(columnsToReturn)

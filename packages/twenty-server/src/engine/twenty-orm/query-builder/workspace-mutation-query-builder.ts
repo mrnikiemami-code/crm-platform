@@ -28,6 +28,7 @@ export type MutationQueryBuilderContext = {
   tableShape: WorkspaceTableShape;
   executor: QueryExecutor;
   formatResult: <T>(records: unknown) => T;
+  validateUpdate?: (record: Record<string, unknown>) => void;
 };
 
 export type MutationResult = {
@@ -116,6 +117,10 @@ export class WorkspaceMutationQueryBuilder {
     sql: string;
     parameters: Record<string, unknown>;
   } {
+    if (this.kind === 'update') {
+      this.context.validateUpdate?.(this.setRecord);
+    }
+
     const parameters = { ...this.parameters };
     const setClauses = this.buildSetClauses(parameters);
 

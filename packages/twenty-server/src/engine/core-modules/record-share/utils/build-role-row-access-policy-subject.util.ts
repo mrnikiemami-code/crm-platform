@@ -18,6 +18,7 @@ export const buildRoleRowAccessPolicySubject = ({
   flatRowLevelPermissionPredicateMaps,
   flatRowLevelPermissionPredicateGroupMaps,
   flatFieldMetadataMaps,
+  recordAccessRoleMemberIdsByRoleId,
 }: {
   roleId: string | undefined;
   owningApplicationId: string | undefined;
@@ -25,6 +26,7 @@ export const buildRoleRowAccessPolicySubject = ({
   flatRowLevelPermissionPredicateMaps: FlatRowLevelPermissionPredicateMaps;
   flatRowLevelPermissionPredicateGroupMaps: FlatRowLevelPermissionPredicateGroupMaps;
   flatFieldMetadataMaps: FlatEntityMaps<FlatFieldMetadata>;
+  recordAccessRoleMemberIdsByRoleId?: ReadonlyMap<string, readonly string[]>;
 }): RowAccessPolicySubject => {
   const roleIds = isDefined(roleId) ? [roleId] : [];
 
@@ -48,6 +50,7 @@ export const buildRoleRowAccessPolicySubject = ({
         objectMetadata,
         roleIds,
         workspaceMember: undefined,
+        recordAccessRoleMemberIdsByRoleId,
       });
 
       return isDefined(recordFilter) && Object.keys(recordFilter).length > 0

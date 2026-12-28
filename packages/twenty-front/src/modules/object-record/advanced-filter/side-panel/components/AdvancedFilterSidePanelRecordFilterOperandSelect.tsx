@@ -1,6 +1,7 @@
 import { AdvancedFilterRecordFilterOperandSelectContent } from '@/object-record/advanced-filter/components/AdvancedFilterRecordFilterOperandSelectContent';
 import { AdvancedFilterContext } from '@/object-record/advanced-filter/states/context/AdvancedFilterContext';
 import { getOperandLabel } from '@/object-record/object-filter-dropdown/utils/getOperandLabel';
+import { type RecordFilterOperand } from '@/object-record/record-filter/types/RecordFilterOperand';
 import { currentRecordFiltersComponentState } from '@/object-record/record-filter/states/currentRecordFiltersComponentState';
 import { getRecordFilterOperands } from '@/object-record/record-filter/utils/getRecordFilterOperands';
 import { SelectControl } from '@/ui/input/components/SelectControl';
@@ -11,10 +12,12 @@ import { isDefined } from 'twenty-shared/utils';
 
 type AdvancedFilterSidePanelRecordFilterOperandSelectProps = {
   recordFilterId: string;
+  allowedOperands?: readonly RecordFilterOperand[];
 };
 
 export const AdvancedFilterSidePanelRecordFilterOperandSelect = ({
   recordFilterId,
+  allowedOperands,
 }: AdvancedFilterSidePanelRecordFilterOperandSelectProps) => {
   const { readonly, isWorkflowFindRecords } = useContext(AdvancedFilterContext);
   const currentRecordFilters = useAtomComponentStateValue(
@@ -33,7 +36,7 @@ export const AdvancedFilterSidePanelRecordFilterOperandSelect = ({
     ? getRecordFilterOperands({
         filterType,
         subFieldName: filter?.subFieldName,
-      })
+      }).filter((operand) => allowedOperands?.includes(operand) ?? true)
     : [];
 
   const shouldUseUTCTimeZone = isWorkflowFindRecords === true;

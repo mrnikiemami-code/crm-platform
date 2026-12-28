@@ -227,15 +227,19 @@ export const useDeleteManyRecords = ({
       objectMetadataNamePlural: objectMetadataItem.namePlural,
     });
 
-    removeNavigationMenuItemsByTargetRecordIds(recordIdsToDelete);
+    const deletedRecordIds = deletedRecords.map(({ id }) => id);
 
-    dispatchObjectRecordOperationBrowserEvent({
-      objectMetadataItem,
-      operation: {
-        type: 'delete-many',
-        deletedRecordIds: recordIdsToDelete,
-      },
-    });
+    if (deletedRecordIds.length > 0) {
+      removeNavigationMenuItemsByTargetRecordIds(deletedRecordIds);
+
+      dispatchObjectRecordOperationBrowserEvent({
+        objectMetadataItem,
+        operation: {
+          type: 'delete-many',
+          deletedRecordIds,
+        },
+      });
+    }
 
     return deletedRecords;
   };

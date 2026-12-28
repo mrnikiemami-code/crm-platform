@@ -4,7 +4,12 @@ import {
   CoreObjectNameSingular,
   type RecordGqlOperationFilter,
 } from 'twenty-shared/types';
+import { HeadlessConfirmationModalEngineCommandEffect } from '@/command-menu-item/engine-command/components/HeadlessConfirmationModalEngineCommandEffect';
 import { HeadlessEngineCommandWrapperEffect } from '@/command-menu-item/engine-command/components/HeadlessEngineCommandWrapperEffect';
+import { useDeleteManyRecords } from '@/object-record/hooks/useDeleteManyRecords';
+import { useObjectPermissionsForObject } from '@/object-record/hooks/useObjectPermissionsForObject';
+import { canUseRecordTableWriteActions } from '@/object-record/record-table/utils/canUseRecordTableWriteActions';
+import { plural, t } from '@lingui/core/macro';
 import { useHeadlessCommandContextApi } from '@/command-menu-item/engine-command/hooks/useHeadlessCommandContextApi';
 import { useRemoveNavigationMenuItemByTargetRecordId } from '@/navigation-menu-item/common/hooks/useRemoveNavigationMenuItemByTargetRecordId';
 import { useNavigationMenuItemsData } from '@/navigation-menu-item/display/hooks/useNavigationMenuItemsData';
@@ -80,9 +85,70 @@ const DeleteWorkspaceRecordsCommand = () => {
   return <HeadlessEngineCommandWrapperEffect execute={handleExecute} />;
 };
 
+const DeleteExplicitTableRecordsCommand = () => {
+  const { objectMetadataItem, explicitTableSelection } =
+    useHeadlessCommandContextApi();
+
+  if (!isDefined(objectMetadataItem) || !isDefined(explicitTableSelection)) {
+    throw new Error(
+      'Object metadata and explicit table selection are required',
+    );
+  }
+
+  const { recordIndexId, recordIds } = explicitTableSelection;
+  const objectPermissions = useObjectPermissionsForObject(
+    objectMetadataItem.id,
+  );
+  const { resetTableRowSelection } = useResetTableRowSelection(recordIndexId);
+  const { deleteManyRecords } = useDeleteManyRecords({
+    objectNameSingular: objectMetadataItem.nameSingular,
+  });
+
+  const execute = async () => {
+    if (
+      recordIds.length === 0 ||
+      !objectPermissions.canReadObjectRecords ||
+      !objectPermissions.canSoftDeleteObjectRecords ||
+      !canUseRecordTableWriteActions(objectMetadataItem)
+    ) {
+      throw new Error(t`These records cannot be deleted.`);
+    }
+
+    const deletedRecords = await deleteManyRecords({
+      recordIdsToDelete: recordIds,
+      skipOptimisticEffect: true,
+    });
+
+    if (deletedRecords.length !== recordIds.length) {
+      throw new Error(t`Some selected records could not be deleted.`);
+    }
+
+    resetTableRowSelection();
+  };
+
+  return (
+    <HeadlessConfirmationModalEngineCommandEffect
+      title={t`Delete selected records?`}
+      subtitle={plural(recordIds.length, {
+        one: 'Delete # selected record? It can be restored from the deleted records view.',
+        other:
+          'Delete # selected records? They can be restored from the deleted records view.',
+      })}
+      confirmButtonText={t`Delete`}
+      execute={execute}
+    />
+  );
+};
+
 export const DeleteRecordsCommand = () => {
   const isCore = useIsWorkflowCoreEnabled();
-  const { objectMetadataItem } = useHeadlessCommandContextApi();
+  const { objectMetadataItem, explicitTableSelection } =
+    useHeadlessCommandContextApi();
+
+  if (isDefined(explicitTableSelection)) {
+    return <DeleteExplicitTableRecordsCommand />;
+  }
+
   return isCore &&
     objectMetadataItem?.nameSingular === CoreObjectNameSingular.Workflow ? (
     <DeleteCoreWorkflowsCommand />

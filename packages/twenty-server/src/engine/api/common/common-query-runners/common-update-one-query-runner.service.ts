@@ -46,6 +46,7 @@ export class CommonUpdateOneQueryRunnerService extends CommonBaseQueryRunnerServ
         filter: { id: { eq: args.id } },
       },
       queryRunnerContext,
+      false,
     );
 
     if (!result || result.length === 0) {

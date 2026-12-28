@@ -71,6 +71,7 @@ export type QueryBuilderContext = {
     objectMetadataId: string,
   ) => WorkspaceTableShape;
   onBeforeExecute: (queryBuilder: WorkspaceSelectQueryBuilder) => void;
+  validateUpdate?: (record: Record<string, unknown>) => void;
   formatResult: <T>(records: unknown) => T;
 };
 
@@ -825,6 +826,7 @@ export class WorkspaceSelectQueryBuilder implements WhereExpressionLike {
         tableShape: this.tableShape,
         executor: this.context.executor,
         formatResult: this.context.formatResult,
+        validateUpdate: this.context.validateUpdate,
       },
       whereClauses: this.whereClauses,
       includeDeleted: this.includeDeleted,

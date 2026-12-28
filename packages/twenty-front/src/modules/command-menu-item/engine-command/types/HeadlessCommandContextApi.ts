@@ -18,6 +18,7 @@ export type HeadlessEngineCommandContextApi = {
   objectMetadataItem: Nullable<EnrichedObjectMetadataItem>;
   currentViewId: Nullable<string>;
   recordIndexId: Nullable<string>;
+  explicitTableSelection?: { recordIndexId: string; recordIds: string[] };
   hasAnySoftDeleteFilterOnView?: boolean;
   targetedRecordsRule: ContextStoreTargetedRecordsRule;
   selectedRecords: ObjectRecord[];

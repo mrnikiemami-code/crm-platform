@@ -162,6 +162,12 @@ export { isMatchingSelectFilter } from './filter/utils/isMatchingSelectFilter';
 export { isMatchingStringFilter } from './filter/utils/isMatchingStringFilter';
 export { isMatchingTSVectorFilter } from './filter/utils/isMatchingTSVectorFilter';
 export { isMatchingUUIDFilter } from './filter/utils/isMatchingUUIDFilter';
+export { isRecordOwnershipObjectEligible } from './filter/utils/isRecordOwnershipObjectEligible';
+export {
+  RECORD_OWNERSHIP_ROLE_FIELD_NAME,
+  isRecordOwnershipRoleField,
+  findRecordOwnershipMemberField,
+} from './filter/utils/isRecordOwnershipRoleField';
 export {
   buildRecordAccessRoleValue,
   parseRecordAccessRoleIds,

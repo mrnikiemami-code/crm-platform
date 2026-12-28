@@ -3,7 +3,11 @@ import {
   FieldMetadataType,
   RowLevelPermissionPredicateOperand,
 } from 'twenty-shared/types';
-import { isDefined, parseRecordAccessRoleIds } from 'twenty-shared/utils';
+import {
+  isDefined,
+  isRecordOwnershipRoleField,
+  parseRecordAccessRoleIds,
+} from 'twenty-shared/utils';
 
 import { RelationType } from 'src/engine/metadata-modules/field-metadata/interfaces/relation-type.interface';
 import { isMorphOrRelationUniversalFlatFieldMetadata } from 'src/engine/metadata-modules/flat-field-metadata/utils/is-morph-or-relation-flat-field-metadata.util';
@@ -27,22 +31,25 @@ export const validateRecordAccessRoleMigrationValue = ({
 }): boolean | undefined => {
   const roleIds = parseRecordAccessRoleIds(value);
 
-  if (roleIds === undefined) {
+  const isOwnershipRole = isRecordOwnershipRoleField(fieldMetadata);
+
+  if (roleIds === undefined && !isOwnershipRole) {
     return undefined;
   }
 
   return (
-    roleIds !== null &&
+    isDefined(roleIds) &&
     roleIds.length > 0 &&
     !isDefined(subFieldName) &&
     !isDefined(workspaceMemberFieldMetadataUniversalIdentifier) &&
-    fieldMetadata.type === FieldMetadataType.RELATION &&
     fieldMetadata.isActive !== false &&
-    isMorphOrRelationUniversalFlatFieldMetadata(fieldMetadata) &&
-    fieldMetadata.universalSettings?.relationType ===
-      RelationType.MANY_TO_ONE &&
-    fieldMetadata.relationTargetObjectMetadataUniversalIdentifier ===
-      STANDARD_OBJECTS.workspaceMember.universalIdentifier &&
+    (isOwnershipRole ||
+      (fieldMetadata.type === FieldMetadataType.RELATION &&
+        isMorphOrRelationUniversalFlatFieldMetadata(fieldMetadata) &&
+        fieldMetadata.universalSettings?.relationType ===
+          RelationType.MANY_TO_ONE &&
+        fieldMetadata.relationTargetObjectMetadataUniversalIdentifier ===
+          STANDARD_OBJECTS.workspaceMember.universalIdentifier)) &&
     (operand === RowLevelPermissionPredicateOperand.IS ||
       operand === RowLevelPermissionPredicateOperand.IS_NOT)
   );

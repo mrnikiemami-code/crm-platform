@@ -24,6 +24,7 @@ type MountCommandParams = {
   navigationTargetObjectMetadataId?: string | null;
   creationTargetObjectMetadataId?: string;
   isInSidePanel?: boolean;
+  explicitTableSelection?: { recordIndexId: string; recordIds: string[] };
 };
 
 export const useMountCommand = () => {
@@ -47,6 +48,7 @@ export const useMountCommand = () => {
       navigationTargetObjectMetadataId,
       creationTargetObjectMetadataId,
       isInSidePanel,
+      explicitTableSelection,
     }: MountCommandParams) => {
       const headlessEngineCommandContextApi = buildHeadlessCommandContextApi({
         store,
@@ -71,7 +73,9 @@ export const useMountCommand = () => {
                 availabilityObjectMetadataId,
               },
             )
-          : headlessEngineCommandContextApi;
+          : isDefined(explicitTableSelection)
+            ? { ...headlessEngineCommandContextApi, explicitTableSelection }
+            : headlessEngineCommandContextApi;
 
       if (!isDefined(commandState)) {
         return;

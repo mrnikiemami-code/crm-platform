@@ -17,6 +17,7 @@ import { getFilterTypeFromFieldType, isDefined } from 'twenty-shared/utils';
 type ApplyAdvancedFilterSourceFieldParams = {
   sourceFieldMetadataItem: FieldMetadataItem;
   recordFilterId: string;
+  initialValue?: string;
 };
 
 export const useApplyAdvancedFilterSourceField = () => {
@@ -55,6 +56,7 @@ export const useApplyAdvancedFilterSourceField = () => {
   const applyAdvancedFilterSourceField = ({
     sourceFieldMetadataItem,
     recordFilterId,
+    initialValue,
   }: ApplyAdvancedFilterSourceFieldParams) => {
     setFieldMetadataItemIdUsedInDropdown(sourceFieldMetadataItem.id);
 
@@ -85,7 +87,7 @@ export const useApplyAdvancedFilterSourceField = () => {
       fieldMetadataId: sourceFieldMetadataItem.id,
       displayValue,
       operand: defaultOperand,
-      value,
+      value: initialValue ?? value,
       recordFilterGroupId: existingRecordFilter?.recordFilterGroupId,
       positionInRecordFilterGroup:
         existingRecordFilter?.positionInRecordFilterGroup,

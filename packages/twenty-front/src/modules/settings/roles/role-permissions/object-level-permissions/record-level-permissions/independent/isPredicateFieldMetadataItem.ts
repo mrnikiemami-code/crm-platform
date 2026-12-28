@@ -2,7 +2,7 @@ import { type FieldMetadataItem } from '@/object-metadata/types/FieldMetadataIte
 import { RECORD_LEVEL_PERMISSION_PREDICATE_FIELD_TYPES } from '@/settings/roles/role-permissions/object-level-permissions/record-level-permissions/constants/RecordLevelPermissionPredicateFieldTypes';
 import { getComparableWorkspaceMemberRelationTargetId } from '@/settings/roles/role-permissions/object-level-permissions/record-level-permissions/independent/getComparableWorkspaceMemberRelationFields';
 import { CoreObjectNameSingular, FieldMetadataType } from 'twenty-shared/types';
-import { isDefined } from 'twenty-shared/utils';
+import { isDefined, isRecordOwnershipRoleField } from 'twenty-shared/utils';
 
 export const getComparableWorkspaceMemberRelationTargetIds = (
   workspaceMemberFieldMetadataItems: readonly FieldMetadataItem[] = [],
@@ -28,6 +28,7 @@ export const isPredicateFieldMetadataItem = ({
   comparableWorkspaceMemberRelationTargetIds: ReadonlySet<string>;
 }): boolean => {
   if (
+    isRecordOwnershipRoleField(fieldMetadataItem) ||
     RECORD_LEVEL_PERMISSION_PREDICATE_FIELD_TYPES.includes(
       fieldMetadataItem.type,
     )
