@@ -1685,40 +1685,40 @@ msgstr "Додати провайдера єдиної системи входу
 msgid "Add test input for evaluation (e.g., \"Find all customers in NY\")"
 msgstr ""
 
-#. js-lingui-id: FKGcEL
+#. js-lingui-id: 7aH4FT
 #: src/modules/settings/mcp-and-apis/utils/buildMcpSetupCategories.tsx
-msgid "Add the Twenty MCP server as a remote context server in Zed."
-msgstr "Додайте сервер Twenty MCP як віддалений сервер контексту в Zed."
+msgid "Add the CRM MCP server as a remote context server in Zed."
+msgstr "Додайте сервер CRM MCP як віддалений сервер контексту в Zed."
 
-#. js-lingui-id: iA2nHX
+#. js-lingui-id: 5T9CXT
 #: src/modules/settings/mcp-and-apis/utils/buildMcpSetupCategories.tsx
-msgid "Add the Twenty MCP server from Augment Code settings."
-msgstr "Додайте сервер Twenty MCP у налаштуваннях Augment Code."
+msgid "Add the CRM MCP server from Augment Code settings."
+msgstr "Додайте сервер CRM MCP у налаштуваннях Augment Code."
 
-#. js-lingui-id: l+NzAk
+#. js-lingui-id: g8YpTg
 #: src/modules/settings/mcp-and-apis/utils/buildMcpSetupCategories.tsx
-msgid "Add the Twenty MCP server from Raycast's MCP commands or settings."
-msgstr "Додайте сервер Twenty MCP через MCP-команди або налаштування Raycast."
+msgid "Add the CRM MCP server from Raycast's MCP commands or settings."
+msgstr "Додайте сервер CRM MCP через MCP-команди або налаштування Raycast."
 
-#. js-lingui-id: j6G/yI
+#. js-lingui-id: aO0n/B
 #: src/modules/settings/mcp-and-apis/utils/buildMcpSetupCategories.tsx
-msgid "Add the Twenty MCP server in Gemini CLI settings."
-msgstr "Додайте сервер Twenty MCP у налаштуваннях Gemini CLI."
+msgid "Add the CRM MCP server in Gemini CLI settings."
+msgstr "Додайте сервер CRM MCP у налаштуваннях Gemini CLI."
 
-#. js-lingui-id: /OyhlM
+#. js-lingui-id: N5PPOF
 #: src/modules/settings/mcp-and-apis/utils/buildMcpSetupCategories.tsx
-msgid "Add the Twenty MCP server to your LibreChat configuration file."
-msgstr "Додайте сервер Twenty MCP до вашого конфігураційного файлу LibreChat."
+msgid "Add the CRM MCP server to your LibreChat configuration file."
+msgstr "Додайте сервер CRM MCP до вашого конфігураційного файлу LibreChat."
 
-#. js-lingui-id: K0DXoj
+#. js-lingui-id: o33QHw
 #: src/modules/settings/mcp-and-apis/utils/buildMcpSetupCategories.tsx
-msgid "Add the Twenty remote server with LM Studio's install link."
-msgstr "Додайте віддалений сервер Twenty за інсталяційним посиланням LM Studio."
+msgid "Add the CRM remote server with LM Studio's install link."
+msgstr "Додайте віддалений сервер CRM за інсталяційним посиланням LM Studio."
 
-#. js-lingui-id: BTFMKE
+#. js-lingui-id: 8L7rMz
 #: src/pages/settings/communications/SettingsWorkspaceCommunicationGroupChannelDetail.tsx
-msgid "Add these records at your DNS provider. Twenty checks them automatically."
-msgstr "Додайте ці записи у свого DNS-провайдера. Twenty перевірить їх автоматично."
+msgid "Add these records at your DNS provider. Records are checked automatically."
+msgstr "Додайте ці записи у свого DNS-провайдера. CRM перевірить їх автоматично."
 
 #. js-lingui-id: 5+ttxv
 #: src/modules/settings/accounts/components/SettingsAccountsBlocklistInput.tsx
@@ -1735,10 +1735,10 @@ msgstr "Додати до обраних"
 msgid "Add topic"
 msgstr "Додати тему"
 
-#. js-lingui-id: 4D/zWv
+#. js-lingui-id: pASLW6
 #: src/modules/settings/mcp-and-apis/utils/buildMcpSetupCategories.tsx
-msgid "Add Twenty as a Streamable HTTP extension in Goose."
-msgstr "Додайте Twenty як Streamable HTTP-розширення в Goose."
+msgid "Add CRM as a Streamable HTTP extension in Goose."
+msgstr "Додайте CRM як Streamable HTTP-розширення в Goose."
 
 #. js-lingui-id: XnwceV
 #: src/pages/settings/applications/components/SettingsApplicationRegistrationRedirectURIsInput.tsx
@@ -3354,10 +3354,10 @@ msgstr "Автоматично створювати записи Людей пр
 msgid "Automatically install this app on every newly created workspace"
 msgstr "Автоматично встановлювати цей застосунок у кожен новостворений робочий простір"
 
-#. js-lingui-id: MHsVk5
+#. js-lingui-id: YkjV3M
 #: src/pages/settings/ai/components/SettingsAiModelTiersPreview.tsx
-msgid "Automatically selected by Twenty for this mode."
-msgstr "Автоматично вибрано Twenty для цього режиму."
+msgid "Selected automatically for this mode."
+msgstr "Автоматично вибрано CRM для цього режиму."
 
 #. js-lingui-id: XFGV21
 #: src/pages/settings/applications/tabs/SettingsApplicationGeneralSection.tsx
@@ -3564,10 +3564,10 @@ msgstr "Інтервал виставлення рахунків"
 msgid "Billing period"
 msgstr "Розрахунковий період"
 
-#. js-lingui-id: xF/NXI
+#. js-lingui-id: /Wwy1a
 #: src/modules/settings/billing/hooks/useBillingPortalSession.ts
-msgid "Billing portal session error. Please retry or contact Twenty team"
-msgstr "Помилка сеансу білінгового порталу. Спробуйте ще раз або зв’яжіться з командою Twenty"
+msgid "Billing portal session error. Please retry or contact your administrator"
+msgstr "Помилка сеансу білінгового порталу. Спробуйте ще раз або зв’яжіться з командою CRM"
 
 #. js-lingui-id: 8kIU+G
 #: src/modules/advanced-text-editor/constants/AdvancedTextEditorBlockCatalog.ts
@@ -3756,11 +3756,6 @@ msgstr "Кнопка"
 #: src/pages/settings/applications/components/SettingsAvailableApplicationCard.tsx
 msgid "by {author}"
 msgstr "від {author}"
-
-#. js-lingui-id: 8Pfllj
-#: src/modules/auth/sign-in-up/components/FooterNote.tsx
-msgid "By using Twenty, you agree to the"
-msgstr "Використовуючи Twenty, ви погоджуєтесь із"
 
 #. js-lingui-id: Yx41df
 #: src/modules/auth/sign-in-up/components/FooterNote.tsx
@@ -4310,11 +4305,11 @@ msgstr "Перевірте свою електронну пошту"
 msgid "Check your inbox to verify your new email address."
 msgstr "Перевірте свою поштову скриньку, щоб підтвердити нову електронну адресу."
 
-#. js-lingui-id: SxwQE8
+#. js-lingui-id: ySMTew
 #: src/modules/settings/billing/hooks/useHandleCheckoutSession.ts
 #: src/modules/settings/billing/hooks/useHandleCheckoutSession.ts
-msgid "Checkout session error. Please retry or contact Twenty team"
-msgstr "Помилка сеансу оформлення. Спробуйте ще раз або зв'яжіться з командою Twenty"
+msgid "Checkout session error. Please retry or contact your administrator"
+msgstr "Помилка сеансу оформлення. Спробуйте ще раз або зв'яжіться з командою CRM"
 
 #. js-lingui-id: SviKkE
 #: src/localization/hooks/useLocaleOptions.ts
@@ -5026,15 +5021,15 @@ msgstr "Налаштуйте віддалений сервер MCP у налаш
 msgid "Configure the remote server in Amazon Q Developer's MCP settings."
 msgstr "Налаштуйте віддалений сервер у налаштуваннях MCP Amazon Q Developer."
 
-#. js-lingui-id: g1/8jH
+#. js-lingui-id: 6ehOVl
 #: src/modules/settings/mcp-and-apis/utils/buildMcpSetupCategories.tsx
-msgid "Configure the Twenty MCP server manually in Cascade."
-msgstr "Налаштуйте сервер Twenty MCP вручну в Cascade."
+msgid "Configure the CRM MCP server manually in Cascade."
+msgstr "Налаштуйте сервер CRM MCP вручну в Cascade."
 
-#. js-lingui-id: XiyvRh
+#. js-lingui-id: 4ya5X9
 #: src/modules/settings/mcp-and-apis/utils/buildMcpSetupCategories.tsx
-msgid "Configure the Twenty MCP server manually in Cline."
-msgstr "Налаштуйте сервер Twenty MCP вручну в Cline."
+msgid "Configure the CRM MCP server manually in Cline."
+msgstr "Налаштуйте сервер CRM MCP вручну в Cline."
 
 #. js-lingui-id: qA9AGQ
 #: src/modules/settings/domains/components/SettingsDomainRecords.tsx
@@ -7698,10 +7693,10 @@ msgstr "наприклад, GPT-4o"
 msgid "e.g. My OpenAI Proxy"
 msgstr "наприклад, My OpenAI Proxy"
 
-#. js-lingui-id: SwLZ5l
+#. js-lingui-id: Wp1+Yg
 #: src/pages/settings/applications/components/SettingsClaimApplicationSection.tsx
-msgid "e.g. my-twenty-app"
-msgstr "наприклад, my-twenty-app"
+msgid "e.g. my-crm-app"
+msgstr "наприклад, my-crm-app"
 
 #. js-lingui-id: 88vQqv
 #: src/pages/settings/admin-panel/SettingsAdminApplicationRegistrationDangerZone.tsx
@@ -8708,10 +8703,10 @@ msgstr "Помилка при скасуванні перемикання інт
 msgid "Error while cancelling plan switching."
 msgstr "Помилка при скасуванні перемикання плану."
 
-#. js-lingui-id: QmR+2U
+#. js-lingui-id: 16x1Yi
 #: src/modules/settings/billing/hooks/useEndSubscriptionTrialPeriod.ts
-msgid "Error while ending trial period. Please contact Twenty team."
-msgstr "Помилка під час завершення пробного періоду. Будь ласка, звʼяжіться з командою Twenty."
+msgid "Error while ending trial period. Please contact your administrator."
+msgstr "Помилка під час завершення пробного періоду. Будь ласка, звʼяжіться з командою CRM."
 
 #. js-lingui-id: 5g78zo
 #: src/pages/settings/members/SettingsWorkspaceMember.tsx
@@ -10684,10 +10679,10 @@ msgstr "Приховати системні індекси"
 msgid "High"
 msgstr "Високий"
 
-#. js-lingui-id: 1ETc0T
+#. js-lingui-id: c3XJ18
 #: src/pages/settings/community/SettingsCommunity.tsx
-msgid "Hire a partner to help you implement and customize Twenty."
-msgstr "Найміть партнера, щоб він допоміг вам упровадити та налаштувати Twenty."
+msgid "Help"
+msgstr "Довідка"
 
 #. js-lingui-id: i0qMbr
 #: src/modules/navigation/hooks/useMobileNavigationBarItems.ts
@@ -10706,56 +10701,10 @@ msgstr ""
 msgid "Horizontal separator line"
 msgstr "Горизонтальна розділювальна лінія"
 
-#. js-lingui-id: WOXdI6
+#. js-lingui-id: GyY7AT
 #: src/pages/settings/applications/utils/getCustomApplicationDescription.ts
-msgid ""
-"Host your workspace's customizations and overrides.\n"
-"\n"
-"#### What it includes\n"
-"Every extension you create on top of the standard app is grouped under Custom. It keeps your schema changes, interface changes, and workspace-specific logic in one place.\n"
-"\n"
-"- Custom objects and fields for your own data model\n"
-"- Views, navigation items, and record layouts that shape how your team works\n"
-"- Logic functions, front components, and agents that automate or extend the workspace\n"
-"\n"
-"#### Why it exists\n"
-"Use this app for workspace-specific customization that should stay local to this workspace.\n"
-"\n"
-"If you are shaping one workspace for one business, keep it here. If you are building a reusable business app with its own data model, UI, and automation that should be versioned, shared, or installed across workspaces, create a dedicated app instead.\n"
-"\n"
-"#### Build your own app\n"
-"\n"
-"Scaffold a new app in one command:\n"
-"\n"
-"```bash\n"
-"npx create-twenty-app@latest my-twenty-app\n"
-"```\n"
-"\n"
-"See the [Getting Started guide](/help) for the full walkthrough, and [Building Apps](/help) for the `defineApplication` / `defineEntity` APIs."
-msgstr ""
-"Розміщуйте налаштування й перевизначення вашого робочого простору.\n"
-"\n"
-"#### Що входить\n"
-"Кожне розширення, яке ви створюєте поверх стандартного застосунку, групується в розділі Custom. Воно зберігає ваші зміни схеми, зміни інтерфейсу та логіку, специфічну для робочого простору, в одному місці.\n"
-"\n"
-"- Користувацькі об’єкти та поля для вашої моделі даних\n"
-"- Подання, елементи навігації та макети записів, які визначають, як працює ваша команда\n"
-"- Логічні функції, фронтенд-компоненти та агенти, які автоматизують або розширюють робочий простір\n"
-"\n"
-"#### Навіщо це існує\n"
-"Використовуйте цей застосунок для налаштувань, специфічних для робочого простору, які мають залишатися локальними в цьому просторі.\n"
-"\n"
-"Якщо ви налаштовуєте один робочий простір для одного бізнесу, тримайте все тут. Якщо ж ви створюєте багаторазовий бізнес-застосунок із власною моделлю даних, інтерфейсом і автоматизацією, який має версіонуватися, поширюватися або встановлюватися в різних робочих просторах, натомість створіть окремий застосунок.\n"
-"\n"
-"#### Створіть власний застосунок\n"
-"\n"
-"Створіть каркас нового застосунку однією командою:\n"
-"\n"
-"```bash\n"
-"npx create-twenty-app@latest my-twenty-app\n"
-"```\n"
-"\n"
-"Дивіться [посібник з початку роботи](/help) для повного покрокового огляду та [Створення застосунків](/help) щодо API `defineApplication` / `defineEntity`."
+msgid "Host your workspace's customizations and overrides.\n\n#### What it includes\nEvery extension you create on top of the standard app is grouped under Custom. It keeps your schema changes, interface changes, and workspace-specific logic in one place.\n\n- Custom objects and fields for your own data model\n- Views, navigation items, and record layouts that shape how your team works\n- Logic functions, front components, and agents that automate or extend the workspace\n\n#### Why it exists\nUse this app for workspace-specific customization that should stay local to this workspace.\n\nIf you are shaping one workspace for one business, keep it here. If you are building a reusable business app with its own data model, UI, and automation that should be versioned, shared, or installed across workspaces, create a dedicated app instead.\n\nSee the in-app Help for guidance."
+msgstr "Розміщуйте налаштування й перевизначення вашого робочого простору.\n\n#### Що входить\nКожне розширення, яке ви створюєте поверх стандартного застосунку, групується в розділі Custom. Воно зберігає ваші зміни схеми, зміни інтерфейсу та логіку, специфічну для робочого простору, в одному місці.\n\n- Користувацькі об’єкти та поля для вашої моделі даних\n- Подання, елементи навігації та макети записів, які визначають, як працює ваша команда\n- Логічні функції, фронтенд-компоненти та агенти, які автоматизують або розширюють робочий простір\n\n#### Навіщо це існує\nВикористовуйте цей застосунок для налаштувань, специфічних для робочого простору, які мають залишатися локальними в цьому просторі.\n\nЯкщо ви налаштовуєте один робочий простір для одного бізнесу, тримайте все тут. Якщо ж ви створюєте багаторазовий бізнес-застосунок із власною моделлю даних, інтерфейсом і автоматизацією, який має версіонуватися, поширюватися або встановлюватися в різних робочих просторах, натомість створіть окремий застосунок.\n\n[Довідка](/help)"
 
 #. js-lingui-id: yY8wAv
 #: src/modules/workflow/workflow-steps/workflow-actions/delay-actions/components/WorkflowEditActionDelay.tsx
@@ -13278,10 +13227,10 @@ msgstr "Потрібно вказати ID моделі"
 msgid "Model information"
 msgstr "Інформація про модель"
 
-#. js-lingui-id: iaurWj
+#. js-lingui-id: YVgXHK
 #: src/pages/settings/ai/components/SettingsAiModelsTab.tsx
-msgid "Model used when you chat with Twenty"
-msgstr "Модель, що використовується, коли ви спілкуєтеся з Twenty"
+msgid "Model used for AI chat"
+msgstr "Модель чату зі ШІ"
 
 #. js-lingui-id: //nm2/
 #: src/pages/settings/admin-panel/SettingsAdminAiProviderDetail.tsx
@@ -14083,10 +14032,10 @@ msgstr "Немає доступних ключів API"
 msgid "No API keys match your search"
 msgstr "Жоден ключ API не відповідає вашому запиту"
 
-#. js-lingui-id: OaNsaF
+#. js-lingui-id: sFlaQX
 #: src/pages/settings/applications/components/SettingsClaimApplicationSection.tsx
-msgid "No application found. If you just published it to npm with the \"twenty-app\" keyword, sync the catalog and try again."
-msgstr "Застосунок не знайдено. Якщо ви щойно опублікували його в npm з ключовим словом \"twenty-app\", синхронізуйте каталог і спробуйте ще раз."
+msgid "Application not found. Sync the catalog and try again."
+msgstr "Застосунок не знайдено. Синхронізуйте каталог і повторіть спробу."
 
 #. js-lingui-id: rxBnh8
 #: src/pages/settings/applications/tabs/SettingsApplicationsAvailableTab.tsx
@@ -15336,10 +15285,10 @@ msgstr "Вступна винагорода"
 msgid "One or more filters reference deactivated or deleted fields and will be automatically removed on save."
 msgstr "Один або кілька фільтрів посилаються на деактивовані або видалені поля й будуть автоматично видалені під час збереження."
 
-#. js-lingui-id: 1WZTTl
+#. js-lingui-id: tAmJKa
 #: src/pages/settings/enterprise/SettingsEnterprise.tsx
-msgid "One subscription provides one Organization key that powers one production instance and one potential staging or test instance. To run a staging or test environment, install Twenty on a second server, activate it with this same Organization key, then register that server as a development instance. Development instances unlock premium features without extra billing and do not count toward your production seats."
-msgstr "Одна підписка надає один ключ Організації, який забезпечує роботу одного продуктивного інстансу та одного потенційного staging- або тестового інстансу. Щоб запустити staging- або тестове середовище, встановіть Twenty на другий сервер, активуйте його тим самим ключем Організації, а потім зареєструйте цей сервер як інстанс для розробки. Інстанси для розробки розблоковують преміум-функції без додаткової оплати та не враховуються у кількості ваших продуктивних місць."
+msgid "One subscription provides one Organization key that powers one production instance and one potential staging or test instance. To run a staging or test environment, install the CRM on a second server, activate it with this same Organization key, then register that server as a development instance. Development instances unlock premium features without extra billing and do not count toward your production seats."
+msgstr "Одна підписка надає один ключ Організації, який забезпечує роботу одного продуктивного інстансу та одного потенційного staging- або тестового інстансу. Щоб запустити staging- або тестове середовище, встановіть CRM на другий сервер, активуйте його тим самим ключем Організації, а потім зареєструйте цей сервер як інстанс для розробки. Інстанси для розробки розблоковують преміум-функції без додаткової оплати та не враховуються у кількості ваших продуктивних місць."
 
 #. js-lingui-id: JEtonz
 #: src/modules/settings/event-logs/components/SettingsLogs.tsx
@@ -15432,15 +15381,15 @@ msgstr "Відкрийте редактор електронної пошти, �
 msgid "Open as link"
 msgstr "Відкрити як посилання"
 
-#. js-lingui-id: n0vVgf
+#. js-lingui-id: FfHc+t
 #: src/modules/settings/mcp-and-apis/utils/buildMcpSetupCategories.tsx
-msgid "Open Claude with the Twenty connector name and MCP URL prefilled."
-msgstr "Відкрийте Claude з наперед заповненою назвою конектора Twenty та MCP URL."
+msgid "Open Claude with the CRM connector name and MCP URL prefilled."
+msgstr "Відкрийте Claude з наперед заповненою назвою конектора CRM та MCP URL."
 
-#. js-lingui-id: +n2jpB
+#. js-lingui-id: dkcyL0
 #: src/modules/settings/mcp-and-apis/utils/buildMcpSetupCategories.tsx
-msgid "Open Cursor's MCP installer with the Twenty remote server config."
-msgstr "Відкрийте інсталятор MCP у Cursor із конфігурацією віддаленого сервера Twenty."
+msgid "Open Cursor's MCP installer with the CRM remote server config."
+msgstr "Відкрийте інсталятор MCP у Cursor із конфігурацією віддаленого сервера CRM."
 
 #. js-lingui-id: pZZH4Q
 #: src/modules/auth/sign-in-up/components/EmailVerificationSent.tsx
@@ -15500,15 +15449,10 @@ msgstr "Відкривати записи у"
 msgid "Open records on a dedicated page"
 msgstr "Відкривати записи на окремій сторінці"
 
-#. js-lingui-id: q170S2
+#. js-lingui-id: t//ofg
 #: src/modules/settings/mcp-and-apis/utils/buildMcpSetupCategories.tsx
-msgid "Open Replit with the Twenty remote server config."
-msgstr "Відкрийте Replit із конфігурацією віддаленого сервера Twenty."
-
-#. js-lingui-id: sBd/cl
-#: src/modules/settings/mcp-and-apis/utils/buildMcpSetupCategories.tsx
-msgid "Open Twenty's official ChatGPT integration for your workspace."
-msgstr "Відкрийте офіційну інтеграцію Twenty з ChatGPT для свого робочого простору."
+msgid "Open Replit with the CRM remote server config."
+msgstr "Відкрийте Replit із конфігурацією віддаленого сервера CRM."
 
 #. js-lingui-id: OV5wZZ
 #: src/modules/navigation-menu-item/display/sections/components/NavigationDrawerOpenedSection.tsx
@@ -15857,10 +15801,10 @@ msgstr "Макети сторінок"
 msgid "Page name"
 msgstr "Назва сторінки"
 
-#. js-lingui-id: NRvxzv
+#. js-lingui-id: udqOvP
 #: src/pages/not-found/NotFound.tsx
-msgid "Page Not Found | Twenty"
-msgstr "Сторінку не знайдено | Twenty"
+msgid "Page Not Found | CRM"
+msgstr "Сторінку не знайдено | CRM"
 
 #. js-lingui-id: oIhFvf
 #: src/modules/side-panel/pages/email-block-settings/components/EmailPageStyleSection.tsx
@@ -19865,10 +19809,10 @@ msgstr "Підполя"
 msgid "Subdomain"
 msgstr "Субдомен"
 
-#. js-lingui-id: Sv4BSp
+#. js-lingui-id: vkXMsX
 #: src/modules/settings/billing/constants/SettingsBillingPlanComparisonRows.ts
-msgid "Subdomain (yourco.twenty.com)"
-msgstr "Субдомен (yourco.twenty.com)"
+msgid "Subdomain (yourco.example.com)"
+msgstr "Субдомен (yourco.example.com)"
 
 #. js-lingui-id: mGO3xy
 #: src/modules/auth/sign-in-up/components/internal/SignInUpWorkspaceCreationForm.tsx
@@ -19961,13 +19905,13 @@ msgstr "Підписка"
 msgid "Subscription activated."
 msgstr "Підписка активована."
 
-#. js-lingui-id: 0okvpx
+#. js-lingui-id: kiQrAT
 #: src/modules/settings/billing/components/AddPaymentMethodForm.tsx
 #: src/modules/settings/billing/components/AddPaymentMethodForm.tsx
 #: src/modules/settings/billing/hooks/useSubmitSubscriptionPayment.ts
 #: src/modules/settings/billing/hooks/useSubmitSubscriptionPayment.ts
-msgid "Subscription error. Please retry or contact Twenty team"
-msgstr "Помилка передплати. Спробуйте ще раз або зв’яжіться з командою Twenty"
+msgid "Subscription error. Please retry or contact your administrator"
+msgstr "Помилка передплати. Спробуйте ще раз або зв’яжіться з командою CRM"
 
 #. js-lingui-id: FooJUj
 #. placeholder {0}: getTargetPlanLabel(targetPlanKey)
@@ -20422,70 +20366,10 @@ msgstr "Кінцева точка API вашого провайдера, сум�
 msgid "The AWS region for Bedrock"
 msgstr "Регіон AWS для Bedrock"
 
-#. js-lingui-id: HP7per
+#. js-lingui-id: qg2Wg7
 #: src/pages/settings/applications/utils/getStandardApplicationDescription.ts
-msgid ""
-"The base data model every Twenty workspace runs on.\n"
-"\n"
-"#### What \"foundation\" means\n"
-"\n"
-"Every Twenty workspace starts with this set of objects. They define the shape of your CRM, including relationships, activity, and reporting. Everything else, including marketplace apps, AI agents, and custom objects, plugs into them.\n"
-"\n"
-"#### Included objects\n"
-"- **People & Companies**: contact and account records\n"
-"- **Opportunities**: your sales pipeline\n"
-"- **Notes & Tasks**: activity and follow-ups\n"
-"- **Workflows & Dashboards**: automation and reporting\n"
-"\n"
-"Remove this app and the rest of Twenty has nothing to hang off.\n"
-"\n"
-"#### Build your own app\n"
-"\n"
-"Extend Twenty with your own objects, fields, logic functions, or AI skills. Scaffold a new app in one command:\n"
-"\n"
-"```bash\n"
-"npx create-twenty-app@latest my-twenty-app\n"
-"```\n"
-"\n"
-"Then inside the folder:\n"
-"\n"
-"```bash\n"
-"cd my-twenty-app\n"
-"yarn twenty dev\n"
-"```\n"
-"\n"
-"See the [Getting Started guide](/help) for the full walkthrough, and [Building Apps](/help) for the `defineApplication` / `defineEntity` APIs."
-msgstr ""
-"Базова модель даних, на якій працює кожен робочий простір Twenty.\n"
-"\n"
-"#### Що означає \"основа\"\n"
-"\n"
-"Кожен робочий простір Twenty починається з цього набору об’єктів. Вони визначають вигляд вашої CRM-системи, включно з взаємозв’язками, активністю та звітністю. Усе інше, зокрема застосунки з маркетплейсу, агенти ШІ та користувацькі об’єкти, під’єднується до них.\n"
-"\n"
-"#### Об’єкти, що входять\n"
-"- **Люди й компанії**: записи контактів і компаній\n"
-"- **Угоди**: ваша воронка продажів\n"
-"- **Нотатки й завдання**: активність і подальші дії\n"
-"- **Робочі процеси та інформаційні панелі**: автоматизація та звітність\n"
-"\n"
-"Якщо видалити цей застосунок, решті Twenty не буде до чого під’єднатися.\n"
-"\n"
-"#### Створіть власний застосунок\n"
-"\n"
-"Розширте Twenty власними об’єктами, полями, логічними функціями або навичками ШІ. Створіть каркас нового застосунку однією командою:\n"
-"\n"
-"```bash\n"
-"npx create-twenty-app@latest my-twenty-app\n"
-"```\n"
-"\n"
-"Потім у теці:\n"
-"\n"
-"```bash\n"
-"cd my-twenty-app\n"
-"yarn twenty dev\n"
-"```\n"
-"\n"
-"Дивіться [посібник з початку роботи](/help) для повного покрокового огляду та [Створення застосунків](/help) щодо API `defineApplication` / `defineEntity`."
+msgid "The base data model every CRM workspace runs on.\n\n#### What \"foundation\" means\n\nEvery CRM workspace starts with this set of objects. They define the shape of your CRM, including relationships, activity, and reporting. Everything else, including marketplace apps, AI agents, and custom objects, plugs into them.\n\n#### Included objects\n- **People & Companies**: contact and account records\n- **Opportunities**: your sales pipeline\n- **Notes & Tasks**: activity and follow-ups\n- **Workflows & Dashboards**: automation and reporting\n\nThe CRM requires these objects.\n\nSee the in-app Help for guidance."
+msgstr "Базова модель даних, на якій працює кожен робочий простір CRM.\n\n#### Що означає \"основа\"\n\nКожен робочий простір CRM починається з цього набору об’єктів. Вони визначають вигляд вашої CRM-системи, включно з взаємозв’язками, активністю та звітністю. Усе інше, зокрема застосунки з маркетплейсу, агенти ШІ та користувацькі об’єкти, під’єднується до них.\n\n#### Об’єкти, що входять\n- **Люди й компанії**: записи контактів і компаній\n- **Угоди**: ваша воронка продажів\n- **Нотатки й завдання**: активність і подальші дії\n- **Робочі процеси та інформаційні панелі**: автоматизація та звітність\n\nЯкщо видалити цей застосунок, решті CRM не буде до чого під’єднатися.\n\n[Довідка](/help)"
 
 #. js-lingui-id: VsxjzF
 #: src/modules/page-layout/widgets/call-recording/utils/getCallRecordingStatusDisplayConfiguration.ts
@@ -21681,15 +21565,15 @@ msgstr ""
 msgid "Turquoise"
 msgstr "Бірюзовий"
 
-#. js-lingui-id: JnaRPe
+#. js-lingui-id: sk+eeK
 #: src/modules/spreadsheet-import/steps/components/MatchColumnsStep/components/ColumnGrid.tsx
-msgid "Twenty fields"
-msgstr "Поля Twenty"
+msgid "CRM fields"
+msgstr "Поля CRM"
 
-#. js-lingui-id: pNo8xt
+#. js-lingui-id: qsb9Hv
 #: src/pages/settings/ai/components/SettingsAiModelsTab.tsx
-msgid "Twenty fills each level with the best model that meets your requirements"
-msgstr "Twenty заповнює кожен рівень найкращою моделлю, яка відповідає вашим вимогам"
+msgid "The CRM selects the best model for each level based on your requirements"
+msgstr "CRM заповнює кожен рівень найкращою моделлю, яка відповідає вашим вимогам"
 
 #. js-lingui-id: YIjS4q
 #: src/modules/ai/components/SettingsAgentModelCapabilities.tsx
@@ -23402,10 +23286,10 @@ msgstr "Щотижня"
 msgid "weeks"
 msgstr ""
 
-#. js-lingui-id: nTuObL
+#. js-lingui-id: grNq4v
 #: src/pages/auth/SignInUp.tsx
-msgid "Welcome to Twenty"
-msgstr "Ласкаво просимо до Twenty"
+msgid "Welcome to CRM"
+msgstr "Ласкаво просимо до CRM"
 
 #. js-lingui-id: t8ZvkC
 #: src/modules/onboarding/constants/WelcomeTitleMessage.ts

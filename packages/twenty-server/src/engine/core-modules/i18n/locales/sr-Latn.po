@@ -195,10 +195,10 @@ msgctxt "objectMetadata.description"
 msgid "A hand-picked audience of people"
 msgstr "Pažljivo odabrana publika ljudi"
 
-#. js-lingui-id: TF/ZV2
+#. js-lingui-id: X0NQoM
 #: src/engine/core-modules/billing/reminders/services/billing-reminder.service.ts
-msgid "A heads up before your Twenty trial ends"
-msgstr "Obaveštenje pre isteka vašeg Twenty probnog perioda"
+msgid "A heads up before your CRM trial ends"
+msgstr "Obaveštenje pre isteka vašeg CRM probnog perioda"
 
 #. js-lingui-id: 6yZjO1
 #: src/engine/core-modules/application/application.exception.ts
@@ -5892,10 +5892,10 @@ msgctxt "objectMetadata.description"
 msgid "Join table linking message channel message associations to message folders"
 msgstr "Spojna tabela koja povezuje asocijacije poruka kanala poruka sa fasciklama poruka"
 
-#. js-lingui-id: PviVyk
+#. js-lingui-id: 1X5Cce
 #: src/engine/core-modules/workspace-invitation/services/workspace-invitation.service.ts
-msgid "Join your team on Twenty"
-msgstr "Pridružite se svom timu na Twenty"
+msgid "Join your team on CRM"
+msgstr "Pridružite se svom timu na CRM"
 
 #. js-lingui-id: +KEn4d
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-call-recording-standard-flat-field-metadata.util.ts
@@ -8284,10 +8284,10 @@ msgstr "Izaberite datum i vreme završetka nakon datuma i vremena početka."
 msgid "Please confirm your updated email"
 msgstr "Potvrdite ažuriranu e-poštu"
 
-#. js-lingui-id: Zm9s4F
+#. js-lingui-id: 6FZR/z
 #: src/engine/api/common/common-args-processors/data-arg-processor/validator-utils/validate-links-field-or-throw.util.ts
-msgid "Please enter a domain name, like twenty.com"
-msgstr "Unesite naziv domena, kao što je twenty.com"
+msgid "Please enter a domain name, like example.com"
+msgstr "Unesite naziv domena, kao što je example.com"
 
 #. js-lingui-id: qgasuj
 #: src/engine/core-modules/imap-smtp-caldav-connection/services/imap-smtp-caldav-connection-validator.service.ts
@@ -9939,10 +9939,10 @@ msgstr "Sistemska polja ne mogu biti izbrisana"
 msgid "System fields cannot be updated"
 msgstr "Sistemska polja ne mogu biti ažurirana"
 
-#. js-lingui-id: aK2k19
+#. js-lingui-id: Ybvces
 #: src/engine/metadata-modules/index-metadata/services/index-metadata.service.ts
-msgid "System indexes are required for Twenty to work and cannot be deleted."
-msgstr "Sistemski indeksi su neophodni da bi Twenty radio i ne mogu se izbrisati."
+msgid "System indexes are required for the CRM to work and cannot be deleted."
+msgstr "Sistemski indeksi su neophodni da bi CRM radio i ne mogu se izbrisati."
 
 #. js-lingui-id: /ojawH
 #: src/engine/workspace-manager/workspace-migration/workspace-migration-builder/validators/services/flat-object-metadata-validator.service.ts
@@ -10825,11 +10825,11 @@ msgstr "Ovaj API ključ je istekao. Molimo napravite novi."
 msgid "This API key has no role assigned."
 msgstr "Ovom API ključu nije dodeljena uloga."
 
-#. js-lingui-id: zISk4k
+#. js-lingui-id: 1cA9wm
 #: src/engine/core-modules/application/application-registration/application-registration.exception.ts
 #: src/engine/core-modules/application/application.exception.ts
-msgid "This app requires a newer version of the Twenty server. Please upgrade your server or use a compatible app version."
-msgstr "Ova aplikacija zahteva noviju verziju Twenty servera. Molimo, nadogradite svoj server ili koristite kompatibilnu verziju aplikacije."
+msgid "This app requires a newer version of the CRM server. Please upgrade your server or use a compatible app version."
+msgstr "Ova aplikacija zahteva noviju verziju CRM servera. Molimo, nadogradite svoj server ili koristite kompatibilnu verziju aplikacije."
 
 #. js-lingui-id: y2nks/
 #: src/engine/core-modules/application/application.exception.ts
@@ -12497,10 +12497,10 @@ msgstr "Vebhuk nije pronađen."
 msgid "Wednesday"
 msgstr "Sreda"
 
-#. js-lingui-id: TVkCrJ
+#. js-lingui-id: z/cmQj
 #: src/engine/core-modules/email-verification/services/email-verification.service.ts
-msgid "Welcome to Twenty: Please Confirm Your Email"
-msgstr "Dobrodošli u Twenty: Molimo potvrdite vaš imejl"
+msgid "Welcome to CRM: Please Confirm Your Email"
+msgstr "Dobrodošli u CRM: Molimo potvrdite vaš imejl"
 
 #. js-lingui-id: lKboI8
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-record-share-standard-flat-field-metadata.util.ts
@@ -13465,15 +13465,15 @@ msgctxt "fieldMetadata.description"
 msgid "Your team member responsible for managing the company account"
 msgstr "Vaš timski član zadužen za upravljanje nalogom kompanije"
 
-#. js-lingui-id: sOfbGC
+#. js-lingui-id: zswKN/
 #: src/engine/core-modules/billing/reminders/services/billing-reminder.service.ts
-msgid "Your Twenty plan renews soon"
-msgstr "Vaš Twenty plan će uskoro biti obnovljen"
+msgid "Your CRM plan renews soon"
+msgstr "Vaš CRM plan će uskoro biti obnovljen"
 
-#. js-lingui-id: qW+K5e
+#. js-lingui-id: wafp6B
 #: src/engine/core-modules/billing/reminders/services/billing-reminder.service.ts
-msgid "Your Twenty trial is ending soon"
-msgstr "Vaš Twenty probni period uskoro ističe"
+msgid "Your CRM trial is ending soon"
+msgstr "Vaš CRM probni period uskoro ističe"
 
 #. js-lingui-id: ej/tZF
 #: src/engine/core-modules/graphql/hooks/use-graphql-error-handler.hook.ts

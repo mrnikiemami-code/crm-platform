@@ -195,10 +195,10 @@ msgctxt "objectMetadata.description"
 msgid "A hand-picked audience of people"
 msgstr "精心挑选的人群受众"
 
-#. js-lingui-id: TF/ZV2
+#. js-lingui-id: X0NQoM
 #: src/engine/core-modules/billing/reminders/services/billing-reminder.service.ts
-msgid "A heads up before your Twenty trial ends"
-msgstr "在您的 Twenty 试用结束前的提醒通知"
+msgid "A heads up before your CRM trial ends"
+msgstr "在您的 CRM 试用结束前的提醒通知"
 
 #. js-lingui-id: 6yZjO1
 #: src/engine/core-modules/application/application.exception.ts
@@ -5892,10 +5892,10 @@ msgctxt "objectMetadata.description"
 msgid "Join table linking message channel message associations to message folders"
 msgstr "用于将消息通道消息关联与消息文件夹关联起来的连接表"
 
-#. js-lingui-id: PviVyk
+#. js-lingui-id: 1X5Cce
 #: src/engine/core-modules/workspace-invitation/services/workspace-invitation.service.ts
-msgid "Join your team on Twenty"
-msgstr "加入您的团队，使用 Twenty"
+msgid "Join your team on CRM"
+msgstr "加入您的团队，使用 CRM"
 
 #. js-lingui-id: +KEn4d
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-call-recording-standard-flat-field-metadata.util.ts
@@ -8284,10 +8284,10 @@ msgstr "请选择在开始日期和时间之后的结束日期和时间。"
 msgid "Please confirm your updated email"
 msgstr ""
 
-#. js-lingui-id: Zm9s4F
+#. js-lingui-id: 6FZR/z
 #: src/engine/api/common/common-args-processors/data-arg-processor/validator-utils/validate-links-field-or-throw.util.ts
-msgid "Please enter a domain name, like twenty.com"
-msgstr "请输入域名，例如 twenty.com"
+msgid "Please enter a domain name, like example.com"
+msgstr "请输入域名，例如 example.com"
 
 #. js-lingui-id: qgasuj
 #: src/engine/core-modules/imap-smtp-caldav-connection/services/imap-smtp-caldav-connection-validator.service.ts
@@ -9939,10 +9939,10 @@ msgstr "系统字段无法删除"
 msgid "System fields cannot be updated"
 msgstr "系统字段无法更新"
 
-#. js-lingui-id: aK2k19
+#. js-lingui-id: Ybvces
 #: src/engine/metadata-modules/index-metadata/services/index-metadata.service.ts
-msgid "System indexes are required for Twenty to work and cannot be deleted."
-msgstr "系统索引是 Twenty 正常运行所必需的，且不能被删除。"
+msgid "System indexes are required for the CRM to work and cannot be deleted."
+msgstr "系统索引是 CRM 正常运行所必需的，且不能被删除。"
 
 #. js-lingui-id: /ojawH
 #: src/engine/workspace-manager/workspace-migration/workspace-migration-builder/validators/services/flat-object-metadata-validator.service.ts
@@ -10825,11 +10825,11 @@ msgstr "此 API 密钥已过期。请创建新密钥。"
 msgid "This API key has no role assigned."
 msgstr "此 API 密钥未分配角色。"
 
-#. js-lingui-id: zISk4k
+#. js-lingui-id: 1cA9wm
 #: src/engine/core-modules/application/application-registration/application-registration.exception.ts
 #: src/engine/core-modules/application/application.exception.ts
-msgid "This app requires a newer version of the Twenty server. Please upgrade your server or use a compatible app version."
-msgstr "此应用需要更高版本的 Twenty 服务器。请升级您的服务器或使用兼容的应用版本。"
+msgid "This app requires a newer version of the CRM server. Please upgrade your server or use a compatible app version."
+msgstr "此应用需要更高版本的 CRM 服务器。请升级您的服务器或使用兼容的应用版本。"
 
 #. js-lingui-id: y2nks/
 #: src/engine/core-modules/application/application.exception.ts
@@ -12497,10 +12497,10 @@ msgstr "未找到 Webhook。"
 msgid "Wednesday"
 msgstr "星期三"
 
-#. js-lingui-id: TVkCrJ
+#. js-lingui-id: z/cmQj
 #: src/engine/core-modules/email-verification/services/email-verification.service.ts
-msgid "Welcome to Twenty: Please Confirm Your Email"
-msgstr "欢迎来到Twenty: 请确认您的邮箱"
+msgid "Welcome to CRM: Please Confirm Your Email"
+msgstr "欢迎来到CRM: 请确认您的邮箱"
 
 #. js-lingui-id: lKboI8
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-record-share-standard-flat-field-metadata.util.ts
@@ -13465,15 +13465,15 @@ msgctxt "fieldMetadata.description"
 msgid "Your team member responsible for managing the company account"
 msgstr "负责管理公司账户的团队成员"
 
-#. js-lingui-id: sOfbGC
+#. js-lingui-id: zswKN/
 #: src/engine/core-modules/billing/reminders/services/billing-reminder.service.ts
-msgid "Your Twenty plan renews soon"
-msgstr "您的 Twenty 方案即将续订"
+msgid "Your CRM plan renews soon"
+msgstr "您的 CRM 方案即将续订"
 
-#. js-lingui-id: qW+K5e
+#. js-lingui-id: wafp6B
 #: src/engine/core-modules/billing/reminders/services/billing-reminder.service.ts
-msgid "Your Twenty trial is ending soon"
-msgstr "您的 Twenty 试用即将结束"
+msgid "Your CRM trial is ending soon"
+msgstr "您的 CRM 试用即将结束"
 
 #. js-lingui-id: ej/tZF
 #: src/engine/core-modules/graphql/hooks/use-graphql-error-handler.hook.ts

@@ -195,10 +195,10 @@ msgctxt "objectMetadata.description"
 msgid "A hand-picked audience of people"
 msgstr "Một tập khách hàng được chọn thủ công"
 
-#. js-lingui-id: TF/ZV2
+#. js-lingui-id: X0NQoM
 #: src/engine/core-modules/billing/reminders/services/billing-reminder.service.ts
-msgid "A heads up before your Twenty trial ends"
-msgstr "Thông báo trước khi bản dùng thử Twenty của bạn kết thúc"
+msgid "A heads up before your CRM trial ends"
+msgstr "Thông báo trước khi bản dùng thử CRM của bạn kết thúc"
 
 #. js-lingui-id: 6yZjO1
 #: src/engine/core-modules/application/application.exception.ts
@@ -5892,10 +5892,10 @@ msgctxt "objectMetadata.description"
 msgid "Join table linking message channel message associations to message folders"
 msgstr "Bảng nối liên kết các liên kết tin nhắn của kênh với các thư mục tin nhắn"
 
-#. js-lingui-id: PviVyk
+#. js-lingui-id: 1X5Cce
 #: src/engine/core-modules/workspace-invitation/services/workspace-invitation.service.ts
-msgid "Join your team on Twenty"
-msgstr "Tham gia vào đội ngũ của bạn trên Twenty"
+msgid "Join your team on CRM"
+msgstr "Tham gia vào đội ngũ của bạn trên CRM"
 
 #. js-lingui-id: +KEn4d
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-call-recording-standard-flat-field-metadata.util.ts
@@ -8284,10 +8284,10 @@ msgstr "Vui lòng chọn ngày và giờ kết thúc sau ngày và giờ bắt �
 msgid "Please confirm your updated email"
 msgstr ""
 
-#. js-lingui-id: Zm9s4F
+#. js-lingui-id: 6FZR/z
 #: src/engine/api/common/common-args-processors/data-arg-processor/validator-utils/validate-links-field-or-throw.util.ts
-msgid "Please enter a domain name, like twenty.com"
-msgstr "Vui lòng nhập tên miền, chẳng hạn như twenty.com"
+msgid "Please enter a domain name, like example.com"
+msgstr "Vui lòng nhập tên miền, chẳng hạn như example.com"
 
 #. js-lingui-id: qgasuj
 #: src/engine/core-modules/imap-smtp-caldav-connection/services/imap-smtp-caldav-connection-validator.service.ts
@@ -9939,10 +9939,10 @@ msgstr "Các trường hệ thống không thể bị xóa"
 msgid "System fields cannot be updated"
 msgstr "Các trường hệ thống không thể được cập nhật"
 
-#. js-lingui-id: aK2k19
+#. js-lingui-id: Ybvces
 #: src/engine/metadata-modules/index-metadata/services/index-metadata.service.ts
-msgid "System indexes are required for Twenty to work and cannot be deleted."
-msgstr "Các chỉ mục hệ thống là bắt buộc để Twenty hoạt động và không thể bị xóa."
+msgid "System indexes are required for the CRM to work and cannot be deleted."
+msgstr "Các chỉ mục hệ thống là bắt buộc để CRM hoạt động và không thể bị xóa."
 
 #. js-lingui-id: /ojawH
 #: src/engine/workspace-manager/workspace-migration/workspace-migration-builder/validators/services/flat-object-metadata-validator.service.ts
@@ -10825,11 +10825,11 @@ msgstr "Khóa API này đã hết thời gian sử dụng. Vui lòng tạo một
 msgid "This API key has no role assigned."
 msgstr "Khóa API này chưa được gán vai trò."
 
-#. js-lingui-id: zISk4k
+#. js-lingui-id: 1cA9wm
 #: src/engine/core-modules/application/application-registration/application-registration.exception.ts
 #: src/engine/core-modules/application/application.exception.ts
-msgid "This app requires a newer version of the Twenty server. Please upgrade your server or use a compatible app version."
-msgstr "Ứng dụng này yêu cầu phiên bản máy chủ Twenty mới hơn. Vui lòng nâng cấp máy chủ của bạn hoặc dùng phiên bản ứng dụng tương thích."
+msgid "This app requires a newer version of the CRM server. Please upgrade your server or use a compatible app version."
+msgstr "Ứng dụng này yêu cầu phiên bản máy chủ CRM mới hơn. Vui lòng nâng cấp máy chủ của bạn hoặc dùng phiên bản ứng dụng tương thích."
 
 #. js-lingui-id: y2nks/
 #: src/engine/core-modules/application/application.exception.ts
@@ -12497,10 +12497,10 @@ msgstr "Không tìm thấy webhook."
 msgid "Wednesday"
 msgstr "Thứ Tư"
 
-#. js-lingui-id: TVkCrJ
+#. js-lingui-id: z/cmQj
 #: src/engine/core-modules/email-verification/services/email-verification.service.ts
-msgid "Welcome to Twenty: Please Confirm Your Email"
-msgstr "Chào mừng đến với Twenty: Vui lòng xác nhận email của bạn"
+msgid "Welcome to CRM: Please Confirm Your Email"
+msgstr "Chào mừng đến với CRM: Vui lòng xác nhận email của bạn"
 
 #. js-lingui-id: lKboI8
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-record-share-standard-flat-field-metadata.util.ts
@@ -13465,15 +13465,15 @@ msgctxt "fieldMetadata.description"
 msgid "Your team member responsible for managing the company account"
 msgstr "Thành viên trong nhóm của bạn phụ trách quản lý tài khoản công ty"
 
-#. js-lingui-id: sOfbGC
+#. js-lingui-id: zswKN/
 #: src/engine/core-modules/billing/reminders/services/billing-reminder.service.ts
-msgid "Your Twenty plan renews soon"
-msgstr "Gói Twenty của bạn sẽ gia hạn sớm"
+msgid "Your CRM plan renews soon"
+msgstr "Gói CRM của bạn sẽ gia hạn sớm"
 
-#. js-lingui-id: qW+K5e
+#. js-lingui-id: wafp6B
 #: src/engine/core-modules/billing/reminders/services/billing-reminder.service.ts
-msgid "Your Twenty trial is ending soon"
-msgstr "Bản dùng thử Twenty của bạn sắp kết thúc"
+msgid "Your CRM trial is ending soon"
+msgstr "Bản dùng thử CRM của bạn sắp kết thúc"
 
 #. js-lingui-id: ej/tZF
 #: src/engine/core-modules/graphql/hooks/use-graphql-error-handler.hook.ts

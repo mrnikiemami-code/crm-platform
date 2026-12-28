@@ -195,10 +195,10 @@ msgctxt "objectMetadata.description"
 msgid "A hand-picked audience of people"
 msgstr "جمهور مختار بعناية من الأشخاص"
 
-#. js-lingui-id: TF/ZV2
+#. js-lingui-id: X0NQoM
 #: src/engine/core-modules/billing/reminders/services/billing-reminder.service.ts
-msgid "A heads up before your Twenty trial ends"
-msgstr "تنبيه قبل انتهاء فترة تجربة Twenty الخاصة بك"
+msgid "A heads up before your CRM trial ends"
+msgstr "تنبيه قبل انتهاء فترة تجربة CRM الخاصة بك"
 
 #. js-lingui-id: 6yZjO1
 #: src/engine/core-modules/application/application.exception.ts
@@ -5892,10 +5892,10 @@ msgctxt "objectMetadata.description"
 msgid "Join table linking message channel message associations to message folders"
 msgstr "جدول ربط لربط ارتباطات رسائل قنوات الرسائل بمجلدات الرسائل"
 
-#. js-lingui-id: PviVyk
+#. js-lingui-id: 1X5Cce
 #: src/engine/core-modules/workspace-invitation/services/workspace-invitation.service.ts
-msgid "Join your team on Twenty"
-msgstr "انضم إلى فريقك على Twenty"
+msgid "Join your team on CRM"
+msgstr "انضم إلى فريقك على CRM"
 
 #. js-lingui-id: +KEn4d
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-call-recording-standard-flat-field-metadata.util.ts
@@ -8284,10 +8284,10 @@ msgstr "يرجى اختيار تاريخ ووقت الانتهاء بعد تار
 msgid "Please confirm your updated email"
 msgstr "يرجى تأكيد بريدك الإلكتروني المُحدّث"
 
-#. js-lingui-id: Zm9s4F
+#. js-lingui-id: 6FZR/z
 #: src/engine/api/common/common-args-processors/data-arg-processor/validator-utils/validate-links-field-or-throw.util.ts
-msgid "Please enter a domain name, like twenty.com"
-msgstr "يرجى إدخال اسم نطاق، مثل twenty.com"
+msgid "Please enter a domain name, like example.com"
+msgstr "يرجى إدخال اسم نطاق، مثل example.com"
 
 #. js-lingui-id: qgasuj
 #: src/engine/core-modules/imap-smtp-caldav-connection/services/imap-smtp-caldav-connection-validator.service.ts
@@ -9939,10 +9939,10 @@ msgstr "لا يمكن حذف الحقول التابعة للنظام"
 msgid "System fields cannot be updated"
 msgstr "لا يمكن تحديث الحقول التابعة للنظام"
 
-#. js-lingui-id: aK2k19
+#. js-lingui-id: Ybvces
 #: src/engine/metadata-modules/index-metadata/services/index-metadata.service.ts
-msgid "System indexes are required for Twenty to work and cannot be deleted."
-msgstr "فهارس النظام مطلوبة لعمل Twenty ولا يمكن حذفها."
+msgid "System indexes are required for the CRM to work and cannot be deleted."
+msgstr "فهارس النظام مطلوبة لعمل CRM ولا يمكن حذفها."
 
 #. js-lingui-id: /ojawH
 #: src/engine/workspace-manager/workspace-migration/workspace-migration-builder/validators/services/flat-object-metadata-validator.service.ts
@@ -10825,11 +10825,11 @@ msgstr "انتهت صلاحية مفتاح API هذا. يُرجى إنشاء م�
 msgid "This API key has no role assigned."
 msgstr "لا يوجد دور مُعيَّن لمفتاح API هذا."
 
-#. js-lingui-id: zISk4k
+#. js-lingui-id: 1cA9wm
 #: src/engine/core-modules/application/application-registration/application-registration.exception.ts
 #: src/engine/core-modules/application/application.exception.ts
-msgid "This app requires a newer version of the Twenty server. Please upgrade your server or use a compatible app version."
-msgstr "يتطلب هذا التطبيق إصدارًا أحدث من خادم Twenty. يرجى ترقية الخادم لديك أو استخدام إصدار تطبيق متوافق."
+msgid "This app requires a newer version of the CRM server. Please upgrade your server or use a compatible app version."
+msgstr "يتطلب هذا التطبيق إصدارًا أحدث من خادم CRM. يرجى ترقية الخادم لديك أو استخدام إصدار تطبيق متوافق."
 
 #. js-lingui-id: y2nks/
 #: src/engine/core-modules/application/application.exception.ts
@@ -12497,10 +12497,10 @@ msgstr "الويب هوك غير موجود."
 msgid "Wednesday"
 msgstr "الأربعاء"
 
-#. js-lingui-id: TVkCrJ
+#. js-lingui-id: z/cmQj
 #: src/engine/core-modules/email-verification/services/email-verification.service.ts
-msgid "Welcome to Twenty: Please Confirm Your Email"
-msgstr "مرحبًا بك في Twenty: يرجى تأكيد بريدك الإلكتروني"
+msgid "Welcome to CRM: Please Confirm Your Email"
+msgstr "مرحبًا بك في CRM: يرجى تأكيد بريدك الإلكتروني"
 
 #. js-lingui-id: lKboI8
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-record-share-standard-flat-field-metadata.util.ts
@@ -13465,15 +13465,15 @@ msgctxt "fieldMetadata.description"
 msgid "Your team member responsible for managing the company account"
 msgstr "العضو في فريقك المسئول عن إدارة حساب الشركة"
 
-#. js-lingui-id: sOfbGC
+#. js-lingui-id: zswKN/
 #: src/engine/core-modules/billing/reminders/services/billing-reminder.service.ts
-msgid "Your Twenty plan renews soon"
-msgstr "سيتم تجديد خطة Twenty الخاصة بك قريبًا"
+msgid "Your CRM plan renews soon"
+msgstr "سيتم تجديد خطة CRM الخاصة بك قريبًا"
 
-#. js-lingui-id: qW+K5e
+#. js-lingui-id: wafp6B
 #: src/engine/core-modules/billing/reminders/services/billing-reminder.service.ts
-msgid "Your Twenty trial is ending soon"
-msgstr "تنتهي فترة تجربة Twenty الخاصة بك قريبًا"
+msgid "Your CRM trial is ending soon"
+msgstr "تنتهي فترة تجربة CRM الخاصة بك قريبًا"
 
 #. js-lingui-id: ej/tZF
 #: src/engine/core-modules/graphql/hooks/use-graphql-error-handler.hook.ts

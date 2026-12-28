@@ -1685,40 +1685,40 @@ msgstr "SSO identifikatsiya provayderini qo‘shish"
 msgid "Add test input for evaluation (e.g., \"Find all customers in NY\")"
 msgstr "Baholash uchun test kiritmasini qo‘shing (masalan, \"NYdagi barcha mijozlarni toping\")"
 
-#. js-lingui-id: FKGcEL
+#. js-lingui-id: 7aH4FT
 #: src/modules/settings/mcp-and-apis/utils/buildMcpSetupCategories.tsx
-msgid "Add the Twenty MCP server as a remote context server in Zed."
-msgstr "Twenty MCP serverini Zed ichida masofaviy kontekst serveri sifatida qo‘shing."
+msgid "Add the CRM MCP server as a remote context server in Zed."
+msgstr "CRM MCP serverini Zed ichida masofaviy kontekst serveri sifatida qo‘shing."
 
-#. js-lingui-id: iA2nHX
+#. js-lingui-id: 5T9CXT
 #: src/modules/settings/mcp-and-apis/utils/buildMcpSetupCategories.tsx
-msgid "Add the Twenty MCP server from Augment Code settings."
-msgstr "Twenty MCP serverini Augment Code sozlamalaridan qo‘shing."
+msgid "Add the CRM MCP server from Augment Code settings."
+msgstr "CRM MCP serverini Augment Code sozlamalaridan qo‘shing."
 
-#. js-lingui-id: l+NzAk
+#. js-lingui-id: g8YpTg
 #: src/modules/settings/mcp-and-apis/utils/buildMcpSetupCategories.tsx
-msgid "Add the Twenty MCP server from Raycast's MCP commands or settings."
-msgstr "Twenty MCP serverini Raycastning MCP buyruqlari yoki sozlamalaridan qo‘shing."
+msgid "Add the CRM MCP server from Raycast's MCP commands or settings."
+msgstr "CRM MCP serverini Raycastning MCP buyruqlari yoki sozlamalaridan qo‘shing."
 
-#. js-lingui-id: j6G/yI
+#. js-lingui-id: aO0n/B
 #: src/modules/settings/mcp-and-apis/utils/buildMcpSetupCategories.tsx
-msgid "Add the Twenty MCP server in Gemini CLI settings."
-msgstr "Twenty MCP serverini Gemini CLI sozlamalarida qo‘shing."
+msgid "Add the CRM MCP server in Gemini CLI settings."
+msgstr "CRM MCP serverini Gemini CLI sozlamalarida qo‘shing."
 
-#. js-lingui-id: /OyhlM
+#. js-lingui-id: N5PPOF
 #: src/modules/settings/mcp-and-apis/utils/buildMcpSetupCategories.tsx
-msgid "Add the Twenty MCP server to your LibreChat configuration file."
-msgstr "Twenty MCP serverini LibreChat konfiguratsiya faylingizga qo‘shing."
+msgid "Add the CRM MCP server to your LibreChat configuration file."
+msgstr "CRM MCP serverini LibreChat konfiguratsiya faylingizga qo‘shing."
 
-#. js-lingui-id: K0DXoj
+#. js-lingui-id: o33QHw
 #: src/modules/settings/mcp-and-apis/utils/buildMcpSetupCategories.tsx
-msgid "Add the Twenty remote server with LM Studio's install link."
-msgstr "Twenty masofaviy serverini LM Studioning o‘rnatish havolasi bilan qo‘shing."
+msgid "Add the CRM remote server with LM Studio's install link."
+msgstr "CRM masofaviy serverini LM Studioning o‘rnatish havolasi bilan qo‘shing."
 
-#. js-lingui-id: BTFMKE
+#. js-lingui-id: 8L7rMz
 #: src/pages/settings/communications/SettingsWorkspaceCommunicationGroupChannelDetail.tsx
-msgid "Add these records at your DNS provider. Twenty checks them automatically."
-msgstr "Ushbu yozuvlarni DNS provayderingizga qo‘shing. Twenty ularni avtomatik tekshiradi."
+msgid "Add these records at your DNS provider. Records are checked automatically."
+msgstr "Ushbu yozuvlarni DNS provayderingizga qo‘shing. CRM ularni avtomatik tekshiradi."
 
 #. js-lingui-id: 5+ttxv
 #: src/modules/settings/accounts/components/SettingsAccountsBlocklistInput.tsx
@@ -1735,10 +1735,10 @@ msgstr "Sevimlilarga qo‘shish"
 msgid "Add topic"
 msgstr "Mavzu qo‘shish"
 
-#. js-lingui-id: 4D/zWv
+#. js-lingui-id: pASLW6
 #: src/modules/settings/mcp-and-apis/utils/buildMcpSetupCategories.tsx
-msgid "Add Twenty as a Streamable HTTP extension in Goose."
-msgstr "Twenty ni Goose ichida Streamable HTTP kengaytmasi sifatida qo‘shing."
+msgid "Add CRM as a Streamable HTTP extension in Goose."
+msgstr "CRM ni Goose ichida Streamable HTTP kengaytmasi sifatida qo‘shing."
 
 #. js-lingui-id: XnwceV
 #: src/pages/settings/applications/components/SettingsApplicationRegistrationRedirectURIsInput.tsx
@@ -3354,10 +3354,10 @@ msgstr "Xatlarni qabul qilganingiz yoki yuborganingizda odamlar yozuvlari avtoma
 msgid "Automatically install this app on every newly created workspace"
 msgstr "Har bir yangi yaratilgan ish maydoniga ushbu ilovani avtomatik o‘rnatish"
 
-#. js-lingui-id: MHsVk5
+#. js-lingui-id: YkjV3M
 #: src/pages/settings/ai/components/SettingsAiModelTiersPreview.tsx
-msgid "Automatically selected by Twenty for this mode."
-msgstr "Ushbu rejim uchun Twenty tomonidan avtomatik tanlanadi."
+msgid "Selected automatically for this mode."
+msgstr "Ushbu rejim uchun CRM tomonidan avtomatik tanlanadi."
 
 #. js-lingui-id: XFGV21
 #: src/pages/settings/applications/tabs/SettingsApplicationGeneralSection.tsx
@@ -3564,10 +3564,10 @@ msgstr "Hisob-kitob davri"
 msgid "Billing period"
 msgstr "Hisob-kitob davri"
 
-#. js-lingui-id: xF/NXI
+#. js-lingui-id: /Wwy1a
 #: src/modules/settings/billing/hooks/useBillingPortalSession.ts
-msgid "Billing portal session error. Please retry or contact Twenty team"
-msgstr "Hisob-kitob portali seansi xatosi. Iltimos, qayta urinib ko‘ring yoki Twenty jamoasiga murojaat qiling"
+msgid "Billing portal session error. Please retry or contact your administrator"
+msgstr "Hisob-kitob portali seansi xatosi. Iltimos, qayta urinib ko‘ring yoki CRM jamoasiga murojaat qiling"
 
 #. js-lingui-id: 8kIU+G
 #: src/modules/advanced-text-editor/constants/AdvancedTextEditorBlockCatalog.ts
@@ -3756,11 +3756,6 @@ msgstr "Tugma"
 #: src/pages/settings/applications/components/SettingsAvailableApplicationCard.tsx
 msgid "by {author}"
 msgstr "muallif: {author}"
-
-#. js-lingui-id: 8Pfllj
-#: src/modules/auth/sign-in-up/components/FooterNote.tsx
-msgid "By using Twenty, you agree to the"
-msgstr "Twentyʼdan foydalanish orqali siz"
 
 #. js-lingui-id: Yx41df
 #: src/modules/auth/sign-in-up/components/FooterNote.tsx
@@ -4310,11 +4305,11 @@ msgstr "Elektron pochtangizni tekshiring"
 msgid "Check your inbox to verify your new email address."
 msgstr "Yangi email manzilingizni tasdiqlash uchun pochta qutingizni tekshiring."
 
-#. js-lingui-id: SxwQE8
+#. js-lingui-id: ySMTew
 #: src/modules/settings/billing/hooks/useHandleCheckoutSession.ts
 #: src/modules/settings/billing/hooks/useHandleCheckoutSession.ts
-msgid "Checkout session error. Please retry or contact Twenty team"
-msgstr "To‘lov seansi xatosi. Iltimos, qayta urinib ko‘ring yoki Twenty jamoasiga murojaat qiling"
+msgid "Checkout session error. Please retry or contact your administrator"
+msgstr "To‘lov seansi xatosi. Iltimos, qayta urinib ko‘ring yoki CRM jamoasiga murojaat qiling"
 
 #. js-lingui-id: SviKkE
 #: src/localization/hooks/useLocaleOptions.ts
@@ -5026,15 +5021,15 @@ msgstr "Uzoqdagi MCP serverini Warp agenti sozlamalari orqali moslang."
 msgid "Configure the remote server in Amazon Q Developer's MCP settings."
 msgstr "Uzoqdagi serverni Amazon Q Developer MCP sozlamalarida moslang."
 
-#. js-lingui-id: g1/8jH
+#. js-lingui-id: 6ehOVl
 #: src/modules/settings/mcp-and-apis/utils/buildMcpSetupCategories.tsx
-msgid "Configure the Twenty MCP server manually in Cascade."
-msgstr "Twenty MCP serverini Cascade’da qo‘lda moslang."
+msgid "Configure the CRM MCP server manually in Cascade."
+msgstr "CRM MCP serverini Cascade’da qo‘lda moslang."
 
-#. js-lingui-id: XiyvRh
+#. js-lingui-id: 4ya5X9
 #: src/modules/settings/mcp-and-apis/utils/buildMcpSetupCategories.tsx
-msgid "Configure the Twenty MCP server manually in Cline."
-msgstr "Twenty MCP serverini Cline’da qo‘lda moslang."
+msgid "Configure the CRM MCP server manually in Cline."
+msgstr "CRM MCP serverini Cline’da qo‘lda moslang."
 
 #. js-lingui-id: qA9AGQ
 #: src/modules/settings/domains/components/SettingsDomainRecords.tsx
@@ -7698,10 +7693,10 @@ msgstr "masalan, GPT-4o"
 msgid "e.g. My OpenAI Proxy"
 msgstr "masalan, My OpenAI Proxy"
 
-#. js-lingui-id: SwLZ5l
+#. js-lingui-id: Wp1+Yg
 #: src/pages/settings/applications/components/SettingsClaimApplicationSection.tsx
-msgid "e.g. my-twenty-app"
-msgstr "masalan, my-twenty-app"
+msgid "e.g. my-crm-app"
+msgstr "masalan, my-crm-app"
 
 #. js-lingui-id: 88vQqv
 #: src/pages/settings/admin-panel/SettingsAdminApplicationRegistrationDangerZone.tsx
@@ -8708,10 +8703,10 @@ msgstr "Oraliqni o‘zgartirishni bekor qilishda xatolik yuz berdi."
 msgid "Error while cancelling plan switching."
 msgstr "Tarifni o‘zgartirishni bekor qilishda xatolik yuz berdi."
 
-#. js-lingui-id: QmR+2U
+#. js-lingui-id: 16x1Yi
 #: src/modules/settings/billing/hooks/useEndSubscriptionTrialPeriod.ts
-msgid "Error while ending trial period. Please contact Twenty team."
-msgstr "Sinov davrini yakunlashda xatolik yuz berdi. Iltimos, Twenty jamoasiga murojaat qiling."
+msgid "Error while ending trial period. Please contact your administrator."
+msgstr "Sinov davrini yakunlashda xatolik yuz berdi. Iltimos, CRM jamoasiga murojaat qiling."
 
 #. js-lingui-id: 5g78zo
 #: src/pages/settings/members/SettingsWorkspaceMember.tsx
@@ -10684,10 +10679,10 @@ msgstr "Tizim indekslarini yashirish"
 msgid "High"
 msgstr "Yuqori"
 
-#. js-lingui-id: 1ETc0T
+#. js-lingui-id: c3XJ18
 #: src/pages/settings/community/SettingsCommunity.tsx
-msgid "Hire a partner to help you implement and customize Twenty."
-msgstr "Twenty ni joriy qilish va moslashtirishda yordam berishi uchun hamkor yollang."
+msgid "Help"
+msgstr "Yordam"
 
 #. js-lingui-id: i0qMbr
 #: src/modules/navigation/hooks/useMobileNavigationBarItems.ts
@@ -10706,56 +10701,10 @@ msgstr "Gorizontal ustunli diagramma"
 msgid "Horizontal separator line"
 msgstr "Gorizontal ajratuvchi chiziq"
 
-#. js-lingui-id: WOXdI6
+#. js-lingui-id: GyY7AT
 #: src/pages/settings/applications/utils/getCustomApplicationDescription.ts
-msgid ""
-"Host your workspace's customizations and overrides.\n"
-"\n"
-"#### What it includes\n"
-"Every extension you create on top of the standard app is grouped under Custom. It keeps your schema changes, interface changes, and workspace-specific logic in one place.\n"
-"\n"
-"- Custom objects and fields for your own data model\n"
-"- Views, navigation items, and record layouts that shape how your team works\n"
-"- Logic functions, front components, and agents that automate or extend the workspace\n"
-"\n"
-"#### Why it exists\n"
-"Use this app for workspace-specific customization that should stay local to this workspace.\n"
-"\n"
-"If you are shaping one workspace for one business, keep it here. If you are building a reusable business app with its own data model, UI, and automation that should be versioned, shared, or installed across workspaces, create a dedicated app instead.\n"
-"\n"
-"#### Build your own app\n"
-"\n"
-"Scaffold a new app in one command:\n"
-"\n"
-"```bash\n"
-"npx create-twenty-app@latest my-twenty-app\n"
-"```\n"
-"\n"
-"See the [Getting Started guide](/help) for the full walkthrough, and [Building Apps](/help) for the `defineApplication` / `defineEntity` APIs."
-msgstr ""
-"Ish maydoningizdagi moslashtirish va override-larni host qiling.\n"
-"\n"
-"#### Nimalarni o‘z ichiga oladi\n"
-"Standart ilovaning ustiga yaratgan har bir kengaytma Custom ostida birlashtiriladi. U sxema o‘zgarishlaringizni, interfeys o‘zgarishlaringizni va ish maydoniga xos mantiqni bir joyda saqlaydi.\n"
-"\n"
-"- O‘z ma’lumotlar modelingiz uchun maxsus obyektlar va maydonlar\n"
-"- Jamoangiz qanday ishlashini shakllantiradigan ko‘rinishlar, navigatsiya elementlari va yozuv tartiblari\n"
-"- Ish maydonini avtomatlashtiradigan yoki kengaytiradigan mantiq funksiyalari, front komponentlari va agentlar\n"
-"\n"
-"#### Nega mavjud\n"
-"Ushbu ilovani faqat shu ish maydonida qolishi kerak bo‘lgan, ish maydoni darajasidagi moslashtirishlar uchun foydalaning.\n"
-"\n"
-"Agar bitta biznes uchun bitta ish maydonini shakllantirayotgan bo‘lsangiz, hammasini shu yerda saqlang. Agar o‘z ma’lumotlar modeli, UI va avtomatlashtirishiga ega, versiyalash, ulashish yoki ish maydonlari bo‘ylab o‘rnatish kerak bo‘lgan qayta foydalaniladigan biznes ilovasini qursangiz, buning o‘rniga alohida ilova yarating.\n"
-"\n"
-"#### O‘zingizning ilovangizni yarating\n"
-"\n"
-"Yangi ilovani bitta buyruq bilan shablon asosida yarating:\n"
-"\n"
-"```bash\n"
-"npx create-twenty-app@latest my-twenty-app\n"
-"```\n"
-"\n"
-"To‘liq yo‘lko‘rsatma uchun [Boshlash bo‘yicha qo‘llanma](/help) bilan tanishing va `defineApplication` / `defineEntity` APIlariga oid ma’lumot uchun [Ilovalar yaratish](/help) bo‘limiga qarang."
+msgid "Host your workspace's customizations and overrides.\n\n#### What it includes\nEvery extension you create on top of the standard app is grouped under Custom. It keeps your schema changes, interface changes, and workspace-specific logic in one place.\n\n- Custom objects and fields for your own data model\n- Views, navigation items, and record layouts that shape how your team works\n- Logic functions, front components, and agents that automate or extend the workspace\n\n#### Why it exists\nUse this app for workspace-specific customization that should stay local to this workspace.\n\nIf you are shaping one workspace for one business, keep it here. If you are building a reusable business app with its own data model, UI, and automation that should be versioned, shared, or installed across workspaces, create a dedicated app instead.\n\nSee the in-app Help for guidance."
+msgstr "Ish maydoningizdagi moslashtirish va override-larni host qiling.\n\n#### Nimalarni o‘z ichiga oladi\nStandart ilovaning ustiga yaratgan har bir kengaytma Custom ostida birlashtiriladi. U sxema o‘zgarishlaringizni, interfeys o‘zgarishlaringizni va ish maydoniga xos mantiqni bir joyda saqlaydi.\n\n- O‘z ma’lumotlar modelingiz uchun maxsus obyektlar va maydonlar\n- Jamoangiz qanday ishlashini shakllantiradigan ko‘rinishlar, navigatsiya elementlari va yozuv tartiblari\n- Ish maydonini avtomatlashtiradigan yoki kengaytiradigan mantiq funksiyalari, front komponentlari va agentlar\n\n#### Nega mavjud\nUshbu ilovani faqat shu ish maydonida qolishi kerak bo‘lgan, ish maydoni darajasidagi moslashtirishlar uchun foydalaning.\n\nAgar bitta biznes uchun bitta ish maydonini shakllantirayotgan bo‘lsangiz, hammasini shu yerda saqlang. Agar o‘z ma’lumotlar modeli, UI va avtomatlashtirishiga ega, versiyalash, ulashish yoki ish maydonlari bo‘ylab o‘rnatish kerak bo‘lgan qayta foydalaniladigan biznes ilovasini qursangiz, buning o‘rniga alohida ilova yarating.\n\n[Yordam](/help)"
 
 #. js-lingui-id: yY8wAv
 #: src/modules/workflow/workflow-steps/workflow-actions/delay-actions/components/WorkflowEditActionDelay.tsx
@@ -13278,10 +13227,10 @@ msgstr "Model ID majburiy"
 msgid "Model information"
 msgstr "Model ma'lumotlari"
 
-#. js-lingui-id: iaurWj
+#. js-lingui-id: YVgXHK
 #: src/pages/settings/ai/components/SettingsAiModelsTab.tsx
-msgid "Model used when you chat with Twenty"
-msgstr "Twenty bilan chat qilganingizda foydalaniladigan model"
+msgid "Model used for AI chat"
+msgstr "Sun’iy intellekt bilan suhbat modeli"
 
 #. js-lingui-id: //nm2/
 #: src/pages/settings/admin-panel/SettingsAdminAiProviderDetail.tsx
@@ -14083,10 +14032,10 @@ msgstr "Mavjud API kalitlari yo‘q"
 msgid "No API keys match your search"
 msgstr "Qidiruvingizga mos API kalitlari topilmadi"
 
-#. js-lingui-id: OaNsaF
+#. js-lingui-id: sFlaQX
 #: src/pages/settings/applications/components/SettingsClaimApplicationSection.tsx
-msgid "No application found. If you just published it to npm with the \"twenty-app\" keyword, sync the catalog and try again."
-msgstr "Ilova topilmadi. Agar siz uni endigina npm’da \"twenty-app\" kalit so‘zi bilan chop etgan bo‘lsangiz, katalogni sinxronlang va yana urinib ko‘ring."
+msgid "Application not found. Sync the catalog and try again."
+msgstr "Ilova topilmadi. Katalogni sinxronlang va qayta urinib ko‘ring."
 
 #. js-lingui-id: rxBnh8
 #: src/pages/settings/applications/tabs/SettingsApplicationsAvailableTab.tsx
@@ -15336,10 +15285,10 @@ msgstr "Onboarding uchun mukofot"
 msgid "One or more filters reference deactivated or deleted fields and will be automatically removed on save."
 msgstr "Bir yoki bir nechta filtr faolsizlantirilgan yoki o‘chirilgan maydonlarga tayanadi va saqlashda avtomatik ravishda olib tashlanadi."
 
-#. js-lingui-id: 1WZTTl
+#. js-lingui-id: tAmJKa
 #: src/pages/settings/enterprise/SettingsEnterprise.tsx
-msgid "One subscription provides one Organization key that powers one production instance and one potential staging or test instance. To run a staging or test environment, install Twenty on a second server, activate it with this same Organization key, then register that server as a development instance. Development instances unlock premium features without extra billing and do not count toward your production seats."
-msgstr "Bitta obuna bitta ishlab chiqarish instansiyasini va bitta ehtimoliy steyjing yoki test instansiyasini ishga tushiradigan bitta Tashkilot kalitini taqdim etadi. Steyjing yoki test muhitini ishga tushirish uchun Twenty’ni ikkinchi serverga o‘rnating, uni shu Tashkilot kaliti bilan faollashtiring, so‘ng bu serverni ishlab chiqish instansiyasi sifatida ro‘yxatdan o‘tkazing. Ishlab chiqish instansiyalari qo‘shimcha to‘lovlarsiz premium funksiyalarni ochadi va ishlab chiqarish o‘rinlaringiz soniga kiritilmaydi."
+msgid "One subscription provides one Organization key that powers one production instance and one potential staging or test instance. To run a staging or test environment, install the CRM on a second server, activate it with this same Organization key, then register that server as a development instance. Development instances unlock premium features without extra billing and do not count toward your production seats."
+msgstr "Bitta obuna bitta ishlab chiqarish instansiyasini va bitta ehtimoliy steyjing yoki test instansiyasini ishga tushiradigan bitta Tashkilot kalitini taqdim etadi. Steyjing yoki test muhitini ishga tushirish uchun CRM’ni ikkinchi serverga o‘rnating, uni shu Tashkilot kaliti bilan faollashtiring, so‘ng bu serverni ishlab chiqish instansiyasi sifatida ro‘yxatdan o‘tkazing. Ishlab chiqish instansiyalari qo‘shimcha to‘lovlarsiz premium funksiyalarni ochadi va ishlab chiqarish o‘rinlaringiz soniga kiritilmaydi."
 
 #. js-lingui-id: JEtonz
 #: src/modules/settings/event-logs/components/SettingsLogs.tsx
@@ -15432,15 +15381,15 @@ msgstr "Blok sozlamalarini tahrirlash uchun email muharririni oching."
 msgid "Open as link"
 msgstr "Havola sifatida ochish"
 
-#. js-lingui-id: n0vVgf
+#. js-lingui-id: FfHc+t
 #: src/modules/settings/mcp-and-apis/utils/buildMcpSetupCategories.tsx
-msgid "Open Claude with the Twenty connector name and MCP URL prefilled."
-msgstr "Claude ni Twenty konnektori nomi va oldindan to‘ldirilgan MCP URL bilan oching."
+msgid "Open Claude with the CRM connector name and MCP URL prefilled."
+msgstr "Claude ni CRM konnektori nomi va oldindan to‘ldirilgan MCP URL bilan oching."
 
-#. js-lingui-id: +n2jpB
+#. js-lingui-id: dkcyL0
 #: src/modules/settings/mcp-and-apis/utils/buildMcpSetupCategories.tsx
-msgid "Open Cursor's MCP installer with the Twenty remote server config."
-msgstr "Cursor ning MCP o‘rnatish dasturini Twenty masofaviy server konfiguratsiyasi bilan oching."
+msgid "Open Cursor's MCP installer with the CRM remote server config."
+msgstr "Cursor ning MCP o‘rnatish dasturini CRM masofaviy server konfiguratsiyasi bilan oching."
 
 #. js-lingui-id: pZZH4Q
 #: src/modules/auth/sign-in-up/components/EmailVerificationSent.tsx
@@ -15500,15 +15449,10 @@ msgstr "Yozuvlarni quyidagida ochish"
 msgid "Open records on a dedicated page"
 msgstr "Yozuvlarni alohida sahifada oching"
 
-#. js-lingui-id: q170S2
+#. js-lingui-id: t//ofg
 #: src/modules/settings/mcp-and-apis/utils/buildMcpSetupCategories.tsx
-msgid "Open Replit with the Twenty remote server config."
-msgstr "Replit ni Twenty masofaviy server konfiguratsiyasi bilan oching."
-
-#. js-lingui-id: sBd/cl
-#: src/modules/settings/mcp-and-apis/utils/buildMcpSetupCategories.tsx
-msgid "Open Twenty's official ChatGPT integration for your workspace."
-msgstr "Ish maydoningiz uchun Twenty ning rasmiy ChatGPT integratsiyasini oching."
+msgid "Open Replit with the CRM remote server config."
+msgstr "Replit ni CRM masofaviy server konfiguratsiyasi bilan oching."
 
 #. js-lingui-id: OV5wZZ
 #: src/modules/navigation-menu-item/display/sections/components/NavigationDrawerOpenedSection.tsx
@@ -15857,10 +15801,10 @@ msgstr "Sahifa tartiblari"
 msgid "Page name"
 msgstr "Sahifa nomi"
 
-#. js-lingui-id: NRvxzv
+#. js-lingui-id: udqOvP
 #: src/pages/not-found/NotFound.tsx
-msgid "Page Not Found | Twenty"
-msgstr "Sahifa topilmadi | Twenty"
+msgid "Page Not Found | CRM"
+msgstr "Sahifa topilmadi | CRM"
 
 #. js-lingui-id: oIhFvf
 #: src/modules/side-panel/pages/email-block-settings/components/EmailPageStyleSection.tsx
@@ -19865,10 +19809,10 @@ msgstr "Quyi maydonlar"
 msgid "Subdomain"
 msgstr "Subdomen"
 
-#. js-lingui-id: Sv4BSp
+#. js-lingui-id: vkXMsX
 #: src/modules/settings/billing/constants/SettingsBillingPlanComparisonRows.ts
-msgid "Subdomain (yourco.twenty.com)"
-msgstr "Subdomen (yourco.twenty.com)"
+msgid "Subdomain (yourco.example.com)"
+msgstr "Subdomen (yourco.example.com)"
 
 #. js-lingui-id: mGO3xy
 #: src/modules/auth/sign-in-up/components/internal/SignInUpWorkspaceCreationForm.tsx
@@ -19961,13 +19905,13 @@ msgstr "Obuna"
 msgid "Subscription activated."
 msgstr "Obuna faollashtirildi."
 
-#. js-lingui-id: 0okvpx
+#. js-lingui-id: kiQrAT
 #: src/modules/settings/billing/components/AddPaymentMethodForm.tsx
 #: src/modules/settings/billing/components/AddPaymentMethodForm.tsx
 #: src/modules/settings/billing/hooks/useSubmitSubscriptionPayment.ts
 #: src/modules/settings/billing/hooks/useSubmitSubscriptionPayment.ts
-msgid "Subscription error. Please retry or contact Twenty team"
-msgstr "Obuna xatosi. Iltimos, qayta urinib ko‘ring yoki Twenty jamoasiga murojaat qiling"
+msgid "Subscription error. Please retry or contact your administrator"
+msgstr "Obuna xatosi. Iltimos, qayta urinib ko‘ring yoki CRM jamoasiga murojaat qiling"
 
 #. js-lingui-id: FooJUj
 #. placeholder {0}: getTargetPlanLabel(targetPlanKey)
@@ -20422,70 +20366,10 @@ msgstr "OpenAI bilan mos keluvchi provayderingiz uchun API endpoint manzili"
 msgid "The AWS region for Bedrock"
 msgstr "Bedrock uchun AWS regioni"
 
-#. js-lingui-id: HP7per
+#. js-lingui-id: qg2Wg7
 #: src/pages/settings/applications/utils/getStandardApplicationDescription.ts
-msgid ""
-"The base data model every Twenty workspace runs on.\n"
-"\n"
-"#### What \"foundation\" means\n"
-"\n"
-"Every Twenty workspace starts with this set of objects. They define the shape of your CRM, including relationships, activity, and reporting. Everything else, including marketplace apps, AI agents, and custom objects, plugs into them.\n"
-"\n"
-"#### Included objects\n"
-"- **People & Companies**: contact and account records\n"
-"- **Opportunities**: your sales pipeline\n"
-"- **Notes & Tasks**: activity and follow-ups\n"
-"- **Workflows & Dashboards**: automation and reporting\n"
-"\n"
-"Remove this app and the rest of Twenty has nothing to hang off.\n"
-"\n"
-"#### Build your own app\n"
-"\n"
-"Extend Twenty with your own objects, fields, logic functions, or AI skills. Scaffold a new app in one command:\n"
-"\n"
-"```bash\n"
-"npx create-twenty-app@latest my-twenty-app\n"
-"```\n"
-"\n"
-"Then inside the folder:\n"
-"\n"
-"```bash\n"
-"cd my-twenty-app\n"
-"yarn twenty dev\n"
-"```\n"
-"\n"
-"See the [Getting Started guide](/help) for the full walkthrough, and [Building Apps](/help) for the `defineApplication` / `defineEntity` APIs."
-msgstr ""
-"Har bir Twenty ish maydoni ishlaydigan asosiy ma’lumotlar modeli.\n"
-"\n"
-"#### \"Poydevor\" nimani anglatadi\n"
-"\n"
-"Har bir Twenty ish maydoni obyektlarning ushbu to‘plami bilan boshlanadi. Ular sizning CRM tuzilishingizni, shu jumladan munosabatlar, faollik va hisobotlarni belgilaydi. Qolgan hamma narsa, jumladan bozor ilovalari, AI agentlari va maxsus obyektlar ularga ulanadi.\n"
-"\n"
-"#### Kiritilgan obyektlar\n"
-"- **People & Companies**: kontakt va hisob yozuvlari\n"
-"- **Opportunities**: savdo voronkangiz\n"
-"- **Notes & Tasks**: faollik va kuzatuv vazifalari\n"
-"- **Workflows & Dashboards**: avtomatlashtirish va hisobotlar\n"
-"\n"
-"Ushbu ilovani olib tashlasangiz, Twenty ning qolgan qismi tayanadigan asosdan mahrum bo‘ladi.\n"
-"\n"
-"#### O‘zingizning ilovangizni yarating\n"
-"\n"
-"Twenty’ni o‘z obyektlaringiz, maydonlaringiz, mantiq funksiyalaringiz yoki AI ko‘nikmalaringiz bilan kengaytiring. Yangi ilovani bitta buyruq bilan shablon asosida yarating:\n"
-"\n"
-"```bash\n"
-"npx create-twenty-app@latest my-twenty-app\n"
-"```\n"
-"\n"
-"So‘ng papka ichida:\n"
-"\n"
-"```bash\n"
-"cd my-twenty-app\n"
-"yarn twenty dev\n"
-"```\n"
-"\n"
-"To‘liq yo‘lko‘rsatma uchun [Boshlash bo‘yicha qo‘llanma](/help) bilan tanishing va `defineApplication` / `defineEntity` APIlariga oid ma’lumot uchun [Ilovalar yaratish](/help) bo‘limiga qarang."
+msgid "The base data model every CRM workspace runs on.\n\n#### What \"foundation\" means\n\nEvery CRM workspace starts with this set of objects. They define the shape of your CRM, including relationships, activity, and reporting. Everything else, including marketplace apps, AI agents, and custom objects, plugs into them.\n\n#### Included objects\n- **People & Companies**: contact and account records\n- **Opportunities**: your sales pipeline\n- **Notes & Tasks**: activity and follow-ups\n- **Workflows & Dashboards**: automation and reporting\n\nThe CRM requires these objects.\n\nSee the in-app Help for guidance."
+msgstr "Har bir CRM ish maydoni ishlaydigan asosiy ma’lumotlar modeli.\n\n#### \"Poydevor\" nimani anglatadi\n\nHar bir CRM ish maydoni obyektlarning ushbu to‘plami bilan boshlanadi. Ular sizning CRM tuzilishingizni, shu jumladan munosabatlar, faollik va hisobotlarni belgilaydi. Qolgan hamma narsa, jumladan bozor ilovalari, AI agentlari va maxsus obyektlar ularga ulanadi.\n\n#### Kiritilgan obyektlar\n- **People & Companies**: kontakt va hisob yozuvlari\n- **Opportunities**: savdo voronkangiz\n- **Notes & Tasks**: faollik va kuzatuv vazifalari\n- **Workflows & Dashboards**: avtomatlashtirish va hisobotlar\n\nUshbu ilovani olib tashlasangiz, CRM ning qolgan qismi tayanadigan asosdan mahrum bo‘ladi.\n\n[Yordam](/help)"
 
 #. js-lingui-id: VsxjzF
 #: src/modules/page-layout/widgets/call-recording/utils/getCallRecordingStatusDisplayConfiguration.ts
@@ -21679,15 +21563,15 @@ msgstr "Navbat topilmadi"
 msgid "Turquoise"
 msgstr "Firuzarang"
 
-#. js-lingui-id: JnaRPe
+#. js-lingui-id: sk+eeK
 #: src/modules/spreadsheet-import/steps/components/MatchColumnsStep/components/ColumnGrid.tsx
-msgid "Twenty fields"
-msgstr "Twenty maydonlari"
+msgid "CRM fields"
+msgstr "CRM maydonlari"
 
-#. js-lingui-id: pNo8xt
+#. js-lingui-id: qsb9Hv
 #: src/pages/settings/ai/components/SettingsAiModelsTab.tsx
-msgid "Twenty fills each level with the best model that meets your requirements"
-msgstr "Twenty har bir darajani talablaringizga javob beradigan eng yaxshi model bilan to‘ldiradi"
+msgid "The CRM selects the best model for each level based on your requirements"
+msgstr "CRM har bir darajani talablaringizga javob beradigan eng yaxshi model bilan to‘ldiradi"
 
 #. js-lingui-id: YIjS4q
 #: src/modules/ai/components/SettingsAgentModelCapabilities.tsx
@@ -23400,10 +23284,10 @@ msgstr "Haftalik"
 msgid "weeks"
 msgstr "haftalar"
 
-#. js-lingui-id: nTuObL
+#. js-lingui-id: grNq4v
 #: src/pages/auth/SignInUp.tsx
-msgid "Welcome to Twenty"
-msgstr "Twenty ga xush kelibsiz"
+msgid "Welcome to CRM"
+msgstr "CRM ga xush kelibsiz"
 
 #. js-lingui-id: t8ZvkC
 #: src/modules/onboarding/constants/WelcomeTitleMessage.ts

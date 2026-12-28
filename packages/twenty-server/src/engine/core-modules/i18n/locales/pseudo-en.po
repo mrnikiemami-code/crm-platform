@@ -190,9 +190,9 @@ msgctxt "objectMetadata.description"
 msgid "A hand-picked audience of people"
 msgstr ""
 
-#. js-lingui-id: TF/ZV2
+#. js-lingui-id: X0NQoM
 #: src/engine/core-modules/billing/reminders/services/billing-reminder.service.ts
-msgid "A heads up before your Twenty trial ends"
+msgid "A heads up before your CRM trial ends"
 msgstr ""
 
 #. js-lingui-id: 6yZjO1
@@ -5887,9 +5887,9 @@ msgctxt "objectMetadata.description"
 msgid "Join table linking message channel message associations to message folders"
 msgstr ""
 
-#. js-lingui-id: PviVyk
+#. js-lingui-id: 1X5Cce
 #: src/engine/core-modules/workspace-invitation/services/workspace-invitation.service.ts
-msgid "Join your team on Twenty"
+msgid "Join your team on CRM"
 msgstr ""
 
 #. js-lingui-id: +KEn4d
@@ -8279,9 +8279,9 @@ msgstr ""
 msgid "Please confirm your updated email"
 msgstr ""
 
-#. js-lingui-id: Zm9s4F
+#. js-lingui-id: 6FZR/z
 #: src/engine/api/common/common-args-processors/data-arg-processor/validator-utils/validate-links-field-or-throw.util.ts
-msgid "Please enter a domain name, like twenty.com"
+msgid "Please enter a domain name, like example.com"
 msgstr ""
 
 #. js-lingui-id: qgasuj
@@ -9934,9 +9934,9 @@ msgstr ""
 msgid "System fields cannot be updated"
 msgstr ""
 
-#. js-lingui-id: aK2k19
+#. js-lingui-id: Ybvces
 #: src/engine/metadata-modules/index-metadata/services/index-metadata.service.ts
-msgid "System indexes are required for Twenty to work and cannot be deleted."
+msgid "System indexes are required for the CRM to work and cannot be deleted."
 msgstr ""
 
 #. js-lingui-id: /ojawH
@@ -10820,10 +10820,10 @@ msgstr ""
 msgid "This API key has no role assigned."
 msgstr ""
 
-#. js-lingui-id: zISk4k
+#. js-lingui-id: 1cA9wm
 #: src/engine/core-modules/application/application-registration/application-registration.exception.ts
 #: src/engine/core-modules/application/application.exception.ts
-msgid "This app requires a newer version of the Twenty server. Please upgrade your server or use a compatible app version."
+msgid "This app requires a newer version of the CRM server. Please upgrade your server or use a compatible app version."
 msgstr ""
 
 #. js-lingui-id: y2nks/
@@ -12492,9 +12492,9 @@ msgstr ""
 msgid "Wednesday"
 msgstr ""
 
-#. js-lingui-id: TVkCrJ
+#. js-lingui-id: z/cmQj
 #: src/engine/core-modules/email-verification/services/email-verification.service.ts
-msgid "Welcome to Twenty: Please Confirm Your Email"
+msgid "Welcome to CRM: Please Confirm Your Email"
 msgstr ""
 
 #. js-lingui-id: lKboI8
@@ -13460,14 +13460,14 @@ msgctxt "fieldMetadata.description"
 msgid "Your team member responsible for managing the company account"
 msgstr ""
 
-#. js-lingui-id: sOfbGC
+#. js-lingui-id: zswKN/
 #: src/engine/core-modules/billing/reminders/services/billing-reminder.service.ts
-msgid "Your Twenty plan renews soon"
+msgid "Your CRM plan renews soon"
 msgstr ""
 
-#. js-lingui-id: qW+K5e
+#. js-lingui-id: wafp6B
 #: src/engine/core-modules/billing/reminders/services/billing-reminder.service.ts
-msgid "Your Twenty trial is ending soon"
+msgid "Your CRM trial is ending soon"
 msgstr ""
 
 #. js-lingui-id: ej/tZF
