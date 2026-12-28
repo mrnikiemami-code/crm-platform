@@ -6,9 +6,8 @@ import { DEFAULT_SENTRY_TRACES_SAMPLE_RATE } from '@/error-handler/constants/Def
 import { SENTRY_REPLAY_IGNORE_MUTATIONS_ATTRIBUTE } from '@/error-handler/constants/SentryReplayIgnoreMutationsAttribute';
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
 import { useEffect, useState } from 'react';
-import { isNonEmptyString } from '@sniptt/guards';
-import { isDefined, isLocalReportingEndpoint } from 'twenty-shared/utils';
-import { REACT_APP_SERVER_BASE_URL } from '~/config';
+import { isDefined } from 'twenty-shared/utils';
+import { getLocalReportingOptions } from '@/error-handler/utils/getLocalReportingOptions';
 
 export const SentryInitEffect = () => {
   const sentryConfig = useAtomStateValue(sentryConfigState);
@@ -19,16 +18,15 @@ export const SentryInitEffect = () => {
 
   const [isSentryInitialized, setIsSentryInitialized] = useState(false);
   const [isSentryInitializing, setIsSentryInitializing] = useState(false);
-  const [isSentryUserDefined, setIsSentryUserDefined] = useState(false);
 
   useEffect(() => {
+    const reporting = getLocalReportingOptions(
+      sentryConfig?.dsn,
+      window.location.origin,
+    );
+
     const initializeSentry = async () => {
-      if (
-        isNonEmptyString(sentryConfig?.dsn) &&
-        isLocalReportingEndpoint(sentryConfig.dsn, window.location.origin) &&
-        !isSentryInitialized &&
-        !isSentryInitializing
-      ) {
+      if (reporting && !isSentryInitialized && !isSentryInitializing) {
         setIsSentryInitializing(true);
 
         try {
@@ -42,7 +40,7 @@ export const SentryInitEffect = () => {
           init({
             environment: sentryConfig?.environment ?? undefined,
             release: sentryConfig?.release ?? undefined,
-            dsn: sentryConfig?.dsn,
+            ...reporting,
             // Firefox for iOS can throw from its injected YouTube quality script.
             ignoreErrors: [
               /^(?:TypeError: )?undefined is not an object \(evaluating 'window\.__firefox__\.refresh_youtube_quality_[A-Fa-f0-9]{32}'\)$/,
@@ -59,10 +57,6 @@ export const SentryInitEffect = () => {
               globalHandlersIntegration({
                 onunhandledrejection: false, // handled in PromiseRejectionEffect
               }),
-            ],
-            tracePropagationTargets: [
-              'localhost:3001',
-              REACT_APP_SERVER_BASE_URL,
             ],
             tracesSampleRate:
               sentryConfig?.tracesSampleRate ??
@@ -81,46 +75,56 @@ export const SentryInitEffect = () => {
       }
     };
 
+    initializeSentry();
+  }, [sentryConfig, isSentryInitialized, isSentryInitializing]);
+
+  useEffect(() => {
+    if (!isSentryInitialized) {
+      return;
+    }
+
+    let cancelled = false;
     const updateSentryUser = async () => {
-      if (
-        isSentryInitialized &&
-        isDefined(currentUser) &&
-        !isSentryUserDefined
-      ) {
-        try {
-          const { setUser } = await import('@sentry/react');
-          setUser({
-            email: currentUser?.email,
-            id: currentUser?.id,
-            workspaceId: currentWorkspace?.id,
-            workspaceMemberId: currentWorkspaceMember?.id,
-          });
-          setIsSentryUserDefined(true);
-        } catch (error) {
-          // oxlint-disable-next-line no-console
-          console.error('Failed to set Sentry user:', error);
+      try {
+        const { setUser } = await import('@sentry/react');
+
+        if (cancelled) {
+          return;
         }
-      } else if (!isDefined(currentUser) && isSentryInitialized) {
-        try {
-          const { setUser } = await import('@sentry/react');
+
+        const reporting = getLocalReportingOptions(
+          sentryConfig?.dsn,
+          window.location.origin,
+        );
+
+        if (!reporting || !isDefined(currentUser)) {
           setUser(null);
-        } catch (error) {
-          // oxlint-disable-next-line no-console
-          console.error('Failed to clear Sentry user:', error);
+
+          return;
         }
+
+        setUser({
+          id: currentUser.id,
+          workspaceId: currentWorkspace?.id,
+          workspaceMemberId: currentWorkspaceMember?.id,
+        });
+      } catch (error) {
+        // oxlint-disable-next-line no-console
+        console.error('Failed to update Sentry user:', error);
       }
     };
 
-    initializeSentry();
-    updateSentryUser();
+    void updateSentryUser();
+
+    return () => {
+      cancelled = true;
+    };
   }, [
-    sentryConfig,
+    sentryConfig?.dsn,
     isSentryInitialized,
-    isSentryInitializing,
     currentUser,
     currentWorkspace,
     currentWorkspaceMember,
-    isSentryUserDefined,
   ]);
 
   return <></>;

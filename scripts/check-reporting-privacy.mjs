@@ -1,0 +1,108 @@
+// Run from the repository root with Node 24. No dependencies or external traffic.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { registerHooks, stripTypeScriptTypes } from 'node:module';
+import { once } from 'node:events';
+import { test } from 'node:test';
+
+const shared = '../packages/twenty-shared/src/utils/';
+const source = (path) => new URL(path, import.meta.url).href;
+const endpoint = source(shared + 'isLocalReportingEndpoint.ts');
+const host = source(shared + 'isBlockedOutboundHost.ts');
+const browser = source('../packages/twenty-front/src/modules/error-handler/utils/getLocalReportingOptions.ts');
+
+// Load the actual TypeScript utilities without loading the workspace barrel.
+const hooks = registerHooks({
+  resolve(specifier, context, next) {
+    if (specifier === 'twenty-shared/utils' && context.parentURL === browser) {
+      return { url: endpoint, shortCircuit: true };
+    }
+    if (specifier === './isBlockedOutboundHost' && context.parentURL === endpoint) {
+      return { url: host, shortCircuit: true };
+    }
+    return next(specifier, context);
+  },
+  load(url, context, next) {
+    if (![browser, endpoint, host].includes(url)) return next(url, context);
+    return {
+      format: 'module',
+      source: stripTypeScriptTypes(readFileSync(new URL(url), 'utf8')),
+      shortCircuit: true,
+    };
+  },
+});
+const { getLocalReportingOptions } = await import(browser);
+const { isBlockedOutboundHost } = await import(host);
+hooks.deregister();
+
+const origin = 'https://crm.example:8443';
+const options = getLocalReportingOptions('https://public@crm.example:8443/1', origin);
+
+test('local reporting excludes cookies and default personal data', () => {
+  assert.equal(options.sendDefaultPii, false);
+  assert.equal(options.transportOptions.fetchOptions.credentials, 'omit');
+  assert.equal(options.transportOptions.fetchOptions.mode, 'same-origin');
+});
+
+for (const dsn of [undefined, '', 'invalid', 'https://crm.example/1',
+  'http://crm.example:8443/1', 'https://crm.example:8443@other.example/1']) {
+  test('rejects missing or mismatched endpoint: ' + dsn, () => {
+    assert.equal(getLocalReportingOptions(dsn, origin), null);
+  });
+}
+
+test('trace headers match only the exact installation origin', () => {
+  const [target] = options.tracePropagationTargets;
+  assert.ok(target.test(origin + '/graphql'));
+  for (const url of ['https://crmxexample:8443/', origin + '0/', origin + '@other.example/',
+    'https://other.example/?next=' + origin + '/', 'http://localhost:3001/']) {
+    assert.equal(target.test(url), false);
+  }
+});
+
+for (const domain of ['twenty.com', 'twenty.dev', 'withtwenty.com',
+  'twenty-telemetry.com', 'twenty-companies.com', 'twenty-icons.com',
+  'twenty-help-search.com', 'twentyhq.github.io']) {
+  test('blocked reporting origin: ' + domain, () => {
+    const base = 'https://api.' + domain;
+    assert.equal(getLocalReportingOptions(base + '/1', base), null);
+    assert.equal(isBlockedOutboundHost('API。' + domain.toUpperCase() + '.:443'), true);
+    assert.equal(isBlockedOutboundHost(domain + '.example.org'), false);
+  });
+}
+
+const listen = async (t, handler) => {
+  const server = createServer(handler);
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => new Promise((resolve) => server.close(resolve)));
+  return 'http://127.0.0.1:' + server.address().port;
+};
+
+test('a local POST succeeds but a 307 never forwards the body', async (t) => {
+  let forwarded = 0;
+  const second = await listen(t, (_, res) => {
+    forwarded++;
+    res.end();
+  });
+  const paths = [];
+  const first = await listen(t, (req, res) => {
+    paths.push(req.url);
+    req.resume();
+    if (req.url === '/redirect') res.writeHead(307, { Location: second });
+    res.end();
+  });
+  const local = getLocalReportingOptions(first + '/1', first);
+  const init = {
+    ...local.transportOptions.fetchOptions,
+    method: 'POST',
+    body: 'synthetic-event',
+  };
+  const response = await fetch(first + '/event', init);
+  assert.equal(response.status, 200);
+  await response.text();
+  await assert.rejects(fetch(first + '/redirect', init), TypeError);
+  assert.deepEqual(paths, ['/event', '/redirect']);
+  assert.equal(forwarded, 0);
+});
