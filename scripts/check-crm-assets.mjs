@@ -81,8 +81,20 @@ for (const root of [
   'packages/twenty-shared/src',
 ])
   scan(root);
+const iconExports = readFileSync(join(ui, 'icon/index.ts'), 'utf8');
+const rating = readFileSync(
+  join(front, 'src/modules/ui/field/input/components/RatingInput.tsx'),
+  'utf8',
+);
+if (!rating.includes('IconCrmStarFilled') || rating.includes('IconTwentyStar')) {
+  problems.push('RatingInput must use the CRM star export');
+}
 for (const suffix of ['', 'Filled']) {
-  const file = join(ui, 'icon/components/IconTwentyStar' + suffix + '.tsx');
+  const name = 'IconCrmStar' + suffix;
+  if (!iconExports.includes(`export { ${name} } from './components/${name}'`)) {
+    problems.push('Missing generated export: ' + name);
+  }
+  const file = join(ui, 'icon/components/IconCrmStar' + suffix + '.tsx');
   const asset = 'icons/crm-star' + (suffix ? '-filled' : '') + '.svg';
   if (
     !readFileSync(file, 'utf8').includes('@assets/' + asset + '?react') ||
