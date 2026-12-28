@@ -2,7 +2,10 @@ import { type Sandbox } from '@e2b/code-interpreter';
 
 import { isDefined } from 'twenty-shared/utils';
 
-import { SESSION_SANDBOX_METADATA_KEY } from 'src/engine/core-modules/code-interpreter/constants/session-sandbox-metadata-key.constant';
+import {
+  LEGACY_SESSION_SANDBOX_METADATA_KEY,
+  SESSION_SANDBOX_METADATA_KEY,
+} from 'src/engine/core-modules/code-interpreter/constants/session-sandbox-metadata-key.constant';
 
 type SandboxApi = typeof Sandbox;
 
@@ -14,16 +17,17 @@ type GetOrCreateSessionSandboxArgs = {
   idleTimeoutMs: number;
 };
 
-const listSandboxesForSession = async (
+export const listSandboxesForSession = async (
   sandboxApi: SandboxApi,
   apiKey: string,
   sessionId: string,
+  metadataKey = SESSION_SANDBOX_METADATA_KEY,
 ) => {
   const paginator = sandboxApi.list({
     apiKey,
     query: {
       state: ['running', 'paused'],
-      metadata: { [SESSION_SANDBOX_METADATA_KEY]: sessionId },
+      metadata: { [metadataKey]: sessionId },
     },
   });
 
@@ -36,7 +40,10 @@ const listSandboxesForSession = async (
   // Re-check the tag client-side so a loose server-side match can never reuse
   // another tenant's sandbox.
   return sandboxes.filter(
-    (sandbox) => sandbox.metadata?.[SESSION_SANDBOX_METADATA_KEY] === sessionId,
+    (sandbox) =>
+      sandbox.metadata?.[metadataKey] === sessionId &&
+      (sandbox.metadata?.[LEGACY_SESSION_SANDBOX_METADATA_KEY] ?? sessionId) === sessionId &&
+      (sandbox.metadata?.[SESSION_SANDBOX_METADATA_KEY] ?? sessionId) === sessionId,
   );
 };
 
@@ -99,11 +106,20 @@ export const getOrCreateSessionSandbox = async ({
   // auto-pauses, so take the larger of the two.
   const aliveTimeoutMs = Math.max(timeoutMs, idleTimeoutMs);
 
-  const sessionSandboxes = await listSandboxesForSession(
+  const active = await listSandboxesForSession(
     sandboxApi,
     apiKey,
     sessionId,
   );
+
+  const sessionSandboxes = active.length
+    ? active
+    : await listSandboxesForSession(
+        sandboxApi,
+        apiKey,
+        sessionId,
+        LEGACY_SESSION_SANDBOX_METADATA_KEY,
+      );
 
   let reusedSandbox: Sandbox | undefined;
   let reusedSandboxId: string | undefined;

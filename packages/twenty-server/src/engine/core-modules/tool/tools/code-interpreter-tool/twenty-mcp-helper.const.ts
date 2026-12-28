@@ -1,5 +1,5 @@
 // Python helper that gets prepended to user code for MCP access
-export const TWENTY_MCP_HELPER = `# Auto-injected Twenty MCP helper - provides access to Twenty tools
+export const CRM_MCP_HELPER = `# Auto-injected CRM MCP helper - provides access to CRM tools
 import os
 import json
 
@@ -9,8 +9,8 @@ try:
 except ImportError:
     _REQUESTS_AVAILABLE = False
 
-class TwentyMCP:
-    """Helper for calling Twenty tools from sandboxed code.
+class CRMHelper:
+    """Helper for calling CRM tools from sandboxed code.
 
     Two categories of tools exist behind /mcp:
 
@@ -38,8 +38,8 @@ class TwentyMCP:
     })
 
     def __init__(self):
-        self.url = os.environ.get('TWENTY_SERVER_URL', '')
-        self.token = os.environ.get('TWENTY_API_TOKEN', '')
+        self.url = os.environ.get('CRM_SERVER_URL', '')
+        self.token = os.environ.get('CRM_API_TOKEN', '')
         self._available = _REQUESTS_AVAILABLE and bool(self.url) and bool(self.token)
 
     @property
@@ -49,7 +49,7 @@ class TwentyMCP:
 
     def call_tool(self, name: str, arguments: dict = None):
         """
-        Call any Twenty tool by name.
+        Call any CRM tool by name.
 
         Catalog tools (find_many_companies, create_one_person, …) are routed
         through execute_tool. MCP-native tools are called directly.
@@ -64,11 +64,11 @@ class TwentyMCP:
             Tool result as parsed JSON
 
         Example:
-            companies = twenty.call_tool('find_many_companies', {'limit': 5})
+            companies = crm.call_tool('find_many_companies', {'limit': 5})
             # companies == {'records': [...], 'count': '5'}
         """
         if not self._available:
-            raise RuntimeError('Twenty MCP bridge not available. Missing requests library or credentials.')
+            raise RuntimeError('CRM MCP bridge not available. Missing requests library or credentials.')
 
         if name in self._MCP_NATIVE_TOOLS:
             return self._raw_mcp_call(name, arguments)
@@ -109,7 +109,7 @@ class TwentyMCP:
               'errors': [ {offset, error}, ... up to 10 ] }
 
         Example:
-            summary = twenty.bulk_upsert('people', people_rows)
+            summary = crm.bulk_upsert('people', people_rows)
         """
         size = min(max(int(batch_size), 1), 200)
         created, updated, failed, errors = 0, 0, 0, []
@@ -146,7 +146,7 @@ class TwentyMCP:
             dict mapping each found value to its record id. Missing values are absent.
 
         Example:
-            company_ids = twenty.lookup_by('companies', 'name', ['Acme', 'Globex'])
+            company_ids = crm.lookup_by('companies', 'name', ['Acme', 'Globex'])
             # { 'Acme': 'uuid-1', 'Globex': 'uuid-2' }
         """
         distinct = [value for value in dict.fromkeys(values) if value is not None]
@@ -195,8 +195,11 @@ class TwentyMCP:
                 "method": "tools/call",
                 "params": {"name": name, "arguments": arguments or {}}
             },
+            allow_redirects=False,
             timeout=30
         )
+        if 300 <= response.status_code < 400:
+            raise RuntimeError('MCP redirects are disabled')
         response.raise_for_status()
         result = response.json()
 
@@ -209,10 +212,10 @@ class TwentyMCP:
         return result.get("result")
 
 # --------------------------------------------------------------------------
-# \`twenty\` is a pre-built instance of the TwentyMCP class above. It is
-# already bound in this module scope — DO NOT \`import twenty\`. There is
+# \`crm\` is a pre-built instance of the CRMHelper class above. It is
+# already bound in this module scope — DO NOT \`import crm\`. There is
 # no Python package by that name. Just use it directly, e.g.:
-#     companies = twenty.call_tool('find_many_companies', {'limit': 10})
+#     companies = crm.call_tool('find_many_companies', {'limit': 10})
 # --------------------------------------------------------------------------
-twenty = TwentyMCP()
+crm = CRMHelper()
 `;

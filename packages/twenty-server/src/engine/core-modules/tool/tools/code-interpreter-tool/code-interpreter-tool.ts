@@ -8,6 +8,7 @@ import {
   type CodeExecutionState,
 } from 'twenty-shared/ai';
 import { FileFolder } from 'twenty-shared/types';
+import { isBlockedOutboundHost } from 'twenty-shared/utils';
 import { v4 } from 'uuid';
 
 import {
@@ -25,7 +26,7 @@ import { FileService } from 'src/engine/core-modules/file/services/file.service'
 import { JwtWrapperService } from 'src/engine/core-modules/jwt/services/jwt-wrapper.service';
 import { SecureHttpClientService } from 'src/engine/core-modules/secure-http-client/secure-http-client.service';
 import { CodeInterpreterInputZodSchema } from 'src/engine/core-modules/tool/tools/code-interpreter-tool/code-interpreter-tool.schema';
-import { TWENTY_MCP_HELPER } from 'src/engine/core-modules/tool/tools/code-interpreter-tool/twenty-mcp-helper.const';
+import { CRM_MCP_HELPER } from 'src/engine/core-modules/tool/tools/code-interpreter-tool/twenty-mcp-helper.const';
 import {
   type CodeInterpreterFileInput,
   type CodeInterpreterInput,
@@ -113,25 +114,34 @@ export class CodeInterpreterTool implements Tool {
       );
 
       const serverUrl = this.twentyConfigService.get('SERVER_URL');
+      const endpoint = new URL(serverUrl);
+
+      if (
+        !['http:', 'https:'].includes(endpoint.protocol) ||
+        endpoint.username ||
+        endpoint.password ||
+        isBlockedOutboundHost(endpoint.hostname)
+      ) {
+        throw new Error('Destination blocked by outbound policy');
+      }
+
       const sessionToken = await this.generateSessionToken(
         workspaceId,
         userId,
         userWorkspaceId,
       );
 
-      this.logger.debug(
-        `MCP session: workspaceId=${workspaceId}, userId=${userId}, userWorkspaceId=${userWorkspaceId}, serverUrl=${serverUrl}`,
-      );
-
-      const codeWithHelper = TWENTY_MCP_HELPER + '\n\n' + code;
+      // Support previously authored Python snippets without advertising the old binding.
+      const legacyBinding = /\btwenty\b/.test(code) ? 'twenty = crm\n' : '';
+      const codeWithHelper = CRM_MCP_HELPER + '\n' + legacyBinding + code;
 
       const result = await this.codeInterpreterService.execute(
         codeWithHelper,
         inputFiles,
         {
           env: {
-            TWENTY_SERVER_URL: serverUrl,
-            TWENTY_API_TOKEN: sessionToken,
+            CRM_SERVER_URL: serverUrl.replace(/\/+$/, ''),
+            CRM_API_TOKEN: sessionToken,
           },
           sessionId: threadId ? `${workspaceId}:${threadId}` : undefined,
         },

@@ -2,7 +2,10 @@ import { type Sandbox } from '@e2b/code-interpreter';
 
 import { isDefined } from 'twenty-shared/utils';
 
-import { SESSION_SANDBOX_METADATA_KEY } from 'src/engine/core-modules/code-interpreter/constants/session-sandbox-metadata-key.constant';
+import {
+  LEGACY_SESSION_SANDBOX_METADATA_KEY,
+  SESSION_SANDBOX_METADATA_KEY,
+} from 'src/engine/core-modules/code-interpreter/constants/session-sandbox-metadata-key.constant';
 
 type SandboxApi = typeof Sandbox;
 
@@ -27,7 +30,8 @@ export const sweepExpiredSessionSandboxes = async (
 
   const expiredSandboxes = sandboxes.filter(
     (sandbox) =>
-      isDefined(sandbox.metadata?.[SESSION_SANDBOX_METADATA_KEY]) &&
+      (isDefined(sandbox.metadata?.[SESSION_SANDBOX_METADATA_KEY]) ||
+        isDefined(sandbox.metadata?.[LEGACY_SESSION_SANDBOX_METADATA_KEY])) &&
       // startedAt is typed as Date but comes back as an ISO string at runtime.
       new Date(sandbox.startedAt).getTime() < expiredBefore,
   );
