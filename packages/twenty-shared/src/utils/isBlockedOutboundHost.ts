@@ -11,7 +11,20 @@ const blockedDomains = [
 ];
 
 export const isBlockedOutboundHost = (hostname: string): boolean => {
-  const host = hostname.toLowerCase().replace(/\.+$/, '');
+  // Redirect and proxy options can contain an authority including the port.
+  // Use the same IDNA normalization as the URL used by the transport.
+  let host = hostname.trim().toLowerCase();
+
+  if (/[^a-z0-9.-]/.test(host)) {
+    try {
+      host = new URL('http://' + host).hostname;
+    } catch {
+      // A bare IPv6 address has no DNS suffix.
+      return false;
+    }
+  }
+
+  host = host.replace(/\.+$/, '');
 
   return blockedDomains.some(
     (domain) => host === domain || host.endsWith('.' + domain),
