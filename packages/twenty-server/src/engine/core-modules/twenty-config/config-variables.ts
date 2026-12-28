@@ -11,6 +11,7 @@ import {
   IsOptional,
   IsString,
   IsUrl,
+  Matches,
   Max,
   ValidateIf,
   type ValidationError,
@@ -2449,6 +2450,18 @@ export class ConfigVariables {
   @IsUrl({ require_tld: false })
   @IsOptional()
   APP_REGISTRY_URL: string = 'https://registry.npmjs.org';
+
+  @ConfigVariablesMetadata({
+    group: ConfigVariablesGroup.ADVANCED_SETTINGS,
+    description:
+      'App catalog search keyword for the configured registry. Use the keyword indexed by that registry during a catalog migration.',
+    type: ConfigVariableType.STRING,
+    isEnvOnly: true,
+  })
+  @IsString()
+  @Matches(/^[a-z0-9][a-z0-9-]{0,63}$/)
+  @IsOptional()
+  APP_REGISTRY_SEARCH_KEYWORD: string = 'crm-app';
 
   @ConfigVariablesMetadata({
     group: ConfigVariablesGroup.ADVANCED_SETTINGS,

@@ -132,9 +132,14 @@ test('registry, CDN and unconfigured origin use separate receivers', async (t) =
     third = await receiver(t);
   registry.server.target = cdn.url;
   cdn.server.target = third.url;
+  let searchKeyword = 'crm-app';
   const config = {
     get: (key) =>
-      ({ APP_REGISTRY_URL: registry.url, APP_REGISTRY_CDN_URL: cdn.url })[key],
+      ({
+        APP_REGISTRY_URL: registry.url,
+        APP_REGISTRY_CDN_URL: cdn.url,
+        APP_REGISTRY_SEARCH_KEYWORD: searchKeyword,
+      })[key],
   };
   const http = {
     getHttpClient(options) {
@@ -178,10 +183,34 @@ test('registry, CDN and unconfigured origin use separate receivers', async (t) =
         'fixture',
       );
       assert.equal(registry.calls.length, 1);
+      const search = new URL(registry.calls[0].url, registry.url);
+      assert.deepEqual(Object.fromEntries(search.searchParams), {
+        text: 'keywords:crm-app',
+        size: '250',
+        from: '0',
+      });
       assert.equal(cdn.calls.length, 2);
       for (const call of [...registry.calls, ...cdn.calls]) {
         assert.equal(call.agent, 'CRM-Marketplace');
         assert.equal(call.auth, undefined);
+      }
+    },
+  );
+  await t.test(
+    'legacy keyword requires explicit configuration and sends no token',
+    async () => {
+      const count = registry.calls.length;
+      searchKeyword = 'twenty-app';
+      try {
+        assert.equal((await marketplace.fetchAppsFromRegistry()).length, 1);
+        assert.equal(registry.calls.length, count + 1);
+        const call = registry.calls.at(-1);
+        const search = new URL(call.url, registry.url);
+        assert.equal(search.searchParams.get('text'), 'keywords:twenty-app');
+        assert.equal(call.auth, undefined);
+        assert.equal(call.agent, 'CRM-Marketplace');
+      } finally {
+        searchKeyword = 'crm-app';
       }
     },
   );

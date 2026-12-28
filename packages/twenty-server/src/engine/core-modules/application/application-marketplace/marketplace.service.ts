@@ -5,6 +5,7 @@ import { isDefined } from 'twenty-shared/utils';
 import { z } from 'zod';
 
 import { buildRegistryCdnUrl } from 'src/engine/core-modules/application/application-marketplace/utils/build-registry-cdn-url.util';
+import { buildRegistrySearchUrl } from 'src/engine/core-modules/application/application-marketplace/utils/build-registry-search-url.util';
 import { getRegistryWebsiteUrl } from 'src/engine/core-modules/application/application-marketplace/utils/get-registry-website-url.util';
 import { SecureHttpClientService } from 'src/engine/core-modules/secure-http-client/secure-http-client.service';
 import { TwentyConfigService } from 'src/engine/core-modules/twenty-config/twenty-config.service';
@@ -126,6 +127,7 @@ export class MarketplaceService {
 
   async fetchAppsFromRegistry(): Promise<RegistryPackageInfo[]> {
     const registryUrl = this.twentyConfigService.get('APP_REGISTRY_URL');
+    const keyword = this.twentyConfigService.get('APP_REGISTRY_SEARCH_KEYWORD');
     const packageInfoByName = new Map<string, RegistryPackageInfo>();
 
     for (
@@ -136,6 +138,7 @@ export class MarketplaceService {
       const from = pageIndex * REGISTRY_SEARCH_PAGE_SIZE;
       const searchResult = await this.fetchRegistrySearchPage(
         registryUrl,
+        keyword,
         from,
       );
 
@@ -180,11 +183,17 @@ export class MarketplaceService {
 
   private async fetchRegistrySearchPage(
     registryUrl: string,
+    keyword: string,
     from: number,
   ): Promise<RegistrySearchResult | null> {
     try {
       const { data } = await this.getRegistryClient().get(
-        `${registryUrl}/-/v1/search?text=keywords:twenty-app&size=${REGISTRY_SEARCH_PAGE_SIZE}&from=${from}`,
+        buildRegistrySearchUrl({
+          registryUrl,
+          keyword,
+          size: REGISTRY_SEARCH_PAGE_SIZE,
+          from,
+        }),
         {
           timeout: 10_000,
         },

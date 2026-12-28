@@ -10,7 +10,7 @@
     "yarn": ">=4.0.2"
   },
   "keywords": [
-    "twenty-app"
+    "crm-app"
   ],
   "repository": {
     "type": "git",
