@@ -1,99 +1,131 @@
+import { STANDARD_PAGE_LAYOUT_UNIVERSAL_IDENTIFIERS } from 'twenty-shared/metadata';
+
 import { internalizeProductOwnedHelpLinks } from '../internalizeProductOwnedHelpLinks';
 
-// BI-01 review R4: a persisted (pre-BI-01) dashboard widget body carried the
-// product's upstream documentation link. Rendering must keep the reader inside
-// this installation without rewriting stored customer data.
-const legacyDashboardBody = (href: string) => [
-  {
-    id: 'block-1',
-    type: 'paragraph',
-    props: { textColor: 'default', backgroundColor: 'default' },
-    content: [
-      { type: 'text', text: 'If you have any issues, you can check ', styles: {} },
-      { type: 'link', href, content: [{ type: 'text', text: 'the guide', styles: {} }] },
-    ],
-    children: [],
+const WELCOME_WIDGET_UNIVERSAL_IDENTIFIER =
+  STANDARD_PAGE_LAYOUT_UNIVERSAL_IDENTIFIERS.myFirstDashboard.tabs.tab1.widgets
+    .welcomeRichText.universalIdentifier;
+
+const LEGACY_HREF = 'https://docs.twenty.com/getting-started/introduction';
+
+const legacyParagraph = () => ({
+  id: 'block-1',
+  type: 'paragraph',
+  props: {
+    textColor: 'default',
+    backgroundColor: 'default',
+    textAlignment: 'left',
   },
-  {
-    id: 'block-2',
-    type: 'paragraph',
-    props: {},
-    content: [
-      { type: 'link', href: 'https://customer.example/own-docs' },
-    ],
-    children: [
-      {
-        id: 'block-2-1',
-        type: 'paragraph',
-        props: {},
-        content: [
-          {
-            type: 'link',
-            href: 'https://docs.twenty.com/getting-started/introduction',
-          },
-        ],
-        children: [],
-      },
-    ],
-  },
-];
+  content: [
+    {
+      type: 'text',
+      text: 'If you have any issues, you can check ',
+      styles: {},
+    },
+    {
+      type: 'link',
+      href: LEGACY_HREF,
+      content: [{ type: 'text', text: 'our documentation', styles: {} }],
+    },
+    {
+      type: 'text',
+      text: ' or contact us through the Support section in Settings.',
+      styles: {},
+    },
+  ],
+  children: [],
+});
+
+const rewriteWelcome = <T>(body: T): T =>
+  internalizeProductOwnedHelpLinks(body, WELCOME_WIDGET_UNIVERSAL_IDENTIFIER);
 
 describe('internalizeProductOwnedHelpLinks', () => {
-  it('rewrites the product-owned legacy Help link to the in-app help centre', () => {
-    const body = legacyDashboardBody(
-      'https://docs.twenty.com/getting-started/introduction',
-    );
-
-    const hrefs: (string | undefined)[] = [];
-
-    JSON.stringify(internalizeProductOwnedHelpLinks(body), (key, value) => {
-      if (key === 'href') {
-        hrefs.push(value as string);
-      }
-      return value;
-    });
-
-    expect(hrefs).toEqual([
-      '/help',
-      'https://customer.example/own-docs',
-      '/help',
-    ]);
-    expect(JSON.stringify(internalizeProductOwnedHelpLinks(body))).not.toMatch(
-      /docs\.twenty\.com/,
-    );
-  });
-
-  it('does not mutate the stored body', () => {
-    const body = legacyDashboardBody(
-      'https://docs.twenty.com/getting-started/introduction',
-    );
+  it('internalizes the exact legacy welcome paragraph without mutating it', () => {
+    const body = [legacyParagraph()];
     const snapshot = JSON.stringify(body);
 
-    internalizeProductOwnedHelpLinks(body);
+    const rendered = rewriteWelcome(body);
 
+    expect(rendered[0].content[1]).toMatchObject({ href: '/help' });
+    expect(rendered[0].content[2]).toMatchObject({
+      text: ' or open Help from Settings → Documentation.',
+    });
     expect(JSON.stringify(body)).toBe(snapshot);
+    expect(rewriteWelcome(rendered)).toBe(rendered);
   });
 
-  it('leaves customer-authored upstream links untouched', () => {
-    const customerHref = 'https://docs.twenty.com/getting-started/concepts';
+  it('does not rewrite an identical paragraph in a customer-created widget', () => {
+    const body = [legacyParagraph()];
 
-    const rewritten = internalizeProductOwnedHelpLinks(
-      legacyDashboardBody(customerHref),
+    expect(internalizeProductOwnedHelpLinks(body, 'customer-widget')).toBe(
+      body,
     );
-
-    expect(JSON.stringify(rewritten)).toContain(customerHref);
   });
 
-  it('is a no-op for bodies without links', () => {
+  it('preserves customer-authored links with the exact same URL in the welcome widget', () => {
+    const customerBlock = {
+      ...legacyParagraph(),
+      content: [{ type: 'link', href: LEGACY_HREF }],
+    };
+    const body = [legacyParagraph(), customerBlock];
+
+    const rendered = rewriteWelcome(body);
+
+    expect(rendered[1]).toBe(customerBlock);
+    expect(rendered[0].content[1]).toMatchObject({ href: '/help' });
+  });
+
+  it('preserves a customer-edited welcome paragraph', () => {
+    const paragraph = legacyParagraph();
     const body = [
-      { id: 'b', type: 'paragraph', content: [{ type: 'text', text: 'hello' }] },
+      {
+        ...paragraph,
+        content: [
+          ...paragraph.content.slice(0, 2),
+          { type: 'text', text: ' or ask our own support team.' },
+        ],
+      },
     ];
 
-    expect(internalizeProductOwnedHelpLinks(body)).toEqual(body);
+    expect(rewriteWelcome(body)).toBe(body);
   });
 
-  it('tolerates non-object input from a malformed stored body', () => {
-    expect(internalizeProductOwnedHelpLinks(null)).toBeNull();
-    expect(internalizeProductOwnedHelpLinks('')).toBe('');
+  it.each(['https://docs.twenty.com/', 'https://customer.example/help'])(
+    'does not redirect a changed link target %s',
+    (href) => {
+      const paragraph = legacyParagraph();
+      const body = [
+        {
+          ...paragraph,
+          content: [
+            paragraph.content[0],
+            { ...paragraph.content[1], href },
+            paragraph.content[2],
+          ],
+        },
+      ];
+
+      expect(rewriteWelcome(body)).toBe(body);
+    },
+  );
+
+  it('does not rewrite nested customer content', () => {
+    const customerBlock = {
+      ...legacyParagraph(),
+      content: [],
+      children: [legacyParagraph()],
+    };
+    const body = [customerBlock];
+
+    expect(rewriteWelcome(body)).toBe(body);
+  });
+
+  it('tolerates missing and malformed bodies', () => {
+    expect(rewriteWelcome(undefined)).toBeUndefined();
+    expect(rewriteWelcome(null)).toBeNull();
+    expect(rewriteWelcome('')).toBe('');
+    const body = [{ type: 'paragraph', content: [null, null, null] }];
+
+    expect(rewriteWelcome(body)).toBe(body);
   });
 });

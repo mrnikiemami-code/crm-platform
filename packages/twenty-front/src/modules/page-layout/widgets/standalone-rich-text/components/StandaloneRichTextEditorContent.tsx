@@ -61,12 +61,11 @@ export const StandaloneRichTextEditorContent = ({
   const [initialContent] = useState(() => {
     const parsedBody = parseInitialBlocknote(currentBody);
 
-    // Existing dashboards persisted the product's old upstream Help link. In
-    // read-only mode it is rewritten to the in-app help centre at render time;
-    // the stored body is never modified, and editing still shows it verbatim.
+    // Only the original standard welcome paragraph is eligible for the
+    // read-only Help redirect. Customer-authored content stays unchanged.
     const renderedBody = isEditable
       ? parsedBody
-      : internalizeProductOwnedHelpLinks(parsedBody);
+      : internalizeProductOwnedHelpLinks(parsedBody, widget.universalIdentifier);
 
     return filterSupportedBlocks(renderedBody);
   });
