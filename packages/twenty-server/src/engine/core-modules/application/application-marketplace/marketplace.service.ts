@@ -68,15 +68,14 @@ export class MarketplaceService {
     packageName: string,
     version: string,
   ): Promise<Manifest | null> {
-    const cdnBaseUrl = this.twentyConfigService.get('APP_REGISTRY_CDN_URL');
-    const url = buildRegistryCdnUrl({
-      cdnBaseUrl,
-      packageName,
-      version,
-      filePath: 'manifest.json',
-    });
-
     try {
+      const url = buildRegistryCdnUrl({
+        cdnBaseUrl: this.twentyConfigService.get('APP_REGISTRY_CDN_URL'),
+        packageName,
+        version,
+        filePath: 'manifest.json',
+      });
+
       const { data } = await this.getRegistryClient().get(url, {
         timeout: 5_000,
       });
@@ -87,9 +86,7 @@ export class MarketplaceService {
 
       return data as Manifest;
     } catch {
-      this.logger.debug(
-        `Could not fetch manifest from CDN for ${packageName}@${version}`,
-      );
+      this.logger.debug('Could not fetch manifest from the configured CDN');
 
       return null;
     }
@@ -100,15 +97,14 @@ export class MarketplaceService {
     version: string,
     filePath: string,
   ): Promise<Buffer | null> {
-    const cdnBaseUrl = this.twentyConfigService.get('APP_REGISTRY_CDN_URL');
-    const url = buildRegistryCdnUrl({
-      cdnBaseUrl,
-      packageName,
-      version,
-      filePath,
-    });
-
     try {
+      const url = buildRegistryCdnUrl({
+        cdnBaseUrl: this.twentyConfigService.get('APP_REGISTRY_CDN_URL'),
+        packageName,
+        version,
+        filePath,
+      });
+
       const { data } = await this.getRegistryClient().get<ArrayBuffer>(url, {
         timeout: 10_000,
         responseType: 'arraybuffer',
@@ -117,9 +113,7 @@ export class MarketplaceService {
 
       return Buffer.from(data);
     } catch {
-      this.logger.debug(
-        `Could not fetch asset "${filePath}" from CDN for ${packageName}@${version}`,
-      );
+      this.logger.debug('Could not fetch asset from the configured CDN');
 
       return null;
     }

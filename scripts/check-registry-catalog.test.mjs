@@ -5,8 +5,10 @@ import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { test } from 'node:test';
 
-import { buildRegistrySearchUrl } from '../packages/twenty-server/src/engine/core-modules/application/application-marketplace/utils/build-registry-search-url.util.ts';
+import { loadRegistryUrlUtilities } from './registry-url-test-loader.mjs';
 import { getRegistryHttpClientOptions } from '../packages/twenty-server/src/engine/core-modules/application/application-marketplace/utils/get-registry-http-client-options.util.ts';
+
+const { buildRegistrySearchUrl } = await loadRegistryUrlUtilities();
 
 const repo = new URL('../', import.meta.url);
 const read = (path) => readFileSync(new URL(path, repo), 'utf8');
@@ -115,7 +117,7 @@ test('search URLs cannot put credentials or non-HTTP schemes on the wire', () =>
         size: 250,
         from: 0,
       }),
-      /Invalid registry search origin/,
+      /Invalid or prohibited registry URL/,
     );
   }
 });

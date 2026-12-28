@@ -3,6 +3,7 @@ import { Injectable } from '@nestjs/common';
 import { isAbsoluteUrl, isDefined, isNonEmptyArray } from 'twenty-shared/utils';
 
 import { buildRegistryCdnUrl } from 'src/engine/core-modules/application/application-marketplace/utils/build-registry-cdn-url.util';
+import { parseRegistryHttpUrl } from 'src/engine/core-modules/application/application-marketplace/utils/registry-url.util';
 import { type ApplicationRegistrationEntity } from 'src/engine/core-modules/application/application-registration/application-registration.entity';
 import { ApplicationRegistrationSourceType } from 'src/engine/core-modules/application/application-registration/enums/application-registration-source-type.enum';
 import { toGalleryImagePaths } from 'src/engine/core-modules/application/application-registration/utils/to-gallery-image-paths.util';
@@ -17,7 +18,7 @@ type AssetSourceFields = Pick<
 // Assets stored as instance-global server files (TARBALL, LOCAL, rehosted NPM)
 // are served path-addressed under /files/application-registrations; NPM assets
 // not yet rehosted are served straight from the registry CDN; absolute URLs
-// pass through untouched.
+// pass through only if they satisfy the outbound URL policy.
 @Injectable()
 export class ApplicationRegistrationAssetUrlService {
   constructor(private readonly twentyConfigService: TwentyConfigService) {}
@@ -94,7 +95,11 @@ export class ApplicationRegistrationAssetUrlService {
     }
 
     if (isAbsoluteUrl(path)) {
-      return path;
+      try {
+        return parseRegistryHttpUrl(path).href;
+      } catch {
+        return null;
+      }
     }
 
     if (
@@ -102,12 +107,17 @@ export class ApplicationRegistrationAssetUrlService {
       isDefined(registration.sourcePackage) &&
       isDefined(registration.latestAvailableVersion)
     ) {
-      return buildRegistryCdnUrl({
-        cdnBaseUrl: this.twentyConfigService.get('APP_REGISTRY_CDN_URL'),
-        packageName: registration.sourcePackage,
-        version: registration.latestAvailableVersion,
-        filePath: path,
-      });
+      try {
+        return buildRegistryCdnUrl({
+          cdnBaseUrl: this.twentyConfigService.get('APP_REGISTRY_CDN_URL'),
+          packageName: registration.sourcePackage,
+          version: registration.latestAvailableVersion,
+          filePath: path,
+        });
+      } catch {
+        // An unavailable CDN asset must not break the catalog query.
+        return null;
+      }
     }
 
     return null;

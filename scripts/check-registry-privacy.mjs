@@ -212,11 +212,12 @@ async function checkRegistry(t, safeMode, useProxy) {
     : undefined;
   configureProxyEnvironment(t, proxy?.url);
   let searchKeyword = 'crm-app';
+  let configuredCdn = cdn.url;
   const config = {
     get: (key) =>
       ({
         APP_REGISTRY_URL: registry.url,
-        APP_REGISTRY_CDN_URL: cdn.url,
+        APP_REGISTRY_CDN_URL: configuredCdn,
         APP_REGISTRY_SEARCH_KEYWORD: searchKeyword,
         OUTBOUND_HTTP_SAFE_MODE_ENABLED: safeMode,
         OUTBOUND_HTTP_ALLOWED_INTERNAL_HOSTS: ['127.0.0.1'],
@@ -325,6 +326,55 @@ async function checkRegistry(t, safeMode, useProxy) {
     },
   );
   await t.test(
+    'validate base URLs and keep registry tokens out of same-origin CDN paths',
+    async () => {
+      const beforeRegistry = registry.calls.length;
+      const beforeCdn = cdn.calls.length;
+      try {
+        configuredCdn = cdn.url.replace('://', '://user:synthetic-secret@');
+        assert.equal(await marketplace.fetchManifestFromRegistryCdn('demo', '1.0.0'), null);
+        assert.equal(await marketplace.fetchAssetFromRegistryCdn('demo', '1.0.0', 'logo.svg'), null);
+        await assert.rejects(
+          packages.fetchTarballUrl(
+            registry.url.replace('://', '://user:synthetic-secret@'),
+            'demo',
+            'latest',
+            token,
+          ),
+          /registry URL is not configured/,
+        );
+        assert.equal(registry.calls.length, beforeRegistry);
+        assert.equal(cdn.calls.length, beforeCdn);
+
+        configuredCdn = registry.url + '/cdn';
+        const configuredRegistry = registry.url + '/npm';
+        await packages.downloadTarball(
+          configuredRegistry + '/demo.tgz',
+          configuredRegistry,
+          token,
+        );
+        assert.equal(registry.calls.at(-1).auth, 'Bearer ' + token);
+        await packages.downloadTarball(
+          configuredCdn + '/demo.tgz?sig=synthetic',
+          configuredRegistry,
+          token,
+        );
+        assert.equal(registry.calls.at(-1).auth, undefined);
+        await assert.rejects(
+          packages.downloadTarball(
+            registry.url + '/elsewhere/demo.tgz',
+            configuredRegistry,
+            token,
+          ),
+          /origin or path is not configured/,
+        );
+        assert.equal(registry.calls.length, beforeRegistry + 2);
+      } finally {
+        configuredCdn = cdn.url;
+      }
+    },
+  );
+  await t.test(
     'refuse third origin, embedded credentials and redirects',
     async () => {
       const count = registry.calls.length;
@@ -334,7 +384,7 @@ async function checkRegistry(t, safeMode, useProxy) {
       ]) {
         await assert.rejects(
           packages.downloadTarball(url, registry.url, token),
-          /origin is not configured/,
+          /origin or path is not configured/,
         );
       }
       assert.equal(registry.calls.length, count);

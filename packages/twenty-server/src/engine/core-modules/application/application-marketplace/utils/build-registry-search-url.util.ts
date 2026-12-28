@@ -1,3 +1,5 @@
+import { getRegistryBaseUrl } from './registry-url.util';
+
 export const buildRegistrySearchUrl = ({
   registryUrl,
   keyword,
@@ -9,15 +11,7 @@ export const buildRegistrySearchUrl = ({
   size: number;
   from: number;
 }): string => {
-  const url = new URL(registryUrl);
-
-  if (
-    !['http:', 'https:'].includes(url.protocol) ||
-    url.username ||
-    url.password
-  ) {
-    throw new Error('Invalid registry search origin');
-  }
+  const url = getRegistryBaseUrl(registryUrl);
 
   url.pathname = `${url.pathname.replace(/\/+$/, '')}/-/v1/search`;
   url.search = new URLSearchParams({
@@ -25,7 +19,6 @@ export const buildRegistrySearchUrl = ({
     size: String(size),
     from: String(from),
   }).toString();
-  url.hash = '';
 
   return url.toString();
 };
