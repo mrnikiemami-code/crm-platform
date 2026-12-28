@@ -3,7 +3,10 @@ import { type Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
 import { AppDetail, fetchMarketplaceAppDetailBySlug } from '@/apps-marketplace';
-import { getCommunityStats } from '@/platform/community';
+import {
+  buildMarketplaceMetadata,
+  getMarketplaceSiteUrl,
+} from '@/apps-marketplace/build-marketplace-metadata';
 import { getRouteI18n } from '@/platform/i18n/get-route-i18n';
 import { getServerI18n } from '@/platform/i18n/get-server-i18n';
 import { resolveLocaleParam } from '@/platform/i18n/resolve-locale-param';
@@ -21,17 +24,17 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   await getRouteI18n(params);
   const i18n = getServerI18n();
-  const { slug } = await params;
+  const { locale: rawLocale, slug } = await params;
+  const locale = resolveLocaleParam(rawLocale);
   const app = await fetchMarketplaceAppDetailBySlug(slug);
 
-  if (app === null) {
-    return { title: i18n._(msg`App not found — Twenty`) };
-  }
-
-  return {
-    title: i18n._(msg`${app.name} — Twenty Apps`),
-    description: app.tagline,
-  };
+  return buildMarketplaceMetadata({
+    title: app?.name ?? i18n._(msg`Apps`),
+    description: app?.tagline,
+    path: `/apps/${encodeURIComponent(slug)}`,
+    locale,
+    indexed: app !== null,
+  });
 }
 
 export default async function AppDetailPage({
@@ -39,12 +42,10 @@ export default async function AppDetailPage({
 }: {
   params: Promise<AppParams>;
 }) {
-  const [, communityStats] = await Promise.all([
-    getRouteI18n(params),
-    getCommunityStats(),
-  ]);
+  await getRouteI18n(params);
   const { locale: rawLocale, slug } = await params;
   const locale = resolveLocaleParam(rawLocale);
+  const siteUrl = getMarketplaceSiteUrl();
   const app = await fetchMarketplaceAppDetailBySlug(slug);
 
   if (app === null) {
@@ -53,17 +54,23 @@ export default async function AppDetailPage({
 
   return (
     <>
-      <JsonLd
-        data={buildBreadcrumbListJsonLd(
-          [
-            { name: 'Home', path: '/' },
-            { name: 'Apps', path: '/apps' },
-            { name: app.name, path: `/apps/${slug}` },
-          ],
-          locale,
-        )}
+      {siteUrl !== undefined && (
+        <JsonLd
+          data={buildBreadcrumbListJsonLd(
+            [
+              { name: 'Home', path: '/' },
+              { name: 'Apps', path: '/apps' },
+              { name: app.name, path: `/apps/${encodeURIComponent(slug)}` },
+            ],
+            locale,
+            siteUrl,
+          )}
+        />
+      )}
+      <Menu
+        communityStats={{ githubStars: null, discordMembers: null }}
+        scheme="light"
       />
-      <Menu communityStats={communityStats} scheme="light" />
       <main>
         <AppDetail app={app} />
       </main>

@@ -5,3 +5,7 @@ STRIPE_SECRET_KEY=
 
 # Enterprise JWT — generate a test RSA keypair for local dev
 ENTERPRISE_JWT_PRIVATE_KEY=
+
+# Apps marketplace — explicit local installation endpoints (no defaults).
+CRM_MARKETPLACE_API_URL=
+CRM_APP_BASE_URL=

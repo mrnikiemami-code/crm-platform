@@ -87,7 +87,7 @@ test('trace headers match only the exact installation origin', () => {
 
 for (const domain of ['twenty.com', 'twenty.dev', 'withtwenty.com',
   'twenty-telemetry.com', 'twenty-companies.com', 'twenty-icons.com',
-  'twenty-help-search.com', 'twentyhq.github.io']) {
+  'twenty-help-search.com', 'twentyhq.github.io', 'twenty-main.com', 'twentyhq.workers.dev']) {
   test('blocked reporting origin: ' + domain, () => {
     const base = 'https://api.' + domain;
     assert.equal(getLocalReportingOptions(base + '/1', base), null);

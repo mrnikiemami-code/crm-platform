@@ -1,3 +1,8 @@
+import 'server-only';
+
+import { getMarketplaceDisplayAssetUrl } from 'twenty-shared/utils';
+
+import { buildAppInstallUrl } from './build-app-install-url';
 import { getAppSlug } from './get-app-slug';
 import { marketplaceGraphqlRequest } from './marketplace-api-fetch';
 import { type MarketplaceApp } from './marketplace-app';
@@ -39,7 +44,8 @@ const normalizeApp = (apiApp: ApiMarketplaceApp): MarketplaceApp => ({
   tagline: apiApp.description,
   author: apiApp.author,
   category: apiApp.category,
-  logoUrl: apiApp.logoUrl ?? undefined,
+  logoUrl: getMarketplaceDisplayAssetUrl(apiApp.logoUrl),
+  installUrl: buildAppInstallUrl(apiApp.id),
   sourcePackage: apiApp.sourcePackage ?? undefined,
   isVetted: apiApp.isVetted,
 });
@@ -57,8 +63,8 @@ export async function fetchMarketplaceApps(): Promise<
     }
 
     return data.publicMarketplaceApps.map(normalizeApp);
-  } catch (error) {
-    console.error('[apps-marketplace] live fetch failed:', error);
+  } catch {
+    console.error('[apps-marketplace] catalog unavailable');
 
     return [];
   }

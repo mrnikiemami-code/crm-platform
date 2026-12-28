@@ -10,8 +10,8 @@ type BreadcrumbItem = { name: string; path: string };
 export const buildBreadcrumbListJsonLd = (
   items: readonly BreadcrumbItem[],
   locale: DocumentationSupportedLanguage,
+  siteUrl = getSiteUrl(),
 ): Record<string, unknown> => {
-  const siteUrl = getSiteUrl();
   const prefix = locale === DOCUMENTATION_DEFAULT_LANGUAGE ? '' : `/${locale}`;
 
   return {

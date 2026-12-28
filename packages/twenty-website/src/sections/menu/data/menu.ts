@@ -77,11 +77,11 @@ export const MENU: {
           icon: IconApps,
           preview: {
             image: '/images/menu/developers.webp',
-            imageAlt: msg`Twenty apps marketplace`,
+            imageAlt: msg`Marketplace`,
             imagePosition: 'center',
             imageScale: 1.6,
             title: msg`Vetted apps for your workspace`,
-            description: msg`Install call recording, enrichment, Slack, Linear and more — every app built and maintained by Twenty.`,
+            description: msg`Extend your CRM`,
           },
         },
         {

@@ -60,6 +60,8 @@ test('all registry bases reject credentials, vendor hosts, invalid protocols and
       'https://registry.example.invalid/npm#fragment',
       'https://api.twenty.com./npm',
       'https://api。twenty.dev/npm',
+      'https://twenty-main.com/npm',
+      'https://preview.twentyhq.workers.dev/npm',
       'ftp://registry.example.invalid/npm',
       'not-a-url',
     ]) {

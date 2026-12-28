@@ -64,6 +64,8 @@ test('upstream DNS domains are not emitted, including case, subdomains and IDNA 
     'https://twenty\u3002dev/docs',
     'https://cdn.withtwenty.com/image.svg',
     'https://twentyhq.github.io/docs',
+    'https://twenty-main.com/docs',
+    'https://preview.twentyhq.workers.dev/docs',
   ]) {
     assert.equal(getRegistryWebsiteUrl(url), undefined, url);
   }

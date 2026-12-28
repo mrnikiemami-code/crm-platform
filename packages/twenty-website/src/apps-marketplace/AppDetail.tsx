@@ -1,5 +1,9 @@
 import { msg } from '@lingui/core/macro';
 import { styled } from '@linaria/react';
+import {
+  getMarketplaceDisplayAssetUrl,
+  getMarketplaceDisplayHttpUrl,
+} from 'twenty-shared/utils';
 
 import { getServerI18n } from '@/platform/i18n/get-server-i18n';
 import {
@@ -14,7 +18,6 @@ import {
 import { Body, Button, ExternalLink, Heading, SectionShell } from '@/ui';
 
 import { AppLogo } from './AppLogo';
-import { buildAppInstallUrl } from './build-app-install-url';
 import { type MarketplaceAppDetail } from './marketplace-app';
 
 const HeroRow = styled.div`
@@ -157,7 +160,11 @@ type AppDetailProps = {
 
 export function AppDetail({ app }: AppDetailProps) {
   const i18n = getServerI18n();
-  const installUrl = buildAppInstallUrl(app.universalIdentifier);
+  const installUrl = app.installUrl;
+  const websiteUrl = getMarketplaceDisplayHttpUrl(app.websiteUrl);
+  const screenshots = app.screenshots
+    .map((image) => getMarketplaceDisplayAssetUrl(image))
+    .filter((image): image is string => image !== undefined);
 
   return (
     <>
@@ -180,12 +187,18 @@ export function AppDetail({ app }: AppDetailProps) {
               {app.tagline}
             </Body>
             <HeroActions>
-              <Button
-                href={installUrl}
-                label={i18n._(msg`Install`)}
-                variant="filled"
-              />
-              <VettedBadge>{i18n._(msg`Vetted by Twenty`)}</VettedBadge>
+              {installUrl !== undefined && (
+                <Button
+                  href={installUrl}
+                  label={i18n._(msg`Install`)}
+                  variant="filled"
+                />
+              )}
+              {app.isVetted && (
+                <VettedBadge>
+                  {i18n._(msg`Vetted apps for your workspace`)}
+                </VettedBadge>
+              )}
             </HeroActions>
           </HeroText>
         </HeroRow>
@@ -194,9 +207,9 @@ export function AppDetail({ app }: AppDetailProps) {
       <SectionShell rhythm="section" scheme="light">
         <ContentGrid>
           <MainColumn>
-            {app.screenshots.length > 0 && (
+            {screenshots.length > 0 && (
               <ScreenshotList>
-                {app.screenshots.map((screenshot) => (
+                {screenshots.map((screenshot) => (
                   <Screenshot
                     key={screenshot}
                     src={screenshot}
@@ -209,12 +222,16 @@ export function AppDetail({ app }: AppDetailProps) {
           </MainColumn>
 
           <Sidebar>
-            <Button
-              href={installUrl}
-              label={i18n._(msg`Install on Twenty`)}
-              variant="filled"
-            />
-            <Divider aria-hidden="true" />
+            {installUrl !== undefined && (
+              <>
+                <Button
+                  href={installUrl}
+                  label={i18n._(msg`Install`)}
+                  variant="filled"
+                />
+                <Divider aria-hidden="true" />
+              </>
+            )}
             <DetailRow>
               <DetailLabel>{i18n._(msg`Developer`)}</DetailLabel>
               <DetailValue>{app.author}</DetailValue>
@@ -231,10 +248,10 @@ export function AppDetail({ app }: AppDetailProps) {
                 <DetailValue>{app.sourcePackage}</DetailValue>
               </DetailRow>
             )}
-            {app.websiteUrl !== undefined && (
+            {websiteUrl !== undefined && (
               <DetailRow>
                 <DetailLabel>{i18n._(msg`Website`)}</DetailLabel>
-                <DetailLink href={app.websiteUrl}>{app.websiteUrl}</DetailLink>
+                <DetailLink href={websiteUrl}>{websiteUrl}</DetailLink>
               </DetailRow>
             )}
           </Sidebar>

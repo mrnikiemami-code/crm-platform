@@ -8,6 +8,9 @@ const blockedDomains = [
   'twenty-icons.com',
   'twenty-help-search.com',
   'twentyhq.github.io',
+  // Website deployment routes and account-specific preview hosts.
+  'twenty-main.com',
+  'twentyhq.workers.dev',
 ];
 
 export const isBlockedOutboundHost = (hostname: string): boolean => {
