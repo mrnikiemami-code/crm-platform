@@ -165,7 +165,7 @@ msgstr "Az adatai törlésre kerültek, és többé nem állíthatók vissza."
 #. js-lingui-explicit-id
 #: src/emails/send-invite-link.email.tsx
 msgid "Join your team on CRM"
-msgstr "Csatlakozzon a csapatához a Twentyn"
+msgstr "Csatlakozzon a csapatához a CRM-ben"
 
 #. js-lingui-explicit-id
 #: src/emails/billing-subscription-renewing.email.tsx
