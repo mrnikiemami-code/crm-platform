@@ -161,6 +161,59 @@ describe('computeFieldMetadataPropertyI18nContext', () => {
     ).toBe('عنوان');
   });
 
+  describe('automatically provisioned relation and ownership labels', () => {
+    it.each([
+      ['timelineActivities', 'Timeline Activities', 'فعالیت‌های خط زمانی'],
+      ['attachments', 'Attachments', 'پیوست‌ها'],
+      ['noteTargets', 'Notes', 'یادداشت‌ها'],
+      ['taskTargets', 'Tasks', 'وظایف'],
+      ['responsibleRoleId', 'Responsible role', 'نقش مسئول'],
+      ['responsibleMember', 'Responsible member', 'مسئول فردی'],
+    ])(
+      'translates the default %s label without changing its source',
+      (name, label, translation) => {
+        expect(resolveFieldLabel({ name, label }, 'fa-IR')).toBe(translation);
+        expect(resolveFieldLabel({ name, label }, 'en')).toBe(label);
+        expect(
+          resolveMetadataEventRecord({
+            metadataName: 'fieldMetadata',
+            record: { name, label, overrides: null },
+            i18nContext: buildCustomApplicationI18nContext('fa-IR'),
+          }).label,
+        ).toBe(translation);
+      },
+    );
+
+    it('does not translate renamed or unrelated fields', () => {
+      expect(
+        resolveFieldLabel({ name: 'noteTargets', label: 'گزارش‌ها' }, 'fa-IR'),
+      ).toBe('گزارش‌ها');
+      expect(
+        resolveFieldLabel({ name: 'customNotes', label: 'Notes' }, 'fa-IR'),
+      ).toBe('Notes');
+    });
+
+    it('keeps translations explicitly supplied by the workspace', () => {
+      const i18nContext = buildCustomApplicationI18nContext('fa-IR');
+      const record = {
+        name: 'responsibleRoleId',
+        label: 'Responsible role',
+        overrides: {
+          [i18nContext.workspaceCustomApplicationUniversalIdentifier as string]:
+            { translations: { 'fa-IR': { label: 'نقش پیگیری' } } },
+        },
+      };
+
+      expect(
+        resolveMetadataEventRecord({
+          metadataName: 'fieldMetadata',
+          record,
+          i18nContext,
+        }).label,
+      ).toBe('نقش پیگیری');
+    });
+  });
+
   describe('custom object system fields', () => {
     const SYSTEM_FIELDS = Object.values(PARTIAL_SYSTEM_FLAT_FIELD_METADATAS);
 

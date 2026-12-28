@@ -8885,6 +8885,18 @@ msgctxt "fieldMetadata.label"
 msgid "Response Status"
 msgstr "وضعیت پاسخ"
 
+#. js-lingui-id: OeB8Pa
+#: src/engine/metadata-modules/object-metadata/constants/custom-object-default-field-properties.constant.ts
+msgctxt "fieldMetadata.label"
+msgid "Responsible member"
+msgstr "مسئول فردی"
+
+#. js-lingui-id: b/RHj3
+#: src/engine/metadata-modules/object-metadata/constants/custom-object-default-field-properties.constant.ts
+msgctxt "fieldMetadata.label"
+msgid "Responsible role"
+msgstr "نقش مسئول"
+
 #. js-lingui-id: Zdd8u/
 #: src/engine/workspace-manager/twenty-standard-application/constants/standard-command-menu-item.constant.ts
 msgctxt "commandMenuItem.shortLabel"

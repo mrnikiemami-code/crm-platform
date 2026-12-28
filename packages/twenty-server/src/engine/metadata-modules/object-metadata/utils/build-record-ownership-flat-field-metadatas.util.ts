@@ -1,4 +1,3 @@
-import { msg } from '@lingui/core/macro';
 import {
   getFieldUniversalIdentifier,
   TWENTY_STANDARD_APPLICATION_UNIVERSAL_IDENTIFIER,
@@ -20,7 +19,10 @@ import {
 import { generateMorphOrRelationFlatFieldMetadataPair } from 'src/engine/metadata-modules/flat-field-metadata/utils/generate-morph-or-relation-flat-field-metadata-pair.util';
 import { getDefaultFlatFieldMetadata } from 'src/engine/metadata-modules/flat-field-metadata/utils/get-default-flat-field-metadata-from-create-field-input.util';
 import { isMorphOrRelationUniversalFlatFieldMetadata } from 'src/engine/metadata-modules/flat-field-metadata/utils/is-morph-or-relation-flat-field-metadata.util';
-import { i18nLabel } from 'src/engine/workspace-manager/twenty-standard-application/utils/i18n-label.util';
+import {
+  RESPONSIBLE_MEMBER_FIELD_LABEL,
+  RESPONSIBLE_ROLE_FIELD_LABEL,
+} from 'src/engine/metadata-modules/object-metadata/constants/custom-object-default-field-properties.constant';
 import { type UniversalFlatFieldMetadata } from 'src/engine/workspace-manager/workspace-migration/universal-flat-entity/types/universal-flat-field-metadata.type';
 import { type UniversalFlatIndexMetadata } from 'src/engine/workspace-manager/workspace-migration/universal-flat-entity/types/universal-flat-index-metadata.type';
 import { type UniversalFlatObjectMetadata } from 'src/engine/workspace-manager/workspace-migration/universal-flat-entity/types/universal-flat-object-metadata.type';
@@ -112,7 +114,7 @@ export const buildRecordOwnershipFlatFieldMetadatas = ({
             ),
             type: FieldMetadataType.UUID,
             name: RECORD_OWNERSHIP_ROLE_FIELD_NAME,
-            label: i18nLabel(msg`Responsible role`),
+            label: RESPONSIBLE_ROLE_FIELD_LABEL,
             icon: 'IconUsers',
             isSystem: true,
             isNullable: true,
@@ -178,7 +180,7 @@ export const buildRecordOwnershipFlatFieldMetadatas = ({
     isSystemSideEffect: true,
     createFieldInput: {
       name: RESPONSIBLE_MEMBER_FIELD_NAME,
-      label: i18nLabel(msg`Responsible member`),
+      label: RESPONSIBLE_MEMBER_FIELD_LABEL,
       icon: 'IconUsers',
       type: FieldMetadataType.RELATION,
       isNullable: true,
