@@ -24423,6 +24423,7 @@ msgstr "Could not save ownership changes. Check your permissions and try again."
 
 #. js-lingui-id: 8yZLlR
 #: src/modules/object-record/record-table/components/RecordTableOwnershipDialog.tsx
+#: src/modules/object-record/record-table/components/RecordTableSelectionActions.tsx
 msgid "Edit ownership"
 msgstr "Edit ownership"
 

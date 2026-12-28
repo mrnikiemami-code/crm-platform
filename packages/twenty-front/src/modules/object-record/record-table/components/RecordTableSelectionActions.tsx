@@ -1,5 +1,5 @@
-import { ContextStoreComponentInstanceContext } from '@/context-store/states/contexts/ContextStoreComponentInstanceContext';
 import { isLayoutCustomizationModeEnabledState } from '@/layout-customization/states/isLayoutCustomizationModeEnabledState';
+import { type EnrichedObjectMetadataItem } from '@/object-metadata/types/EnrichedObjectMetadataItem';
 import { isMetadataWritabilityRestricted } from '@/object-record/read-only/utils/internal/isMetadataWritabilityRestricted';
 import { isRecordFieldReadOnly } from '@/object-record/read-only/utils/isRecordFieldReadOnly';
 import { hasAnySoftDeleteFilterOnViewComponentSelector } from '@/object-record/record-filter/states/hasAnySoftDeleteFilterOnView';
@@ -11,18 +11,26 @@ import { selectedRowIdsComponentSelector } from '@/object-record/record-table/st
 import { canUseRecordTableWriteActions } from '@/object-record/record-table/utils/canUseRecordTableWriteActions';
 import { getRecordOwnershipFields } from '@/object-record/record-table/utils/getRecordOwnershipFields';
 import { useDialog } from '@/ui/layout/dialog/hooks/useDialog';
-import { useAvailableComponentInstanceIdOrThrow } from '@/ui/utilities/state/component-state/hooks/useAvailableComponentInstanceIdOrThrow';
 import { useAtomComponentSelectorValue } from '@/ui/utilities/state/jotai/hooks/useAtomComponentSelectorValue';
 import { useAtomComponentStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomComponentStateValue';
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
 import { styled } from '@linaria/react';
-import { plural, t } from '@lingui/core/macro';
+import { t } from '@lingui/core/macro';
 import { useState } from 'react';
 import { CoreObjectNameSingular } from 'twenty-shared/types';
 import { isDefined } from 'twenty-shared/utils';
 import { IconUsers } from 'twenty-ui/icon';
 import { Button } from 'twenty-ui/primitives/input';
 import { themeCssVariables } from 'twenty-ui/theme-constants';
+import { type ObjectPermission } from '~/generated-metadata/graphql';
+
+const StyledActionButtonContainer = styled.div`
+  flex-shrink: 0;
+
+  @media print {
+    display: none;
+  }
+`;
 
 const StyledSelectionActions = styled.div`
   align-items: center;
@@ -37,16 +45,23 @@ const StyledSelectionActions = styled.div`
   }
 `;
 
-export const RecordTableSelectionActions = ({
-  showDeleteButton = true,
-}: {
+type RecordTableSelectionActionsContentProps = {
+  objectMetadataItem: EnrichedObjectMetadataItem;
+  objectPermissions: ObjectPermission;
+  recordTableId: string;
   showDeleteButton?: boolean;
-}) => {
-  const { objectMetadataItem, objectPermissions, recordTableId } =
-    useRecordTableContextOrThrow();
-  const contextStoreInstanceId = useAvailableComponentInstanceIdOrThrow(
-    ContextStoreComponentInstanceContext,
-  );
+  placement?: 'table' | 'header';
+  isSelectionDisabled?: boolean;
+};
+
+export const RecordTableSelectionActionsContent = ({
+  objectMetadataItem,
+  objectPermissions,
+  recordTableId,
+  showDeleteButton = true,
+  placement = 'table',
+  isSelectionDisabled = false,
+}: RecordTableSelectionActionsContentProps) => {
   const selectedRowIds = useAtomComponentSelectorValue(
     selectedRowIdsComponentSelector,
     recordTableId,
@@ -64,7 +79,7 @@ export const RecordTableSelectionActions = ({
   );
   const { openDialog } = useDialog();
   const [ownershipRecordIds, setOwnershipRecordIds] = useState<string[]>([]);
-  const ownershipDialogId = `${contextStoreInstanceId}-edit-record-ownership`;
+  const ownershipDialogId = `${recordTableId}-edit-record-ownership`;
 
   const canUseWriteActions =
     objectPermissions.canReadObjectRecords &&
@@ -101,46 +116,60 @@ export const RecordTableSelectionActions = ({
 
   const selectedRecordIds = [...new Set(selectedRowIds)];
   const hasExplicitSelection =
-    !hasUserSelectedAllRows && selectedRecordIds.length > 0;
+    !isSelectionDisabled &&
+    !hasUserSelectedAllRows &&
+    selectedRecordIds.length > 0;
+
+  const actions = (
+    <>
+      {canEditOwnership && (
+        <StyledActionButtonContainer data-globally-prevent-click-outside>
+          <Button
+            startIcon={<IconUsers />}
+            size="sm"
+            variant="outline"
+            disabled={!hasExplicitSelection}
+            onClick={() => {
+              if (!hasExplicitSelection) {
+                return;
+              }
+              setOwnershipRecordIds(selectedRecordIds);
+              openDialog(ownershipDialogId);
+            }}
+          >
+            {t`Edit ownership`}
+          </Button>
+        </StyledActionButtonContainer>
+      )}
+      {canDelete && (
+        <RecordTableDeleteButton
+          recordTableId={recordTableId}
+          recordIds={selectedRecordIds}
+          disabled={!hasExplicitSelection}
+        />
+      )}
+    </>
+  );
 
   return (
     <>
-      {hasExplicitSelection && (canEditOwnership || canDelete) && (
-        <StyledSelectionActions
-          aria-label={t`Selected record actions`}
-          role="group"
-          data-globally-prevent-click-outside
-        >
-          <span>
-            {plural(selectedRecordIds.length, {
-              one: '# record selected',
-              other: '# records selected',
-            })}
-          </span>
-          {canEditOwnership && (
-            <Button
-              startIcon={<IconUsers />}
-              size="sm"
-              variant="outline"
-              onClick={() => {
-                setOwnershipRecordIds(selectedRecordIds);
-                openDialog(ownershipDialogId);
-              }}
-            >
-              {t`Access`}
-            </Button>
-          )}
-          {canDelete && (
-            <RecordTableDeleteButton
-              recordTableId={recordTableId}
-              recordIds={selectedRecordIds}
-            />
-          )}
-        </StyledSelectionActions>
+      {placement === 'header' ? (
+        actions
+      ) : (
+        (canEditOwnership || canDelete) && (
+          <StyledSelectionActions
+            aria-label={t`Selected record actions`}
+            role="group"
+            data-globally-prevent-click-outside
+          >
+            {actions}
+          </StyledSelectionActions>
+        )
       )}
       {canEditOwnership && ownershipRecordIds.length > 0 && (
         <RecordTableOwnershipDialog
           dialogId={ownershipDialogId}
+          recordTableId={recordTableId}
           objectMetadataItem={objectMetadataItem}
           recordIds={ownershipRecordIds}
           roleField={canEditRole ? roleField : undefined}
@@ -149,5 +178,23 @@ export const RecordTableSelectionActions = ({
         />
       )}
     </>
+  );
+};
+
+export const RecordTableSelectionActions = ({
+  showDeleteButton = true,
+}: {
+  showDeleteButton?: boolean;
+}) => {
+  const { objectMetadataItem, objectPermissions, recordTableId } =
+    useRecordTableContextOrThrow();
+
+  return (
+    <RecordTableSelectionActionsContent
+      objectMetadataItem={objectMetadataItem}
+      objectPermissions={objectPermissions}
+      recordTableId={recordTableId}
+      showDeleteButton={showDeleteButton}
+    />
   );
 };

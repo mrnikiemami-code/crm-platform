@@ -25520,8 +25520,9 @@ msgstr "تغییر مسئولیت ذخیره نشد. مجوزهای خود را 
 
 #. js-lingui-id: 8yZLlR
 #: src/modules/object-record/record-table/components/RecordTableOwnershipDialog.tsx
+#: src/modules/object-record/record-table/components/RecordTableSelectionActions.tsx
 msgid "Edit ownership"
-msgstr "تغییر مسئولیت"
+msgstr "تعیین مسئول"
 
 #. js-lingui-id: DCu9E9
 #: src/modules/object-record/record-table/components/RecordTableOwnershipDialog.tsx

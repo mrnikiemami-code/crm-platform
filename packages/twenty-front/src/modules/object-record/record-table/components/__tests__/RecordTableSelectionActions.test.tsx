@@ -1,4 +1,5 @@
-import { RecordTableSelectionActions } from '@/object-record/record-table/components/RecordTableSelectionActions';
+import { RecordTableSelectionActions, RecordTableSelectionActionsContent } from '@/object-record/record-table/components/RecordTableSelectionActions';
+import { useRecordTableContextOrThrow } from '@/object-record/record-table/contexts/RecordTableContext';
 import { i18n } from '@lingui/core';
 import { I18nProvider } from '@lingui/react';
 import { render, screen } from '@testing-library/react';
@@ -113,7 +114,7 @@ describe('RecordTableSelectionActions', () => {
 
   it('opens ownership for a snapshot of the explicitly selected IDs', async () => {
     const { rerender } = render(renderActions());
-    await userEvent.click(screen.getByRole('button', { name: 'Access' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Edit ownership' }));
     mockSelectedRowIds = ['another'];
     rerender(renderActions());
 
@@ -139,11 +140,11 @@ describe('RecordTableSelectionActions', () => {
     );
   });
 
-  it('does not duplicate the delete button when the index header owns it', () => {
+  it('can omit the delete button when it is rendered separately', () => {
     render(renderActions(false));
 
     expect(
-      screen.getByRole('button', { name: 'Access' }),
+      screen.getByRole('button', { name: 'Edit ownership' }),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: 'Delete' }),
@@ -151,27 +152,71 @@ describe('RecordTableSelectionActions', () => {
   });
 
   it.each([
-    'select all',
     'deleted view',
     'system object',
     'missing permissions',
-    'empty selection',
   ])('does not offer table write actions for %s', (scenario) => {
-    mockHasUserSelectedAllRows = scenario === 'select all';
+    mockHasUserSelectedAllRows = false;
     mockIsDeletedView = scenario === 'deleted view';
     mockIsSystem = scenario === 'system object';
     mockCanUpdate = scenario !== 'missing permissions';
     mockCanDelete = scenario !== 'missing permissions';
-    if (scenario === 'empty selection') {
-      mockSelectedRowIds = [];
-    }
     render(renderActions());
 
     expect(
-      screen.queryByRole('button', { name: 'Access' }),
+      screen.queryByRole('button', { name: 'Edit ownership' }),
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: 'Delete' }),
     ).not.toBeInTheDocument();
   });
+
+  it('renders the header action without a selection bar or a layout change', () => {
+    const HeaderActions = () => {
+      const context = useRecordTableContextOrThrow();
+      return (
+        <RecordTableSelectionActionsContent
+          {...context}
+          placement="header"
+          showDeleteButton={false}
+        />
+      );
+    };
+    const content = (
+      <I18nProvider i18n={i18n}>
+        <HeaderActions />
+      </I18nProvider>
+    );
+    mockSelectedRowIds = [];
+    const { rerender } = render(content);
+    const button = screen.getByRole('button', { name: 'Edit ownership' });
+    expect(button).toBeDisabled();
+    expect(screen.queryByRole('group')).not.toBeInTheDocument();
+
+    mockSelectedRowIds = ['first'];
+    rerender(
+      <I18nProvider i18n={i18n}>
+        <HeaderActions />
+      </I18nProvider>,
+    );
+    expect(screen.getByRole('button', { name: 'Edit ownership' })).toBe(button);
+    expect(button).toBeEnabled();
+    expect(screen.queryByRole('group')).not.toBeInTheDocument();
+  });
+
+  it.each(['select all', 'empty selection'])(
+    'keeps the action positions stable but disabled for %s',
+    (scenario) => {
+      mockHasUserSelectedAllRows = scenario === 'select all';
+      if (scenario === 'empty selection') {
+        mockSelectedRowIds = [];
+      }
+      render(renderActions());
+
+      expect(
+        screen.getByRole('button', { name: 'Edit ownership' }),
+      ).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Delete' })).toBeDisabled();
+    },
+  );
 });

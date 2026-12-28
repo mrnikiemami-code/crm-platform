@@ -21,9 +21,6 @@ jest.mock('@apollo/client/react', () => ({
 jest.mock('@/object-record/hooks/useUpdateManyRecords', () => ({
   useUpdateManyRecords: () => ({ updateManyRecords: mockUpdateManyRecords }),
 }));
-jest.mock('@/object-record/record-table/contexts/RecordTableContext', () => ({
-  useRecordTableContextOrThrow: () => ({ recordTableId: 'table-id' }),
-}));
 jest.mock(
   '@/object-record/record-table/hooks/internal/useResetTableRowSelection',
   () => ({
@@ -103,7 +100,14 @@ jest.mock('@/ui/utilities/state/jotai/hooks/useAtomStateValue', () => ({
   }),
 }));
 jest.mock('twenty-ui/primitives/surfaces', () => ({
-  Dialog: { Popup: 'section', Title: 'h2', Description: 'p' },
+  Dialog: {
+    Popup: 'section',
+    Header: 'header',
+    Body: 'div',
+    Footer: 'footer',
+    Title: 'h2',
+    Description: 'p',
+  },
 }));
 
 const renderDialog = () => {
@@ -112,6 +116,7 @@ const renderDialog = () => {
     <I18nProvider i18n={i18n}>
       <RecordTableOwnershipDialog
         dialogId="ownership-dialog-id"
+        recordTableId="table-id"
         objectMetadataItem={
           {
             id: 'object-id',

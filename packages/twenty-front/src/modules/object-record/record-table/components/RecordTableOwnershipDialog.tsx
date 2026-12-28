@@ -5,7 +5,6 @@ import { DEFAULT_MUTATION_BATCH_SIZE } from '@/object-record/constants/DefaultMu
 import { useUpdateManyRecords } from '@/object-record/hooks/useUpdateManyRecords';
 import { RECORD_OWNERSHIP_ROLE_OPTIONS } from '@/object-record/record-table/graphql/queries/recordOwnershipRoleOptions';
 import { useResetTableRowSelection } from '@/object-record/record-table/hooks/internal/useResetTableRowSelection';
-import { useRecordTableContextOrThrow } from '@/object-record/record-table/contexts/RecordTableContext';
 import { useRecordsForSelect } from '@/object-record/select/hooks/useRecordsForSelect';
 import { DialogInstance } from '@/ui/layout/dialog/components/DialogInstance';
 import { useDialog } from '@/ui/layout/dialog/hooks/useDialog';
@@ -32,24 +31,10 @@ const OWNERSHIP_PICKER_PAGE_SIZE = QUERY_MAX_RECORDS;
 const OWNERSHIP_PICKER_DEBOUNCE_MS = 300;
 const OWNERSHIP_MEMBER_FIELDS = { id: true, name: true } as const;
 
-const StyledPopup = styled(Dialog.Popup)`
-  display: flex;
-  flex-direction: column;
-  gap: ${themeCssVariables.spacing[3]};
-  max-width: calc(100vw - ${themeCssVariables.spacing[8]});
-  width: 380px;
-`;
-
 const StyledFields = styled.div`
   display: flex;
   flex-direction: column;
   gap: ${themeCssVariables.spacing[4]};
-`;
-
-const StyledActions = styled.div`
-  display: flex;
-  gap: ${themeCssVariables.spacing[2]};
-  justify-content: flex-end;
 `;
 
 const StyledMessage = styled.div`
@@ -202,6 +187,7 @@ const OwnershipMemberSelect = ({
 
 type RecordTableOwnershipDialogProps = {
   dialogId: string;
+  recordTableId: string;
   objectMetadataItem: EnrichedObjectMetadataItem;
   recordIds: string[];
   roleField?: FieldMetadataItem;
@@ -211,13 +197,13 @@ type RecordTableOwnershipDialogProps = {
 
 export const RecordTableOwnershipDialog = ({
   dialogId,
+  recordTableId,
   objectMetadataItem,
   recordIds,
   roleField,
   memberField,
   onClose,
 }: RecordTableOwnershipDialogProps) => {
-  const { recordTableId } = useRecordTableContextOrThrow();
   const { closeDialog } = useDialog();
   const { resetTableRowSelection } = useResetTableRowSelection(recordTableId);
   const { updateManyRecords } = useUpdateManyRecords({
@@ -300,75 +286,87 @@ export const RecordTableOwnershipDialog = ({
       renderInDocumentBody
     >
       {(popupProps) => (
-        <StyledPopup {...popupProps} data-globally-prevent-click-outside>
-          <Dialog.Title>{t`Edit ownership`}</Dialog.Title>
-          <Dialog.Description>
-            {plural(recordIds.length, {
-              one: 'Change ownership for # selected record.',
-              other: 'Change ownership for # selected records.',
-            })}
-          </Dialog.Description>
-          <StyledFields>
-            {isDefined(roleField) && (
-              <>
-                <Select<string>
-                  dropdownId={`${dialogId}-responsible-role`}
-                  label={t`Responsible role`}
-                  value={role}
-                  options={[
-                    { value: KEEP_OWNERSHIP, label: t`Leave unchanged` },
-                    ...(roleField.isNullable
-                      ? [{ value: CLEAR_OWNERSHIP, label: t`Clear role` }]
-                      : []),
-                    ...(data?.recordOwnershipRoleOptions ?? []).map(
-                      ({ id, label }) => ({ value: id, label }),
-                    ),
-                  ]}
-                  withSearchInput
-                  fullWidth
-                  dropdownWidthAuto
-                  isDropdownInModal
-                  needIconCheck
-                  disabled={isSaving || loading}
-                  onChange={setRole}
-                />
-                {loading && (
-                  <StyledMessage role="status">{t`Loading roles…`}</StyledMessage>
-                )}
-                {isDefined(error) && (
-                  <div>
-                    <StyledMessage role="alert">{t`Could not load roles.`}</StyledMessage>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => void refetch().catch(() => undefined)}
-                      disabled={loading || isSaving}
-                    >{t`Retry`}</Button>
-                  </div>
-                )}
-              </>
-            )}
-            {isDefined(memberField) && (
-              <OwnershipMemberSelect
-                dropdownId={`${dialogId}-responsible-member`}
-                value={member}
-                onChange={setMember}
-                allowClear={memberField.isNullable === true}
-                disabled={isSaving}
-              />
-            )}
-          </StyledFields>
-          {isTooManySelectedRecords && (
-            <StyledMessage role="alert">
-              {plural(maximumBatchSize, {
-                one: 'Select at most # record to edit ownership in one update.',
-                other:
-                  'Select at most # records to edit ownership in one update.',
+        <Dialog.Popup {...popupProps} data-globally-prevent-click-outside>
+          <Dialog.Header>
+            <Dialog.Title style={{ textAlign: 'start', margin: 0 }}>
+              {t`Edit ownership`}
+            </Dialog.Title>
+            <Dialog.Description>
+              {plural(recordIds.length, {
+                one: 'Change ownership for # selected record.',
+                other: 'Change ownership for # selected records.',
               })}
-            </StyledMessage>
-          )}
-          {saveError && <StyledMessage role="alert">{saveError}</StyledMessage>}
-          <StyledActions>
+            </Dialog.Description>
+          </Dialog.Header>
+          <Dialog.Body>
+            <StyledFields>
+              {isDefined(roleField) && (
+                <>
+                  <Select<string>
+                    dropdownId={`${dialogId}-responsible-role`}
+                    label={t`Responsible role`}
+                    value={role}
+                    options={[
+                      { value: KEEP_OWNERSHIP, label: t`Leave unchanged` },
+                      ...(roleField.isNullable
+                        ? [{ value: CLEAR_OWNERSHIP, label: t`Clear role` }]
+                        : []),
+                      ...(data?.recordOwnershipRoleOptions ?? []).map(
+                        ({ id, label }) => ({ value: id, label }),
+                      ),
+                    ]}
+                    withSearchInput
+                    fullWidth
+                    dropdownWidthAuto
+                    isDropdownInModal
+                    needIconCheck
+                    disabled={isSaving || loading}
+                    onChange={setRole}
+                  />
+                  {loading && (
+                    <StyledMessage role="status">
+                      {t`Loading roles…`}
+                    </StyledMessage>
+                  )}
+                  {isDefined(error) && (
+                    <div>
+                      <StyledMessage role="alert">
+                        {t`Could not load roles.`}
+                      </StyledMessage>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => void refetch().catch(() => undefined)}
+                        disabled={loading || isSaving}
+                      >
+                        {t`Retry`}
+                      </Button>
+                    </div>
+                  )}
+                </>
+              )}
+              {isDefined(memberField) && (
+                <OwnershipMemberSelect
+                  dropdownId={`${dialogId}-responsible-member`}
+                  value={member}
+                  onChange={setMember}
+                  allowClear={memberField.isNullable === true}
+                  disabled={isSaving}
+                />
+              )}
+              {isTooManySelectedRecords && (
+                <StyledMessage role="alert">
+                  {plural(maximumBatchSize, {
+                    one: 'Select at most # record to edit ownership in one update.',
+                    other:
+                      'Select at most # records to edit ownership in one update.',
+                  })}
+                </StyledMessage>
+              )}
+              {saveError && <StyledMessage role="alert">{saveError}</StyledMessage>}
+            </StyledFields>
+          </Dialog.Body>
+          <Dialog.Footer>
             <Button variant="outline" onClick={handleClose} disabled={isSaving}>
               {t`Cancel`}
             </Button>
@@ -379,8 +377,8 @@ export const RecordTableOwnershipDialog = ({
             >
               {isSaving ? t`Saving…` : t`Save changes`}
             </Button>
-          </StyledActions>
-        </StyledPopup>
+          </Dialog.Footer>
+        </Dialog.Popup>
       )}
     </DialogInstance>
   );
