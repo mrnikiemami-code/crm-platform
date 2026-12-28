@@ -1,3 +1,4 @@
+import { normalizeLocalizedDigitsToAscii } from '@/localization/utils/jalali/normalizeLocalizedDigitsToAscii';
 import { Select } from '@/ui/input/components/Select';
 import { SettingsTextInput } from '@/ui/input/components/SettingsTextInput';
 import { RelativeDatePickerCalendarNavigation } from '@/ui/input/components/internal/date/components/RelativeDatePickerCalendarNavigation';
@@ -5,7 +6,8 @@ import { RELATIVE_DATE_DIRECTION_SELECT_OPTIONS } from '@/ui/input/components/in
 import { RELATIVE_DATETIME_UNITS } from '@/ui/input/components/internal/date/constants/RelativeDateTimeUnits';
 import { RELATIVE_DATE_UNITS } from '@/ui/input/components/internal/date/constants/RelativeDateUnits';
 
-import { plural, t } from '@lingui/core/macro';
+import { plural } from '@lingui/core/macro';
+import { useLingui } from '@lingui/react/macro';
 import { styled } from '@linaria/react';
 import { useState } from 'react';
 import { type Nullable } from 'twenty-shared/types';
@@ -32,6 +34,26 @@ const StyledControlsRow = styled.div`
   align-items: center;
   display: flex;
   gap: ${themeCssVariables.spacing[1]};
+
+  &[data-fit-to-container='true'] {
+    flex-wrap: wrap;
+    gap: ${themeCssVariables.spacing[2]};
+  }
+
+  &[data-fit-to-container='true'] > :first-child,
+  &[data-fit-to-container='true'] > :last-child {
+    flex: 1 1 90px;
+    min-width: 0;
+  }
+  &[data-fit-to-container='true'] > :nth-child(2) {
+    flex: 0 0 56px;
+    max-width: 100%;
+
+    input {
+      min-width: 0;
+      text-align: center;
+    }
+  }
 `;
 
 type RelativeDatePickerHeaderProps = {
@@ -41,6 +63,7 @@ type RelativeDatePickerHeaderProps = {
   unit: RelativeDateFilterUnit;
   onChange?: (value: RelativeDateFilter) => void;
   isFormField?: boolean;
+  fitToContainer?: boolean;
   readonly?: boolean;
   unitDropdownWidth?: number;
   allowIntraDayUnits?: boolean;
@@ -57,6 +80,7 @@ export const RelativeDatePickerHeader = ({
   unit,
   amount,
   isFormField,
+  fitToContainer = false,
   onChange,
   readonly,
   unitDropdownWidth,
@@ -67,6 +91,7 @@ export const RelativeDatePickerHeader = ({
   prevMonthButtonDisabled,
   nextMonthButtonDisabled,
 }: RelativeDatePickerHeaderProps) => {
+  const { i18n, t } = useLingui();
   const amountString = amount?.toString() ?? '';
 
   const amountTextValue = direction === 'THIS' ? '' : amountString;
@@ -110,7 +135,7 @@ export const RelativeDatePickerHeader = ({
 
   return (
     <StyledContainer noPadding={isFormField ?? false}>
-      <StyledControlsRow>
+      <StyledControlsRow data-fit-to-container={fitToContainer}>
         <Select
           dropdownId={`direction-select-${instanceId}`}
           value={direction}
@@ -133,16 +158,25 @@ export const RelativeDatePickerHeader = ({
               unit: unit,
             });
           }}
-          options={RELATIVE_DATE_DIRECTION_SELECT_OPTIONS}
+          options={RELATIVE_DATE_DIRECTION_SELECT_OPTIONS.map(
+            ({ value, label }) => ({
+              value,
+              label: i18n._(label),
+            }),
+          )}
+          dropdownWidthAuto={fitToContainer}
           fullWidth
           disabled={readonly}
         />
         <SettingsTextInput
           instanceId={`relative-date-picker-amount-${instanceId}`}
-          width={50}
+          width={fitToContainer ? undefined : 50}
           value={draftAmountValue}
           onChange={(text) => {
-            const amountString = text.replace(/[^0-9]|^0+/g, '');
+            const amountString = normalizeLocalizedDigitsToAscii(text).replace(
+              /[^0-9]|^0+/g,
+              '',
+            );
             setDraftAmountValue(amountString);
 
             const amount = parseInt(amountString);
@@ -184,6 +218,7 @@ export const RelativeDatePickerHeader = ({
           options={unitSelectOptions}
           disabled={readonly}
           dropdownWidth={unitDropdownWidth}
+          dropdownWidthAuto={fitToContainer}
         />
       </StyledControlsRow>
       {isDefined(calendarMonthDate) &&

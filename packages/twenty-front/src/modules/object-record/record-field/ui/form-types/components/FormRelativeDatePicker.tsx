@@ -18,6 +18,11 @@ const StyledContainer = styled.div`
   display: flex;
   flex-direction: column;
   gap: ${themeCssVariables.spacing[1]};
+
+  &[data-fit-to-container='true'] {
+    flex: 1;
+    min-width: 0;
+  }
 `;
 
 export type FormRelativeDatePickerProps = {
@@ -26,6 +31,7 @@ export type FormRelativeDatePickerProps = {
   onChange: (value: RelativeDateFilter) => void;
   readonly?: boolean;
   isDateTimeField?: boolean;
+  fitToContainer?: boolean;
 };
 
 export const FormRelativeDatePicker = ({
@@ -33,6 +39,7 @@ export const FormRelativeDatePicker = ({
   onChange,
   readonly,
   isDateTimeField,
+  fitToContainer = false,
 }: FormRelativeDatePickerProps) => {
   const instanceId = useId();
 
@@ -59,8 +66,9 @@ export const FormRelativeDatePicker = ({
   };
 
   return (
-    <StyledContainer>
+    <StyledContainer data-fit-to-container={fitToContainer}>
       <RelativeDatePickerHeader
+        fitToContainer={fitToContainer}
         instanceId={instanceId}
         onChange={handleValueChange}
         direction={valueParsed?.direction ?? 'THIS'}

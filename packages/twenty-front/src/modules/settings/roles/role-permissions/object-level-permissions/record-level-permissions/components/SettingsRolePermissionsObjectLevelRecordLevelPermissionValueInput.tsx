@@ -44,6 +44,10 @@ const StyledContainer = styled.div`
   flex-direction: row;
   max-width: 100%;
   min-width: 0;
+
+  &[data-relative-date='true'] {
+    flex-basis: 252px;
+  }
 `;
 
 const StyledIconContainer = styled.div`
@@ -322,9 +326,10 @@ export const SettingsRolePermissionsObjectLevelRecordLevelPermissionValueInput =
         fieldDefinition.type === FieldMetadataType.DATE_TIME)
     ) {
       return (
-        <StyledContainer>
+        <StyledContainer data-relative-date="true">
           <StyledFormFieldInputWrapper>
             <FormRelativeDatePicker
+              fitToContainer
               defaultValue={recordFilter.value}
               isDateTimeField={
                 fieldDefinition.type === FieldMetadataType.DATE_TIME
