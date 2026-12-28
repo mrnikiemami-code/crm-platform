@@ -65,8 +65,8 @@ msgstr "آدرس ایمیل جدید خود را تأیید کنید"
 
 #. js-lingui-explicit-id
 #: src/emails/password-update-notify.email.tsx
-msgid "Connect to Twenty"
-msgstr "اتصال به Twenty"
+msgid "Connect to CRM"
+msgstr "اتصال به CRM"
 
 #. js-lingui-explicit-id
 #: src/emails/password-update-notify.email.tsx
@@ -124,8 +124,8 @@ msgstr "سلام {userName}،"
 
 #. js-lingui-explicit-id
 #: src/emails/billing-trial-converting.email.tsx
-msgid "If Twenty is working for you, you're all set — there's nothing to do. If it's not the right fit, you can cancel in one click before then and you won't be charged."
-msgstr "اگر Twenty برایتان مناسب است، کار دیگری لازم نیست. اگر احساس می‌کنید مناسب نیست، می‌توانید قبل از موعد با یک کلیک لغو کنید و هزینه‌ای از شما کسر نمی‌شود."
+msgid "If CRM is working for you, you're all set — there's nothing to do. If it's not the right fit, you can cancel in one click before then and you won't be charged."
+msgstr "اگر CRM برایتان مناسب است، کار دیگری لازم نیست. اگر احساس می‌کنید مناسب نیست، می‌توانید قبل از موعد با یک کلیک لغو کنید و هزینه‌ای از شما کسر نمی‌شود."
 
 #. js-lingui-explicit-id
 #: src/emails/server-admin-access-changed.email.tsx
@@ -141,11 +141,6 @@ msgstr "اگر این تغییر را خودتان انجام نداده‌ای�
 #: src/emails/billing-trial-ending.email.tsx
 msgid "If you do nothing, we'll pause your workspace and keep your data safe for {dataRetentionDays} days in case you change your mind — no card will be charged."
 msgstr "اگر اقدامی نکنید، فضای کاری را موقتاً متوقف می‌کنیم و داده‌هایتان را به مدت {dataRetentionDays} روز نگه می‌داریم تا اگر نظرتان عوض شد در دسترس باشد — از کارت شما مبلغی کسر نمی‌شود."
-
-#. js-lingui-explicit-id
-#: src/emails/clean-suspended-workspace.email.tsx
-msgid "If you'd ever like to give Twenty another try, you can start a fresh workspace in minutes — we'd love to have you back."
-msgstr "هر زمان خواستید دوباره Twenty را امتحان کنید، می‌توانید ظرف چند دقیقه یک فضای کاری جدید بسازید — خوشحال می‌شویم دوباره ببینمتان."
 
 #. js-lingui-explicit-id
 #: src/emails/server-admin-access-changed.email.tsx
@@ -164,8 +159,8 @@ msgstr "داده‌های آن حذف شده و دیگر قابل بازیابی
 
 #. js-lingui-explicit-id
 #: src/emails/send-invite-link.email.tsx
-msgid "Join your team on Twenty"
-msgstr "به تیم خود در Twenty بپیوندید"
+msgid "Join your team on CRM"
+msgstr "به تیم خود در CRM بپیوندید"
 
 #. js-lingui-explicit-id
 #: src/emails/billing-subscription-renewing.email.tsx
@@ -199,11 +194,6 @@ msgid "Reactivate workspace"
 msgstr "فعال‌سازی مجدد فضای کاری"
 
 #. js-lingui-explicit-id
-#: src/components/Footer.tsx
-msgid "Read Twenty's user guide"
-msgstr "راهنمای کاربری Twenty را بخوانید"
-
-#. js-lingui-explicit-id
 #: src/emails/password-reset-link.email.tsx
 msgid "Reset"
 msgstr "بازنشانی"
@@ -212,11 +202,6 @@ msgstr "بازنشانی"
 #: src/emails/password-reset-link.email.tsx
 msgid "Reset your password 🗝"
 msgstr "بازنشانی رمز عبور 🗝"
-
-#. js-lingui-explicit-id
-#: src/components/Footer.tsx
-msgid "San Francisco / Paris"
-msgstr "سان‌فرانسیسکو / پاریس"
 
 #. js-lingui-explicit-id
 #: src/emails/server-admin-access-changed.email.tsx
@@ -260,11 +245,6 @@ msgstr "برای حفظ فضای کاری و هرآنچه ساخته‌اید، 
 
 #. js-lingui-explicit-id
 #: src/components/Footer.tsx
-msgid "Twenty.com, Public Benefit Corporation"
-msgstr "Twenty.com, Public Benefit Corporation"
-
-#. js-lingui-explicit-id
-#: src/components/Footer.tsx
 msgid "User guide"
 msgstr "راهنمای کاربری"
 
@@ -280,21 +260,6 @@ msgid "Verify Email"
 msgstr "تأیید ایمیل"
 
 #. js-lingui-explicit-id
-#: src/components/Footer.tsx
-msgid "Visit Twenty's developer documentation"
-msgstr "مستندات توسعه‌دهندگان Twenty را ببینید"
-
-#. js-lingui-explicit-id
-#: src/components/Footer.tsx
-msgid "Visit Twenty's GitHub repository"
-msgstr "مخزن GitHub مربوط به Twenty را ببینید"
-
-#. js-lingui-explicit-id
-#: src/components/Footer.tsx
-msgid "Visit Twenty's website"
-msgstr "وب‌سایت Twenty را ببینید"
-
-#. js-lingui-explicit-id
 #: src/emails/billing-trial-converting.email.tsx
 msgid "We don't like surprise charges, so here's a friendly heads up."
 msgstr "ما هم از کسر ناگهانی هزینه خوشمان نمی‌آید؛ پس این یک یادآوری دوستانه است."
@@ -306,8 +271,8 @@ msgstr "وب‌سایت"
 
 #. js-lingui-explicit-id
 #: src/components/WhatIsTwenty.tsx
-msgid "What is Twenty?"
-msgstr "Twenty چیست؟"
+msgid "What is CRM?"
+msgstr "CRM چیست؟"
 
 #. js-lingui-explicit-id
 #: src/emails/billing-subscription-renewing.email.tsx
