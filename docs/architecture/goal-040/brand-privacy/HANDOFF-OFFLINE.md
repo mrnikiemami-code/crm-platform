@@ -5,7 +5,7 @@ Runtime change: 8f065a3cfde4dc4454439e9f84681d3ea1ff845d. No deployment or opera
 ## Contract
 
 - Run the API, worker and commands built from this branch. Node startup restricts TCP connections, DNS and UDP. Loopback for local API, DB and Redis and the configured internal dependency endpoints are supported. Do not attach forwarding proxies, host sockets, default external resolvers or other networks. Node instrumentation alone cannot sandbox native libraries, spawned processes or plugins.
-- Serve the built CRM and API from one origin. Browser policies limit network and form destinations and disable DNS prefetch. Do not assume a web page can police browser extensions, arbitrary top-level navigation or other sites. Use managed browser/network policies for offline clients. Clear older service workers and caches.
+- Serve the built CRM and API from one origin. The front entrance guards clicks, popups and cancelable Navigation API events. Browser policies limit network and form destinations and disable DNS prefetch. Do not assume a web page can police browser extensions, arbitrary top-level navigation or other sites. Use managed browser/network policies for offline clients. Clear older service workers and caches.
 - No external SMTP/SMS, OAuth providers, hosted AI, registries, remote storage, telemetry, external workflows, webhooks or calendar sync. Review queued jobs before rollout. Verify local sign-in and availability of existing stored files before adoption. Do not silently point a populated object store at a new empty storage volume.
 - Keep production, developer services, standalone website, build infrastructure and data unchanged during acceptance. Stage images from an approved source separately. Building the Dockerfile and obtaining images are not offline operations.
 
@@ -22,6 +22,8 @@ From the repository root, run Node 24 and Python 3 with PyYAML and Helm 3.
 
 ```sh
 node --test scripts/check-offline-egress.test.mjs
+# With playwright-core available and CHROMIUM_PATH pointing to Chromium
+node scripts/check-offline-browser.mjs
 python scripts/check-offline-deployments.py
 docker compose -f packages/twenty-docker/docker-compose.yml config --quiet
 ```
