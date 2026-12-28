@@ -39,7 +39,8 @@ export const validateRecordAccessRoleMigrationValue = ({
     fieldMetadata.type === FieldMetadataType.RELATION &&
     fieldMetadata.isActive !== false &&
     isMorphOrRelationUniversalFlatFieldMetadata(fieldMetadata) &&
-    fieldMetadata.universalSettings?.relationType === RelationType.MANY_TO_ONE &&
+    fieldMetadata.universalSettings?.relationType ===
+      RelationType.MANY_TO_ONE &&
     fieldMetadata.relationTargetObjectMetadataUniversalIdentifier ===
       STANDARD_OBJECTS.workspaceMember.universalIdentifier &&
     (operand === RowLevelPermissionPredicateOperand.IS ||

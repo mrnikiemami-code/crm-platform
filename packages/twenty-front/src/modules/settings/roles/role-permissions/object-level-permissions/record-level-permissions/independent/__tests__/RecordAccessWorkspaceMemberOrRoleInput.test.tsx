@@ -13,7 +13,9 @@ import { Select } from '@/ui/input/components/Select';
 jest.mock('@/settings/roles/hooks/useSettingsAllRoles', () => ({
   useSettingsAllRoles: jest.fn(),
 }));
-jest.mock('@/ui/input/components/Select', () => ({ Select: jest.fn(() => null) }));
+jest.mock('@/ui/input/components/Select', () => ({
+  Select: jest.fn(() => null),
+}));
 jest.mock(
   '@/object-record/record-field/ui/form-types/components/FormMultiSelectFieldInput',
   () => ({ FormMultiSelectFieldInput: jest.fn(() => null) }),
@@ -32,13 +34,13 @@ it('switches between the existing member picker and persistent multi-role values
     { id: SECOND_ROLE, label: 'Team 2', canBeAssignedToUsers: true },
   ] as ReturnType<typeof useSettingsAllRoles>);
   const onChange = jest.fn();
-  const VariablePicker = () => null;
+  const renderVariablePicker = () => null;
   const element = (value: string) => (
     <RecordAccessWorkspaceMemberOrRoleInput
       recordFilterId="test"
       value={value}
       onChange={onChange}
-      VariablePicker={VariablePicker}
+      VariablePicker={renderVariablePicker}
     />
   );
   const { rerender } = render(element(''));
@@ -68,5 +70,8 @@ it('switches between the existing member picker and persistent multi-role values
   act(() => jest.mocked(Select).mock.calls.at(-1)?.[0].onChange?.('users'));
   expect(onChange).toHaveBeenLastCalledWith('');
   rerender(element(''));
-  expect(jest.mocked(FormWorkspaceMemberFilterValueInput).mock.calls.at(-1)?.[0].defaultValue).toBe('');
+  expect(
+    jest.mocked(FormWorkspaceMemberFilterValueInput).mock.calls.at(-1)?.[0]
+      .defaultValue,
+  ).toBe('');
 });

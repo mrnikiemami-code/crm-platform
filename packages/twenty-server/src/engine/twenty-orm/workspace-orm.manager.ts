@@ -149,12 +149,13 @@ export class WorkspaceOrmManager {
         : await this.workspaceDataSourceService.loadRecordAccessRoleMemberIds({
             workspaceId,
             roleIds: referencedRoleIds,
-            workspaceMemberObjectMetadata: objectIdByNameSingular.workspaceMember
-              ? findFlatEntityByIdInFlatEntityMaps({
-                  flatEntityId: objectIdByNameSingular.workspaceMember,
-                  flatEntityMaps: flatObjectMetadataMaps,
-                })
-              : undefined,
+            workspaceMemberObjectMetadata:
+              objectIdByNameSingular.workspaceMember
+                ? findFlatEntityByIdInFlatEntityMaps({
+                    flatEntityId: objectIdByNameSingular.workspaceMember,
+                    flatEntityMaps: flatObjectMetadataMaps,
+                  })
+                : undefined,
           });
 
     return {

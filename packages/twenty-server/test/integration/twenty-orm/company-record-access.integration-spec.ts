@@ -1764,11 +1764,14 @@ describe('Stored record access', () => {
     const { company } = await getStorageTargets();
     const owner = await getCompanyOwnerField(company.id);
     const roles = getAppProviderByClassName<RoleService>('RoleService');
-    const userRoles = getAppProviderByClassName<UserRoleService>('UserRoleService');
+    const userRoles =
+      getAppProviderByClassName<UserRoleService>('UserRoleService');
     const applications =
       getAppProviderByClassName<ApplicationService>('ApplicationService');
     const { workspaceCustomFlatApplication } =
-      await applications.findWorkspaceTwentyStandardAndCustomApplicationOrThrow({ workspaceId });
+      await applications.findWorkspaceTwentyStandardAndCustomApplicationOrThrow(
+        { workspaceId },
+      );
     const temporaryRole = await roles.createRole({
       workspaceId,
       ownerFlatApplication: workspaceCustomFlatApplication,
@@ -1793,8 +1796,45 @@ describe('Stored record access', () => {
       operand: RowLevelPermissionPredicateOperand.IS,
       value: JSON.stringify({ recordAccessRoleIds: [roleId] }),
     };
+    const multiRoleValue = JSON.stringify({
+      recordAccessRoleIds: [roleId, temporaryRole.id],
+    });
+    const assertStoredRule = async (
+      operand: RowLevelPermissionPredicateOperand,
+      value: string,
+    ) => {
+      const { data, errors } = await findRoles({
+        gqlFields:
+          'id rowLevelPermissionPredicates { objectMetadataId operand value }',
+        token: adminToken,
+      });
+
+      expect(errors).toBeUndefined();
+      expect(
+        data?.getRoles.find(({ id }) => id === roleId)
+          ?.rowLevelPermissionPredicates,
+      ).toContainEqual({ objectMetadataId: company.id, operand, value });
+      expect(
+        await global.testDataSource.query(
+          `SELECT operand, value FROM core."rowLevelPermissionPredicate"
+           WHERE "workspaceId" = $1 AND "roleId" = $2
+             AND "objectMetadataId" = $3 AND "deletedAt" IS NULL`,
+          [workspaceId, roleId, company.id],
+        ),
+      ).toEqual([{ operand, value }]);
+    };
+    let temporaryRoleDeleted = false;
 
     try {
+      await moveOtherMember(temporaryRole.id);
+      const multiRole = await saveStorageRules(company.id, [
+        { ...predicate, value: multiRoleValue },
+      ]);
+      expect(multiRole.body.errors).toBeUndefined();
+      await assertStoredRule(predicate.operand, multiRoleValue);
+      expect(getListedIds(await list())).toEqual([OWN_COMPANY, OTHER_COMPANY]);
+
+      await moveOtherMember(roleId);
       const saved = await saveStorageRules(company.id, [predicate]);
       expect(saved.body.errors).toBeUndefined();
       expect(getListedIds(await list())).toEqual([OWN_COMPANY, OTHER_COMPANY]);
@@ -1814,10 +1854,25 @@ describe('Stored record access', () => {
         { ...predicate, operand: RowLevelPermissionPredicateOperand.IS_NOT },
       ]);
       expect(negative.body.errors).toBeUndefined();
+      await assertStoredRule(
+        RowLevelPermissionPredicateOperand.IS_NOT,
+        predicate.value,
+      );
+      expect(getListedIds(await list())).toEqual([UNOWNED_COMPANY]);
+
+      await moveOtherMember(temporaryRole.id);
+      expect(getListedIds(await list())).toEqual([
+        OTHER_COMPANY,
+        UNOWNED_COMPANY,
+      ]);
+      await moveOtherMember(roleId);
       expect(getListedIds(await list())).toEqual([UNOWNED_COMPANY]);
 
       const invalid = await saveStorageRules(company.id, [
-        { ...predicate, value: JSON.stringify({ recordAccessRoleIds: [randomUUID()] }) },
+        {
+          ...predicate,
+          value: JSON.stringify({ recordAccessRoleIds: [randomUUID()] }),
+        },
       ]);
       expect(invalid.body.errors).toBeDefined();
       expect(getListedIds(await list())).toEqual([UNOWNED_COMPANY]);
@@ -1830,6 +1885,14 @@ describe('Stored record access', () => {
         },
       ]);
       expect(emptyRole.body.errors).toBeUndefined();
+      await assertStoredRule(
+        RowLevelPermissionPredicateOperand.IS_NOT,
+        JSON.stringify({ recordAccessRoleIds: [temporaryRole.id] }),
+      );
+      expect(getListedIds(await list())).toEqual([]);
+
+      await roles.deleteRole({ workspaceId, roleId: temporaryRole.id });
+      temporaryRoleDeleted = true;
       expect(getListedIds(await list())).toEqual([]);
     } finally {
       try {
@@ -1837,7 +1900,9 @@ describe('Stored record access', () => {
         const cleared = await saveStorageRules(company.id, []);
         expect(cleared.body.errors).toBeUndefined();
       } finally {
-        await roles.deleteRole({ workspaceId, roleId: temporaryRole.id });
+        if (!temporaryRoleDeleted) {
+          await roles.deleteRole({ workspaceId, roleId: temporaryRole.id });
+        }
       }
     }
   }, 60000);

@@ -514,7 +514,9 @@ describe('independent role-valued WorkspaceMember predicates', () => {
     predicateValue?: string;
   }) =>
     buildIndependentRowFilter({
-      flatFieldMetadataMaps: buildMaps([field]) as unknown as FlatEntityMaps<FlatFieldMetadata>,
+      flatFieldMetadataMaps: buildMaps([
+        field,
+      ]) as unknown as FlatEntityMaps<FlatFieldMetadata>,
       flatRowLevelPermissionPredicateMaps: buildMaps([
         buildPredicate('role-value', USER_ROLE_ID, {
           workspaceId,
@@ -532,47 +534,73 @@ describe('independent role-valued WorkspaceMember predicates', () => {
   it('recompiles the same stored rule against changed membership and deduplicates members', () => {
     expect(
       compile({
-        membersByRole: new Map([[firstRole, [owner]], [secondRole, [owner, other]]]),
+        membersByRole: new Map([
+          [firstRole, [owner]],
+          [secondRole, [owner, other]],
+        ]),
       }),
     ).toEqual({ ownerId: { in: [owner, other] } });
 
     expect(
-      compile({ membersByRole: new Map([[firstRole, [owner]], [secondRole, []]]) }),
+      compile({
+        membersByRole: new Map([
+          [firstRole, [owner]],
+          [secondRole, []],
+        ]),
+      }),
     ).toEqual({ ownerId: { in: [owner] } });
   });
 
   it('applies the native negative relation contract and denies missing or empty membership', () => {
     const operand = RowLevelPermissionPredicateOperand.IS_NOT;
     expect(
-      compile({ membersByRole: new Map([[firstRole, [owner]], [secondRole, []]]), operand }),
+      compile({
+        membersByRole: new Map([
+          [firstRole, [owner]],
+          [secondRole, []],
+        ]),
+        operand,
+      }),
     ).toEqual({
-      or: [
-        { not: { ownerId: { in: [owner] } } },
-        { ownerId: { is: 'NULL' } },
-      ],
+      or: [{ not: { ownerId: { in: [owner] } } }, { ownerId: { is: 'NULL' } }],
     });
     expect(compile({ operand })).toBe(UNSATISFIABLE_RECORD_FILTER);
     expect(
       compile({ membersByRole: new Map([[firstRole, [owner]]]), operand }),
     ).toBe(UNSATISFIABLE_RECORD_FILTER);
     expect(
-      compile({ membersByRole: new Map([[firstRole, []], [secondRole, []]]), operand }),
+      compile({
+        membersByRole: new Map([
+          [firstRole, []],
+          [secondRole, []],
+        ]),
+        operand,
+      }),
     ).toBe(UNSATISFIABLE_RECORD_FILTER);
   });
 
   it('rejects role values on non-member relations and invalid envelopes', () => {
-    const membersByRole = new Map([[firstRole, [owner]], [secondRole, [other]]]);
+    const membersByRole = new Map([
+      [firstRole, [owner]],
+      [secondRole, [other]],
+    ]);
     expect(
       compile({
         membersByRole,
-        field: { ...memberField, relationTargetObjectMetadataId: 'other-object' },
+        field: {
+          ...memberField,
+          relationTargetObjectMetadataId: 'other-object',
+        },
       }),
     ).toBe(UNSATISFIABLE_RECORD_FILTER);
     expect(
       compile({ membersByRole, predicateValue: '{"recordAccessRoleIds":[]}' }),
     ).toBe(UNSATISFIABLE_RECORD_FILTER);
     expect(
-      compile({ membersByRole, predicateValue: '{"recordAccessRoleIds":["bad"]}' }),
+      compile({
+        membersByRole,
+        predicateValue: '{"recordAccessRoleIds":["bad"]}',
+      }),
     ).toBe(UNSATISFIABLE_RECORD_FILTER);
   });
 
@@ -596,7 +624,10 @@ describe('independent role-valued WorkspaceMember predicates', () => {
     };
 
     expect(await loadRecordAccessRoleMemberIds(args)).toEqual(
-      new Map([[firstRole, [owner]], [secondRole, []]]),
+      new Map([
+        [firstRole, [owner]],
+        [secondRole, []],
+      ]),
     );
     expect(query).toHaveBeenCalledTimes(1);
     expect(query).toHaveBeenCalledWith(
@@ -614,7 +645,11 @@ describe('independent role-valued WorkspaceMember predicates', () => {
 
   it('loads only roles referenced by the active principal in the current workspace', () => {
     const predicates = buildMaps([
-      buildPredicate('one', USER_ROLE_ID, { workspaceId, value, operand: 'IS' }),
+      buildPredicate('one', USER_ROLE_ID, {
+        workspaceId,
+        value,
+        operand: 'IS',
+      }),
       buildPredicate('two', APPLICATION_ROLE_ID, {
         workspaceId,
         value: buildRecordAccessRoleValue([owner]),
@@ -627,15 +662,19 @@ describe('independent role-valued WorkspaceMember predicates', () => {
       }),
     ]) as unknown as FlatRowLevelPermissionPredicateMaps;
 
-    expect(getReferencedRecordAccessRoleIds({
-      workspaceId,
-      predicates,
-      authRoleIds: [USER_ROLE_ID],
-    })).toEqual([firstRole, secondRole]);
-    expect(getReferencedRecordAccessRoleIds({
-      workspaceId,
-      predicates,
-      authRoleIds: [],
-    })).toEqual([]);
+    expect(
+      getReferencedRecordAccessRoleIds({
+        workspaceId,
+        predicates,
+        authRoleIds: [USER_ROLE_ID],
+      }),
+    ).toEqual([firstRole, secondRole]);
+    expect(
+      getReferencedRecordAccessRoleIds({
+        workspaceId,
+        predicates,
+        authRoleIds: [],
+      }),
+    ).toEqual([]);
   });
 });

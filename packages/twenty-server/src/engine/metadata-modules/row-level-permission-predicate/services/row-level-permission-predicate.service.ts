@@ -35,7 +35,10 @@ import {
 } from 'src/engine/metadata-modules/row-level-permission-predicate/exceptions/row-level-permission-predicate.exception';
 import { type FlatRowLevelPermissionPredicateGroup } from 'src/engine/metadata-modules/row-level-permission-predicate/types/flat-row-level-permission-predicate-group.type';
 import { type FlatRowLevelPermissionPredicate } from 'src/engine/metadata-modules/row-level-permission-predicate/types/flat-row-level-permission-predicate.type';
-import { computePredicateGroupOperations, computePredicateOperations } from 'src/engine/metadata-modules/row-level-permission-predicate/utils/compute-row-level-permission-operations.util';
+import {
+  computePredicateGroupOperations,
+  computePredicateOperations,
+} from 'src/engine/metadata-modules/row-level-permission-predicate/utils/compute-row-level-permission-operations.util';
 import { validateRecordAccessRolePredicatesOrThrow } from 'src/engine/metadata-modules/row-level-permission-predicate/utils/validate-record-access-role-predicates.util';
 import { validateRowLevelPermissionRuleOwnershipOrThrow } from 'src/engine/metadata-modules/row-level-permission-predicate/utils/validate-row-level-permission-rule-ownership.util';
 import { buildObjectIdByNameMaps } from 'src/engine/metadata-modules/flat-object-metadata/utils/build-object-id-by-name-maps.util';
