@@ -251,7 +251,7 @@ export const SettingsClaimApplicationSection = () => {
             instanceId="claim-application-lookup"
             value={lookupValue}
             onChange={setLookupValue}
-            placeholder={t`e.g. my-twenty-app`}
+            placeholder={t`e.g. my-crm-app`}
             fullWidth
             label={t`Package name or universal identifier`}
           />
@@ -274,7 +274,7 @@ export const SettingsClaimApplicationSection = () => {
       {notFound && (
         <StyledResultCard>
           <StyledHint>
-            {t`No application found. If you just published it to npm with the "twenty-app" keyword, sync the catalog and try again.`}
+            {t`Application not found. Sync the catalog and try again.`}
           </StyledHint>
         </StyledResultCard>
       )}
