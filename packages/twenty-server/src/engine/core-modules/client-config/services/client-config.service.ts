@@ -288,9 +288,7 @@ export class ClientConfigService {
         'IS_IMAP_SMTP_CALDAV_ENABLED',
       ),
       isEmailingDomainInDemoMode,
-      allowRequestsToTwentyIcons: this.twentyConfigService.get(
-        'ALLOW_REQUESTS_TO_TWENTY_ICONS',
-      ),
+      allowRequestsToTwentyIcons: false,
       calendarBookingPageId: isNonEmptyString(calendarBookingPageId)
         ? calendarBookingPageId
         : undefined,

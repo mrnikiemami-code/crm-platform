@@ -10,7 +10,7 @@ export const getAvatarUrl = (
   objectNameSingular: string,
   record: ObjectRecord,
   imageIdentifierFieldMetadataItem: FieldMetadataItem | undefined,
-  allowRequestsToTwentyIcons?: boolean | undefined,
+  allowExternalCompanyIcons?: boolean | undefined,
 ) => {
   if (objectNameSingular === CoreObjectNameSingular.WorkspaceMember) {
     return record.avatarUrl ?? undefined;
@@ -19,7 +19,7 @@ export const getAvatarUrl = (
   const imageIdentifierFieldValue = getImageIdentifierFieldValue(
     record,
     imageIdentifierFieldMetadataItem,
-    allowRequestsToTwentyIcons,
+    allowExternalCompanyIcons,
   );
 
   if (isDefined(imageIdentifierFieldValue)) {

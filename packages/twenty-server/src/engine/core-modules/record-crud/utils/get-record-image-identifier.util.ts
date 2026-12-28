@@ -1,5 +1,5 @@
 import { isNonEmptyString } from '@sniptt/guards';
-import { getLinkFaviconUrl, isDefined } from 'twenty-shared/utils';
+import { isDefined } from 'twenty-shared/utils';
 
 import { extractFileIdFromUrl } from 'src/engine/core-modules/file/files-field/utils/extract-file-id-from-url.util';
 import { type FlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/types/flat-entity-maps.type';
@@ -24,7 +24,6 @@ export const getRecordImageIdentifier = async ({
   record,
   flatObjectMetadata,
   flatFieldMetadataMaps,
-  allowRequestsToTwentyIcons,
   signUrl,
 }: GetRecordImageIdentifierOptions): Promise<string | null> => {
   if (
@@ -75,20 +74,6 @@ export const getRecordImageIdentifier = async ({
       }
 
       return signUrl(fileId, FileFolder.FilesField);
-    }
-    case FieldMetadataType.LINKS: {
-      if (!allowRequestsToTwentyIcons) {
-        return null;
-      }
-
-      const primaryLinkUrl =
-        typeof imageValue === 'object' && 'primaryLinkUrl' in imageValue
-          ? imageValue.primaryLinkUrl
-          : undefined;
-
-      return isNonEmptyString(primaryLinkUrl)
-        ? getLinkFaviconUrl(primaryLinkUrl) || null
-        : null;
     }
     default: {
       return null;

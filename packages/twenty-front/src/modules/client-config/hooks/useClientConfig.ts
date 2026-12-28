@@ -37,7 +37,7 @@ import { domainConfigurationState } from '@/domain-manager/states/domainConfigur
 import { useCallback } from 'react';
 import { clientConfigApiStatusState } from '@/client-config/states/clientConfigApiStatusState';
 import { getClientConfig } from '@/client-config/utils/getClientConfig';
-import { allowRequestsToTwentyIconsState } from '@/client-config/states/allowRequestsToTwentyIcons';
+import { allowExternalCompanyIconsState } from '@/client-config/states/allowExternalCompanyIcons';
 import { useSetAtomState } from '@/ui/utilities/state/jotai/hooks/useSetAtomState';
 import { useAtomState } from '@/ui/utilities/state/jotai/hooks/useAtomState';
 import { ENTERPRISE_INSTANCE_TYPE } from 'twenty-shared/constants';
@@ -127,8 +127,8 @@ export const useClientConfig = (): UseClientConfigResult => {
     isImapSmtpCaldavEnabledState,
   );
 
-  const setAllowRequestsToTwentyIcons = useSetAtomState(
-    allowRequestsToTwentyIconsState,
+  const setAllowExternalCompanyIcons = useSetAtomState(
+    allowExternalCompanyIconsState,
   );
 
   const setIsCloudflareIntegrationEnabled = useSetAtomState(
@@ -237,7 +237,7 @@ export const useClientConfig = (): UseClientConfigResult => {
       setIsEmailingDomainInDemoMode(
         clientConfig?.isEmailingDomainInDemoMode ?? false,
       );
-      setAllowRequestsToTwentyIcons(clientConfig?.allowRequestsToTwentyIcons);
+      setAllowExternalCompanyIcons(false);
       setIsCloudflareIntegrationEnabled(
         clientConfig?.isCloudflareIntegrationEnabled,
       );
@@ -299,7 +299,7 @@ export const useClientConfig = (): UseClientConfigResult => {
     setIsMicrosoftMessagingEnabled,
     setSentryConfig,
     setSupportChat,
-    setAllowRequestsToTwentyIcons,
+    setAllowExternalCompanyIcons,
   ]);
 
   return {
