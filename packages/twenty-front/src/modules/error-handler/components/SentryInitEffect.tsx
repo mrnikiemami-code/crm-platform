@@ -7,7 +7,7 @@ import { SENTRY_REPLAY_IGNORE_MUTATIONS_ATTRIBUTE } from '@/error-handler/consta
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
 import { useEffect, useState } from 'react';
 import { isNonEmptyString } from '@sniptt/guards';
-import { isDefined } from 'twenty-shared/utils';
+import { isDefined, isLocalReportingEndpoint } from 'twenty-shared/utils';
 import { REACT_APP_SERVER_BASE_URL } from '~/config';
 
 export const SentryInitEffect = () => {
@@ -25,6 +25,7 @@ export const SentryInitEffect = () => {
     const initializeSentry = async () => {
       if (
         isNonEmptyString(sentryConfig?.dsn) &&
+        isLocalReportingEndpoint(sentryConfig.dsn, window.location.origin) &&
         !isSentryInitialized &&
         !isSentryInitializing
       ) {

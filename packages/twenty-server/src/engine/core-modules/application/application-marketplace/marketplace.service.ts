@@ -1,11 +1,11 @@
 import { Injectable, Logger } from '@nestjs/common';
 
-import axios from 'axios';
 import { type Manifest } from 'twenty-shared/application';
 import { isDefined } from 'twenty-shared/utils';
 import { z } from 'zod';
 
 import { buildRegistryCdnUrl } from 'src/engine/core-modules/application/application-marketplace/utils/build-registry-cdn-url.util';
+import { SecureHttpClientService } from 'src/engine/core-modules/secure-http-client/secure-http-client.service';
 import { TwentyConfigService } from 'src/engine/core-modules/twenty-config/twenty-config.service';
 
 const MAX_REGISTRY_ASSET_SIZE_BYTES = 10 * 1024 * 1024; // 10Mb
@@ -50,7 +50,17 @@ type RegistrySearchResult = z.infer<typeof registrySearchResultSchema>;
 export class MarketplaceService {
   private readonly logger = new Logger(MarketplaceService.name);
 
-  constructor(private readonly twentyConfigService: TwentyConfigService) {}
+  constructor(
+    private readonly twentyConfigService: TwentyConfigService,
+    private readonly secureHttpClientService: SecureHttpClientService,
+  ) {}
+
+  private getRegistryClient() {
+    return this.secureHttpClientService.getHttpClient({
+      headers: { 'User-Agent': 'CRM-Marketplace' },
+      maxRedirects: 0,
+    });
+  }
 
   async fetchManifestFromRegistryCdn(
     packageName: string,
@@ -65,8 +75,7 @@ export class MarketplaceService {
     });
 
     try {
-      const { data } = await axios.get(url, {
-        headers: { 'User-Agent': 'Twenty-Marketplace' },
+      const { data } = await this.getRegistryClient().get(url, {
         timeout: 5_000,
       });
 
@@ -98,8 +107,7 @@ export class MarketplaceService {
     });
 
     try {
-      const { data } = await axios.get<ArrayBuffer>(url, {
-        headers: { 'User-Agent': 'Twenty-Marketplace' },
+      const { data } = await this.getRegistryClient().get<ArrayBuffer>(url, {
         timeout: 10_000,
         responseType: 'arraybuffer',
         maxContentLength: MAX_REGISTRY_ASSET_SIZE_BYTES,
@@ -174,10 +182,9 @@ export class MarketplaceService {
     from: number,
   ): Promise<RegistrySearchResult | null> {
     try {
-      const { data } = await axios.get(
+      const { data } = await this.getRegistryClient().get(
         `${registryUrl}/-/v1/search?text=keywords:twenty-app&size=${REGISTRY_SEARCH_PAGE_SIZE}&from=${from}`,
         {
-          headers: { 'User-Agent': 'Twenty-Marketplace' },
           timeout: 10_000,
         },
       );

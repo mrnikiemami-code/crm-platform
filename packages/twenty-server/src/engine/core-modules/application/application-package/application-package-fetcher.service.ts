@@ -33,7 +33,7 @@ import { SecureHttpClientService } from 'src/engine/core-modules/secure-http-cli
 import { TwentyConfigService } from 'src/engine/core-modules/twenty-config/twenty-config.service';
 import { streamToBuffer } from 'src/utils/stream-to-buffer';
 
-const APP_FETCHER_TMPDIR = join(tmpdir(), 'twenty-app-fetcher');
+const APP_FETCHER_TMPDIR = join(tmpdir(), 'crm-app-fetcher');
 const RESOLUTION_TIMEOUT_MS = 30_000;
 
 export type ResolvedPackage = {
@@ -301,6 +301,7 @@ export class ApplicationPackageFetcherService implements OnModuleInit {
 
     const httpClient = this.secureHttpClientService.getHttpClient({
       timeout: RESOLUTION_TIMEOUT_MS,
+      maxRedirects: 0,
       ...(isDefined(authToken)
         ? {
             headers: {
@@ -360,14 +361,29 @@ export class ApplicationPackageFetcherService implements OnModuleInit {
   ): Promise<Buffer> {
     const headers: Record<string, string> = {};
 
-    const isSameHost = new URL(tarballUrl).host === new URL(registryUrl).host;
+    const target = new URL(tarballUrl);
+    const registry = new URL(registryUrl);
+    const cdn = new URL(this.twentyConfigService.get('APP_REGISTRY_CDN_URL'));
 
-    if (authToken && isSameHost) {
+    if (
+      !['https:', 'http:'].includes(target.protocol) ||
+      target.username ||
+      target.password ||
+      (target.origin !== registry.origin && target.origin !== cdn.origin)
+    ) {
+      throw new ApplicationException(
+        'Package download origin is not configured',
+        ApplicationExceptionCode.PACKAGE_RESOLUTION_FAILED,
+      );
+    }
+
+    if (authToken && target.origin === registry.origin) {
       headers['Authorization'] = `Bearer ${authToken}`;
     }
 
     const httpClient = this.secureHttpClientService.getHttpClient({
       timeout: RESOLUTION_TIMEOUT_MS,
+      maxRedirects: 0,
     });
 
     try {

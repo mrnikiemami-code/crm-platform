@@ -12,12 +12,12 @@ export const applyWorkspaceSentryFields = (
     id: fields.userWorkspaceId ?? fields.workspaceId,
   });
 
-  Sentry.setTag('twenty.workspace.id', fields.workspaceId);
+  Sentry.setTag('crm.workspace.id', fields.workspaceId);
   if (fields.userWorkspaceId) {
-    Sentry.setTag('twenty.user_workspace.id', fields.userWorkspaceId);
+    Sentry.setTag('crm.user_workspace.id', fields.userWorkspaceId);
   }
 
-  Sentry.setContext('twenty', {
+  Sentry.setContext('crm', {
     workspace_id: fields.workspaceId,
     ...(fields.userWorkspaceId && {
       user_workspace_id: fields.userWorkspaceId,
