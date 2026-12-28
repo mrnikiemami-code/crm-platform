@@ -54,6 +54,15 @@ export class TwentyConfigService {
   }
 
   get<T extends keyof ConfigVariables>(key: T): ConfigVariables[T] {
+    // Distribution policy takes precedence over both DB and environment values.
+    if (key === 'ENTERPRISE_API_URL') {
+      return '' as ConfigVariables[T];
+    }
+
+    if (key === 'TELEMETRY_ENABLED' || key === 'ALLOW_REQUESTS_TO_TWENTY_ICONS') {
+      return false as ConfigVariables[T];
+    }
+
     if (isEnvOnlyConfigVar(key)) {
       return this.environmentConfigDriver.get(key);
     }

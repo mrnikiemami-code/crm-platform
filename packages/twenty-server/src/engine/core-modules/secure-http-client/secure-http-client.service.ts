@@ -15,6 +15,7 @@ import { normalizeAllowedInternalHost } from 'src/engine/core-modules/secure-htt
 import { resolveAndValidateHostname } from 'src/engine/core-modules/secure-http-client/utils/resolve-and-validate-hostname.util';
 import { TwentyConfigService } from 'src/engine/core-modules/twenty-config/twenty-config.service';
 
+import { assertOutboundHost } from './utils/assert-outbound-host.util';
 import { type OutboundRequestContext } from './outbound-request-context.type';
 
 const MAX_REDIRECTS = 5;
@@ -57,6 +58,8 @@ export class SecureHttpClientService {
           ),
         })
       : axios.create(axiosConfig);
+
+    this.enforceOutboundPolicy(client);
 
     if (isDefined(retries) && retries > 0) {
       axiosRetry(client, {
@@ -105,20 +108,50 @@ export class SecureHttpClientService {
   // Returns a plain HTTP client for requests to trusted internal URLs
   // (e.g., the server's own API endpoints). Not SSRF-protected.
   getInternalHttpClient(config?: CreateAxiosDefaults): AxiosInstance {
-    return axios.create(config);
+    const client = axios.create(config);
+
+    this.enforceOutboundPolicy(client);
+
+    return client;
+  }
+
+  private enforceOutboundPolicy(client: AxiosInstance): void {
+    client.interceptors.request.use((config) => {
+      const target = config.url || config.baseURL;
+
+      if (target) {
+        const base = config.baseURL || 'http://localhost';
+
+        assertOutboundHost(new URL(target, base).hostname);
+      }
+
+      const beforeRedirect = config.beforeRedirect;
+
+      config.beforeRedirect = (...args) => {
+        const [options] = args;
+
+        if (options.href) {
+          assertOutboundHost(new URL(options.href).hostname);
+        }
+
+        assertOutboundHost(options.hostname ?? options.host ?? '');
+        beforeRedirect?.(...args);
+        assertOutboundHost(options.hostname ?? options.host ?? '');
+      };
+
+      return config;
+    });
   }
 
   createSsrfSafeFetch(): typeof globalThis.fetch {
-    if (!this.isSafeModeEnabled(this.getAllowedInternalHosts())) {
-      return globalThis.fetch;
-    }
-
     return buildAxiosFetch(this.getHttpClient()) as typeof globalThis.fetch;
   }
 
   // For libraries that own their HTTP stack and only accept an agent
   // (openid-client). Undefined means no restriction.
   getSsrfSafeAgent(url: URL): http.Agent | undefined {
+    assertOutboundHost(url.hostname);
+
     const allowedInternalHosts = this.getAllowedInternalHosts();
 
     if (!this.isSafeModeEnabled(allowedInternalHosts)) {
@@ -132,6 +165,12 @@ export class SecureHttpClientService {
   }
 
   async getValidatedHost(hostnameOrUrl: string): Promise<string> {
+    if (hostnameOrUrl.includes('://')) {
+      assertOutboundHost(new URL(hostnameOrUrl).hostname);
+    } else if (!hostnameOrUrl.includes(':') || hostnameOrUrl.split(':').length === 2) {
+      assertOutboundHost(new URL('http://' + hostnameOrUrl).hostname);
+    }
+
     const allowedInternalHosts = this.getAllowedInternalHosts();
 
     if (!this.isSafeModeEnabled(allowedInternalHosts)) {

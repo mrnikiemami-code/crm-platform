@@ -3,6 +3,7 @@ import * as https from 'https';
 import { type Socket } from 'net';
 import { type Duplex } from 'stream';
 
+import { assertOutboundHost } from './assert-outbound-host.util';
 import { getIsBlockedIp } from 'src/engine/core-modules/secure-http-client/utils/get-is-blocked-ip.util';
 
 type IsBlockedIp = ReturnType<typeof getIsBlockedIp>;
@@ -22,6 +23,10 @@ const isHostnameBlockedIp = (
 };
 
 const validateHost = (host: string | undefined, isBlockedIp: IsBlockedIp) => {
+  if (host) {
+    assertOutboundHost(host);
+  }
+
   if (host && isHostnameBlockedIp(host, isBlockedIp)) {
     throw new Error(`Request to internal IP address ${host} is not allowed.`);
   }

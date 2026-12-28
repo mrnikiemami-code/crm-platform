@@ -17,6 +17,29 @@ describe('SecureHttpClientService', () => {
       get: (key: keyof typeof config) => config[key],
     } as unknown as TwentyConfigService);
 
+  it.each([true, false])('enforces destination policy with safe mode %s', async (enabled) => {
+    const service = buildService({
+      OUTBOUND_HTTP_ALLOWED_INTERNAL_HOSTS: [],
+      OUTBOUND_HTTP_SAFE_MODE_ENABLED: enabled,
+    });
+    const adapter = jest.fn();
+    const target = 'https://API.TWENTY.COM./events';
+
+    for (const client of [service.getHttpClient(), service.getInternalHttpClient()]) {
+      await expect(client.post(target, {}, { adapter })).rejects.toThrow(
+        'Destination blocked',
+      );
+    }
+
+    expect(adapter).not.toHaveBeenCalled();
+    expect(() => service.getSsrfSafeAgent(new URL(target))).toThrow(
+      'Destination blocked',
+    );
+    await expect(service.getValidatedHost(target)).rejects.toThrow(
+      'Destination blocked',
+    );
+  });
+
   describe('getSsrfSafeAgent', () => {
     it('returns an agent matching the URL protocol', () => {
       const service = buildService({

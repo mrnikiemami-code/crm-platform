@@ -277,6 +277,11 @@ export class EnterprisePlanService implements OnModuleInit {
     }
 
     const apiUrl = this.twentyConfigService.get('ENTERPRISE_API_URL');
+
+    if (!apiUrl) {
+      return false;
+    }
+
     const validateUrl = `${apiUrl}/validate`;
 
     try {
@@ -376,6 +381,11 @@ export class EnterprisePlanService implements OnModuleInit {
     }
 
     const apiUrl = this.twentyConfigService.get('ENTERPRISE_API_URL');
+
+    if (!apiUrl) {
+      return false;
+    }
+
     const seatsUrl = `${apiUrl}/seats`;
 
     try {
@@ -421,6 +431,11 @@ export class EnterprisePlanService implements OnModuleInit {
     }
 
     const apiUrl = this.twentyConfigService.get('ENTERPRISE_API_URL');
+
+    if (!apiUrl) {
+      return false;
+    }
+
     const releaseUrl = `${apiUrl}/release`;
 
     try {
@@ -486,6 +501,11 @@ export class EnterprisePlanService implements OnModuleInit {
 
     const licenseInfo = await this.getLicenseInfo();
     const apiUrl = this.twentyConfigService.get('ENTERPRISE_API_URL');
+
+    if (!apiUrl) {
+      return null;
+    }
+
     const statusUrl = `${apiUrl}/status`;
 
     try {
