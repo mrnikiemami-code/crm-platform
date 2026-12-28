@@ -101,7 +101,23 @@ node --test scripts/check-registry-catalog.test.mjs scripts/check-registry-urls.
 
 ۱۲ آزمون مستقل روی Node 24.24.0 (۵ قبلی کاتالوگ و ۷ جدید URL) موفق شدند. گیرندهٔ محلی چهار درخواست مجاز را دریافت کرد؛ درخواست ردشده صفر بار و توکن CDN هم‌مبدأ صفر بار ثبت شد. خود توابع اصلی URL با Node اجرا شدند، نه Nest، Axios یا مرورگر. Jest برای ساخت URL لوگو/گالری و سناریوهای پایه و CDN هم‌مبدأ در check-registry-privacy.mjs اضافه شده‌اند؛ parsing و syntax موفق، اجرای Jest و Axios واقعی همچنان باز است.
 
-**مسیر بعدی کشف‌شده:** `packages/twenty-server/src/engine/core-modules/application/application-registration/application-registration-claim.service.ts` هنوز برای latest version، provenance attestations و GitHub ownership از Axios مستقیم و User-Agent قدیمی استفاده می‌کند. گام بعدی یک commit مستقل برای انتقال درخواست‌های رجیستری Claim به URL و SecureHttpClientService مشترک، و همسان‌سازی User-Agent درخواست‌های GitHub است. قرارداد OAuth، nonce/state، راستی‌آزمایی provenance و مالکیت باید حفظ شود؛ هیچ مسیر تأیید یا کنترل دسترسی حذف نشود. سپس لینک‌های manifest عمومی (websiteUrl، termsUrl، issueReportUrl و asset مطلق) را در مسیر خروجی query/cache با سیاست مقصد بازبینی کنید.
+**مسیر کشف‌شدهٔ Claim:** در مبنای `366ab106` درخواست‌های latest version، provenance attestations و GitHub ownership از Axios مستقیم و User-Agent قدیمی استفاده می‌کردند. اصلاح این مسیر در بخش بعد ثبت شده است.
+
+## انتقال Claim به سیاست مشترک HTTP
+
+مبنای این مرحله `366ab106` است. در ApplicationRegistrationClaimService هر پنج فراخوانی HTTP (latest رجیستری، attestations، تبادل کد GitHub، identity و عضویت سازمان) اکنون از SecureHttpClientService با گزینه‌های مشترک CRM-Marketplace، maxRedirects صفر و timeout ۱۰ ثانیه استفاده می‌کنند. ماژول registration وابستگی SecureHttpClientModule را وارد می‌کند. URL attestations با buildRegistryAttestationUrl از prefix مجاز و نام scope با slash رمزگذاری‌شده ساخته می‌شود؛ latest از سازندهٔ مشترک metadata استفاده می‌کند. خطای انتقال خام در log ثبت نمی‌شود.
+
+کد و client_secret فقط به endpoint ثابت GitHub OAuth، و Bearer فقط به API ثابت GitHub برای بررسی حساب و عضویت ارسال می‌شود؛ درخواست‌های registry Claim توکن OAuth ندارند. مسیر عمومی authorize در مرورگر همچنان GitHub و scope همان read:org است. رد redirect در مسیر OAuth برای جلوگیری از ارسال دوبارهٔ اطلاعات ورود عمدی است. شش متد buildGithubAuthorizationUrl، verifyClaimState، completeGithubClaim، assertStateNonceMatches، assertClaimable و extractProvenanceRepositoryUrl دقیقاً با مبنا برابرند؛ شرط حسابِ ناشر یا عضویت فعال با نقش admin نیز باقی مانده و هیچ تغییر داده یا مجوز انجام نشد.
+
+```bash
+node --test scripts/check-registry-catalog.test.mjs scripts/check-registry-urls.test.mjs scripts/check-claim-transport.test.mjs
+```
+
+۱۷ آزمون مستقل با Node 24.24.0 موفق شدند (۵ جدید Claim و ۱۲ قبلی). تست جدید URL معتبر/ممنوع، prefix، User-Agent، اتصال پنج فراخوانی به کلاینت مشترک و گیرندهٔ loopback را بررسی می‌کند. گیرندهٔ آزمایشی رجیستری هدر Authorization دریافت نکرد و پاسخ redirect در تست fetch به گیرندهٔ دوم نرسید. این اجرای محدود خود Nest/Axios/Zod یا OAuth را اجرا نمی‌کند.
+
+آزمون واحد application-registration-claim.service.spec.ts با دادهٔ مصنوعی برای latest و provenance، مالک مستقیم، مدیر فعال، عضویت نامعتبر، nonce نامعتبر، URL نامعتبر، خطای ۴۰۴ و خطای OAuth اضافه شد. آزمون integration موجود application-registration-claim-state-binding.integration-spec.ts نیز User-Agent، مرز توکن رجیستری/گیت‌هاب و عدم انتقال secret/code در redirect ۳۰۷ را کنترل می‌کند. parsing موفق بود؛ Jest و integration با وابستگی‌های واقعی هنوز اجرا نشده‌اند. هیچ تماس واقعی GitHub یا npm و هیچ پایگاه داده‌ای در این مرحله استفاده نشد.
+
+**نقطهٔ ادامهٔ سورس:** مسیر خروجی MarketplaceQueryService و MarketplaceCatalogCacheProviderService را با ApplicationRegistrationService و manifest ذخیره‌شده تطبیق دهید. websiteUrl، issueReportUrl و URLهای تصویری ممنوع در خروجی query/cache بررسی شوند. URLهای قراردادی termsUrl طبق L01 و سند مصوب مالک تعیین تکلیف شوند؛ محتوای کاربر، شرایط پذیرش و تاریخچه بازنویسی نشوند. پیش از تغییر فیلد عمومی، مصرف‌کنندگان فرانت را بررسی و fixture دادهٔ قبلی/جدید اضافه کنید.
 
 ## اولین کار نفر بعد
 
@@ -109,6 +125,6 @@ node --test scripts/check-registry-catalog.test.mjs scripts/check-registry-urls.
 
 ۲. در برنامهٔ یکپارچه، هدرهای رهگیری روی درخواست‌های عادی، رفتار هنگام تغییر سریع تنظیمات و وضعیت Replay پس از بارگذاری مجدد را با دادهٔ ساختگی بررسی کنید. اجرای کامل instrument.ts، تست مسیرهای واقعی کاربر و build هنوز باز است.
 
-۳. **نقطهٔ ادامه N02:** ابتدا دو تست بدون وابستگی بالا را تکرار کنید. سپس اسکریپت گسترش‌یافته check-registry-privacy.mjs را با وابستگی‌های واقعی طبق [تحویل V01](./HANDOFF-V01.md) اجرا کنید؛ اکنون خود SecureHttpClientService و پراکسی loopback در اسکریپت حضور دارند. اعتبارسنجی مشترک URL پایهٔ metadata/CDN اکنون ثبت شده است. **نقطهٔ شروع سورس بعدی** Claim و لینک‌های خروجی عمومی طبق بخش بالا است؛ ابتدا تست URL جدید را اجرا کنید و سپس مسیرهای Claim را با fixture رجیستری و GitHub مصنوعی بررسی کنید. برابری نتایج رجیستری محلی واقعی در حالت جدید قبل از انتشار و وضعیت مقصدهای npm/CDN در نصب همچنان باز است.
+۳. **نقطهٔ ادامه N02:** ابتدا دو تست بدون وابستگی بالا را تکرار کنید. سپس اسکریپت گسترش‌یافته check-registry-privacy.mjs را با وابستگی‌های واقعی طبق [تحویل V01](./HANDOFF-V01.md) اجرا کنید؛ اکنون خود SecureHttpClientService و پراکسی loopback در اسکریپت حضور دارند. اعتبارسنجی مشترک URL پایهٔ metadata/CDN اکنون ثبت شده است. اصلاح سورس Claim و تست مستقل آن ثبت شد. **نقطهٔ شروع سورس بعدی** لینک‌های خروجی عمومی طبق بخش بالا است؛ پس از ادغام، آزمون واحد Claim و integration state-binding را با fixture رجیستری و GitHub مصنوعی اجرا کنید. برابری نتایج رجیستری محلی واقعی در حالت جدید قبل از انتشار و وضعیت مقصدهای npm/CDN در نصب همچنان باز است.
 
 ۴. شواهد اجرای N01 شامل DNS، HTTP Tool، Workflow، CalDAV و retry را طبق گزارش قبلی تکمیل کنید. سپس G00 را روی checkout کامل اجرا و موارد باز را در همین پوشه ثبت کنید. وضعیت G99 تا تکمیل شواهد و تأیید مالک باز می‌ماند.

@@ -4,12 +4,15 @@ import { InjectRepository } from '@nestjs/typeorm';
 import crypto from 'crypto';
 
 import { isNonEmptyString } from '@sniptt/guards';
-import axios from 'axios';
+import { isAxiosError } from 'axios';
 import { type Response } from 'express';
 import { isDefined } from 'twenty-shared/utils';
 import { type Repository } from 'typeorm';
 import { z } from 'zod';
 
+import { buildRegistryAttestationUrl } from 'src/engine/core-modules/application/application-marketplace/utils/build-registry-attestation-url.util';
+import { buildRegistryMetadataUrl } from 'src/engine/core-modules/application/application-marketplace/utils/build-registry-metadata-url.util';
+import { getRegistryHttpClientOptions } from 'src/engine/core-modules/application/application-marketplace/utils/get-registry-http-client-options.util';
 import { type ApplicationRegistrationEntity } from 'src/engine/core-modules/application/application-registration/application-registration.entity';
 import {
   ApplicationRegistrationException,
@@ -25,6 +28,7 @@ import { isValidNpmVersionSpec } from 'src/engine/core-modules/application/appli
 import { type ApplicationRegistrationGithubClaimStateJwtPayload } from 'src/engine/core-modules/auth/types/application-registration-github-claim-state-jwt-payload.type';
 import { JwtTokenTypeEnum } from 'src/engine/core-modules/auth/types/jwt-token-type.enum';
 import { JwtWrapperService } from 'src/engine/core-modules/jwt/services/jwt-wrapper.service';
+import { SecureHttpClientService } from 'src/engine/core-modules/secure-http-client/secure-http-client.service';
 import { TwentyConfigService } from 'src/engine/core-modules/twenty-config/twenty-config.service';
 import { WorkspaceEntity } from 'src/engine/core-modules/workspace/workspace.entity';
 
@@ -81,6 +85,7 @@ export class ApplicationRegistrationClaimService {
     private readonly jwtWrapperService: JwtWrapperService,
     private readonly twentyConfigService: TwentyConfigService,
     private readonly claimStateCookieService: ApplicationRegistrationClaimStateCookieService,
+    private readonly secureHttpClientService: SecureHttpClientService,
   ) {}
 
   async buildGithubAuthorizationUrl(params: {
@@ -270,6 +275,13 @@ export class ApplicationRegistrationClaimService {
     return `${serverUrl}/application-registration-claim/github/callback`;
   }
 
+  private getClaimHttpClient() {
+    return this.secureHttpClientService.getHttpClient({
+      ...getRegistryHttpClientOptions(),
+      timeout: 10_000,
+    });
+  }
+
   private async fetchProvenancePublisherLogin(params: {
     packageName: string;
     version: string | null;
@@ -286,25 +298,21 @@ export class ApplicationRegistrationClaimService {
       );
     }
 
-    // Scoped packages need their slash percent-encoded for the registry path.
-    const encodedName = params.packageName.replace(/\//g, '%2F');
-    const encodedVersion = encodeURIComponent(version);
-
     let data: unknown;
 
     try {
-      const response = await axios.get(
-        `${registryUrl}/-/npm/v1/attestations/${encodedName}@${encodedVersion}`,
-        {
-          headers: { 'User-Agent': 'Twenty-Marketplace' },
-          timeout: 10_000,
-        },
+      const response = await this.getClaimHttpClient().get(
+        buildRegistryAttestationUrl({
+          registryUrl,
+          packageName: params.packageName,
+          version,
+        }),
       );
 
       data = response.data;
     } catch (error) {
       if (
-        axios.isAxiosError(error) &&
+        isAxiosError(error) &&
         isDefined(error.response) &&
         error.response.status === 404
       ) {
@@ -314,9 +322,7 @@ export class ApplicationRegistrationClaimService {
         );
       }
 
-      this.logger.warn(
-        `Failed to fetch attestations for ${params.packageName}@${version}: ${error instanceof Error ? error.message : String(error)}`,
-      );
+      this.logger.warn('Failed to fetch registry attestations');
 
       throw new ApplicationRegistrationException(
         `Could not reach the package registry to verify provenance for ${params.packageName}`,
@@ -381,13 +387,14 @@ export class ApplicationRegistrationClaimService {
     registryUrl: string,
     packageName: string,
   ): Promise<string> {
-    const encodedName = packageName.replace(/\//g, '%2F');
-
     try {
-      const { data } = await axios.get(`${registryUrl}/${encodedName}/latest`, {
-        headers: { 'User-Agent': 'Twenty-Marketplace' },
-        timeout: 10_000,
-      });
+      const { data } = await this.getClaimHttpClient().get(
+        buildRegistryMetadataUrl({
+          registryUrl,
+          packageName,
+          versionSpec: 'latest',
+        }),
+      );
 
       const version = z.object({ version: z.string() }).parse(data).version;
 
@@ -414,12 +421,11 @@ export class ApplicationRegistrationClaimService {
     }
 
     try {
-      const { data } = await axios.post(
+      const { data } = await this.getClaimHttpClient().post(
         'https://github.com/login/oauth/access_token',
         { client_id: clientId, client_secret: clientSecret, code },
         {
           headers: { Accept: 'application/json' },
-          timeout: 10_000,
         },
       );
 
@@ -428,10 +434,8 @@ export class ApplicationRegistrationClaimService {
         .parse(data).access_token;
 
       return accessToken;
-    } catch (error) {
-      this.logger.warn(
-        `GitHub code exchange failed: ${error instanceof Error ? error.message : String(error)}`,
-      );
+    } catch {
+      this.logger.warn('GitHub code exchange failed');
 
       throw new ApplicationRegistrationException(
         'GitHub authentication failed',
@@ -447,22 +451,19 @@ export class ApplicationRegistrationClaimService {
     const headers = {
       Authorization: `Bearer ${params.accessToken}`,
       Accept: 'application/vnd.github+json',
-      'User-Agent': 'Twenty-Marketplace',
     };
 
     let viewerLogin: string;
 
     try {
-      const { data } = await axios.get('https://api.github.com/user', {
-        headers,
-        timeout: 10_000,
-      });
+      const { data } = await this.getClaimHttpClient().get(
+        'https://api.github.com/user',
+        { headers },
+      );
 
       viewerLogin = z.object({ login: z.string() }).parse(data).login;
-    } catch (error) {
-      this.logger.warn(
-        `GitHub user lookup failed: ${error instanceof Error ? error.message : String(error)}`,
-      );
+    } catch {
+      this.logger.warn('GitHub user lookup failed');
 
       throw new ApplicationRegistrationException(
         'GitHub authentication failed',
@@ -475,9 +476,9 @@ export class ApplicationRegistrationClaimService {
     }
 
     try {
-      const { data } = await axios.get(
-        `https://api.github.com/user/memberships/orgs/${params.publisherLogin}`,
-        { headers, timeout: 10_000 },
+      const { data } = await this.getClaimHttpClient().get(
+        `https://api.github.com/user/memberships/orgs/${encodeURIComponent(params.publisherLogin)}`,
+        { headers },
       );
 
       const membership = z

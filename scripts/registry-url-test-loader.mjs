@@ -13,6 +13,7 @@ const blockedHost = new URL(
 ).href;
 const builders = [
   'build-registry-search-url.util.ts',
+  'build-registry-attestation-url.util.ts',
   'build-registry-metadata-url.util.ts',
   'build-registry-cdn-url.util.ts',
 ].map((name) => new URL(name, root).href);
