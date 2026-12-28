@@ -1,4 +1,6 @@
 import { Select } from '@/ui/input/components/Select';
+import { i18n } from '@lingui/core';
+import { I18nProvider } from '@lingui/react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createStore, Provider as JotaiProvider } from 'jotai';
@@ -10,7 +12,9 @@ describe('Select with remote search', () => {
     const onSearchChange = jest.fn();
     const onLoadMore = jest.fn();
     const Wrapper = ({ children }: { children: ReactNode }) => (
-      <JotaiProvider store={createStore()}>{children}</JotaiProvider>
+      <I18nProvider i18n={i18n}>
+        <JotaiProvider store={createStore()}>{children}</JotaiProvider>
+      </I18nProvider>
     );
 
     render(
@@ -39,7 +43,9 @@ describe('Select with remote search', () => {
     await userEvent.type(await screen.findByPlaceholderText('Search'), 'later');
     expect(onSearchChange).toHaveBeenLastCalledWith('later');
 
-    const scrollContainer = screen.getByRole('listbox').parentElement;
+    const scrollContainer = screen
+      .getByRole('option', { name: 'Employee One' })
+      .closest('[role="listbox"]')?.parentElement;
     if (!scrollContainer) {
       throw new Error('Missing scroll container');
     }
