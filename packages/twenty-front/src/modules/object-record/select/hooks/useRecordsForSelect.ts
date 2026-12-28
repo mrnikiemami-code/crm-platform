@@ -1,3 +1,4 @@
+import { type WatchQueryFetchPolicy } from '@apollo/client';
 import { isNonEmptyString } from '@sniptt/guards';
 
 import { useGetObjectOrderByField } from '@/object-metadata/hooks/useGetObjectOrderByField';
@@ -12,6 +13,7 @@ import { makeOrFilterVariables } from '@/object-record/utils/makeOrFilterVariabl
 import {
   type OrderBy,
   type RecordGqlOperationFilter,
+  type RecordGqlOperationGqlRecordFields,
 } from 'twenty-shared/types';
 
 export const useRecordsForSelect = ({
@@ -23,6 +25,9 @@ export const useRecordsForSelect = ({
   objectNameSingular,
   allowRequestsToTwentyIcons,
   filter,
+  skip = false,
+  fetchPolicy,
+  recordGqlFields,
 }: {
   searchFilterText: string;
   sortOrder?: OrderBy;
@@ -32,6 +37,9 @@ export const useRecordsForSelect = ({
   objectNameSingular: string;
   allowRequestsToTwentyIcons: boolean;
   filter?: RecordGqlOperationFilter;
+  skip?: boolean;
+  fetchPolicy?: WatchQueryFetchPolicy;
+  recordGqlFields?: RecordGqlOperationGqlRecordFields;
 }) => {
   const { mapToObjectRecordIdentifier } = useMapToObjectRecordIdentifier({
     objectNameSingular,
@@ -57,7 +65,7 @@ export const useRecordsForSelect = ({
       filter: makeAndFilterVariables([selectedIdsFilter, filter]),
       orderBy: orderByField,
       objectNameSingular,
-      skip: !selectedIds.length,
+      skip: skip || !selectedIds.length,
     });
 
   const searchFilters = filters.map(({ fieldNames, filter }) => {
@@ -99,20 +107,29 @@ export const useRecordsForSelect = ({
     ]),
     orderBy: orderByField,
     objectNameSingular,
-    skip: !selectedIds.length,
+    skip: skip || !selectedIds.length,
   });
 
   const notFilterIds = [...selectedIds, ...excludedRecordIds];
   const notFilter = notFilterIds.length
     ? { not: { id: { in: notFilterIds } } }
     : undefined;
-  const { loading: recordsToSelectLoading, records: recordsToSelectData } =
-    useFindManyRecords({
-      filter: makeAndFilterVariables([...searchFilters, notFilter, filter]),
-      limit: limit ?? DEFAULT_SEARCH_REQUEST_LIMIT,
-      orderBy: orderByField,
-      objectNameSingular,
-    });
+  const {
+    loading: recordsToSelectLoading,
+    records: recordsToSelectData,
+    error: recordsToSelectError,
+    fetchMoreRecords,
+    hasNextPage,
+    refetch,
+  } = useFindManyRecords({
+    filter: makeAndFilterVariables([...searchFilters, notFilter, filter]),
+    limit: limit ?? DEFAULT_SEARCH_REQUEST_LIMIT,
+    orderBy: orderByField,
+    objectNameSingular,
+    skip,
+    fetchPolicy,
+    recordGqlFields,
+  });
 
   return {
     selectedRecords: selectedRecordsData
@@ -133,6 +150,10 @@ export const useRecordsForSelect = ({
         ...record,
         isSelected: false,
       })) as SelectableItem[],
+    fetchMoreRecords,
+    hasNextPage,
+    refetch,
+    error: recordsToSelectError,
     loading:
       recordsToSelectLoading ||
       filteredSelectedRecordsLoading ||

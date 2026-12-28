@@ -9,11 +9,13 @@ import { useRecordTableContextOrThrow } from '@/object-record/record-table/conte
 import { useRecordsForSelect } from '@/object-record/select/hooks/useRecordsForSelect';
 import { DialogInstance } from '@/ui/layout/dialog/components/DialogInstance';
 import { useDialog } from '@/ui/layout/dialog/hooks/useDialog';
+import { Select } from '@/ui/input/components/Select';
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
 import { useQuery } from '@apollo/client/react';
 import { styled } from '@linaria/react';
 import { plural, t } from '@lingui/core/macro';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { useDebounce } from 'use-debounce';
 import { QUERY_MAX_RECORDS } from 'twenty-shared/constants';
 import { CoreObjectNameSingular } from 'twenty-shared/types';
 import {
@@ -26,6 +28,9 @@ import { themeCssVariables } from 'twenty-ui/theme-constants';
 
 const KEEP_OWNERSHIP = 'keep';
 const CLEAR_OWNERSHIP = 'clear';
+const OWNERSHIP_PICKER_PAGE_SIZE = QUERY_MAX_RECORDS;
+const OWNERSHIP_PICKER_DEBOUNCE_MS = 300;
+const OWNERSHIP_MEMBER_FIELDS = { id: true, name: true } as const;
 
 const StyledPopup = styled(Dialog.Popup)`
   display: flex;
@@ -41,37 +46,6 @@ const StyledFields = styled.div`
   gap: ${themeCssVariables.spacing[4]};
 `;
 
-const StyledField = styled.label`
-  display: flex;
-  flex-direction: column;
-  gap: ${themeCssVariables.spacing[1]};
-  font-weight: ${themeCssVariables.font.weight.medium};
-`;
-
-const StyledSelect = styled.select`
-  background: ${themeCssVariables.background.primary};
-  border: 1px solid ${themeCssVariables.border.color.medium};
-  border-radius: ${themeCssVariables.border.radius.sm};
-  box-sizing: border-box;
-  color: ${themeCssVariables.font.color.primary};
-  font: inherit;
-  min-height: 32px;
-  padding: 0 ${themeCssVariables.spacing[2]};
-  width: 100%;
-`;
-
-const StyledSearch = styled.input`
-  background: ${themeCssVariables.background.primary};
-  border: 1px solid ${themeCssVariables.border.color.medium};
-  border-radius: ${themeCssVariables.border.radius.sm};
-  box-sizing: border-box;
-  color: ${themeCssVariables.font.color.primary};
-  font: inherit;
-  min-height: 32px;
-  padding: 0 ${themeCssVariables.spacing[2]};
-  width: 100%;
-`;
-
 const StyledActions = styled.div`
   display: flex;
   gap: ${themeCssVariables.spacing[2]};
@@ -83,6 +57,7 @@ const StyledMessage = styled.div`
 `;
 
 type OwnershipMemberSelectProps = {
+  dropdownId: string;
   value: string;
   onChange: (value: string) => void;
   allowClear: boolean;
@@ -90,56 +65,138 @@ type OwnershipMemberSelectProps = {
 };
 
 const OwnershipMemberSelect = ({
+  dropdownId,
   value,
   onChange,
   allowClear,
   disabled,
 }: OwnershipMemberSelectProps) => {
+  const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState('');
-  const { selectedRecords, recordsToSelect, loading } = useRecordsForSelect({
-    searchFilterText: search,
-    selectedIds:
-      value === KEEP_OWNERSHIP || value === CLEAR_OWNERSHIP ? [] : [value],
+  const [debouncedSearch] = useDebounce(
+    search.trim(),
+    OWNERSHIP_PICKER_DEBOUNCE_MS,
+  );
+  const [selectedMember, setSelectedMember] = useState<{
+    value: string;
+    label: string;
+  }>();
+  const [loadMoreError, setLoadMoreError] = useState(false);
+  const paging = useRef<symbol | null>(null);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const isSearchPending = search.trim() !== debouncedSearch;
+  const {
+    recordsToSelect,
+    loading,
+    hasNextPage,
+    fetchMoreRecords,
+    refetch,
+    error,
+  } = useRecordsForSelect({
+    searchFilterText: debouncedSearch,
+    selectedIds: [],
+    limit: OWNERSHIP_PICKER_PAGE_SIZE,
     objectNameSingular: CoreObjectNameSingular.WorkspaceMember,
     allowRequestsToTwentyIcons: false,
+    skip: !isOpen || isSearchPending,
+    fetchPolicy: 'network-only',
+    recordGqlFields: OWNERSHIP_MEMBER_FIELDS,
   });
-  const options = [...selectedRecords, ...recordsToSelect];
+  const fixedOptions = [
+    { value: KEEP_OWNERSHIP, label: t`Leave unchanged` },
+    ...(allowClear
+      ? [{ value: CLEAR_OWNERSHIP, label: t`Clear member` }]
+      : []),
+  ];
+  const options = [
+    ...fixedOptions,
+    ...(!isOpen || isSearchPending || (loading && !isLoadingMore)
+      ? []
+      : [
+          ...new Map(
+            recordsToSelect.map(({ id, name }) => [
+              id,
+              { value: id, label: name },
+            ]),
+          ).values(),
+        ]),
+  ];
+  const selectedOption =
+    options.find((option) => option.value === value) ??
+    (selectedMember?.value === value ? selectedMember : fixedOptions[0]);
+
+  const loadMore = async () => {
+    if (
+      !isOpen ||
+      isSearchPending ||
+      loading ||
+      !hasNextPage ||
+      paging.current !== null
+    ) {
+      return;
+    }
+    const request = Symbol();
+    paging.current = request;
+    setIsLoadingMore(true);
+    setLoadMoreError(false);
+    try {
+      const result = await fetchMoreRecords();
+      if (paging.current === request && result?.error) {
+        setLoadMoreError(true);
+      }
+    } catch {
+      if (paging.current === request) {
+        setLoadMoreError(true);
+      }
+    } finally {
+      if (paging.current === request) {
+        paging.current = null;
+        setIsLoadingMore(false);
+      }
+    }
+  };
 
   return (
-    <>
-      <StyledField>
-        {t`Search workspace members`}
-        <StyledSearch
-          type="search"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          disabled={disabled}
-        />
-      </StyledField>
-      <StyledField>
-        {t`Responsible member`}
-        <StyledSelect
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          disabled={disabled}
-        >
-          <option value={KEEP_OWNERSHIP}>{t`Leave unchanged`}</option>
-          {allowClear && (
-            <option value={CLEAR_OWNERSHIP}>{t`Clear member`}</option>
-          )}
-          {options.map(({ id, name }) => (
-            <option key={id} value={id}>
-              {name}
-            </option>
-          ))}
-        </StyledSelect>
-      </StyledField>
-      {loading ? (
-        <StyledMessage role="status">{t`Loading members…`}</StyledMessage>
-      ) : options.length === 0 ? (
-        <StyledMessage>{t`No workspace members found.`}</StyledMessage>
-      ) : null}
-    </>
+    <Select<string>
+      dropdownId={dropdownId}
+      label={t`Responsible member`}
+      value={value}
+      emptyOption={selectedOption}
+      options={options}
+      withSearchInput
+      fullWidth
+      dropdownWidthAuto
+      isDropdownInModal
+      needIconCheck
+      disabled={disabled}
+      onChange={(nextValue) => {
+        const option = options.find((item) => item.value === nextValue);
+        if (option) {
+          setSelectedMember(option);
+          onChange(nextValue);
+        }
+      }}
+      remoteSearch={{
+        onOpenChange: setIsOpen,
+        onSearchChange: (nextSearch) => {
+          paging.current = null;
+          setIsLoadingMore(false);
+          setSearch(nextSearch);
+          setLoadMoreError(false);
+        },
+        hasMore: hasNextPage && !isSearchPending,
+        loading: loading || isSearchPending || isLoadingMore,
+        hasError: !!error || loadMoreError,
+        onLoadMore: () => void loadMore(),
+        onRetry: () => {
+          if (loadMoreError) {
+            void loadMore();
+          } else {
+            void refetch().catch(() => undefined);
+          }
+        },
+      }}
+    />
   );
 };
 
@@ -254,24 +311,27 @@ export const RecordTableOwnershipDialog = ({
           <StyledFields>
             {isDefined(roleField) && (
               <>
-                <StyledField>
-                  {t`Responsible role`}
-                  <StyledSelect
-                    value={role}
-                    onChange={(event) => setRole(event.target.value)}
-                    disabled={isSaving}
-                  >
-                    <option value={KEEP_OWNERSHIP}>{t`Leave unchanged`}</option>
-                    {roleField.isNullable && (
-                      <option value={CLEAR_OWNERSHIP}>{t`Clear role`}</option>
-                    )}
-                    {data?.recordOwnershipRoleOptions.map(({ id, label }) => (
-                      <option key={id} value={id}>
-                        {label}
-                      </option>
-                    ))}
-                  </StyledSelect>
-                </StyledField>
+                <Select<string>
+                  dropdownId={`${dialogId}-responsible-role`}
+                  label={t`Responsible role`}
+                  value={role}
+                  options={[
+                    { value: KEEP_OWNERSHIP, label: t`Leave unchanged` },
+                    ...(roleField.isNullable
+                      ? [{ value: CLEAR_OWNERSHIP, label: t`Clear role` }]
+                      : []),
+                    ...(data?.recordOwnershipRoleOptions ?? []).map(
+                      ({ id, label }) => ({ value: id, label }),
+                    ),
+                  ]}
+                  withSearchInput
+                  fullWidth
+                  dropdownWidthAuto
+                  isDropdownInModal
+                  needIconCheck
+                  disabled={isSaving || loading}
+                  onChange={setRole}
+                />
                 {loading && (
                   <StyledMessage role="status">{t`Loading roles…`}</StyledMessage>
                 )}
@@ -290,6 +350,7 @@ export const RecordTableOwnershipDialog = ({
             )}
             {isDefined(memberField) && (
               <OwnershipMemberSelect
+                dropdownId={`${dialogId}-responsible-member`}
                 value={member}
                 onChange={setMember}
                 allowClear={memberField.isNullable === true}

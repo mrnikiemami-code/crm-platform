@@ -1,5 +1,6 @@
 import { DROPDOWN_MENU_ITEMS_CONTAINER_MAX_HEIGHT } from '@/ui/layout/dropdown/constants/DropdownMenuItemsContainerMaxHeight';
 import { styled } from '@linaria/react';
+import { type UIEventHandler } from 'react';
 import { themeCssVariables } from 'twenty-ui/theme-constants';
 
 const StyledExternalContainer = styled.div<{
@@ -78,16 +79,19 @@ export const DropdownMenuItemsContainer = ({
   scrollable = true,
   isMultiSelect = false,
   className,
+  onScroll,
 }: {
   children: React.ReactNode;
   hasMaxHeight?: boolean;
   scrollable?: boolean;
   isMultiSelect?: boolean;
   className?: string;
+  onScroll?: UIEventHandler<HTMLDivElement>;
 }) => {
   return scrollable === true ? (
     <StyledScrollableContainer
       className={className}
+      onScroll={onScroll}
       maxHeight={
         hasMaxHeight ? DROPDOWN_MENU_ITEMS_CONTAINER_MAX_HEIGHT : undefined
       }

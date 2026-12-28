@@ -2,6 +2,7 @@ import { ListItem } from 'twenty-ui/primitives/navigation';
 import { SelectOptionIcon } from '@/ui/input/components/SelectOptionIcon';
 import { Tag } from 'twenty-ui/primitives/data-display';
 import { styled } from '@linaria/react';
+import { t } from '@lingui/core/macro';
 import { type MouseEvent, useMemo, useRef, useState } from 'react';
 
 import { Dropdown } from '@/ui/layout/dropdown/components/Dropdown';
@@ -36,6 +37,18 @@ export type CallToActionButton = {
   Icon?: IconComponent;
 };
 
+// Optional server-backed mode. Existing selects keep their local filtering
+// and behavior; the shared dropdown owns popup placement and scroll.
+type RemoteSelectSearch = {
+  onOpenChange: (isOpen: boolean) => void;
+  onSearchChange: (search: string) => void;
+  onLoadMore: () => void;
+  hasMore: boolean;
+  loading: boolean;
+  hasError?: boolean;
+  onRetry?: () => void;
+};
+
 export type SelectProps<Value extends SelectValue> = {
   className?: string;
   renderAsTag?: boolean;
@@ -53,6 +66,7 @@ export type SelectProps<Value extends SelectValue> = {
   options: SelectOption<Value>[];
   value?: Value;
   withSearchInput?: boolean;
+  remoteSearch?: RemoteSelectSearch;
   needIconCheck?: boolean;
   pinnedOption?: SelectOption<Value>;
   callToActionButton?: CallToActionButton;
@@ -76,6 +90,11 @@ const StyledLabel = styled.span`
   margin-bottom: ${themeCssVariables.spacing[1]};
 `;
 
+const StyledRemoteStatus = styled.div`
+  color: ${themeCssVariables.font.color.secondary};
+  padding: ${themeCssVariables.spacing[2]};
+`;
+
 const StyledDescription = styled.span`
   color: ${themeCssVariables.font.color.light};
   font-size: ${themeCssVariables.font.size.sm};
@@ -97,6 +116,7 @@ export const Select = <Value extends SelectValue>({
   options,
   value,
   withSearchInput,
+  remoteSearch,
   needIconCheck,
   pinnedOption,
   callToActionButton,
@@ -137,7 +157,7 @@ export const Select = <Value extends SelectValue>({
   }, [emptyOption, options, pinnedOption, value]);
 
   const filteredOptions = useMemo(() => {
-    if (!isNonEmptyString(searchInputValue)) {
+    if (isDefined(remoteSearch) || !isNonEmptyString(searchInputValue)) {
       return options;
     }
 
@@ -149,11 +169,12 @@ export const Select = <Value extends SelectValue>({
         (isDefined(searchKeywords) &&
           normalizeSearchText(searchKeywords).includes(normalizedSearch)),
     );
-  }, [options, searchInputValue]);
+  }, [options, remoteSearch, searchInputValue]);
 
   const isDisabled =
     disabledFromProps ||
-    (options.length <= 1 &&
+    (!isDefined(remoteSearch) &&
+      options.length <= 1 &&
       !isDefined(pinnedOption) &&
       !isDefined(callToActionButton) &&
       (!isDefined(emptyOption) || selectedOption !== emptyOption));
@@ -165,14 +186,16 @@ export const Select = <Value extends SelectValue>({
       ? selectContainerRef.current?.clientWidth
       : dropdownWidth;
 
-  const selectableItemIdArray = filteredOptions.map((option) => option.label);
+  const getSelectableItemId = (option: SelectOption<Value>) =>
+    isDefined(remoteSearch) ? String(option.value) : option.label;
+  const selectableItemIdArray = filteredOptions.map(getSelectableItemId);
 
   const selectedItemId = useAtomComponentStateValue(
     selectedItemIdComponentState,
     dropdownId,
   );
 
-  const { setSelectedItemId } = useSelectableList(dropdownId);
+  const { setSelectedItemId, resetSelectedItem } = useSelectableList(dropdownId);
 
   const controlSelectedOption = useMemo(() => {
     if (!isDefined(selectedOption)) {
@@ -188,12 +211,21 @@ export const Select = <Value extends SelectValue>({
     };
   }, [selectedOption, showContextualTextInControl, showIconInControl]);
 
+  const handleRemoteSearch = (search: string) => {
+    setSearchInputValue(search);
+    if (isDefined(remoteSearch)) {
+      resetSelectedItem();
+      remoteSearch.onSearchChange(search);
+    }
+  };
+
   const handleDropdownOpen = () => {
+    remoteSearch?.onOpenChange(true);
     if (
       isDefined(controlSelectedOption) &&
       !isNonEmptyString(searchInputValue)
     ) {
-      setSelectedItemId(controlSelectedOption.label);
+      setSelectedItemId(getSelectableItemId(controlSelectedOption));
     }
   };
 
@@ -226,6 +258,15 @@ export const Select = <Value extends SelectValue>({
           dropdownOffset={dropdownOffset}
           isDropdownInModal={isDropdownInModal}
           onOpen={handleDropdownOpen}
+          onClose={
+            isDefined(remoteSearch)
+              ? () => {
+                  setSearchInputValue('');
+                  remoteSearch.onSearchChange('');
+                  remoteSearch.onOpenChange(false);
+                }
+              : undefined
+          }
           clickableComponent={
             <SelectControl
               renderAsTag={renderAsTag}
@@ -242,7 +283,7 @@ export const Select = <Value extends SelectValue>({
                 <DropdownMenuSearchInput
                   autoFocus
                   value={searchInputValue}
-                  onChange={(event) => setSearchInputValue(event.target.value)}
+                  onChange={(event) => handleRemoteSearch(event.target.value)}
                 />
               )}
               {withSearchInput === true && isNonEmptyArray(filteredOptions) && (
@@ -283,8 +324,26 @@ export const Select = <Value extends SelectValue>({
               {isDefined(pinnedOption) && isNonEmptyArray(filteredOptions) && (
                 <DropdownMenuSeparator />
               )}
-              {isNonEmptyArray(filteredOptions) && (
-                <DropdownMenuItemsContainer hasMaxHeight>
+              {(isNonEmptyArray(filteredOptions) || isDefined(remoteSearch)) && (
+                <DropdownMenuItemsContainer
+                  hasMaxHeight
+                  onScroll={
+                    isDefined(remoteSearch)
+                      ? ({ currentTarget }) => {
+                          const { scrollTop, scrollHeight, clientHeight } =
+                            currentTarget;
+                          if (
+                            remoteSearch.hasMore &&
+                            !remoteSearch.loading &&
+                            !remoteSearch.hasError &&
+                            scrollHeight - scrollTop - clientHeight <= 48
+                          ) {
+                            remoteSearch.onLoadMore();
+                          }
+                        }
+                      : undefined
+                  }
+                >
                   <SelectableList
                     selectableListInstanceId={dropdownId}
                     focusId={dropdownId}
@@ -300,12 +359,14 @@ export const Select = <Value extends SelectValue>({
                       return (
                         <SelectableListItem
                           key={`${option.value}-${option.label}`}
-                          itemId={option.label}
+                          itemId={getSelectableItemId(option)}
                           onEnter={handleSelectOption}
                         >
                           {renderAsTag && isDefined(option.color) ? (
                             <ListItem
-                              focused={selectedItemId === option.label}
+                              focused={
+                                selectedItemId === getSelectableItemId(option)
+                              }
                               onClick={handleSelectOption}
                               role="option"
                               aria-selected={
@@ -326,7 +387,9 @@ export const Select = <Value extends SelectValue>({
                             </ListItem>
                           ) : (
                             <ListItem
-                              focused={selectedItemId === option.label}
+                              focused={
+                                selectedItemId === getSelectableItemId(option)
+                              }
                               onClick={handleSelectOption}
                               role="option"
                               aria-selected={
@@ -355,6 +418,22 @@ export const Select = <Value extends SelectValue>({
                       );
                     })}
                   </SelectableList>
+                  {remoteSearch?.loading && (
+                    <StyledRemoteStatus role="status">
+                      {t`Loading…`}
+                    </StyledRemoteStatus>
+                  )}
+                  {remoteSearch?.hasError && (
+                    <ListItem onClick={remoteSearch.onRetry}>
+                      {t`Retry`}
+                    </ListItem>
+                  )}
+                  {isDefined(remoteSearch) &&
+                    !remoteSearch.loading &&
+                    !remoteSearch.hasError &&
+                    filteredOptions.length === 0 && (
+                      <StyledRemoteStatus>{t`No results`}</StyledRemoteStatus>
+                    )}
                 </DropdownMenuItemsContainer>
               )}
               {isDefined(callToActionButton) &&

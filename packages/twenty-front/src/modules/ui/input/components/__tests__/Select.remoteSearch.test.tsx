@@ -1,0 +1,59 @@
+import { Select } from '@/ui/input/components/Select';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { createStore, Provider as JotaiProvider } from 'jotai';
+import { type ReactNode } from 'react';
+
+describe('Select with remote search', () => {
+  it('searches inside the dropdown and loads another page only near the scroll end', async () => {
+    const onOpenChange = jest.fn();
+    const onSearchChange = jest.fn();
+    const onLoadMore = jest.fn();
+    const Wrapper = ({ children }: { children: ReactNode }) => (
+      <JotaiProvider store={createStore()}>{children}</JotaiProvider>
+    );
+
+    render(
+      <Select
+        dropdownId="remote-select"
+        options={[
+          { label: 'Leave unchanged', value: 'keep' },
+          { label: 'Employee One', value: 'member-1' },
+        ]}
+        value="keep"
+        withSearchInput
+        remoteSearch={{
+          onOpenChange,
+          onSearchChange,
+          onLoadMore,
+          hasMore: true,
+          loading: false,
+        }}
+      />,
+      { wrapper: Wrapper },
+    );
+
+    expect(onOpenChange).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByText('Leave unchanged'));
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(true));
+    await userEvent.type(await screen.findByPlaceholderText('Search'), 'later');
+    expect(onSearchChange).toHaveBeenLastCalledWith('later');
+
+    const scrollContainer = screen.getByRole('listbox').parentElement;
+    if (!scrollContainer) {
+      throw new Error('Missing scroll container');
+    }
+    Object.defineProperties(scrollContainer, {
+      scrollHeight: { configurable: true, value: 1000 },
+      clientHeight: { configurable: true, value: 200 },
+      scrollTop: { configurable: true, writable: true, value: 200 },
+    });
+
+    fireEvent.scroll(scrollContainer);
+    expect(onLoadMore).not.toHaveBeenCalled();
+
+    scrollContainer.scrollTop = 790;
+    fireEvent.scroll(scrollContainer);
+    expect(onLoadMore).toHaveBeenCalledTimes(1);
+  });
+});

@@ -8,6 +8,7 @@ import userEvent from '@testing-library/user-event';
 import { type ReactNode } from 'react';
 
 const mockUpdateManyRecords = jest.fn();
+const mockUseRecordsForSelect = jest.fn();
 let mockMaximumAffectedRecords = 100;
 
 jest.mock('@apollo/client/react', () => ({
@@ -30,10 +31,65 @@ jest.mock(
   }),
 );
 jest.mock('@/object-record/select/hooks/useRecordsForSelect', () => ({
-  useRecordsForSelect: () => ({
-    selectedRecords: [],
-    recordsToSelect: [{ id: 'member-id', name: 'Example Member' }],
-  }),
+  useRecordsForSelect: (args: { skip?: boolean }) => {
+    mockUseRecordsForSelect(args);
+    return {
+      selectedRecords: [],
+      recordsToSelect: args.skip
+        ? []
+        : [{ id: 'member-id', name: 'Example Member' }],
+      loading: false,
+      hasNextPage: false,
+    };
+  },
+}));
+// Keep this suite focused on the bulk mutation. The native Select itself is
+// exercised in its own suite with the real dropdown and scrolling behavior.
+jest.mock('@/ui/input/components/Select', () => ({
+  Select: ({
+    label,
+    options,
+    onChange,
+    remoteSearch,
+  }: {
+    label: string;
+    options: { value: string; label: string }[];
+    onChange: (value: string) => void;
+    remoteSearch?: { onOpenChange: (open: boolean) => void };
+  }) => {
+    const { useState } = jest.requireActual<typeof import('react')>('react');
+    const [open, setOpen] = useState(false);
+    return (
+      <>
+        <button
+          type="button"
+          role="combobox"
+          aria-label={label}
+          onClick={() => {
+            setOpen(true);
+            remoteSearch?.onOpenChange(true);
+          }}
+        >
+          {label}
+        </button>
+        {open &&
+          options.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              role="option"
+              onClick={() => {
+                onChange(option.value);
+                setOpen(false);
+                remoteSearch?.onOpenChange(false);
+              }}
+            >
+              {option.label}
+            </button>
+          ))}
+      </>
+    );
+  },
 }));
 jest.mock('@/ui/layout/dialog/components/DialogInstance', () => ({
   DialogInstance: ({ children }: { children: () => ReactNode }) => children(),
@@ -82,15 +138,16 @@ describe('RecordTableOwnershipDialog', () => {
       .mockReset()
       .mockResolvedValue([{ id: 'first-record' }, { id: 'second-record' }]);
     mockMaximumAffectedRecords = 100;
+    mockUseRecordsForSelect.mockClear();
   });
 
   it('sends the selected IDs and role in one request without changing the member', async () => {
     const { onClose } = renderDialog();
     expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled();
-    await userEvent.selectOptions(
+    await userEvent.click(
       screen.getByRole('combobox', { name: 'Responsible role' }),
-      'Sales',
     );
+    await userEvent.click(screen.getByRole('option', { name: 'Sales' }));
     await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
 
     expect(mockUpdateManyRecords).toHaveBeenCalledTimes(1);
@@ -105,14 +162,14 @@ describe('RecordTableOwnershipDialog', () => {
 
   it('can clear the role and change the existing member relation together', async () => {
     renderDialog();
-    await userEvent.selectOptions(
+    await userEvent.click(
       screen.getByRole('combobox', { name: 'Responsible role' }),
-      'Clear role',
     );
-    await userEvent.selectOptions(
+    await userEvent.click(screen.getByRole('option', { name: 'Clear role' }));
+    await userEvent.click(
       screen.getByRole('combobox', { name: 'Responsible member' }),
-      'Example Member',
     );
+    await userEvent.click(screen.getByRole('option', { name: 'Example Member' }));
     await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
 
     expect(mockUpdateManyRecords).toHaveBeenCalledWith(
@@ -125,13 +182,28 @@ describe('RecordTableOwnershipDialog', () => {
     );
   });
 
+  it('requests a bounded member page only when its picker is opened', async () => {
+    renderDialog();
+    expect(mockUseRecordsForSelect).toHaveBeenLastCalledWith(
+      expect.objectContaining({ limit: 200, skip: true }),
+    );
+
+    await userEvent.click(
+      screen.getByRole('combobox', { name: 'Responsible member' }),
+    );
+
+    expect(mockUseRecordsForSelect).toHaveBeenLastCalledWith(
+      expect.objectContaining({ limit: 200, skip: false }),
+    );
+  });
+
   it('does not submit a selection above the native mutation limit', async () => {
     mockMaximumAffectedRecords = 1;
     renderDialog();
-    await userEvent.selectOptions(
+    await userEvent.click(
       screen.getByRole('combobox', { name: 'Responsible role' }),
-      'Sales',
     );
+    await userEvent.click(screen.getByRole('option', { name: 'Sales' }));
 
     expect(screen.getByRole('alert')).toHaveTextContent(
       'Select at most 1 record',
