@@ -1,3 +1,5 @@
+import '../offline-egress';
+
 import { NestFactory } from '@nestjs/core';
 
 import { ExceptionHandlerService } from 'src/engine/core-modules/exception-handler/exception-handler.service';
