@@ -25595,3 +25595,24 @@ msgstr "{0, plural, one {تغییر مسئولیت برای # رکورد انت�
 #: src/modules/object-record/record-table/components/RecordTableOwnershipDialog.tsx
 msgid "{maximumBatchSize, plural, one {Select at most # record to edit ownership in one update.} other {Select at most # records to edit ownership in one update.}}"
 msgstr "{maximumBatchSize, plural, one {در هر بار تغییر مسئولیت حداکثر # رکورد انتخاب کنید.} other {در هر بار تغییر مسئولیت حداکثر # رکورد انتخاب کنید.}}"
+
+#. js-lingui-id: xqcuVc
+#: src/modules/command-menu-item/engine-command/record/components/DeleteRecordsCommand.tsx
+msgid "These records cannot be deleted."
+msgstr "این رکوردها قابل حذف نیستند."
+
+#. js-lingui-id: 9MzPrF
+#: src/modules/command-menu-item/engine-command/record/components/DeleteRecordsCommand.tsx
+msgid "Some selected records could not be deleted."
+msgstr "برخی از رکوردهای انتخاب‌شده حذف نشدند."
+
+#. js-lingui-id: rN/98S
+#: src/modules/command-menu-item/engine-command/record/components/DeleteRecordsCommand.tsx
+msgid "Delete selected records?"
+msgstr "رکوردهای انتخاب‌شده حذف شوند؟"
+
+#. js-lingui-id: 0wkd29
+#. placeholder {0}: recordIds.length
+#: src/modules/command-menu-item/engine-command/record/components/DeleteRecordsCommand.tsx
+msgid "{0, plural, one {Delete # selected record? It can be restored from the deleted records view.} other {Delete # selected records? They can be restored from the deleted records view.}}"
+msgstr "{0, plural, one {آیا # رکورد انتخاب‌شده حذف شود؟ می‌توانید آن را از نمای رکوردهای حذف‌شده بازیابی کنید.} other {آیا # رکورد انتخاب‌شده حذف شوند؟ می‌توانید آن‌ها را از نمای رکوردهای حذف‌شده بازیابی کنید.}}"

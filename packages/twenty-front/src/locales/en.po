@@ -24498,3 +24498,24 @@ msgstr "{0, plural, one {Change ownership for # selected record.} other {Change 
 #: src/modules/object-record/record-table/components/RecordTableOwnershipDialog.tsx
 msgid "{maximumBatchSize, plural, one {Select at most # record to edit ownership in one update.} other {Select at most # records to edit ownership in one update.}}"
 msgstr "{maximumBatchSize, plural, one {Select at most # record to edit ownership in one update.} other {Select at most # records to edit ownership in one update.}}"
+
+#. js-lingui-id: xqcuVc
+#: src/modules/command-menu-item/engine-command/record/components/DeleteRecordsCommand.tsx
+msgid "These records cannot be deleted."
+msgstr "These records cannot be deleted."
+
+#. js-lingui-id: 9MzPrF
+#: src/modules/command-menu-item/engine-command/record/components/DeleteRecordsCommand.tsx
+msgid "Some selected records could not be deleted."
+msgstr "Some selected records could not be deleted."
+
+#. js-lingui-id: rN/98S
+#: src/modules/command-menu-item/engine-command/record/components/DeleteRecordsCommand.tsx
+msgid "Delete selected records?"
+msgstr "Delete selected records?"
+
+#. js-lingui-id: 0wkd29
+#. placeholder {0}: recordIds.length
+#: src/modules/command-menu-item/engine-command/record/components/DeleteRecordsCommand.tsx
+msgid "{0, plural, one {Delete # selected record? It can be restored from the deleted records view.} other {Delete # selected records? They can be restored from the deleted records view.}}"
+msgstr "{0, plural, one {Delete # selected record? It can be restored from the deleted records view.} other {Delete # selected records? They can be restored from the deleted records view.}}"
