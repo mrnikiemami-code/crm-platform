@@ -2,7 +2,9 @@
 
 Runtime change: 8f065a3cfde4dc4454439e9f84681d3ea1ff845d. No deployment or operational firewall changes are performed by this commit. Keep release blocked until a live isolated acceptance run succeeds.
 
-## Contract
+> **Historical baseline only.** [PLAN.md, N00](./PLAN.md) supersedes the blanket offline contract below. Do not deploy this baseline as the default. Approved business integrations must pass positive and revocation tests while Twenty remains permanently denied. The checks below cover only the previous isolation baseline.
+
+## Historical offline contract
 
 - Run the API, worker and commands built from this branch. Node startup restricts TCP connections, DNS and UDP. Loopback for local API, DB and Redis and the configured internal dependency endpoints are supported. Do not attach forwarding proxies, host sockets, default external resolvers or other networks. Node instrumentation alone cannot sandbox native libraries, spawned processes or plugins.
 - Serve the built CRM and API from one origin. The front entrance guards clicks, popups and cancelable Navigation API events. Browser policies limit network and form destinations and disable DNS prefetch. Do not assume a web page can police browser extensions, arbitrary top-level navigation or other sites. Use managed browser/network policies for offline clients. Clear older service workers and caches.
