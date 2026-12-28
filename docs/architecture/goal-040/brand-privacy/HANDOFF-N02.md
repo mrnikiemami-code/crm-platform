@@ -135,12 +135,29 @@ node --test scripts/check-marketplace-display-links.test.mjs scripts/check-regis
 
 **نقطهٔ ادامهٔ سورس:** لینک‌های قابل کلیک داخل aboutDescription/Markdown در صفحهٔ Marketplace و لینک‌های نمایشی صفحهٔ اپ نصب‌شده را بررسی کنید. فیلتر Markdown فقط با opt-in در مسیر Marketplace اعمال شود؛ متن کاربر، renderer عمومی چت، نام بسته‌ها و attribution حقوقی تغییر نکنند. URL قراردادی termsUrl طبق L01 به تصمیم مصوب مالک وابسته است و نباید پنهان یا با متن غیرمصوب جایگزین شود. پس از آن شواهد آزمایش واقعی و سایر موارد باز نقشه تکمیل شوند.
 
+## پالایش لینک Markdown و نمای اپلیکیشن نصب‌شده
+
+مبنای تغییر `f1390b01` است. سیاست URL نمایشی اکنون در getMarketplaceDisplayLinks.ts در twenty-shared متمرکز است؛ getRegistryWebsiteUrl (با fallback صفحهٔ بسته)، خروجی legacy manifest و فیلتر فرانت از یک سیاست استفاده می‌کنند. exportهای barrel مربوطه هم اضافه شده‌اند. isBlockedOutboundHost و اعتبارسنجی transport/registry/CDN تغییر نکرده‌اند.
+
+LazyMarkdownRenderer یک callback اختیاری برای تبدیل href پس از defaultUrlTransform کتابخانهٔ Markdown دارد. فقط SettingsApplicationDetailAboutTab این callback را فعال می‌کند؛ متن و label حتی برای لینک ممنوع باقی می‌مانند و href حذف می‌شود. تصویر در Markdown همچنان غیرفعال است. لینک HTTP(S) مستقل، مسیر داخلی و mailto مستقیم مجاز حفظ می‌شود؛ mailto دارای query/گیرندهٔ اضافه، URL مبهم و مقصد upstream رد می‌شود. لینک قراردادی صریح termsUrl در sidebar و دقیقاً همان URL در Markdown حفظ می‌شوند؛ سایر لینک‌ها با همان سیاست display سنجیده می‌شوند. چت و سایر مصرف‌کنندگان بدون opt-in رفتار قبلی دارند. نام، متن و attribution توسعه‌دهنده، اسناد حقوقی و اطلاعات ذخیره‌شده تغییر نکرده‌اند.
+
+Sidebar سندهای قدیمی را دوباره در لحظهٔ نمایش بررسی می‌کند. دربارهٔ اپلیکیشن، تصاویر گالری قدیمی پیش از render و lightbox فیلتر می‌شوند. در صفحهٔ اپ نصب‌شده اولین تصویر مجاز انتخاب و در صورت نبود آن fallback محلی استاندارد/سفارشی حفظ می‌شود. AppChip سیاست را **بعد از انتخاب لوگوی صریح یا fallback اپ نصب‌شده و resolve مسیر** اعمال می‌کند؛ صفحهٔ registration نیز از همین helper استفاده می‌کند. فایل محلی، تصویر معتبر مستقل، preview محلی data/blob و empty-image موجود حفظ می‌شوند. این تغییر عمومی‌سازی سیاست برای لوگوی اپلیکیشن است نه تصاویر کاربران/رکوردها. لینک‌های Terms / Privacy، نام بسته و لینک npm معتبر دست‌نخورده‌اند. مالکیت، permission، upgrade، نصب، دادهٔ workspace و شاخهٔ کلاد تغییر نکرده‌اند.
+
+```bash
+node --test scripts/check-marketplace-display-links.test.mjs scripts/check-registry-catalog.test.mjs scripts/check-registry-urls.test.mjs scripts/check-claim-transport.test.mjs scripts/compare-crm-catalogs.test.mjs
+node scripts/check-reporting-privacy.mjs
+```
+
+در Node 24.24.0، ۴۶ آزمون مستقل (۱۶ آزمون نمایش، ۱۷ رجیستری/Claim و ۱۳ برابری کاتالوگ) و ۱۹ آزمون reporting، مجموعاً ۶۵ آزمون، موفق شدند. شش تست جدید سیاست Markdown، استثنای محدود termsUrl، اشتراک سیاست و resolve واقعی لوگو را با config/guard مصنوعی بررسی می‌کنند. loader تست reporting و fixture رجیستری به export مشترک وصل شده‌اند. syntax اسکریپت رجیستری تأیید شد؛ اجرای Axios/Nest واقعی در این محیط انجام نشد. آزمون‌های React برای About tab، AppChip logo resolver و opt-in renderer ثبت شده‌اند. تست renderer مرز URL transform را mock کرده و parser واقعی را اجرا نمی‌کند؛ Jest، مرورگر واقعی، lint/typecheck و build کامل نیز به checkout و وابستگی‌های پروژه نیاز دارند و هنوز تأیید نشده‌اند. معیار تکمیل شامل render واقعی [لینک مستقیم، autolink، reference link، متن بدون لینک] و عدم بارگیری تصویر upstream پس از refresh با cache قدیمی است. فیلتر مقصد مستقیم است و redirect مرورگر مرحلهٔ دیگری است.
+
+**نقطهٔ ادامهٔ سورس:** Marketplace عمومی وب‌سایت را جداگانه بررسی کنید: `packages/twenty-website/src/apps-marketplace/AppDetail.tsx` هنوز متن «Vetted by Twenty» و «Install on Twenty» دارد؛ AppCard و build-app-install-url و fetch مسیر کاتالوگ را در کنار سیاست URL و کاتالوگ ترجمه بررسی کنید. متن vetted باید بدون تغییر ادعای واقعی vetting و بدون ساخت هویت/گواهی ساختگی اصلاح شود. مسیر نصب باید فقط به instance تأییدشده هدایت شود. سپس مرورگر ایزوله و regression کامل، I01/شواهد باقی‌ماندهٔ PLAN و L01 را تکمیل کنید.
+
 ## اولین کار نفر بعد
 
 ۱. در checkout کامل و محیط ایزوله، typecheck فرانت و سرور و Jest مرتبط با فایل‌های بالا را با ابزارهای موجود مخزن اجرا کنید. اسکریپت بالا TypeScript را بدون بررسی نوع بارگذاری می‌کند. React و SDK واقعی را اجرا نمی‌کند.
 
 ۲. در برنامهٔ یکپارچه، هدرهای رهگیری روی درخواست‌های عادی، رفتار هنگام تغییر سریع تنظیمات و وضعیت Replay پس از بارگذاری مجدد را با دادهٔ ساختگی بررسی کنید. اجرای کامل instrument.ts، تست مسیرهای واقعی کاربر و build هنوز باز است.
 
-۳. **نقطهٔ ادامه N02:** ابتدا دو تست بدون وابستگی بالا را تکرار کنید. سپس اسکریپت گسترش‌یافته check-registry-privacy.mjs را با وابستگی‌های واقعی طبق [تحویل V01](./HANDOFF-V01.md) اجرا کنید؛ اکنون خود SecureHttpClientService و پراکسی loopback در اسکریپت حضور دارند. اعتبارسنجی مشترک URL پایهٔ metadata/CDN اکنون ثبت شده است. اصلاح سورس Claim و تست مستقل آن ثبت شد. **نقطهٔ شروع سورس بعدی** لینک‌های Markdown و مسیر نمایش اپ نصب‌شده طبق آخرین بخش بالا است؛ پس از ادغام، آزمون واحد Claim و integration state-binding را با fixture رجیستری و GitHub مصنوعی اجرا کنید. برابری نتایج رجیستری محلی واقعی در حالت جدید قبل از انتشار و وضعیت مقصدهای npm/CDN در نصب همچنان باز است.
+۳. **نقطهٔ ادامه N02:** ابتدا دو تست بدون وابستگی بالا را تکرار کنید. سپس اسکریپت گسترش‌یافته check-registry-privacy.mjs را با وابستگی‌های واقعی طبق [تحویل V01](./HANDOFF-V01.md) اجرا کنید؛ اکنون خود SecureHttpClientService و پراکسی loopback در اسکریپت حضور دارند. اعتبارسنجی مشترک URL پایهٔ metadata/CDN اکنون ثبت شده است. اصلاح سورس Claim و تست مستقل آن ثبت شد. **نقطهٔ شروع سورس بعدی** Marketplace عمومی وب‌سایت و مسیر install طبق آخرین بخش بالا است؛ پس از ادغام، آزمون واحد Claim و integration state-binding را با fixture رجیستری و GitHub مصنوعی اجرا کنید. برابری نتایج رجیستری محلی واقعی در حالت جدید قبل از انتشار و وضعیت مقصدهای npm/CDN در نصب همچنان باز است.
 
 ۴. شواهد اجرای N01 شامل DNS، HTTP Tool، Workflow، CalDAV و retry را طبق گزارش قبلی تکمیل کنید. سپس G00 را روی checkout کامل اجرا و موارد باز را در همین پوشه ثبت کنید. وضعیت G99 تا تکمیل شواهد و تأیید مالک باز می‌ماند.

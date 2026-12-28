@@ -10,6 +10,7 @@ const shared = '../packages/twenty-shared/src/utils/';
 const source = (path) => new URL(path, import.meta.url).href;
 const endpoint = source(shared + 'isLocalReportingEndpoint.ts');
 const host = source(shared + 'isBlockedOutboundHost.ts');
+const display = source(shared + 'getMarketplaceDisplayLinks.ts');
 const browser = source('../packages/twenty-front/src/modules/error-handler/utils/getLocalReportingOptions.ts');
 
 const registry = source('../packages/twenty-server/src/engine/core-modules/application/application-marketplace/utils/get-registry-website-url.util.ts');
@@ -29,7 +30,7 @@ const recorder = 'data:text/javascript,' + encodeURIComponent(`
 const hooks = registerHooks({
   resolve(specifier, context, next) {
     if (specifier === 'twenty-shared/utils' && context.parentURL === registry) {
-      return { url: host, shortCircuit: true };
+      return { url: display, shortCircuit: true };
     }
     if (specifier === '@sentry/node' && context.parentURL === serverFields) {
       return { url: recorder, shortCircuit: true };
@@ -38,13 +39,13 @@ const hooks = registerHooks({
       [browser, serverFields].includes(context.parentURL)) {
       return { url: endpoint, shortCircuit: true };
     }
-    if (specifier === './isBlockedOutboundHost' && context.parentURL === endpoint) {
+    if (specifier === './isBlockedOutboundHost' && [endpoint, display].includes(context.parentURL)) {
       return { url: host, shortCircuit: true };
     }
     return next(specifier, context);
   },
   load(url, context, next) {
-    if (![browser, endpoint, host, serverFields, registry].includes(url)) return next(url, context);
+    if (![browser, endpoint, host, display, serverFields, registry].includes(url)) return next(url, context);
     return {
       format: 'module',
       source: stripTypeScriptTypes(readFileSync(new URL(url), 'utf8')),

@@ -1,6 +1,6 @@
 import { useApplicationChipData } from '@/applications/hooks/useApplicationChipData';
+import { getApplicationDisplayLogoUrl } from '@/applications/utils/getApplicationDisplayLogoUrl';
 import { styled } from '@linaria/react';
-import { getAbsoluteImageUrl } from '~/utils/image/getAbsoluteImageUrl';
 import { Avatar, type AvatarSize } from 'twenty-ui/primitives/data-display';
 import { OverflowingTextWithTooltip } from 'twenty-ui/primitives/surfaces';
 import { themeCssVariables } from 'twenty-ui/theme-constants';
@@ -54,7 +54,7 @@ export const AppChip = ({
         shape={rounded ? 'circle' : 'square'}
         variant={rounded ? 'soft' : 'outline'}
         size={size}
-        src={getAbsoluteImageUrl(logoUrl ?? applicationChipData.logo)}
+        src={getApplicationDisplayLogoUrl(logoUrl ?? applicationChipData.logo)}
         name={applicationChipData.name}
         colorSeed={applicationChipData.seed}
         color={applicationChipData.colors?.color}

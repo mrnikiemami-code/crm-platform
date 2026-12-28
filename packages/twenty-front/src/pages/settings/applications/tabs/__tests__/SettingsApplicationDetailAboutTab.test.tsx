@@ -6,18 +6,26 @@ import userEvent from '@testing-library/user-event';
 import { type DeveloperLinks } from '@/settings/applications/components/SettingsApplicationAboutSidebar';
 import { SettingsApplicationDetailAboutTab } from '~/pages/settings/applications/tabs/SettingsApplicationDetailAboutTab';
 
+const mockMarkdownLinkTransform = jest.fn();
+
 jest.mock('@/ai/components/LazyMarkdownRenderer', () => ({
   LazyMarkdownRenderer: ({
     text,
     noImage,
+    linkUrlTransform,
   }: {
     text: string;
     noImage?: boolean;
-  }) => (
-    <div data-testid="markdown-renderer" data-no-image={noImage}>
-      {text}
-    </div>
-  ),
+    linkUrlTransform?: (href: string) => string | undefined;
+  }) => {
+    mockMarkdownLinkTransform(linkUrlTransform);
+
+    return (
+      <div data-testid="markdown-renderer" data-no-image={noImage}>
+        {text}
+      </div>
+    );
+  },
 }));
 
 jest.mock('@/applications/components/AppChip', () => ({
@@ -40,6 +48,7 @@ type RenderAboutTabOptions = {
   aboutDescription?: string | null;
   description?: string | null;
   developerLinks?: DeveloperLinks;
+  screenshots?: string[];
   installCount?: number;
   onShare?: (() => void) | null;
 };
@@ -49,6 +58,10 @@ const renderAboutTab = ({
   aboutDescription = ABOUT_DESCRIPTION,
   description = SHORT_DESCRIPTION,
   developerLinks = DEVELOPER_LINKS,
+  screenshots = [
+    'https://cdn.example.com/screenshot-1.png',
+    'https://cdn.example.com/screenshot-2.png',
+  ],
   installCount = 7,
   onShare = jest.fn(),
 }: RenderAboutTabOptions = {}) =>
@@ -58,10 +71,7 @@ const renderAboutTab = ({
         displayName="Stripe"
         description={description ?? undefined}
         aboutDescription={aboutDescription ?? undefined}
-        screenshots={[
-          'https://cdn.example.com/screenshot-1.png',
-          'https://cdn.example.com/screenshot-2.png',
-        ]}
+        screenshots={screenshots}
         author="Twenty"
         version="2.0"
         installCount={installCount}
@@ -129,6 +139,51 @@ describe('SettingsApplicationDetailAboutTab', () => {
     expect(screen.getByTestId('markdown-renderer')).toHaveAttribute(
       'data-no-image',
       'true',
+    );
+  });
+
+  it('filters stale display fields before rendering while retaining the declared terms', () => {
+    const aboutDescription = '[Docs](https://twenty.com/docs)';
+    const termsUrl = 'https://www.twenty.com/terms';
+
+    renderAboutTab({
+      aboutDescription,
+      developerLinks: {
+        websiteUrl: 'https://twenty.com/docs',
+        emailSupport: 'help@twenty.com',
+        issueReportUrl: 'https://github.com/twentyhq/twenty/issues',
+        sourcePackageUrl: DEVELOPER_LINKS.sourcePackageUrl,
+        termsUrl,
+      },
+      screenshots: [
+        'https://raw.githubusercontent.com/twentyhq/twenty/main/old.png',
+        'https://cdn.example.com/screenshot-2.png',
+      ],
+    });
+
+    expect(screen.queryByRole('link', { name: 'Website' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Email support' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Report an issue' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Terms / Privacy' })).toHaveAttribute(
+      'href',
+      termsUrl,
+    );
+    expect(screen.getByRole('link', { name: 'Npm package' })).toBeVisible();
+    expect(screen.getByTestId('markdown-renderer')).toHaveTextContent(
+      aboutDescription,
+    );
+    expect(screen.getByAltText('Stripe screenshot 1')).toHaveAttribute(
+      'src',
+      'https://cdn.example.com/screenshot-2.png',
+    );
+    expect(screen.queryByAltText('Stripe thumbnail 2')).toBeNull();
+
+    const transform = mockMarkdownLinkTransform.mock.lastCall?.[0];
+    expect(transform).toEqual(expect.any(Function));
+    expect(transform('https://twenty.com/docs')).toBeUndefined();
+    expect(transform(termsUrl)).toBe(termsUrl);
+    expect(transform('https://developer.example.invalid/docs')).toBe(
+      'https://developer.example.invalid/docs',
     );
   });
 

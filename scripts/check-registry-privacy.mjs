@@ -55,6 +55,7 @@ async function services() {
             resolveDir: shared,
             contents: `
          export * from './isBlockedOutboundHost';
+         export * from './getMarketplaceDisplayLinks';
          export const Injectable=()=>()=>{}, InjectRepository=()=>()=>{};
          export class Logger { warn(){} debug(){} log(){} error(){} }
          export const FileEntity={},ApplicationEntity={},ApplicationExceptionCode={};

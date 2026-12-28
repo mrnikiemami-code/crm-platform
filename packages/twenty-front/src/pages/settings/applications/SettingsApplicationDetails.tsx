@@ -22,6 +22,7 @@ import { useCallback } from 'react';
 import { useParams } from 'react-router-dom';
 import { SettingsPath } from 'twenty-shared/types';
 import {
+  getMarketplaceDisplayAssetUrl,
   getSettingsPath,
   isDefined,
   isNonEmptyArray,
@@ -117,7 +118,11 @@ export const SettingsApplicationDetails = () => {
   const description = detail?.description ?? resolvedDescription;
 
   const getCoverImageUrl = () => {
-    if (detail?.galleryImages?.length) return detail.galleryImages[0];
+    const displayCover = detail?.galleryImages
+      ?.map((image) => getMarketplaceDisplayAssetUrl(image))
+      .find(isDefined);
+
+    if (isDefined(displayCover)) return displayCover;
     if (isStandardApplication) return STANDARD_APPLICATION_ILLUSTRATIONS[0];
     if (isCustomApplication) return CUSTOM_APPLICATION_ILLUSTRATIONS[0];
     return undefined;

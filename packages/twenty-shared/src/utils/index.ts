@@ -190,6 +190,12 @@ export {
 export { formatToShortNumber } from './format/formatToShortNumber';
 export { fromArrayToUniqueKeyRecord } from './from-array-to-unique-key-record.util';
 export { fromArrayToValuesByKeyRecord } from './fromArrayToValuesByKeyRecord.util';
+export {
+  getMarketplaceDisplayHttpUrl,
+  getMarketplaceSupportEmail,
+  getMarketplaceDisplayAssetUrl,
+  getMarketplaceMarkdownHref,
+} from './getMarketplaceDisplayLinks';
 export { getUrlSafely } from './getUrlSafely';
 export {
   getNodeTypename,
