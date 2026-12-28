@@ -17,6 +17,7 @@ import { resolveAndValidateHostname } from 'src/engine/core-modules/secure-http-
 import { TwentyConfigService } from 'src/engine/core-modules/twenty-config/twenty-config.service';
 
 import { assertOutboundHost } from './utils/assert-outbound-host.util';
+import { assertOutboundProxyEnvironment } from './utils/assert-outbound-proxy-environment.util';
 import { type OutboundRequestContext } from './outbound-request-context.type';
 
 const MAX_REDIRECTS = 5;
@@ -118,6 +119,8 @@ export class SecureHttpClientService {
 
   private enforceOutboundPolicy(client: AxiosInstance): void {
     client.interceptors.request.use((config) => {
+      assertOutboundProxyEnvironment();
+
       const target = config.url || config.baseURL;
 
       if (config.baseURL) {
@@ -140,6 +143,8 @@ export class SecureHttpClientService {
         const [options] = args;
 
         const checkDestination = () => {
+          assertOutboundProxyEnvironment();
+
           if (options.href) {
             assertOutboundHost(new URL(options.href).hostname);
           }

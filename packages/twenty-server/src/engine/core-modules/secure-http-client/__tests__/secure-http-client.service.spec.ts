@@ -55,6 +55,39 @@ describe('SecureHttpClientService', () => {
     expect(adapter).not.toHaveBeenCalled();
   });
 
+  it.each([true, false])(
+    'rejects a prohibited environment proxy before either adapter (safe mode %s)',
+    async (enabled) => {
+      const oldProxy = process.env.https_proxy;
+      process.env.https_proxy = 'https://user:secret@api.twenty.com:443';
+
+      try {
+        const service = buildService({
+          OUTBOUND_HTTP_ALLOWED_INTERNAL_HOSTS: [],
+          OUTBOUND_HTTP_SAFE_MODE_ENABLED: enabled,
+        });
+        const adapter = jest.fn();
+
+        for (const client of [
+          service.getHttpClient(),
+          service.getInternalHttpClient(),
+        ]) {
+          await expect(
+            client.get('https://crm.example', { adapter, proxy: false }),
+          ).rejects.toThrow('Destination blocked');
+        }
+
+        expect(adapter).not.toHaveBeenCalled();
+      } finally {
+        if (oldProxy === undefined) {
+          delete process.env.https_proxy;
+        } else {
+          process.env.https_proxy = oldProxy;
+        }
+      }
+    },
+  );
+
   describe('getSsrfSafeAgent', () => {
     it('returns an agent matching the URL protocol', () => {
       const service = buildService({
