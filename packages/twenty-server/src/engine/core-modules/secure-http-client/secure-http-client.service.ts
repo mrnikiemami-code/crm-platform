@@ -1,4 +1,5 @@
 import * as http from 'http';
+import { isIP } from 'net';
 
 import { Injectable, Logger } from '@nestjs/common';
 
@@ -93,7 +94,7 @@ export class SecureHttpClientService {
     if (context) {
       client.interceptors.request.use((requestConfig) => {
         this.logger.log(
-          `Outbound HTTP request: ${requestConfig.method?.toUpperCase()} ${requestConfig.url} ` +
+          `Outbound HTTP request: ${requestConfig.method?.toUpperCase()} ` +
             `[workspace=${context.workspaceId}, source=${context.source}` +
             `${context.userId ? `, user=${context.userId}` : ''}]`,
         );
@@ -118,6 +119,10 @@ export class SecureHttpClientService {
   private enforceOutboundPolicy(client: AxiosInstance): void {
     client.interceptors.request.use((config) => {
       const target = config.url || config.baseURL;
+
+      if (config.baseURL) {
+        assertOutboundHost(new URL(config.baseURL, 'http://localhost').hostname);
+      }
 
       if (target) {
         const base = config.baseURL || 'http://localhost';
@@ -167,7 +172,7 @@ export class SecureHttpClientService {
   async getValidatedHost(hostnameOrUrl: string): Promise<string> {
     if (hostnameOrUrl.includes('://')) {
       assertOutboundHost(new URL(hostnameOrUrl).hostname);
-    } else if (!hostnameOrUrl.includes(':') || hostnameOrUrl.split(':').length === 2) {
+    } else if (!isIP(hostnameOrUrl)) {
       assertOutboundHost(new URL('http://' + hostnameOrUrl).hostname);
     }
 
