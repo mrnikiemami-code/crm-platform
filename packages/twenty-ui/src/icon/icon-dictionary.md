@@ -1,8 +1,8 @@
-# Twenty Icon Dictionary
+# CRM Icon Dictionary
 
 <!-- This file is generated. Edit constants/TwentyIconDictionary.ts, then run: npx nx generateIconDictionary twenty-ui -->
 
-This is the canonical engineering reference for icons that represent Twenty product concepts. The [Figma dictionary](https://www.figma.com/design/xt8O9mFeLl46C5InWwoMrN/Twenty?node-id=43908-39914) is the visual reference; the typed manifest in [`constants/TwentyIconDictionary.ts`](./constants/TwentyIconDictionary.ts) is the code source of truth.
+The local icon manifest in [`constants/TwentyIconDictionary.ts`](./constants/TwentyIconDictionary.ts) is the code source of truth.
 
 ## Selection rules
 
@@ -81,7 +81,7 @@ import { IconHierarchy } from 'twenty-ui/icon';
 | Workflows | `IconSettingsAutomation` | `settings-automation` | Representing workflows or the workflow system. | Representing one workflow action or an AI tool. | workflow, automation flow, workflow builder |
 | Tools (AI + Workflows) | `IconTool` | `tool` | Representing tools available to AI agents or workflows. | Representing application settings or developer skills. | tool, AI tool, workflow tool, callable capability |
 | Skill | `IconBook` | `book` | Representing an AI skill or reusable instruction set. | Representing documentation in general or an executable tool. | skill, agent instructions, knowledge guide |
-| Serverless functions | `IconBrandTypescript` | `brand-typescript` | Representing Twenty serverless or logic functions. | Representing generic source code or non-TypeScript tools. | serverless function, logic function, TypeScript function |
+| Serverless functions | `IconBrandTypescript` | `brand-typescript` | Representing CRM serverless or logic functions. | Representing generic source code or non-TypeScript tools. | serverless function, logic function, TypeScript function |
 | Execution Logs | `IconTerminal` | `terminal` | Representing runtime output from workflows, agents, or code. | Representing audit trails, event history, or source code. | execution logs, runtime logs, workflow logs, agent logs |
 
 ## AI
@@ -106,7 +106,7 @@ import { IconHierarchy } from 'twenty-ui/icon';
 | Marketplace | `IconShoppingBag` | `shopping-bag` | Representing the app marketplace or marketplace catalog. | Representing an installed app or the action of installing one. | marketplace, app catalog, browse apps, marketplace apps |
 | Application Version | `IconVersions` | `versions` | Representing application version information. | Representing a Git branch, deployment status, or update action. | application version, app version, latest version, version |
 | MCP | `IconSparkles` | `sparkles` | Representing MCP integrations, servers, or capabilities. | Representing generic AI features, APIs, or non-MCP integrations. | MCP, Model Context Protocol, AI connection |
-| Admin Panel | `IconServer` | `server` | Representing the Twenty admin panel or instance-level administration. | Representing infrastructure health, server status, or workspace settings. | admin panel, instance administration, system administration, admin settings |
+| Admin Panel | `IconServer` | `server` | Representing the CRM admin panel or instance-level administration. | Representing infrastructure health, server status, or workspace settings. | admin panel, instance administration, system administration, admin settings |
 
 ## General
 
@@ -116,7 +116,7 @@ import { IconHierarchy } from 'twenty-ui/icon';
 | Files | `IconFiles` | `files` | Representing a collection of files or a files section. | Representing one file, an attachment, or an upload action. | files, file collection, documents, file section |
 | Attachments | `IconPaperclip` | `paperclip` | Representing attachments or an attachment relationship. | Representing a general file collection, import, or upload action. | attachment, attachments, attached file, record attachment |
 | Dictation | `IconMicrophone` | `microphone` | Representing voice input or a dictation control. | Representing audio playback, a call recording, or a phone number. | dictation, voice input, speech to text, microphone |
-| App | `IconApps` | `apps` | Representing an application or the apps platform. | Representing a widget, integration, or one navigation item. | app, application, Twenty app |
+| App | `IconApps` | `apps` | Representing an application or the apps platform. | Representing a widget, integration, or one navigation item. | app, application, CRM app |
 | Navigation Sidebar | `IconLayoutSidebar` | `layout-sidebar` | Representing the application navigation sidebar. | Representing a destination inside the navigation menu. | navigation sidebar, sidebar, left navigation |
 | Iframe | `IconFrame` | `frame` | Representing an iframe or embedded external page. | Representing a native page layout or browser window. | iframe, embedded page, web frame |
 | Agents | `IconLego` | `lego` | Representing AI agents or the agents platform. | Representing MCP, tools, or generic automation logic. | agent, AI agent, agent configuration |
@@ -124,7 +124,7 @@ import { IconHierarchy } from 'twenty-ui/icon';
 ## Updating the dictionary
 
 1. Update the typed manifest in `constants/TwentyIconDictionary.ts`.
-2. Confirm the visual choice in the linked Figma dictionary.
+2. Confirm the visual choice in the local icon gallery.
 3. Run `npx nx generateIconDictionary twenty-ui`.
 4. Review the `UI/Icon/Icon Dictionary` Storybook story.
 5. Run `npx vitest run --root packages/twenty-ui --project unit src/icon/__tests__/TwentyIconDictionary.test.ts`.
