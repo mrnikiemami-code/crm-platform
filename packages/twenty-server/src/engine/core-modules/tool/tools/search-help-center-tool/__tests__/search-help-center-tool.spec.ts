@@ -14,6 +14,7 @@ describe('SearchHelpCenterTool', () => {
 
   beforeEach(async () => {
     fetchSpy.mockClear();
+    fetchSpy.mockRejectedValue(new Error('Help must work offline'));
 
     const moduleRef = await Test.createTestingModule({
       providers: [SearchHelpCenterTool],
@@ -28,6 +29,22 @@ describe('SearchHelpCenterTool', () => {
 
   const context = {} as never;
 
+  it('advertises local help and returns only internal article links', async () => {
+    expect(tool.inputSchema.shape.query.description).toBe(
+      'Search the built-in CRM help centre',
+    );
+    const output = await tool.execute({ query: '' }, context);
+
+    expect(output.success).toBe(true);
+    expect(JSON.stringify([tool.description, output.result])).not.toMatch(
+      /twenty|twenity/i,
+    );
+    for (const article of output.result as Array<{ href: string }>) {
+      expect(article.href).toMatch(/^\/help\/[a-z0-9-]+$/);
+    }
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
   it('returns the same catalog the shared module exposes for an empty query', async () => {
     const output = await tool.execute({ query: '' }, context);
 
@@ -40,7 +57,7 @@ describe('SearchHelpCenterTool', () => {
   });
 
   it('returns title/excerpt/href for a Persian query without any HTTP', async () => {
-    const output = await tool.execute({ query: 'ط³ط§ط®طھ ط§ظ„ع¯ظˆ' }, context);
+    const output = await tool.execute({ query: 'ساخت الگو' }, context);
 
     expect(output.success).toBe(true);
     expect(fetchSpy).not.toHaveBeenCalled();
@@ -54,7 +71,7 @@ describe('SearchHelpCenterTool', () => {
 
     expect(results.length).toBeGreaterThan(0);
     expect(results[0].slug).toBe('create-template');
-    expect(results[0].title).toBe('ط³ط§ط®طھ ط§ظ„ع¯ظˆغŒ ظ¾غŒط§ظ…');
+    expect(results[0].title).toBe('ساخت الگوی پیام');
     expect(results[0].href).toBe(`${HELP_CENTER_BASE_PATH}/create-template`);
     expect(results[0].href.startsWith('http')).toBe(false);
     expect(typeof results[0].excerpt).toBe('string');
@@ -62,7 +79,7 @@ describe('SearchHelpCenterTool', () => {
 
   it('returns a successful empty list for a query with no match', async () => {
     const output = await tool.execute(
-      { query: 'ظ…ظˆط¶ظˆط¹غŒ ع©ظ‡ ظˆط¬ظˆط¯ ظ†ط¯ط§ط±ط¯ xyzzy' },
+      { query: 'موضوعی که وجود ندارد xyzzy' },
       context,
     );
 
@@ -72,8 +89,8 @@ describe('SearchHelpCenterTool', () => {
   });
 
   it('folds Arabic/Persian letter variants the same way as the shared search', async () => {
-    // Arabic yeh (ظٹ) in آ«ظˆغŒط±ط§غŒط´آ» â€” must match the Persian title after folding.
-    const arabicYeQuery = 'ظˆظٹط±ط§ظٹط´';
+    // Arabic yeh must match the Persian title after folding.
+    const arabicYeQuery = 'ويرايش';
     const output = await tool.execute({ query: arabicYeQuery }, context);
     const shared = searchHelpArticles(arabicYeQuery);
 
