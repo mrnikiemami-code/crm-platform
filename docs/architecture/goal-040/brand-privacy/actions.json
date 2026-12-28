@@ -1,0 +1,950 @@
+{
+  "base": "7010fb7fd3f268d3611b7655199b554d45dfdb35",
+  "tasks": [
+    {
+      "file": "packages/twenty-server/src/engine/core-modules/tool/tools/search-help-center-tool/search-help-center-tool.schema.ts",
+      "lines": [
+        6
+      ],
+      "id": "A01",
+      "change": "توضیح query را «Search the built-in CRM help centre» کن. قرارداد Zod و جست‌وجوی محلی حفظ شود."
+    },
+    {
+      "file": "packages/twenty-server/src/engine/core-modules/tool/tools/search-help-center-tool/search-help-center-tool.ts",
+      "lines": [
+        24
+      ],
+      "id": "A01",
+      "change": "نام سرویس قبلی را از کامنت پاک کن. جست‌وجو فقط با searchHelpArticles بماند و هرگونه فراخوانی HTTP در تست خطا باشد."
+    },
+    {
+      "file": "packages/twenty-server/src/engine/workspace-manager/dev-seeder/core/constants/agent-chat-seeds.constant.ts",
+      "lines": [
+        24
+      ],
+      "id": "A01",
+      "change": "در متن نمایشی نمونه‌ها از CRM field استفاده کن. دادهٔ قدیمی کاربر را بازنویسی نکن."
+    },
+    {
+      "file": "packages/twenty-server/src/engine/workspace-manager/twenty-standard-application/utils/agent-metadata/create-standard-flat-agent-metadata.util.ts",
+      "lines": [
+        18,
+        20,
+        42
+      ],
+      "id": "A01",
+      "change": "helper.description را «CRM help assistant» و ابتدای prompt را «You are the CRM help assistant.» کن. ارجاع آخر را به «Use the built-in help centre.» تغییر بده. نام helper و شناسه را حفظ کن."
+    },
+    {
+      "file": "packages/twenty-agent-skills/.codex-plugin/plugin.json",
+      "lines": [
+        7,
+        9,
+        10,
+        37,
+        38,
+        39
+      ],
+      "id": "A02",
+      "change": "افزونهٔ بالادستی در بستهٔ CRM نصب یا معرفی نشود. متادیتای مالکیت و مجوز آن جعل یا بازنویسی نشود."
+    },
+    {
+      "file": "packages/twenty-agent-skills/.mcp.json",
+      "lines": [
+        4
+      ],
+      "id": "A02",
+      "change": "اتصال مستندات خارجی را از افزونهٔ توزیعی حذف کن. اگر افزونه خارج از توزیع است، با فهرست فایل‌های خروجی عدم حضورش را اثبات کن."
+    },
+    {
+      "file": "packages/twenty-front/src/modules/settings/mcp-and-apis/constants/McpSetup.ts",
+      "lines": [
+        2,
+        3,
+        13,
+        14
+      ],
+      "id": "A02",
+      "change": "name=crm و displayName=CRM. کارت و URL اپ رسمی ChatGPT بالادستی حذف و دستور اتصال دستی با URL موجود همان Workspace ارائه شود. در متن تمام کلاینت‌ها از CRM استفاده کن. توکن را وارد لینک نصب نکن."
+    },
+    {
+      "file": "packages/twenty-front/src/modules/settings/mcp-and-apis/utils/buildMcpSetupCategories.tsx",
+      "lines": [
+        49,
+        51,
+        57,
+        76,
+        92,
+        100,
+        113,
+        121,
+        129,
+        137,
+        145,
+        169,
+        185,
+        193
+      ],
+      "id": "A02",
+      "change": "name=crm و displayName=CRM. کارت و URL اپ رسمی ChatGPT بالادستی حذف و دستور اتصال دستی با URL موجود همان Workspace ارائه شود. در متن تمام کلاینت‌ها از CRM استفاده کن. توکن را وارد لینک نصب نکن."
+    },
+    {
+      "file": "packages/twenty-front/src/modules/settings/mcp-and-apis/utils/mcpSetup.ts",
+      "lines": [
+        72
+      ],
+      "id": "A02",
+      "change": "name=crm و displayName=CRM. کارت و URL اپ رسمی ChatGPT بالادستی حذف و دستور اتصال دستی با URL موجود همان Workspace ارائه شود. در متن تمام کلاینت‌ها از CRM استفاده کن. توکن را وارد لینک نصب نکن."
+    },
+    {
+      "file": "packages/twenty-server/src/engine/api/mcp/constants/mcp-server-info.const.ts",
+      "lines": [
+        2
+      ],
+      "id": "A02",
+      "change": "مقدار نمایشی CRM MCP Server، ابتدای دستور «You are an AI assistant for this CRM workspace.» و عنوان CRM primitives باشد. دامنهٔ ابزار http_request و مجوزها تغییر نکند."
+    },
+    {
+      "file": "packages/twenty-server/src/engine/api/mcp/utils/build-mcp-server-instructions.util.ts",
+      "lines": [
+        15,
+        79,
+        84
+      ],
+      "id": "A02",
+      "change": "مقدار نمایشی CRM MCP Server، ابتدای دستور «You are an AI assistant for this CRM workspace.» و عنوان CRM primitives باشد. دامنهٔ ابزار http_request و مجوزها تغییر نکند."
+    },
+    {
+      "file": "packages/twenty-server/src/engine/core-modules/well-known/utils/build-mcp-server-card.util.ts",
+      "lines": [
+        14,
+        16,
+        18,
+        19,
+        21
+      ],
+      "id": "A02",
+      "change": "title را CRM، توضیح را Read and write your CRM data، websiteUrl را origin معتبر baseUrl کن. repository اختیاری بالادستی حذف شود. name از دامنهٔ تأییدشدهٔ نصب ساخته شود. remotes، نسخه و احراز هویت حفظ شوند."
+    },
+    {
+      "file": "packages/twenty-server/src/engine/core-modules/code-interpreter/constants/session-sandbox-metadata-key.constant.ts",
+      "lines": [
+        1
+      ],
+      "id": "A03",
+      "change": "کلید جلسهٔ تازه crmSessionId باشد. برای جلسهٔ قبلی تا انقضای همان جلسه خواندن سازگار نگه دار. دو جلسهٔ متفاوت هرگز یکی نشوند."
+    },
+    {
+      "file": "packages/twenty-server/src/engine/core-modules/tool/tools/code-interpreter-tool/code-interpreter-tool.ts",
+      "lines": [
+        126,
+        133,
+        134,
+        335
+      ],
+      "id": "A03",
+      "change": "CRMHelper و crm را در Python تعریف کن. دو کلید تزریق و خواندن محیط را هم‌زمان به CRM_SERVER_URL و CRM_API_TOKEN تغییر بده. متغیر قدیمی فقط در اجرای اسکریپت ذخیره‌شدهٔ قدیمی alias داشته باشد. نشانی سرور از تنظیم نصب تأییدشده بیاید."
+    },
+    {
+      "file": "packages/twenty-server/src/engine/core-modules/tool/tools/code-interpreter-tool/twenty-mcp-helper.const.ts",
+      "lines": [
+        2,
+        12,
+        13,
+        41,
+        42,
+        52,
+        67,
+        71,
+        112,
+        149,
+        212,
+        215,
+        217
+      ],
+      "id": "A03",
+      "change": "CRMHelper و crm را در Python تعریف کن. دو کلید تزریق و خواندن محیط را هم‌زمان به CRM_SERVER_URL و CRM_API_TOKEN تغییر بده. متغیر قدیمی فقط در اجرای اسکریپت ذخیره‌شدهٔ قدیمی alias داشته باشد. نشانی سرور از تنظیم نصب تأییدشده بیاید."
+    },
+    {
+      "file": "packages/twenty-server/src/engine/workspace-manager/twenty-standard-application/utils/skill-metadata/create-standard-flat-skill-metadata.util.ts",
+      "lines": [
+        208,
+        218,
+        229,
+        232,
+        244,
+        252,
+        261,
+        745,
+        747,
+        756,
+        762,
+        768,
+        774,
+        782,
+        800,
+        818,
+        823
+      ],
+      "id": "A03",
+      "change": "در متن و مثال Python، crm.lookup_by و crm.call_tool و crm.list_tools و crm.bulk_upsert را مطابق A03 بنویس. نام فنی Skill و universalIdentifier ثابت بماند."
+    },
+    {
+      "file": "packages/twenty-server/src/engine/core-modules/billing/reminders/services/billing-reminder.service.ts",
+      "lines": [
+        327,
+        344,
+        359
+      ],
+      "id": "E01",
+      "change": "در هر پنج subject از CRM به جای برند استفاده کن. فقط subject تغییر کند. گیرنده، token، زمان و لینک تراکنشی حفظ شوند."
+    },
+    {
+      "file": "packages/twenty-server/src/engine/core-modules/email-verification/services/email-verification.service.ts",
+      "lines": [
+        107
+      ],
+      "id": "E01",
+      "change": "در هر پنج subject از CRM به جای برند استفاده کن. فقط subject تغییر کند. گیرنده، token، زمان و لینک تراکنشی حفظ شوند."
+    },
+    {
+      "file": "packages/twenty-server/src/engine/core-modules/workspace-invitation/services/workspace-invitation.service.ts",
+      "lines": [
+        407
+      ],
+      "id": "E01",
+      "change": "در هر پنج subject از CRM به جای برند استفاده کن. فقط subject تغییر کند. گیرنده، token، زمان و لینک تراکنشی حفظ شوند."
+    },
+    {
+      "file": "packages/twenty-front/src/modules/auth/sign-in-up/components/FooterNote.tsx",
+      "lines": [
+        78,
+        87,
+        95,
+        118,
+        126
+      ],
+      "id": "L01",
+      "change": "فقط پس از دریافت متن‌های تصویب‌شده، لینک‌های terms، privacy-policy و DPA را به سند محلی متناظر با همان نسخه و زبان وصل کن. پذیرش را به صفحهٔ خالی یا راهنمای عمومی پیوند نزن."
+    },
+    {
+      "file": "packages/twenty-front/src/modules/auth/utils/getTwentyWebsiteUrl.ts",
+      "lines": [
+        7,
+        9,
+        11,
+        13,
+        26
+      ],
+      "id": "L01",
+      "change": "فقط پس از دریافت متن‌های تصویب‌شده، لینک‌های terms، privacy-policy و DPA را به سند محلی متناظر با همان نسخه و زبان وصل کن. پذیرش را به صفحهٔ خالی یا راهنمای عمومی پیوند نزن."
+    },
+    {
+      "file": "packages/twenty-front/src/modules/settings/legal/components/SettingsDpaAgreementsTable.tsx",
+      "lines": [
+        39
+      ],
+      "id": "L01",
+      "change": "نام دانلود تازه را CRM-DPA کن. هویت طرف، امضا، سند قبلی و شرح پردازشگر فقط با سند معتبر مالک تغییر کند. کلیدهای فنی تنظیمات در T01 تعیین تکلیف شوند."
+    },
+    {
+      "file": "packages/twenty-front/src/pages/settings/legal/SettingsLegalDpaNew.tsx",
+      "lines": [
+        95,
+        144
+      ],
+      "id": "L01",
+      "change": "نام دانلود تازه را CRM-DPA کن. هویت طرف، امضا، سند قبلی و شرح پردازشگر فقط با سند معتبر مالک تغییر کند. کلیدهای فنی تنظیمات در T01 تعیین تکلیف شوند."
+    },
+    {
+      "file": "packages/twenty-server/src/engine/core-modules/twenty-config/config-variables.ts",
+      "lines": [
+        40,
+        254,
+        567,
+        1218,
+        2213
+      ],
+      "id": "L01",
+      "change": "نام دانلود تازه را CRM-DPA کن. هویت طرف، امضا، سند قبلی و شرح پردازشگر فقط با سند معتبر مالک تغییر کند. کلیدهای فنی تنظیمات در T01 تعیین تکلیف شوند."
+    },
+    {
+      "id": "N01",
+      "file": "packages/twenty-front/src/modules/activities/files/utils/fetchCsvPreview.ts",
+      "lines": [
+        11
+      ],
+      "change": "تنها URL داخلی و مبدأ تأییدشدهٔ فایل را بپذیر. برای درخواست HTTP تغییرمسیر را رد کن. blob محلی و پیش‌نمایش ۵۰ ردیف حفظ شوند."
+    },
+    {
+      "file": "packages/twenty-front/src/modules/client-config/utils/getClientConfig.ts",
+      "lines": [
+        5
+      ],
+      "id": "N01",
+      "change": "مبدأ REACT_APP_SERVER_BASE_URL فقط از origin تأییدشدهٔ نصب باشد. تنظیم خارجی باید پیش از fetch رد شود."
+    },
+    {
+      "file": "packages/twenty-front/src/modules/settings/mcp-and-apis/components/RestPlaygroundSchemaFetchEffect.tsx",
+      "lines": [
+        24
+      ],
+      "id": "N01",
+      "change": "همان کنترل مبدأ client-config را پیش از دریافت schema و ارسال Authorization اعمال کن."
+    },
+    {
+      "id": "N01",
+      "file": "packages/twenty-server/src/engine/core-modules/secure-http-client/secure-http-client.service.ts",
+      "lines": [
+        19,
+        63,
+        114,
+        119,
+        124,
+        130,
+        133,
+        135,
+        139,
+        142,
+        143,
+        144,
+        151,
+        158,
+        174,
+        176
+      ],
+      "change": "روی URL مؤثر، مقصد پس از callback و مسیر proxy کنترل را قبل از ارسال انجام بده. در هر دو حالت safe mode تست کن."
+    },
+    {
+      "id": "N01",
+      "file": "packages/twenty-server/src/engine/core-modules/secure-http-client/utils/create-ssrf-safe-agent.util.ts",
+      "lines": [
+        6,
+        25,
+        27,
+        88,
+        111
+      ],
+      "change": "کنترل hostname را قبل از DNS نگه دار. اتصال مجدد و هر دو پروتکل را با spy بسنج."
+    },
+    {
+      "id": "N01",
+      "file": "packages/twenty-server/src/engine/core-modules/tool/tools/http-tool/http-tool.ts",
+      "lines": [
+        49,
+        57
+      ],
+      "change": "در تست ابزار و Workflow همین مشتری را با مقصد آزمایشی ممنوع، مجاز و redirect اجرا کن."
+    },
+    {
+      "id": "N01",
+      "file": "packages/twenty-server/src/modules/calendar/calendar-event-import-manager/drivers/caldav/lib/auth/create-basic-digest-auth-fetch.ts",
+      "lines": [
+        14,
+        18,
+        32
+      ],
+      "change": "مشتری محافظت‌شده را در محل ساخت الزامی کن. هر درخواست نخست و retry احراز هویت به مقصد ممنوع باید پیش از ارسال رد شود."
+    },
+    {
+      "file": "packages/twenty-server/src/modules/calendar/calendar-event-import-manager/drivers/caldav/services/caldav-client.service.ts",
+      "lines": [
+        21,
+        22,
+        25
+      ],
+      "id": "N01",
+      "change": "اتصال موجود createSsrfSafeFetch به Digest را حفظ کن. تست قبل از retry و redirect همان مشتری را اثبات کند."
+    },
+    {
+      "id": "N01",
+      "file": "packages/twenty-server/src/modules/workflow/workflow-executor/workflow-actions/http-request/http-request.workflow-action.ts",
+      "lines": [
+        29
+      ],
+      "change": "از همین مسیر HttpTool استفاده کن. عدم dispatch مقصد ممنوع را در تست مرحلهٔ Workflow ثبت کن."
+    },
+    {
+      "file": "packages/twenty-shared/src/utils/isBlockedOutboundHost.ts",
+      "lines": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "id": "N01",
+      "change": "فهرست منع را حفظ و دامنهٔ تاریخی twenty-help-search.com را اضافه کن. تطبیق ریشه، زیردامنه، حروف بزرگ و نقطهٔ نهایی و کنترل دامنهٔ مشابه آزموده شود."
+    },
+    {
+      "file": "packages/twenty-server/src/engine/core-modules/application/application-marketplace/marketplace.service.ts",
+      "lines": [
+        69,
+        102,
+        178,
+        180
+      ],
+      "id": "N02",
+      "change": "User-Agent هر سه درخواست CRM-Marketplace و نام پوشهٔ موقت crm-app-fetcher باشد. رجیستری و CDN فقط از فهرست تأییدشدهٔ نصب خوانده شوند."
+    },
+    {
+      "file": "packages/twenty-server/src/engine/core-modules/application/application-package/application-package-fetcher.service.ts",
+      "lines": [
+        36
+      ],
+      "id": "N02",
+      "change": "User-Agent هر سه درخواست CRM-Marketplace و نام پوشهٔ موقت crm-app-fetcher باشد. رجیستری و CDN فقط از فهرست تأییدشدهٔ نصب خوانده شوند."
+    },
+    {
+      "file": "packages/twenty-server/src/engine/core-modules/sentry/utils/apply-workspace-sentry-fields.util.ts",
+      "lines": [
+        15,
+        17,
+        20
+      ],
+      "id": "N02",
+      "change": "تگ‌ها را در صورت فعال بودن گزارش خطا به crm تغییر بده. ثبت شناسهٔ شخص و Workspace فقط برای مقصد داخلی مجاز. حالت بدون DSN هیچ رویدادی ارسال نکند."
+    },
+    {
+      "file": "packages/twenty-server/src/engine/metadata-modules/webhook/jobs/call-webhook.job.ts",
+      "lines": [
+        92,
+        93,
+        96,
+        98
+      ],
+      "id": "N03",
+      "change": "کلاینت امن حفظ شود. سه هدر X-CRM-Webhook با همان امضا و nonce فقط در نسخهٔ جدید قرارداد منتشر شوند. گیرندگان قبلی بدون هماهنگی به نام تازه منتقل نشوند."
+    },
+    {
+      "file": "packages/twenty-emails/src/components/WhatIsTwenty.tsx",
+      "lines": [
+        5,
+        9
+      ],
+      "id": "T01",
+      "change": "کامپوننت و import را به AboutCrm منتقل کن. خروجی رندر هر دو زبان و absence لوگوی خارجی آزموده شود."
+    },
+    {
+      "file": "packages/twenty-emails/src/emails/send-invite-link.email.tsx",
+      "lines": [
+        81
+      ],
+      "id": "T01",
+      "change": "کامپوننت و import را به AboutCrm منتقل کن. خروجی رندر هر دو زبان و absence لوگوی خارجی آزموده شود."
+    },
+    {
+      "file": "packages/twenty-front/src/modules/applications/hooks/useApplicationAvatarColors.ts",
+      "lines": [
+        31
+      ],
+      "id": "T01",
+      "change": "نام تابع محلی و importها را isCrmStandardApplication کن. شرط تشخیص بر پایهٔ شناسهٔ بومی ثابت بماند."
+    },
+    {
+      "file": "packages/twenty-front/src/modules/applications/hooks/useResolvedApplicationDescription.ts",
+      "lines": [
+        19
+      ],
+      "id": "T01",
+      "change": "نام تابع محلی و importها را isCrmStandardApplication کن. شرط تشخیص بر پایهٔ شناسهٔ بومی ثابت بماند."
+    },
+    {
+      "file": "packages/twenty-front/src/modules/applications/utils/isTwentyStandardApplication.ts",
+      "lines": [
+        8
+      ],
+      "id": "T01",
+      "change": "نام تابع محلی و importها را isCrmStandardApplication کن. شرط تشخیص بر پایهٔ شناسهٔ بومی ثابت بماند."
+    },
+    {
+      "file": "packages/twenty-front/src/modules/client-config/hooks/useClientConfig.ts",
+      "lines": [
+        130,
+        131,
+        240,
+        302
+      ],
+      "id": "T01",
+      "change": "مقدار مؤثر دریافت آیکون خارجی همیشه false بماند. نام داخلی allowExternalCompanyIcons شود. فیلد قدیمی فقط در مرز قرارداد تا ارتقای کلاینت‌های قدیمی حفظ شود."
+    },
+    {
+      "file": "packages/twenty-front/src/modules/client-config/states/allowRequestsToTwentyIcons.ts",
+      "lines": [
+        3,
+        4
+      ],
+      "id": "T01",
+      "change": "مقدار مؤثر دریافت آیکون خارجی همیشه false بماند. نام داخلی allowExternalCompanyIcons شود. فیلد قدیمی فقط در مرز قرارداد تا ارتقای کلاینت‌های قدیمی حفظ شود."
+    },
+    {
+      "file": "packages/twenty-front/src/modules/client-config/types/ClientConfig.ts",
+      "lines": [
+        54
+      ],
+      "id": "T01",
+      "change": "مقدار مؤثر دریافت آیکون خارجی همیشه false بماند. نام داخلی allowExternalCompanyIcons شود. فیلد قدیمی فقط در مرز قرارداد تا ارتقای کلاینت‌های قدیمی حفظ شود."
+    },
+    {
+      "file": "packages/twenty-front/src/modules/object-metadata/utils/getAvatarUrl.ts",
+      "lines": [
+        13,
+        22
+      ],
+      "id": "T01",
+      "change": "مقدار مؤثر دریافت آیکون خارجی همیشه false بماند. نام داخلی allowExternalCompanyIcons شود. فیلد قدیمی فقط در مرز قرارداد تا ارتقای کلاینت‌های قدیمی حفظ شود."
+    },
+    {
+      "file": "packages/twenty-front/src/modules/object-metadata/utils/getImageIdentifierFieldValue.ts",
+      "lines": [
+        11,
+        30
+      ],
+      "id": "T01",
+      "change": "مقدار مؤثر دریافت آیکون خارجی همیشه false بماند. نام داخلی allowExternalCompanyIcons شود. فیلد قدیمی فقط در مرز قرارداد تا ارتقای کلاینت‌های قدیمی حفظ شود."
+    },
+    {
+      "file": "packages/twenty-front/src/modules/settings/constants/IsTwentyPromoEnabled.ts",
+      "lines": [
+        4
+      ],
+      "id": "T01",
+      "change": "export و مصرف‌کنندگان داخلی را با نام خنثی هم‌زمان تغییر بده. هیچ URL خارجی فعال نشود. اعتبارسنجی زیردامنه ثابت بماند."
+    },
+    {
+      "file": "packages/twenty-server/src/engine/core-modules/application/application-oauth/controllers/oauth-discovery.controller.ts",
+      "lines": [
+        43
+      ],
+      "id": "T01",
+      "change": "شناسهٔ ثبت OAuth و رشتهٔ نسخه‌ها را ثابت نگه دار. فقط نام نماد داخلی و import هماهنگ قابل تغییر است."
+    },
+    {
+      "file": "packages/twenty-server/src/engine/core-modules/client-config/client-config.controller.spec.ts",
+      "lines": [
+        114
+      ],
+      "id": "T01",
+      "change": "مقدار مؤثر دریافت آیکون خارجی همیشه false بماند. نام داخلی allowExternalCompanyIcons شود. فیلد قدیمی فقط در مرز قرارداد تا ارتقای کلاینت‌های قدیمی حفظ شود."
+    },
+    {
+      "file": "packages/twenty-server/src/engine/core-modules/client-config/client-config.entity.ts",
+      "lines": [
+        434
+      ],
+      "id": "T01",
+      "change": "مقدار مؤثر دریافت آیکون خارجی همیشه false بماند. نام داخلی allowExternalCompanyIcons شود. فیلد قدیمی فقط در مرز قرارداد تا ارتقای کلاینت‌های قدیمی حفظ شود."
+    },
+    {
+      "file": "packages/twenty-server/src/engine/core-modules/client-config/services/client-config.service.ts",
+      "lines": [
+        292
+      ],
+      "id": "T01",
+      "change": "مقدار مؤثر دریافت آیکون خارجی همیشه false بماند. نام داخلی allowExternalCompanyIcons شود. فیلد قدیمی فقط در مرز قرارداد تا ارتقای کلاینت‌های قدیمی حفظ شود."
+    },
+    {
+      "file": "packages/twenty-server/src/engine/core-modules/record-crud/utils/get-record-image-identifier.util.ts",
+      "lines": [
+        16,
+        27,
+        80
+      ],
+      "id": "T01",
+      "change": "مقدار مؤثر دریافت آیکون خارجی همیشه false بماند. نام داخلی allowExternalCompanyIcons شود. فیلد قدیمی فقط در مرز قرارداد تا ارتقای کلاینت‌های قدیمی حفظ شود."
+    },
+    {
+      "file": "packages/twenty-server/src/engine/core-modules/twenty-config/twenty-config.service.ts",
+      "lines": [
+        62
+      ],
+      "id": "T01",
+      "change": "مقدار مؤثر دریافت آیکون خارجی همیشه false بماند. نام داخلی allowExternalCompanyIcons شود. فیلد قدیمی فقط در مرز قرارداد تا ارتقای کلاینت‌های قدیمی حفظ شود."
+    },
+    {
+      "file": "packages/twenty-server/src/engine/core-modules/upgrade/constants/twenty-cross-upgrade-supported-version.constant.ts",
+      "lines": [
+        4,
+        5,
+        6,
+        9,
+        10
+      ],
+      "id": "T01",
+      "change": "شناسهٔ ثبت OAuth و رشتهٔ نسخه‌ها را ثابت نگه دار. فقط نام نماد داخلی و import هماهنگ قابل تغییر است."
+    },
+    {
+      "file": "packages/twenty-shared/src/constants/DocumentationPaths.ts",
+      "lines": [
+        190,
+        191,
+        192,
+        193,
+        347,
+        348,
+        349,
+        350,
+        351,
+        352,
+        353,
+        354
+      ],
+      "id": "T01",
+      "change": "مسیرهای قدیمی مستندات را با نگاشت محلی HELP_CENTER_BASE_PATH جایگزین کن. سازگاری خواندن پیوند ذخیره‌شده در داخل برنامه حفظ شود."
+    },
+    {
+      "file": "packages/twenty-shared/src/constants/TwentyCompaniesBaseUrl.ts",
+      "lines": [
+        1
+      ],
+      "id": "T01",
+      "change": "export و مصرف‌کنندگان داخلی را با نام خنثی هم‌زمان تغییر بده. هیچ URL خارجی فعال نشود. اعتبارسنجی زیردامنه ثابت بماند."
+    },
+    {
+      "file": "packages/twenty-shared/src/constants/TwentyIconsBaseUrl.ts",
+      "lines": [
+        1
+      ],
+      "id": "T01",
+      "change": "export و مصرف‌کنندگان داخلی را با نام خنثی هم‌زمان تغییر بده. هیچ URL خارجی فعال نشود. اعتبارسنجی زیردامنه ثابت بماند."
+    },
+    {
+      "file": "packages/twenty-shared/src/utils/validation/isValidTwentySubdomain.ts",
+      "lines": [
+        3
+      ],
+      "id": "T01",
+      "change": "export و مصرف‌کنندگان داخلی را با نام خنثی هم‌زمان تغییر بده. هیچ URL خارجی فعال نشود. اعتبارسنجی زیردامنه ثابت بماند."
+    },
+    {
+      "file": "packages/twenty-ui/src/primitives/navigation/Link/constants/TwentyPricingLink.ts",
+      "lines": [
+        1
+      ],
+      "id": "T01",
+      "change": "export و مصرف‌کنندگان داخلی را با نام خنثی هم‌زمان تغییر بده. هیچ URL خارجی فعال نشود. اعتبارسنجی زیردامنه ثابت بماند."
+    },
+    {
+      "file": "packages/twenty-front/src/modules/settings/billing/constants/SettingsBillingPlanComparisonRows.ts",
+      "lines": [
+        283
+      ],
+      "id": "U01",
+      "change": "جملهٔ DNS را با Records are checked automatically تمام کن. زیردامنه و مثال اعتبارسنجی را yourco.example.com و example.com کن."
+    },
+    {
+      "file": "packages/twenty-front/src/modules/spreadsheet-import/steps/components/MatchColumnsStep/components/ColumnGrid.tsx",
+      "lines": [
+        105
+      ],
+      "id": "U01",
+      "change": "به‌ترتیب Welcome to CRM، Page Not Found "
+    },
+    {
+      "file": "packages/twenty-front/src/pages/auth/SignInUp.tsx",
+      "lines": [
+        120
+      ],
+      "id": "U01",
+      "change": "به‌ترتیب Welcome to CRM، Page Not Found "
+    },
+    {
+      "file": "packages/twenty-front/src/pages/not-found/NotFound.tsx",
+      "lines": [
+        49
+      ],
+      "id": "U01",
+      "change": "به‌ترتیب Welcome to CRM، Page Not Found "
+    },
+    {
+      "file": "packages/twenty-front/src/pages/settings/communications/SettingsWorkspaceCommunicationGroupChannelDetail.tsx",
+      "lines": [
+        221
+      ],
+      "id": "U01",
+      "change": "جملهٔ DNS را با Records are checked automatically تمام کن. زیردامنه و مثال اعتبارسنجی را yourco.example.com و example.com کن."
+    },
+    {
+      "file": "packages/twenty-server/src/engine/api/common/common-args-processors/data-arg-processor/validator-utils/validate-links-field-or-throw.util.ts",
+      "lines": [
+        27
+      ],
+      "id": "U01",
+      "change": "جملهٔ DNS را با Records are checked automatically تمام کن. زیردامنه و مثال اعتبارسنجی را yourco.example.com و example.com کن."
+    },
+    {
+      "file": "packages/twenty-front/src/modules/settings/billing/components/AddPaymentMethodForm.tsx",
+      "lines": [
+        101,
+        134
+      ],
+      "id": "U02",
+      "change": "در همهٔ شاخه‌های خطا contact your administrator جای نام پشتیبانی قبلی بیاید. نوع خطا و امکان retry حفظ شوند."
+    },
+    {
+      "file": "packages/twenty-front/src/modules/settings/billing/hooks/useBillingPortalSession.ts",
+      "lines": [
+        29
+      ],
+      "id": "U02",
+      "change": "در همهٔ شاخه‌های خطا contact your administrator جای نام پشتیبانی قبلی بیاید. نوع خطا و امکان retry حفظ شوند."
+    },
+    {
+      "file": "packages/twenty-front/src/modules/settings/billing/hooks/useEndSubscriptionTrialPeriod.ts",
+      "lines": [
+        165
+      ],
+      "id": "U02",
+      "change": "در همهٔ شاخه‌های خطا contact your administrator جای نام پشتیبانی قبلی بیاید. نوع خطا و امکان retry حفظ شوند."
+    },
+    {
+      "file": "packages/twenty-front/src/modules/settings/billing/hooks/useHandleCheckoutSession.ts",
+      "lines": [
+        45,
+        53
+      ],
+      "id": "U02",
+      "change": "در همهٔ شاخه‌های خطا contact your administrator جای نام پشتیبانی قبلی بیاید. نوع خطا و امکان retry حفظ شوند."
+    },
+    {
+      "file": "packages/twenty-front/src/modules/settings/billing/hooks/useSubmitSubscriptionPayment.ts",
+      "lines": [
+        65,
+        104
+      ],
+      "id": "U02",
+      "change": "در همهٔ شاخه‌های خطا contact your administrator جای نام پشتیبانی قبلی بیاید. نوع خطا و امکان retry حفظ شوند."
+    },
+    {
+      "file": "packages/twenty-front/src/pages/settings/community/SettingsCommunity.tsx",
+      "lines": [
+        70,
+        129,
+        132,
+        156
+      ],
+      "id": "U02",
+      "change": "کارت شرکا، انتشارها، Discord و X بالادستی را همراه کنترل‌های بدون مقصد حذف کن. راهنمای داخلی از HELP_CENTER_BASE_PATH خوانده شود."
+    },
+    {
+      "file": "packages/twenty-front/src/pages/settings/enterprise/SettingsEnterprise.tsx",
+      "lines": [
+        600
+      ],
+      "id": "U02",
+      "change": "در توضیح نصب دوم از install the CRM استفاده کن. شرایط اشتراک، محدودیت تعداد نصب و Entitlement حفظ شوند."
+    },
+    {
+      "file": "packages/twenty-front/src/pages/settings/applications/components/SettingsClaimApplicationSection.tsx",
+      "lines": [
+        254,
+        277
+      ],
+      "id": "U03",
+      "change": "مثال my-crm-app شود. پیام خطا به «Application not found. Sync the catalog and try again.» تغییر کند. کلید واقعی انتشار npm تغییر نکند."
+    },
+    {
+      "file": "packages/twenty-front/src/pages/settings/applications/utils/getCustomApplicationDescription.ts",
+      "lines": [
+        23
+      ],
+      "id": "U03",
+      "change": "در توضیح استاندارد از CRM استفاده کن. بلوک‌های تبلیغ و فرمان نصب خارجی را از هر دو متن حذف کن. هیچ فرمان ساختگی CLI جایگزین نکن."
+    },
+    {
+      "file": "packages/twenty-front/src/pages/settings/applications/utils/getStandardApplicationDescription.ts",
+      "lines": [
+        4,
+        8,
+        16,
+        20,
+        23,
+        29,
+        30
+      ],
+      "id": "U03",
+      "change": "در توضیح استاندارد از CRM استفاده کن. بلوک‌های تبلیغ و فرمان نصب خارجی را از هر دو متن حذف کن. هیچ فرمان ساختگی CLI جایگزین نکن."
+    },
+    {
+      "file": "packages/twenty-server/src/engine/core-modules/application/application-registration/application-registration.exception.ts",
+      "lines": [
+        50
+      ],
+      "id": "U03",
+      "change": "در متن کاربر از CRM server و the CRM استفاده کن. کد استثنا و کنترل حذف index ثابت بماند."
+    },
+    {
+      "file": "packages/twenty-server/src/engine/core-modules/application/application.exception.ts",
+      "lines": [
+        79
+      ],
+      "id": "U03",
+      "change": "در متن کاربر از CRM server و the CRM استفاده کن. کد استثنا و کنترل حذف index ثابت بماند."
+    },
+    {
+      "file": "packages/twenty-server/src/engine/metadata-modules/index-metadata/services/index-metadata.service.ts",
+      "lines": [
+        227,
+        351,
+        357
+      ],
+      "id": "U03",
+      "change": "در متن کاربر از CRM server و the CRM استفاده کن. کد استثنا و کنترل حذف index ثابت بماند."
+    },
+    {
+      "id": "V01",
+      "file": "packages/twenty-agent-skills/assets/twenty-logo.png",
+      "lines": [],
+      "change": "این دارایی را از بستهٔ توزیع CRM خارج کن. در صورت انتشار جدا، تصویر را با نسخهٔ تأییدشدهٔ محلی عوض کن. فایل مربوط به پروژهٔ دیگر را حذف نکن."
+    },
+    {
+      "id": "V01",
+      "file": "packages/twenty-agent-skills/assets/twenty-logo.svg",
+      "lines": [],
+      "change": "این دارایی را از بستهٔ توزیع CRM خارج کن. در صورت انتشار جدا، تصویر را با نسخهٔ تأییدشدهٔ محلی عوض کن. فایل مربوط به پروژهٔ دیگر را حذف نکن."
+    },
+    {
+      "id": "V01",
+      "file": "packages/twenty-apps/public/discord/public/twenty-discord.svg",
+      "lines": [],
+      "change": "این دارایی را از بستهٔ توزیع CRM خارج کن. در صورت انتشار جدا، تصویر را با نسخهٔ تأییدشدهٔ محلی عوض کن. فایل مربوط به پروژهٔ دیگر را حذف نکن."
+    },
+    {
+      "id": "V01",
+      "file": "packages/twenty-apps/public/fireflies/public/twenty-fireflies.svg",
+      "lines": [],
+      "change": "این دارایی را از بستهٔ توزیع CRM خارج کن. در صورت انتشار جدا، تصویر را با نسخهٔ تأییدشدهٔ محلی عوض کن. فایل مربوط به پروژهٔ دیگر را حذف نکن."
+    },
+    {
+      "id": "V01",
+      "file": "packages/twenty-companion/public/twenty.svg",
+      "lines": [],
+      "change": "این دارایی را از بستهٔ توزیع CRM خارج کن. در صورت انتشار جدا، تصویر را با نسخهٔ تأییدشدهٔ محلی عوض کن. فایل مربوط به پروژهٔ دیگر را حذف نکن."
+    },
+    {
+      "id": "V01",
+      "file": "packages/twenty-companion/src/renderer/assets/twenty-logo.svg",
+      "lines": [],
+      "change": "این دارایی را از بستهٔ توزیع CRM خارج کن. در صورت انتشار جدا، تصویر را با نسخهٔ تأییدشدهٔ محلی عوض کن. فایل مربوط به پروژهٔ دیگر را حذف نکن."
+    },
+    {
+      "id": "V01",
+      "file": "packages/twenty-companion/src/renderer/assets/twenty-mark.svg",
+      "lines": [],
+      "change": "این دارایی را از بستهٔ توزیع CRM خارج کن. در صورت انتشار جدا، تصویر را با نسخهٔ تأییدشدهٔ محلی عوض کن. فایل مربوط به پروژهٔ دیگر را حذف نکن."
+    },
+    {
+      "id": "V01",
+      "file": "packages/twenty-docs/images/user-guide/emails/inbound-channels/03-twenty-add-email-channel.png",
+      "lines": [],
+      "change": "این دارایی را از بستهٔ توزیع CRM خارج کن. در صورت انتشار جدا، تصویر را با نسخهٔ تأییدشدهٔ محلی عوض کن. فایل مربوط به پروژهٔ دیگر را حذف نکن."
+    },
+    {
+      "id": "V01",
+      "file": "packages/twenty-docs/images/user-guide/emails/inbound-channels/04-twenty-new-channel-form.png",
+      "lines": [],
+      "change": "این دارایی را از بستهٔ توزیع CRM خارج کن. در صورت انتشار جدا، تصویر را با نسخهٔ تأییدشدهٔ محلی عوض کن. فایل مربوط به پروژهٔ دیگر را حذف نکن."
+    },
+    {
+      "id": "V01",
+      "file": "packages/twenty-docs/images/user-guide/emails/inbound-channels/05-twenty-forwarding-address.png",
+      "lines": [],
+      "change": "این دارایی را از بستهٔ توزیع CRM خارج کن. در صورت انتشار جدا، تصویر را با نسخهٔ تأییدشدهٔ محلی عوض کن. فایل مربوط به پروژهٔ دیگر را حذف نکن."
+    },
+    {
+      "id": "V01",
+      "file": "packages/twenty-docs/images/user-guide/home/what-is-twenty.png",
+      "lines": [],
+      "change": "این دارایی را از بستهٔ توزیع CRM خارج کن. در صورت انتشار جدا، تصویر را با نسخهٔ تأییدشدهٔ محلی عوض کن. فایل مربوط به پروژهٔ دیگر را حذف نکن."
+    },
+    {
+      "id": "V01",
+      "file": "packages/twenty-front/public/images/integrations/twenty-logo.svg",
+      "lines": [],
+      "change": "تمام مصرف‌کنندگان را به /crm.svg منتقل و فایل قدیمی را از خروجی عمومی حذف کن."
+    },
+    {
+      "id": "V01",
+      "file": "packages/twenty-ui/src/assets/icons/twenty-star-filled.svg",
+      "lines": [],
+      "change": "آیکون عمومی ستاره را با همان اندازه و API جایگزین و SVG قبلی را از bundle حذف کن."
+    },
+    {
+      "id": "V01",
+      "file": "packages/twenty-ui/src/assets/icons/twenty-star.svg",
+      "lines": [],
+      "change": "آیکون عمومی ستاره را با همان اندازه و API جایگزین و SVG قبلی را از bundle حذف کن."
+    },
+    {
+      "file": "packages/twenty-ui/src/icon/components/IconTwentyStar.tsx",
+      "lines": [
+        5,
+        7,
+        12
+      ],
+      "id": "V01",
+      "change": "دو نماد را با ستارهٔ عمومی هم‌اندازه جایگزین کن. واژه‌نامه، کلیدواژه و خروجی مولد از CRM استفاده کنند. پیوند طراحی خارجی حذف شود."
+    },
+    {
+      "file": "packages/twenty-ui/src/icon/components/IconTwentyStarFilled.tsx",
+      "lines": [
+        5,
+        7,
+        13
+      ],
+      "id": "V01",
+      "change": "دو نماد را با ستارهٔ عمومی هم‌اندازه جایگزین کن. واژه‌نامه، کلیدواژه و خروجی مولد از CRM استفاده کنند. پیوند طراحی خارجی حذف شود."
+    },
+    {
+      "file": "packages/twenty-ui/src/icon/constants/TwentyIconDictionary.ts",
+      "lines": [
+        1,
+        2,
+        4,
+        16,
+        17,
+        19,
+        22,
+        30,
+        382,
+        591,
+        619,
+        653
+      ],
+      "id": "V01",
+      "change": "دو نماد را با ستارهٔ عمومی هم‌اندازه جایگزین کن. واژه‌نامه، کلیدواژه و خروجی مولد از CRM استفاده کنند. پیوند طراحی خارجی حذف شود."
+    },
+    {
+      "file": "packages/twenty-ui/src/icon/internal/generateTwentyIconDictionaryMarkdown.ts",
+      "lines": [
+        2,
+        3,
+        4,
+        5,
+        11,
+        14,
+        15,
+        16,
+        29,
+        33,
+        53
+      ],
+      "id": "V01",
+      "change": "دو نماد را با ستارهٔ عمومی هم‌اندازه جایگزین کن. واژه‌نامه، کلیدواژه و خروجی مولد از CRM استفاده کنند. پیوند طراحی خارجی حذف شود."
+    },
+    {
+      "id": "V01",
+      "file": "packages/twenty-website/public/images/shared/companies/logos/twenty.svg",
+      "lines": [],
+      "change": "این دارایی را از بستهٔ توزیع CRM خارج کن. در صورت انتشار جدا، تصویر را با نسخهٔ تأییدشدهٔ محلی عوض کن. فایل مربوط به پروژهٔ دیگر را حذف نکن."
+    },
+    {
+      "id": "V01",
+      "file": "packages/twenty-website/public/images/shared/halftone/twenty-logo.svg",
+      "lines": [],
+      "change": "این دارایی را از بستهٔ توزیع CRM خارج کن. در صورت انتشار جدا، تصویر را با نسخهٔ تأییدشدهٔ محلی عوض کن. فایل مربوط به پروژهٔ دیگر را حذف نکن."
+    }
+  ]
+}
