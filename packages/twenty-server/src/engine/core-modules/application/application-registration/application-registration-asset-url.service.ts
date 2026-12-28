@@ -3,7 +3,7 @@ import { Injectable } from '@nestjs/common';
 import { isAbsoluteUrl, isDefined, isNonEmptyArray } from 'twenty-shared/utils';
 
 import { buildRegistryCdnUrl } from 'src/engine/core-modules/application/application-marketplace/utils/build-registry-cdn-url.util';
-import { parseRegistryHttpUrl } from 'src/engine/core-modules/application/application-marketplace/utils/registry-url.util';
+import { getRegistryWebsiteUrl } from 'src/engine/core-modules/application/application-marketplace/utils/get-registry-website-url.util';
 import { type ApplicationRegistrationEntity } from 'src/engine/core-modules/application/application-registration/application-registration.entity';
 import { ApplicationRegistrationSourceType } from 'src/engine/core-modules/application/application-registration/enums/application-registration-source-type.enum';
 import { toGalleryImagePaths } from 'src/engine/core-modules/application/application-registration/utils/to-gallery-image-paths.util';
@@ -95,11 +95,7 @@ export class ApplicationRegistrationAssetUrlService {
     }
 
     if (isAbsoluteUrl(path)) {
-      try {
-        return parseRegistryHttpUrl(path).href;
-      } catch {
-        return null;
-      }
+      return getRegistryWebsiteUrl(path) ?? null;
     }
 
     if (
@@ -108,12 +104,16 @@ export class ApplicationRegistrationAssetUrlService {
       isDefined(registration.latestAvailableVersion)
     ) {
       try {
-        return buildRegistryCdnUrl({
-          cdnBaseUrl: this.twentyConfigService.get('APP_REGISTRY_CDN_URL'),
-          packageName: registration.sourcePackage,
-          version: registration.latestAvailableVersion,
-          filePath: path,
-        });
+        return (
+          getRegistryWebsiteUrl(
+            buildRegistryCdnUrl({
+              cdnBaseUrl: this.twentyConfigService.get('APP_REGISTRY_CDN_URL'),
+              packageName: registration.sourcePackage,
+              version: registration.latestAvailableVersion,
+              filePath: path,
+            }),
+          ) ?? null
+        );
       } catch {
         // An unavailable CDN asset must not break the catalog query.
         return null;

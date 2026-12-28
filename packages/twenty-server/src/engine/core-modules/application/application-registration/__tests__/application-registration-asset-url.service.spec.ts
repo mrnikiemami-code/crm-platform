@@ -46,6 +46,7 @@ describe('ApplicationRegistrationAssetUrlService outbound asset policy', () => {
   it('omits prohibited or credential-bearing absolute images without modifying data', () => {
     for (const logo of [
       'https://cdn.twenty.com/logo.svg',
+      'https://raw.githubusercontent.com/twentyhq/twenty/main/logo.svg',
       'https://user:secret@images.example.invalid/logo.svg',
     ]) {
       expect(
@@ -87,6 +88,10 @@ describe('ApplicationRegistrationAssetUrlService outbound asset policy', () => {
         ...registration,
         galleryImages: [
           { path: 'https://cdn.twenty.com/old.png', fileId: null },
+          {
+            path: 'https://raw.githubusercontent.com/twentyhq/twenty/main/gallery.png',
+            fileId: null,
+          },
           { path: 'public/gallery.png', fileId: null },
           { path: 'https://images.example.invalid/ok.png', fileId: null },
         ],
