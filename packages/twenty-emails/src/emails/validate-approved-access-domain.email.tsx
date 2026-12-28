@@ -81,7 +81,7 @@ export const SendApprovedAccessDomainValidation = ({
 };
 
 SendApprovedAccessDomainValidation.PreviewProps = {
-  link: 'https://app.twenty.com/validate-domain',
+  link: 'https://crm.example.com/validate-domain',
   domain: 'example.com',
   workspace: {
     name: 'Acme Inc.',
@@ -92,7 +92,7 @@ SendApprovedAccessDomainValidation.PreviewProps = {
     firstName: 'John',
     lastName: 'Doe',
   },
-  serverUrl: 'https://app.twenty.com',
+  serverUrl: 'https://crm.example.com',
   locale: 'en',
 };
 

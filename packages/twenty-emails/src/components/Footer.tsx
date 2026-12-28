@@ -70,24 +70,6 @@ export const Footer = ({ i18n, serverUrl }: FooterProps) => {
   return (
     <Container style={footerContainerStyle}>
       <Row>
-        <Column>
-          <ShadowText>
-            <Link
-              href="https://twenty.com/"
-              value={i18n._('Website')}
-              aria-label={i18n._("Visit Twenty's website")}
-            />
-          </ShadowText>
-        </Column>
-        <Column>
-          <ShadowText>
-            <Link
-              href="https://github.com/twentyhq/twenty"
-              value={i18n._('Github')}
-              aria-label={i18n._("Visit Twenty's GitHub repository")}
-            />
-          </ShadowText>
-        </Column>
         {helpUrl !== null && (
           <>
             <Column>
@@ -111,13 +93,6 @@ export const Footer = ({ i18n, serverUrl }: FooterProps) => {
           </>
         )}
       </Row>
-      <ShadowText>
-        <>
-          {i18n._('Twenty.com, Public Benefit Corporation')}
-          <br />
-          {i18n._('San Francisco / Paris')}
-        </>
-      </ShadowText>
     </Container>
   );
 };
