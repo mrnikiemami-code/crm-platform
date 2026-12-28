@@ -24,8 +24,9 @@ import { getCompositeSubFieldLabel } from '@/object-record/object-filter-dropdow
 import { getCompositeSubFieldType } from '@/object-record/object-filter-dropdown/utils/getCompositeSubFieldType';
 import { isCompositeFieldType } from '@/object-record/object-filter-dropdown/utils/isCompositeFieldType';
 import { FormFieldInput } from '@/object-record/record-field/ui/components/FormFieldInput';
-import { FormNumberFieldInput } from '@/object-record/record-field/ui/form-types/components/FormNumberFieldInput';
 import { FormMultiSelectFieldInput } from '@/object-record/record-field/ui/form-types/components/FormMultiSelectFieldInput';
+import { FormNumberFieldInput } from '@/object-record/record-field/ui/form-types/components/FormNumberFieldInput';
+import { FormRelativeDatePicker } from '@/object-record/record-field/ui/form-types/components/FormRelativeDatePicker';
 import { isFieldRelationManyToOne } from '@/object-record/record-field/ui/types/guards/isFieldRelationManyToOne';
 import { currentRecordFiltersComponentState } from '@/object-record/record-filter/states/currentRecordFiltersComponentState';
 import { type CompositeFieldType } from '@/settings/data-model/types/CompositeFieldType';
@@ -33,6 +34,7 @@ import { createRecordLevelPermissionVariablePicker } from '@/settings/roles/role
 import { RecordAccessWorkspaceMemberOrRoleInput } from '@/settings/roles/role-permissions/object-level-permissions/record-level-permissions/independent/RecordAccessWorkspaceMemberOrRoleInput';
 import { TooltipDelay } from '@/ui/layout/tooltip/constants/TooltipDelay';
 import { useAtomComponentStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomComponentStateValue';
+import { stringifyRelativeDateFilter } from '@/views/view-filter-value/utils/stringifyRelativeDateFilter';
 import { ThemeContext, themeCssVariables } from 'twenty-ui/theme-constants';
 
 const StyledContainer = styled.div`
@@ -308,6 +310,28 @@ export const SettingsRolePermissionsObjectLevelRecordLevelPermissionValueInput =
               value={recordFilter.value}
               onChange={handleChange}
               VariablePicker={RecordLevelPermissionPicker}
+            />
+          </StyledFormFieldInputWrapper>
+        </StyledContainer>
+      );
+    }
+
+    if (
+      recordFilter.operand === ViewFilterOperand.IS_RELATIVE &&
+      (fieldDefinition.type === FieldMetadataType.DATE ||
+        fieldDefinition.type === FieldMetadataType.DATE_TIME)
+    ) {
+      return (
+        <StyledContainer>
+          <StyledFormFieldInputWrapper>
+            <FormRelativeDatePicker
+              defaultValue={recordFilter.value}
+              isDateTimeField={
+                fieldDefinition.type === FieldMetadataType.DATE_TIME
+              }
+              onChange={(value) =>
+                handleChange(stringifyRelativeDateFilter(value))
+              }
             />
           </StyledFormFieldInputWrapper>
         </StyledContainer>
