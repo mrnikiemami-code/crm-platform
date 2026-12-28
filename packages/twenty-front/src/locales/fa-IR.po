@@ -3484,10 +3484,10 @@ msgstr "هنگام دریافت یا ارسال ایمیل، به‌طور خو�
 msgid "Automatically install this app on every newly created workspace"
 msgstr "نصب خودکار این برنامه روی هر فضای کاری تازه‌ساخته"
 
-#. js-lingui-id: MHsVk5
+#. js-lingui-id: YkjV3M
 #: src/pages/settings/ai/components/SettingsAiModelTiersPreview.tsx
-msgid "Automatically selected by Twenty for this mode."
-msgstr "به‌طور خودکار توسط Twenty برای این حالت انتخاب می‌شود."
+msgid "Selected automatically for this mode."
+msgstr "برای این حالت به‌صورت خودکار انتخاب می‌شود."
 
 #. js-lingui-id: XFGV21
 #: src/pages/settings/applications/tabs/SettingsApplicationAutoUpdateSection.tsx
@@ -13903,10 +13903,10 @@ msgstr "شناسه مدل الزامی است"
 msgid "Model information"
 msgstr "اطلاعات مدل"
 
-#. js-lingui-id: iaurWj
+#. js-lingui-id: YVgXHK
 #: src/pages/settings/ai/components/SettingsAiModelsTab.tsx
-msgid "Model used when you chat with Twenty"
-msgstr "مدلی که هنگام گفتگو با Twenty استفاده می‌شود"
+msgid "Model used for AI chat"
+msgstr "مدل مورد استفاده در گفت‌وگو با دستیار هوش مصنوعی"
 
 #. js-lingui-id: //nm2/
 #: src/pages/settings/admin-panel/SettingsAdminAiProviderDetail.tsx
@@ -22767,10 +22767,10 @@ msgstr "فیروزه‌ای"
 msgid "Twenty fields"
 msgstr "فیلدهای Twenty"
 
-#. js-lingui-id: pNo8xt
+#. js-lingui-id: qsb9Hv
 #: src/pages/settings/ai/components/SettingsAiModelsTab.tsx
-msgid "Twenty fills each level with the best model that meets your requirements"
-msgstr "Twenty هر سطح را با بهترین مدلی که نیازهای شما را برآورده کند پر می‌کند"
+msgid "The CRM selects the best model for each level based on your requirements"
+msgstr "سامانه برای هر سطح، مناسب‌ترین مدل را بر اساس نیازهای شما انتخاب می‌کند."
 
 #. js-lingui-id: YIjS4q
 #: src/modules/ai/components/SettingsAgentModelCapabilities.tsx
