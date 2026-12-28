@@ -92,7 +92,7 @@ export const SettingsLegalDpaNew = () => {
 
       await downloadFile(
         result.downloadUrl,
-        `Twenty-DPA-${result.agreement.templateVersion}-${safeLegalEntityName}.pdf`,
+        `CRM-DPA-${result.agreement.templateVersion}-${safeLegalEntityName}.pdf`,
       );
 
       enqueueToast({
