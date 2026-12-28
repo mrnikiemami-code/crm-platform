@@ -1,3 +1,12 @@
+import {
+  autoUpdate,
+  flip,
+  FloatingPortal,
+  offset,
+  shift,
+  size,
+  useFloating,
+} from '@floating-ui/react';
 import { styled } from '@linaria/react';
 import { t } from '@lingui/core/macro';
 
@@ -12,8 +21,10 @@ import { type FieldMultiSelectValue } from '@/object-record/record-field/ui/type
 import { MultiSelectDisplay } from '@/ui/field/display/components/MultiSelectDisplay';
 import { MultiSelectInput } from '@/ui/field/input/components/MultiSelectInput';
 import { Field, type SelectOption } from 'twenty-ui/primitives/input';
+import { RootStackingContextZIndices } from '@/ui/layout/constants/RootStackingContextZIndices';
 import { GenericDropdownContentWidth } from '@/ui/layout/dropdown/constants/GenericDropdownContentWidth';
 import { OverlayContainer } from '@/ui/layout/overlay/components/OverlayContainer';
+import { getFloatingReferenceScale } from '@/ui/layout/overlay/utils/getFloatingReferenceScale';
 import { usePushFocusItemToFocusStack } from '@/ui/utilities/focus/hooks/usePushFocusItemToFocusStack';
 import { useRemoveFocusItemFromFocusStackById } from '@/ui/utilities/focus/hooks/useRemoveFocusItemFromFocusStackById';
 import { FocusComponentType } from '@/ui/utilities/focus/types/FocusComponentType';
@@ -36,15 +47,24 @@ type FormMultiSelectFieldInputProps = {
   testId?: string;
   hint?: string;
   dropdownWidth?: number;
+  fitDropdownToControl?: boolean;
 };
 
 const StyledFormFieldInputRowContainer = styled(FormFieldInputRowContainer)`
   height: auto;
-  min-height: 32px;
+  min-height: ${themeCssVariables.spacing[8]};
+  &[data-compact] {
+    height: ${themeCssVariables.spacing[8]};
+  }
 `;
 
 const StyledMultiSelectDisplay = styled(MultiSelectDisplay)`
   flex-wrap: wrap;
+
+  [data-compact] & {
+    flex-wrap: nowrap;
+    min-width: 0;
+  }
 `;
 
 const StyledDisplayModeReadonlyContainer = styled.div`
@@ -74,6 +94,22 @@ const StyledSelectInputContainer = styled.div`
   z-index: 1;
 `;
 
+const StyledFloatingSelectInputContainer = styled.div`
+  z-index: ${RootStackingContextZIndices.DropdownPortalBelowModal};
+`;
+
+const StyledFloatingOverlay = styled(OverlayContainer)`
+  align-items: flex-start;
+  box-sizing: border-box;
+  max-height: var(--multi-select-available-height);
+  overflow: auto;
+  width: 100%;
+
+  > * {
+    min-width: 0;
+  }
+`;
+
 const StyledPlaceholderContainer = styled.div`
   width: 100%;
 `;
@@ -97,6 +133,7 @@ export const FormMultiSelectFieldInput = ({
   testId,
   hint,
   dropdownWidth,
+  fitDropdownToControl = false,
 }: FormMultiSelectFieldInputProps) => {
   const { theme } = useContext(ThemeContext);
   const instanceId = useId();
@@ -127,6 +164,31 @@ export const FormMultiSelectFieldInput = ({
           editingMode: 'view',
         },
   );
+
+  const isEditingStaticValue =
+    draftValue.type === 'static' && draftValue.editingMode === 'edit';
+
+  const { refs, floatingStyles } = useFloating({
+    open: fitDropdownToControl && isEditingStaticValue,
+    placement: 'bottom-start',
+    strategy: 'fixed',
+    middleware: [
+      offset(2),
+      flip({ padding: 8 }),
+      shift({ padding: 8 }),
+      size({
+        padding: 8,
+        apply: ({ availableHeight, availableWidth, rects, elements }) => {
+          elements.floating.style.width = `${Math.max(0, Math.min(rects.reference.width, availableWidth))}px`;
+          elements.floating.style.setProperty(
+            '--multi-select-available-height',
+            `${Math.max(0, availableHeight) / getFloatingReferenceScale({ rects, elements })}px`,
+          );
+        },
+      }),
+    ],
+    whileElementsMounted: autoUpdate,
+  });
 
   const handleDisplayModeClick = () => {
     if (draftValue.type !== 'static') {
@@ -213,13 +275,30 @@ export const FormMultiSelectFieldInput = ({
       : undefined;
 
   const placeholderText = placeholder ?? label;
+  const selectInput = isEditingStaticValue && (
+    <MultiSelectInput
+      selectableListComponentInstanceId={
+        SELECT_FIELD_INPUT_SELECTABLE_LIST_COMPONENT_INSTANCE_ID
+      }
+      focusId={instanceId}
+      options={options}
+      onCancel={onCancel}
+      onOptionSelected={onOptionSelected}
+      values={selectedNames}
+      dropdownWidth={dropdownWidth ?? GenericDropdownContentWidth.ExtraLarge}
+      fullWidth={fitDropdownToControl}
+    />
+  );
 
   return (
     <FormFieldInputContainer data-testid={testId}>
       {label ? <Field.Label>{label}</Field.Label> : null}
 
-      <StyledFormFieldInputRowContainer>
+      <StyledFormFieldInputRowContainer
+        data-compact={fitDropdownToControl || undefined}
+      >
         <FormFieldInputInnerContainer
+          ref={fitDropdownToControl ? refs.setReference : undefined}
           formFieldInputInstanceId={instanceId}
           hasRightElement={isDefined(VariablePicker) && !readonly}
           hoverable={!readonly}
@@ -274,26 +353,25 @@ export const FormMultiSelectFieldInput = ({
             />
           )}
         </FormFieldInputInnerContainer>
-        <StyledSelectInputContainer>
-          {draftValue.type === 'static' &&
-            draftValue.editingMode === 'edit' && (
-              <OverlayContainer>
-                <MultiSelectInput
-                  selectableListComponentInstanceId={
-                    SELECT_FIELD_INPUT_SELECTABLE_LIST_COMPONENT_INSTANCE_ID
-                  }
-                  focusId={instanceId}
-                  options={options}
-                  onCancel={onCancel}
-                  onOptionSelected={onOptionSelected}
-                  values={selectedNames}
-                  dropdownWidth={
-                    dropdownWidth ?? GenericDropdownContentWidth.ExtraLarge
-                  }
-                />
-              </OverlayContainer>
+        {fitDropdownToControl ? (
+          isEditingStaticValue && (
+            <FloatingPortal>
+              <StyledFloatingSelectInputContainer
+                data-floating-ui-viewport
+                ref={refs.setFloating}
+                style={floatingStyles}
+              >
+                <StyledFloatingOverlay>{selectInput}</StyledFloatingOverlay>
+              </StyledFloatingSelectInputContainer>
+            </FloatingPortal>
+          )
+        ) : (
+          <StyledSelectInputContainer>
+            {isEditingStaticValue && (
+              <OverlayContainer>{selectInput}</OverlayContainer>
             )}
-        </StyledSelectInputContainer>
+          </StyledSelectInputContainer>
+        )}
 
         {VariablePicker && !readonly && (
           <VariablePicker

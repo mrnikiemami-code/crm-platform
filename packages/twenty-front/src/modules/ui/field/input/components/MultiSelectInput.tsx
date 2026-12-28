@@ -32,6 +32,7 @@ type MultiSelectInputProps = {
   options: SelectOption[];
   onOptionSelected: (value: FieldMultiSelectValue) => void;
   dropdownWidth?: number;
+  fullWidth?: boolean;
   onAddSelectOption?: (optionName: string) => void;
 };
 
@@ -43,6 +44,7 @@ export const MultiSelectInput = ({
   onCancel,
   onOptionSelected,
   dropdownWidth,
+  fullWidth,
   onAddSelectOption,
 }: MultiSelectInputProps) => {
   const { resetSelectedItem } = useSelectableList(
@@ -123,6 +125,7 @@ export const MultiSelectInput = ({
         ref={containerRef}
         selectDisabled
         widthInPixels={dropdownWidth}
+        fullWidth={fullWidth}
       >
         <DropdownMenuSearchInput
           value={searchFilter}

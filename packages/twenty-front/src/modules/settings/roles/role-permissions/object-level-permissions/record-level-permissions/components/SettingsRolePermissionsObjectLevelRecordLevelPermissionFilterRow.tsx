@@ -14,14 +14,15 @@ import { SettingsRolePermissionsObjectLevelRecordLevelPermissionValueInput } fro
 import { themeCssVariables } from 'twenty-ui/theme-constants';
 
 const StyledFilterRow = styled.div`
-  align-items: center;
+  align-items: flex-start;
   display: flex;
-  flex-direction: row;
+  flex-wrap: wrap;
   gap: ${themeCssVariables.spacing[2]};
 `;
 
 const StyledOperandSelectContainer = styled.div`
-  width: 50px;
+  flex: 0 0 auto;
+  max-width: 100%;
 `;
 
 type SettingsRolePermissionsObjectLevelRecordLevelPermissionFilterRowProps = {

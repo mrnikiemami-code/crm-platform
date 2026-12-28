@@ -12,7 +12,7 @@ import { Dropdown } from '@/ui/layout/dropdown/components/Dropdown';
 import { useAtomComponentState } from '@/ui/utilities/state/jotai/hooks/useAtomComponentState';
 
 const StyledContainer = styled.div`
-  flex: 2;
+  flex: 2 1 120px;
   min-width: 0;
 `;
 

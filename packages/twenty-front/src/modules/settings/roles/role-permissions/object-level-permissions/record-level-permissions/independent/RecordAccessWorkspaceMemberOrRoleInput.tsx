@@ -7,6 +7,7 @@ import {
 import { themeCssVariables } from 'twenty-ui/theme-constants';
 import { type JsonValue } from 'type-fest';
 
+import { DEFAULT_ADVANCED_FILTER_DROPDOWN_OFFSET } from '@/object-record/advanced-filter/constants/DefaultAdvancedFilterDropdownOffset';
 import { FormMultiSelectFieldInput } from '@/object-record/record-field/ui/form-types/components/FormMultiSelectFieldInput';
 import { FormWorkspaceMemberFilterValueInput } from '@/object-record/record-field/ui/form-types/components/FormWorkspaceMemberFilterValueInput';
 import { type VariablePickerComponent } from '@/object-record/record-field/ui/form-types/types/VariablePickerComponent';
@@ -17,7 +18,7 @@ const StyledInput = styled.div`
   align-items: flex-start;
   display: flex;
   flex: 1;
-  gap: ${themeCssVariables.spacing[1]};
+  gap: ${themeCssVariables.spacing[2]};
   min-width: 0;
 `;
 
@@ -63,6 +64,7 @@ export const RecordAccessWorkspaceMemberOrRoleInput = ({
     <StyledInput>
       <Select<'users' | 'roles'>
         dropdownId={`record-access-value-kind-${recordFilterId}`}
+        dropdownOffset={DEFAULT_ADVANCED_FILTER_DROPDOWN_OFFSET}
         options={[
           { label: t`Users`, value: 'users' },
           { label: t`Roles`, value: 'roles' },
@@ -88,7 +90,7 @@ export const RecordAccessWorkspaceMemberOrRoleInput = ({
                 onChange(buildRecordAccessRoleValue(selected));
               }
             }}
-            dropdownWidth={250}
+            fitDropdownToControl
           />
         ) : (
           <FormWorkspaceMemberFilterValueInput

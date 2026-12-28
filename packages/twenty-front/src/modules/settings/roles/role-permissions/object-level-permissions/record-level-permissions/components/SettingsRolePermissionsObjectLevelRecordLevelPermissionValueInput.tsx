@@ -38,7 +38,7 @@ import { ThemeContext, themeCssVariables } from 'twenty-ui/theme-constants';
 const StyledContainer = styled.div`
   align-items: stretch;
   display: flex;
-  flex: 3;
+  flex: 3 1 200px;
   flex-direction: row;
   max-width: 100%;
   min-width: 0;
@@ -341,7 +341,7 @@ export const SettingsRolePermissionsObjectLevelRecordLevelPermissionValueInput =
               onChange={handleChange}
               options={fieldMetadataItem?.options ?? []}
               VariablePicker={RecordLevelPermissionPicker}
-              dropdownWidth={200}
+              fitDropdownToControl
             />
           </StyledFormFieldInputWrapper>
         </StyledContainer>
