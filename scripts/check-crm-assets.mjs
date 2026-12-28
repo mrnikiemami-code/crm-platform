@@ -1,6 +1,6 @@
 // From the repository root: node scripts/check-crm-assets.mjs [built-front-directory]
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { createHash } from 'node:crypto';
 
 const front = 'packages/twenty-front';
@@ -37,6 +37,63 @@ function scan(root) {
       )
     )
       problems.push('Retired API cover: ' + file);
+  }
+}
+
+// The PWA artwork lives at neutral, stable paths so an old build can have
+// the correct filenames and dimensions but still contain the previous logo.
+function getInstallIcons(root) {
+  const dir = join(root, 'images/icons');
+  if (!existsSync(dir)) {
+    problems.push('Missing install icon directory: ' + dir);
+    return [];
+  }
+
+  return readdirSync(dir, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile() && /\.png$/i.test(entry.name))
+    .map((entry) => relative(dir, join(entry.parentPath, entry.name)))
+    .sort();
+}
+
+function checkInstallIcons(source, dist) {
+  const sourceIcons = getInstallIcons(source);
+  const expectedCounts = { android: 6, ios: 26, windows11: 80 };
+
+  for (const [platform, expected] of Object.entries(expectedCounts)) {
+    const count = sourceIcons.filter(
+      (file) => dirname(file) === platform,
+    ).length;
+    if (count !== expected) {
+      problems.push(
+        `Unexpected source install icon count for ${platform}: ${count} (expected ${expected})`,
+      );
+    }
+  }
+
+  if (sourceIcons.length !== 112) {
+    problems.push(
+      'Expected 112 source install icons, found ' + sourceIcons.length,
+    );
+  }
+
+  if (!dist) return;
+
+  const distIcons = new Set(getInstallIcons(dist));
+  for (const icon of sourceIcons) {
+    const sourceFile = join(source, 'images/icons', icon);
+    const builtFile = join(dist, 'images/icons', icon);
+
+    if (!distIcons.delete(icon)) {
+      problems.push('Missing built install icon: ' + builtFile);
+    } else if (!readFileSync(sourceFile).equals(readFileSync(builtFile))) {
+      problems.push('Built install icon differs from source: ' + builtFile);
+    }
+  }
+
+  for (const icon of distIcons) {
+    problems.push(
+      'Unexpected built install icon: ' + join(dist, 'images/icons', icon),
+    );
   }
 }
 
@@ -117,9 +174,11 @@ for (const theme of ['light', 'dark']) {
   if (!page.includes(path) || !existsSync(join(front, 'src/modules', path)))
     problems.push('Missing API cover ' + theme);
 }
-checkPublic(join(front, 'public'), join(front, 'index.html'));
-if (process.argv[2]) {
-  const dist = resolve(process.argv[2]);
+const publicRoot = join(front, 'public');
+const dist = process.argv[2] ? resolve(process.argv[2]) : undefined;
+checkPublic(publicRoot, join(front, 'index.html'));
+checkInstallIcons(publicRoot, dist);
+if (dist) {
   scan(dist);
   checkPublic(dist);
 }
