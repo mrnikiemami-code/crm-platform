@@ -1,7 +1,9 @@
 import {
   FieldMetadataType,
   RowLevelPermissionPredicateGroupLogicalOperator,
+  RowLevelPermissionPredicateOperand,
 } from 'twenty-shared/types';
+import { buildRecordAccessRoleValue } from 'twenty-shared/utils';
 
 import {
   type UserWorkspaceAuthContext,
@@ -17,6 +19,10 @@ import { type FlatRowLevelPermissionPredicateMaps } from 'src/engine/metadata-mo
 import { UNSATISFIABLE_RECORD_FILTER } from 'src/engine/twenty-orm/constants/unsatisfiable-record-filter.constant';
 import { buildRowLevelPermissionRecordFilter } from 'src/engine/twenty-orm/utils/build-row-level-permission-record-filter.util';
 import { buildRowLevelPermissionRecordFilter as buildIndependentRowFilter } from 'src/engine/twenty-orm/utils/independent-record-access/build-row-level-permission-record-filter.util';
+import {
+  getReferencedRecordAccessRoleIds,
+  loadRecordAccessRoleMemberIds,
+} from 'src/engine/twenty-orm/utils/independent-record-access/resolve-record-access-role-members.util';
 import { resolveRowLevelPermissionRecordFilter } from 'src/engine/twenty-orm/utils/independent-record-access/resolve-row-level-permission-record-filter.util';
 
 const OBJECT_ID = 'object-1';
@@ -475,5 +481,161 @@ describe('independent resolveRowLevelPermissionRecordFilter', () => {
         objectMetadata: { ...objectMetadata, workspaceId: 'other-workspace' },
       }),
     ).toEqual(UNSATISFIABLE_RECORD_FILTER);
+  });
+});
+
+describe('independent role-valued WorkspaceMember predicates', () => {
+  const firstRole = 'a0000000-0000-4000-8000-000000000001';
+  const secondRole = 'a0000000-0000-4000-8000-000000000002';
+  const owner = 'a0000000-0000-4000-8000-000000000003';
+  const other = 'a0000000-0000-4000-8000-000000000004';
+  const workspaceId = 'test-workspace';
+  const memberField = {
+    id: FIELD_ID,
+    universalIdentifier: FIELD_ID,
+    name: 'owner',
+    type: FieldMetadataType.RELATION,
+    isActive: true,
+    objectMetadataId: OBJECT_ID,
+    relationTargetObjectMetadataId: WORKSPACE_MEMBER_OBJECT_ID,
+    settings: { relationType: 'MANY_TO_ONE' },
+  };
+  const value = buildRecordAccessRoleValue([firstRole, secondRole]);
+
+  const compile = ({
+    membersByRole,
+    operand = RowLevelPermissionPredicateOperand.IS,
+    field = memberField,
+    predicateValue = value,
+  }: {
+    membersByRole?: ReadonlyMap<string, readonly string[]>;
+    operand?: RowLevelPermissionPredicateOperand;
+    field?: typeof memberField;
+    predicateValue?: string;
+  }) =>
+    buildIndependentRowFilter({
+      flatFieldMetadataMaps: buildMaps([field]) as unknown as FlatEntityMaps<FlatFieldMetadata>,
+      flatRowLevelPermissionPredicateMaps: buildMaps([
+        buildPredicate('role-value', USER_ROLE_ID, {
+          workspaceId,
+          operand,
+          value: predicateValue,
+        }),
+      ]) as unknown as FlatRowLevelPermissionPredicateMaps,
+      flatRowLevelPermissionPredicateGroupMaps,
+      objectMetadata: { ...flatObjectMetadata, workspaceId },
+      workspaceMemberObjectMetadataId: WORKSPACE_MEMBER_OBJECT_ID,
+      roleIds: [USER_ROLE_ID],
+      recordAccessRoleMemberIdsByRoleId: membersByRole,
+    });
+
+  it('recompiles the same stored rule against changed membership and deduplicates members', () => {
+    expect(
+      compile({
+        membersByRole: new Map([[firstRole, [owner]], [secondRole, [owner, other]]]),
+      }),
+    ).toEqual({ ownerId: { in: [owner, other] } });
+
+    expect(
+      compile({ membersByRole: new Map([[firstRole, [owner]], [secondRole, []]]) }),
+    ).toEqual({ ownerId: { in: [owner] } });
+  });
+
+  it('applies the native negative relation contract and denies missing or empty membership', () => {
+    const operand = RowLevelPermissionPredicateOperand.IS_NOT;
+    expect(
+      compile({ membersByRole: new Map([[firstRole, [owner]], [secondRole, []]]), operand }),
+    ).toEqual({
+      or: [
+        { not: { ownerId: { in: [owner] } } },
+        { ownerId: { is: 'NULL' } },
+      ],
+    });
+    expect(compile({ operand })).toBe(UNSATISFIABLE_RECORD_FILTER);
+    expect(
+      compile({ membersByRole: new Map([[firstRole, [owner]]]), operand }),
+    ).toBe(UNSATISFIABLE_RECORD_FILTER);
+    expect(
+      compile({ membersByRole: new Map([[firstRole, []], [secondRole, []]]), operand }),
+    ).toBe(UNSATISFIABLE_RECORD_FILTER);
+  });
+
+  it('rejects role values on non-member relations and invalid envelopes', () => {
+    const membersByRole = new Map([[firstRole, [owner]], [secondRole, [other]]]);
+    expect(
+      compile({
+        membersByRole,
+        field: { ...memberField, relationTargetObjectMetadataId: 'other-object' },
+      }),
+    ).toBe(UNSATISFIABLE_RECORD_FILTER);
+    expect(
+      compile({ membersByRole, predicateValue: '{"recordAccessRoleIds":[]}' }),
+    ).toBe(UNSATISFIABLE_RECORD_FILTER);
+    expect(
+      compile({ membersByRole, predicateValue: '{"recordAccessRoleIds":["bad"]}' }),
+    ).toBe(UNSATISFIABLE_RECORD_FILTER);
+  });
+
+  it('loads membership in one scoped query and does not query an empty or foreign scope', async () => {
+    const query = jest.fn().mockResolvedValue([
+      { roleId: firstRole, memberId: owner },
+      { roleId: firstRole, memberId: owner },
+      { roleId: secondRole, memberId: null },
+    ]);
+    const validWorkspaceId = 'a0000000-0000-4000-8000-000000000005';
+    const metadata = {
+      ...flatObjectMetadata,
+      nameSingular: 'workspaceMember',
+      workspaceId: validWorkspaceId,
+    };
+    const args = {
+      dataSource: { query },
+      workspaceId: validWorkspaceId,
+      workspaceMemberObjectMetadata: metadata,
+      roleIds: [firstRole, secondRole],
+    };
+
+    expect(await loadRecordAccessRoleMemberIds(args)).toEqual(
+      new Map([[firstRole, [owner]], [secondRole, []]]),
+    );
+    expect(query).toHaveBeenCalledTimes(1);
+    expect(query).toHaveBeenCalledWith(
+      expect.stringContaining('uw."workspaceId" = r."workspaceId"'),
+      [validWorkspaceId, [firstRole, secondRole]],
+    );
+
+    await loadRecordAccessRoleMemberIds({ ...args, roleIds: [] });
+    await loadRecordAccessRoleMemberIds({
+      ...args,
+      workspaceMemberObjectMetadata: { ...metadata, workspaceId: 'foreign' },
+    });
+    expect(query).toHaveBeenCalledTimes(1);
+  });
+
+  it('loads only roles referenced by the active principal in the current workspace', () => {
+    const predicates = buildMaps([
+      buildPredicate('one', USER_ROLE_ID, { workspaceId, value, operand: 'IS' }),
+      buildPredicate('two', APPLICATION_ROLE_ID, {
+        workspaceId,
+        value: buildRecordAccessRoleValue([owner]),
+        operand: 'IS',
+      }),
+      buildPredicate('foreign', USER_ROLE_ID, {
+        workspaceId: 'other-workspace',
+        value: buildRecordAccessRoleValue([other]),
+        operand: 'IS',
+      }),
+    ]) as unknown as FlatRowLevelPermissionPredicateMaps;
+
+    expect(getReferencedRecordAccessRoleIds({
+      workspaceId,
+      predicates,
+      authRoleIds: [USER_ROLE_ID],
+    })).toEqual([firstRole, secondRole]);
+    expect(getReferencedRecordAccessRoleIds({
+      workspaceId,
+      predicates,
+      authRoleIds: [],
+    })).toEqual([]);
   });
 });

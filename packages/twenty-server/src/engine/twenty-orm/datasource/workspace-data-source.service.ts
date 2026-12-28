@@ -16,6 +16,7 @@ import {
 } from 'src/database/typeorm/database-pool-metrics.service';
 import { TwentyConfigService } from 'src/engine/core-modules/twenty-config/twenty-config.service';
 import { WorkspaceRecordStockService } from 'src/engine/core-modules/usage-limit/services/workspace-record-stock.service';
+import { loadRecordAccessRoleMemberIds } from 'src/engine/twenty-orm/utils/independent-record-access/resolve-record-access-role-members.util';
 import { type WorkspaceInternalContext } from 'src/engine/twenty-orm/interfaces/workspace-internal-context.interface';
 import { getWorkspaceContext } from 'src/engine/twenty-orm/storage/orm-workspace-context.storage';
 import { WorkspaceDataSource } from 'src/engine/twenty-orm/datasource/workspace-data-source';
@@ -107,6 +108,18 @@ export class WorkspaceDataSourceService
     });
   }
 
+  async loadRecordAccessRoleMemberIds(
+    args: Omit<
+      Parameters<typeof loadRecordAccessRoleMemberIds>[0],
+      'dataSource'
+    >,
+  ) {
+    return loadRecordAccessRoleMemberIds({
+      ...args,
+      dataSource: this.coreDataSource,
+    });
+  }
+
   private buildInternalContext(
     workspaceContext: ReturnType<typeof getWorkspaceContext>,
   ): WorkspaceInternalContext {
@@ -124,6 +137,8 @@ export class WorkspaceDataSourceService
       billingEntitlements: workspaceContext.billingEntitlements,
       isRecordSharingEnabled: workspaceContext.isRecordSharingEnabled,
       userWorkspaceRoleMap: workspaceContext.userWorkspaceRoleMap,
+      recordAccessRoleMemberIdsByRoleId:
+        workspaceContext.recordAccessRoleMemberIdsByRoleId,
       apiKeyRoleMap: workspaceContext.apiKeyRoleMap,
       eventEmitterService: this.workspaceEventEmitter,
       recordStock: this.workspaceRecordStockService,

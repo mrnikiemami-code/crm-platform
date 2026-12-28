@@ -20,6 +20,7 @@ export const resolveRowLevelPermissionRecordFilter = ({
     | 'flatRowLevelPermissionPredicateGroupMaps'
     | 'flatFieldMetadataMaps'
     | 'userWorkspaceRoleMap'
+    | 'recordAccessRoleMemberIdsByRoleId'
     | 'apiKeyRoleMap'
     | 'objectIdByNameSingular'
   >;
@@ -53,5 +54,7 @@ export const resolveRowLevelPermissionRecordFilter = ({
         ? authContext.workspaceMember
         : undefined,
     workspaceMemberObjectMetadataId: memberObjectId,
+    recordAccessRoleMemberIdsByRoleId:
+      internalContext.recordAccessRoleMemberIdsByRoleId,
   });
 };

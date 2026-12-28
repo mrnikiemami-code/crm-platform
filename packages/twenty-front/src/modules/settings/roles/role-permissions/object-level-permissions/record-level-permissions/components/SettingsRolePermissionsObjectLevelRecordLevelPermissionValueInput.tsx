@@ -3,7 +3,11 @@
 import { styled } from '@linaria/react';
 import { t } from '@lingui/core/macro';
 import { useContext, useMemo } from 'react';
-import { FieldMetadataType, CoreObjectNameSingular } from 'twenty-shared/types';
+import {
+  FieldMetadataType,
+  CoreObjectNameSingular,
+  ViewFilterOperand,
+} from 'twenty-shared/types';
 import { isDefined } from 'twenty-shared/utils';
 import { IconEraser } from 'twenty-ui/icon';
 import { Tooltip } from 'twenty-ui/primitives/surfaces';
@@ -22,11 +26,11 @@ import { isCompositeFieldType } from '@/object-record/object-filter-dropdown/uti
 import { FormFieldInput } from '@/object-record/record-field/ui/components/FormFieldInput';
 import { FormNumberFieldInput } from '@/object-record/record-field/ui/form-types/components/FormNumberFieldInput';
 import { FormMultiSelectFieldInput } from '@/object-record/record-field/ui/form-types/components/FormMultiSelectFieldInput';
-import { FormWorkspaceMemberFilterValueInput } from '@/object-record/record-field/ui/form-types/components/FormWorkspaceMemberFilterValueInput';
 import { isFieldRelationManyToOne } from '@/object-record/record-field/ui/types/guards/isFieldRelationManyToOne';
 import { currentRecordFiltersComponentState } from '@/object-record/record-filter/states/currentRecordFiltersComponentState';
 import { type CompositeFieldType } from '@/settings/data-model/types/CompositeFieldType';
 import { createRecordLevelPermissionVariablePicker } from '@/settings/roles/role-permissions/object-level-permissions/record-level-permissions/components/SettingsRolePermissionsObjectLevelRecordLevelPermissionVariablePicker';
+import { RecordAccessWorkspaceMemberOrRoleInput } from '@/settings/roles/role-permissions/object-level-permissions/record-level-permissions/independent/RecordAccessWorkspaceMemberOrRoleInput';
 import { TooltipDelay } from '@/ui/layout/tooltip/constants/TooltipDelay';
 import { useAtomComponentStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomComponentStateValue';
 import { ThemeContext, themeCssVariables } from 'twenty-ui/theme-constants';
@@ -289,6 +293,8 @@ export const SettingsRolePermissionsObjectLevelRecordLevelPermissionValueInput =
     // A record has one assignee, but a permission can match several of them.
     // Reuse the native relation filter value format (including legacy UUIDs).
     if (
+      (recordFilter.operand === ViewFilterOperand.IS ||
+        recordFilter.operand === ViewFilterOperand.IS_NOT) &&
       !isDefined(recordFilter.relationTargetFieldMetadataId) &&
       isFieldRelationManyToOne(fieldDefinition) &&
       fieldDefinition.metadata.relationObjectMetadataNameSingular ===
@@ -297,9 +303,9 @@ export const SettingsRolePermissionsObjectLevelRecordLevelPermissionValueInput =
       return (
         <StyledContainer>
           <StyledFormFieldInputWrapper>
-            <FormWorkspaceMemberFilterValueInput
-              label=""
-              defaultValue={recordFilter.value}
+            <RecordAccessWorkspaceMemberOrRoleInput
+              recordFilterId={recordFilterId}
+              value={recordFilter.value}
               onChange={handleChange}
               VariablePicker={RecordLevelPermissionPicker}
             />

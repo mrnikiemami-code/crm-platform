@@ -6,6 +6,9 @@ import { type ObjectRecord } from 'twenty-shared/types';
 
 import { getWorkspaceAuthContext } from 'src/engine/core-modules/auth/storage/workspace-auth-context.storage';
 import { type WorkspaceAuthContext } from 'src/engine/core-modules/auth/types/workspace-auth-context.type';
+import { findFlatEntityByIdInFlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/utils/find-flat-entity-by-id-in-flat-entity-maps.util';
+import { getReferencedRecordAccessRoleIds } from 'src/engine/twenty-orm/utils/independent-record-access/resolve-record-access-role-members.util';
+import { resolveRoleIdsFromAuthContext } from 'src/engine/twenty-orm/utils/resolve-role-ids-from-auth-context.util';
 import { buildObjectIdByNameMaps } from 'src/engine/metadata-modules/flat-object-metadata/utils/build-object-id-by-name-maps.util';
 import { ExecuteInWorkspaceContextOptions } from 'src/engine/twenty-orm/types/execute-in-workspace-context-options.type';
 import { type WorkspaceTransactionScope } from 'src/engine/twenty-orm/types/workspace-transaction-scope.type';
@@ -131,6 +134,29 @@ export class WorkspaceOrmManager {
     const { idByNameSingular: objectIdByNameSingular } =
       buildObjectIdByNameMaps(flatObjectMetadataMaps);
 
+    const referencedRoleIds = getReferencedRecordAccessRoleIds({
+      workspaceId,
+      predicates: flatRowLevelPermissionPredicateMaps,
+      authRoleIds: resolveRoleIdsFromAuthContext({
+        authContext,
+        userWorkspaceRoleMap,
+        apiKeyRoleMap,
+      }),
+    });
+    const recordAccessRoleMemberIdsByRoleId =
+      referencedRoleIds.length === 0
+        ? undefined
+        : await this.workspaceDataSourceService.loadRecordAccessRoleMemberIds({
+            workspaceId,
+            roleIds: referencedRoleIds,
+            workspaceMemberObjectMetadata: objectIdByNameSingular.workspaceMember
+              ? findFlatEntityByIdInFlatEntityMaps({
+                  flatEntityId: objectIdByNameSingular.workspaceMember,
+                  flatEntityMaps: flatObjectMetadataMaps,
+                })
+              : undefined,
+          });
+
     return {
       authContext,
       flatObjectMetadataMaps,
@@ -147,6 +173,7 @@ export class WorkspaceOrmManager {
         ),
       permissionsPerRoleId,
       userWorkspaceRoleMap,
+      recordAccessRoleMemberIdsByRoleId,
       apiKeyRoleMap,
     };
   }

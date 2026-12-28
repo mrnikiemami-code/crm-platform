@@ -41,3 +41,4 @@ export * from './utils/validation-schemas/filterValueScalarSchemas';
 export * from './utils/validation-schemas/filterValueSchemasMap';
 export * from './utils/validation-schemas/getFilterValueSchema';
 export * from './utils/validation-schemas/getFilterValueValidationIssue';
+export * from './utils/recordAccessRoleValue';

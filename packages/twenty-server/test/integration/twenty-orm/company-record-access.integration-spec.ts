@@ -1760,6 +1760,88 @@ describe('Stored record access', () => {
     expect(await visible()).toEqual([COMPANY_IDS, COMPANY_IDS]);
   }, 60000);
 
+  it('resolves selected role members on every request without resaving the Company rule', async () => {
+    const { company } = await getStorageTargets();
+    const owner = await getCompanyOwnerField(company.id);
+    const roles = getAppProviderByClassName<RoleService>('RoleService');
+    const userRoles = getAppProviderByClassName<UserRoleService>('UserRoleService');
+    const applications =
+      getAppProviderByClassName<ApplicationService>('ApplicationService');
+    const { workspaceCustomFlatApplication } =
+      await applications.findWorkspaceTwentyStandardAndCustomApplicationOrThrow({ workspaceId });
+    const temporaryRole = await roles.createRole({
+      workspaceId,
+      ownerFlatApplication: workspaceCustomFlatApplication,
+      input: {
+        label: `Role membership fixture ${FIXTURE_LABEL}`,
+        description: '',
+        icon: 'IconSettings',
+        canBeAssignedToUsers: true,
+        canReadAllObjectRecords: true,
+      },
+    });
+    const otherUserWorkspaceId = FIXTURE_MEMBERS[1].userWorkspaceId;
+    const moveOtherMember = (targetRoleId: string) =>
+      userRoles.assignRoleToManyUserWorkspace({
+        workspaceId,
+        roleId: targetRoleId,
+        userWorkspaceIds: [otherUserWorkspaceId],
+      });
+
+    const predicate = {
+      fieldMetadataId: owner.id,
+      operand: RowLevelPermissionPredicateOperand.IS,
+      value: JSON.stringify({ recordAccessRoleIds: [roleId] }),
+    };
+
+    try {
+      const saved = await saveStorageRules(company.id, [predicate]);
+      expect(saved.body.errors).toBeUndefined();
+      expect(getListedIds(await list())).toEqual([OWN_COMPANY, OTHER_COMPANY]);
+
+      await moveOtherMember(temporaryRole.id);
+      expect(getListedIds(await list())).toEqual([OWN_COMPANY]);
+      await withUser(async (repository) => {
+        await expect(
+          repository.update(OWN_COMPANY, { accountOwnerId: OTHER_MEMBER }),
+        ).rejects.toMatchObject(RLS_VALIDATION_FAILED);
+      });
+
+      await moveOtherMember(roleId);
+      expect(getListedIds(await list())).toEqual([OWN_COMPANY, OTHER_COMPANY]);
+
+      const negative = await saveStorageRules(company.id, [
+        { ...predicate, operand: RowLevelPermissionPredicateOperand.IS_NOT },
+      ]);
+      expect(negative.body.errors).toBeUndefined();
+      expect(getListedIds(await list())).toEqual([UNOWNED_COMPANY]);
+
+      const invalid = await saveStorageRules(company.id, [
+        { ...predicate, value: JSON.stringify({ recordAccessRoleIds: [randomUUID()] }) },
+      ]);
+      expect(invalid.body.errors).toBeDefined();
+      expect(getListedIds(await list())).toEqual([UNOWNED_COMPANY]);
+
+      const emptyRole = await saveStorageRules(company.id, [
+        {
+          ...predicate,
+          operand: RowLevelPermissionPredicateOperand.IS_NOT,
+          value: JSON.stringify({ recordAccessRoleIds: [temporaryRole.id] }),
+        },
+      ]);
+      expect(emptyRole.body.errors).toBeUndefined();
+      expect(getListedIds(await list())).toEqual([]);
+    } finally {
+      try {
+        await moveOtherMember(roleId);
+        const cleared = await saveStorageRules(company.id, []);
+        expect(cleared.body.errors).toBeUndefined();
+      } finally {
+        await roles.deleteRole({ workspaceId, roleId: temporaryRole.id });
+      }
+    }
+  }, 60000);
+
   it('compares stored-rule write matching with PostgreSQL truth values', async () => {
     // Typed projections exercise PostgreSQL without creating tables or
     // modifying the workspace field definitions.

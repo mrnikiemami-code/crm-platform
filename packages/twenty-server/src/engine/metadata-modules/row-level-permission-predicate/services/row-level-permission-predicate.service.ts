@@ -36,6 +36,7 @@ import {
 import { type FlatRowLevelPermissionPredicateGroup } from 'src/engine/metadata-modules/row-level-permission-predicate/types/flat-row-level-permission-predicate-group.type';
 import { type FlatRowLevelPermissionPredicate } from 'src/engine/metadata-modules/row-level-permission-predicate/types/flat-row-level-permission-predicate.type';
 import { computePredicateGroupOperations, computePredicateOperations } from 'src/engine/metadata-modules/row-level-permission-predicate/utils/compute-row-level-permission-operations.util';
+import { validateRecordAccessRolePredicatesOrThrow } from 'src/engine/metadata-modules/row-level-permission-predicate/utils/validate-record-access-role-predicates.util';
 import { validateRowLevelPermissionRuleOwnershipOrThrow } from 'src/engine/metadata-modules/row-level-permission-predicate/utils/validate-row-level-permission-rule-ownership.util';
 import { buildObjectIdByNameMaps } from 'src/engine/metadata-modules/flat-object-metadata/utils/build-object-id-by-name-maps.util';
 import { isIndependentRecordAccessEnabled } from 'src/engine/metadata-modules/row-level-permission-predicate/utils/is-independent-record-access-enabled.util';
@@ -194,6 +195,18 @@ export class RowLevelPermissionPredicateService {
         },
       );
 
+    const workspaceMemberObjectMetadataId = buildObjectIdByNameMaps(
+      flatObjectMetadataMaps,
+    ).idByNameSingular.workspaceMember;
+
+    validateRecordAccessRolePredicatesOrThrow({
+      predicates,
+      workspaceId,
+      flatRoleMaps,
+      flatFieldMetadataMaps,
+      workspaceMemberObjectMetadataId,
+    });
+
     validateRowLevelPermissionRuleOwnershipOrThrow({
       roleId,
       objectMetadataId,
@@ -202,9 +215,7 @@ export class RowLevelPermissionPredicateService {
       flatRowLevelPermissionPredicateMaps,
       flatRowLevelPermissionPredicateGroupMaps,
       flatFieldMetadataMaps,
-      workspaceMemberObjectMetadataId: buildObjectIdByNameMaps(
-        flatObjectMetadataMaps,
-      ).idByNameSingular.workspaceMember,
+      workspaceMemberObjectMetadataId,
     });
 
     const existingPredicates = Object.values(

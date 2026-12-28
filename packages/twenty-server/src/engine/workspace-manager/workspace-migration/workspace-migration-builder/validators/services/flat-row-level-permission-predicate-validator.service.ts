@@ -29,6 +29,7 @@ import { type UniversalFlatFieldMetadata } from 'src/engine/workspace-manager/wo
 import { FailedFlatEntityValidation } from 'src/engine/workspace-manager/workspace-migration/workspace-migration-builder/builders/types/failed-flat-entity-validation.type';
 import { getEmptyFlatEntityValidationError } from 'src/engine/workspace-manager/workspace-migration/workspace-migration-builder/builders/utils/get-flat-entity-validation-error.util';
 import { FlatEntityUpdateValidationArgs } from 'src/engine/workspace-manager/workspace-migration/workspace-migration-builder/types/universal-flat-entity-update-validation-args.type';
+import { validateRecordAccessRoleMigrationValue } from 'src/engine/workspace-manager/workspace-migration/workspace-migration-builder/validators/utils/validate-record-access-role-migration-value.util';
 import { UniversalFlatEntityValidationArgs } from 'src/engine/workspace-manager/workspace-migration/workspace-migration-builder/types/universal-flat-entity-validation-args.type';
 
 @Injectable()
@@ -84,7 +85,7 @@ export class FlatRowLevelPermissionPredicateValidatorService {
       });
     } else {
       const invalidValueError = this.getInvalidValueError({
-        fieldType: fieldMetadata.type,
+        fieldMetadata,
         operand: flatPredicateToValidate.operand,
         subFieldName: flatPredicateToValidate.subFieldName,
         value: flatPredicateToValidate.value,
@@ -295,7 +296,7 @@ export class FlatRowLevelPermissionPredicateValidatorService {
       'workspaceMemberFieldMetadataUniversalIdentifier' in flatEntityUpdate
     ) {
       const invalidValueError = this.getInvalidValueError({
-        fieldType: fieldMetadata.type,
+        fieldMetadata,
         operand: updatedPredicate.operand,
         subFieldName: updatedPredicate.subFieldName,
         value: updatedPredicate.value,
@@ -551,18 +552,38 @@ export class FlatRowLevelPermissionPredicateValidatorService {
   }
 
   private getInvalidValueError({
-    fieldType,
+    fieldMetadata,
     operand,
     subFieldName,
     value,
     workspaceMemberFieldMetadataUniversalIdentifier,
   }: {
-    fieldType: FieldMetadataType;
+    fieldMetadata: UniversalFlatFieldMetadata;
     operand: RowLevelPermissionPredicateOperand;
     subFieldName: string | null | undefined;
     value: unknown;
     workspaceMemberFieldMetadataUniversalIdentifier: string | null | undefined;
   }) {
+    const validRoleValue = validateRecordAccessRoleMigrationValue({
+      fieldMetadata,
+      operand,
+      subFieldName,
+      value,
+      workspaceMemberFieldMetadataUniversalIdentifier,
+    });
+
+    if (validRoleValue !== undefined) {
+      return validRoleValue
+        ? undefined
+        : {
+            code: RowLevelPermissionPredicateExceptionCode.INVALID_ROW_LEVEL_PERMISSION_PREDICATE_DATA,
+            message: t`Select roles for a direct workspace member relation`,
+            userFriendlyMessage: msg`Predicate value is not valid for this operand`,
+          };
+    }
+
+    const fieldType = fieldMetadata.type;
+
     if (isDefined(workspaceMemberFieldMetadataUniversalIdentifier)) {
       return undefined;
     }

@@ -9,6 +9,7 @@ import {
   getFilterTypeFromFieldType,
   isDefined,
   isPlainObject,
+  parseRecordAccessRoleIds,
   turnRecordFilterIntoRecordGqlOperationFilter,
   type RecordFilter,
 } from 'twenty-shared/utils';
@@ -24,6 +25,11 @@ import { type FlatRowLevelPermissionPredicateGroup } from 'src/engine/metadata-m
 import { type FlatRowLevelPermissionPredicate } from 'src/engine/metadata-modules/row-level-permission-predicate/types/flat-row-level-permission-predicate.type';
 import { UNSATISFIABLE_RECORD_FILTER } from 'src/engine/twenty-orm/constants/unsatisfiable-record-filter.constant';
 import { type WorkspaceInternalContext } from 'src/engine/twenty-orm/interfaces/workspace-internal-context.interface';
+import {
+  isRecordAccessRoleMemberField,
+  isRecordAccessRoleOperand,
+  resolveRecordAccessRoleMemberIds,
+} from 'src/engine/twenty-orm/utils/independent-record-access/resolve-record-access-role-members.util';
 import { resolveWorkspaceMemberPredicateValue } from 'src/engine/twenty-orm/utils/independent-record-access/resolve-workspace-member-predicate-value.util';
 import { validatePredicateValueCompatibility } from 'src/engine/twenty-orm/utils/validate-predicate-value-compatibility.util';
 
@@ -32,6 +38,7 @@ type BuildRowLevelPermissionRecordFilterArgs = Pick<
   | 'flatRowLevelPermissionPredicateMaps'
   | 'flatRowLevelPermissionPredicateGroupMaps'
   | 'flatFieldMetadataMaps'
+  | 'recordAccessRoleMemberIdsByRoleId'
 > & {
   objectMetadata: FlatObjectMetadata;
   roleIds: string[];
@@ -46,6 +53,7 @@ const compilePredicate = (
     objectMetadata,
     workspaceMember,
     workspaceMemberObjectMetadataId,
+    recordAccessRoleMemberIdsByRoleId,
   }: BuildRowLevelPermissionRecordFilterArgs,
 ): RecordGqlOperationFilter => {
   const findField = (fieldId: string) => {
@@ -74,6 +82,35 @@ const compilePredicate = (
   }
 
   let value = predicate.value;
+
+  const roleIds = parseRecordAccessRoleIds(value);
+
+  if (roleIds !== undefined) {
+    if (
+      roleIds === null ||
+      roleIds.length === 0 ||
+      isDefined(predicate.workspaceMemberFieldMetadataId) ||
+      isDefined(predicate.subFieldName) ||
+      !isRecordAccessRoleMemberField({
+        field,
+        workspaceMemberObjectMetadataId,
+      }) ||
+      !isRecordAccessRoleOperand(predicate.operand)
+    ) {
+      return UNSATISFIABLE_RECORD_FILTER;
+    }
+
+    const selectedRecordIds = resolveRecordAccessRoleMemberIds(
+      roleIds,
+      recordAccessRoleMemberIdsByRoleId,
+    );
+
+    if (!isDefined(selectedRecordIds)) {
+      return UNSATISFIABLE_RECORD_FILTER;
+    }
+
+    value = { selectedRecordIds };
+  }
 
   if (isDefined(predicate.workspaceMemberFieldMetadataId)) {
     const memberField = findField(predicate.workspaceMemberFieldMetadataId);

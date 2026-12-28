@@ -1,3 +1,5 @@
+import { parseRecordAccessRoleIds } from 'twenty-shared/utils';
+
 type Rule = {
   id: string;
   roleId: string;
@@ -10,6 +12,7 @@ type Group = Rule & {
 };
 
 type Predicate = Rule & {
+  value?: unknown;
   rowLevelPermissionPredicateGroupId?: string | null;
 };
 
@@ -102,6 +105,15 @@ export const assertRecordAccessDraftForSave = (
   };
 
   validateScope(predicates, persisted?.rowLevelPermissionPredicates);
+
+  // An unfinished role selection must fail before any role-save mutation.
+  for (const predicate of predicates) {
+    const roleIds = parseRecordAccessRoleIds(predicate.value);
+
+    if (roleIds === null || roleIds?.length === 0) {
+      return invalid();
+    }
+  }
 
   const byId = validateScope(
     groups,

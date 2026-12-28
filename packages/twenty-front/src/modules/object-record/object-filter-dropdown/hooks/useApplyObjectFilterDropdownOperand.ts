@@ -18,6 +18,7 @@ import { stringifyRelativeDateFilter } from '@/views/view-filter-value/utils/str
 import { DEFAULT_RELATIVE_DATE_FILTER_VALUE } from 'twenty-shared/constants';
 import {
   isDefined,
+  parseRecordAccessRoleIds,
   relativeDateFilterStringifiedSchema,
 } from 'twenty-shared/utils';
 
@@ -82,6 +83,15 @@ export const useApplyObjectFilterDropdownOperand = () => {
         ...emptyRecordFilter,
         operand: newOperand,
       } satisfies RecordFilter;
+    }
+
+    if (
+      isDefined(recordFilterToUpsert) &&
+      isValuelessOperand &&
+      parseRecordAccessRoleIds(recordFilterToUpsert.value) !== undefined
+    ) {
+      recordFilterToUpsert.value = '';
+      recordFilterToUpsert.displayValue = '';
     }
 
     if (
