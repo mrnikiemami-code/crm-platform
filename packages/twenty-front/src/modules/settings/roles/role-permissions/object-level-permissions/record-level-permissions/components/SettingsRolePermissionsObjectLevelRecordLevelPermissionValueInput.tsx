@@ -22,6 +22,8 @@ import { isCompositeFieldType } from '@/object-record/object-filter-dropdown/uti
 import { FormFieldInput } from '@/object-record/record-field/ui/components/FormFieldInput';
 import { FormNumberFieldInput } from '@/object-record/record-field/ui/form-types/components/FormNumberFieldInput';
 import { FormMultiSelectFieldInput } from '@/object-record/record-field/ui/form-types/components/FormMultiSelectFieldInput';
+import { FormWorkspaceMemberFilterValueInput } from '@/object-record/record-field/ui/form-types/components/FormWorkspaceMemberFilterValueInput';
+import { isFieldRelationManyToOne } from '@/object-record/record-field/ui/types/guards/isFieldRelationManyToOne';
 import { currentRecordFiltersComponentState } from '@/object-record/record-filter/states/currentRecordFiltersComponentState';
 import { type CompositeFieldType } from '@/settings/data-model/types/CompositeFieldType';
 import { createRecordLevelPermissionVariablePicker } from '@/settings/roles/role-permissions/object-level-permissions/record-level-permissions/components/SettingsRolePermissionsObjectLevelRecordLevelPermissionVariablePicker';
@@ -282,6 +284,28 @@ export const SettingsRolePermissionsObjectLevelRecordLevelPermissionValueInput =
           type: subFieldType,
         };
       }
+    }
+
+    // A record has one assignee, but a permission can match several of them.
+    // Reuse the native relation filter value format (including legacy UUIDs).
+    if (
+      !isDefined(recordFilter.relationTargetFieldMetadataId) &&
+      isFieldRelationManyToOne(fieldDefinition) &&
+      fieldDefinition.metadata.relationObjectMetadataNameSingular ===
+        CoreObjectNameSingular.WorkspaceMember
+    ) {
+      return (
+        <StyledContainer>
+          <StyledFormFieldInputWrapper>
+            <FormWorkspaceMemberFilterValueInput
+              label=""
+              defaultValue={recordFilter.value}
+              onChange={handleChange}
+              VariablePicker={RecordLevelPermissionPicker}
+            />
+          </StyledFormFieldInputWrapper>
+        </StyledContainer>
+      );
     }
 
     const isFilterableByMultiSelectValue =

@@ -2,10 +2,16 @@ import { renderHook } from '@testing-library/react';
 import {
   FieldMetadataType,
   RecordFilterGroupLogicalOperator,
+  ViewFilterOperand,
 } from 'twenty-shared/types';
+import { turnRecordFilterIntoRecordGqlOperationFilter } from 'twenty-shared/utils';
 
 import { type EnrichedObjectMetadataItem } from '@/object-metadata/types/EnrichedObjectMetadataItem';
 import { type FieldMetadataItem } from '@/object-metadata/types/FieldMetadataItem';
+import {
+  buildWorkspaceMemberFilterJsonValue,
+  parseWorkspaceMemberFilterValue,
+} from '@/object-record/record-field/ui/form-types/utils/parseWorkspaceMemberFilterValue';
 import { type RecordFilterGroup } from '@/object-record/record-filter-group/types/RecordFilterGroup';
 import { type RecordFilter } from '@/object-record/record-filter/types/RecordFilter';
 import {
@@ -243,4 +249,104 @@ it('keeps both subfields and uses NULL rather than the static value for Workspac
     __typename: 'RowLevelPermissionPredicate',
     value: null,
   });
+});
+
+const MEMBER_IDS = [
+  'a0000000-0000-4000-8000-000000000001',
+  'a0000000-0000-4000-8000-000000000002',
+  'a0000000-0000-4000-8000-000000000003',
+];
+const MEMBER_FIELD = {
+  id: 'assignee',
+  name: 'assignee',
+  label: 'Assignee',
+  type: FieldMetadataType.RELATION,
+};
+
+it('round-trips a multi-member permission through the native picker format and compiles all IDs', () => {
+  const initial = parseWorkspaceMemberFilterValue(MEMBER_IDS[0]);
+  expect(initial.selectedRecordIds).toEqual([MEMBER_IDS[0]]);
+  const selected = {
+    ...initial,
+    selectedRecordIds: MEMBER_IDS,
+  };
+  const value = buildWorkspaceMemberFilterJsonValue(selected);
+  const filter = convertPredicateToRecordFilter(
+    {
+      ...PREDICATE,
+      fieldMetadataId: MEMBER_FIELD.id,
+      value,
+    },
+    MEMBER_FIELD as FieldMetadataItem,
+  );
+
+  if (filter === null) {
+    throw new Error('Field metadata is present');
+  }
+
+  const saved = convertRecordFilterToPredicate(filter, ROLE_ID, OBJECT.id);
+  const reopened = convertPredicateToRecordFilter(
+    saved,
+    MEMBER_FIELD as FieldMetadataItem,
+  );
+
+  expect(reopened?.value).toBe(value);
+  expect(parseWorkspaceMemberFilterValue(reopened?.value)).toEqual(selected);
+
+  const compile = (operand: ViewFilterOperand, filterValue = value) =>
+    turnRecordFilterIntoRecordGqlOperationFilter({
+      recordFilter: { ...filter, operand, value: filterValue },
+      fieldMetadataItemById: new Map([[MEMBER_FIELD.id, MEMBER_FIELD]]),
+      filterValueDependencies: {},
+    });
+
+  expect(compile(ViewFilterOperand.IS, MEMBER_IDS[0])).toEqual({
+    assigneeId: { in: [MEMBER_IDS[0]] },
+  });
+  expect(compile(ViewFilterOperand.IS)).toEqual({
+    assigneeId: { in: MEMBER_IDS },
+  });
+  expect(compile(ViewFilterOperand.IS_NOT)).toEqual({
+    or: [
+      { not: { assigneeId: { in: MEMBER_IDS } } },
+      { assigneeId: { is: 'NULL' } },
+    ],
+  });
+
+  const currentMemberId = 'b0000000-0000-4000-8000-000000000001';
+  const withCurrentMember = buildWorkspaceMemberFilterJsonValue({
+    ...selected,
+    isCurrentWorkspaceMemberSelected: true,
+  });
+  expect(
+    turnRecordFilterIntoRecordGqlOperationFilter({
+      recordFilter: {
+        ...filter,
+        operand: ViewFilterOperand.IS,
+        value: withCurrentMember,
+      },
+      fieldMetadataItemById: new Map([[MEMBER_FIELD.id, MEMBER_FIELD]]),
+      filterValueDependencies: { currentWorkspaceMemberId: currentMemberId },
+    }),
+  ).toEqual({ assigneeId: { in: [...MEMBER_IDS, currentMemberId] } });
+
+  const remaining = MEMBER_IDS.slice(1);
+  expect(
+    compile(
+      ViewFilterOperand.IS,
+      buildWorkspaceMemberFilterJsonValue({
+        ...selected,
+        selectedRecordIds: remaining,
+      }),
+    ),
+  ).toEqual({ assigneeId: { in: remaining } });
+  expect(
+    compile(
+      ViewFilterOperand.IS,
+      buildWorkspaceMemberFilterJsonValue({
+        ...selected,
+        selectedRecordIds: [],
+      }),
+    ),
+  ).toBeUndefined();
 });
