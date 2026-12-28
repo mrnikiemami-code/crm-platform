@@ -18,6 +18,35 @@
 
 تست محدود React و SVGR در شش حالت اندازه و ضخامت موفق بود. در Chromium سربرگ با جایگزین آزمایشی وابستگی‌های ظاهری و دو کاور به صورت جدا بارگذاری شد. تصاویر قدیمی در این تست درخواست نشدند. بررسی خودکار در نسخهٔ منتخب ۲۳۴ فایل هیچ موردی گزارش نکرد. در نمونهٔ آزمایشی خروجی، افزودن یک ارجاع قدیمی و کاور API با نام تغییرکرده هر دو خطا را آشکار کرد. این اجرای محدود مدرک پذیرش build نیست.
 
+## ادامهٔ تغییر نام ستاره‌ها
+
+در [bdccd1d5](https://github.com/mrnikiemami-code/crm-platform/commit/bdccd1d5fde3bf0c13fefe3b2fce9c103caacf59) پیاده‌سازی به IconCrmStar و IconCrmStarFilled منتقل شد. RatingInput از نام جدید استفاده می‌کند. دو فایل قدیمی فقط همان مؤلفه‌ها را با نام قبلی دوباره صادر می‌کنند. در نسخهٔ آزمایشی شامل منابع ماژول icon، مولد generateBarrels.ts خروجی مبنا را بازتولید کرد و پس از تغییر، دو اجرای پیاپی خروجی یکسان داشتند. ۱۲ حالت رندر با React و SVGR و آزمون تعاملی فیلد امتیاز موفق بودند. بررسی فایل‌های منتخب ۲۹۳ فایل داشت. این تعداد کل مخزن نیست.
+
+برای تکرار در محیط موقت از ریشهٔ checkout روی شاخهٔ معمار اجرا کنید. آزمون از فایل‌های اصلی RatingInput، SVG و خروجی‌های ستاره در index استفاده می‌کند. تم، استایل، ترجمه و تابع پاک‌کردن فیلد جایگزین آزمایشی دارند. بررسی شبکه محدود به همین صفحهٔ آزمایشی است.
+
+```bash
+(
+  set -eu
+  test "$(git branch --show-current)" = audit/issue-6-record-access-7fb3f3b98e3
+  : "${CHROMIUM_PATH:?Set the absolute Chromium executable path}"
+  export CHROMIUM_PATH
+  repo="$PWD"
+  work=$(mktemp -d)
+  cp scripts/check-crm-rating.cjs "$work/"
+  cd "$work"
+  npm install --ignore-scripts --no-audit --no-fund playwright-core@1.58.2 esbuild@0.28.1 react@19.2.4 react-dom@19.2.4 @svgr/core@8.1.0 @svgr/plugin-jsx@8.1.0
+  node check-crm-rating.cjs "$repo"
+)
+```
+
+قبل از حذف نام‌ها در checkout کامل، مصرف‌کنندگان دیگر و ارجاع‌های متنی را پیدا کنید.
+
+```bash
+git grep -n -I -E 'IconTwentyStar(Filled)?' -- packages
+```
+
+هر مصرف‌کننده را به نام جدید منتقل کنید. اگر فقط دو فایل سازگاری و فهرست تولیدی ماند، سازگاری مصرف‌کنندگان بیرون مخزن و نام‌های ذخیره‌شده را بررسی کنید. پس از تأیید، فایل‌های سازگاری را حذف کنید و مولد UI را از ریشهٔ checkout کامل اجرا کنید. خروجی فهرست را دستی ویرایش نکنید. سپس typecheck، ساخت UI و فرانت و دو آزمون check-crm-rating و check-crm-assets را تکرار کنید.
+
 ## آزمون انتقال بسته
 
 در [0524f757](https://github.com/mrnikiemami-code/crm-platform/commit/0524f757c9d0848560dd823bd8e0f641996f6fb9) سه سناریو در یک مجموعه با سه گیرندهٔ مستقل loopback موفق شدند. دو سرویس واقعی MarketplaceService و ApplicationPackageFetcherService با Axios واقعی و توکن ساختگی اجرا شدند. جست‌وجو، manifest و asset بدون توکن و با CRM-Marketplace انجام شدند. متادیتا و بستهٔ رجیستری توکن گرفتند. CDN هیچ توکنی نگرفت. مقصد سوم پس از رد URL نامجاز و پاسخ ۳۰۷ صفر درخواست داشت. کارخانهٔ HTTP در این تست با Axios محلی بدون پراکسی جایگزین شد. Nest، مخزن داده، ذخیره‌سازی و استخراج بسته اجرا نشدند.
