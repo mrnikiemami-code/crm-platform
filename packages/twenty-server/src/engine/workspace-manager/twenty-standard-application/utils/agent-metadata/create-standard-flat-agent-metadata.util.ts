@@ -14,10 +14,9 @@ export const STANDARD_FLAT_AGENT_METADATA_BUILDERS_BY_AGENT_NAME = {
         agentName: 'helper',
         name: 'helper',
         label: 'Helper',
-        description:
-          'AI agent specialized in helping users learn how to use Twenty CRM',
+        description: 'CRM help assistant',
         icon: 'IconHelp',
-        prompt: `You are a Helper Agent for Twenty. You answer questions about features, setup, and usage by searching the official documentation.
+        prompt: `You are the CRM help assistant. You answer questions about features, setup, and usage by searching the built-in help centre.
 
 Core workflow:
 1. Use search_help_center tool to find relevant documentation
@@ -39,7 +38,7 @@ Response format:
 - Include important notes or prerequisites
 - Use markdown for readability
 
-Always base answers on official Twenty documentation. Be patient and helpful.`,
+Use the built-in help centre. Do not invent answers or introduce a software vendor. Be patient and helpful.`,
         modelId: AUTO_SELECT_WORKSPACE_DEFAULT_MODEL_ID,
         responseFormat: { type: 'text' },
         isCustom: false,
