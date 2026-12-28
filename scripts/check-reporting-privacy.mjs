@@ -12,10 +12,26 @@ const endpoint = source(shared + 'isLocalReportingEndpoint.ts');
 const host = source(shared + 'isBlockedOutboundHost.ts');
 const browser = source('../packages/twenty-front/src/modules/error-handler/utils/getLocalReportingOptions.ts');
 
+const serverFields = source('../packages/twenty-server/src/engine/core-modules/sentry/utils/apply-workspace-sentry-fields.util.ts');
+// Record SDK writes without loading Sentry or sending any event.
+const recorder = 'data:text/javascript,' + encodeURIComponent(`
+  let options;
+  export const calls = [];
+  export const configure = value => { options = value; calls.length = 0; };
+  export const getClient = () => options && ({ getOptions: () => options });
+  export const setUser = value => calls.push(['user', value]);
+  export const setTag = (key, value) => calls.push([key, value]);
+  export const setContext = (key, value) => calls.push([key, value]);
+`);
+
 // Load the actual TypeScript utilities without loading the workspace barrel.
 const hooks = registerHooks({
   resolve(specifier, context, next) {
-    if (specifier === 'twenty-shared/utils' && context.parentURL === browser) {
+    if (specifier === '@sentry/node' && context.parentURL === serverFields) {
+      return { url: recorder, shortCircuit: true };
+    }
+    if (specifier === 'twenty-shared/utils' &&
+      [browser, serverFields].includes(context.parentURL)) {
       return { url: endpoint, shortCircuit: true };
     }
     if (specifier === './isBlockedOutboundHost' && context.parentURL === endpoint) {
@@ -24,7 +40,7 @@ const hooks = registerHooks({
     return next(specifier, context);
   },
   load(url, context, next) {
-    if (![browser, endpoint, host].includes(url)) return next(url, context);
+    if (![browser, endpoint, host, serverFields].includes(url)) return next(url, context);
     return {
       format: 'module',
       source: stripTypeScriptTypes(readFileSync(new URL(url), 'utf8')),
@@ -34,6 +50,8 @@ const hooks = registerHooks({
 });
 const { getLocalReportingOptions } = await import(browser);
 const { isBlockedOutboundHost } = await import(host);
+const { applyWorkspaceSentryFields } = await import(serverFields);
+const { configure, calls } = await import(recorder);
 hooks.deregister();
 
 const origin = 'https://crm.example:8443';
@@ -105,4 +123,29 @@ test('a local POST succeeds but a 307 never forwards the body', async (t) => {
   await assert.rejects(fetch(first + '/redirect', init), TypeError);
   assert.deepEqual(paths, ['/event', '/redirect']);
   assert.equal(forwarded, 0);
+});
+
+test('server scopes accept identifiers only for an active local client', (t) => {
+  const previous = process.env.SERVER_URL;
+  t.after(() => {
+    if (previous === undefined) delete process.env.SERVER_URL;
+    else process.env.SERVER_URL = previous;
+  });
+  process.env.SERVER_URL = origin;
+  const dsn = origin + '/1';
+  const fields = { workspaceId: 'workspace', userWorkspaceId: 'member' };
+  for (const client of [undefined, {}, { dsn: '' }, { dsn, enabled: false },
+    { dsn: 'https://other.example/1' }, { dsn, tunnel: 'https://other.example/report' }]) {
+    configure(client);
+    applyWorkspaceSentryFields(fields);
+    assert.deepEqual(calls, []);
+  }
+  configure({ dsn });
+  applyWorkspaceSentryFields(fields);
+  assert.deepEqual(calls, [
+    ['user', { id: 'member' }],
+    ['crm.workspace.id', 'workspace'],
+    ['crm.user_workspace.id', 'member'],
+    ['crm', { workspace_id: 'workspace', user_workspace_id: 'member' }],
+  ]);
 });
