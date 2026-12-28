@@ -9,6 +9,14 @@ const mockFetch = (text: string) => {
 };
 
 describe('fetchCsvPreview', () => {
+  it('does not send a preview request to a remote directory', async () => {
+    mockFetch('');
+
+    await expect(fetchCsvPreview('https://remote.example/file.csv'))
+      .rejects.toThrow('Destination blocked');
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
   afterEach(() => {
     jest.clearAllMocks();
   });
@@ -16,7 +24,7 @@ describe('fetchCsvPreview', () => {
   it('should parse headers and rows from CSV', async () => {
     mockFetch('Name,Age,City\nAlice,30,Paris\nBob,25,London\n');
 
-    const result = await fetchCsvPreview('https://example.com/file.csv');
+    const result = await fetchCsvPreview('/file.csv');
 
     expect(result.headers).toEqual(['Name', 'Age', 'City']);
     expect(result.rows).toEqual([
@@ -28,7 +36,7 @@ describe('fetchCsvPreview', () => {
   it('should return empty headers and rows for empty CSV', async () => {
     mockFetch('');
 
-    const result = await fetchCsvPreview('https://example.com/empty.csv');
+    const result = await fetchCsvPreview('/empty.csv');
 
     expect(result.headers).toEqual([]);
     expect(result.rows).toEqual([]);
@@ -37,7 +45,7 @@ describe('fetchCsvPreview', () => {
   it('should return headers with no rows when CSV has only a header line', async () => {
     mockFetch('Name,Age,City\n');
 
-    const result = await fetchCsvPreview('https://example.com/header-only.csv');
+    const result = await fetchCsvPreview('/header-only.csv');
 
     expect(result.headers).toEqual(['Name', 'Age', 'City']);
     expect(result.rows).toEqual([]);
@@ -46,7 +54,7 @@ describe('fetchCsvPreview', () => {
   it('should skip empty lines', async () => {
     mockFetch('Name,Age\n\nAlice,30\n\nBob,25\n');
 
-    const result = await fetchCsvPreview('https://example.com/file.csv');
+    const result = await fetchCsvPreview('/file.csv');
 
     expect(result.rows).toEqual([
       ['Alice', '30'],
@@ -57,7 +65,7 @@ describe('fetchCsvPreview', () => {
   it('should handle rows with inconsistent column counts', async () => {
     mockFetch('Name,Age,City\nAlice,30\nBob,25,London,Extra\n');
 
-    const result = await fetchCsvPreview('https://example.com/malformed.csv');
+    const result = await fetchCsvPreview('/malformed.csv');
 
     expect(result.headers).toEqual(['Name', 'Age', 'City']);
     expect(result.rows).toEqual([
@@ -73,7 +81,7 @@ describe('fetchCsvPreview', () => {
     }
     mockFetch(lines.join('\n'));
 
-    const result = await fetchCsvPreview('https://example.com/large.csv');
+    const result = await fetchCsvPreview('/large.csv');
 
     expect(result.headers).toEqual(['Name']);
     expect(result.rows).toHaveLength(50);

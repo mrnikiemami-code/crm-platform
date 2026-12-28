@@ -124,6 +124,10 @@ export class SecureHttpClientService {
         assertOutboundHost(new URL(config.baseURL, 'http://localhost').hostname);
       }
 
+      if (config.proxy && config.proxy.host) {
+        assertOutboundHost(config.proxy.host);
+      }
+
       if (target) {
         const base = config.baseURL || 'http://localhost';
 
@@ -135,13 +139,29 @@ export class SecureHttpClientService {
       config.beforeRedirect = (...args) => {
         const [options] = args;
 
-        if (options.href) {
-          assertOutboundHost(new URL(options.href).hostname);
-        }
+        const checkDestination = () => {
+          if (options.href) {
+            assertOutboundHost(new URL(options.href).hostname);
+          }
 
-        assertOutboundHost(options.hostname ?? options.host ?? '');
-        beforeRedirect?.(...args);
-        assertOutboundHost(options.hostname ?? options.host ?? '');
+          if (options.hostname) {
+            assertOutboundHost(options.hostname);
+          }
+
+          if (options.host) {
+            assertOutboundHost(options.host);
+          }
+
+          if (typeof options.path === 'string' && /^https?:\/\//i.test(options.path)) {
+            assertOutboundHost(new URL(options.path).hostname);
+          }
+        };
+
+        checkDestination();
+        if (beforeRedirect) {
+          beforeRedirect(...args);
+          checkDestination();
+        }
       };
 
       return config;

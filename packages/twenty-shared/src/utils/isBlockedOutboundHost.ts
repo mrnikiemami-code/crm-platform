@@ -6,6 +6,7 @@ const blockedDomains = [
   'twenty-telemetry.com',
   'twenty-companies.com',
   'twenty-icons.com',
+  'twenty-help-search.com',
   'twentyhq.github.io',
 ];
 

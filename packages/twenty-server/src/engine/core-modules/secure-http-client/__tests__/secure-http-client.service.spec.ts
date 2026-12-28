@@ -40,6 +40,21 @@ describe('SecureHttpClientService', () => {
     );
   });
 
+  it('rejects blocked proxy destinations before the adapter runs', async () => {
+    const client = buildService({
+      OUTBOUND_HTTP_ALLOWED_INTERNAL_HOSTS: [],
+    }).getHttpClient();
+    const adapter = jest.fn();
+
+    await expect(
+      client.get('https://crm.example', {
+        adapter,
+        proxy: { host: 'twenty-help-search.com', port: 443 },
+      }),
+    ).rejects.toThrow('Destination blocked');
+    expect(adapter).not.toHaveBeenCalled();
+  });
+
   describe('getSsrfSafeAgent', () => {
     it('returns an agent matching the URL protocol', () => {
       const service = buildService({

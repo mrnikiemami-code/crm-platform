@@ -11,7 +11,7 @@ import { isDefined } from 'twenty-shared/utils';
 export const createBasicDigestAuthFetch = (
   username: string,
   password: string,
-  baseFetch: typeof globalThis.fetch = globalThis.fetch,
+  baseFetch: typeof globalThis.fetch,
 ): typeof globalThis.fetch => {
   const digestClient = new DigestFetch(username, password);
 
