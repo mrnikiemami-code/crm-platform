@@ -1,8 +1,10 @@
 import { defineLogicFunction, type RoutePayload } from 'twenty-sdk/define';
 
 import { SAVE_REGISTRATION_LOGIC_FUNCTION_UNIVERSAL_IDENTIFIER } from 'src/constants/universal-identifiers';
+import { findActiveEvent } from 'src/data/active-events';
 import {
   executeMetadataGraphql,
+  executeRecordMetadataGraphql,
   executeRecordGraphql,
 } from 'src/data/record-api';
 import { toSaveResult } from 'src/domain/save-outcome';
@@ -73,6 +75,7 @@ const handler = async (event: RoutePayload<unknown>) => {
     {
       sourceObjectNameSingular,
       sourceRecordId,
+      selectedEventId: readString(fields.selectedEventId),
       registrationStatus,
       agreedAmountToman: readAmount(fields.agreedAmountToman),
       paidAmountToman: readAmount(fields.paidAmountToman),
@@ -80,6 +83,10 @@ const handler = async (event: RoutePayload<unknown>) => {
     },
     {
       execute: executeRecordGraphql,
+      loadActiveEvent: (eventId) => findActiveEvent(eventId, {
+        execute: executeRecordGraphql,
+        executeMetadata: executeRecordMetadataGraphql,
+      }),
       executeOperator:
         callerToken === null
           ? undefined

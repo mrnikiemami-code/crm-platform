@@ -11,11 +11,13 @@ import {
   parseAmountInput,
   type AmountProblem,
 } from 'src/components/money-amount';
+import { ActiveEventCombobox } from 'src/components/active-event-combobox';
 import {
   PREPARE_ROUTE,
   SAVE_ROUTE,
   callAppRoute,
 } from 'src/components/registration-api';
+import { type ActiveEvent } from 'src/data/active-events';
 
 // One form, two entry points. The host opens this component from the record
 // page of a lead AND from the record page of a sales interaction; the component
@@ -32,15 +34,15 @@ type PrepareState =
   | { kind: 'LOADING' }
   | {
       kind: 'READY';
+      sourceRecordId: string;
+      sourceObjectNameSingular: string;
       leadId: string;
       leadName: string | null;
       personId: string;
       personName: string | null;
-      eventId: string;
-      eventName: string | null;
+      activeEvents: ActiveEvent[];
       performedByName: string | null;
     }
-  | { kind: 'ALREADY_REGISTERED'; registrationId: string }
   | { kind: 'UNAVAILABLE'; message: string };
 
 // API values are fixed; only the labels are Persian.
@@ -61,7 +63,9 @@ const PROBLEM_MESSAGES: Record<string, string> = {
   SOURCE_NOT_FOUND: 'این رکورد پیدا نشد یا از نوع پشتیبانی‌شده نیست.',
   NO_LEAD_FOR_INTERACTION: 'این پیگیری به هیچ سرنخی وصل نیست.',
   NO_PERSON_ON_LEAD: 'سرنخ مرتبط، شخص ندارد. اول شخص را به سرنخ وصل کنید.',
-  NO_EVENT_ON_LEAD: 'سرنخ به هیچ همایشی وصل نیست.',
+  EVENT_REQUIRED: 'همایش را انتخاب کنید.',
+  EVENT_NOT_ACTIVE: 'این همایش دیگر فعال یا قابل دسترسی نیست. همایش دیگری انتخاب کنید.',
+  ACTIVE_EVENT_CONFIGURATION_UNAVAILABLE: 'وضعیت فعال همایش‌ها قابل تشخیص نیست. تنظیمات همایش را بررسی کنید.',
   STATUS_NOT_OFFERED: 'وضعیت انتخاب‌شده مجاز نیست.',
   AMOUNT_NOT_A_NUMBER: 'مبلغ وارد‌شده عدد معتبر نیست.',
   AMOUNT_NEGATIVE: 'مبلغ نمی‌تواند منفی باشد.',
@@ -87,6 +91,28 @@ const AMOUNT_PROBLEM_MESSAGES: Record<AmountProblem, string> = {
 
 const readString = (value: unknown): string =>
   typeof value === 'string' ? value : '';
+
+const readActiveEvents = (value: unknown): ActiveEvent[] => {
+  if (!Array.isArray(value)) {
+    throw new Error('Unreadable active events');
+  }
+
+  const options = new Map<string, ActiveEvent>();
+  for (const entry of value) {
+    if (entry === null || typeof entry !== 'object') {
+      throw new Error('Unreadable active event');
+    }
+    const event = entry as Record<string, unknown>;
+    const id = readString(event.id);
+    const name = readString(event.name);
+    if (!id || !name) {
+      throw new Error('Unreadable active event');
+    }
+    options.set(id, { id, name });
+  }
+
+  return [...options.values()];
+};
 
 const SummaryRow = ({
   label,
@@ -181,6 +207,12 @@ export const RegistrationForm = () => {
   );
 
   const [prepare, setPrepare] = useState<PrepareState>({ kind: 'LOADING' });
+  const [selectedEventId, setSelectedEventId] = useState('');
+  const [duplicateEventIds, setDuplicateEventIds] = useState<string[]>([]);
+  const selectedEvent = prepare.kind === 'READY'
+    ? prepare.activeEvents.find((event) => event.id === selectedEventId)
+    : undefined;
+  const isDuplicateEvent = duplicateEventIds.includes(selectedEventId);
   const [registrationStatus, setRegistrationStatus] = useState<string>(
     STATUS_OPTIONS[0].value,
   );
@@ -196,6 +228,8 @@ export const RegistrationForm = () => {
     paid: number | null;
     status: string;
     sellerName: string | null;
+    eventId: string;
+    eventName: string;
   } | null>(null);
   // A registration whose payment failed is its own durable state: the id stays
   // on screen instead of living in a snackbar that disappears.
@@ -213,6 +247,16 @@ export const RegistrationForm = () => {
 
   useEffect(() => {
     let cancelled = false;
+    setPrepare({ kind: 'LOADING' });
+    setSelectedEventId('');
+    setDuplicateEventIds([]);
+    setReview(null);
+    setPartial(null);
+    setRegistrationStatus(STATUS_OPTIONS[0].value);
+    setAgreedAmountText('');
+    setPaidAmountText('0');
+    setAgreedProblem(null);
+    setPaidProblem(null);
 
     const run = async () => {
       if (sourceRecordId === null || objectNameSingular === null) {
@@ -247,29 +291,18 @@ export const RegistrationForm = () => {
           return;
         }
 
-        const existing = response.data.existingRegistration as
-          | Record<string, unknown>
-          | null
-          | undefined;
-        const existingId =
-          existing !== null && existing !== undefined
-            ? readString(existing.id)
-            : '';
+        const activeEvents = readActiveEvents(response.data.activeEvents);
 
-        if (existingId.length > 0) {
-          setPrepare({ kind: 'ALREADY_REGISTERED', registrationId: existingId });
-
-          return;
-        }
-
+        setSelectedEventId(activeEvents.length === 1 ? activeEvents[0].id : '');
         setPrepare({
           kind: 'READY',
+          sourceRecordId,
+          sourceObjectNameSingular: objectNameSingular,
           leadId: readString(response.data.leadId),
           leadName: readString(response.data.leadName) || null,
           personId: readString(response.data.personId),
           personName: readString(response.data.personName) || null,
-          eventId: readString(response.data.eventId),
-          eventName: readString(response.data.eventName) || null,
+          activeEvents,
           performedByName: readString(response.data.performedByName) || null,
         });
       } catch {
@@ -292,7 +325,13 @@ export const RegistrationForm = () => {
   // Step 1 of the save: read both fields, refuse anything unreadable, and show
   // the exact numbers. Nothing is sent yet.
   const handleReview = useCallback(() => {
-    if (prepare.kind !== 'READY') {
+    if (
+      prepare.kind !== 'READY' ||
+      prepare.sourceRecordId !== sourceRecordId ||
+      prepare.sourceObjectNameSingular !== objectNameSingular ||
+      selectedEvent === undefined ||
+      isDuplicateEvent
+    ) {
       return;
     }
 
@@ -320,8 +359,10 @@ export const RegistrationForm = () => {
       paid: paid.kind === 'AMOUNT' ? paid.value : null,
       status: registrationStatus,
       sellerName: prepare.performedByName,
+      eventId: selectedEvent.id,
+      eventName: selectedEvent.name,
     });
-  }, [agreedAmountText, paidAmountText, prepare, registrationStatus]);
+  }, [agreedAmountText, paidAmountText, prepare, registrationStatus, selectedEvent, isDuplicateEvent, objectNameSingular, sourceRecordId]);
 
   // Step 2: the request is built from the CONFIRMED snapshot, so the written
   // numbers are the ones the user just read — not a re-parse of the text.
@@ -329,6 +370,8 @@ export const RegistrationForm = () => {
     if (
       review === null ||
       prepare.kind !== 'READY' ||
+      prepare.sourceRecordId !== sourceRecordId ||
+      prepare.sourceObjectNameSingular !== objectNameSingular ||
       sourceRecordId === null
     ) {
       return;
@@ -345,6 +388,7 @@ export const RegistrationForm = () => {
       const response = await callAppRoute(SAVE_ROUTE, {
         sourceObjectNameSingular: objectNameSingular,
         sourceRecordId,
+        selectedEventId: review.eventId,
         registrationStatus: review.status,
         agreedAmountToman: review.agreed,
         paidAmountToman: review.paid,
@@ -373,13 +417,11 @@ export const RegistrationForm = () => {
 
       if (kind === 'ALREADY_REGISTERED') {
         enqueueSnackbar({
-          message: 'برای این سرنخ قبلاً ثبت‌نام ثبت شده است.',
+          message: 'این مشتری قبلاً در همین همایش ثبت‌نام شده است.',
           variant: 'info',
         });
-        setPrepare({
-          kind: 'ALREADY_REGISTERED',
-          registrationId: readString(outcome?.registrationId),
-        });
+        setDuplicateEventIds((previous) => [...previous, review.eventId]);
+        setReview(null);
 
         return;
       }
@@ -402,6 +444,12 @@ export const RegistrationForm = () => {
       }
 
       if (kind === 'REJECTED') {
+        if (outcome?.reason === 'EVENT_NOT_ACTIVE') {
+          setPrepare((previous) => previous.kind === 'READY'
+            ? { ...previous, activeEvents: previous.activeEvents.filter((event) => event.id !== review.eventId) }
+            : previous);
+          setSelectedEventId('');
+        }
         enqueueSnackbar({
           message:
             PROBLEM_MESSAGES[readString(outcome?.reason)] ??
@@ -431,7 +479,7 @@ export const RegistrationForm = () => {
     }
   }, [
     objectNameSingular,
-    prepare.kind,
+    prepare,
     review,
     sourceRecordId,
   ]);
@@ -464,7 +512,7 @@ export const RegistrationForm = () => {
         <div style={styles.stateCard}>
           <span style={styles.stateTitle}>در حال خواندن اطلاعات…</span>
           <span style={styles.stateBody}>
-            اطلاعات مشتری و همایش از رکورد انتخاب‌شده خوانده می‌شود.
+            اطلاعات مشتری و فهرست همایش‌های فعال خوانده می‌شود.
           </span>
         </div>
       </div>
@@ -477,19 +525,6 @@ export const RegistrationForm = () => {
         <div style={{ ...styles.stateCard, ...styles.stateCardError }}>
           <span style={styles.stateTitle}>امکان ثبت‌نام نیست</span>
           <span style={styles.stateBody}>{prepare.message}</span>
-        </div>
-      </div>
-    );
-  }
-
-  if (prepare.kind === 'ALREADY_REGISTERED') {
-    return (
-      <div dir="rtl" lang="fa" style={styles.shell}>
-        <div style={{ ...styles.stateCard, ...styles.stateCardInfo }}>
-          <span style={styles.stateTitle}>قبلاً ثبت‌نام شده است</span>
-          <span style={styles.stateBody}>
-            برای این سرنخ یک ثبت‌نام موجود است؛ ثبت‌نام تکراری ساخته نمی‌شود.
-          </span>
         </div>
       </div>
     );
@@ -531,11 +566,31 @@ export const RegistrationForm = () => {
           value={prepare.personName ?? prepare.personId}
           emphasis
         />
-        <SummaryRow label="همایش" value={prepare.eventName ?? prepare.eventId} />
         {prepare.performedByName !== null && (
           <SummaryRow label="کارشناس تماس" value={prepare.performedByName} />
         )}
       </section>
+
+      <div style={styles.field}>
+        <span style={styles.label}>همایش</span>
+        <ActiveEventCombobox
+          events={prepare.activeEvents}
+          value={selectedEventId}
+          disabled={submitting || prepare.activeEvents.length === 0}
+          onChange={(eventId) => {
+            setSelectedEventId(eventId);
+            setReview(null);
+          }}
+        />
+        {prepare.activeEvents.length === 0 && (
+          <p role="status" style={styles.hint}>همایش فعال و قابل دسترسی وجود ندارد.</p>
+        )}
+        {isDuplicateEvent && (
+          <p role="alert" style={styles.problem}>
+            این مشتری در همایش انتخاب‌شده قبلاً ثبت‌نام شده است. همایش دیگری را انتخاب کنید.
+          </p>
+        )}
+      </div>
 
       <div style={styles.field}>
         <span style={styles.label} id="registration-status-label">
@@ -603,14 +658,15 @@ export const RegistrationForm = () => {
           type="button"
           data-registration-save="true"
           onClick={handleReview}
-          disabled={submitting}
-          style={submitting ? styles.submitDisabled : styles.submit}
+          disabled={submitting || selectedEvent === undefined || isDuplicateEvent}
+          style={submitting || selectedEvent === undefined || isDuplicateEvent ? styles.submitDisabled : styles.submit}
         >
           ذخیره ثبت‌نام
         </button>
       ) : (
         <section style={styles.reviewCard} aria-label="تأیید مبلغ">
           <span style={styles.reviewTitle}>تأیید مبلغ پیش از ذخیره</span>
+          <SummaryRow label="همایش" value={review.eventName} emphasis />
           <SummaryRow
             label="مبلغ توافق‌شده"
             value={

@@ -1,12 +1,11 @@
 import { defineLogicFunction, type RoutePayload } from 'twenty-sdk/define';
 
 import { PREPARE_REGISTRATION_LOGIC_FUNCTION_UNIVERSAL_IDENTIFIER } from 'src/constants/universal-identifiers';
-import { executeRecordGraphql } from 'src/data/record-api';
+import { listActiveEvents } from 'src/data/active-events';
+import { executeRecordGraphql, executeRecordMetadataGraphql } from 'src/data/record-api';
 import { prepareRegistration } from 'src/services/prepare-registration.service';
 
-// READ-ONLY. Returns the person, lead and event the form will write against,
-// resolved on the server from the selected record — the client never supplies
-// those identifiers as values.
+// READ-ONLY. Resolves the customer from the source and lists the accessible active events.
 const handler = async (event: RoutePayload<unknown>) => {
   const body = event.body;
 
@@ -28,7 +27,13 @@ const handler = async (event: RoutePayload<unknown>) => {
 
   return prepareRegistration(
     { sourceObjectNameSingular, sourceRecordId },
-    { execute: executeRecordGraphql },
+    {
+      execute: executeRecordGraphql,
+      loadActiveEvents: () => listActiveEvents({
+        execute: executeRecordGraphql,
+        executeMetadata: executeRecordMetadataGraphql,
+      }),
+    },
   );
 };
 
@@ -37,7 +42,7 @@ export default defineLogicFunction({
     PREPARE_REGISTRATION_LOGIC_FUNCTION_UNIVERSAL_IDENTIFIER,
   name: 'event-registration-prepare',
   description:
-    'Resolves the person, lead and event for the registration form (read-only).',
+    'Resolves the customer and active events for the registration form (read-only).',
   timeoutSeconds: 30,
   handler,
   httpRouteTriggerSettings: {

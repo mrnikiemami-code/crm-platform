@@ -20,7 +20,6 @@ const LEAD_RESPONSE = {
       id: 'person-1',
       name: { firstName: 'مهران', lastName: 'صالحپور' },
     },
-    academyEvent: { id: 'event-1', name: 'همایش آذر ماه' },
   },
 };
 
@@ -38,6 +37,7 @@ const NO_REGISTRATION = { eventRegistrations: { edges: [] } };
 const REQUEST = {
   sourceObjectNameSingular: 'eventLead',
   sourceRecordId: 'lead-1',
+  selectedEventId: 'event-1',
   registrationStatus: 'PYSHTHBTNM',
   agreedAmountToman: 3900000,
   paidAmountToman: 0,
@@ -83,6 +83,7 @@ const deps = (
   execute: (query: string) => Promise<Record<string, unknown>>,
 ) => ({
   execute,
+  loadActiveEvent: async (id: string) => ({ id, name: 'همایش آذر ماه' }),
   now: () => FIXED_NOW,
 });
 
@@ -103,6 +104,10 @@ describe('saveRegistration', () => {
       paymentId: null,
     });
     expect(execute.queries).toHaveLength(4);
+    expect(execute.queries[1]).not.toContain('academyEvent');
+    expect(execute.queries[2]).toContain('personId: { eq: "person-1" }');
+    expect(execute.queries[2]).toContain('academyEventId: { eq: "event-1" }');
+    expect(execute.queries[2]).not.toContain('eventLeadId');
     expect(
       execute.queries.some((query) =>
         query.includes('createRegistrationPayment'),
@@ -220,6 +225,38 @@ describe('saveRegistration', () => {
       registrationId: 'registration-9',
     });
     expect(execute.queries).toHaveLength(3);
+  });
+
+  it('can reuse a lead for a different event and records the chosen event name', async () => {
+    const execute = createExecute([
+      OPERATOR,
+      LEAD_RESPONSE,
+      NO_REGISTRATION,
+      { createEventRegistration: { id: 'registration-2' } },
+    ]);
+    const outcome = await saveRegistration(
+      { ...REQUEST, selectedEventId: 'event-2' },
+      {
+        ...deps(execute),
+        loadActiveEvent: async (id) => ({ id, name: 'همایش بهمن' }),
+      },
+    );
+    expect(outcome.kind).toBe('CREATED');
+    expect(execute.queries[2]).toContain('academyEventId: { eq: "event-2" }');
+    expect(execute.queries[3]).toContain('academyEventId: "event-2"');
+    expect(execute.queries[3]).toContain('همایش بهمن');
+    expect(execute.queries[3]).toContain('eventLeadId: "lead-1"');
+  });
+
+  it('rejects an inactive or inaccessible event before any write', async () => {
+    const execute = createExecute([OPERATOR, LEAD_RESPONSE]);
+    const outcome = await saveRegistration(REQUEST, {
+      ...deps(execute),
+      loadActiveEvent: async () => null,
+    });
+
+    expect(outcome).toEqual({ kind: 'REJECTED', reason: 'EVENT_NOT_ACTIVE' });
+    expect(execute.queries).toHaveLength(2);
   });
 
   describe('operator gate', () => {
@@ -462,7 +499,7 @@ describe('saveRegistration', () => {
 
     const now = vi.fn(() => FIXED_NOW);
 
-    await saveRegistration(REQUEST, { execute, now });
+    await saveRegistration(REQUEST, { ...deps(execute), now });
 
     expect(now).toHaveBeenCalledTimes(1);
     expect(execute.queries[3]).toContain(FIXED_NOW.toISOString());

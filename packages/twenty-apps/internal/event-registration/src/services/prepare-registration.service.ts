@@ -1,7 +1,5 @@
-import { readExistingRegistration } from 'src/data/source-snapshot';
-import { buildExistingRegistrationQuery } from 'src/data/registration-queries';
-import { type RegistrationTargetProblem } from 'src/domain/registration-target';
-import { resolveRegistrationTarget } from 'src/domain/registration-target';
+import { ActiveEventConfigurationError, type ActiveEvent } from 'src/data/active-events';
+import { type RegistrationTargetProblem, resolveRegistrationSource } from 'src/domain/registration-target';
 import { lookupLead } from 'src/services/lead-lookup';
 
 export type PrepareRegistrationRequest = {
@@ -14,37 +12,27 @@ export type PreparedRegistration = {
   leadId: string;
   leadName: string | null;
   personId: string;
-  eventId: string;
   personName: string | null;
-  eventName: string | null;
   performedByName: string | null;
-  existingRegistration: {
-    id: string;
-    registrationStatus: string | null;
-  } | null;
+  activeEvents: ActiveEvent[];
 };
 
 export type PrepareRegistrationFailure = {
   success: false;
-  reason: RegistrationTargetProblem | 'UNREADABLE';
+  reason: RegistrationTargetProblem | 'UNREADABLE' | 'ACTIVE_EVENT_CONFIGURATION_UNAVAILABLE';
 };
 
 export type PrepareRegistrationDependencies = {
   execute: (query: string) => Promise<Record<string, unknown>>;
+  loadActiveEvents: () => Promise<ActiveEvent[]>;
 };
 
-const LOOKUP_PROBLEMS: Record<string, RegistrationTargetProblem | 'UNREADABLE'> =
-  {
-    SOURCE_MISSING: 'SOURCE_NOT_FOUND',
-    NO_LEAD: 'NO_LEAD_FOR_INTERACTION',
-    UNREADABLE: 'UNREADABLE',
-  };
+const LOOKUP_PROBLEMS: Record<string, RegistrationTargetProblem | 'UNREADABLE'> = {
+  SOURCE_MISSING: 'SOURCE_NOT_FOUND',
+  NO_LEAD: 'NO_LEAD_FOR_INTERACTION',
+  UNREADABLE: 'UNREADABLE',
+};
 
-/**
- * Read-only prefill for the form. It resolves the SAME path the save uses, so
- * what the form shows is exactly what will be written; the client never sends
- * the person, lead or event identifiers back as trusted values.
- */
 export const prepareRegistration = async (
   request: PrepareRegistrationRequest,
   dependencies: PrepareRegistrationDependencies,
@@ -59,37 +47,30 @@ export const prepareRegistration = async (
     return { success: false, reason: LOOKUP_PROBLEMS[lookup.kind] };
   }
 
-  const target = resolveRegistrationTarget(lookup.snapshot);
+  const source = resolveRegistrationSource(lookup.snapshot);
 
-  if (target.kind === 'UNRESOLVED') {
-    return { success: false, reason: target.reason };
+  if (source.kind === 'UNRESOLVED') {
+    return { success: false, reason: source.reason };
   }
-
-  let existingRegistration: PreparedRegistration['existingRegistration'] =
-    null;
 
   try {
-    existingRegistration = readExistingRegistration(
-      await dependencies.execute(buildExistingRegistrationQuery(target.leadId)),
-    );
-  } catch {
-    // A failed duplicate check must not look like "nothing exists": the form is
-    // told the prefill is unreadable instead of offering a create that would
-    // duplicate a registration.
-    return { success: false, reason: 'UNREADABLE' };
-  }
+    const activeEvents = await dependencies.loadActiveEvents();
 
-  return {
-    success: true,
-    leadId: target.leadId,
-    leadName: target.leadName,
-    personId: target.personId,
-    eventId: target.eventId,
-    // The ids above are the contract; the labels are for the human reading the
-    // form, and come from the same records rather than from the client.
-    personName: lookup.snapshot.personName,
-    eventName: lookup.snapshot.eventName,
-    performedByName: target.performedByName,
-    existingRegistration,
-  };
+    return {
+      success: true,
+      leadId: source.leadId,
+      leadName: source.leadName,
+      personId: source.personId,
+      personName: source.personName,
+      performedByName: source.performedByName,
+      activeEvents,
+    };
+  } catch (error) {
+    return {
+      success: false,
+      reason: error instanceof ActiveEventConfigurationError
+        ? 'ACTIVE_EVENT_CONFIGURATION_UNAVAILABLE'
+        : 'UNREADABLE',
+    };
+  }
 };

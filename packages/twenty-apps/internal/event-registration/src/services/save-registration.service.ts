@@ -1,3 +1,4 @@
+import { ActiveEventConfigurationError, type ActiveEvent } from 'src/data/active-events';
 import {
   readCreatedRecordId,
   readExistingRegistration,
@@ -13,12 +14,13 @@ import { resolveOperator } from 'src/domain/operator';
 import { type SaveRegistrationOutcome } from 'src/domain/save-outcome';
 import { decideRegistrationPlan } from 'src/domain/registration-plan';
 import { type RegistrationTargetProblem } from 'src/domain/registration-target';
-import { resolveRegistrationTarget } from 'src/domain/registration-target';
+import { resolveRegistrationSource } from 'src/domain/registration-target';
 import { lookupLead } from 'src/services/lead-lookup';
 
 export type SaveRegistrationRequest = {
   sourceObjectNameSingular: string;
   sourceRecordId: string;
+  selectedEventId: string;
   registrationStatus: string;
   agreedAmountToman: number | null;
   paidAmountToman: number | null;
@@ -33,6 +35,7 @@ export type SaveRegistrationRequest = {
 export type SaveRegistrationDependencies = {
   /** Injected so the whole write path is unit-testable without a workspace. */
   execute: (query: string) => Promise<Record<string, unknown>>;
+  loadActiveEvent: (eventId: string) => Promise<ActiveEvent | null>;
   /**
    * Runs the identity probe with the CALLER's own token when the route forwards
    * it. Falls back to `execute` when the caller's token is not available.
@@ -56,7 +59,7 @@ const LOOKUP_PROBLEMS: Record<string, RegistrationTargetProblem> = {
  *   0. establish WHO is acting — refuse if the request is not a signed-in person
  *      (this is the fail-closed gate; see `buildCurrentOperatorQuery`),
  *   1. resolve the lead from the SELECTED record (never from client fields),
- *   2. look for an existing registration and stop if there is one,
+ *   2. validate the chosen active event and check the person/event pair,
  *   3. create the registration, with its seller and server timestamp,
  *   4. create the payment only when money was actually received.
  *
@@ -105,11 +108,30 @@ export const saveRegistration = async (
     return { kind: 'REJECTED', reason: LOOKUP_PROBLEMS[lookup.kind] };
   }
 
-  const target = resolveRegistrationTarget(lookup.snapshot);
+  const source = resolveRegistrationSource(lookup.snapshot);
 
-  if (target.kind === 'UNRESOLVED') {
-    return { kind: 'REJECTED', reason: target.reason };
+  if (source.kind === 'UNRESOLVED') {
+    return { kind: 'REJECTED', reason: source.reason };
   }
+
+  if (!request.selectedEventId) {
+    return { kind: 'REJECTED', reason: 'EVENT_REQUIRED' };
+  }
+
+  let event: ActiveEvent | null;
+  try {
+    event = await dependencies.loadActiveEvent(request.selectedEventId);
+  } catch (error) {
+    return error instanceof ActiveEventConfigurationError
+      ? { kind: 'REJECTED', reason: 'ACTIVE_EVENT_CONFIGURATION_UNAVAILABLE' }
+      : { kind: 'FAILED', message: 'The selected event could not be checked.' };
+  }
+
+  if (event === null || event.id !== request.selectedEventId) {
+    return { kind: 'REJECTED', reason: 'EVENT_NOT_ACTIVE' };
+  }
+
+  const target = { ...source, eventId: event.id, eventName: event.name };
 
   let existingRegistrationId: string | null;
 
@@ -117,7 +139,7 @@ export const saveRegistration = async (
     existingRegistrationId =
       readExistingRegistration(
         await dependencies.execute(
-          buildExistingRegistrationQuery(target.leadId),
+          buildExistingRegistrationQuery(target.personId, target.eventId),
         ),
       )?.id ?? null;
   } catch {

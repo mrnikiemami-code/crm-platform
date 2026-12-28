@@ -8,7 +8,8 @@
 // Saving is refused unconditionally: the preview must not be able to create a
 // registration or a payment.
 
-import { executeRecordGraphql } from 'src/data/record-api';
+import { listActiveEvents } from 'src/data/active-events';
+import { executeRecordGraphql, executeRecordMetadataGraphql } from 'src/data/record-api';
 import { prepareRegistration } from 'src/services/prepare-registration.service';
 
 export type AppRouteResponse = {
@@ -33,7 +34,13 @@ export const callAppRoute = async (
         sourceObjectNameSingular: readString(body.sourceObjectNameSingular),
         sourceRecordId: readString(body.sourceRecordId),
       },
-      { execute: executeRecordGraphql },
+      {
+        execute: executeRecordGraphql,
+        loadActiveEvents: () => listActiveEvents({
+          execute: executeRecordGraphql,
+          executeMetadata: executeRecordMetadataGraphql,
+        }),
+      },
     );
 
     return {

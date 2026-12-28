@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act } from 'react';
-import { createRoot } from 'react-dom/client';
+import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // The host SDK is replaced by plain functions: the point of this test is the
@@ -38,10 +38,8 @@ const PREPARE_OK = {
     leadName: 'ساسان نیک پور',
     personId: 'person-1',
     personName: 'ساسان نیک پور',
-    eventId: 'event-1',
-    eventName: 'همایش آذر ماه',
+    activeEvents: [{ id: 'event-1', name: 'همایش آذر ماه' }],
     performedByName: null,
-    existingRegistration: null,
   },
 };
 
@@ -74,6 +72,7 @@ const clickButton = (label: string) => {
 };
 
 let container: HTMLDivElement;
+let root: Root;
 
 beforeEach(async () => {
   callAppRoute.mockReset();
@@ -84,13 +83,15 @@ beforeEach(async () => {
   container = document.createElement('div');
   document.body.append(container);
 
+  root = createRoot(container);
   await act(async () => {
-    createRoot(container).render(<RegistrationForm />);
+    root.render(<RegistrationForm />);
   });
   await flush();
 });
 
-afterEach(() => {
+afterEach(async () => {
+  await act(async () => { root.unmount(); });
   container.remove();
 });
 
@@ -197,6 +198,7 @@ describe('RegistrationForm — confirmation before writing', () => {
     const [route, body] = callAppRoute.mock.calls[1];
 
     expect(route).toBe('/event-registration/save');
+    expect(body.selectedEventId).toBe('event-1');
     expect(body.agreedAmountToman).toBe(125000);
     expect(body.paidAmountToman).toBe(125000);
   });
@@ -288,5 +290,48 @@ describe('RegistrationForm — confirmation before writing', () => {
     });
 
     expect(document.body.textContent).not.toContain('تأیید مبلغ پیش از ذخیره');
+  });
+});
+
+
+describe('RegistrationForm — active event selection', () => {
+  it('requires choosing between active events and sends the confirmed destination', async () => {
+    await act(async () => { root.unmount(); });
+    callAppRoute.mockReset();
+    callAppRoute.mockResolvedValueOnce({
+      data: {
+        ...PREPARE_OK.data,
+        activeEvents: [
+          { id: 'event-1', name: 'همایش آذر' },
+          { id: 'event-2', name: 'همایش بهمن' },
+        ],
+      },
+    });
+    root = createRoot(container);
+    await act(async () => { root.render(<RegistrationForm />); });
+    await flush();
+
+    const saveButton = document.querySelector<HTMLButtonElement>('[data-registration-save]')!;
+    expect(saveButton.disabled).toBe(true);
+    await act(async () => {
+      document.querySelector<HTMLButtonElement>('[role="combobox"]')!.click();
+    });
+    await act(async () => {
+      const search = document.querySelector<HTMLInputElement>('input[type="search"]')!;
+      setNativeValue(search, 'بهمن');
+    });
+    expect(document.querySelectorAll('[role="option"]')).toHaveLength(1);
+    await act(async () => {
+      document.querySelector<HTMLButtonElement>('[role="option"]')!.click();
+    });
+    await act(async () => { clickButton('ذخیره ثبت‌نام'); });
+    expect(document.querySelector('[aria-label="تأیید مبلغ"]')?.textContent).toContain('همایش بهمن');
+
+    callAppRoute.mockResolvedValueOnce({
+      data: { outcome: { kind: 'CREATED', registrationId: 'registration-2', paymentId: null } },
+    });
+    await act(async () => { clickButton('تأیید و ذخیره'); });
+    await flush();
+    expect(callAppRoute.mock.calls[1][1].selectedEventId).toBe('event-2');
   });
 });

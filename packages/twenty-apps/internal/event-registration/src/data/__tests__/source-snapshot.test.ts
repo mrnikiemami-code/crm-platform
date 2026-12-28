@@ -8,7 +8,7 @@ import {
 } from 'src/data/source-snapshot';
 
 describe('readLeadFromLeadResponse', () => {
-  it('reads the person, event and their labels', () => {
+  it('reads the customer independently of a lead's event', () => {
     expect(
       readLeadFromLeadResponse({
         eventLead: {
@@ -21,11 +21,9 @@ describe('readLeadFromLeadResponse', () => {
     ).toEqual({
       id: 'lead-1',
       personId: 'person-1',
-      eventId: 'event-1',
       name: 'سجاد قلعه',
       performedByName: null,
       personName: 'سجاد قلعه',
-      eventName: 'همایش آذر ماه',
     });
   });
 
@@ -107,9 +105,9 @@ describe('readExistingRegistration', () => {
     ).toBeNull();
   });
 
-  it('returns null when the shape is not a connection', () => {
-    expect(readExistingRegistration({})).toBeNull();
-    expect(readExistingRegistration({ eventRegistrations: null })).toBeNull();
+  it('fails closed when the shape is not a connection', () => {
+    expect(() => readExistingRegistration({})).toThrow();
+    expect(() => readExistingRegistration({ eventRegistrations: null })).toThrow();
   });
 });
 

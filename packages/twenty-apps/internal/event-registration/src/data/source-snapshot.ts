@@ -37,11 +37,9 @@ export const readLeadFromLeadResponse = (data: unknown): LeadSnapshot | null => 
   return {
     id: asId(lead.id),
     personId: asId(asRecord(lead.person)?.id),
-    eventId: asId(asRecord(lead.academyEvent)?.id),
     name: asName(lead.name),
     performedByName: null,
     personName: readMemberName(lead.person),
-    eventName: asName(asRecord(lead.academyEvent)?.name),
   };
 };
 
@@ -85,22 +83,24 @@ export const readExistingRegistration = (
   const edges = asRecord(envelope?.eventRegistrations)?.edges;
 
   if (!Array.isArray(edges)) {
-    return null;
+    throw new Error('Unreadable registration connection');
   }
 
   for (const edge of edges) {
     const node = asRecord(asRecord(edge)?.node);
     const id = asId(node?.id);
 
-    if (id !== null) {
-      return {
-        id,
-        registrationStatus:
-          typeof node?.registrationStatus === 'string'
-            ? node.registrationStatus
-            : null,
-      };
+    if (id === null) {
+      throw new Error('Unreadable registration record');
     }
+
+    return {
+      id,
+      registrationStatus:
+        typeof node?.registrationStatus === 'string'
+          ? node.registrationStatus
+          : null,
+    };
   }
 
   return null;

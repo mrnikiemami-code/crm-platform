@@ -109,7 +109,7 @@ const AMOUNT_PROBLEM_TO_PLAN_PROBLEM: Record<
  * Turns a validated request into the exact writes the server will perform.
  *
  * Duplicate prevention lives HERE, before any write: an existing registration
- * for the same lead is reported instead of being recreated, and no second
+ * for the same customer and event is reported instead of being recreated, and no second
  * payment is ever proposed for it.
  */
 export const decideRegistrationPlan = (

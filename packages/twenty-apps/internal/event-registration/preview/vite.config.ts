@@ -22,48 +22,50 @@ const readToken = (): string => readFileSync(TOKEN_FILE, 'utf8').trim();
 const graphqlProxy = (): Plugin => ({
   name: 'preview-graphql-proxy',
   configureServer(server) {
-    server.middlewares.use('/api/graphql', (incoming, response) => {
-      if (incoming.method !== 'POST') {
-        response.statusCode = 405;
-        response.end('POST only');
+    for (const endpoint of ['/graphql', '/metadata']) {
+      server.middlewares.use(`/api${endpoint}`, (incoming, response) => {
+        if (incoming.method !== 'POST') {
+          response.statusCode = 405;
+          response.end('POST only');
 
-        return;
-      }
+          return;
+        }
 
-      let body = '';
-      incoming.on('data', (chunk) => {
-        body += chunk;
-      });
-      incoming.on('end', () => {
-        const upstream = httpRequest(
-          {
-            hostname: 'localhost',
-            port: DEV_PORT,
-            path: '/graphql',
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Content-Length': Buffer.byteLength(body),
-              Authorization: `Bearer ${readToken()}`,
-            },
-          },
-          (upstreamResponse) => {
-            response.statusCode = upstreamResponse.statusCode ?? 502;
-            response.setHeader('Content-Type', 'application/json');
-            upstreamResponse.pipe(response);
-          },
-        );
-
-        upstream.on('error', (error) => {
-          response.statusCode = 502;
-          response.setHeader('Content-Type', 'application/json');
-          response.end(JSON.stringify({ errors: [{ message: String(error) }] }));
+        let body = '';
+        incoming.on('data', (chunk) => {
+          body += chunk;
         });
+        incoming.on('end', () => {
+          const upstream = httpRequest(
+            {
+              hostname: 'localhost',
+              port: DEV_PORT,
+              path: endpoint,
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'Content-Length': Buffer.byteLength(body),
+                Authorization: `Bearer ${readToken()}`,
+              },
+            },
+            (upstreamResponse) => {
+              response.statusCode = upstreamResponse.statusCode ?? 502;
+              response.setHeader('Content-Type', 'application/json');
+              upstreamResponse.pipe(response);
+            },
+          );
 
-        upstream.write(body);
-        upstream.end();
+          upstream.on('error', (error) => {
+            response.statusCode = 502;
+            response.setHeader('Content-Type', 'application/json');
+            response.end(JSON.stringify({ errors: [{ message: String(error) }] }));
+          });
+
+          upstream.write(body);
+          upstream.end();
+        });
       });
-    });
+    }
   },
 });
 

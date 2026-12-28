@@ -140,3 +140,15 @@ export const executeMetadataGraphql = async (
   accessToken: string,
 ): Promise<Record<string, unknown>> =>
   runGraphql({ endpoint: '/metadata', query, accessToken });
+
+export const executeRecordMetadataGraphql = async (
+  query: string,
+): Promise<Record<string, unknown>> => {
+  const token = process.env.TWENTY_APP_ACCESS_TOKEN;
+
+  if (!token) {
+    throw new RecordApiError('AUTH_REQUIRED', 'Record API credentials missing');
+  }
+
+  return executeMetadataGraphql(query, token);
+};

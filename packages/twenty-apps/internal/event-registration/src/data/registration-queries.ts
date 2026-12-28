@@ -13,15 +13,15 @@ import { type GraphqlValue, toGraphqlLiteral } from 'src/data/graphql-literal';
 export const buildLeadQuery = (
   leadId: string,
 ): string =>
-  `query RegistrationLead { eventLead(filter: { id: { eq: ${toGraphqlLiteral(leadId)} } }) { id name person { id name { firstName lastName } } academyEvent { id name } } }`;
+  `query RegistrationLead { eventLead(filter: { id: { eq: ${toGraphqlLiteral(leadId)} } }) { id name person { id name { firstName lastName } } } }`;
 
 export const buildInteractionHeadQuery = (
   interactionId: string,
 ): string =>
   `query RegistrationInteractionHead { salesInteraction(filter: { id: { eq: ${toGraphqlLiteral(interactionId)} } }) { id eventLead { id name } performedBy { id name { firstName lastName } } } }`;
 
-export const buildExistingRegistrationQuery = (leadId: string): string =>
-  `query ExistingRegistration { eventRegistrations(filter: { eventLeadId: { eq: ${toGraphqlLiteral(leadId)} } }) { edges { node { id registrationStatus } } } }`;
+export const buildExistingRegistrationQuery = (personId: string, eventId: string): string =>
+  `query ExistingRegistration { eventRegistrations(first: 1, filter: { personId: { eq: ${toGraphqlLiteral(personId)} }, academyEventId: { eq: ${toGraphqlLiteral(eventId)} } }) { edges { node { id registrationStatus } } } }`;
 
 /**
  * The signed-in operator, resolved by the platform from the request's token.

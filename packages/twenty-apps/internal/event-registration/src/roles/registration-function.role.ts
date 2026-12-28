@@ -22,13 +22,13 @@ import {
 // Six objects, and only what each is needed for:
 //
 //   eventLead        read   — resolve the lead a registration belongs to, and
-//                             read its person/event for the prefill.
+//                             read its person for the prefill.
 //   salesInteraction read   — resolve that lead when the form is opened from an
 //                             interaction, and read `performedBy` for
 //                             attribution. Never written: its history stays.
 //   person           read   — the lead's `person` relation is traversed for the
 //                             id, so the read must be authorized too.
-//   academyEvent     read   — same, for the lead's `academyEvent` relation.
+//   academyEvent     read   — list active events and revalidate the chosen event.
 //   eventRegistration read + update — update is what authorizes CREATE
 //                             (`is-object-operation-permitted.util.ts` maps
 //                             `insert` to `canUpdateObjectRecords`); read is the

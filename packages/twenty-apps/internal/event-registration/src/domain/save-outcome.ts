@@ -6,7 +6,10 @@ import { type RegistrationTargetProblem } from 'src/domain/registration-target';
 export type SaveRejectionReason =
   | RegistrationTargetProblem
   | RegistrationPlanProblem
-  | OperatorProblem;
+  | OperatorProblem
+  | 'EVENT_REQUIRED'
+  | 'EVENT_NOT_ACTIVE'
+  | 'ACTIVE_EVENT_CONFIGURATION_UNAVAILABLE';
 
 // The truthful result of one save attempt. `kind` is what the form must show:
 // nothing here upgrades a partial write into a full success, and a created
