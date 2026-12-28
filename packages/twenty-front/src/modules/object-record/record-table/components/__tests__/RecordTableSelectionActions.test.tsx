@@ -94,9 +94,9 @@ jest.mock('@/ui/utilities/state/jotai/hooks/useAtomStateValue', () => ({
     state.key === 'headlessCommandContextApisState' ? new Map() : false,
 }));
 
-const renderActions = () => (
+const renderActions = (showDeleteButton = true) => (
   <I18nProvider i18n={i18n}>
-    <RecordTableSelectionActions />
+    <RecordTableSelectionActions showDeleteButton={showDeleteButton} />
   </I18nProvider>
 );
 
@@ -124,7 +124,9 @@ describe('RecordTableSelectionActions', () => {
 
   it('launches system Delete with only the explicit table selection', async () => {
     render(renderActions());
-    await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    const deleteButton = screen.getByRole('button', { name: 'Delete' });
+    expect(deleteButton).toHaveAttribute('data-color', 'danger');
+    await userEvent.click(deleteButton);
 
     expect(mockMountCommand).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -135,6 +137,17 @@ describe('RecordTableSelectionActions', () => {
         },
       }),
     );
+  });
+
+  it('does not duplicate the delete button when the index header owns it', () => {
+    render(renderActions(false));
+
+    expect(
+      screen.getByRole('button', { name: 'Access' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Delete' }),
+    ).not.toBeInTheDocument();
   });
 
   it.each([

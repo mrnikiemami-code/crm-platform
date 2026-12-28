@@ -28,6 +28,7 @@ export const RecordIndexTableContainer = ({
         recordTableId={recordTableId}
         objectNameSingular={objectNameSingular}
         viewBarId={viewBarInstanceId}
+        showSelectionDeleteButton={false}
       />
       {isDialogOpened && <RecordIndexRemoveSortingModal />}
     </>

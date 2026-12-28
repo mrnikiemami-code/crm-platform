@@ -4,6 +4,7 @@ import { contextStoreNumberOfSelectedRecordsComponentState } from '@/context-sto
 import { isLayoutCustomizationModeEnabledState } from '@/layout-customization/states/isLayoutCustomizationModeEnabledState';
 import { useNumberFormat } from '@/localization/hooks/useNumberFormat';
 import { useFilteredObjectMetadataItems } from '@/object-metadata/hooks/useFilteredObjectMetadataItems';
+import { RecordIndexTableDeleteButton } from '@/object-record/record-index/components/RecordIndexTableDeleteButton';
 import { RecordIndexPageHeaderIcon } from '@/object-record/record-index/components/RecordIndexPageHeaderIcon';
 import { useRecordIndexContextOrThrow } from '@/object-record/record-index/contexts/RecordIndexContext';
 import { SidePanelPageTitleSyncEffect } from '@/side-panel/components/SidePanelPageTitleSyncEffect';
@@ -83,7 +84,9 @@ export const RecordIndexPageHeader = () => {
         actionButton={
           isDefined(contextStoreCurrentViewId) ? (
             <>
-              <RecordIndexCommandMenu />
+              <RecordIndexCommandMenu
+                tableAction={<RecordIndexTableDeleteButton />}
+              />
               {!isLayoutCustomizationModeEnabled &&
                 workspaceSurface.type === 'main' && <SidePanelToggleButton />}
             </>

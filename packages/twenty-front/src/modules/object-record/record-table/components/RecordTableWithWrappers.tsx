@@ -35,6 +35,7 @@ type RecordTableWithWrappersProps = {
   recordTableId: string;
   viewBarId: string;
   showSelectionActions?: boolean;
+  showSelectionDeleteButton?: boolean;
 };
 
 export const RecordTableWithWrappers = ({
@@ -42,6 +43,7 @@ export const RecordTableWithWrappers = ({
   recordTableId,
   viewBarId,
   showSelectionActions = true,
+  showSelectionDeleteButton = true,
 }: RecordTableWithWrappersProps) => {
   const { selectAllRows } = useSelectAllRows(recordTableId);
 
@@ -81,7 +83,11 @@ export const RecordTableWithWrappers = ({
       >
         <EntityDeleteContext.Provider value={deleteOneRecord}>
           <StyledRecordTablePrintBoundary>
-            {showSelectionActions && <RecordTableSelectionActions />}
+            {showSelectionActions && (
+              <RecordTableSelectionActions
+                showDeleteButton={showSelectionDeleteButton}
+              />
+            )}
             <ScrollWrapper
               componentInstanceId={`record-table-scroll-${recordTableId}`}
             >

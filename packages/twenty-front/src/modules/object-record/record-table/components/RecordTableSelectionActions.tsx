@@ -1,10 +1,9 @@
-import { headlessCommandContextApisState } from '@/command-menu-item/engine-command/states/headlessCommandContextApisState';
-import { useMountCommand } from '@/command-menu-item/engine-command/hooks/useMountCommand';
 import { ContextStoreComponentInstanceContext } from '@/context-store/states/contexts/ContextStoreComponentInstanceContext';
 import { isLayoutCustomizationModeEnabledState } from '@/layout-customization/states/isLayoutCustomizationModeEnabledState';
 import { isMetadataWritabilityRestricted } from '@/object-record/read-only/utils/internal/isMetadataWritabilityRestricted';
 import { isRecordFieldReadOnly } from '@/object-record/read-only/utils/isRecordFieldReadOnly';
 import { hasAnySoftDeleteFilterOnViewComponentSelector } from '@/object-record/record-filter/states/hasAnySoftDeleteFilterOnView';
+import { RecordTableDeleteButton } from '@/object-record/record-table/components/RecordTableDeleteButton';
 import { RecordTableOwnershipDialog } from '@/object-record/record-table/components/RecordTableOwnershipDialog';
 import { useRecordTableContextOrThrow } from '@/object-record/record-table/contexts/RecordTableContext';
 import { hasUserSelectedAllRowsComponentState } from '@/object-record/record-table/record-table-row/states/hasUserSelectedAllRowsFamilyState';
@@ -21,10 +20,9 @@ import { plural, t } from '@lingui/core/macro';
 import { useState } from 'react';
 import { CoreObjectNameSingular } from 'twenty-shared/types';
 import { isDefined } from 'twenty-shared/utils';
-import { IconTrash, IconUsers } from 'twenty-ui/icon';
+import { IconUsers } from 'twenty-ui/icon';
 import { Button } from 'twenty-ui/primitives/input';
 import { themeCssVariables } from 'twenty-ui/theme-constants';
-import { EngineComponentKey } from '~/generated-metadata/graphql';
 
 const StyledSelectionActions = styled.div`
   align-items: center;
@@ -39,7 +37,11 @@ const StyledSelectionActions = styled.div`
   }
 `;
 
-export const RecordTableSelectionActions = () => {
+export const RecordTableSelectionActions = ({
+  showDeleteButton = true,
+}: {
+  showDeleteButton?: boolean;
+}) => {
   const { objectMetadataItem, objectPermissions, recordTableId } =
     useRecordTableContextOrThrow();
   const contextStoreInstanceId = useAvailableComponentInstanceIdOrThrow(
@@ -60,12 +62,9 @@ export const RecordTableSelectionActions = () => {
   const isLayoutCustomizationModeEnabled = useAtomStateValue(
     isLayoutCustomizationModeEnabledState,
   );
-  const mountedCommands = useAtomStateValue(headlessCommandContextApisState);
-  const mountCommand = useMountCommand();
   const { openDialog } = useDialog();
   const [ownershipRecordIds, setOwnershipRecordIds] = useState<string[]>([]);
   const ownershipDialogId = `${contextStoreInstanceId}-edit-record-ownership`;
-  const deleteCommandId = `${contextStoreInstanceId}-delete-selected-records`;
 
   const canUseWriteActions =
     objectPermissions.canReadObjectRecords &&
@@ -95,6 +94,7 @@ export const RecordTableSelectionActions = () => {
     isDefined(memberField) &&
     (canEditRole || canEditMember);
   const canDelete =
+    showDeleteButton &&
     canUseWriteActions &&
     objectPermissions.canSoftDeleteObjectRecords &&
     objectMetadataItem.nameSingular !== CoreObjectNameSingular.Workflow;
@@ -131,26 +131,10 @@ export const RecordTableSelectionActions = () => {
             </Button>
           )}
           {canDelete && (
-            <Button
-              startIcon={<IconTrash />}
-              size="sm"
-              variant="outline"
-              color="danger"
-              disabled={mountedCommands.has(deleteCommandId)}
-              onClick={() =>
-                mountCommand({
-                  engineCommandId: deleteCommandId,
-                  contextStoreInstanceId,
-                  engineComponentKey: EngineComponentKey.DELETE_RECORDS,
-                  explicitTableSelection: {
-                    recordIndexId: recordTableId,
-                    recordIds: selectedRecordIds,
-                  },
-                })
-              }
-            >
-              {t`Delete`}
-            </Button>
+            <RecordTableDeleteButton
+              recordTableId={recordTableId}
+              recordIds={selectedRecordIds}
+            />
           )}
         </StyledSelectionActions>
       )}

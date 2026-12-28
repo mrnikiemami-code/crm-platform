@@ -9,7 +9,11 @@ import { useWorkspaceSurface } from '@/ui/layout/hooks/useWorkspaceSurface';
 import { useAtomComponentStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomComponentStateValue';
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
 
-export const RecordIndexCommandMenu = () => {
+export const RecordIndexCommandMenu = ({
+  tableAction,
+}: {
+  tableAction?: React.ReactNode;
+}) => {
   const isInSidePanel = useWorkspaceSurface().type === 'side-panel';
 
   const contextStoreCurrentObjectMetadataItemId = useAtomComponentStateValue(
@@ -30,6 +34,7 @@ export const RecordIndexCommandMenu = () => {
             isInPreviewMode={isLayoutCustomizationModeEnabled && !isInSidePanel}
           >
             <PinnedCommandMenuItemButtons />
+            {tableAction}
           </CommandMenuContextProvider>
           <CommandMenuContextProvider
             displayType="dropdownItem"
