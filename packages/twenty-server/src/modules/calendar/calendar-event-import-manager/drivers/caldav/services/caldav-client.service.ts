@@ -3,6 +3,7 @@ import { Injectable } from '@nestjs/common';
 import { DAVClient } from 'tsdav';
 
 import { SecureHttpClientService } from 'src/engine/core-modules/secure-http-client/secure-http-client.service';
+import { assertOutboundHost } from 'src/engine/core-modules/secure-http-client/utils/assert-outbound-host.util';
 import { createBasicDigestAuthFetch } from 'src/modules/calendar/calendar-event-import-manager/drivers/caldav/lib/auth/create-basic-digest-auth-fetch';
 
 type CalDavConnectionParams = {
@@ -18,6 +19,10 @@ export class CalDavClientService {
   ) {}
 
   async getClient(input: CalDavConnectionParams): Promise<DAVClient> {
+    // Reject the configured destination before passing credentials to DAV.
+    // The guarded fetch still checks discovery, redirects and Digest retries.
+    assertOutboundHost(new URL(input.serverUrl).hostname);
+
     const ssrfSafeFetch = this.secureHttpClientService.createSsrfSafeFetch();
     const fetch = createBasicDigestAuthFetch(
       input.username,
