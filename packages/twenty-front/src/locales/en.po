@@ -24395,3 +24395,106 @@ msgstr "The default provider may have been saved, but it could not be re-read. R
 #: src/pages/settings/communications/SettingsWorkspaceCommunicationsSmsTab.tsx
 msgid "Another save is in progress. Try again in a moment."
 msgstr "Another save is in progress. Try again in a moment."
+
+#. js-lingui-id: LuXP9q
+#: src/modules/object-record/record-table/components/RecordTableSelectionActions.tsx
+msgid "Access"
+msgstr "Access"
+
+#. js-lingui-id: uUdJXI
+#: src/modules/object-record/record-table/components/RecordTableOwnershipDialog.tsx
+msgid "Clear member"
+msgstr "Clear member"
+
+#. js-lingui-id: SmYasq
+#: src/modules/object-record/record-table/components/RecordTableOwnershipDialog.tsx
+msgid "Clear role"
+msgstr "Clear role"
+
+#. js-lingui-id: KvLjm2
+#: src/modules/object-record/record-table/components/RecordTableOwnershipDialog.tsx
+msgid "Could not load roles."
+msgstr "Could not load roles."
+
+#. js-lingui-id: VBQdS5
+#: src/modules/object-record/record-table/components/RecordTableOwnershipDialog.tsx
+msgid "Could not save ownership changes. Check your permissions and try again."
+msgstr "Could not save ownership changes. Check your permissions and try again."
+
+#. js-lingui-id: 8yZLlR
+#: src/modules/object-record/record-table/components/RecordTableOwnershipDialog.tsx
+msgid "Edit ownership"
+msgstr "Edit ownership"
+
+#. js-lingui-id: DCu9E9
+#: src/modules/object-record/record-table/components/RecordTableOwnershipDialog.tsx
+#: src/modules/object-record/record-table/components/RecordTableOwnershipDialog.tsx
+msgid "Leave unchanged"
+msgstr "Leave unchanged"
+
+#. js-lingui-id: nSwbAt
+#: src/modules/object-record/record-table/components/RecordTableOwnershipDialog.tsx
+msgid "Loading members…"
+msgstr "Loading members…"
+
+#. js-lingui-id: modSpJ
+#: src/modules/object-record/record-table/components/RecordTableOwnershipDialog.tsx
+msgid "Loading roles…"
+msgstr "Loading roles…"
+
+#. js-lingui-id: ebD21B
+#: src/modules/object-record/record-table/components/RecordTableOwnershipDialog.tsx
+msgid "No workspace members found."
+msgstr "No workspace members found."
+
+#. js-lingui-id: Ze1l+G
+#: src/modules/object-record/record-table/components/RecordTableOwnershipDialog.tsx
+msgid "Responsible member"
+msgstr "Responsible member"
+
+#. js-lingui-id: djGUA0
+#: src/modules/object-record/record-table/components/RecordTableOwnershipDialog.tsx
+msgid "Responsible role"
+msgstr "Responsible role"
+
+#. js-lingui-id: y3aU20
+#: src/modules/object-record/record-table/components/RecordTableOwnershipDialog.tsx
+msgid "Save changes"
+msgstr "Save changes"
+
+#. js-lingui-id: K/F6pa
+#: src/modules/object-record/record-table/components/RecordTableOwnershipDialog.tsx
+msgid "Saving…"
+msgstr "Saving…"
+
+#. js-lingui-id: rws5EE
+#: src/modules/object-record/record-table/components/RecordTableOwnershipDialog.tsx
+msgid "Search workspace members"
+msgstr "Search workspace members"
+
+#. js-lingui-id: NxU6O4
+#: src/modules/object-record/record-table/components/RecordTableSelectionActions.tsx
+msgid "Selected record actions"
+msgstr "Selected record actions"
+
+#. js-lingui-id: NMU8YL
+#: src/modules/object-record/record-table/components/RecordTableOwnershipDialog.tsx
+msgid "Some selected records could not be updated."
+msgstr "Some selected records could not be updated."
+
+#. js-lingui-id: ETks6z
+#. placeholder {0}: selectedRecordIds.length
+#: src/modules/object-record/record-table/components/RecordTableSelectionActions.tsx
+msgid "{0, plural, one {# record selected} other {# records selected}}"
+msgstr "{0, plural, one {# record selected} other {# records selected}}"
+
+#. js-lingui-id: ngOgXn
+#. placeholder {0}: recordIds.length
+#: src/modules/object-record/record-table/components/RecordTableOwnershipDialog.tsx
+msgid "{0, plural, one {Change ownership for # selected record.} other {Change ownership for # selected records.}}"
+msgstr "{0, plural, one {Change ownership for # selected record.} other {Change ownership for # selected records.}}"
+
+#. js-lingui-id: P3JR2S
+#: src/modules/object-record/record-table/components/RecordTableOwnershipDialog.tsx
+msgid "{maximumBatchSize, plural, one {Select at most # record to edit ownership in one update.} other {Select at most # records to edit ownership in one update.}}"
+msgstr "{maximumBatchSize, plural, one {Select at most # record to edit ownership in one update.} other {Select at most # records to edit ownership in one update.}}"
