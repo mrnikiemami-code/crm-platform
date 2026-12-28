@@ -26,6 +26,10 @@ spec:
         app.kubernetes.io/instance: {{ .Release.Name }}
         app.kubernetes.io/component: redis
     spec:
+      automountServiceAccountToken: false
+      dnsPolicy: None
+      dnsConfig:
+        nameservers: ["127.0.0.1"]
       containers:
         - name: redis
           image: {{ .Values.redisInternal.image.repository }}:{{ .Values.redisInternal.image.tag }}

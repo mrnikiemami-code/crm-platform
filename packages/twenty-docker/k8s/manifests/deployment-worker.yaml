@@ -21,10 +21,46 @@ spec:
       labels:
         app: twentycrm-worker
     spec:
+      volumes:
+        - name: isolated-hosts
+          emptyDir: {}
+      enableServiceLinks: true
+      automountServiceAccountToken: false
+      dnsPolicy: None
+      dnsConfig:
+        nameservers: ["127.0.0.1"]
+      initContainers:
+        - name: internal-hosts
+          image: postgres:16-alpine
+          imagePullPolicy: Never
+          command:
+            - sh
+            - -ec
+            - |
+              cp /etc/hosts /offline/hosts
+              for component in db redis server; do
+                service="twentycrm-$component"
+                key=$(printf '%s' "$service" | tr 'a-z-' 'A-Z_')
+                ip=$(printenv "${key}_SERVICE_HOST" || true)
+                if [ -z "$ip" ]; then
+                  [ "$component" = server ] && continue
+                  echo "Missing service link for $component" >&2
+                  exit 1
+                fi
+                printf '%s %s %s.twentycrm.svc.cluster.local\n' "$ip" "$service" "$service" >> /offline/hosts
+              done
+          volumeMounts:
+            - name: isolated-hosts
+              mountPath: /offline
       containers:
         - name: twentycrm
-          image: twentycrm/twenty:latest
-          imagePullPolicy: Always
+          volumeMounts:
+            - name: isolated-hosts
+              mountPath: /etc/hosts
+              subPath: hosts
+              readOnly: true
+          image: crm-platform:local
+          imagePullPolicy: Never
           env:
             - name: SERVER_URL
               value: "https://crm.example.com:443"
@@ -53,5 +89,4 @@ spec:
               cpu: "1000m"
           stdin: true
           tty: true
-      dnsPolicy: ClusterFirst
       restartPolicy: Always

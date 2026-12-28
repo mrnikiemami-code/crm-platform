@@ -23,6 +23,10 @@ spec:
         app.kubernetes.io/instance: {{ .Release.Name }}
         app.kubernetes.io/component: db
     spec:
+      automountServiceAccountToken: false
+      dnsPolicy: None
+      dnsConfig:
+        nameservers: ["127.0.0.1"]
       volumes:
         {{- if .Values.db.internal.persistence.enabled }}
         - name: db-data
@@ -32,7 +36,7 @@ spec:
       containers:
         - name: db
           image: {{ .Values.db.internal.image.repository }}:{{ .Values.db.internal.image.tag }}
-          imagePullPolicy: {{ .Values.db.internal.image.pullPolicy | default "IfNotPresent" }}
+          imagePullPolicy: Never
           env:
             - name: PGUSER_SUPERUSER
               valueFrom:
