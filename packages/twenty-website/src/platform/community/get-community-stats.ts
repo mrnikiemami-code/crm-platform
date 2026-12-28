@@ -2,6 +2,8 @@ import 'server-only';
 
 import { isDefined } from 'twenty-shared/utils';
 
+import { getWebsiteShellConfig } from '@/platform/website-shell-config';
+
 import { communityStatsStore } from './community-stats-store';
 import { readFiniteNumber } from './read-finite-number';
 
@@ -12,24 +14,21 @@ export type CommunityStats = {
 
 const REVALIDATE_SECONDS = 900;
 
-const GITHUB_REPO_URL = 'https://api.github.com/repos/twentyhq/twenty';
-const DISCORD_INVITE_URL =
-  'https://discord.com/api/v9/invites/cx5n4Jzs57?with_counts=true';
-
-async function fetchGithubStars(): Promise<number | null> {
-  const token = process.env.GITHUB_STATS_TOKEN;
+async function fetchGithubStars(repository: string): Promise<number | null> {
+  const token = process.env.CRM_GITHUB_STATS_TOKEN;
   try {
-    const response = await fetch(GITHUB_REPO_URL, {
+    const response = await fetch(`https://api.github.com/repos/${repository}`, {
+      redirect: 'error',
       headers: {
         Accept: 'application/vnd.github+json',
-        'User-Agent': 'twenty-website',
+        'User-Agent': 'CRM-Website',
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       next: { revalidate: REVALIDATE_SECONDS },
     });
     if (!response.ok) {
       console.error(
-        `community stats: ${GITHUB_REPO_URL} -> ${response.status}`,
+        `community stats: GitHub -> ${response.status}`,
       );
       return null;
     }
@@ -40,14 +39,15 @@ async function fetchGithubStars(): Promise<number | null> {
   }
 }
 
-async function fetchDiscordMembers(): Promise<number | null> {
+async function fetchDiscordMembers(invite: string): Promise<number | null> {
   try {
-    const response = await fetch(DISCORD_INVITE_URL, {
+    const response = await fetch(`https://discord.com/api/v9/invites/${invite}?with_counts=true`, {
+      redirect: 'error',
       next: { revalidate: REVALIDATE_SECONDS },
     });
     if (!response.ok) {
       console.error(
-        `community stats: ${DISCORD_INVITE_URL} -> ${response.status}`,
+        `community stats: Discord -> ${response.status}`,
       );
       return null;
     }
@@ -61,22 +61,32 @@ async function fetchDiscordMembers(): Promise<number | null> {
 }
 
 export async function getCommunityStats(): Promise<CommunityStats> {
+  const config = getWebsiteShellConfig();
+  const repository = config.github ? new URL(config.github).pathname.slice(1) : undefined;
+  const invite = config.discord ? new URL(config.discord).pathname.slice(1) : undefined;
+
+  if (!repository && !invite) return { githubStars: null, discordMembers: null };
+
+  // Cache only the exact configured target combination, never the old shared
+  // vendor cache. GitHub paths are case insensitive; Discord invites are not.
+  const key = `community-stats/v2/${encodeURIComponent(repository?.toLowerCase() ?? '')}/${encodeURIComponent(invite ?? '')}.json`;
   const [githubStars, discordMembers] = await Promise.all([
-    fetchGithubStars(),
-    fetchDiscordMembers(),
+    repository ? fetchGithubStars(repository) : null,
+    invite ? fetchDiscordMembers(invite) : null,
   ]);
 
   const hasMissingLiveValue =
-    !isDefined(githubStars) || !isDefined(discordMembers);
-  const cached = hasMissingLiveValue ? await communityStatsStore.read() : null;
+    (repository !== undefined && !isDefined(githubStars)) ||
+    (invite !== undefined && !isDefined(discordMembers));
+  const cached = hasMissingLiveValue ? await communityStatsStore.read(key) : null;
 
   const resolved: CommunityStats = {
-    githubStars: githubStars ?? cached?.githubStars ?? null,
-    discordMembers: discordMembers ?? cached?.discordMembers ?? null,
+    githubStars: repository ? githubStars ?? cached?.githubStars ?? null : null,
+    discordMembers: invite ? discordMembers ?? cached?.discordMembers ?? null : null,
   };
 
   if (isDefined(githubStars) || isDefined(discordMembers)) {
-    await communityStatsStore.write(resolved);
+    await communityStatsStore.write(key, resolved);
   }
 
   return resolved;

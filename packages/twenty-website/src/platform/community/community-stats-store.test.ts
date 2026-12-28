@@ -8,6 +8,8 @@ jest.mock('@opennextjs/cloudflare', () => ({
   getCloudflareContext: jest.fn(),
 }));
 
+const CACHE_KEY = 'community-stats/v2/example%2Fcrm/example.json';
+
 const mockedGetCloudflareContext = getCloudflareContext as jest.Mock;
 
 const buildBucket = () => ({ get: jest.fn(), put: jest.fn() });
@@ -34,7 +36,7 @@ describe('communityStatsStore', () => {
     );
     bindBucket(bucket);
 
-    await expect(communityStatsStore.read()).resolves.toEqual({
+    await expect(communityStatsStore.read(CACHE_KEY)).resolves.toEqual({
       githubStars: 50000,
       discordMembers: 6900,
     });
@@ -43,7 +45,7 @@ describe('communityStatsStore', () => {
   it('should return null when no bucket is bound', async () => {
     mockedGetCloudflareContext.mockResolvedValue({ env: {} });
 
-    await expect(communityStatsStore.read()).resolves.toBeNull();
+    await expect(communityStatsStore.read(CACHE_KEY)).resolves.toBeNull();
   });
 
   it('should keep the stored value for a field the caller has no value for', async () => {
@@ -53,13 +55,13 @@ describe('communityStatsStore', () => {
     );
     bindBucket(bucket);
 
-    await communityStatsStore.write({
+    await communityStatsStore.write(CACHE_KEY, {
       githubStars: 50123,
       discordMembers: null,
     });
 
     expect(bucket.put).toHaveBeenCalledWith(
-      'community-stats/latest.json',
+      CACHE_KEY,
       JSON.stringify({ githubStars: 50123, discordMembers: 6900 }),
     );
   });
@@ -69,7 +71,7 @@ describe('communityStatsStore', () => {
     bucket.get.mockRejectedValue(new Error('bucket unavailable'));
     bindBucket(bucket);
 
-    await communityStatsStore.write({
+    await communityStatsStore.write(CACHE_KEY, {
       githubStars: 50123,
       discordMembers: null,
     });
@@ -82,13 +84,13 @@ describe('communityStatsStore', () => {
     bucket.get.mockResolvedValue({ text: async () => 'not json' });
     bindBucket(bucket);
 
-    await communityStatsStore.write({
+    await communityStatsStore.write(CACHE_KEY, {
       githubStars: 50123,
       discordMembers: null,
     });
 
     expect(bucket.put).toHaveBeenCalledWith(
-      'community-stats/latest.json',
+      CACHE_KEY,
       JSON.stringify({ githubStars: 50123, discordMembers: null }),
     );
   });

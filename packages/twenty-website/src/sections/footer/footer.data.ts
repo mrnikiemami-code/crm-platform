@@ -1,10 +1,9 @@
 import { type MessageDescriptor } from '@lingui/core';
 import { msg } from '@lingui/core/macro';
 
-import { DiscordMark, GitHubMark, type IconComponent } from '@/icons';
-import { SITE_URLS } from '@/platform/site-urls';
-
-import { IconBrandLinkedin, IconBrandX } from '@tabler/icons-react';
+import { type IconComponent } from '@/icons';
+import { type WebsiteShellConfig } from '@/platform/website-shell-config';
+import { getMenu } from '@/sections/menu/data/menu';
 
 export type FooterNavLink = {
   label: MessageDescriptor;
@@ -38,10 +37,10 @@ export type FooterSocialLink = {
   icon: IconComponent;
 };
 
-export const FOOTER: {
+export const getFooter = (config: WebsiteShellConfig): {
   navGroups: readonly FooterNavGroup[];
   socialLinks: readonly FooterSocialLink[];
-} = {
+} => ({
   navGroups: [
     {
       id: 'footer-sitemap',
@@ -52,23 +51,19 @@ export const FOOTER: {
         { label: msg`Pricing`, href: '/pricing' },
         { label: msg`Customers`, href: '/customers' },
         { label: msg`Partners`, href: '/partners' },
-        { label: msg`Why Twenty`, href: '/why-twenty' },
+        { label: msg`Why`, href: '/why-twenty' },
       ],
     },
     {
       id: 'footer-help',
       title: msg`Help`,
       links: [
-        {
-          label: msg`Developers`,
-          href: SITE_URLS.docsDevelopers,
-          external: true,
-        },
-        {
-          label: msg`User Guide`,
-          href: SITE_URLS.docsGettingStarted,
-          external: true,
-        },
+        ...(config.docsDevelopers
+          ? [{ label: msg`Developers`, href: config.docsDevelopers, external: true }]
+          : []),
+        ...(config.docsGettingStarted
+          ? [{ label: msg`User Guide`, href: config.docsGettingStarted, external: true }]
+          : []),
         { label: msg`Release Notes`, href: '/releases' },
         { label: msg`Halftone generator`, href: '/halftone' },
       ],
@@ -79,58 +74,28 @@ export const FOOTER: {
       links: [
         { label: msg`Privacy Policy`, href: '/privacy-policy' },
         { label: msg`Terms and Conditions`, href: '/terms' },
-        {
-          label: msg`Trust Center`,
-          href: SITE_URLS.trustCenter,
-          external: true,
-        },
+        ...(config.trustCenter
+          ? [{ label: msg`Trust Center`, href: config.trustCenter, external: true }]
+          : []),
       ],
     },
     {
       id: 'footer-connect',
       title: msg`Connect`,
       links: [
-        {
-          label: msg`LinkedIn`,
-          href: SITE_URLS.linkedin,
-          external: true,
-        },
+        ...(config.linkedin
+          ? [{ label: msg`LinkedIn`, href: config.linkedin, external: true }]
+          : []),
       ],
       ctas: [
-        {
-          kind: 'contact-modal',
-          label: msg`Talk to us`,
-          variant: 'filled',
-        },
-        {
-          kind: 'link',
-          label: msg`Get started`,
-          href: SITE_URLS.appWelcome,
-          variant: 'outlined',
-        },
+        ...(config.calLink
+          ? [{ kind: 'contact-modal' as const, label: msg`Talk to us`, variant: 'filled' as const }]
+          : []),
+        ...(config.appWelcome
+          ? [{ kind: 'link' as const, label: msg`Get started`, href: config.appWelcome, variant: 'outlined' as const }]
+          : []),
       ],
     },
   ],
-  socialLinks: [
-    {
-      ariaLabel: msg`GitHub (opens in new tab)`,
-      href: SITE_URLS.github,
-      icon: GitHubMark,
-    },
-    {
-      ariaLabel: msg`Discord (opens in new tab)`,
-      href: SITE_URLS.discord,
-      icon: DiscordMark,
-    },
-    {
-      ariaLabel: msg`LinkedIn (opens in new tab)`,
-      href: SITE_URLS.linkedin,
-      icon: IconBrandLinkedin,
-    },
-    {
-      ariaLabel: msg`X (opens in new tab)`,
-      href: SITE_URLS.x,
-      icon: IconBrandX,
-    },
-  ],
-};
+  socialLinks: getMenu(config).socialLinks,
+});

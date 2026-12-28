@@ -11,6 +11,7 @@ const mockedReadCache = communityStatsStore.read as jest.Mock;
 const mockedWriteCache = communityStatsStore.write as jest.Mock;
 
 const ORIGINAL_FETCH = global.fetch;
+const ORIGINAL_ENV = process.env;
 
 const githubResponse = (stars: number) =>
   new Response(JSON.stringify({ stargazers_count: stars }), { status: 200 });
@@ -25,6 +26,7 @@ const failedResponse = () => new Response('rate limited', { status: 403 });
 describe('getCommunityStats', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    process.env = { ...ORIGINAL_ENV, CRM_WEBSITE_GITHUB_URL: 'https://github.com/example/crm', CRM_WEBSITE_DISCORD_URL: 'https://discord.gg/example' };
     jest.spyOn(console, 'error').mockImplementation(() => {});
     mockedReadCache.mockResolvedValue(null);
     mockedWriteCache.mockResolvedValue(undefined);
@@ -32,6 +34,18 @@ describe('getCommunityStats', () => {
 
   afterEach(() => {
     global.fetch = ORIGINAL_FETCH;
+    process.env = ORIGINAL_ENV;
+    jest.restoreAllMocks();
+  });
+
+  it('should not fetch or read cache without configured providers', async () => {
+    delete process.env.CRM_WEBSITE_GITHUB_URL;
+    delete process.env.CRM_WEBSITE_DISCORD_URL;
+    global.fetch = jest.fn();
+    await expect(getCommunityStats()).resolves.toEqual({ githubStars: null, discordMembers: null });
+    expect(global.fetch).not.toHaveBeenCalled();
+    expect(mockedReadCache).not.toHaveBeenCalled();
+    expect(mockedWriteCache).not.toHaveBeenCalled();
   });
 
   it('should return live numbers when both APIs succeed', async () => {
@@ -44,7 +58,7 @@ describe('getCommunityStats', () => {
 
     expect(stats).toEqual({ githubStars: 50123, discordMembers: 6712 });
     expect(mockedReadCache).not.toHaveBeenCalled();
-    expect(mockedWriteCache).toHaveBeenCalledWith({
+    expect(mockedWriteCache).toHaveBeenCalledWith('community-stats/v2/example%2Fcrm/example.json', {
       githubStars: 50123,
       discordMembers: 6712,
     });

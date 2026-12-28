@@ -12,6 +12,8 @@ import { I18nProvider } from '@/platform/i18n/I18nProvider';
 import { resolveLocaleParam } from '@/platform/i18n/resolve-locale-param';
 import { WEBSITE_LOCALE_LIST } from '@/platform/i18n/website-locale-list';
 import { color, fontFamily, tokenCssVariables } from '@/tokens';
+import { WebsiteShellConfigProvider } from '@/platform/WebsiteShellConfigProvider';
+import { getWebsiteShellConfig } from '@/platform/website-shell-config';
 
 // Host Grotesk and Azeret Mono are variable fonts, declared over their full
 // wght axis so the browser interpolates every weight the site asks for.
@@ -125,7 +127,9 @@ const LocaleLayout = async ({
         className={`${tokenCssVariables} ${globalStyles} ${hostGrotesk.variable} ${aleo.variable} ${azeretMono.variable} ${vt323.variable} ${inter.variable}`}
       >
         <I18nProvider locale={locale} messages={MESSAGES_BY_LOCALE[locale]}>
-          <ContactCalModalRoot>{children}</ContactCalModalRoot>
+          <WebsiteShellConfigProvider config={getWebsiteShellConfig()}>
+            <ContactCalModalRoot>{children}</ContactCalModalRoot>
+          </WebsiteShellConfigProvider>
         </I18nProvider>
       </body>
     </html>

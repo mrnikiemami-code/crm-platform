@@ -14,7 +14,7 @@ import {
 
 import { ExternalLink, VerticalDivider } from '@/ui';
 
-import { FOOTER } from './footer.data';
+import { type FooterSocialLink } from './footer.data';
 import { LocaleSwitcher } from './LocaleSwitcher';
 
 const BottomGrid = styled.div`
@@ -83,7 +83,7 @@ const SocialAnchor = styled(ExternalLink)`
   }
 `;
 
-export function FooterBottom() {
+export function FooterBottom({ socialLinks }: { socialLinks: readonly FooterSocialLink[] }) {
   const i18n = getServerI18n();
   const year = new Date().getFullYear();
 
@@ -93,22 +93,24 @@ export function FooterBottom() {
         <Copyright>{i18n._(msg`© ${year} – Twenty`)}</Copyright>
         <LocaleSwitcher />
       </CopyrightRow>
-      <SocialNav aria-label={i18n._(msg`Social media`)}>
-        {FOOTER.socialLinks.map((link, index) => {
-          const IconComponent = link.icon;
-          return (
-            <Fragment key={link.href}>
-              {index > 0 && <VerticalDivider aria-hidden />}
-              <SocialAnchor
-                aria-label={i18n._(link.ariaLabel)}
-                href={link.href}
-              >
-                <IconComponent aria-hidden size={16} />
-              </SocialAnchor>
-            </Fragment>
-          );
-        })}
-      </SocialNav>
+      {socialLinks.length > 0 && (
+        <SocialNav aria-label={i18n._(msg`Social media`)}>
+            {socialLinks.map((link, index) => {
+              const IconComponent = link.icon;
+              return (
+                <Fragment key={link.href}>
+                  {index > 0 && <VerticalDivider aria-hidden />}
+                  <SocialAnchor
+                    aria-label={i18n._(link.ariaLabel)}
+                    href={link.href}
+                  >
+                    <IconComponent aria-hidden size={16} />
+                  </SocialAnchor>
+                </Fragment>
+              );
+            })}
+        </SocialNav>
+      )}
     </BottomGrid>
   );
 }

@@ -16,8 +16,6 @@ import {
 } from '@/tokens';
 import { Modal } from '@/ui';
 
-import { CONTACT_CAL_FORM_CAL_LINK } from './contact-cal-config';
-
 const Title = styled.h2`
   color: ${color('white')};
   font-family: ${fontFamily('serif')};
@@ -59,9 +57,11 @@ const CalFormEmbed = dynamic(
 );
 
 export function ContactCalModal({
+  calLink,
   onClose,
   open,
 }: {
+  calLink: string;
   onClose: () => void;
   open: boolean;
 }) {
@@ -71,7 +71,7 @@ export function ContactCalModal({
     <Modal onClose={onClose} open={open}>
       <Dialog.Title render={<Title />}>{i18n._(msg`Talk to us`)}</Dialog.Title>
       <EmbedShell>
-        <CalFormEmbed calLink={CONTACT_CAL_FORM_CAL_LINK} />
+        <CalFormEmbed calLink={calLink} />
       </EmbedShell>
     </Modal>
   );

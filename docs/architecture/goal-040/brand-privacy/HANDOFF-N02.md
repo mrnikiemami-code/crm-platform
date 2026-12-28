@@ -169,12 +169,30 @@ node scripts/check-reporting-privacy.mjs
 
 **نقطهٔ ادامهٔ سورس:** این commit دامنهٔ Marketplace و routeهای آن را پوشش می‌دهد، نه کل سایت. پوستهٔ مشترک هنوز `SITE_URLS`، لوگوی Menu/Footer، CTA ورود، لینک‌های اجتماعی، `getCommunityStats` در سایر صفحات، canonical عمومی، image remotePatterns، redirects و hostnameهای deployment قدیمی دارد. ابتدا مسیرهای منطقی Menu/MenuDrawer/Footer و getCommunityStats را به مقصدهای صریح همان نصب متصل کنید و لینک/شمارندهٔ غیرمجاز را در نبود config پنهان کنید. سپس SEO/redirect و دارایی تصویری مشترک V01 و I01 را بازبینی کنید. مسیرهای حقوقی L01 و attribution تنها طبق سند مصوب مالک تعیین تکلیف شوند. شاخهٔ کلاد را ادغام یا deploy نکنید؛ فقط تغییرات مستقل شاخهٔ معمار.
 
+## پوستهٔ مشترک وب‌سایت و community (مرحلهٔ مستقل)
+
+مبنای تغییر `3d54a4d8` است؛ commit مستقل گالری Marketplace در همان شاخه حفظ شد. Menu (دسکتاپ/موبایل)، Footer و ContactCalModalRoot اکنون از تنظیم صریح نصب استفاده می‌کنند. لوگوی سربرگ و فوتر همان فایل `crm.svg` مصوب فرانت است؛ previewهای تصویری قدیمی dropdown تا بازبینی V01 از نمایش حذف شده‌اند. مسیرهای داخلی /why-twenty، /partners، /releases و /apps برای جلوگیری از شکست لینک‌ها حفظ شده‌اند و محتوای صفحه‌ها در این مرحله تغییر نکرده است. اعلان copyright موجود و مسیرهای Privacy Policy / Terms دست‌نخورده‌اند؛ Trust Center فقط با URL مصوب مالک نمایش داده می‌شود، بدون ادعای گواهی جدید.
+
+- `CRM_APP_BASE_URL` و alias محدود قبلی همان سیاست Marketplace را دارند. /welcome با prefix نصب ساخته می‌شود؛ در نبود مقصد مجاز، CTA منو، drawer و فوتر نمایش داده نمی‌شود.
+- `CRM_WEBSITE_USER_GUIDE_URL`، `CRM_WEBSITE_DEVELOPERS_URL`، `CRM_WEBSITE_GETTING_STARTED_URL`، `CRM_WEBSITE_GITHUB_URL`، `CRM_WEBSITE_DISCORD_URL`، `CRM_WEBSITE_LINKEDIN_URL`، `CRM_WEBSITE_X_URL` و `CRM_WEBSITE_TRUST_CENTER_URL` اختیاری و HTTPS هستند. مقصدهای upstream شناخته‌شده حتی با env صریح رد می‌شوند؛ مسیر/host و port سرویس‌های اجتماعی کنترل می‌شوند.
+- `CRM_WEBSITE_CAL_FORM_URL` فقط فرم Cal.com با مسیر forms/UUID متعلق به نصب را می‌پذیرد؛ فرم قدیمی ممنوع است. modal تا کلیک کاربر mount نمی‌شود. بدون تنظیم، TalkToUsButton حذف و فراخوانی مستقیم hook بی‌اثر است. سایر فرم‌ها و Cal booking مرتبط با شرکا باید در مرحلهٔ بعد جداگانه بررسی شوند.
+- getCommunityStats بدون GitHub/Discord صریح نه HTTP می‌زند نه cache می‌خواند/می‌نویسد. APIهای ثابت سرویس‌ها تنها از شناسهٔ معتبر تنظیم‌شده ساخته می‌شوند، redirect:error دارند؛ `CRM_GITHUB_STATS_TOKEN` تنها به GitHub ارسال می‌شود، GITHUB_STATS_TOKEN قبلی fallback ندارد. R2 cache با کلید v2 وابسته به ترکیب repo/invite و با ماسک فیلد provider غیرفعال جدا شده است؛ latest.json قدیمی خوانده یا حذف نمی‌شود. اطلاعات مالکیت، شمارندهٔ ساختگی، دستگاه کاربر یا دادهٔ کاری به درخواست اضافه نشده است.
+- env.example و dev.vars.example کلیدهای خالی را مستند می‌کنند؛ config عمومی (نه توکن) از سرور به provider مشترک client می‌رسد. مقصدهای دیگر SITE_URLS و canonical عمومی هنوز باز هستند. هنگام merge/build کلاد، config مصوب را در محیط مربوطه تنظیم کنید؛ مسیرهایی که static render می‌شوند باید با config همان انتشار build شوند. هیچ config واقعی، cache واقعی، deploy، merge یا دادهٔ workspace تغییر نکرد.
+
+```bash
+node --test scripts/check-website-shell.test.mjs
+```
+
+۱۱ آزمون مستقل Node 24.24.0 موفق شدند: اجرای resolver واقعی، دادهٔ منو/فوتر با fixture ماکروی Lingui و icon، شبکهٔ mock شده و R2 مصنوعی، قطع تماس در فقدان config، scope توکن و redirect، جداسازی cache و حفظ لوگو/اعلان حقوقی/شرط mount در سورس. Jestهای community موجود به قرارداد cache جدید منتقل شده‌اند و تست عدم تماس افزوده شد. Jest، typecheck، ترجمهٔ واقعی Lingui، Next build و مرورگر اجرا نشده‌اند؛ اسکریپت مستقل TS/JSX را typecheck نمی‌کند و رندر React/Cal SDK ندارد. هیچ endpoint واقعی فراخوانی نشد.
+
+**نقطهٔ ادامهٔ سورس:** مصرف‌کنندگان باقیماندهٔ SITE_URLS در محتوای صفحه‌ها و CTAها (به‌ویژه appWelcome، calBooking و مسیرهای Docs)، فرم معرفی شریک و SEO/canonical/redirect عمومی را بررسی کنید. FooterBackdrop (مدل محلی بررسی‌نشده) و سایر assetهای V01، برند/متن ترجمه‌شدهٔ صفحات و L01/I01 همچنان باز هستند. حقوق و attribution را دست نزنید؛ فقط مقصدهای متعلق به مالک مجاز باشند. این مرحله فقط پوسته و community است، نه پاک‌سازی کل وب‌سایت.
+
 ## اولین کار نفر بعد
 
 ۱. در checkout کامل و محیط ایزوله، typecheck فرانت و سرور و Jest مرتبط با فایل‌های بالا را با ابزارهای موجود مخزن اجرا کنید. اسکریپت بالا TypeScript را بدون بررسی نوع بارگذاری می‌کند. React و SDK واقعی را اجرا نمی‌کند.
 
 ۲. در برنامهٔ یکپارچه، هدرهای رهگیری روی درخواست‌های عادی، رفتار هنگام تغییر سریع تنظیمات و وضعیت Replay پس از بارگذاری مجدد را با دادهٔ ساختگی بررسی کنید. اجرای کامل instrument.ts، تست مسیرهای واقعی کاربر و build هنوز باز است.
 
-۳. **نقطهٔ ادامه N02:** ابتدا دو تست بدون وابستگی بالا را تکرار کنید. سپس اسکریپت گسترش‌یافته check-registry-privacy.mjs را با وابستگی‌های واقعی طبق [تحویل V01](./HANDOFF-V01.md) اجرا کنید؛ اکنون خود SecureHttpClientService و پراکسی loopback در اسکریپت حضور دارند. اعتبارسنجی مشترک URL پایهٔ metadata/CDN اکنون ثبت شده است. اصلاح سورس Claim و تست مستقل آن ثبت شد. **نقطهٔ شروع سورس بعدی** پوستهٔ مشترک وب‌سایت و community/CTA طبق آخرین بخش بالا است؛ پس از ادغام، آزمون واحد Claim و integration state-binding را با fixture رجیستری و GitHub مصنوعی اجرا کنید. برابری نتایج رجیستری محلی واقعی در حالت جدید قبل از انتشار و وضعیت مقصدهای npm/CDN در نصب همچنان باز است.
+۳. **نقطهٔ ادامه N02:** ابتدا دو تست بدون وابستگی بالا را تکرار کنید. سپس اسکریپت گسترش‌یافته check-registry-privacy.mjs را با وابستگی‌های واقعی طبق [تحویل V01](./HANDOFF-V01.md) اجرا کنید؛ اکنون خود SecureHttpClientService و پراکسی loopback در اسکریپت حضور دارند. اعتبارسنجی مشترک URL پایهٔ metadata/CDN اکنون ثبت شده است. اصلاح سورس Claim و تست مستقل آن ثبت شد. **نقطهٔ شروع سورس بعدی** CTAهای باقی‌ماندهٔ SITE_URLS، فرم شرکا و SEO/redirect طبق آخرین بخش بالا است؛ پس از ادغام، آزمون واحد Claim و integration state-binding را با fixture رجیستری و GitHub مصنوعی اجرا کنید. برابری نتایج رجیستری محلی واقعی در حالت جدید قبل از انتشار و وضعیت مقصدهای npm/CDN در نصب همچنان باز است.
 
 ۴. شواهد اجرای N01 شامل DNS، HTTP Tool، Workflow، CalDAV و retry را طبق گزارش قبلی تکمیل کنید. سپس G00 را روی checkout کامل اجرا و موارد باز را در همین پوشه ثبت کنید. وضعیت G99 تا تکمیل شواهد و تأیید مالک باز می‌ماند.
