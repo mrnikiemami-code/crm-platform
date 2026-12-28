@@ -11,12 +11,6 @@ export default defineApplication({
   author: 'Twenty',
   category: 'Product management',
   emailSupport: 'contact@twenty.com',
-  screenshots: [
-    'public/gallery/command-menu-item-1.png',
-    'public/gallery/command-menu-item-2.png',
-    'public/gallery/command-menu-item-3.png',
-    'public/gallery/command-menu-item-4.png',
-  ],
   termsUrl: 'https://github.com/twentyhq/twenty?tab=License-1-ov-file#readme',
   websiteUrl: 'https://www.twenty.com',
   serverVariables: {

@@ -11,6 +11,7 @@ describe('MarketplaceQueryService display policy', () => {
       emailSupport: 'help@developer.example.invalid',
       termsUrl: 'https://www.twenty.com/terms',
       logo: 'https://cdn.twenty.com/logo.svg',
+      screenshots: ['public/legacy.png'],
       galleryImages: [
         'https://raw.githubusercontent.com/twentyhq/twenty/main/logo.svg',
         'public/gallery.png',
@@ -55,7 +56,8 @@ describe('MarketplaceQueryService display policy', () => {
     third: {
       id: 'third',
       name: 'Third',
-      logoUrl: 'https://raw.githubusercontent.com/twentyhq/twenty/main/logo.svg',
+      logoUrl:
+        'https://raw.githubusercontent.com/twentyhq/twenty/main/logo.svg',
       isVetted: true,
     },
   };
@@ -80,7 +82,11 @@ describe('MarketplaceQueryService display policy', () => {
           buildLogoUrl: jest.fn().mockReturnValue(null),
         },
         { get: jest.fn().mockResolvedValue(catalog) },
-        { countInstalledWorkspacesForApplication: jest.fn().mockResolvedValue(3) },
+        {
+          countInstalledWorkspacesForApplication: jest
+            .fn()
+            .mockResolvedValue(3),
+        },
       ] as unknown as ConstructorParameters<typeof MarketplaceQueryService>),
     );
 
@@ -98,9 +104,9 @@ describe('MarketplaceQueryService display policy', () => {
     );
     expect(detail.manifest?.application.issueReportUrl).toBeUndefined();
     expect(detail.manifest?.application.logo).toBeUndefined();
-    expect(detail.manifest?.application.galleryImages).toEqual([
-      'public/gallery.png',
-    ]);
+    expect(detail.manifest?.application.galleryImages).toEqual([]);
+    expect(detail.manifest?.application.screenshots).toEqual([]);
+    expect(detail.galleryImages).toEqual([]);
     expect(detail.manifest?.application.termsUrl).toBe(
       originalManifest.application.termsUrl,
     );

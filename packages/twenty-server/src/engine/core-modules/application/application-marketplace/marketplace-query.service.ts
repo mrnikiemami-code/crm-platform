@@ -99,11 +99,14 @@ export class MarketplaceQueryService {
   private async toMarketplaceAppDetailDTO(
     registration: ApplicationRegistrationEntity,
   ): Promise<MarketplaceAppDetailDTO> {
-    const galleryImageUrls =
-      this.applicationRegistrationAssetUrlService.buildGalleryImageUrls(
-        registration,
-      );
     const manifest = registration.manifest;
+    const displayManifest = getMarketplaceDisplayManifest(manifest);
+
+    // The display projection is a copy. Preserve the install manifest.
+    if (displayManifest?.application) {
+      displayManifest.application.galleryImages = [];
+      displayManifest.application.screenshots = [];
+    }
 
     const installCount =
       await this.applicationService.countInstalledWorkspacesForApplication(
@@ -156,8 +159,8 @@ export class MarketplaceQueryService {
       issueReportUrl: getRegistryWebsiteUrl(
         registration.issueReportUrl ?? manifest?.application?.issueReportUrl,
       ),
-      screenshots: galleryImageUrls,
-      galleryImages: galleryImageUrls,
+      screenshots: [],
+      galleryImages: [],
       installCount,
       defaultRoleUniversalIdentifier:
         registration.manifest?.application?.defaultRoleUniversalIdentifier,
@@ -171,7 +174,7 @@ export class MarketplaceQueryService {
             }),
           )
         : undefined,
-      manifest: getMarketplaceDisplayManifest(manifest),
+      manifest: displayManifest,
     };
   }
 

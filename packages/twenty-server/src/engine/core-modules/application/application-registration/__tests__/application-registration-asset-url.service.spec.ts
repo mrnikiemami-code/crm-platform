@@ -82,11 +82,12 @@ describe('ApplicationRegistrationAssetUrlService outbound asset policy', () => {
     ).toBeNull();
   });
 
-  it('gallery omits blocked URLs but keeps authorized assets in order', () => {
+  it('never resolves stored, CDN or external gallery assets', () => {
     expect(
       service.buildGalleryImageUrls({
         ...registration,
         galleryImages: [
+          { path: 'public/stored.png', fileId: 'stored' },
           { path: 'https://cdn.twenty.com/old.png', fileId: null },
           {
             path: 'https://raw.githubusercontent.com/twentyhq/twenty/main/gallery.png',
@@ -98,9 +99,14 @@ describe('ApplicationRegistrationAssetUrlService outbound asset policy', () => {
         screenshots: [],
         manifest: null,
       }),
-    ).toEqual([
-      'https://cdn.example.invalid/assets/@scope/demo@1.2.3/public/gallery.png',
-      'https://images.example.invalid/ok.png',
-    ]);
+    ).toEqual([]);
+    expect(
+      service.buildGalleryImageUrls({
+        ...registration,
+        galleryImages: null,
+        screenshots: ['public/legacy.png'],
+        manifest: null,
+      }),
+    ).toEqual([]);
   });
 });

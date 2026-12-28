@@ -142,7 +142,6 @@ export const SettingsAvailableApplicationDetails = () => {
             description={detail.description ?? undefined}
             aboutDescription={detail.aboutDescription ?? undefined}
             pricingDescription={detail.pricingDescription ?? undefined}
-            screenshots={detail.galleryImages}
             author={detail.author ?? undefined}
             version={currentVersion ?? latestAvailableVersion ?? undefined}
             installCount={detail.installCount}

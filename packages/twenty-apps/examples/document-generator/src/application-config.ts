@@ -13,12 +13,6 @@ export default defineApplication({
   displayName: APP_DISPLAY_NAME,
   description: APP_DESCRIPTION,
   logo: 'public/document-generator.svg',
-  galleryImages: [
-    'public/gallery/01-template-editor.png',
-    'public/gallery/02-command-menu.png',
-    'public/gallery/03-documents.png',
-    'public/gallery/04-generated-document.png',
-  ],
   author: 'Twenty',
   category: 'Productivity',
   websiteUrl:

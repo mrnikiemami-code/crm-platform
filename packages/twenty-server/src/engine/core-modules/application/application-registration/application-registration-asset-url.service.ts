@@ -1,12 +1,11 @@
 import { Injectable } from '@nestjs/common';
 
-import { isAbsoluteUrl, isDefined, isNonEmptyArray } from 'twenty-shared/utils';
+import { isAbsoluteUrl, isDefined } from 'twenty-shared/utils';
 
 import { buildRegistryCdnUrl } from 'src/engine/core-modules/application/application-marketplace/utils/build-registry-cdn-url.util';
 import { getRegistryWebsiteUrl } from 'src/engine/core-modules/application/application-marketplace/utils/get-registry-website-url.util';
 import { type ApplicationRegistrationEntity } from 'src/engine/core-modules/application/application-registration/application-registration.entity';
 import { ApplicationRegistrationSourceType } from 'src/engine/core-modules/application/application-registration/enums/application-registration-source-type.enum';
-import { toGalleryImagePaths } from 'src/engine/core-modules/application/application-registration/utils/to-gallery-image-paths.util';
 import { TwentyConfigService } from 'src/engine/core-modules/twenty-config/twenty-config.service';
 
 type AssetSourceFields = Pick<
@@ -35,36 +34,14 @@ export class ApplicationRegistrationAssetUrlService {
   }
 
   buildGalleryImageUrls(
-    registration: AssetSourceFields &
+    _registration: AssetSourceFields &
       Pick<
         ApplicationRegistrationEntity,
         'galleryImages' | 'screenshots' | 'manifest'
       >,
   ): string[] {
-    // TODO: read galleryImages only, once the deprecated screenshots column
-    // and manifest fallback are backfilled away.
-    const galleryImages = isNonEmptyArray(registration.galleryImages)
-      ? registration.galleryImages
-      : this.toGalleryImageFallbackEntries(registration);
-
-    return galleryImages
-      .map(({ path, fileId }) =>
-        this.resolveAssetUrl({ fileId, path, registration }),
-      )
-      .filter(isDefined);
-  }
-
-  private toGalleryImageFallbackEntries(
-    registration: Pick<
-      ApplicationRegistrationEntity,
-      'screenshots' | 'manifest'
-    >,
-  ): { path: string; fileId: null }[] {
-    const paths = isNonEmptyArray(registration.screenshots)
-      ? registration.screenshots
-      : toGalleryImagePaths(registration.manifest?.application);
-
-    return paths.map((path) => ({ path, fileId: null }));
+    // Keep both GraphQL APIs compatible without resolving stored or CDN URLs.
+    return [];
   }
 
   private resolveAssetUrl({

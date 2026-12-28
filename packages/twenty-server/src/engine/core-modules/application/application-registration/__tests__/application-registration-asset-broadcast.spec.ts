@@ -20,6 +20,7 @@ describe('ApplicationRegistrationAssetService - asset broadcast', () => {
 
   const manifestApplication = {
     logo: 'assets/logo.png',
+    galleryImages: ['public/gallery/shot.png'],
   } as never;
 
   // Storage validates the bytes, so a real (1x1) PNG is needed for the write
@@ -82,6 +83,8 @@ describe('ApplicationRegistrationAssetService - asset broadcast', () => {
       readAsset,
     });
 
+    expect(readAsset).toHaveBeenCalledWith('assets/logo.png');
+    expect(readAsset).not.toHaveBeenCalledWith('public/gallery/shot.png');
     expect(
       applicationRegistrationService.broadcastApplicationRegistrationUpdatedById,
     ).toHaveBeenCalledWith(APPLICATION_REGISTRATION_ID);
