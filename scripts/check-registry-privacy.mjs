@@ -1,7 +1,7 @@
 // Run from an isolated dependency directory with the repository root as argv[2].
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
-import { createServer, request } from 'node:http';
+import { Agent, createServer, globalAgent, request } from 'node:http';
 import { resolve } from 'node:path';
 import { test } from 'node:test';
 import { build } from 'esbuild';
@@ -153,7 +153,7 @@ async function forwardProxy(t, allowedOrigins) {
     delete headers['proxy-connection'];
     const forwarded = request(
       target,
-      { method: req.method, headers },
+      { method: req.method, headers, agent: false },
       (response) => {
         res.writeHead(response.statusCode, response.headers);
         response.pipe(res);
@@ -211,6 +211,15 @@ async function checkRegistry(t, safeMode, useProxy) {
     ? await forwardProxy(t, [registry.url, cdn.url, third.url])
     : undefined;
   configureProxyEnvironment(t, proxy?.url);
+
+  // Node's native global agent reads proxy settings at process startup, before
+  // the loopback proxy has a port. Give only the non-safe client a fresh agent
+  // with the fixture's exact environment. Safe mode owns its own agents.
+  const nativeAgent =
+    !safeMode && globalAgent.options.proxyEnv != null
+      ? new Agent({ proxyEnv: proxy ? { HTTP_PROXY: proxy.url } : {} })
+      : undefined;
+  t.after(() => nativeAgent?.destroy());
   let searchKeyword = 'crm-app';
   let configuredCdn = cdn.url;
   const config = {
@@ -230,6 +239,7 @@ async function checkRegistry(t, safeMode, useProxy) {
       const client = secure.getHttpClient({
         ...options,
         ...(!useProxy ? { proxy: false } : {}),
+        ...(nativeAgent ? { httpAgent: nativeAgent } : {}),
         timeout: 2500,
       });
       client.interceptors.request.use((requestConfig) => {
@@ -434,6 +444,13 @@ async function checkRegistry(t, safeMode, useProxy) {
   if (proxy) {
     assert.deepEqual(proxy.unexpected, []);
     assert.equal(proxy.calls.length, registry.calls.length + cdn.calls.length + third.calls.length);
+    for (const destination of [registry, cdn, third]) {
+      assert.equal(
+        proxy.calls.filter((origin) => origin === destination.url).length,
+        destination.calls.length,
+        'Proxy and receiver counts must match for each origin',
+      );
+    }
   }
 }
 
