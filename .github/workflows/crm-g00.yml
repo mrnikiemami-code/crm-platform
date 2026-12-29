@@ -4,6 +4,7 @@ on:
   push:
     branches: ['audit/issue-6-record-access-7fb3f3b98e3']
     paths:
+      - 'scripts/crm-release-inventory.cjs'
       - '.github/workflows/crm-g00.yml'
       - 'scripts/brand-audit-queue.cjs'
       - 'scripts/check-crm-resource-origins.mjs'
@@ -56,6 +57,14 @@ jobs:
         run: |
           git grep -IlEi 'getTwentyWebsiteUrl|<FooterNote|DpaAgreement|DpaTemplate|resolveDpa|twenty\.com/(legal|terms|privacy)|security@twenty\.com|/legal/dpa|\.well-known/security\.txt' -- 'packages/**/*.ts' 'packages/**/*.tsx' 'packages/**/*.js' 'packages/**/security.txt' ':!**/generated/**' ':!**/locales/**' || test "$?" = 1
           git ls-files | grep -Ei '/(notice(\.md|\.txt)?|security\.txt|[^/]*dpa[^/]*\.pdf)$' || test "$?" = 1
+      - name: Inventory source files and distribution indicators
+        run: node scripts/crm-release-inventory.cjs source
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: crm-inventory-source-${{ github.sha }}
+          path: inventory-source.jsonl
+          if-no-files-found: error
+          retention-days: 30
       - if: always()
         uses: actions/upload-artifact@v4
         with:

@@ -4,6 +4,7 @@ on:
   push:
     branches: ['audit/issue-6-record-access-7fb3f3b98e3']
     paths:
+      - 'scripts/crm-release-inventory.cjs'
       - '.github/workflows/crm-r14-compatibility.yml'
       - 'scripts/check-r14-compatibility.mjs'
       - 'packages/twenty-front/src/**'
@@ -67,3 +68,11 @@ jobs:
       - name: Render transactional emails in FA and EN
         if: matrix.target == 'server'
         run: yarn tsx --tsconfig packages/twenty-emails/tsconfig.json packages/twenty-emails/scripts/crm-r12-render.ts
+      - name: Inventory ${{ matrix.target }} files and distribution indicators
+        run: node scripts/crm-release-inventory.cjs ${{ matrix.target }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: crm-inventory-${{ matrix.target }}-${{ github.sha }}
+          path: inventory-${{ matrix.target }}.jsonl
+          if-no-files-found: error
+          retention-days: 30

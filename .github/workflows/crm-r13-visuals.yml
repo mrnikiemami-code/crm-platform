@@ -4,6 +4,7 @@ on:
   push:
     branches: ['audit/issue-6-record-access-7fb3f3b98e3']
     paths:
+      - 'scripts/crm-release-inventory.cjs'
       - '.github/workflows/crm-r13-visuals.yml'
       - 'scripts/check-r13-*.mjs'
       - 'scripts/check-crm-assets*.mjs'
@@ -59,3 +60,11 @@ jobs:
           name: r13-website-visuals
           path: r13-screenshots/
           if-no-files-found: ignore
+      - name: Inventory ${{ matrix.target }} files and distribution indicators
+        run: node scripts/crm-release-inventory.cjs ${{ matrix.target }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: crm-visual-inventory-${{ matrix.target }}-${{ github.sha }}
+          path: inventory-${{ matrix.target }}.jsonl
+          if-no-files-found: error
+          retention-days: 30
