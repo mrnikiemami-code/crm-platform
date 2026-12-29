@@ -16,6 +16,7 @@ const front = src('twenty-front'), shared = src('twenty-shared'), server = src('
 const upgrade = 'engine/core-modules/upgrade/constants/';
 const files = [
   [server,'engine/metadata-modules/webhook/jobs/call-webhook.job.ts'],
+  [server,'engine/core-modules/file/utils/is-bundled-gallery-image.util.ts'],
   [front,'modules/applications/utils/isCrmStandardApplication.ts'],
   [front,'modules/applications/utils/isTwentyStandardApplication.ts'],
   [front,'modules/client-config/states/allowExternalCompanyIcons.ts'],
@@ -151,4 +152,13 @@ test('actual webhook job: legacy recipient verifies HMAC, nonce, exact body, and
     assert.equal(events.at(-1).properties.error,'Webhook URL resolves to a private/internal IP address');
     assert.equal(arrivals.length,4);
   }finally {receiver.close();await once(receiver,'close');}
+});
+
+test('bundled gallery path normalization preserves windows and POSIX behavior without blocking custom images',()=>{
+  const id='a8c47f21-3b9e-4d2a-8f61-9c0e7d4a2b51';
+  for(const path of ['public/gallery/slack-cover.png','public\\gallery\\slack-cover.png','/gallery/slack-cover.png']) {
+    assert.equal(actual.isBundledGalleryImage(id,path),true,path);
+    assert.equal(actual.isBundledGalleryImage('independent-app',path),false,path);
+  }
+  assert.equal(actual.isBundledGalleryImage(id,'public/gallery/customer.png'),false);
 });

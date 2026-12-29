@@ -71,7 +71,7 @@ export const isBundledGalleryImage = (
   applicationUniversalIdentifier: string,
   resourcePath: string,
 ): boolean => {
-  const path = resourcePath.replaceAll('\\', '/').replace(/^\/+/, '');
+  const path = resourcePath.replace(/\\/g, '/').replace(/^\/+/, '');
 
   return (
     galleryPaths

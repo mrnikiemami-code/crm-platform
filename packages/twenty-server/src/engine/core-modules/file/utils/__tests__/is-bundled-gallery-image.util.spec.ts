@@ -3,7 +3,7 @@ import { isBundledGalleryImage } from 'src/engine/core-modules/file/utils/is-bun
 describe('isBundledGalleryImage', () => {
   const lastContact = '66a504cc-0a75-410e-a43f-cdeae1db1522';
 
-  it.each(['public/gallery/cover.png', 'gallery/cover.png'])(
+  it.each(['public/gallery/cover.png', 'gallery/cover.png', 'public\\gallery\\cover.png', '/gallery/cover.png'])(
     'blocks only the registered promotional path %s for its owner',
     (path) => {
       expect(isBundledGalleryImage(lastContact, path)).toBe(true);

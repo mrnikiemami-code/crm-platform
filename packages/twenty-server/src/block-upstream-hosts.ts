@@ -128,7 +128,7 @@ for (const [resolver, promises] of [
             return Promise.reject(denied());
           }
 
-          const callback = args.at(-1);
+          const callback = args[args.length - 1];
 
           if (typeof callback !== 'function') {
             throw denied();
