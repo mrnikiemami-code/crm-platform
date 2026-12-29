@@ -1,18 +1,6 @@
-<div align="center">
-  <a href="https://twenty.com">
-    <picture>
-      <img alt="Twenty logo" src="https://raw.githubusercontent.com/twentyhq/twenty/main/packages/twenty-website/public/images/core/logo.svg" height="128">
-    </picture>
-  </a>
-  <h1>Create Twenty App</h1>
+# create-twenty-app
 
-<a href="https://www.npmjs.com/package/create-twenty-app"><img alt="NPM version" src="https://img.shields.io/npm/v/create-twenty-app.svg?style=for-the-badge&labelColor=000000"></a>
-<a href="https://github.com/twentyhq/twenty/blob/main/LICENSE"><img alt="License" src="https://img.shields.io/npm/l/next.svg?style=for-the-badge&labelColor=000000"></a>
-<a href="https://discord.gg/cx5n4Jzs57"><img alt="Join the community on Discord" src="https://img.shields.io/badge/Join%20the%20community-blueviolet.svg?style=for-the-badge&logo=Twenty&labelColor=000000&logoWidth=20"></a>
-
-</div>
-
-The official scaffolding CLI for building apps on top of [Twenty CRM](https://twenty.com). Sets up a ready-to-run project with [twenty-sdk](https://www.npmjs.com/package/twenty-sdk).
+The official scaffolding CLI for building apps on top of this CRM. Sets up a ready-to-run project with [twenty-sdk](https://www.npmjs.com/package/twenty-sdk).
 
 ## Quick start
 
@@ -40,11 +28,7 @@ The scaffolder will:
 
 ## Documentation
 
-Full documentation is available at **[docs.twenty.com/developers/extend/apps](https://docs.twenty.com/developers/extend/apps/getting-started/quick-start)**:
-
-- [Quick Start](https://docs.twenty.com/developers/extend/apps/getting-started/quick-start) — scaffold, run a local server, sync your code
-- [Concepts](https://docs.twenty.com/developers/extend/apps/getting-started/concepts) — how apps work: entity model, sandboxing, lifecycle
-- [Operations](https://docs.twenty.com/developers/extend/apps/operations/overview) — CLI, testing, CI, deploy and publish
+Use the installed CLI help and project SETUP.md for workspace configuration.
 
 ## Troubleshooting
 
@@ -54,5 +38,4 @@ Full documentation is available at **[docs.twenty.com/developers/extend/apps](ht
 
 ## Contributing
 
-- See our [GitHub](https://github.com/twentyhq/twenty)
-- Join our [Discord](https://discord.gg/cx5n4Jzs57)
+See the contributor guidance in this checkout.

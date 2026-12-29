@@ -30,4 +30,4 @@ credits on the model's token usage.
   and a recording you delete in Twenty stays deleted.
 
 **Self-hosting?** Live sync needs a public HTTPS server URL: see the
-[setup guide](https://github.com/twentyhq/twenty/blob/main/packages/twenty-apps/public/granola/SETUP.md).
+[setup guide](./SETUP.md).

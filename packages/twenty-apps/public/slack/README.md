@@ -17,4 +17,4 @@
 
 Open the Slack app in Twenty, click **Add connection**, and complete the Slack sign-in. You're all set.
 
-**Self-hosting?** Your admin creates the Slack app and sets its credentials first: see the [self-hosting setup guide](https://github.com/twentyhq/twenty/blob/main/packages/twenty-apps/public/slack/SETUP.md).
+**Self-hosting?** Your admin creates the Slack app and sets its credentials first: see the [self-hosting setup guide](./SETUP.md).
