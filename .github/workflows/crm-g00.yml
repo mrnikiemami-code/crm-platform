@@ -43,6 +43,20 @@ jobs:
           status=0
           git grep -IlE 'ENTERPRISE_API_URL|gatherInstanceMetadata|fetch[[:space:]]*\(|addCron|SentryCronMonitor' -- "$root/services/enterprise-plan.service.ts" "$root/cron" || status=$?
           test "$status" = 1
+      - name: Inventory legal document, consent and security references
+        run: |
+          git grep -IlEi 'getTwentyWebsiteUrl|<FooterNote|DpaAgreement|DpaTemplate|resolveDpa|twenty\.com/(legal|terms|privacy)|security@twenty\.com|/legal/dpa|\.well-known/security\.txt' -- 'packages/**/*.ts' 'packages/**/*.tsx' 'packages/**/*.js' 'packages/**/security.txt' ':!**/generated/**' ':!**/locales/**' || test "$?" = 1
+          git ls-files | grep -Ei '/(notice(\.md|\.txt)?|security\.txt|[^/]*dpa[^/]*\.pdf)
+        uses: actions/upload-artifact@v4
+        with:
+          name: g00-${{ github.sha }}
+          path: |
+            audited-sha.txt
+            link-paths.txt
+            tracked-count.txt
+            g00.jsonl
+          retention-days: 14
+ || test "$?" = 1
       - if: always()
         uses: actions/upload-artifact@v4
         with:
