@@ -22,8 +22,11 @@ import { PermissionsModule } from 'src/engine/metadata-modules/permissions/permi
 import { WorkspaceCacheStorageModule } from 'src/engine/workspace-cache-storage/workspace-cache-storage.module';
 import { DomainServerConfigModule } from 'src/engine/core-modules/domain/domain-server-config/domain-server-config.module';
 
+import { WellKnownModule } from 'src/engine/core-modules/well-known/well-known.module';
+
 @Module({
   imports: [
+    WellKnownModule,
     TypeOrmModule.forFeature([
       AppTokenEntity,
       ApplicationEntity,

@@ -90,4 +90,12 @@ describe('validateRedirectUri', () => {
 
     expect(result.valid).toBe(true);
   });
+  it.each(['https://twenty.com/callback', 'https://app.twenty.com/callback', 'https://APP.TWENTY.COM./callback'])(
+    'rejects an upstream redirect destination %s',
+    (uri) => expect(validateRedirectUri(uri).valid).toBe(false),
+  );
+
+  it('does not block independent domains with a similar name', () => {
+    expect(validateRedirectUri('https://twenty.com.example.org/callback').valid).toBe(true);
+  });
 });
