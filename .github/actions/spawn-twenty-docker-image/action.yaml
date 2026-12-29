@@ -12,9 +12,9 @@ inputs:
     description: 'Twenty Docker Hub image tag — either "latest" or a semver tag (e.g., v0.40.0).'
     required: true
   twenty-repository:
-    description: 'Twenty repository to checkout docker compose files from.'
+    description: 'Approved CRM repository to checkout docker compose files from. External callers must set this explicitly.'
     required: false
-    default: 'twentyhq/twenty'
+    default: ${{ github.repository }}
   github-token:
     description: 'GitHub token for cross-repo checkout. Required when calling from an external repository.'
     required: false
@@ -34,8 +34,14 @@ runs:
     - name: Resolve version
       id: resolve
       shell: bash
+      env:
+        VERSION: ${{ inputs.twenty-version }}
+        CRM_REPOSITORY: ${{ inputs.twenty-repository }}
       run: |
-        VERSION="${{ inputs.twenty-version }}"
+        if [[ ! "$CRM_REPOSITORY" =~ ^[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9][A-Za-z0-9_.-]*$ || "${CRM_REPOSITORY,,}" == twentyhq/* ]]; then
+          echo "::error::An independent CRM repository is required"
+          exit 1
+        fi
         if [ "$VERSION" = "latest" ]; then
           echo "docker-tag=latest" >> "$GITHUB_OUTPUT"
           echo "git-ref=main" >> "$GITHUB_OUTPUT"

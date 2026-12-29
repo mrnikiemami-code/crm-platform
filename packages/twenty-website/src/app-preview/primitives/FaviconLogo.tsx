@@ -4,6 +4,7 @@ import { styled } from '@linaria/react';
 import { useState } from 'react';
 import { THEME_LIGHT } from 'twenty-ui/theme';
 
+import { getPublicWebsiteHttpsDestination } from '@/platform/public-website-destination';
 import { createBoundedFailureCache } from '@/platform/visuals/engine/bounded-failure-cache';
 
 import { getInitials } from './get-initials';
@@ -50,8 +51,12 @@ function getLogoUrlFromDomainName(domainName?: string): string | undefined {
     return sharedLogoUrl;
   }
   const sanitizedDomain = sanitizeUrl(domainName);
-  return sanitizedDomain
-    ? `https://twenty-icons.com/${sanitizedDomain}`
+  const iconBase = getPublicWebsiteHttpsDestination(
+    process.env.NEXT_PUBLIC_CRM_ICON_BASE_URL,
+  );
+
+  return iconBase && /^[a-z0-9.-]+$/i.test(sanitizedDomain)
+    ? `${iconBase}/${encodeURIComponent(sanitizedDomain)}`
     : undefined;
 }
 

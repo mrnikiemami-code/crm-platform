@@ -19,19 +19,34 @@ jobs:
     timeout-minutes: 3
     runs-on: ubuntu-latest
     steps:
-      - name: Mint twenty-infra dispatch token
+      - name: Validate CRM dispatch destination
+        id: crm-destination
+        if: vars.CRM_AUTOMATION_ENABLED == 'true' && vars.CRM_DEPLOY_DISPATCH_ENABLED == 'true' && github.repository_owner != 'twentyhq' && vars.CRM_INFRA_REPOSITORY != ''
+        env:
+          CRM_REPOSITORY: ${{ vars.CRM_INFRA_REPOSITORY }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$CRM_REPOSITORY" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]]; then
+            echo "::error::Configure one CRM repository name, not an owner, URL or list"
+            exit 1
+          fi
+
+      - name: Mint CRM dispatch token
         id: app-token
+        if: vars.CRM_AUTOMATION_ENABLED == 'true' && vars.CRM_DEPLOY_DISPATCH_ENABLED == 'true' && github.repository_owner != 'twentyhq' && vars.CRM_INFRA_REPOSITORY != '' && steps.crm-destination.outcome == 'success'
         uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
         with:
-          client-id: ${{ vars.TWENTY_WORKFLOW_DISPATCHER_CLIENT_ID }}
-          private-key: ${{ secrets.TWENTY_WORKFLOW_DISPATCHER_PRIVATE_KEY }}
-          owner: twentyhq
-          repositories: twenty-infra
+          client-id: ${{ vars.CRM_WORKFLOW_DISPATCHER_CLIENT_ID }}
+          private-key: ${{ secrets.CRM_WORKFLOW_DISPATCHER_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ vars.CRM_INFRA_REPOSITORY }}
           permission-actions: write
 
-      - name: Trigger twenty-infra deploy
+      - name: Trigger CRM automation deploy
+        if: steps.app-token.outcome == 'success' && steps.app-token.outputs.token != ''
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          CRM_DESTINATION: ${{ github.repository_owner }}/${{ vars.CRM_INFRA_REPOSITORY }}
           DEPLOY_WEBSITE: ${{ needs.website-changed-files.outputs.any_changed }}
         run: |
-          gh workflow run auto-deploy-main.yaml --repo twentyhq/twenty-infra --ref main -f deploy_website="$DEPLOY_WEBSITE"
+          gh workflow run auto-deploy-main.yaml --repo "$CRM_DESTINATION" --ref main -f deploy_website="$DEPLOY_WEBSITE"

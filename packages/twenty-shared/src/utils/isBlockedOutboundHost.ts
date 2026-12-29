@@ -11,6 +11,8 @@ export const BLOCKED_OUTBOUND_DOMAINS = Object.freeze([
   // Website deployment routes and account-specific preview hosts.
   'twenty-main.com',
   'twentyhq.workers.dev',
+  'twenty.api.crowdin.com',
+  'twenty.crowdin.com',
 ]);
 
 export const isBlockedOutboundHost = (hostname: string): boolean => {

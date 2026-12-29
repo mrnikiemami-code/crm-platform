@@ -108,7 +108,7 @@ jobs:
 
   agent-skills-publish:
     needs: agent-skills-validate
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'twentyhq/twenty'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.CRM_AGENT_SKILLS_PUBLISH_ENABLED == 'true' && github.repository_owner != 'twentyhq'
     timeout-minutes: 5
     runs-on: ubuntu-latest
     permissions:
@@ -192,7 +192,7 @@ jobs:
           INSTALL_DIR="$(mktemp -d)"
           (
             cd "$INSTALL_DIR"
-            npx -y skills@latest add 'https://github.com/twentyhq/twenty/tree/agent-skills' \
+            npx -y skills@latest add "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/tree/agent-skills" \
               --skill '*' --agent claude-code --agent codex --copy -y
           )
           node packages/twenty-agent-skills/scripts/verify-install.js "$INSTALL_DIR"

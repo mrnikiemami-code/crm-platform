@@ -3,7 +3,7 @@ export function getCrowdinTokenOrThrow(): string {
 
   if (!token) {
     throw new Error(
-      'CROWDIN_PERSONAL_TOKEN environment variable not set. Get your token from: https://twenty.crowdin.com/u/settings#api-key',
+      'CROWDIN_PERSONAL_TOKEN environment variable not set. Configure a token for the approved CRM Crowdin project.',
     );
   }
 

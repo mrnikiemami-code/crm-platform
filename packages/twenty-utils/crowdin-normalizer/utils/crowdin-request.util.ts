@@ -1,15 +1,16 @@
 import { CrowdinApiError } from '../errors/crowdin-api.error';
 import { type CrowdinContext } from '../types/crowdin-context.type';
 
-const CROWDIN_BASE_URL = 'https://twenty.api.crowdin.com/api/v2';
+import { getCrowdinBaseUrl } from './get-crowdin-base-url.util';
 
 export async function crowdinRequest<T>(
   { token }: CrowdinContext,
   endpoint: string,
   options: RequestInit = {},
 ): Promise<T | undefined> {
-  const response = await fetch(`${CROWDIN_BASE_URL}${endpoint}`, {
+  const response = await fetch(`${getCrowdinBaseUrl()}/api/v2${endpoint}`, {
     ...options,
+    redirect: 'error',
     headers: {
       Authorization: `Bearer ${token}`,
       'Content-Type': 'application/json',
