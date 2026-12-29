@@ -3,11 +3,8 @@
   "version": "0.1.0",
   "description": "Create, operate, develop, publish, and query Twenty apps through Codex.",
   "author": {
-    "name": "Twenty PBC",
-    "url": "https://twenty.com/"
+    "name": "Twenty PBC"
   },
-  "homepage": "https://docs.twenty.com/",
-  "repository": "https://github.com/twentyhq/twenty",
   "license": "AGPL-3.0",
   "keywords": [
     "twenty",
@@ -33,9 +30,6 @@
       "Read",
       "Write"
     ],
-    "websiteURL": "https://twenty.com/",
-    "privacyPolicyURL": "https://twenty.com/privacy-policy",
-    "termsOfServiceURL": "https://twenty.com/terms",
     "defaultPrompt": [
       "Create and run a new Twenty app",
       "Push a Twenty app to production",
@@ -45,5 +39,6 @@
     "composerIcon": "./assets/twenty-logo.svg",
     "logo": "./assets/twenty-logo.png",
     "screenshots": []
-  }
+  },
+  "mcpServers": "./.mcp.json"
 }

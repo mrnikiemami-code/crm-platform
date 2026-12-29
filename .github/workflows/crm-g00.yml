@@ -4,6 +4,7 @@ on:
   push:
     branches: ['audit/issue-6-record-access-7fb3f3b98e3']
     paths:
+      - 'packages/twenty-agent-skills/**'
       - 'packages/twenty-apps/**'
       - 'packages/twenty-utils/**'
       - 'packages/create-twenty-app/**'
@@ -115,3 +116,22 @@ jobs:
           export CHROMIUM_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
           test -x "$CHROMIUM_PATH"
           node scripts/check-crm-resource-origins.mjs
+
+  agent-package:
+    runs-on: ubuntu-latest
+    steps:
+      - run: git config --global core.symlinks false
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - working-directory: packages/twenty-agent-skills
+        run: |
+          node --test --test-concurrency=1 scripts/__tests__/*.spec.js
+          node scripts/validate-source.js
+          node scripts/build.js
+          node scripts/validate-distribution.js
+          test "$(bash scripts/setup-mcp.sh --print-url crm.example.com)" = https://crm.example.com/mcp
+          if bash scripts/setup-mcp.sh --print-url 'https://Docs.Twenty.com.:443'; then exit 1; fi

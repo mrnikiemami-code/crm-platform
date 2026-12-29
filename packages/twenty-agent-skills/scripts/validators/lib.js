@@ -9,8 +9,6 @@ const PLUGIN_ROOT = path.resolve(
 );
 const REPO_ROOT = path.resolve(PLUGIN_ROOT, '..', '..');
 
-const PUBLIC_DOCS_MCP_SERVER_NAME = 'twenty-docs';
-const PUBLIC_DOCS_MCP_URL = 'https://docs.twenty.com/mcp';
 const CANONICAL_SKILL_NAMES = [
   'create-app',
   'develop-app',
@@ -197,8 +195,6 @@ const createInterfacePathResolver = (fail) => (relativePath) => {
 export {
   PLUGIN_ROOT,
   REPO_ROOT,
-  PUBLIC_DOCS_MCP_SERVER_NAME,
-  PUBLIC_DOCS_MCP_URL,
   CANONICAL_SKILL_NAMES,
   LEGACY_SKILL_NAMES,
   VALID_CAPABILITIES,

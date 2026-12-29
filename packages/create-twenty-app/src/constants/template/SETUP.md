@@ -44,4 +44,4 @@ Follow these steps to get your app running locally.
 
 ## Troubleshooting
 
-See the [troubleshooting guide](https://docs.twenty.com/developers/extend/apps/getting-started/troubleshooting) or ask on [Discord](https://discord.gg/cx5n4Jzs57).
+Check the local CLI help and the configured CRM workspace URL.

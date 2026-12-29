@@ -4,7 +4,7 @@
 
 Use this reference to configure a workspace-specific Twenty MCP endpoint. The skill must not assume a fixed workspace domain; collect the user's workspace URL first, normalize it to an MCP URL, then configure and authenticate the MCP client of the agent in use.
 
-Self-hosted instances are first-class targets. Any Twenty workspace works: managed cloud, self-hosted on a custom domain, or a local instance over HTTP. Never require a `twenty.com` workspace.
+Use the approved CRM workspace URL. Local HTTP is supported.
 
 ## Required User Input
 
@@ -13,10 +13,10 @@ Ask for the workspace URL or host if it is missing. Do not invent or reuse a pri
 Accept any of these forms:
 
 ```text
-myworkspace.twenty.com
+myworkspace.example.com
 myworkspace.customdomain.com
 myworkspace.localhost:3001
-https://myworkspace.twenty.com
+https://myworkspace.example.com
 https://myworkspace.customdomain.com/mcp
 http://myworkspace.localhost:3001/mcp
 ```
@@ -39,10 +39,10 @@ Normalize workspace input as follows:
 Examples:
 
 ```text
-myworkspace.twenty.com       -> https://myworkspace.twenty.com/mcp       name: twenty-myworkspace
+myworkspace.example.com       -> https://myworkspace.example.com/mcp       name: twenty-myworkspace-example
 acme.example.com             -> https://acme.example.com/mcp             name: twenty-acme-example
-myworkspace.customdomain.com -> https://myworkspace.customdomain.com/mcp name: twenty-myworkspace-customdomain
-myworkspace.localhost:3001   -> http://myworkspace.localhost:3001/mcp   name: twenty-myworkspace-localhost-3001
+myworkspace.customdomain.com -> https://myworkspace.customdomain.com/mcp name: twenty-myworkspace-example-customdomain
+myworkspace.localhost:3001   -> http://myworkspace.localhost:3001/mcp   name: twenty-myworkspace-example-localhost-3001
 https://acme.example.com/    -> https://acme.example.com/mcp             name: twenty-acme-example
 https://acme.example.com/mcp/ -> https://acme.example.com/mcp            name: twenty-acme-example
 ```
@@ -56,8 +56,8 @@ The Twenty MCP server uses streamable HTTP transport with OAuth authentication. 
 ### Codex
 
 ```bash
-codex mcp add twenty-myworkspace --url https://myworkspace.twenty.com/mcp
-codex mcp login twenty-myworkspace
+codex mcp add twenty-myworkspace-example --url https://myworkspace.example.com/mcp
+codex mcp login twenty-myworkspace-example
 ```
 
 For a local instance:
@@ -78,7 +78,7 @@ The Twenty marketplace plugin for this client bundles a `setup-mcp.sh` helper th
 ### Claude Code
 
 ```bash
-claude mcp add --transport http twenty-myworkspace https://myworkspace.twenty.com/mcp
+claude mcp add --transport http twenty-myworkspace-example https://myworkspace.example.com/mcp
 ```
 
 For a local instance:
@@ -96,8 +96,8 @@ Add the server to `.cursor/mcp.json` in the project, or `~/.cursor/mcp.json` for
 ```json
 {
   "mcpServers": {
-    "twenty-myworkspace": {
-      "url": "https://myworkspace.twenty.com/mcp"
+    "twenty-myworkspace-example": {
+      "url": "https://myworkspace.example.com/mcp"
     }
   }
 }
@@ -112,8 +112,8 @@ Any client that supports streamable HTTP MCP servers with OAuth works. Configure
 ```json
 {
   "mcpServers": {
-    "twenty-myworkspace": {
-      "url": "https://myworkspace.twenty.com/mcp"
+    "twenty-myworkspace-example": {
+      "url": "https://myworkspace.example.com/mcp"
     }
   }
 }

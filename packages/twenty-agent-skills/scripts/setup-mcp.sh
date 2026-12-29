@@ -11,7 +11,7 @@ usage() {
 Usage: setup-mcp.sh [--name server-name] [--force-login] [--print-url] <workspace-url-or-mcp-url>
 
 Examples:
-  setup-mcp.sh acme.twenty.com
+  setup-mcp.sh acme.example.com
   setup-mcp.sh --force-login https://crm.example.com
   setup-mcp.sh --name twenty-local acme.localhost:3001
   setup-mcp.sh --name twenty-prod https://crm.example.com/mcp
@@ -62,9 +62,7 @@ derive_name() {
   fi
 
   local stem="$host"
-  if [[ "$stem" == *.twenty.com ]]; then
-    stem="${stem%.twenty.com}"
-  elif [[ "$stem" == *.* && "$stem" != localhost && "$stem" != *.localhost ]]; then
+  if [[ "$stem" == *.* && "$stem" != localhost && "$stem" != *.localhost ]]; then
     stem="${stem%.*}"
   fi
 
@@ -129,6 +127,17 @@ if [[ -z "$url" ]]; then
 fi
 
 url="$(normalize_url "$url")"
+# Check the parsed host before any CLI action, including removal of an old entry.
+node - "$url" <<'NODE'
+const url = new URL(process.argv[2]);
+const host = url.hostname.replace(/\.+$/, '');
+const blocked = ["twenty.com","twenty.dev","withtwenty.com","twenty-telemetry.com","twenty-companies.com","twenty-icons.com","twenty-help-search.com","twentyhq.github.io","twenty-main.com","twentyhq.workers.dev","twenty.api.crowdin.com","twenty.crowdin.com"];
+if (url.username || url.password || !['http:', 'https:'].includes(url.protocol) ||
+    blocked.some(zone => host === zone || host.endsWith('.' + zone))) {
+  console.error('Use an independent CRM workspace URL');
+  process.exit(1);
+}
+NODE
 
 if [[ -z "$name" ]]; then
   name="$(derive_name "$url")"
@@ -154,7 +163,7 @@ fi
 
 codex mcp add "$name" --url "$url"
 
-echo "Configured Twenty MCP:"
+echo "Configured CRM MCP:"
 echo "  name: $name"
 echo "  url:  $url"
 echo

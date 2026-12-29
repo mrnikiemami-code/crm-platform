@@ -40,4 +40,4 @@ Use `$develop-app` when the app entities themselves need to change before the li
 
 # Docs
 
-If the needed publishing detail is unclear, search the official Twenty docs at `https://docs.twenty.com` before guessing. When a Twenty docs MCP server is configured (`https://docs.twenty.com/mcp`), prefer searching through it. That server is an optional enhancement, not a requirement for this skill.
+Consult the installed SDK types, CLI help and local project documentation. Ask the operator for missing publishing details.
