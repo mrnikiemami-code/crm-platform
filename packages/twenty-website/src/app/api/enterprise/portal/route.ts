@@ -1,21 +1,22 @@
 import { NextResponse } from 'next/server';
 
-import { getStripeClient, verifyEnterpriseKey } from '@/platform/enterprise';
+import {
+  getEnterpriseConfigError,
+  getStripeClient,
+  verifyEnterpriseKey,
+} from '@/platform/enterprise';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(request: Request) {
-  if (
-    !process.env.STRIPE_SECRET_KEY ||
-    !process.env.ENTERPRISE_JWT_PUBLIC_KEY
-  ) {
-    console.error(
-      '[enterprise-portal] 503 — STRIPE_SECRET_KEY and/or ENTERPRISE_JWT_PUBLIC_KEY are not configured',
-    );
-    return NextResponse.json(
-      { error: 'Enterprise billing portal is not configured.' },
-      { status: 503 },
-    );
+  const configError = getEnterpriseConfigError({
+    route: 'enterprise-portal',
+    feature: 'Enterprise billing portal',
+    requiredEnvVars: ['STRIPE_SECRET_KEY', 'ENTERPRISE_JWT_PUBLIC_KEY'],
+  });
+
+  if (configError) {
+    return configError;
   }
 
   try {

@@ -6,6 +6,7 @@ import { MCP_PROTOCOL_VERSION } from 'src/engine/api/mcp/constants/mcp-protocol-
 import { MCP_SERVER_INFO } from 'src/engine/api/mcp/constants/mcp-server-info.const';
 import { McpCoreController } from 'src/engine/api/mcp/controllers/mcp-core.controller';
 import { type JsonRpc } from 'src/engine/api/mcp/dtos/json-rpc';
+import { DiscoveryOriginService } from 'src/engine/core-modules/well-known/discovery-origin.service';
 import { McpAuthGuard } from 'src/engine/api/mcp/guards/mcp-auth.guard';
 import { McpProtocolService } from 'src/engine/api/mcp/services/mcp-protocol.service';
 import { type FlatApiKey } from 'src/engine/core-modules/api-key/types/flat-api-key.type';
@@ -55,6 +56,7 @@ describe('McpCoreController', () => {
           provide: TwentyConfigService,
           useValue: { get: jest.fn().mockReturnValue('http://localhost:3000') },
         },
+        { provide: DiscoveryOriginService, useValue: { resolve: jest.fn() } },
         McpAuthGuard,
       ],
     }).compile();

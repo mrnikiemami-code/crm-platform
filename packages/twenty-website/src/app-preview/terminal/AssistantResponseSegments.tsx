@@ -29,7 +29,7 @@ const FileLink = styled.span`
   }
 `;
 
-const ReferenceLink = styled.a`
+const ReferenceLabel = styled.span`
   color: ${terminal.text.fileLink};
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -125,7 +125,7 @@ const buildCustomerParagraph = (
     onObjectCreated ? () => onObjectCreated(COMPANIES_ID) : undefined,
   ),
   text(
-    ' object that ships with Twenty, so accounts, domain favicons, and the People relation work for free. ',
+    ' object included in the CRM, so accounts and the People relation can be reused. ',
   ),
   node('customer-file', <FileLink>payload.object.ts</FileLink>),
   text(' points its '),
@@ -208,12 +208,7 @@ const WRAPUP_PARAGRAPH: StreamingSegment[] = [
   text('. Reference: '),
   node(
     'w-docs',
-    <ReferenceLink
-      href="https://twenty.com/developers"
-      onClick={(event) => event.preventDefault()}
-    >
-      Twenty app-building docs
-    </ReferenceLink>,
+    <ReferenceLabel>CRM developer documentation</ReferenceLabel>,
   ),
   text('.'),
 ];

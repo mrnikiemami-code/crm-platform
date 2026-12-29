@@ -18,7 +18,7 @@ import { SettingsProtectedRouteWrapper } from '@/settings/components/SettingsPro
 import { IS_CALENDAR_FEATURE_ENABLED } from '@/settings/constants/IsCalendarFeatureEnabled';
 import { IS_ORGANIZATION_TAB_ENABLED } from '@/settings/admin-panel/constants/IsOrganizationTabEnabled';
 import { IS_APPLICATIONS_SETTINGS_ENABLED } from '@/settings/constants/IsApplicationsSettingsEnabled';
-import { IS_TWENTY_PROMO_ENABLED } from '@/settings/constants/IsTwentyPromoEnabled';
+import { IS_UPSTREAM_PROMO_ENABLED } from '@/settings/constants/IsUpstreamPromoEnabled';
 import { SettingsSkeletonLoader } from '@/settings/components/SettingsSkeletonLoader';
 import { SettingPublicDomain } from '@/settings/domains/components/SettingPublicDomain';
 import { SettingsPath } from 'twenty-shared/types';
@@ -1278,7 +1278,7 @@ const createSettingsRouteElements = ({
       <Route
         path={SettingsPath.Community}
         element={
-          IS_TWENTY_PROMO_ENABLED ? (
+          IS_UPSTREAM_PROMO_ENABLED ? (
             <SettingsCommunity />
           ) : (
             <Navigate to={getSettingsPath(SettingsPath.General)} replace />

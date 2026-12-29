@@ -54,9 +54,7 @@ const assertRankingContract = (apiPartner: ApiPartner): void => {
     typeof apiPartner.rotationKey !== 'string' ||
     apiPartner.rotationKey.length === 0
   ) {
-    throw new Error(
-      `partners API returned no rotationKey for "${apiPartner.slug}" (${JSON.stringify(apiPartner.rotationKey)})`,
-    );
+    throw new Error('Invalid partner ranking fields');
   }
 
   const invalidCount = RANKING_COUNTS.find(
@@ -64,9 +62,7 @@ const assertRankingContract = (apiPartner: ApiPartner): void => {
   );
 
   if (invalidCount !== undefined) {
-    throw new Error(
-      `partners API returned an invalid ${invalidCount} for "${apiPartner.slug}" (${JSON.stringify(apiPartner[invalidCount])})`,
-    );
+    throw new Error('Invalid partner ranking fields');
   }
 };
 
@@ -89,12 +85,12 @@ export async function fetchLiveMarketplacePartners(): Promise<
 
   try {
     data = (await partnersApiFetch('/s/partners')) as ApiResponse;
-  } catch (error) {
-    console.error('[partners-marketplace] live fetch failed:', error);
+  } catch {
+    console.error('[partners-marketplace] live fetch failed.');
     return [];
   }
 
-  const partners = data.partners;
+  const partners = data?.partners;
 
   if (!Array.isArray(partners)) {
     console.error(
@@ -140,8 +136,8 @@ export async function fetchLiveMarketplacePartners(): Promise<
         rotationKey: apiPartner.rotationKey,
       };
     });
-  } catch (error) {
-    console.error('[partners-marketplace] ranking contract broken:', error);
+  } catch {
+    console.error('[partners-marketplace] ranking contract broken.');
     return [];
   }
 }

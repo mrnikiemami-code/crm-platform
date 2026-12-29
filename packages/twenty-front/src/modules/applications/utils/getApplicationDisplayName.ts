@@ -1,7 +1,7 @@
 import { i18n } from '@lingui/core';
 import { msg } from '@lingui/core/macro';
 
-import { isTwentyStandardApplication } from '@/applications/utils/isTwentyStandardApplication';
+import { isCrmStandardApplication } from '@/applications/utils/isCrmStandardApplication';
 import { isWorkspaceCustomApplication } from '@/applications/utils/isWorkspaceCustomApplication';
 import { isDefined } from 'twenty-shared/utils';
 
@@ -39,7 +39,7 @@ export const getApplicationDisplayName = ({
   application: ApplicationLike;
   currentWorkspace: WorkspaceLike | null | undefined;
 }): string => {
-  if (isTwentyStandardApplication(application)) {
+  if (isCrmStandardApplication(application)) {
     return i18n._(msg`Standard`);
   }
 

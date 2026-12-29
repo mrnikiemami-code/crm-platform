@@ -1,7 +1,9 @@
 import { msg } from '@lingui/core/macro';
+import { withSourceMessage } from '@/platform/i18n/with-source-message';
 import { styled } from '@linaria/react';
 
 import { getServerI18n } from '@/platform/i18n/get-server-i18n';
+import { getWebsiteShellConfig } from '@/platform/website-shell-config';
 import { GRADIENT, mediaUp, spacing } from '@/tokens';
 import {
   Body,
@@ -66,6 +68,7 @@ export function ComparePage({
   comparison: CompetitorComparison;
 }) {
   const i18n = getServerI18n();
+  const { appWelcome } = getWebsiteShellConfig();
 
   return (
     <>
@@ -85,18 +88,22 @@ export function ComparePage({
             <IntroMeasure>
               <Body muted size="sm">
                 {i18n._(comparison.intro)}
+                {' '}
+                {i18n._(withSourceMessage(msg`Historical reference figures only, not current CRM or competitor offers. Confirm current prices and features independently.`, `Historical reference figures only, not current CRM or competitor offers. Confirm current prices and features independently.`))}
               </Body>
             </IntroMeasure>
           </HeadingPair>
           <CtaRow>
-            <Button
-              href="https://app.twenty.com/welcome"
-              label={i18n._(msg`Start for free`)}
-              variant="filled"
-            />
+            {appWelcome !== undefined && (
+              <Button
+                href={appWelcome}
+                label={i18n._(msg`Get started`)}
+                variant="filled"
+              />
+            )}
             <Button
               href="/pricing"
-              label={i18n._(msg`See Twenty pricing`)}
+              label={i18n._(withSourceMessage(msg`Explore plan options`, `Explore plan options`))}
               variant="outlined"
             />
           </CtaRow>
@@ -123,11 +130,13 @@ export function ComparePage({
 
       <EngagementBand
         actions={
-          <Button
-            href="https://app.twenty.com/welcome"
-            label={i18n._(msg`Get started`)}
-            variant="filled"
-          />
+          appWelcome !== undefined ? (
+            <Button
+              href={appWelcome}
+              label={i18n._(msg`Get started`)}
+              variant="filled"
+            />
+          ) : undefined
         }
         body={i18n._(comparison.migrationLine)}
         heading={i18n._(msg`Run the comparison on your own data`)}

@@ -11,6 +11,7 @@ permissions:
 
 jobs:
   sync-subprocessors:
+    if: github.ref == 'refs/heads/main' && vars.CRM_DPA_SYNC_ENABLED == 'true' && vars.CRM_DPA_TRUST_API_URL != ''
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
@@ -28,6 +29,8 @@ jobs:
         run: npx nx build twenty-shared
 
       - name: Run sub-processor sync
+        env:
+          CRM_DPA_TRUST_API_URL: ${{ vars.CRM_DPA_TRUST_API_URL }}
         run: npx nx run twenty-server:ts-node-no-deps-transpile-only -- ./scripts/dpa-sync-subprocessors.ts
 
       - name: Check for changes
@@ -47,10 +50,10 @@ jobs:
           commit-message: 'chore: sync DPA sub-processors from trust center'
           title: 'chore: sync DPA sub-processors from trust center'
           body: |
-            Automated weekly sync of `subprocessors.json` from Twenty's Trust Center (OneLeet).
+            Automated weekly sync of `subprocessors.json` from the configured CRM Trust Center (OneLeet).
 
             This keeps the DPA's Annex C (the SCC Annex III list of Sub-Processors) in
-            lockstep with the canonical list at https://trust.twenty.com — the Trust
+            lockstep with the owner-approved CRM list — the Trust
             Center is the single source of truth; this file is generated from it.
 
             **Please review before merging** — confirm the added/removed Sub-Processors
@@ -60,20 +63,33 @@ jobs:
           labels: automated
           delete-branch: true
 
-      - name: Mint twenty-infra dispatch token
+      - name: Validate CRM dispatch destination
+        id: crm-destination
+        if: (steps.changes.outputs.changed == 'true') && vars.CRM_AUTOMATION_ENABLED == 'true' && github.repository_owner != 'twentyhq' && vars.CRM_INFRA_REPOSITORY != ''
+        env:
+          CRM_REPOSITORY: ${{ vars.CRM_INFRA_REPOSITORY }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$CRM_REPOSITORY" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]]; then
+            echo "::error::Configure one CRM repository name, not an owner, URL or list"
+            exit 1
+          fi
+
+      - name: Mint CRM dispatch token
         id: app-token
-        if: steps.changes.outputs.changed == 'true'
+        if: (steps.changes.outputs.changed == 'true') && vars.CRM_AUTOMATION_ENABLED == 'true' && github.repository_owner != 'twentyhq' && vars.CRM_INFRA_REPOSITORY != '' && steps.crm-destination.outcome == 'success'
         uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
         with:
-          client-id: ${{ vars.TWENTY_WORKFLOW_DISPATCHER_CLIENT_ID }}
-          private-key: ${{ secrets.TWENTY_WORKFLOW_DISPATCHER_PRIVATE_KEY }}
-          owner: twentyhq
-          repositories: twenty-infra
+          client-id: ${{ vars.CRM_WORKFLOW_DISPATCHER_CLIENT_ID }}
+          private-key: ${{ secrets.CRM_WORKFLOW_DISPATCHER_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ vars.CRM_INFRA_REPOSITORY }}
           permission-actions: write
 
       - name: Trigger automerge
-        if: steps.changes.outputs.changed == 'true'
+        if: (steps.changes.outputs.changed == 'true') && steps.app-token.outcome == 'success' && steps.app-token.outputs.token != ''
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          CRM_DESTINATION: ${{ github.repository_owner }}/${{ vars.CRM_INFRA_REPOSITORY }}
         run: |
-          gh workflow run automerge-i18n.yaml --repo twentyhq/twenty-infra --ref main
+          gh workflow run automerge-i18n.yaml --repo "$CRM_DESTINATION" --ref main

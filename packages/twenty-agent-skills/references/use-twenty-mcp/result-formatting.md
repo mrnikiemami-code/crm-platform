@@ -29,7 +29,7 @@ learn_tools -> execute_tool
 
 ## Workspace Origin
 
-Record links need a workspace origin, such as `https://example.twenty.com` or `http://workspace.localhost:3001`.
+Record links need a workspace origin, such as `https://crm.example.com` or `http://workspace.localhost:3001`.
 
 - If the user provides the workspace URL, use that origin after removing any trailing `/mcp`.
 - If the selected MCP server URL is visible, derive the origin from it by removing the trailing `/mcp`.
@@ -156,8 +156,8 @@ I found 5 recent opportunities, sorted by last updated date.
 
 | Logo | Name | Stage | Amount | Last updated |
 | :---: | :--- | :--- | ---: | :--- |
-| ![Acme icon](https://example.com/favicon.ico) | [Acme renewal](https://example.twenty.com/object/opportunity/record-id-1) | Negotiation | EUR 12,450 | May 5, 2026, 11:43 AM |
-| ![Globex icon](https://globex.example/favicon.ico) | [Globex expansion](https://example.twenty.com/object/opportunity/record-id-2) | Discovery | EUR 8,000 | May 4, 2026, 4:10 PM |
+| ![Acme icon](https://example.com/favicon.ico) | [Acme renewal](https://crm.example.com/object/opportunity/record-id-1) | Negotiation | EUR 12,450 | May 5, 2026, 11:43 AM |
+| ![Globex icon](https://globex.example/favicon.ico) | [Globex expansion](https://crm.example.com/object/opportunity/record-id-2) | Discovery | EUR 8,000 | May 4, 2026, 4:10 PM |
 ```
 
 For recent companies with `recordReferences`, link the company name:
@@ -173,7 +173,7 @@ I found 5 recent companies, sorted by Created.
 Use a labelled block for one important record:
 
 ```markdown
-**[Acme renewal](https://example.twenty.com/object/opportunity/record-id-1)**
+**[Acme renewal](https://crm.example.com/object/opportunity/record-id-1)**
 
 - Stage: Negotiation
 - Amount: EUR 12,450

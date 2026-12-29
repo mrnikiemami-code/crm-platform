@@ -201,6 +201,12 @@ export {
 export { formatToShortNumber } from './format/formatToShortNumber';
 export { fromArrayToUniqueKeyRecord } from './from-array-to-unique-key-record.util';
 export { fromArrayToValuesByKeyRecord } from './fromArrayToValuesByKeyRecord.util';
+export {
+  getMarketplaceDisplayHttpUrl,
+  getMarketplaceSupportEmail,
+  getMarketplaceDisplayAssetUrl,
+  getMarketplaceMarkdownHref,
+} from './getMarketplaceDisplayLinks';
 export { getUrlSafely } from './getUrlSafely';
 export {
   getNodeTypename,
@@ -208,6 +214,11 @@ export {
   getEdgeTypename,
   getGroupByConnectionTypename,
 } from './graphql/graphql-get-typename.util';
+export { isLocalReportingEndpoint } from './isLocalReportingEndpoint';
+export {
+  BLOCKED_OUTBOUND_DOMAINS,
+  isBlockedOutboundHost,
+} from './isBlockedOutboundHost';
 export { getImageAbsoluteURI } from './image/getImageAbsoluteURI';
 export { getLinkFaviconUrl } from './image/getLinkFaviconUrl';
 export {
@@ -326,6 +337,7 @@ export type { SearchableFieldType } from './validation/isSearchableFieldType';
 export { isSearchableFieldType } from './validation/isSearchableFieldType';
 export { isTagColor } from './validation/isTagColor';
 export { isValidLocale } from './validation/isValidLocale';
+export { isValidCrmSubdomain } from './validation/isValidCrmSubdomain';
 export { isValidTwentySubdomain } from './validation/isValidTwentySubdomain';
 export { isValidUuid } from './validation/isValidUuid';
 export { isValidVariable } from './validation/isValidVariable';

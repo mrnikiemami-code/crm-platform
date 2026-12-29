@@ -1,7 +1,6 @@
 import {
   TWENTY_ICON_DICTIONARY,
   TWENTY_ICON_DICTIONARY_CATEGORIES,
-  TWENTY_ICON_DICTIONARY_FIGMA_URL,
   type TwentyIconDictionaryEntry,
 } from '../constants/TwentyIconDictionary';
 
@@ -26,11 +25,11 @@ export const generateTwentyIconDictionaryMarkdown = () => {
     ].join('\n');
   }).join('\n\n');
 
-  return `# Twenty Icon Dictionary
+  return `# CRM Icon Dictionary
 
 <!-- This file is generated. Edit constants/TwentyIconDictionary.ts, then run: npx nx generateIconDictionary twenty-ui -->
 
-This is the canonical engineering reference for icons that represent Twenty product concepts. The [Figma dictionary](${TWENTY_ICON_DICTIONARY_FIGMA_URL}) is the visual reference; the typed manifest in [\`constants/TwentyIconDictionary.ts\`](./constants/TwentyIconDictionary.ts) is the code source of truth.
+The local icon manifest in [\`constants/TwentyIconDictionary.ts\`](./constants/TwentyIconDictionary.ts) is the code source of truth.
 
 ## Selection rules
 
@@ -51,7 +50,7 @@ ${categorySections}
 ## Updating the dictionary
 
 1. Update the typed manifest in \`constants/TwentyIconDictionary.ts\`.
-2. Confirm the visual choice in the linked Figma dictionary.
+2. Confirm the visual choice in the local icon gallery.
 3. Run \`npx nx generateIconDictionary twenty-ui\`.
 4. Review the \`UI/Icon/Icon Dictionary\` Storybook story.
 5. Run \`npx vitest run --root packages/twenty-ui --project unit src/icon/__tests__/TwentyIconDictionary.test.ts\`.

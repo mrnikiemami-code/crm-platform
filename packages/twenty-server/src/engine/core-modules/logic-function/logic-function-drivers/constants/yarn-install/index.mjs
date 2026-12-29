@@ -31,11 +31,21 @@ const runYarnInstall = async (nodejsDir) => {
   // Lambda runs as a sandboxed user whose $HOME doesn't exist.
   // Yarn needs a writable HOME for its global cache/config.
   cleanEnv.HOME = '/tmp';
+  // Never re-exec the copied yarnPath without the trusted preload.
+  cleanEnv.YARN_IGNORE_PATH = '1';
 
   try {
     await execFilePromise(
       process.execPath,
-      [YARN_ENGINE_PATH, 'workspaces', 'focus', '--all', '--production'],
+      [
+        '--require',
+        join(YARN_ENGINE_DIR, '.yarn/check-destination.cjs'),
+        YARN_ENGINE_PATH,
+        'workspaces',
+        'focus',
+        '--all',
+        '--production',
+      ],
       {
         cwd: nodejsDir,
         env: cleanEnv,

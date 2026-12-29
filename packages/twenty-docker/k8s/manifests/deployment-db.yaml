@@ -27,8 +27,8 @@ spec:
             claimName: twentycrm-db-pvc
       containers:
         - name: twentycrm
-          image: twentycrm/twenty-postgres-spilo:latest
-          imagePullPolicy: Always
+          image: crm-spilo:local
+          imagePullPolicy: Never
           env:
             - name: PGUSER_SUPERUSER
               value: "postgres"

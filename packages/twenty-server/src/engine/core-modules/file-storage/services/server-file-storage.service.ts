@@ -118,10 +118,11 @@ export class ServerFileStorageService {
   }
 
   async readServerFile({
+    publicLogoOnly = false,
     fileFolder,
     applicationRegistrationId,
     resourcePath,
-  }: ServerResourceIdentifier): Promise<{
+  }: ServerResourceIdentifier & { publicLogoOnly?: boolean }): Promise<{
     stream: Readable;
     mimeType: string;
   }> {
@@ -143,6 +144,22 @@ export class ServerFileStorageService {
     if (!isDefined(serverFile)) {
       throw new FileStorageException(
         `Server file ${fileFolder}/${applicationRegistrationId}/${resourcePath} not found`,
+        FileStorageExceptionCode.FILE_NOT_FOUND,
+      );
+    }
+
+    // Never expose old gallery files through a saved registration URL.
+    if (
+      publicLogoOnly &&
+      !(await this.serverFileRepository.existsBy({
+        id: serverFile.id,
+        workspaceId: IsNull(),
+        applicationRegistrationId,
+        applicationRegistration: { logoFileId: serverFile.id },
+      }))
+    ) {
+      throw new FileStorageException(
+        'File not found',
         FileStorageExceptionCode.FILE_NOT_FOUND,
       );
     }

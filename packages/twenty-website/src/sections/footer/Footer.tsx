@@ -2,7 +2,9 @@ import { styled } from '@linaria/react';
 
 import { FooterBackdrop } from './FooterBackdrop';
 
-import { TwentyLogo } from '@/icons';
+import { CrmLogo } from '@/icons/CrmLogo';
+import { getWebsiteShellConfig } from '@/platform/website-shell-config';
+import { getFooter } from './footer.data';
 import { color, mediaUp, spacing } from '@/tokens';
 import { Container } from '@/ui';
 
@@ -50,15 +52,16 @@ const Card = styled.div`
 `;
 
 export function Footer() {
+  const footer = getFooter(getWebsiteShellConfig());
   return (
     <FooterRoot data-menu-surface="" data-scheme="dark">
       <StageContainer>
         <FooterBackdrop />
         <Card data-scheme="light">
           <NotchedCardShape />
-          <TwentyLogo sizePx={40} />
-          <FooterNav />
-          <FooterBottom />
+          <CrmLogo sizePx={40} />
+          <FooterNav navGroups={footer.navGroups} />
+          <FooterBottom socialLinks={footer.socialLinks} />
         </Card>
       </StageContainer>
     </FooterRoot>

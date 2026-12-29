@@ -24,8 +24,9 @@ import { FileUrlService } from 'src/engine/core-modules/file/file-url/file-url.s
 import { FileService } from 'src/engine/core-modules/file/services/file.service';
 import { JwtWrapperService } from 'src/engine/core-modules/jwt/services/jwt-wrapper.service';
 import { SecureHttpClientService } from 'src/engine/core-modules/secure-http-client/secure-http-client.service';
+import { buildCrmPythonCode } from 'src/engine/core-modules/tool/tools/code-interpreter-tool/build-crm-python-code.util';
 import { CodeInterpreterInputZodSchema } from 'src/engine/core-modules/tool/tools/code-interpreter-tool/code-interpreter-tool.schema';
-import { TWENTY_MCP_HELPER } from 'src/engine/core-modules/tool/tools/code-interpreter-tool/twenty-mcp-helper.const';
+import { getCodeInterpreterServerUrl } from 'src/engine/core-modules/tool/tools/code-interpreter-tool/get-code-interpreter-server-url.util';
 import {
   type CodeInterpreterFileInput,
   type CodeInterpreterInput,
@@ -112,26 +113,25 @@ export class CodeInterpreterTool implements Tool {
         this.buildExecutionState(executionId, 'running', code, '', '', []),
       );
 
-      const serverUrl = this.twentyConfigService.get('SERVER_URL');
+      const serverUrl = getCodeInterpreterServerUrl(
+        this.twentyConfigService.get('SERVER_URL'),
+      );
+
       const sessionToken = await this.generateSessionToken(
         workspaceId,
         userId,
         userWorkspaceId,
       );
 
-      this.logger.debug(
-        `MCP session: workspaceId=${workspaceId}, userId=${userId}, userWorkspaceId=${userWorkspaceId}, serverUrl=${serverUrl}`,
-      );
-
-      const codeWithHelper = TWENTY_MCP_HELPER + '\n\n' + code;
+      const codeWithHelper = buildCrmPythonCode(code);
 
       const result = await this.codeInterpreterService.execute(
         codeWithHelper,
         inputFiles,
         {
           env: {
-            TWENTY_SERVER_URL: serverUrl,
-            TWENTY_API_TOKEN: sessionToken,
+            CRM_SERVER_URL: serverUrl,
+            CRM_API_TOKEN: sessionToken,
           },
           sessionId: threadId ? `${workspaceId}:${threadId}` : undefined,
         },

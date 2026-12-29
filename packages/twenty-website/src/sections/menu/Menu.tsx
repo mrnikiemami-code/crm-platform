@@ -8,7 +8,8 @@ import { css } from '@linaria/core';
 import { styled } from '@linaria/react';
 import { useCallback, useState } from 'react';
 
-import { TwentyLogo } from '@/icons';
+import { CrmLogo } from '@/icons/CrmLogo';
+import { useWebsiteShellConfig } from '@/platform/WebsiteShellConfigProvider';
 import { type CommunityStats } from '@/platform/community';
 import { LocalizedLink } from '@/platform/i18n/LocalizedLink';
 import { MENU_STYLE_BACKGROUND_VAR, useMenuStyle } from '@/platform/menu-style';
@@ -30,7 +31,7 @@ import { Button, Container, IconButton } from '@/ui';
 import { MenuDrawer } from './components/MenuDrawer';
 import { MenuNav } from './components/MenuNav';
 import { MenuSocial } from './components/MenuSocial';
-import { MENU } from './data/menu';
+import { getMenu } from './data/menu';
 import { CloseDrawerOnDesktopEffect } from './effect-components/CloseDrawerOnDesktopEffect';
 import { ScrollStateEffect } from './effect-components/ScrollStateEffect';
 
@@ -112,6 +113,7 @@ export type MenuProps = {
 
 export function Menu({ communityStats, scheme = 'light' }: MenuProps) {
   const { i18n } = useLingui();
+  const menu = getMenu(useWebsiteShellConfig());
   const { activeScheme, override } = useMenuStyle();
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [isElevated, setIsElevated] = useState(false);
@@ -144,25 +146,29 @@ export function Menu({ communityStats, scheme = 'light' }: MenuProps) {
               nativeButton={false}
               render={<LogoLink aria-label={i18n._(msg`Home`)} href="/" />}
             >
-              <TwentyLogo sizePx={40} />
+              <CrmLogo sizePx={40} />
             </Drawer.Close>
-            <MenuNav items={MENU.navItems} />
-            <MenuSocial links={MENU.socialLinks} stats={communityStats} />
-            <DesktopActions>
-              <Button
-                href={MENU.appUrl}
-                label={i18n._(msg`Log in`)}
-                size="small"
-                variant="outlined"
-              />
-              <Button
-                href={MENU.appUrl}
-                label={i18n._(msg`Get started`)}
-                size="small"
-              />
-            </DesktopActions>
+            <MenuNav items={menu.navItems} />
+            <MenuSocial links={menu.socialLinks} stats={communityStats} />
+            {menu.appUrl !== undefined && (
+              <DesktopActions>
+                <Button
+                  href={menu.appUrl}
+                  label={i18n._(msg`Log in`)}
+                  size="small"
+                  variant="outlined"
+                />
+                <Button
+                  href={menu.appUrl}
+                  label={i18n._(msg`Get started`)}
+                  size="small"
+                />
+              </DesktopActions>
+            )}
             <MobileActions>
-              <Button href={MENU.appUrl} label={i18n._(msg`Get started`)} />
+              {menu.appUrl !== undefined && (
+                <Button href={menu.appUrl} label={i18n._(msg`Get started`)} />
+              )}
               <IconButton
                 ariaLabel={
                   isDrawerOpen
@@ -182,9 +188,10 @@ export function Menu({ communityStats, scheme = 'light' }: MenuProps) {
         </Container>
       </header>
       <MenuDrawer
+        appUrl={menu.appUrl}
         scheme={resolvedScheme}
-        navItems={MENU.navItems}
-        socialLinks={MENU.socialLinks}
+        navItems={menu.navItems}
+        socialLinks={menu.socialLinks}
         stats={communityStats}
       />
     </Drawer.Root>

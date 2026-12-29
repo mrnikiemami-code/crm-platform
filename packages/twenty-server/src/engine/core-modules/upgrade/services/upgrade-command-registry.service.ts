@@ -7,7 +7,7 @@ import {
   TWENTY_ALL_VERSIONS,
   type TwentyAllVersion,
 } from 'src/engine/core-modules/upgrade/constants/twenty-all-versions.constant';
-import { TWENTY_CROSS_UPGRADE_SUPPORTED_VERSIONS } from 'src/engine/core-modules/upgrade/constants/twenty-cross-upgrade-supported-version.constant';
+import { CRM_CROSS_UPGRADE_SUPPORTED_VERSIONS } from 'src/engine/core-modules/upgrade/constants/crm-cross-upgrade-supported-version.constant';
 import { TWENTY_CURRENT_VERSION } from 'src/engine/core-modules/upgrade/constants/twenty-current-version.constant';
 import { TWENTY_NEXT_VERSIONS } from 'src/engine/core-modules/upgrade/constants/twenty-next-versions.constant';
 import { TWENTY_PREVIOUS_VERSIONS } from 'src/engine/core-modules/upgrade/constants/twenty-previous-versions.constant';
@@ -170,7 +170,7 @@ export class UpgradeCommandRegistryService implements OnModuleInit {
 
       if (totalCount > 0) {
         const crossUpgradeLabel = (
-          TWENTY_CROSS_UPGRADE_SUPPORTED_VERSIONS as readonly string[]
+          CRM_CROSS_UPGRADE_SUPPORTED_VERSIONS as readonly string[]
         ).includes(version)
           ? 'cross-upgrade supported'
           : 'pre-release';
@@ -195,13 +195,13 @@ export class UpgradeCommandRegistryService implements OnModuleInit {
   }
 
   getCrossUpgradeSupportedFastInstanceCommands(): RegisteredFastInstanceCommand[] {
-    return TWENTY_CROSS_UPGRADE_SUPPORTED_VERSIONS.flatMap(
+    return CRM_CROSS_UPGRADE_SUPPORTED_VERSIONS.flatMap(
       (version) => this.getBundleForVersion(version).fastInstanceCommands,
     );
   }
 
   getCrossUpgradeSupportedSlowInstanceCommands(): RegisteredSlowInstanceCommand[] {
-    return TWENTY_CROSS_UPGRADE_SUPPORTED_VERSIONS.flatMap(
+    return CRM_CROSS_UPGRADE_SUPPORTED_VERSIONS.flatMap(
       (version) => this.getBundleForVersion(version).slowInstanceCommands,
     );
   }
@@ -255,7 +255,7 @@ export class UpgradeCommandRegistryService implements OnModuleInit {
   private validateAtLeastOneVersionBundleHasWorkspaceCommands(): void {
     let hasWorkspaceCommands = false;
 
-    for (const version of TWENTY_CROSS_UPGRADE_SUPPORTED_VERSIONS) {
+    for (const version of CRM_CROSS_UPGRADE_SUPPORTED_VERSIONS) {
       const bundle = this.getBundleForVersion(version);
 
       if (bundle.workspaceCommands.length > 0) {

@@ -1,4 +1,4 @@
-import { isTwentyStandardApplication } from '@/applications/utils/isTwentyStandardApplication';
+import { isCrmStandardApplication } from '@/applications/utils/isCrmStandardApplication';
 import { isWorkspaceCustomApplication } from '@/applications/utils/isWorkspaceCustomApplication';
 import { currentWorkspaceState } from '@/auth/states/currentWorkspaceState';
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
@@ -19,7 +19,7 @@ export const useIsThirdPartyApplication = (
 
   return (
     isDefined(application) &&
-    !isTwentyStandardApplication(application) &&
+    !isCrmStandardApplication(application) &&
     !isWorkspaceCustomApplication(application, currentWorkspace)
   );
 };

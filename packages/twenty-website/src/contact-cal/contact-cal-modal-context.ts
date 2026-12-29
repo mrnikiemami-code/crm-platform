@@ -3,6 +3,7 @@
 import { createContext } from 'react';
 
 export type ContactCalModalContextValue = {
+  isAvailable: boolean;
   openContactCalModal: () => void;
 };
 

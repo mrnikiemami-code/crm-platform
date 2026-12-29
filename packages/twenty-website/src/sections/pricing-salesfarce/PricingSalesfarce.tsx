@@ -1,5 +1,6 @@
 import { styled } from '@linaria/react';
 import { msg } from '@lingui/core/macro';
+import { withSourceMessage } from '@/platform/i18n/with-source-message';
 
 import { getServerI18n } from '@/platform/i18n/get-server-i18n';
 import { LocalizedLink } from '@/platform/i18n/LocalizedLink';
@@ -17,19 +18,25 @@ import { SALESFARCE_DATA } from './salesfarce-data';
 import { SalesfarceFlow } from './SalesfarceFlow';
 
 const COMPARE_LINKS = [
-  { label: msg`Twenty vs HubSpot`, href: '/compare-pricing/hubspot' },
-  { label: msg`Twenty vs Salesforce`, href: '/compare-pricing/salesforce' },
+  { label: withSourceMessage(msg`Reference comparison: HubSpot`, `Reference comparison: HubSpot`), href: '/compare-pricing/hubspot' },
+  { label: withSourceMessage(msg`Reference comparison: Salesforce`, `Reference comparison: Salesforce`), href: '/compare-pricing/salesforce' },
   {
-    label: msg`Twenty vs SAP Sales Cloud`,
+    label: withSourceMessage(
+      msg`Reference comparison: SAP Sales Cloud`,
+      `Reference comparison: SAP Sales Cloud`,
+    ),
     href: '/compare-pricing/sap-sales-cloud',
   },
-  { label: msg`Twenty vs Pipedrive`, href: '/compare-pricing/pipedrive' },
+  { label: withSourceMessage(msg`Reference comparison: Pipedrive`, `Reference comparison: Pipedrive`), href: '/compare-pricing/pipedrive' },
   {
-    label: msg`Twenty vs Microsoft Dynamics`,
+    label: withSourceMessage(
+      msg`Reference comparison: Microsoft Dynamics`,
+      `Reference comparison: Microsoft Dynamics`,
+    ),
     href: '/compare-pricing/microsoft-dynamics',
   },
   // Attio comparison parked, may return:
-  // { label: msg`Twenty vs Attio`, href: '/compare-pricing/attio' },
+  // { label: msg`Reference comparison: Attio`, href: '/compare-pricing/attio' },
 ];
 
 const Grid = styled.div`
@@ -126,7 +133,7 @@ export function PricingSalesfarce() {
       <Grid>
         <CopyColumn>
           <Heading as="h2" size="lg" weight="light">
-            {i18n._(msg`Compare *the real cost*`)}
+            {i18n._(withSourceMessage(msg`Explore *cost comparisons*`, `Explore *cost comparisons*`))}
           </Heading>
           <Body muted size="sm">
             {i18n._(SALESFARCE_DATA.body)}

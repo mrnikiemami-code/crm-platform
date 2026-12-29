@@ -25,8 +25,7 @@ import { DropdownMenuItemsContainer } from '@/ui/layout/dropdown/components/Drop
 import { DropdownMenuSeparator } from '@/ui/layout/dropdown/components/DropdownMenuSeparator';
 import { useCloseDropdown } from '@/ui/layout/dropdown/hooks/useCloseDropdown';
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
-import { DEFAULT_WORKSPACE_LOGO } from '@/ui/navigation/navigation-drawer/constants/DefaultWorkspaceLogo';
-import { getAbsoluteImageUrl } from '~/utils/image/getAbsoluteImageUrl';
+import { getWorkspaceLogoUrl } from '~/utils/image/getAbsoluteImageUrl';
 
 const SPENDER_DROPDOWN_ID = 'usage-limit-spender';
 
@@ -72,9 +71,7 @@ export const SettingsBillingLimitSpenderSelect = ({
     : [];
 
   const workspaceName = currentWorkspace?.displayName ?? t`Workspace`;
-  const workspaceAvatarUrl = getAbsoluteImageUrl(
-    currentWorkspace?.logo ?? DEFAULT_WORKSPACE_LOGO,
-  );
+  const workspaceAvatarUrl = getWorkspaceLogoUrl(currentWorkspace?.logo);
 
   const resetNavigation = () => setBrowsedSpenderType(null);
 

@@ -1,5 +1,6 @@
 import { styled } from '@linaria/react';
 import { type CSSProperties } from 'react';
+import { getMarketplaceDisplayAssetUrl } from 'twenty-shared/utils';
 
 import {
   color,
@@ -57,10 +58,12 @@ export function AppLogo({
     fontSize: `${Math.round(size * 0.42)}px`,
   };
 
+  const displayLogoUrl = getMarketplaceDisplayAssetUrl(logoUrl);
+
   return (
     <LogoBlock style={style}>
-      {logoUrl !== undefined && logoUrl.length > 0 ? (
-        <LogoImage src={logoUrl} alt={`${name} logo`} loading={loading} />
+      {displayLogoUrl !== undefined ? (
+        <LogoImage src={displayLogoUrl} alt={`${name} logo`} loading={loading} />
       ) : (
         getInitial(name)
       )}

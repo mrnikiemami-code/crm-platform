@@ -9,7 +9,7 @@ import { resolvePublishedHelpUrl } from 'src/engine/core-modules/well-known/util
 import { TwentyConfigService } from 'src/engine/core-modules/twenty-config/twenty-config.service';
 import { NoPermissionGuard } from 'src/engine/guards/no-permission.guard';
 import { PublicEndpointGuard } from 'src/engine/guards/public-endpoint.guard';
-import { getRequestBaseUrl } from 'src/utils/get-request-base-url.util';
+import { DiscoveryOriginService } from 'src/engine/core-modules/well-known/discovery-origin.service';
 import { extractVersionMajorMinorPatch } from 'src/utils/version/extract-version-major-minor-patch';
 
 const DISCOVERY_CACHE_CONTROL = 'public, max-age=3600';
@@ -17,20 +17,27 @@ const FALLBACK_SERVER_VERSION = '0.0.0';
 
 @Controller(ApiPath.WellKnown)
 export class WellKnownController {
-  constructor(private readonly twentyConfigService: TwentyConfigService) {}
+  constructor(
+    private readonly twentyConfigService: TwentyConfigService,
+    private readonly discoveryOrigin: DiscoveryOriginService,
+  ) {}
 
   @Get('mcp/server-card.json')
   @UseGuards(PublicEndpointGuard, NoPermissionGuard)
   @Header('Cache-Control', DISCOVERY_CACHE_CONTROL)
-  getMcpServerCard(@Req() request: Request) {
+  async getMcpServerCard(@Req() request: Request) {
     const version =
       extractVersionMajorMinorPatch(
         this.twentyConfigService.get('APP_VERSION'),
       ) ?? FALLBACK_SERVER_VERSION;
 
     return buildMcpServerCard({
-      baseUrl: getRequestBaseUrl(request),
+      baseUrl: await this.discoveryOrigin.resolve(request),
       version,
+      publishedHelpUrl: resolvePublishedHelpUrl({
+        frontendUrl: this.twentyConfigService.get('FRONTEND_URL'),
+        serverUrl: this.twentyConfigService.get('SERVER_URL'),
+      }),
     });
   }
 
@@ -42,17 +49,14 @@ export class WellKnownController {
     'application/linkset+json; profile="https://www.rfc-editor.org/info/rfc9727"',
   )
   @Header('Cache-Control', DISCOVERY_CACHE_CONTROL)
-  getApiCatalog(@Req() request: Request): string {
-    // API anchors/descriptors follow the host that serves them; the help link
-    // follows validated installation configuration, so a spoofed Host cannot
-    // redirect readers and a split API/front deployment points at the UI.
+  async getApiCatalog(@Req() request: Request): Promise<string> {
     const helpUrl = resolvePublishedHelpUrl({
       frontendUrl: this.twentyConfigService.get('FRONTEND_URL'),
       serverUrl: this.twentyConfigService.get('SERVER_URL'),
     });
 
     return JSON.stringify(
-      buildApiCatalog(getRequestBaseUrl(request), helpUrl),
+      buildApiCatalog(await this.discoveryOrigin.resolve(request), helpUrl),
       null,
       2,
     );

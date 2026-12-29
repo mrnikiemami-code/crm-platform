@@ -14,6 +14,9 @@ import { IsNull, Not, Repository } from 'typeorm';
 import { v4 } from 'uuid';
 import { z } from 'zod';
 
+import { buildRegistryMetadataUrl } from 'src/engine/core-modules/application/application-marketplace/utils/build-registry-metadata-url.util';
+import { getRegistryHttpClientOptions } from 'src/engine/core-modules/application/application-marketplace/utils/get-registry-http-client-options.util';
+import { getRegistryTarballDestination } from 'src/engine/core-modules/application/application-marketplace/utils/registry-url.util';
 import { assertValidNpmPackageName } from 'src/engine/core-modules/application/application-package/utils/assert-valid-npm-package-name.util';
 import { extractTarballSecurely } from 'src/engine/core-modules/application/application-package/utils/extract-tarball-securely.util';
 import { assertValidNpmVersionSpec } from 'src/engine/core-modules/application/application-package/utils/is-valid-npm-version-spec.util';
@@ -33,7 +36,7 @@ import { SecureHttpClientService } from 'src/engine/core-modules/secure-http-cli
 import { TwentyConfigService } from 'src/engine/core-modules/twenty-config/twenty-config.service';
 import { streamToBuffer } from 'src/utils/stream-to-buffer';
 
-const APP_FETCHER_TMPDIR = join(tmpdir(), 'twenty-app-fetcher');
+const APP_FETCHER_TMPDIR = join(tmpdir(), 'crm-app-fetcher');
 const RESOLUTION_TIMEOUT_MS = 30_000;
 
 export type ResolvedPackage = {
@@ -284,31 +287,43 @@ export class ApplicationPackageFetcherService implements OnModuleInit {
     }
   }
 
+  private getRegistryClient() {
+    return this.secureHttpClientService.getHttpClient({
+      ...getRegistryHttpClientOptions(),
+      timeout: RESOLUTION_TIMEOUT_MS,
+    });
+  }
+
   private async fetchTarballUrl(
     registryUrl: string,
     sourcePackage: string,
     versionSpec: string,
     authToken?: string,
   ): Promise<string> {
-    const encodedName = encodeURIComponent(sourcePackage);
-    const encodedVersionSpec = encodeURIComponent(versionSpec);
-    const baseUrl = registryUrl.replace(/\/$/, '');
-    const metadataUrl = `${baseUrl}/${encodedName}/${encodedVersionSpec}`;
+    let metadataUrl: string;
+
+    try {
+      metadataUrl = buildRegistryMetadataUrl({
+        registryUrl,
+        packageName: sourcePackage,
+        versionSpec,
+      });
+    } catch {
+      throw new ApplicationException(
+        'Package registry URL is not configured or package path is invalid',
+        ApplicationExceptionCode.PACKAGE_RESOLUTION_FAILED,
+      );
+    }
 
     const headers: Record<string, string> = {
       Accept: 'application/json',
     };
 
-    const httpClient = this.secureHttpClientService.getHttpClient({
-      timeout: RESOLUTION_TIMEOUT_MS,
-      ...(isDefined(authToken)
-        ? {
-            headers: {
-              Authorization: `Bearer ${authToken}`,
-            },
-          }
-        : {}),
-    });
+    if (authToken) {
+      headers.Authorization = `Bearer ${authToken}`;
+    }
+
+    const httpClient = this.getRegistryClient();
 
     let response;
 
@@ -360,18 +375,29 @@ export class ApplicationPackageFetcherService implements OnModuleInit {
   ): Promise<Buffer> {
     const headers: Record<string, string> = {};
 
-    const isSameHost = new URL(tarballUrl).host === new URL(registryUrl).host;
+    let destination: ReturnType<typeof getRegistryTarballDestination>;
 
-    if (authToken && isSameHost) {
+    try {
+      destination = getRegistryTarballDestination({
+        tarballUrl,
+        registryUrl,
+        cdnBaseUrl: this.twentyConfigService.get('APP_REGISTRY_CDN_URL'),
+      });
+    } catch {
+      throw new ApplicationException(
+        'Package download origin or path is not configured',
+        ApplicationExceptionCode.PACKAGE_RESOLUTION_FAILED,
+      );
+    }
+
+    if (authToken && destination.sendRegistryToken) {
       headers['Authorization'] = `Bearer ${authToken}`;
     }
 
-    const httpClient = this.secureHttpClientService.getHttpClient({
-      timeout: RESOLUTION_TIMEOUT_MS,
-    });
+    const httpClient = this.getRegistryClient();
 
     try {
-      const response = await httpClient.get(tarballUrl, {
+      const response = await httpClient.get(destination.url, {
         headers,
         responseType: 'arraybuffer',
       });
@@ -379,7 +405,7 @@ export class ApplicationPackageFetcherService implements OnModuleInit {
       return Buffer.from(response.data);
     } catch (error) {
       throw new ApplicationException(
-        `Failed to download tarball: ${isAxiosError(error) ? error.response?.status : error}`,
+        `Failed to download tarball: ${isAxiosError(error) ? (error.response?.status ?? 'unknown error') : 'unknown error'}`,
         ApplicationExceptionCode.PACKAGE_RESOLUTION_FAILED,
       );
     }

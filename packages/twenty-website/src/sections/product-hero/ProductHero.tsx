@@ -2,13 +2,14 @@ import { msg } from '@lingui/core/macro';
 
 import { TalkToUsButton } from '@/contact-cal';
 import { getServerI18n } from '@/platform/i18n/get-server-i18n';
-import { SITE_URLS } from '@/platform/site-urls';
+import { getWebsiteShellConfig } from '@/platform/website-shell-config';
 
 import { AI_HERO_TABS } from './ai-hero-tabs';
 import { HeroVisualScroll } from './HeroVisualScroll';
 
 export function ProductHero() {
   const i18n = getServerI18n();
+  const { appWelcome } = getWebsiteShellConfig();
 
   return (
     <HeroVisualScroll
@@ -16,7 +17,7 @@ export function ProductHero() {
         msg`Ask questions, automate tasks, and get insights with AI that understands your data and helps you move faster every day, end to end across teams.`,
       )}
       aiHeading={i18n._(msg`...with AI that actually helps you *work faster*`)}
-      ctaHref={SITE_URLS.appWelcome}
+      ctaHref={appWelcome}
       ctaLabel={i18n._(msg`Get started`)}
       introBody={i18n._(
         msg`Track relationships, manage pipelines, and take action quickly with an intuitive CRM that helps your team move faster from day one with confidence.`,

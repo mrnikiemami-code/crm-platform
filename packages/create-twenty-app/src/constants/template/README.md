@@ -29,6 +29,6 @@ Notable changes are documented in [CHANGELOG.md](CHANGELOG.md).
 
 ## Learn more
 
-- [Twenty Apps documentation](https://docs.twenty.com/developers/extend/apps/getting-started/quick-start)
+- [Project setup](./SETUP.md)
 - [twenty-sdk CLI reference](https://www.npmjs.com/package/twenty-sdk)
 - [Discord](https://discord.gg/cx5n4Jzs57)

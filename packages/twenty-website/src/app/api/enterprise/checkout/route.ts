@@ -1,18 +1,22 @@
 import { NextResponse } from 'next/server';
 
-import { getEnterprisePriceId, getStripeClient } from '@/platform/enterprise';
+import {
+  getEnterpriseConfigError,
+  getEnterprisePriceId,
+  getStripeClient,
+} from '@/platform/enterprise';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(request: Request) {
-  if (!process.env.STRIPE_SECRET_KEY) {
-    console.error(
-      '[enterprise-checkout] 503 — STRIPE_SECRET_KEY is not configured',
-    );
-    return NextResponse.json(
-      { error: 'Enterprise checkout is not configured.' },
-      { status: 503 },
-    );
+  const configError = getEnterpriseConfigError({
+    route: 'enterprise-checkout',
+    feature: 'Enterprise checkout',
+    requiredEnvVars: ['STRIPE_SECRET_KEY'],
+  });
+
+  if (configError) {
+    return configError;
   }
 
   try {

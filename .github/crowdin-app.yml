@@ -1,6 +1,8 @@
+project_id_env: CROWDIN_PROJECT_ID
+base_url_env: CROWDIN_BASE_URL
+api_token_env: CROWDIN_PERSONAL_TOKEN
 #
 # Crowdin CLI configuration for App translations (twenty-front, twenty-server, twenty-emails)
-# Project ID: 1
 # See https://crowdin.github.io/crowdin-cli/configuration for more information
 #
 

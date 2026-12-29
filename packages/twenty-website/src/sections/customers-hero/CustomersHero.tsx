@@ -1,4 +1,5 @@
 import { msg } from '@lingui/core/macro';
+import { withSourceMessage } from '@/platform/i18n/with-source-message';
 import { styled } from '@linaria/react';
 
 import { getServerI18n } from '@/platform/i18n/get-server-i18n';
@@ -52,13 +53,13 @@ export function CustomersHero() {
         <HeadingPair>
           <HeadingMeasure>
             <Heading as="h1" size="lg" weight="light">
-              {i18n._(msg`See how teams\nbuild *on Twenty*`)}
+              {i18n._(withSourceMessage(msg`Explore *reference case studies*`, `Explore *reference case studies*`))}
             </Heading>
           </HeadingMeasure>
           <BodyMeasure>
             <Body muted size="sm">
               {i18n._(
-                msg`Real stories from real teams about how they shaped Twenty to fit their workflow and accelerated their growth.`,
+                withSourceMessage(msg`Historical upstream implementation stories, not customer endorsements or outcomes for this CRM deployment.`, `Historical upstream implementation stories, not customer endorsements or outcomes for this CRM deployment.`),
               )}
             </Body>
           </BodyMeasure>

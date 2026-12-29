@@ -25,6 +25,7 @@ import { FileUrlModule } from 'src/engine/core-modules/file/file-url/file-url.mo
 import { GuardRedirectModule } from 'src/engine/core-modules/guard-redirect/guard-redirect.module';
 import { JwtModule } from 'src/engine/core-modules/jwt/jwt.module';
 import { MetricsModule } from 'src/engine/core-modules/metrics/metrics.module';
+import { SecureHttpClientModule } from 'src/engine/core-modules/secure-http-client/secure-http-client.module';
 import { WorkspaceEntity } from 'src/engine/core-modules/workspace/workspace.entity';
 import { PermissionsModule } from 'src/engine/metadata-modules/permissions/permissions.module';
 import { WorkspaceCacheStorageModule } from 'src/engine/workspace-cache-storage/workspace-cache-storage.module';
@@ -50,6 +51,7 @@ import { WorkspaceCacheStorageModule } from 'src/engine/workspace-cache-storage/
     FileStorageModule,
     FileUrlModule,
     MetricsModule,
+    SecureHttpClientModule,
     WorkspaceCacheStorageModule,
   ],
   controllers: [ApplicationRegistrationClaimController],

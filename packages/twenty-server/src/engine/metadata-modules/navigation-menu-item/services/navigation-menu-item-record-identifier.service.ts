@@ -125,7 +125,7 @@ export class NavigationMenuItemRecordIdentifierService {
       record,
       flatObjectMetadata: objectMetadata,
       flatFieldMetadataMaps,
-      allowRequestsToTwentyIcons: this.twentyConfigService.get(
+      allowExternalCompanyIcons: this.twentyConfigService.get(
         'ALLOW_REQUESTS_TO_TWENTY_ICONS',
       ),
       signUrl: (fileId: string, fileFolder: FileFolder) =>

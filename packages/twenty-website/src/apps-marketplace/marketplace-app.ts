@@ -6,6 +6,7 @@ export type MarketplaceApp = {
   author: string;
   category: string;
   logoUrl?: string;
+  installUrl?: string;
   sourcePackage?: string;
   isVetted: boolean;
 };

@@ -1,7 +1,6 @@
 ## Base documentation
 
-- Documentation: https://docs.twenty.com/developers/extend/apps/getting-started
-- Rich app example: https://github.com/twentyhq/twenty/tree/main/packages/twenty-apps/fixtures/rich-app
+Use the SDK types in this checkout and the local examples under `packages/twenty-apps/examples/`. Configure the approved CRM workspace before connecting.
 
 ## UUID requirement
 

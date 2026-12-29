@@ -1,3 +1,4 @@
+import { getApplicationDisplayLogoUrl } from '@/applications/utils/getApplicationDisplayLogoUrl';
 import { useRefetchOnApplicationRegistrationChange } from '@/applications/hooks/useRefetchOnApplicationRegistrationChange';
 import { SettingsPageLayout } from '@/settings/components/layout/SettingsPageLayout';
 import { SettingsTabBar } from '@/settings/components/layout/SettingsTabBar';
@@ -21,7 +22,6 @@ import { SettingsApplicationRegistrationDistributionTab } from '~/pages/settings
 import { SettingsApplicationRegistrationGeneralTab } from '~/pages/settings/applications/tabs/SettingsApplicationRegistrationGeneralTab';
 import { useAtomComponentStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomComponentStateValue';
 import { activeTabIdComponentState } from '@/ui/layout/tab-list/states/activeTabIdComponentState';
-import { getAbsoluteImageUrl } from '~/utils/image/getAbsoluteImageUrl';
 
 const REGISTRATION_DETAIL_TAB_LIST_ID =
   'application-registration-detail-tab-list';
@@ -102,7 +102,7 @@ export const SettingsApplicationRegistrationDetails = () => {
           shape="square"
           variant="outline"
           size="md"
-          src={getAbsoluteImageUrl(registration.logoUrl ?? undefined)}
+          src={getApplicationDisplayLogoUrl(registration.logoUrl)}
           name={registration.name}
           colorSeed={registration.name}
         />

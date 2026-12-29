@@ -1,3 +1,4 @@
+import { fetchCrmResource } from '~/config/fetchCrmResource';
 import Papa from 'papaparse';
 
 const DEFAULT_PREVIEW_ROWS = 50;
@@ -8,7 +9,7 @@ export type CsvPreviewData = {
 };
 
 export const fetchCsvPreview = async (url: string): Promise<CsvPreviewData> => {
-  const response = await fetch(url);
+  const response = await fetchCrmResource(url, {}, true);
   const text = await response.text();
 
   const result = Papa.parse<string[]>(text, {

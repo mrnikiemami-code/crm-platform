@@ -19,11 +19,12 @@ jobs:
     # and the PR comes from a branch in this repo (forks are excluded, since they
     # have no access to secrets or a writable token for the dispatch).
     if: >-
+      vars.CRM_AUTOMATION_ENABLED == 'true' && github.repository_owner != 'twentyhq' && vars.CRM_FACTORY_REPOSITORY != '' && (
       github.event_name == 'push' ||
       github.event_name == 'workflow_dispatch' ||
       (github.event_name == 'pull_request' &&
        github.event.pull_request.head.repo.full_name == github.repository &&
-       contains(github.event.pull_request.labels.*.name, 'run-e2e-apps-prod-parity-tests'))
+       contains(github.event.pull_request.labels.*.name, 'run-e2e-apps-prod-parity-tests')))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -50,25 +51,40 @@ jobs:
           gh api "repos/$REPO/statuses/$HEAD_SHA" \
             -f state=pending \
             -f context=app-prod-parity-e2e \
-            -f description="Dispatching prod-parity e2e to twenty-factory"
+            -f description="Dispatching prod-parity e2e to CRM automation"
 
-      - name: Mint twenty-factory dispatch token
+      - name: Validate CRM dispatch destination
+        id: crm-destination
+        if: vars.CRM_AUTOMATION_ENABLED == 'true' && github.repository_owner != 'twentyhq' && vars.CRM_FACTORY_REPOSITORY != ''
+        env:
+          CRM_REPOSITORY: ${{ vars.CRM_FACTORY_REPOSITORY }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$CRM_REPOSITORY" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]]; then
+            echo "::error::Configure one CRM repository name, not an owner, URL or list"
+            exit 1
+          fi
+
+      - name: Mint CRM dispatch token
         id: app-token
+        if: vars.CRM_AUTOMATION_ENABLED == 'true' && github.repository_owner != 'twentyhq' && vars.CRM_FACTORY_REPOSITORY != '' && steps.crm-destination.outcome == 'success'
         uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
         with:
-          client-id: ${{ vars.TWENTY_WORKFLOW_DISPATCHER_CLIENT_ID }}
-          private-key: ${{ secrets.TWENTY_WORKFLOW_DISPATCHER_PRIVATE_KEY }}
-          owner: twentyhq
-          repositories: twenty-factory
+          client-id: ${{ vars.CRM_WORKFLOW_DISPATCHER_CLIENT_ID }}
+          private-key: ${{ secrets.CRM_WORKFLOW_DISPATCHER_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ vars.CRM_FACTORY_REPOSITORY }}
           permission-actions: write
 
-      - name: Dispatch to twenty-factory
+      - name: Dispatch to CRM automation
+        if: steps.app-token.outcome == 'success' && steps.app-token.outputs.token != ''
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          CRM_DESTINATION: ${{ github.repository_owner }}/${{ vars.CRM_FACTORY_REPOSITORY }}
           HEAD_SHA: ${{ steps.sha.outputs.head_sha }}
         run: |
           gh workflow run app-prod-parity-e2e.yaml \
-            --repo twentyhq/twenty-factory \
+            --repo "$CRM_DESTINATION" \
             --ref main \
             -f head_sha="$HEAD_SHA"
 
@@ -82,4 +98,4 @@ jobs:
           gh api "repos/$REPO/statuses/$HEAD_SHA" \
             -f state=failure \
             -f context=app-prod-parity-e2e \
-            -f description="Failed to dispatch prod-parity e2e to twenty-factory"
+            -f description="Failed to dispatch prod-parity e2e to CRM automation"

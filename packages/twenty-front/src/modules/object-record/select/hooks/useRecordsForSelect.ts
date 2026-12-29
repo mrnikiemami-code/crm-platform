@@ -23,7 +23,7 @@ export const useRecordsForSelect = ({
   limit,
   excludedRecordIds = [],
   objectNameSingular,
-  allowRequestsToTwentyIcons,
+  allowExternalCompanyIcons = false,
   filter,
   skip = false,
   fetchPolicy,
@@ -35,7 +35,9 @@ export const useRecordsForSelect = ({
   limit?: number;
   excludedRecordIds?: string[];
   objectNameSingular: string;
-  allowRequestsToTwentyIcons: boolean;
+  allowExternalCompanyIcons?: boolean;
+  /** @deprecated Compatibility only; external icon lookup is disabled. */
+  allowRequestsToTwentyIcons?: boolean;
   filter?: RecordGqlOperationFilter;
   skip?: boolean;
   fetchPolicy?: WatchQueryFetchPolicy;
@@ -43,7 +45,7 @@ export const useRecordsForSelect = ({
 }) => {
   const { mapToObjectRecordIdentifier } = useMapToObjectRecordIdentifier({
     objectNameSingular,
-    allowRequestsToTwentyIcons,
+    allowExternalCompanyIcons,
   });
 
   const filters = [

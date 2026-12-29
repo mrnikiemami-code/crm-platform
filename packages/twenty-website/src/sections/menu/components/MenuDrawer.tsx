@@ -25,7 +25,6 @@ import {
 } from '@/tokens';
 import { Button, ExternalArrow, ExternalLink, VerticalDivider } from '@/ui';
 
-import { MENU } from '../data/menu';
 import { type MenuNavItem } from '../types/menu-nav-item';
 import { type MenuSocialLink } from '../types/menu-social-link';
 
@@ -198,6 +197,7 @@ const SocialAnchor = styled(ExternalLink)`
 `;
 
 export type MenuDrawerProps = {
+  appUrl?: string;
   navItems: readonly MenuNavItem[];
   scheme: Scheme;
   socialLinks: readonly MenuSocialLink[];
@@ -205,6 +205,7 @@ export type MenuDrawerProps = {
 };
 
 export function MenuDrawer({
+  appUrl,
   navItems,
   scheme,
   socialLinks,
@@ -266,34 +267,38 @@ export function MenuDrawer({
             </Fragment>
           ))}
         </DrawerNav>
-        <CtaRow>
-          <Button
-            href={MENU.appUrl}
-            label={i18n._(msg`Log in`)}
-            size="small"
-            variant="outlined"
-          />
-        </CtaRow>
-        <SocialRow>
-          {socialLinks.map((link, index) => {
-            const IconComponent = link.icon;
-            return (
-              <Fragment key={link.href}>
-                {index > 0 && <VerticalDivider aria-hidden />}
-                <SocialAnchor
-                  aria-label={i18n._(link.ariaLabel)}
-                  href={link.href}
-                >
-                  <IconComponent aria-hidden size={16} />
-                  {link.statKey
-                    ? formatCompactCount(stats[link.statKey], locale)
-                    : null}
-                  {link.statKey ? <ExternalArrow /> : null}
-                </SocialAnchor>
-              </Fragment>
-            );
-          })}
-        </SocialRow>
+        {appUrl !== undefined && (
+          <CtaRow>
+            <Button
+              href={appUrl}
+              label={i18n._(msg`Log in`)}
+              size="small"
+              variant="outlined"
+            />
+          </CtaRow>
+        )}
+        {socialLinks.length > 0 && (
+          <SocialRow>
+            {socialLinks.map((link, index) => {
+              const IconComponent = link.icon;
+              return (
+                <Fragment key={link.href}>
+                  {index > 0 && <VerticalDivider aria-hidden />}
+                  <SocialAnchor
+                    aria-label={i18n._(link.ariaLabel)}
+                    href={link.href}
+                  >
+                    <IconComponent aria-hidden size={16} />
+                    {link.statKey
+                      ? formatCompactCount(stats[link.statKey], locale)
+                      : null}
+                    {link.statKey ? <ExternalArrow /> : null}
+                  </SocialAnchor>
+                </Fragment>
+              );
+            })}
+          </SocialRow>
+        )}
       </DrawerPanel>
     </Drawer.Portal>
   );

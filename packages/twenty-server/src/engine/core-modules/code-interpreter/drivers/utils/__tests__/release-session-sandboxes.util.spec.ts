@@ -44,6 +44,24 @@ const sandboxInfo = (
 });
 
 describe('releaseSessionSandboxes', () => {
+  it('releases legacy sessions but rejects conflicting workspace tags', async () => {
+    const { api, kill } = buildApi([
+      { ...sandboxInfo('old'), metadata: { twentySessionId: sessionId } },
+      {
+        ...sandboxInfo('different'),
+        metadata: {
+          twentySessionId: sessionId,
+          [SESSION_SANDBOX_METADATA_KEY]: 'workspace-2:thread-1',
+        },
+      },
+    ]);
+
+    await releaseSessionSandboxes(api, apiKey, sessionId);
+
+    expect(kill).toHaveBeenCalledTimes(1);
+    expect(kill).toHaveBeenCalledWith('old', { apiKey });
+  });
+
   it('kills every sandbox tagged for the session', async () => {
     const { api, kill, list } = buildApi([
       sandboxInfo('sbx-1'),

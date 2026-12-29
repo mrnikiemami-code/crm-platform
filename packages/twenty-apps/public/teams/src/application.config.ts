@@ -14,11 +14,6 @@ export default defineApplication({
   logo: 'public/teams.svg',
   author: 'Twenty',
   category: 'Communication',
-  websiteUrl:
-    'https://github.com/twentyhq/twenty/tree/main/packages/twenty-apps/public/teams',
-  termsUrl: 'https://www.twenty.com/terms',
-  emailSupport: 'contact@twenty.com',
-  issueReportUrl: 'https://github.com/twentyhq/twenty/issues',
   applicationVariables: {
     [CHAT_ENABLED_APPLICATION_VARIABLE_KEY]: {
       universalIdentifier:

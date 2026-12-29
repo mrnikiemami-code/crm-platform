@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { SOURCE_LOCALE } from 'twenty-shared/translations';
 import { currentWorkspaceMemberState } from '@/auth/states/currentWorkspaceMemberState';
 
-import { allowRequestsToTwentyIconsState } from '@/client-config/states/allowRequestsToTwentyIcons';
+import { allowExternalCompanyIconsState } from '@/client-config/states/allowExternalCompanyIcons';
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
 import { PreComputedChipGeneratorsContext } from '@/object-metadata/contexts/PreComputedChipGeneratorsContext';
 import { objectMetadataItemsSelector } from '@/object-metadata/states/objectMetadataItemsSelector';
@@ -13,17 +13,17 @@ export const PreComputedChipGeneratorsProvider = ({
 }: React.PropsWithChildren) => {
   const objectMetadataItems = useAtomStateValue(objectMetadataItemsSelector);
   const locale = useAtomStateValue(currentWorkspaceMemberState)?.locale ?? SOURCE_LOCALE;
-  const allowRequestsToTwentyIcons = useAtomStateValue(
-    allowRequestsToTwentyIconsState,
+  const allowExternalCompanyIcons = useAtomStateValue(
+    allowExternalCompanyIconsState,
   );
   const { chipGeneratorPerObjectPerField, identifierChipGeneratorPerObject } =
     useMemo(() => {
       return getRecordChipGenerators(
         objectMetadataItems,
-        allowRequestsToTwentyIcons,
+        allowExternalCompanyIcons,
         locale,
       );
-    }, [allowRequestsToTwentyIcons, objectMetadataItems, locale]);
+    }, [allowExternalCompanyIcons, objectMetadataItems, locale]);
 
   return (
     <>

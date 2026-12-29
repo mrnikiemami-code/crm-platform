@@ -1,4 +1,5 @@
 import { css } from '@linaria/core';
+import { type Metadata } from 'next';
 import localFont from 'next/font/local';
 import { type ReactNode } from 'react';
 
@@ -12,6 +13,9 @@ import { I18nProvider } from '@/platform/i18n/I18nProvider';
 import { resolveLocaleParam } from '@/platform/i18n/resolve-locale-param';
 import { WEBSITE_LOCALE_LIST } from '@/platform/i18n/website-locale-list';
 import { color, fontFamily, tokenCssVariables } from '@/tokens';
+import { WebsiteShellConfigProvider } from '@/platform/WebsiteShellConfigProvider';
+import { getSiteUrl } from '@/platform/seo/get-site-url';
+import { getWebsiteShellConfig } from '@/platform/website-shell-config';
 
 // Host Grotesk and Azeret Mono are variable fonts, declared over their full
 // wght axis so the browser interpolates every weight the site asks for.
@@ -104,6 +108,9 @@ const globalStyles = css`
   }
 `;
 
+export const generateMetadata = (): Metadata =>
+  getSiteUrl() === undefined ? { robots: { index: false, follow: true } } : {};
+
 export const dynamicParams = false;
 
 export const generateStaticParams = (): LocaleRouteParams[] =>
@@ -125,7 +132,9 @@ const LocaleLayout = async ({
         className={`${tokenCssVariables} ${globalStyles} ${hostGrotesk.variable} ${aleo.variable} ${azeretMono.variable} ${vt323.variable} ${inter.variable}`}
       >
         <I18nProvider locale={locale} messages={MESSAGES_BY_LOCALE[locale]}>
-          <ContactCalModalRoot>{children}</ContactCalModalRoot>
+          <WebsiteShellConfigProvider config={getWebsiteShellConfig()}>
+            <ContactCalModalRoot>{children}</ContactCalModalRoot>
+          </WebsiteShellConfigProvider>
         </I18nProvider>
       </body>
     </html>

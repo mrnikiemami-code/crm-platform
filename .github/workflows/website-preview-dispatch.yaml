@@ -35,24 +35,39 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Mint twenty-factory dispatch token
+      - name: Validate CRM dispatch destination
+        id: crm-destination
+        if: vars.CRM_AUTOMATION_ENABLED == 'true' && github.repository_owner != 'twentyhq' && vars.CRM_FACTORY_REPOSITORY != ''
+        env:
+          CRM_REPOSITORY: ${{ vars.CRM_FACTORY_REPOSITORY }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$CRM_REPOSITORY" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]]; then
+            echo "::error::Configure one CRM repository name, not an owner, URL or list"
+            exit 1
+          fi
+
+      - name: Mint CRM dispatch token
         id: app-token
+        if: vars.CRM_AUTOMATION_ENABLED == 'true' && github.repository_owner != 'twentyhq' && vars.CRM_FACTORY_REPOSITORY != '' && steps.crm-destination.outcome == 'success'
         uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
         with:
-          client-id: ${{ vars.TWENTY_WORKFLOW_DISPATCHER_CLIENT_ID }}
-          private-key: ${{ secrets.TWENTY_WORKFLOW_DISPATCHER_PRIVATE_KEY }}
-          owner: twentyhq
-          repositories: twenty-factory
+          client-id: ${{ vars.CRM_WORKFLOW_DISPATCHER_CLIENT_ID }}
+          private-key: ${{ secrets.CRM_WORKFLOW_DISPATCHER_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ vars.CRM_FACTORY_REPOSITORY }}
           permission-actions: write
 
-      - name: Dispatch website-preview-build to twenty-factory
+      - name: Dispatch website-preview-build to CRM automation
+        if: steps.app-token.outcome == 'success' && steps.app-token.outputs.token != ''
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          CRM_DESTINATION: ${{ github.repository_owner }}/${{ vars.CRM_FACTORY_REPOSITORY }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
         run: |
-          gh workflow run website-preview.yaml --repo twentyhq/twenty-factory --ref main \
+          gh workflow run website-preview.yaml --repo "$CRM_DESTINATION" --ref main \
             -f action=build \
             -f pr_number="$PR_NUMBER" \
             -f pr_head_sha="$PR_HEAD_SHA" \
@@ -69,21 +84,36 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Mint twenty-factory dispatch token
+      - name: Validate CRM dispatch destination
+        id: crm-destination
+        if: vars.CRM_AUTOMATION_ENABLED == 'true' && github.repository_owner != 'twentyhq' && vars.CRM_FACTORY_REPOSITORY != ''
+        env:
+          CRM_REPOSITORY: ${{ vars.CRM_FACTORY_REPOSITORY }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$CRM_REPOSITORY" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]]; then
+            echo "::error::Configure one CRM repository name, not an owner, URL or list"
+            exit 1
+          fi
+
+      - name: Mint CRM dispatch token
         id: app-token
+        if: vars.CRM_AUTOMATION_ENABLED == 'true' && github.repository_owner != 'twentyhq' && vars.CRM_FACTORY_REPOSITORY != '' && steps.crm-destination.outcome == 'success'
         uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
         with:
-          client-id: ${{ vars.TWENTY_WORKFLOW_DISPATCHER_CLIENT_ID }}
-          private-key: ${{ secrets.TWENTY_WORKFLOW_DISPATCHER_PRIVATE_KEY }}
-          owner: twentyhq
-          repositories: twenty-factory
+          client-id: ${{ vars.CRM_WORKFLOW_DISPATCHER_CLIENT_ID }}
+          private-key: ${{ secrets.CRM_WORKFLOW_DISPATCHER_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ vars.CRM_FACTORY_REPOSITORY }}
           permission-actions: write
 
-      - name: Dispatch website-preview-cleanup to twenty-factory
+      - name: Dispatch website-preview-cleanup to CRM automation
+        if: steps.app-token.outcome == 'success' && steps.app-token.outputs.token != ''
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          CRM_DESTINATION: ${{ github.repository_owner }}/${{ vars.CRM_FACTORY_REPOSITORY }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
-          gh workflow run website-preview.yaml --repo twentyhq/twenty-factory --ref main \
+          gh workflow run website-preview.yaml --repo "$CRM_DESTINATION" --ref main \
             -f action=cleanup \
             -f pr_number="$PR_NUMBER"

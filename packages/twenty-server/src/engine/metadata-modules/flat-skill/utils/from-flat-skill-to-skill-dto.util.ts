@@ -1,4 +1,5 @@
 import { type FlatSkill } from 'src/engine/metadata-modules/flat-skill/types/flat-skill.type';
+import { resolveStandardPythonSkill } from 'src/engine/metadata-modules/flat-skill/utils/resolve-standard-python-skill.util';
 import { type SkillDTO } from 'src/engine/metadata-modules/skill/dtos/skill.dto';
 
 export const fromFlatSkillToSkillDto = (flatSkill: FlatSkill): SkillDTO => ({
@@ -7,7 +8,7 @@ export const fromFlatSkillToSkillDto = (flatSkill: FlatSkill): SkillDTO => ({
   label: flatSkill.label,
   icon: flatSkill.icon ?? undefined,
   description: flatSkill.description ?? undefined,
-  content: flatSkill.content,
+  content: resolveStandardPythonSkill(flatSkill).content,
   isCustom: flatSkill.isCustom,
   isSystem: flatSkill.isSystem,
   isActive: flatSkill.isActive,

@@ -2,7 +2,7 @@ import { AppChip } from '@/applications/components/AppChip';
 import { CurrentApplicationContext } from '@/applications/contexts/CurrentApplicationContext';
 import { useRefetchOnApplicationOperation } from '@/applications/hooks/useRefetchOnApplicationOperation';
 import { useResolvedApplicationDescription } from '@/applications/hooks/useResolvedApplicationDescription';
-import { isTwentyStandardApplication } from '@/applications/utils/isTwentyStandardApplication';
+import { isCrmStandardApplication } from '@/applications/utils/isCrmStandardApplication';
 import { isWorkspaceCustomApplication } from '@/applications/utils/isWorkspaceCustomApplication';
 import { currentWorkspaceState } from '@/auth/states/currentWorkspaceState';
 import { useUpgradeApplication } from '@/marketplace/hooks/useUpgradeApplication';
@@ -22,6 +22,7 @@ import { useCallback } from 'react';
 import { useParams } from 'react-router-dom';
 import { SettingsPath } from 'twenty-shared/types';
 import {
+  getMarketplaceDisplayAssetUrl,
   getSettingsPath,
   isDefined,
   isNonEmptyArray,
@@ -104,7 +105,7 @@ export const SettingsApplicationDetails = () => {
 
   const detail = detailData?.findMarketplaceAppDetail;
   const currentWorkspace = useAtomStateValue(currentWorkspaceState);
-  const isStandardApplication = isTwentyStandardApplication(application);
+  const isStandardApplication = isCrmStandardApplication(application);
   const isCustomApplication = isWorkspaceCustomApplication(
     application,
     currentWorkspace,
@@ -117,7 +118,11 @@ export const SettingsApplicationDetails = () => {
   const description = detail?.description ?? resolvedDescription;
 
   const getCoverImageUrl = () => {
-    if (detail?.galleryImages?.length) return detail.galleryImages[0];
+    const displayCover = detail?.galleryImages
+      ?.map((image) => getMarketplaceDisplayAssetUrl(image))
+      .find(isDefined);
+
+    if (isDefined(displayCover)) return displayCover;
     if (isStandardApplication) return STANDARD_APPLICATION_ILLUSTRATIONS[0];
     if (isCustomApplication) return CUSTOM_APPLICATION_ILLUSTRATIONS[0];
     return undefined;

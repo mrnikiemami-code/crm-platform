@@ -28,6 +28,7 @@ concurrency:
 jobs:
   pull_website_translations:
     name: Pull website translations
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -35,12 +36,16 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
           token: ${{ github.token }}
+          fetch-depth: 0
           ref: ${{ github.head_ref || github.ref_name }}
 
       - name: Setup website i18n branch
         run: |
           git fetch origin i18n-website || true
           git checkout -B i18n-website origin/i18n-website || git checkout -b i18n-website
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git merge --no-edit origin/main
 
       - name: Install dependencies
         uses: ./.github/actions/yarn-install
@@ -51,20 +56,32 @@ jobs:
       - name: Stash any changes before pulling translations
         run: |
           git config --global user.name 'github-actions'
-          git config --global user.email 'github-actions@twenty.com'
+          git config --global user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add .
           git stash
 
       # Repair machine-translation damage in Crowdin before downloading, so the
       # catalogs that reach the repo are already correct rather than a cycle behind.
-      - name: Normalize translations in Crowdin
-        if: inputs.force_pull == true || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-        run: npx tsx packages/twenty-utils/crowdin-normalizer/normalize-crowdin-translations.ts --project=4 --format=po --apply || echo "::warning::translation normalization failed (non-blocking)"
+      - name: Validate CRM translation destination
+        id: crowdin-config
+        if: vars.CRM_CROWDIN_ENABLED == 'true' && github.ref == 'refs/heads/main' && github.repository_owner != 'twentyhq'
         env:
-          CROWDIN_PERSONAL_TOKEN: ${{ secrets.CROWDIN_PERSONAL_TOKEN }}
+          CROWDIN_BASE_URL: ${{ vars.CRM_CROWDIN_BASE_URL }}
+          CROWDIN_PROJECT_ID: ${{ vars.CRM_CROWDIN_WEBSITE_PROJECT_ID }}
+          CRM_CROWDIN_DOCS_MT_ENGINE_ID: ${{ vars.CRM_CROWDIN_DOCS_MT_ENGINE_ID }}
+          CRM_CROWDIN_DOCS_AI_PROMPT_ID: ${{ vars.CRM_CROWDIN_DOCS_AI_PROMPT_ID }}
+        run: node scripts/validate-crm-crowdin.mjs
+
+      - name: Normalize translations in Crowdin
+        if: (inputs.force_pull == true || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && steps.crowdin-config.outcome == 'success'
+        run: npx tsx packages/twenty-utils/crowdin-normalizer/normalize-crowdin-translations.ts --project="$CROWDIN_PROJECT_ID" --format=po --apply || echo "::warning::translation normalization failed (non-blocking)"
+        env:
+          CROWDIN_BASE_URL: ${{ vars.CRM_CROWDIN_BASE_URL }}
+          CROWDIN_PROJECT_ID: ${{ vars.CRM_CROWDIN_WEBSITE_PROJECT_ID }}
+          CROWDIN_PERSONAL_TOKEN: ${{ secrets.CRM_CROWDIN_WEBSITE_TOKEN }}
 
       - name: Pull website translations from Crowdin
-        if: inputs.force_pull == true || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        if: (inputs.force_pull == true || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && steps.crowdin-config.outcome == 'success'
         uses: crowdin/github-action@8868a33591d21088edfc398968173a3b98d51706 # v2
         with:
           upload_sources: false
@@ -72,7 +89,7 @@ jobs:
           download_translations: true
           export_only_approved: false
           localization_branch_name: i18n-website
-          base_url: 'https://twenty.api.crowdin.com'
+          base_url: ${{ vars.CRM_CROWDIN_BASE_URL }}
           auto_approve_imported: false
           import_eq_suggestions: false
           download_sources: false
@@ -87,8 +104,9 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           # Website translations project
-          CROWDIN_PROJECT_ID: '4'
-          CROWDIN_PERSONAL_TOKEN: ${{ secrets.CROWDIN_PERSONAL_TOKEN }}
+          CROWDIN_BASE_URL: ${{ vars.CRM_CROWDIN_BASE_URL }}
+          CROWDIN_PROJECT_ID: ${{ vars.CRM_CROWDIN_WEBSITE_PROJECT_ID }}
+          CROWDIN_PERSONAL_TOKEN: ${{ secrets.CRM_CROWDIN_WEBSITE_TOKEN }}
 
       # As the files are extracted from a Docker container, they belong to root:root.
       # We need to fix this before the next steps.
@@ -126,20 +144,33 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Mint twenty-infra dispatch token
+      - name: Validate CRM dispatch destination
+        id: crm-destination
+        if: (steps.compile_translations.outputs.changes_detected == 'true') && vars.CRM_AUTOMATION_ENABLED == 'true' && github.repository_owner != 'twentyhq' && vars.CRM_INFRA_REPOSITORY != ''
+        env:
+          CRM_REPOSITORY: ${{ vars.CRM_INFRA_REPOSITORY }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$CRM_REPOSITORY" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]]; then
+            echo "::error::Configure one CRM repository name, not an owner, URL or list"
+            exit 1
+          fi
+
+      - name: Mint CRM dispatch token
         id: app-token
-        if: steps.compile_translations.outputs.changes_detected == 'true'
+        if: (steps.compile_translations.outputs.changes_detected == 'true') && vars.CRM_AUTOMATION_ENABLED == 'true' && github.repository_owner != 'twentyhq' && vars.CRM_INFRA_REPOSITORY != '' && steps.crm-destination.outcome == 'success'
         uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
         with:
-          client-id: ${{ vars.TWENTY_WORKFLOW_DISPATCHER_CLIENT_ID }}
-          private-key: ${{ secrets.TWENTY_WORKFLOW_DISPATCHER_PRIVATE_KEY }}
-          owner: twentyhq
-          repositories: twenty-infra
+          client-id: ${{ vars.CRM_WORKFLOW_DISPATCHER_CLIENT_ID }}
+          private-key: ${{ secrets.CRM_WORKFLOW_DISPATCHER_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ vars.CRM_INFRA_REPOSITORY }}
           permission-actions: write
 
       - name: Trigger i18n automerge
-        if: steps.compile_translations.outputs.changes_detected == 'true'
+        if: (steps.compile_translations.outputs.changes_detected == 'true') && steps.app-token.outcome == 'success' && steps.app-token.outputs.token != ''
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          CRM_DESTINATION: ${{ github.repository_owner }}/${{ vars.CRM_INFRA_REPOSITORY }}
         run: |
-          gh workflow run automerge-i18n.yaml --repo twentyhq/twenty-infra --ref main
+          gh workflow run automerge-i18n.yaml --repo "$CRM_DESTINATION" --ref main

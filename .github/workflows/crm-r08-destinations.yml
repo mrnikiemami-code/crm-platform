@@ -1,0 +1,63 @@
+name: CRM R08 destination validation
+on:
+  workflow_dispatch:
+  push:
+    branches: ['audit/issue-6-record-access-7fb3f3b98e3']
+    paths:
+      - '.github/workflows/**'
+      - '.github/actions/**'
+      - '.github/crowdin-*.yml'
+      - 'scripts/check-crm-r08*'
+      - 'scripts/validate-crm-*'
+      - 'packages/twenty-utils/crowdin-normalizer/**'
+      - 'packages/twenty-website/**'
+      - 'packages/twenty-shared/src/utils/isBlockedOutboundHost.ts'
+permissions:
+  contents: read
+jobs:
+  fixtures:
+    if: github.ref == 'refs/heads/audit/issue-6-record-access-7fb3f3b98e3'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - run: git config --global core.symlinks false
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - name: No-network destination fixtures
+        run: |
+          node --experimental-transform-types --test scripts/check-crm-r08.test.mjs
+          node --test scripts/check-vendor-egress.test.mjs scripts/check-outbound-proxy.test.mjs scripts/check-raw-node-egress.test.mjs scripts/check-reporting-privacy.mjs
+      - name: Workflow destination and credential gates
+        run: |
+          python3 -m venv "$RUNNER_TEMP/r08-python"
+          "$RUNNER_TEMP/r08-python/bin/pip" install --disable-pip-version-check PyYAML==6.0.3
+          "$RUNNER_TEMP/r08-python/bin/python" scripts/check-crm-r08-workflows.py
+
+  website-build:
+    if: github.ref == 'refs/heads/audit/issue-6-record-access-7fb3f3b98e3'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      NX_DAEMON: 'false'
+      NX_NO_CLOUD: 'true'
+      NEXT_TELEMETRY_DISABLED: '1'
+      NODE_OPTIONS: '--max-old-space-size=6144'
+      NEXT_PUBLIC_WEBSITE_URL: ''
+      NEXT_PUBLIC_CRM_ICON_BASE_URL: ''
+    steps:
+      - run: git config --global core.symlinks false
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/yarn-install
+      - name: Build website without publishing
+        run: |
+          npx nx build twenty-shared
+          npx nx build twenty-ui
+          npx nx build twenty-website
+      - name: Verify generated redirects and locale pages
+        run: node scripts/check-crm-r12-website-build.mjs

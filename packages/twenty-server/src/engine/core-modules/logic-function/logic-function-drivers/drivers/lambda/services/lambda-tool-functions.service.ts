@@ -11,8 +11,9 @@ import {
   ResourceNotFoundException,
 } from '@aws-sdk/client-lambda';
 import { isNonEmptyString } from '@sniptt/guards';
-import { isDefined } from 'twenty-shared/utils';
+import { BLOCKED_OUTBOUND_DOMAINS, isDefined } from 'twenty-shared/utils';
 
+import { YARN_ENGINE_DIRNAME } from 'src/engine/core-modules/application/application-package/constants/yarn-engine-dirname';
 import { COMMON_LAYER_DEPENDENCIES_DIRNAME } from 'src/engine/core-modules/logic-function/logic-function-drivers/constants/common-layer-dependencies-dirname';
 import {
   BUILDER_FUNCTION_NAME_PREFIX,
@@ -240,6 +241,11 @@ export class LambdaToolFunctionsService {
           ZipFile: await fs.readFile(lambdaZipPath),
         },
         FunctionName: yarnInstallFunctionName,
+        Environment: {
+          Variables: {
+            CRM_YARN_BLOCKED_DOMAINS: JSON.stringify(BLOCKED_OUTBOUND_DOMAINS),
+          },
+        },
         Layers: [commonLayerArn],
         Handler: 'index.handler',
         Role: this.options.lambdaRole,
@@ -346,6 +352,11 @@ export class LambdaToolFunctionsService {
       namespace: this.options.resourceNamespace,
       contents: [
         handlerContent,
+        JSON.stringify(BLOCKED_OUTBOUND_DOMAINS),
+        await fs.readFile(
+          join(YARN_ENGINE_DIRNAME, '.yarn/check-destination.cjs'),
+          'utf-8',
+        ),
         String(YARN_INSTALL_LAMBDA_MEMORY_MB),
         String(YARN_INSTALL_LAMBDA_TIMEOUT_SECONDS),
         String(LAMBDA_EPHEMERAL_STORAGE_MB),

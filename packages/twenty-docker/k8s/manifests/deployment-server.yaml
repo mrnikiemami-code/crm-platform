@@ -30,8 +30,8 @@ spec:
             claimName: twentycrm-docker-data-pvc
       containers:
         - name: twentycrm
-          image: twentycrm/twenty:latest
-          imagePullPolicy: Always
+          image: crm-platform:local
+          imagePullPolicy: Never
           env:
             - name: NODE_PORT
               value: 3000

@@ -92,7 +92,7 @@ export const FormWorkspaceMemberFilterValueInput = ({
       selectedIds: selectedRecordIds,
       objectNameSingular: CoreObjectNameSingular.WorkspaceMember,
       limit: 10,
-      allowRequestsToTwentyIcons: false,
+      allowExternalCompanyIcons: false,
     });
 
   const emitChange = useCallback(

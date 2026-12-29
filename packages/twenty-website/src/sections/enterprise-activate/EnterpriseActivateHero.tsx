@@ -1,4 +1,5 @@
 import { msg } from '@lingui/core/macro';
+import { withSourceMessage } from '@/platform/i18n/with-source-message';
 import { styled } from '@linaria/react';
 
 import { getServerI18n } from '@/platform/i18n/get-server-i18n';
@@ -51,7 +52,7 @@ export function EnterpriseActivateHero() {
           <BodyMeasure>
             <Body muted size="sm">
               {i18n._(
-                msg`Your checkout is complete. Follow the steps below to copy your license key into your Twenty instance.`,
+                withSourceMessage(msg`Your checkout is complete. Follow the steps below to copy your license key into your CRM instance.`, `Your checkout is complete. Follow the steps below to copy your license key into your CRM instance.`),
               )}
             </Body>
           </BodyMeasure>

@@ -5,7 +5,6 @@ import { type WorkspaceInfo } from '@/settings/admin-panel/types/WorkspaceInfo';
 import { getUpgradeHealthStatusBadge } from '@/settings/admin-panel/utils/getUpgradeHealthStatusBadge';
 import { getWorkspaceSchemaName } from '@/settings/admin-panel/utils/getWorkspaceSchemaName';
 import { SettingsTableCard } from '@/settings/components/SettingsTableCard';
-import { DEFAULT_WORKSPACE_LOGO } from '@/ui/navigation/navigation-drawer/constants/DefaultWorkspaceLogo';
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
 import { UserContext } from '@/users/contexts/UserContext';
 import { styled } from '@linaria/react';
@@ -36,7 +35,7 @@ import {
 import { OverflowingTextWithTooltip } from 'twenty-ui/primitives/surfaces';
 import { themeCssVariables } from 'twenty-ui/theme-constants';
 import { dateLocaleState } from '~/localization/states/dateLocaleState';
-import { getAbsoluteImageUrl } from '~/utils/image/getAbsoluteImageUrl';
+import { getWorkspaceLogoUrl } from '~/utils/image/getAbsoluteImageUrl';
 import { formatDateTimeString } from '~/utils/string/formatDateTimeString';
 
 type SettingsAdminWorkspaceContentProps = {
@@ -89,11 +88,7 @@ export const SettingsAdminWorkspaceContent = ({
           })}
           startElement={
             <AvatarOrIcon
-              src={getAbsoluteImageUrl(
-                isNonEmptyString(activeWorkspace?.logo)
-                  ? activeWorkspace?.logo
-                  : DEFAULT_WORKSPACE_LOGO,
-              )}
+              src={getWorkspaceLogoUrl(activeWorkspace?.logo)}
             />
           }
         >

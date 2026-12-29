@@ -11,12 +11,14 @@ export const recordStoreIdentifiersFamilySelector = createAtomFamilySelector<
   ObjectRecordIdentifier[],
   {
     recordIds: string[];
-    allowRequestsToTwentyIcons: boolean;
+    allowExternalCompanyIcons?: boolean;
+    /** @deprecated Compatibility only; external icon lookup is disabled. */
+    allowRequestsToTwentyIcons?: boolean;
   }
 >({
   key: 'recordStoreIdentifiersFamilySelector',
   get:
-    ({ recordIds, allowRequestsToTwentyIcons }) =>
+    ({ recordIds, allowExternalCompanyIcons = false }) =>
     ({ get }) => {
       const objectMetadataItems = get(objectMetadataItemsSelector);
       const locale =
@@ -40,7 +42,7 @@ export const recordStoreIdentifiersFamilySelector = createAtomFamilySelector<
           return getObjectRecordIdentifier({
             objectMetadataItem: objectMetadataItem,
             record: recordFromStore,
-            allowRequestsToTwentyIcons,
+            allowExternalCompanyIcons,
             locale,
           });
         })

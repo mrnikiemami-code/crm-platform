@@ -109,11 +109,14 @@ const MARKDOWN_COMPONENTS_WITHOUT_IMAGES = {
   img: () => null,
 };
 
+type MarkdownLinkUrlTransform = (href: string) => string | undefined;
+
 const MarkdownRenderer = lazy(async () => {
-  const [{ default: Markdown }, { default: remarkGfm }] = await Promise.all([
-    import('react-markdown'),
-    import('remark-gfm'),
-  ]);
+  const [{ default: Markdown, defaultUrlTransform }, { default: remarkGfm }] =
+    await Promise.all([
+      import('react-markdown'),
+      import('remark-gfm'),
+    ]);
 
   const remarkPlugins = [remarkGfm];
 
@@ -121,12 +124,25 @@ const MarkdownRenderer = lazy(async () => {
     default: ({
       children,
       noImage,
+      linkUrlTransform,
     }: {
       children: string;
       noImage?: boolean;
+      linkUrlTransform?: MarkdownLinkUrlTransform;
     }) => (
       <Markdown
         remarkPlugins={remarkPlugins}
+        urlTransform={
+          linkUrlTransform
+            ? (url, key) => {
+                const safeUrl = defaultUrlTransform(url);
+
+                return key === 'href'
+                  ? (linkUrlTransform(safeUrl) ?? '')
+                  : safeUrl;
+              }
+            : undefined
+        }
         components={
           noImage ? MARKDOWN_COMPONENTS_WITHOUT_IMAGES : MARKDOWN_COMPONENTS
         }
@@ -158,8 +174,16 @@ export const MarkdownLoadingSkeleton = () => {
 // Protecting per block behind the memo means only the streaming tail blocks
 // pay the reference-parsing cost on each flush; settled blocks never re-run it.
 const MemoizedMarkdownBlock = memo(
-  ({ blockText, noImage }: { blockText: string; noImage?: boolean }) => (
-    <MarkdownRenderer noImage={noImage}>
+  ({
+    blockText,
+    noImage,
+    linkUrlTransform,
+  }: {
+    blockText: string;
+    noImage?: boolean;
+    linkUrlTransform?: MarkdownLinkUrlTransform;
+  }) => (
+    <MarkdownRenderer noImage={noImage} linkUrlTransform={linkUrlTransform}>
       {protectChatReferencesForMarkdown(blockText)}
     </MarkdownRenderer>
   ),
@@ -168,11 +192,14 @@ const MemoizedMarkdownBlock = memo(
 type LazyMarkdownContentProps = {
   text: string;
   noImage?: boolean;
+  // Optional consumer-specific anchor policy; chat keeps its default behavior.
+  linkUrlTransform?: MarkdownLinkUrlTransform;
 };
 
 export const LazyMarkdownContent = ({
   text,
   noImage,
+  linkUrlTransform,
 }: LazyMarkdownContentProps) => {
   // Not state: the blocks are a pure function of `text`, the ref only caches
   // the previous split so streaming appends skip re-tokenizing settled blocks.
@@ -196,6 +223,7 @@ export const LazyMarkdownContent = ({
           key={blockIndex}
           blockText={blockText}
           noImage={noImage}
+          linkUrlTransform={linkUrlTransform}
         />
       ))}
     </StyledMarkdownContainer>
@@ -207,8 +235,13 @@ type LazyMarkdownRendererProps = LazyMarkdownContentProps;
 export const LazyMarkdownRenderer = ({
   text,
   noImage,
+  linkUrlTransform,
 }: LazyMarkdownRendererProps) => (
   <Suspense fallback={<MarkdownLoadingSkeleton />}>
-    <LazyMarkdownContent text={text} noImage={noImage} />
+    <LazyMarkdownContent
+      text={text}
+      noImage={noImage}
+      linkUrlTransform={linkUrlTransform}
+    />
   </Suspense>
 );

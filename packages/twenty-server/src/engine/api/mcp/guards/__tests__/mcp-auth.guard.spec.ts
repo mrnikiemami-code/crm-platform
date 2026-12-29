@@ -3,6 +3,8 @@ import { type ExecutionContext, UnauthorizedException } from '@nestjs/common';
 import { McpAuthGuard } from 'src/engine/api/mcp/guards/mcp-auth.guard';
 import { JwtAuthGuard } from 'src/engine/guards/jwt-auth.guard';
 
+import { DiscoveryOriginService } from 'src/engine/core-modules/well-known/discovery-origin.service';
+
 describe('McpAuthGuard', () => {
   let guard: McpAuthGuard;
   let jwtAuthGuard: jest.Mocked<JwtAuthGuard>;
@@ -24,7 +26,9 @@ describe('McpAuthGuard', () => {
       canActivate: jest.fn(),
     } as unknown as jest.Mocked<JwtAuthGuard>;
 
-    guard = new McpAuthGuard(jwtAuthGuard);
+    guard = new McpAuthGuard(jwtAuthGuard, {
+      resolve: async () => 'https://api.crm.example',
+    } as unknown as DiscoveryOriginService);
     mockSetHeader.mockClear();
   });
 
@@ -37,7 +41,7 @@ describe('McpAuthGuard', () => {
     expect(mockSetHeader).not.toHaveBeenCalled();
   });
 
-  it('should set WWW-Authenticate using the request host and throw when auth fails', async () => {
+  it('should set WWW-Authenticate using the resolved installation and throw when auth fails', async () => {
     jwtAuthGuard.canActivate.mockResolvedValue(false);
 
     await expect(
@@ -46,7 +50,7 @@ describe('McpAuthGuard', () => {
 
     expect(mockSetHeader).toHaveBeenCalledWith(
       'WWW-Authenticate',
-      'Bearer resource_metadata="https://acme.twenty.com/.well-known/oauth-protected-resource/mcp", scope="api profile"',
+      'Bearer resource_metadata="https://api.crm.example/.well-known/oauth-protected-resource/mcp", scope="api profile"',
     );
   });
 });

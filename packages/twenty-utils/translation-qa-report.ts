@@ -6,17 +6,18 @@
  * - Group and display them by category and language
  * - Provide actionable information for fixing
  *
- * Usage:
+ * Usage (set CROWDIN_ORGANIZATION and CROWDIN_PROJECT_ID for this project first):
  *   CROWDIN_PERSONAL_TOKEN=xxx npx ts-node packages/twenty-utils/translation-qa-report.ts
  *
- * The token can be obtained from: https://twenty.crowdin.com/u/settings#api-key
+ * The token can be obtained from: your organization's Crowdin settings
  */
 
 import * as fs from 'fs';
 import * as path from 'path';
 
-const CROWDIN_BASE_URL = 'https://twenty.api.crowdin.com/api/v2';
-const CROWDIN_PROJECT_ID = 1;
+import { crowdinConfig } from './crowdin-config';
+
+const { CROWDIN_BASE_URL, CROWDIN_PROJECT_ID, consoleUrl } = crowdinConfig(process.env);
 
 type QACheck = {
   stringId: number;
@@ -37,7 +38,7 @@ async function getToken(): Promise<string> {
       'Error: CROWDIN_PERSONAL_TOKEN environment variable not set',
     );
     console.error(
-      'Get your token from: https://twenty.crowdin.com/u/settings#api-key',
+      `Get your token from: ${consoleUrl}/u/settings#api-key`,
     );
     process.exit(1);
   }
@@ -55,6 +56,7 @@ async function fetchAllQAChecks(token: string): Promise<QACheck[]> {
   while (true) {
     const url = `${CROWDIN_BASE_URL}/projects/${CROWDIN_PROJECT_ID}/qa-checks?limit=${limit}&offset=${offset}`;
     const response = await fetch(url, {
+      redirect: 'error',
       headers: {
         Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json',
@@ -192,7 +194,7 @@ These are the most critical - placeholders must match exactly:
 - Review for actual typos
 
 ---
-**Fix in Crowdin**: https://twenty.crowdin.com/u/projects/1/all?filter=qa-issue
+**Fix in Crowdin**: ${consoleUrl}/u/projects/${CROWDIN_PROJECT_ID}/all?filter=qa-issue
 
 *To auto-fix encoding issues, run:*
 \`\`\`

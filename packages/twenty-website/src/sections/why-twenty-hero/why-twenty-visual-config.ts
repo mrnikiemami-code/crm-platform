@@ -2,16 +2,12 @@ import { paletteColorNumber } from '@/tokens';
 
 import { type HalftoneModelProps } from '@/platform/visuals/rigs/HalftoneModel';
 
-// The /why-twenty hero "20": the studio-default solid band halftone (the
-// redone band defaults ARE this scene's studio export), recoloured to a white
-// dash that shifts to brand blue on hover, with slow auto-rotate + drag and
-// held at its authored pose. Framed slightly farther than default
-// (previewDistance 6).
+// Neutral CRM mark, with the existing halftone animation and drag.
 export const WHY_TWENTY_HERO: Pick<
   HalftoneModelProps,
   'modelUrl' | 'settings' | 'initialPose'
 > = {
-  modelUrl: '/models/why-twenty-hero.glb',
+  modelUrl: '/models/crm-mark.glb',
   settings: {
     previewDistance: 6,
     halftone: {
@@ -27,10 +23,10 @@ export const WHY_TWENTY_HERO: Pick<
     autoElapsed: 11.408300000000029,
     rotateElapsed: 0,
     rotationX: -0.30530352681215056,
-    rotationY: 4.763043016616201,
+    rotationY: 0.35,
     rotationZ: 0,
     targetRotationX: -0.5363124999999984,
-    targetRotationY: 3.6318124999999988,
+    targetRotationY: 0.35,
     timeElapsed: 45.72360000009537,
   },
 };

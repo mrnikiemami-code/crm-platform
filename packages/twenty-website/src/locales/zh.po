@@ -28,18 +28,6 @@ msgstr "立减 33%"
 msgid "...with AI that actually helps you *work faster*"
 msgstr "……配合真正帮你*加快工作节奏*的 AI"
 
-#. js-lingui-id: PtoUO1
-#. placeholder {0}: app.name
-#: src/app/[locale]/(site)/apps/[slug]/page.tsx
-msgid "{0} — Twenty Apps"
-msgstr "{0} — Twenty 应用"
-
-#. js-lingui-id: Z6mKXu
-#. placeholder {0}: partner.name
-#: src/app/[locale]/(site)/partners/profile/[slug]/page.tsx
-msgid "{0} — Twenty Partner"
-msgstr "{0} — Twenty 合作伙伴"
-
 #. js-lingui-id: sGt3Jm
 #. placeholder {0}: i18n._(card.attribution.company)
 #: src/sections/three-cards/IllustrationCard.tsx
@@ -121,10 +109,10 @@ msgstr "© {year} – Twenty"
 msgid "← Back"
 msgstr "← 返回"
 
-#. js-lingui-id: 9j/bUt
+#. js-lingui-id: kY0+Rr
 #: src/partners-marketplace/BackToMarketplaceLink.tsx
-msgid "← Twenty partners"
-msgstr "← Twenty 合作伙伴"
+msgid "← CRM partners"
+msgstr "← CRM 合作伙伴"
 
 #. js-lingui-id: foGG8A
 #: src/sections/pricing-salesfarce/salesfarce-data.ts
@@ -161,11 +149,6 @@ msgid ""
 msgstr ""
 "+ 每用户每月 $75\n"
 "切换到企业版！"
-
-#. js-lingui-id: iK+ikF
-#: src/sections/trusted-by/TrustedBy.tsx
-msgid "+10k others"
-msgstr "+ 其他 1 万人"
 
 #. js-lingui-id: nRtVCK
 #: src/sections/pricing-salesfarce/salesfarce-data.ts
@@ -687,24 +670,6 @@ msgstr "一个他们真正拥有的 CRM"
 msgid "A custom CRM gives your org an edge, *but building one* comes with *tradeoffs*"
 msgstr "一款定制 CRM 能让你的组织占得先机，*但构建它*会带来*权衡取舍*"
 
-#. js-lingui-id: 4lAzBW
-#: src/sections/compare/compare-data.ts
-msgid ""
-"A feature-by-feature price check, with sources.\n"
-"Most of what HubSpot gates behind tiers is simply included in Twenty."
-msgstr ""
-"按功能逐项核对价格，并附来源说明。\n"
-"HubSpot 按套餐分级限制的大部分功能，在 Twenty 中都已直接包含。"
-
-#. js-lingui-id: eZ3I1t
-#: src/sections/compare/compare-data.ts
-msgid ""
-"A friendly price on the front page.\n"
-"The caps show up after you sign."
-msgstr ""
-"首页上的价格看起来很友好。\n"
-"但各种限制会在你签约之后才出现。"
-
 #. js-lingui-id: uNIo/j
 #: src/sections/three-cards/ProductThreeCards.tsx
 msgid "A modern CRM with *an intuitive interface*"
@@ -800,15 +765,10 @@ msgstr "AC&T 教育迁移"
 msgid "AC&T Education Migration (actimmi.com) is an education agency in Australia. They help international students with applications to education providers and visas. They had been on a previous CRM until the vendor shut the system down, leaving nothing but a CSV export."
 msgstr "AC&T Education Migration（actimmi.com）是一家位于澳大利亚的教育中介机构，帮助国际学生申请教育机构和签证。他们此前使用另一套 CRM，直到供应商关闭了系统，只留下一个 CSV 导出文件。"
 
-#. js-lingui-id: MPzy5R
-#: src/sections/three-cards/three-cards.data.ts
-msgid "AC&T moved to a self-hosted Twenty instance with no vendor risk, no forced migration, and CRM costs reduced by more than 90%."
-msgstr "AC&T 迁移到自托管的 Twenty 实例，不再有供应商风险，没有被强制迁移，CRM 成本降低了 90% 以上。"
-
-#. js-lingui-id: J+A83M
+#. js-lingui-id: 3pbR6n
 #: src/sections/helped/helped.data.ts
-msgid "AC&T replaced a shuttered vendor CRM with self-hosted Twenty and cut CRM costs by more than 90%."
-msgstr "AC&T 用自托管 Twenty 取代了被关闭的供应商 CRM，将 CRM 成本削减了 90% 以上。"
+msgid "AC&T replaced a shuttered vendor CRM with a self-hosted upstream CRM, as documented in the original case study."
+msgstr ""
 
 #. js-lingui-id: pd81Qb
 #: src/sections/product-stepper/LayoutVisual/LayoutVisual.tsx
@@ -826,10 +786,10 @@ msgstr "账户负责人"
 msgid "Action"
 msgstr "动作"
 
-#. js-lingui-id: rBxOyl
+#. js-lingui-id: OVd6Vv
 #: src/platform/routing/static-website-routes.ts
-msgid "Activate your Twenty Organization license after checkout and copy your key into your self-hosted instance."
-msgstr "结账后激活你的 Twenty 组织版许可证，并将密钥复制到你的自托管实例中。"
+msgid "Activate an organization license after checkout."
+msgstr ""
 
 #. js-lingui-id: iSbLT2
 #: src/sections/enterprise-activate/EnterpriseActivateClient.tsx
@@ -990,10 +950,10 @@ msgstr "阿富汗 🇦🇫"
 msgid "Africa"
 msgstr "非洲"
 
-#. js-lingui-id: 7X/+39
+#. js-lingui-id: ia54iA
 #: src/sections/faq/partner-faq.data.ts
-msgid "Agencies and freelancers apply through the Twenty partner program page, which lists the requirements and carries the application form."
-msgstr "代理机构和自由职业者可通过 Twenty 合作伙伴计划页面申请，该页面列出了要求并提供申请表。"
+msgid "Agencies and freelancers apply through the CRM partner application page, which lists the requirements and carries the application form."
+msgstr ""
 
 #. js-lingui-id: CHjiD2
 #: src/sections/partner-lead/PartnerBecomeStrip.tsx
@@ -1159,11 +1119,6 @@ msgstr "Alternative Partners 是一家从 Salesforce 迁移到自托管 Twenty �
 msgid "Alternative Partners replaced Salesforce with self-hosted Twenty, using agentic AI to compress migration work."
 msgstr "Alternative Partners 用自托管 Twenty 取代了 Salesforce，并使用代理式 AI 压缩了迁移工作量。"
 
-#. js-lingui-id: UIu18Y
-#: src/sections/three-cards/three-cards.data.ts
-msgid "Alternative Partners used agentic AI to compress what would typically be weeks of Salesforce migration work into something a single person could oversee."
-msgstr "Alternative Partners 使用代理式 AI，把通常需要数周的 Salesforce 迁移工作压缩成一个人就能统筹的规模。"
-
 #. js-lingui-id: +BHPrF
 #: src/sections/pricing-plan-table/plan-table-visible-rows.test.ts
 msgid "always"
@@ -1173,6 +1128,16 @@ msgstr "始终"
 #: src/sections/testimonials/testimonials.data.ts
 msgid "Amrendra Pratap Singh"
 msgstr "Amrendra Pratap Singh"
+
+#. js-lingui-id: PTGqI7
+#: src/app/[locale]/(site)/customers/[slug]/page.tsx
+msgid "An upstream implementation example, not a customer endorsement of this CRM."
+msgstr ""
+
+#. js-lingui-id: 72RuKs
+#: src/sections/three-cards/three-cards.data.ts
+msgid "An upstream reference project describes AC&T moving to a self-hosted CRM instance."
+msgstr ""
 
 #. js-lingui-id: Sbiivs
 #: src/partner-application/data/partner-country-options.ts
@@ -1241,16 +1206,6 @@ msgstr "API 优先"
 msgid "APIs are extra. Simplicity has a price."
 msgstr "API 需额外付费。简洁也有代价。"
 
-#. js-lingui-id: MqJvvH
-#: src/sections/menu/data/menu.ts
-msgid "APIs, SDKs and webhooks to extend Twenty and ship apps on top of your CRM data."
-msgstr "通过 API、SDK 和 webhook 扩展 Twenty，并在你的 CRM 数据之上构建应用。"
-
-#. js-lingui-id: L/34fX
-#: src/app/[locale]/(site)/apps/[slug]/page.tsx
-msgid "App not found — Twenty"
-msgstr "未找到应用 — Twenty"
-
 #. js-lingui-id: k8I7/G
 #: src/partner-application/partner-application-copy.ts
 msgid ""
@@ -1260,20 +1215,18 @@ msgstr ""
 "申请一起构建\n"
 "*CRM 的未来*"
 
-#. js-lingui-id: LJCDxT
-#: src/platform/routing/static-website-routes.ts
-msgid "Apply to join the Twenty partner ecosystem and grow your practice with the #1 open source CRM."
-msgstr "申请加入 Twenty 合作伙伴生态系统，与全球排名第 1 的开源 CRM 一起发展你的业务。"
+#. js-lingui-id: L7H/Gn
+#: src/sections/partner-hero/PartnerHero.tsx
+msgid "Apply to the CRM partner directory to showcase your implementation experience and the services you offer."
+msgstr ""
 
 #. js-lingui-id: VDvaN2
 #: src/sections/menu/data/menu.ts
+#: src/platform/routing/static-website-routes.ts
+#: src/apps-marketplace/AppsMarketplaceHeader.tsx
+#: src/app/[locale]/(site)/apps/[slug]/page.tsx
 msgid "Apps"
 msgstr "应用"
-
-#. js-lingui-id: lAg+Wy
-#: src/apps-marketplace/AppsMarketplaceHeader.tsx
-msgid "Apps for *Twenty*"
-msgstr "适用于 *Twenty* 的应用程序"
 
 #. js-lingui-id: 1AsfMD
 #: src/sections/product-feature/DashboardVisual/data/dashboard-visual-data.ts
@@ -1332,10 +1285,10 @@ msgstr "组装、迭代并适配一套稳健的 CRM，*可以快速灵活变通*
 msgid "Assign owners and due dates"
 msgstr "分配负责人和截止日期"
 
-#. js-lingui-id: eo0HU7
+#. js-lingui-id: 47umMU
 #: src/sections/faq/become-partner-faq.data.ts
-msgid "At least one shipped Twenty implementation — customer or internal — with a link that shows the work. Solo freelancers and agencies both qualify."
-msgstr "至少有一个已上线的 Twenty 实施项目——客户项目或内部项目均可——并附上展示该项目成果的链接。个人自由职业者和代理机构均符合条件。"
+msgid "At least one shipped CRM implementation — customer or internal — with a link that shows the work. Solo freelancers and agencies both qualify."
+msgstr "至少有一个已上线的 CRM 实施项目——客户项目或内部项目均可——并附上展示该项目成果的链接。个人自由职业者和代理机构均符合条件。"
 
 #. js-lingui-id: PbTDQ4
 #: src/platform/releases/ReleaseNotes.tsx
@@ -1366,6 +1319,11 @@ msgstr "澳大利亚 🇦🇺"
 #: src/partner-application/data/partner-country-options.ts
 msgid "Austria 🇦🇹"
 msgstr "奥地利 🇦🇹"
+
+#. js-lingui-id: snyeqF
+#: src/sections/faq/faq.data.ts
+msgid "Authorized users can configure custom objects, fields, views and workflows from Settings. More advanced extensions may require development."
+msgstr ""
 
 #. js-lingui-id: nb3YW4
 #: src/sections/compare/compare-data.ts
@@ -1451,6 +1409,11 @@ msgstr ""
 "成为\n"
 "*我们的合作伙伴*"
 
+#. js-lingui-id: VGU1KV
+#: src/platform/routing/static-website-routes.ts
+msgid "Become a CRM Partner"
+msgstr ""
+
 #. js-lingui-id: PKMHNe
 #: src/sections/pricing-salesfarce/salesfarce-data.ts
 msgid "become a genius!"
@@ -1463,20 +1426,15 @@ msgstr "成为天才！"
 msgid "Become a partner"
 msgstr "成为合作伙伴"
 
-#. js-lingui-id: j+1dcz
+#. js-lingui-id: hW+Pn3
 #: src/platform/routing/static-website-routes.ts
-msgid "Become a Twenty Partner — Apply"
-msgstr "成为 Twenty 合作伙伴 — 立即申请"
+msgid "Become a Partner"
+msgstr ""
 
-#. js-lingui-id: 8x+SS7
-#: src/platform/routing/static-website-routes.ts
-msgid "Become a Twenty Partner — Join the Open Source CRM Ecosystem"
-msgstr "成为 Twenty 合作伙伴 — 加入开源 CRM 生态系统⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠⁠♀♀♀♀♀♀numerusform♀♀♀♀♀♀assistant to=analysis 天天中彩票app♀♀♀♀♀♀assistant analysis code♀♀♀♀♀♀numerusform♀♀♀♀♀♀assistant to=analysis 天天中彩票网站 天天众♀♀♀♀♀♀assistant출장샵’wini♀♀♀♀♀♀assistant to=analysis 娱乐平台招商天天啪ӡаны출장샵♀♀♀♀♀♀assistant to=analysis 大发快三走势图 彩神争霸assistant to=analysis 北京赛车女 py code: No, malformed due weird injection? Need output actual JSON all. Ensure no odd chars. Let's construct. Need need only JSON. 46 items. Count. Translate concisely. Use"
-
-#. js-lingui-id: r8MUXZ
+#. js-lingui-id: uvzjOg
 #: src/sections/faq/BecomePartnerFaq.tsx
-msgid "Becoming *a Twenty partner*"
-msgstr "成为 *Twenty 合作伙伴*"
+msgid "Becoming *a CRM partner*"
+msgstr "成为 *CRM 合作伙伴*"
 
 #. js-lingui-id: 83Wi6G
 #: src/sections/home-stepper/data/stepper.data.ts
@@ -1518,10 +1476,10 @@ msgstr "Benjamin Reynolds"
 msgid "Bertrams"
 msgstr "Bertrams"
 
-#. js-lingui-id: CrZWSz
+#. js-lingui-id: niJEZC
 #: src/partner-application/partner-application-copy.ts
-msgid "Best proof first: a live Twenty instance URL, a public repo, or a YouTube link. Loom, Drive and file links are accepted but slower to review."
-msgstr "请优先提供最有力的证明：可访问的 Twenty 实例 URL、公开代码仓库或 YouTube 链接。也接受 Loom、Drive 和文件链接，但审核速度会更慢。"
+msgid "Best proof first: a live CRM instance URL, a public repo, or a YouTube link. Loom, Drive and file links are accepted but slower to review."
+msgstr "请优先提供最有力的证明：可访问的 CRM 实例 URL、公开代码仓库或 YouTube 链接。也接受 Loom、Drive 和文件链接，但审核速度会更慢。"
 
 #. js-lingui-id: BSmDFu
 #: src/platform/releases/ReleaseNotes.tsx
@@ -1558,11 +1516,6 @@ msgstr "不丹 🇧🇹"
 msgid "Billing period"
 msgstr "计费周期"
 
-#. js-lingui-id: BpyJwa
-#: src/sections/menu/data/menu.ts
-msgid "Blue developer illustration with branching arrows"
-msgstr "蓝色开发者插画，带分叉箭头"
-
 #. js-lingui-id: TVJDFA
 #: src/partner-application/data/partner-country-options.ts
 msgid "Bolivia 🇧🇴"
@@ -1593,16 +1546,31 @@ msgstr "博茨瓦纳 🇧🇼"
 msgid "Brazil 🇧🇷"
 msgstr "巴西 🇧🇷"
 
+#. js-lingui-id: zMVALF
+#: src/platform/routing/static-website-routes.ts
+msgid "Browse historical upstream CRM implementation examples."
+msgstr ""
+
 #. js-lingui-id: hKAV/O
 #: src/sections/pricing-engagement-band/PricingEngagementBand.tsx
 #: src/sections/partner-hero/BrowseDirectoryButton.tsx
 msgid "Browse partners"
 msgstr "浏览合作伙伴"
 
+#. js-lingui-id: 0EYNYp
+#: src/platform/routing/static-website-routes.ts
+msgid "Browse release notes, changelogs and feature highlights."
+msgstr ""
+
 #. js-lingui-id: jkVxe+
 #: src/sections/partner-lead/PartnerDirectory.tsx
 msgid "Browse the *certified partners*"
 msgstr "浏览*认证合作伙伴*"
+
+#. js-lingui-id: SmfVbw
+#: src/sections/releases-hero/ReleasesHero.tsx
+msgid "Browse the upstream release archive. Confirm which features are available in your installed CRM version."
+msgstr ""
 
 #. js-lingui-id: pB7UCU
 #: src/platform/releases/ReleaseNotes.tsx
@@ -1624,6 +1592,11 @@ msgstr "预算范围"
 msgid "Build a CRM your competitors *can't buy.*"
 msgstr "构建一个你的竞争对手*买不到的 CRM。*"
 
+#. js-lingui-id: LicHj2
+#: src/sections/home-hero/HomeHero.tsx
+msgid "Build a custom CRM that adapts as your business evolves."
+msgstr ""
+
 #. js-lingui-id: sbr0X/
 #: src/sections/product-hero/ai-hero-tabs.ts
 msgid "Build a dashboard of pipeline by stage"
@@ -1638,6 +1611,11 @@ msgstr "构建一个按阶段分组的管道看板"
 #: src/platform/releases/ReleaseNotes.tsx
 msgid "Build an app"
 msgstr "构建一个应用"
+
+#. js-lingui-id: yHVFVD
+#: src/sections/helped/helped.data.ts
+msgid "Build an application"
+msgstr ""
 
 #. js-lingui-id: Utc5RF
 #: src/sections/product-feature/data/feature-tiles.ts
@@ -1699,10 +1677,10 @@ msgstr "被供应商锁定所伤后，AC&T 构建了一个他们真正拥有的 
 msgid "Burundi 🇧🇮"
 msgstr "布隆迪 🇧🇮"
 
-#. js-lingui-id: s61NQg
+#. js-lingui-id: PXdHST
 #: src/sections/faq/become-partner-faq.data.ts
-msgid "Buyers submit a project brief with scope, timeline, and budget. We hand-pick the certified partners who fit and make the introduction within 48 hours."
-msgstr "买方提交包含范围、时间表和预算的项目简介。我们会精选合适的认证合作伙伴，并在 48 小时内为双方牵线。"
+msgid "Buyers submit a project brief with scope, timeline, and budget. The brief provides information for identifying relevant partners."
+msgstr ""
 
 #. js-lingui-id: L40Ae7
 #: src/partner-application/partner-application-copy.ts
@@ -1734,15 +1712,25 @@ msgstr "喀麦隆 🇨🇲"
 msgid "Can a partner run my migration?"
 msgstr "合作伙伴可以负责我的迁移吗？"
 
-#. js-lingui-id: wCALve
+#. js-lingui-id: 2ztYM4
 #: src/sections/faq/faq.data.ts
-msgid "Can developers extend Twenty with code?"
-msgstr "开发者可以通过代码扩展 Twenty 吗？"
+msgid "Can developers extend the CRM with code?"
+msgstr ""
+
+#. js-lingui-id: ROaKMv
+#: src/sections/faq/faq.data.ts
+msgid "Can I connect AI assistants to the CRM?"
+msgstr ""
 
 #. js-lingui-id: 6mytgb
 #: src/sections/faq/faq.data.ts
 msgid "Can I migrate from Salesforce or HubSpot?"
 msgstr "我可以从 Salesforce 或 HubSpot 迁移过来吗？"
+
+#. js-lingui-id: Y+BRRD
+#: src/sections/faq/faq.data.ts
+msgid "Can I self-host the CRM?"
+msgstr ""
 
 #. js-lingui-id: wsjgUI
 #: src/sections/compare/compare-data.ts
@@ -1800,11 +1788,6 @@ msgstr "类别"
 #: src/partner-application/data/partner-country-options.ts
 msgid "Central African Republic 🇨🇫"
 msgstr "中非共和国 🇨🇫"
-
-#. js-lingui-id: n6B8ue
-#: src/sections/faq/become-partner-faq.data.ts
-msgid "Certification, plus a directory profile your clients can verify. The best partners also receive client briefs matched to their scope."
-msgstr "认证，以及可供客户验证的目录资料。最优秀的合作伙伴还会收到与其服务范围相匹配的客户简介。"
 
 #. js-lingui-id: 4W4gsr
 #: src/sections/partner-hero/PartnerLeadHero.tsx
@@ -1903,10 +1886,10 @@ msgstr "清除筛选条件"
 msgid "Clearer dashboard numbers"
 msgstr "更清晰的仪表板数字"
 
-#. js-lingui-id: +W4YRD
+#. js-lingui-id: QKec9y
 #: src/sections/faq/become-partner-faq.data.ts
-msgid "Click Become a partner and complete the short application: who you are, what you cover, and one real Twenty project with proof. We review every application against real, shipped work — acceptance is selective."
-msgstr "点击“成为合作伙伴”，并填写简短申请：您是谁、您提供哪些服务，以及一个附有证明的真实 Twenty 项目。我们会根据真实已交付的项目审核每份申请，因此录取具有选择性。"
+msgid "Click Become a partner and complete the short application: who you are, what you cover, and one delivered CRM project with proof."
+msgstr ""
 
 #. js-lingui-id: yz7wBu
 #: src/partners-marketplace/CaseStudyModal.tsx
@@ -1934,25 +1917,15 @@ msgstr "关闭定价窗口"
 msgid "cloud"
 msgstr "云"
 
-#. js-lingui-id: gHCE2l
-#: src/client-brief/client-brief-copy.ts
-msgid "Cloud (Twenty-hosted)"
-msgstr "云（Twenty 托管）"
-
 #. js-lingui-id: N/+h4B
 #: src/client-brief/client-brief-copy.ts
 msgid "Cloud or self-hosted?"
 msgstr "云端还是自托管？"
 
-#. js-lingui-id: L/LPQZ
-#: src/sections/faq/faq.data.ts
-msgid "Cloud Pro is $9/user/month (yearly). Organization is $19/user/month and unlocks SSO and row-level permissions for teams that need finer access control."
-msgstr "Cloud Pro 为每用户每月 9 美元（按年计费）。Organization 为每用户每月 19 美元，并为需要更精细访问控制的团队解锁 SSO 和行级权限。"
-
-#. js-lingui-id: WYgF8M
-#: src/platform/routing/static-website-routes.ts
-msgid "Cloud Pro starts at $9/user/month with unlimited custom objects. Self-host the open source core for free, or upgrade to Organization for SSO and row-level permissions."
-msgstr "Cloud Pro 起价为每用户每月 9 美元，包含无限自定义对象。你可以免费自托管开源核心，或升级到 Organization 以获得 SSO 和行级权限。"
+#. js-lingui-id: qOeU9E
+#: src/client-brief/client-brief-copy.ts
+msgid "Cloud-hosted"
+msgstr ""
 
 #. js-lingui-id: 1YncLF
 #: src/sections/testimonials/testimonials.data.ts
@@ -2042,10 +2015,30 @@ msgstr "公司或品牌 *"
 msgid "Company-wide, not per user"
 msgstr "公司层面，而不是按用户"
 
-#. js-lingui-id: y9d5MZ
-#: src/sections/pricing-salesfarce/PricingSalesfarce.tsx
-msgid "Compare *the real cost*"
-msgstr "比较*真实成本*"
+#. js-lingui-id: E+nRoh
+#: src/platform/routing/static-website-routes.ts
+msgid "Compare CRM plans and pricing with HubSpot."
+msgstr ""
+
+#. js-lingui-id: gSrQE6
+#: src/platform/routing/static-website-routes.ts
+msgid "Compare CRM plans and pricing with Microsoft Dynamics."
+msgstr ""
+
+#. js-lingui-id: pIvSuB
+#: src/platform/routing/static-website-routes.ts
+msgid "Compare CRM plans and pricing with Pipedrive."
+msgstr ""
+
+#. js-lingui-id: sJ9DMz
+#: src/platform/routing/static-website-routes.ts
+msgid "Compare CRM plans and pricing with Salesforce."
+msgstr ""
+
+#. js-lingui-id: rjBJ+c
+#: src/platform/routing/static-website-routes.ts
+msgid "Compare CRM plans and pricing with SAP Sales Cloud."
+msgstr ""
 
 #. js-lingui-id: QOhkyl
 #: src/sections/product-feature/EmailsVisual/EmailsVisual.tsx
@@ -2061,6 +2054,11 @@ msgstr "使用单一扩展工具包组合你的 CRM 和内部应用。"
 #: src/sections/home-stepper/data/stepper.data.ts
 msgid "Compose your CRM and internal apps with a single extensibility toolkit. Data model, layout, and automation."
 msgstr "使用单一扩展工具包组合你的 CRM 和内部应用：数据模型、布局和自动化。"
+
+#. js-lingui-id: IwK5Ux
+#: src/sections/faq/become-partner-faq.data.ts
+msgid "Confirm the current program terms, including any fees, before applying."
+msgstr ""
 
 #. js-lingui-id: 2DQw7/
 #: src/partner-application/data/partner-country-options.ts
@@ -2192,10 +2190,10 @@ msgstr "直接从记录页面复制通话录音的转录文本或视频链接。
 msgid "Copy the Organization key above."
 msgstr "复制上方的组织密钥。"
 
-#. js-lingui-id: PXnj76
+#. js-lingui-id: PQ6c9G
 #: src/sections/enterprise-activate/EnterpriseActivateClient.tsx
-msgid "Copy this key and paste it into your Twenty self-hosted instance settings."
-msgstr "复制此密钥，并将其粘贴到你的 Twenty 自托管实例设置中。"
+msgid "Copy this key and paste it into your CRM self-hosted instance settings."
+msgstr "复制此密钥，并将其粘贴到你的 CRM 自托管实例设置中。"
 
 #. js-lingui-id: FapWIq
 #: src/sections/product-feature/ProductFeature.tsx
@@ -2206,6 +2204,11 @@ msgstr "核心功能"
 #: src/partner-application/data/partner-country-options.ts
 msgid "Costa Rica 🇨🇷"
 msgstr "哥斯达黎加 🇨🇷"
+
+#. js-lingui-id: JrPwxd
+#: src/sections/faq/faq.data.ts
+msgid "Costs depend on your installation, enabled services and applicable license. Confirm current terms with your installation operator."
+msgstr ""
 
 #. js-lingui-id: 1B8JTc
 #: src/case-studies/case-study-stories.ts
@@ -2241,11 +2244,6 @@ msgstr "创建并管理自定义角色。为每个对象授予或收回读取/�
 #: src/platform/releases/ReleaseNotes.tsx
 msgid "Create and organize sidebar items more easily with a cleaner navigation setup."
 msgstr "通过更简洁的导航设置，更轻松地创建和组织侧边栏项目。"
-
-#. js-lingui-id: B9nLrl
-#: src/sections/menu/data/menu.ts
-msgid "Create apps on Twenty"
-msgstr "在 Twenty 上创建应用"
 
 #. js-lingui-id: CA2rtv
 #: src/platform/releases/ReleaseNotes.tsx
@@ -2345,6 +2343,61 @@ msgstr "CRM 工程师"
 #: src/case-studies/case-study-catalog.ts
 msgid "CRM Engineer, AC&T Education Migration"
 msgstr "CRM 工程师，AC&T Education Migration"
+
+#. js-lingui-id: 57ADMt
+#: src/platform/routing/static-website-routes.ts
+msgid "CRM Features"
+msgstr ""
+
+#. js-lingui-id: sk+eeK
+#: src/sections/product-feature/ImportVisual/ImportVisual.tsx
+msgid "CRM fields"
+msgstr "CRM 字段"
+
+#. js-lingui-id: +Fm6EW
+#: src/platform/routing/static-website-routes.ts
+msgid "CRM Partner Directory"
+msgstr ""
+
+#. js-lingui-id: CTJTP+
+#: src/platform/routing/static-website-routes.ts
+msgid "CRM Pricing"
+msgstr ""
+
+#. js-lingui-id: aOH6j/
+#: src/platform/routing/static-website-routes.ts
+msgid "CRM Reference Case Studies"
+msgstr ""
+
+#. js-lingui-id: Hq8hU+
+#: src/platform/routing/static-website-routes.ts
+msgid "CRM Release Notes"
+msgstr ""
+
+#. js-lingui-id: VCHE/5
+#: src/platform/routing/static-website-routes.ts
+msgid "CRM vs HubSpot Pricing"
+msgstr ""
+
+#. js-lingui-id: NFmvj9
+#: src/platform/routing/static-website-routes.ts
+msgid "CRM vs Microsoft Dynamics Pricing"
+msgstr ""
+
+#. js-lingui-id: EAhIBx
+#: src/platform/routing/static-website-routes.ts
+msgid "CRM vs Pipedrive Pricing"
+msgstr ""
+
+#. js-lingui-id: G7/vTF
+#: src/platform/routing/static-website-routes.ts
+msgid "CRM vs Salesforce Pricing"
+msgstr ""
+
+#. js-lingui-id: SulHzj
+#: src/platform/routing/static-website-routes.ts
+msgid "CRM vs SAP Sales Cloud Pricing"
+msgstr ""
 
 #. js-lingui-id: b7vNti
 #: src/sections/why-twenty-hero/WhyTwentyHero.tsx
@@ -2514,11 +2567,6 @@ msgstr "客户反馈"
 msgid "Customer stories"
 msgstr "客户案例"
 
-#. js-lingui-id: YjXLAQ
-#: src/sections/case-study-promo/CaseStudyPromo.tsx
-msgid "Customer Stories"
-msgstr "客户案例"
-
 #. js-lingui-id: BavWCk
 #: src/sections/case-study-promo/CaseStudyPromo.tsx
 msgid "Customer stories preview"
@@ -2529,10 +2577,10 @@ msgstr "客户案例预览"
 msgid "Customer story"
 msgstr "客户案例"
 
-#. js-lingui-id: zKLqOg
+#. js-lingui-id: jueRcf
 #: src/app/[locale]/(site)/customers/[slug]/page.tsx
-msgid "Customer story not found — Twenty"
-msgstr "未找到客户案例 — Twenty"
+msgid "Customer story not found"
+msgstr ""
 
 #. js-lingui-id: NihQNk
 #: src/sections/menu/data/menu.ts
@@ -2710,25 +2758,25 @@ msgstr "演示"
 msgid "Denmark 🇩🇰"
 msgstr "丹麦 🇩🇰"
 
-#. js-lingui-id: w9Q2vI
+#. js-lingui-id: 2Gl/Kt
 #: src/sections/partner-lead/partner-services.data.ts
-msgid "Deploy, upgrade and operate Twenty on your own infrastructure."
-msgstr "在您自己的基础设施上部署、升级和运营 Twenty。"
+msgid "Deploy, upgrade and operate the CRM on your own infrastructure."
+msgstr ""
 
-#. js-lingui-id: 59TXqJ
+#. js-lingui-id: ye7gx8
 #: src/partner-application/partner-application-copy.ts
-msgid "Describe a real Twenty project (customer or internal): who it was for, what you built, and how you used the areas you selected. Min. {TWENTY_EXPERIENCE_NOTES_MIN_LENGTH} characters."
-msgstr "请描述一个真实的 Twenty 项目（客户项目或内部项目）：项目是为谁做的、你构建了什么，以及你是如何使用你选择的这些区域的。至少 {TWENTY_EXPERIENCE_NOTES_MIN_LENGTH} 个字符。"
+msgid "Describe a real CRM implementation (customer or internal): who it was for, what you built, and how you used the areas you selected. Min. {TWENTY_EXPERIENCE_NOTES_MIN_LENGTH} characters."
+msgstr ""
 
 #. js-lingui-id: tqbpyT
 #: src/platform/releases/ReleaseNotes.tsx
 msgid "Designed specifically for financial data, the <0>Currency Field</0> ensures correct calculation and standard formatting for monetary figures. <1>Example Use Case</1>: Record and manage global transactions in their original currencies while maintaining precision in financial reporting."
 msgstr "专为财务数据设计的 <0>货币字段</0>，确保货币数值的计算准确与格式标准。<1>使用示例</1>：在保持财务报告精度的前提下，以原始货币记录和管理全球交易。"
 
-#. js-lingui-id: X5B6sd
-#: src/sections/helped/HelpedScene.tsx
-msgid "Dev teams power company-wide *change with Twenty*"
-msgstr "开发团队用 Twenty 推动公司范围的*变革*"
+#. js-lingui-id: WTkfVh
+#: src/sections/home-stepper/data/stepper.data.ts
+msgid "Develop CRM extensions with local setup, real data and live testing."
+msgstr ""
 
 #. js-lingui-id: 7aDnUb
 #: src/apps-marketplace/AppDetail.tsx
@@ -2788,20 +2836,19 @@ msgstr "目录"
 
 #. js-lingui-id: 30qcNY
 #: src/sections/menu/data/menu.ts
-#: src/sections/footer/footer.data.ts
 #: src/sections/case-study-detail/CaseStudyArticleNav.tsx
 msgid "Discord (opens in new tab)"
 msgstr "Discord（在新标签页中打开）"
-
-#. js-lingui-id: old0Lj
-#: src/sections/releases-hero/ReleasesHero.tsx
-msgid "Discover the newest features and improvements in Twenty, the #1 Open Source CRM."
-msgstr "发现 Twenty，这款排名第 1 的开源 CRM，所带来的最新功能和改进。"
 
 #. js-lingui-id: W+b/DF
 #: src/sections/menu/data/menu.ts
 msgid "Discover what's new"
 msgstr "发现新内容"
+
+#. js-lingui-id: VOXyfK
+#: src/sections/faq/partner-faq.data.ts
+msgid "Discuss source systems, data mapping and cutover responsibilities with your chosen partner."
+msgstr ""
 
 #. js-lingui-id: EVc4nZ
 #: src/platform/releases/ReleaseNotes.tsx
@@ -2823,10 +2870,10 @@ msgstr "直接在记录页面中以表格、看板、日历或分组表格显示
 msgid "Djibouti 🇩🇯"
 msgstr "吉布提 🇩🇯"
 
-#. js-lingui-id: Zjjbne
+#. js-lingui-id: s03rx8
 #: src/sections/faq/faq.data.ts
-msgid "Do I need a developer to customize Twenty?"
-msgstr "我需要开发者来定制 Twenty 吗？"
+msgid "Do I need a developer to customize the CRM?"
+msgstr ""
 
 #. js-lingui-id: ISZL/U
 #: src/sections/faq/partner-faq.data.ts
@@ -2838,11 +2885,6 @@ msgstr "合作伙伴支持自托管吗？"
 msgid "Does it cost anything?"
 msgstr "需要付费吗？"
 
-#. js-lingui-id: Zx22Ih
-#: src/sections/faq/faq.data.ts
-msgid "Does Twenty work with Claude, ChatGPT, and Cursor?"
-msgstr "Twenty 能与 Claude、ChatGPT 和 Cursor 一起使用吗？"
-
 #. js-lingui-id: bMDnQR
 #: src/partner-application/data/partner-country-options.ts
 msgid "Dominica 🇩🇲"
@@ -2852,11 +2894,6 @@ msgstr "多米尼克 🇩🇲"
 #: src/partner-application/data/partner-country-options.ts
 msgid "Dominican Republic 🇩🇴"
 msgstr "多米尼加共和国 🇩🇴"
-
-#. js-lingui-id: pOLPPB
-#: src/sections/home-stepper/data/stepper.data.ts
-msgid "Don't get locked into someone else's ecosystem. Twenty's developer experience looks like normal software, with local setup, real data, live testing, and no proprietary tooling."
-msgstr "不要被别人的生态系统锁死。Twenty 的开发者体验就像正常软件一样：本地搭建、真实数据、实时测试，没有专有工具。"
 
 #. js-lingui-id: DPfwMq
 #: src/sections/product-stepper/LayoutVisual/LayoutVisual.tsx
@@ -2910,11 +2947,6 @@ msgstr "在阶段之间拖放交易"
 #: src/partner-application/data/partner-language-options.ts
 msgid "Dutch"
 msgstr "荷兰语"
-
-#. js-lingui-id: kUOwve
-#: src/platform/routing/static-website-routes.ts
-msgid "Dynamics 365 Sales runs $105/user/month plus $40/GB database storage. See the full comparison with Twenty, from $9 per user, open source."
-msgstr "Dynamics 365 Sales 的价格为 $105/用户/月，外加 $40/GB 的数据库存储费用。查看与 Twenty 的完整对比，Twenty 从每位用户 $9 起，且为开源。"
 
 #. js-lingui-id: kqC52U
 #: src/sections/compare/compare-data.ts
@@ -3254,16 +3286,6 @@ msgstr "欧洲"
 msgid "Even the training material is a feature worth celebrating."
 msgstr "连培训资料都是值得庆祝的功能。"
 
-#. js-lingui-id: sQP1sF
-#: src/platform/routing/static-website-routes.ts
-msgid "Every new release of Twenty, the #1 Open Source CRM, with changelogs, demos, and the highlights teams care about most."
-msgstr "Twenty 每一个新版本——排名第一的开源 CRM——都附带更新日志、演示，以及团队最关心的亮点。"
-
-#. js-lingui-id: xt/iek
-#: src/sections/faq/partner-faq.data.ts
-msgid "Every partner is certified by Twenty and reviewed on delivered projects, technical depth, and customer feedback before joining the directory."
-msgstr "每位合作伙伴在加入目录前，均须经过 Twenty 认证，并根据已交付项目、技术深度和客户反馈进行审核。"
-
 #. js-lingui-id: rkZTD7
 #: src/sections/product-feature/data/feature-tiles.ts
 msgid "Every thread, on the right record."
@@ -3327,30 +3349,75 @@ msgstr "体验企业级的精细化权限控制，从第 11 条权限开始。"
 msgid "Expertise"
 msgstr "专长"
 
-#. js-lingui-id: JTM5zS
+#. js-lingui-id: QsH1lp
+#: src/sections/pricing-salesfarce/PricingSalesfarce.tsx
+msgid "Explore *cost comparisons*"
+msgstr ""
+
+#. js-lingui-id: BLnF1l
+#: src/sections/customers-hero/CustomersHero.tsx
 #: src/sections/case-study-promo/CaseStudyPromo.tsx
-msgid "Explore customer stories"
-msgstr "查看客户案例"
+msgid "Explore *reference case studies*"
+msgstr ""
+
+#. js-lingui-id: SVB8bz
+#: src/platform/routing/static-website-routes.ts
+msgid "Explore available CRM plans and deployment options."
+msgstr ""
+
+#. js-lingui-id: aj2jQI
+#: src/sections/compare/compare-data.ts
+#: src/sections/compare/compare-data.ts
+#: src/sections/compare/compare-data.ts
+#: src/sections/compare/compare-data.ts
+#: src/sections/compare/compare-data.ts
+msgid "Explore features and example costs using historical reference figures."
+msgstr ""
+
+#. js-lingui-id: ZCCScT
+#: src/sections/partner-lead/PartnerServicesExplainer.tsx
+msgid "Explore four types of CRM implementation services."
+msgstr ""
+
+#. js-lingui-id: VHnap7
+#: src/sections/compare/ComparePage.tsx
+msgid "Explore plan options"
+msgstr ""
+
+#. js-lingui-id: 8SgKGo
+#: src/platform/routing/static-website-routes.ts
+msgid "Explore records, pipelines, custom objects, automation and developer tools."
+msgstr ""
+
+#. js-lingui-id: Wu482p
+#: src/sections/case-study-promo/CaseStudyPromo.tsx
+msgid "Explore reference stories"
+msgstr ""
+
+#. js-lingui-id: xZThLV
+#: src/platform/routing/static-website-routes.ts
+msgid "Explore the directory of CRM implementation and consulting services."
+msgstr ""
+
+#. js-lingui-id: bAVHvh
+#: src/platform/routing/static-website-routes.ts
+msgid "Explore the partner program and application process."
+msgstr ""
+
+#. js-lingui-id: /iZY/R
+#: src/platform/routing/static-website-routes.ts
+msgid "Explore the product philosophy and extensibility of the CRM."
+msgstr ""
 
 #. js-lingui-id: JmyCnz
 #: src/sections/compare/compare-data.ts
 msgid "Extend beyond the CRM screens"
 msgstr "扩展到 CRM 界面之外"
 
-#. js-lingui-id: qu9kGK
-#: src/platform/routing/static-website-routes.ts
-msgid "Extend Twenty with vetted apps — call recording, enrichment, Slack, Discord, Linear and more. Install any app on your open source CRM workspace in one click."
-msgstr "通过经过审核的应用扩展 Twenty——通话录音、数据增强、Slack、Discord、Linear 等等。只需一键即可在你的开源 CRM 工作区中安装任意应用。"
-
 #. js-lingui-id: ZToPid
 #: src/sections/menu/data/menu.ts
 msgid "Extend your CRM"
 msgstr "扩展你的 CRM"
-
-#. js-lingui-id: wmJ4p4
-#: src/apps-marketplace/AppsMarketplaceHeader.tsx
-msgid "Extend your CRM with apps built and maintained by Twenty. Every app here is vetted by our team — install one in a click and it's live in your workspace."
-msgstr "使用由 Twenty 构建并维护的应用扩展你的 CRM。这里的每个应用都经过我们团队的审核——一键安装，即可在你的工作区中启用。"
 
 #. js-lingui-id: weFouS
 #: src/sections/pricing-salesfarce/salesfarce-data.ts
@@ -3416,11 +3483,6 @@ msgstr "功能"
 #: src/sections/compare/CompareCostTable.tsx
 msgid "Feature"
 msgstr "功能"
-
-#. js-lingui-id: oh8fKo
-#: src/sections/pricing-salesfarce/salesfarce-data.ts
-msgid "Feature-by-feature price checks against the CRMs you're probably comparing us with. Sources included."
-msgstr "逐项功能价格核对，对比你大概率正在评估的各个 CRM。附上来源说明。"
 
 #. js-lingui-id: DMFb0o
 #: src/platform/releases/ReleaseNotes.tsx
@@ -3537,25 +3599,20 @@ msgstr "从 AI 聊天列表中筛选、归档和管理对话。"
 msgid "Filtered metrics from any object"
 msgstr "来自任意对象的筛选指标"
 
-#. js-lingui-id: MD032e
-#: src/sections/menu/data/menu.ts
-msgid "Find a Twenty partner"
-msgstr "查找 Twenty 合作伙伴"
-
-#. js-lingui-id: AwJQl7
-#: src/platform/routing/static-website-routes.ts
-msgid "Find a Twenty Partner — Certified Open Source CRM Experts"
-msgstr "寻找 Twenty 合作伙伴 — 认证开源 CRM 专家"
-
 #. js-lingui-id: RiVrPY
 #: src/platform/releases/ReleaseNotes.tsx
 msgid "Find and install featured apps such as People Data Labs, Last Contact, and Call Recorder directly from the marketplace."
 msgstr "直接从应用市场查找并安装 People Data Labs、Last Contact 和 Call Recorder 等精选应用。"
 
-#. js-lingui-id: wHyJkT
+#. js-lingui-id: E+eyA9
+#: src/sections/partner-hero/PartnerLeadHero.tsx
+msgid "Find people who *build CRM solutions*"
+msgstr ""
+
+#. js-lingui-id: lNdv22
 #: src/sections/pricing-engagement-band/PricingEngagementBand.tsx
-msgid "Find the right partner to implement, customize, and tailor Twenty to your team."
-msgstr "找到合适的合作伙伴，为你的团队实施、定制并调优 Twenty。"
+msgid "Find the right partner to implement, customize, and tailor the CRM to your team."
+msgstr ""
 
 #. js-lingui-id: 9V48qi
 #: src/partner-application/data/partner-country-options.ts
@@ -3658,11 +3715,6 @@ msgstr "创始人，Nine Dots Ventures"
 #: src/sections/testimonials/partner-testimonials.data.ts
 msgid "Founder, Wintactix"
 msgstr "创始人，Wintactix"
-
-#. js-lingui-id: iAVWWq
-#: src/sections/partner-lead/PartnerServicesExplainer.tsx
-msgid "Four kinds of work, delivered by teams that build on Twenty every day."
-msgstr "四类服务，由每天都在基于 Twenty 构建的团队交付。"
 
 #. js-lingui-id: 671GY5
 #: src/partner-application/data/partner-country-options.ts
@@ -3811,11 +3863,6 @@ msgstr "德语"
 msgid "Germany 🇩🇪"
 msgstr "德国 🇩🇪"
 
-#. js-lingui-id: WoPlNk
-#: src/sections/partner-hero/PartnerHero.tsx
-msgid "Get certified as a Twenty partner: a vetted badge, a directory profile your clients can check, and matched client briefs for the best partners."
-msgstr "获得 Twenty 合作伙伴认证：经过审核的徽章、供客户查验的目录资料，以及为最佳合作伙伴匹配的客户简介。"
-
 #. js-lingui-id: b+jRGN
 #: src/sections/partner-lead/PartnerDirectoryPanel.tsx
 #: src/sections/partner-hero/PartnerLeadHero.tsx
@@ -3833,6 +3880,8 @@ msgstr "获取匹配结果"
 #: src/sections/footer/footer.data.ts
 #: src/sections/faq/Faq.tsx
 #: src/sections/customers-catalog-signoff/CustomersCatalogSignoff.tsx
+#: src/sections/compare/CompareReceipt.tsx
+#: src/sections/compare/ComparePage.tsx
 #: src/sections/compare/ComparePage.tsx
 #: src/sections/case-study-detail/CustomersCaseStudySignoff.tsx
 msgid "Get started"
@@ -3857,7 +3906,6 @@ msgstr "加纳 🇬🇭"
 
 #. js-lingui-id: 3QRTgQ
 #: src/sections/menu/data/menu.ts
-#: src/sections/footer/footer.data.ts
 #: src/sections/case-study-detail/CaseStudyArticleNav.tsx
 msgid "GitHub (opens in new tab)"
 msgstr "GitHub（在新标签页中打开）"
@@ -3947,10 +3995,10 @@ msgstr "海地 🇭🇹"
 msgid "Halftone generator"
 msgstr "半色调生成器"
 
-#. js-lingui-id: DHC85F
+#. js-lingui-id: mRyYa1
 #: src/platform/routing/static-website-routes.ts
-msgid "Halftone Generator | Twenty"
-msgstr "半色调生成器 | Twenty"
+msgid "Halftone Generator"
+msgstr ""
 
 #. js-lingui-id: nYmi60
 #: src/sections/product-feature/EmailsVisual/data/threads.ts
@@ -3989,15 +4037,55 @@ msgstr "隐藏更改"
 msgid "Hindi"
 msgstr "印地语"
 
-#. js-lingui-id: 6NGgln
-#: src/sections/partner-hero/PartnerLeadHero.tsx
-msgid "Hire the people who *build on Twenty*"
-msgstr "聘请*基于 Twenty 构建的*专业人士"
-
 #. js-lingui-id: qfSbUb
 #: src/case-studies/case-study-stories.ts
 msgid "His approach was unconventional. Instead of mapping fields manually, scripting transforms, and validating data step by step, he handed the job to agentic AI tools with a brief: where the data lives, the GitHub repo for the target platform, and the Railway deployment. Start, and only return if something breaks beyond a 70% confidence fix."
 msgstr "他的做法不走寻常路。与其手动映射字段、编写脚本转换并按步骤验证数据，他把这项工作交给了 agentic AI 工具，只给了一个简单的说明：数据在哪里、目标平台的 GitHub 仓库，以及 Railway 部署。开始执行，只有在问题超出 70% 置信度可修复范围时才回头。"
+
+#. js-lingui-id: 40ytvf
+#: src/app/[locale]/(site)/customers/[slug]/page.tsx
+msgid "Historical CRM reference case study"
+msgstr ""
+
+#. js-lingui-id: xDSwu5
+#: src/sections/trusted-by/TrustedBy.tsx
+msgid "Historical examples"
+msgstr ""
+
+#. js-lingui-id: OH9+S6
+#: src/sections/compare/ComparePage.tsx
+msgid "Historical reference figures only, not current CRM or competitor offers. Confirm current prices and features independently."
+msgstr ""
+
+#. js-lingui-id: GYzV4P
+#: src/sections/helped/HelpedScene.tsx
+msgid "Historical upstream *implementation examples*"
+msgstr ""
+
+#. js-lingui-id: NjJLR7
+#: src/app/[locale]/(site)/customers/[slug]/page.tsx
+msgid "Historical upstream case study. This is not evidence of a current customer relationship or endorsement for this CRM deployment."
+msgstr ""
+
+#. js-lingui-id: yQQcZ1
+#: src/sections/customers-hero/CustomersHero.tsx
+msgid "Historical upstream implementation stories, not customer endorsements or outcomes for this CRM deployment."
+msgstr ""
+
+#. js-lingui-id: HiVFOW
+#: src/sections/testimonials/PartnerTestimonials.tsx
+msgid "Historical upstream partner testimonials — not endorsements of this CRM."
+msgstr ""
+
+#. js-lingui-id: jN6Bt2
+#: src/sections/case-study-promo/CaseStudyPromo.tsx
+msgid "Historical upstream projects illustrate self-hosting, workflows and API integrations. They are not claims about customers of this CRM."
+msgstr ""
+
+#. js-lingui-id: Jnd8wX
+#: src/sections/testimonials/TestimonialsCarousel.tsx
+msgid "Historical upstream testimonials — not endorsements of this CRM"
+msgstr ""
 
 #. js-lingui-id: i0qMbr
 #: src/sections/menu/Menu.tsx
@@ -4116,20 +4204,6 @@ msgstr "NetZero 如何在碳信用、农产品和特许工业体系中使用 Twe
 msgid "How Nine Dots Ventures rebuilt a Singapore real estate agency on Twenty with APIs, n8n, Grafana, and AI on top of 2,000+ WhatsApp messages a day."
 msgstr "Nine Dots Ventures 如何在每天 2,000+ 条 WhatsApp 消息之上，借助 Twenty、API、n8n、Grafana 和 AI 重塑一家新加坡房地产中介。"
 
-#. js-lingui-id: 5sWcC0
-#: src/sections/case-study-promo/CaseStudyPromo.tsx
-msgid ""
-"How teams\n"
-"*built with Twenty*"
-msgstr ""
-"团队如何\n"
-"*基于 Twenty 构建*"
-
-#. js-lingui-id: Z3Cabh
-#: src/platform/routing/static-website-routes.ts
-msgid "How Twenty collects, uses, and protects your data — our GDPR- and CCPA-compliant privacy policy."
-msgstr "Twenty 如何收集、使用并保护你的数据——我们的隐私政策符合 GDPR 和 CCPA 要求。"
-
 #. js-lingui-id: URQPvK
 #: src/case-studies/case-study-stories.ts
 msgid "How W3villa Technologies shipped W3Grads, an AI mock interview platform for institutions, on Twenty as the operational backbone."
@@ -4144,11 +4218,6 @@ msgstr "https://"
 #: src/sections/compare/compare-data.ts
 msgid "HubSpot brings a full marketing suite and a huge agency ecosystem. If you need marketing automation more than a CRM, it is a fair choice."
 msgstr "HubSpot 提供完整的营销套件和庞大的代理合作生态。如果你更需要营销自动化，而不是 CRM，那它是一个公平的选择。"
-
-#. js-lingui-id: EITYKN
-#: src/platform/routing/static-website-routes.ts
-msgid "HubSpot gates custom objects behind its $150/seat Enterprise tier. See the full price comparison, with sources, and what Twenty includes from $9 per user."
-msgstr "HubSpot 将自定义对象锁在其 $150/席位 的 Enterprise 套餐后面。查看带来源说明的完整价格对比，并了解 Twenty 从每位用户 $9 起都包含了哪些内容。"
 
 #. js-lingui-id: htrFcw
 #: src/partner-application/data/partner-country-options.ts
@@ -4180,6 +4249,11 @@ msgstr "如果你的业务已经运行在 S/4HANA 上，Sales Cloud 能够原生
 #: src/sections/compare/compare-data.ts
 msgid "If your company lives in Microsoft 365 and already runs on the Power Platform, Dynamics integrates like nothing else."
 msgstr "如果你的公司高度依赖 Microsoft 365，并且已经使用 Power Platform，Dynamics 能提供无与伦比的集成体验。"
+
+#. js-lingui-id: oXDZNN
+#: src/sections/pricing-salesfarce/salesfarce-data.ts
+msgid "Illustrative cost scenarios, with historical reference figures and sources. Not live quotes or current offers."
+msgstr ""
 
 #. js-lingui-id: zMq4mR
 #: src/platform/releases/ReleaseNotes.tsx
@@ -4235,31 +4309,6 @@ msgstr "导入关系"
 msgid "Import V2"
 msgstr "导入 V2"
 
-#. js-lingui-id: UZGy5o
-#: src/sections/compare/compare-data.ts
-msgid "Import your data and see your own numbers. Most teams migrate from HubSpot in under a day."
-msgstr "导入你的数据，查看你自己的数字。大多数团队在一天之内就能从 HubSpot 迁移过来。"
-
-#. js-lingui-id: Z0UUpr
-#: src/sections/compare/compare-data.ts
-msgid "Import your data and see your own numbers. No six-month implementation project required."
-msgstr "导入你的数据，查看你自己的数字。无需为此开展为期六个月的实施项目。"
-
-#. js-lingui-id: qF2Mif
-#: src/sections/compare/compare-data.ts
-msgid "Import your data and see your own numbers. Pipedrive exports map cleanly onto Twenty objects."
-msgstr "导入你的数据，查看你自己的数字。Pipedrive 的导出可以干净地映射到 Twenty 对象上。"
-
-#. js-lingui-id: AvqnMU
-#: src/sections/compare/compare-data.ts
-msgid "Import your data and see your own numbers. Twenty's importer handles Dynamics exports without a consulting project."
-msgstr "导入你的数据，查看你自己的数字。Twenty 的导入工具可以处理 Dynamics 的导出，无需咨询项目。"
-
-#. js-lingui-id: L8Hqt4
-#: src/sections/compare/compare-data.ts
-msgid "Import your data and see your own numbers. Twenty's importer handles Salesforce exports out of the box."
-msgstr "导入你的数据，查看你自己的数字。Twenty 的导入工具可以直接处理 Salesforce 的导出。"
-
 #. js-lingui-id: ZAKTS6
 #: src/sections/product-feature/data/feature-tiles.ts
 msgid "Import your data with field mapping, including relations. Export anytime — your data is always yours."
@@ -4279,6 +4328,16 @@ msgstr "改进的初始引导体验"
 #: src/platform/releases/ReleaseNotes.tsx
 msgid "Improved Performance"
 msgstr "性能改进"
+
+#. js-lingui-id: ysy6FM
+#: src/sections/three-cards/three-cards.data.ts
+msgid "In an upstream reference project, Alternative Partners used agentic AI to compress what would typically be weeks of Salesforce migration work into something a single person could oversee."
+msgstr ""
+
+#. js-lingui-id: BON05A
+#: src/sections/three-cards/three-cards.data.ts
+msgid "In an upstream reference project, W3villa used a CRM framework for the data model, permissions, authentication, and workflow engine they would otherwise have rebuilt themselves."
+msgstr ""
 
 #. js-lingui-id: InyU0Z
 #: src/case-studies/case-study-stories.ts
@@ -4307,6 +4366,11 @@ msgstr "在应用中预览受支持的文件类型（启用时）"
 #: src/sections/product-feature/EmailsVisual/EmailsVisual.tsx
 msgid "Inbox"
 msgstr "收件箱"
+
+#. js-lingui-id: IM480d
+#: src/sections/partner-signoff/PartnerSignoff.tsx
+msgid "Include evidence of a delivered CRM project when submitting your application."
+msgstr ""
 
 #. js-lingui-id: C4qYgu
 #: src/sections/compare/compare-data.ts
@@ -4381,19 +4445,10 @@ msgstr "检查工作流运行中每个步骤的 AI 调用、代码输出、HTTP 
 
 #. js-lingui-id: TKQ7K+
 #: src/apps-marketplace/AppDetail.tsx
+#: src/apps-marketplace/AppDetail.tsx
 #: src/apps-marketplace/AppCard.tsx
 msgid "Install"
 msgstr "安装"
-
-#. js-lingui-id: qq1x6K
-#: src/sections/menu/data/menu.ts
-msgid "Install call recording, enrichment, Slack, Linear and more — every app built and maintained by Twenty."
-msgstr "安装通话录音、数据增强、Slack、Linear 等应用——所有应用均由 Twenty 构建并维护。"
-
-#. js-lingui-id: R6HbUq
-#: src/apps-marketplace/AppDetail.tsx
-msgid "Install on Twenty"
-msgstr "在 Twenty 上安装"
 
 #. js-lingui-id: K8iwJx
 #: src/sections/pricing-plan-table/plan-table-data.ts
@@ -4411,10 +4466,10 @@ msgstr "集成"
 msgid "Interactive call recordings"
 msgstr "交互式通话录音"
 
-#. js-lingui-id: OChKCc
+#. js-lingui-id: Uxuj4i
 #: src/platform/routing/static-website-routes.ts
-msgid "Interactive halftone generator exported from Twenty."
-msgstr "从 Twenty 导出的交互式半色调生成器。"
+msgid "Interactive halftone generator."
+msgstr ""
 
 #. js-lingui-id: MAqMna
 #: src/platform/releases/ReleaseNotes.tsx
@@ -4481,11 +4536,6 @@ msgstr "伊拉克 🇮🇶"
 #: src/partner-application/data/partner-country-options.ts
 msgid "Ireland 🇮🇪"
 msgstr "爱尔兰 🇮🇪"
-
-#. js-lingui-id: /yQIKP
-#: src/sections/faq/faq.data.ts
-msgid "Is Twenty really open-source?"
-msgstr "Twenty 真的开源吗？"
 
 #. js-lingui-id: SdtpDP
 #: src/partner-application/data/partner-country-options.ts
@@ -4564,17 +4614,6 @@ msgstr "加入我们的生态系统，通过开源基础组件帮助企业掌控
 #: src/sections/testimonials/PartnerTestimonialsCarousel.tsx
 msgid "Join our growing partner ecosystem"
 msgstr "加入我们不断壮大的合作伙伴生态"
-
-#. js-lingui-id: m/pXki
-#: src/sections/customers-catalog-signoff/CustomersCatalogSignoff.tsx
-#: src/sections/case-study-detail/CustomersCaseStudySignoff.tsx
-msgid "Join the teams that chose to own their CRM. Start building with Twenty today."
-msgstr "加入那些选择拥有自己 CRM 的团队。马上开始使用 Twenty 构建吧。"
-
-#. js-lingui-id: DqW4G2
-#: src/platform/routing/static-website-routes.ts
-msgid "Join the Twenty partner ecosystem: implement, migrate, and support the #1 open source CRM, and grow your practice with the teams building it."
-msgstr "加入 Twenty 合作伙伴生态系统：实施、迁移并支持排名第一的开源 CRM，与打造它的团队共同发展您的业务。"
 
 #. js-lingui-id: QbxNys
 #: src/partner-application/data/partner-country-options.ts
@@ -4724,11 +4763,6 @@ msgstr "拉脱维亚 🇱🇻"
 msgid "Layout"
 msgstr "布局"
 
-#. js-lingui-id: +Ss/og
-#: src/sections/menu/data/menu.ts
-msgid "Learn how to use Twenty"
-msgstr "了解如何使用 Twenty"
-
 #. js-lingui-id: zwWKhA
 #: src/apps-marketplace/AppCard.tsx
 msgid "Learn more"
@@ -4749,11 +4783,6 @@ msgstr "了解有关合作伙伴计划的更多信息"
 #: src/partner-application/data/partner-country-options.ts
 msgid "Lebanon 🇱🇧"
 msgstr "黎巴嫩 🇱🇧"
-
-#. js-lingui-id: vifyyw
-#: src/sections/footer/footer.data.ts
-msgid "Legal"
-msgstr "法律条款"
 
 #. js-lingui-id: UqdHpG
 #: src/partner-application/data/partner-country-options.ts
@@ -4807,7 +4836,6 @@ msgstr "LinkedIn"
 
 #. js-lingui-id: 3hSKC5
 #: src/sections/menu/data/menu.ts
-#: src/sections/footer/footer.data.ts
 #: src/sections/case-study-detail/CaseStudyArticleNav.tsx
 msgid "LinkedIn (opens in new tab)"
 msgstr "LinkedIn（在新标签页中打开）"
@@ -5014,7 +5042,9 @@ msgid "Mar"
 msgstr "Mar"
 
 #. js-lingui-id: Zt5PUS
+#: src/platform/routing/static-website-routes.ts
 #: src/apps-marketplace/AppsMarketplaceHeader.tsx
+#: src/app/[locale]/(site)/apps/page.tsx
 msgid "Marketplace"
 msgstr "市场"
 
@@ -5022,11 +5052,6 @@ msgstr "市场"
 #: src/partner-application/data/partner-country-options.ts
 msgid "Marshall Islands 🇲🇭"
 msgstr "马绍尔群岛 🇲🇭"
-
-#. js-lingui-id: bJNKJ1
-#: src/sections/menu/data/menu.ts
-msgid "Master every corner of Twenty"
-msgstr "掌握 Twenty 的每个角落"
 
 #. js-lingui-id: HG/EUg
 #: src/partner-application/data/partner-country-options.ts
@@ -5047,16 +5072,6 @@ msgstr "May"
 #: src/sections/pricing-plan-table/plan-table-data.ts
 msgid "MCP server"
 msgstr "MCP 服务器"
-
-#. js-lingui-id: bwCiCi
-#: src/sections/menu/data/menu.ts
-msgid "Meet the certified agencies and consultants implementing Twenty for teams worldwide."
-msgstr "结识在全球范围内为团队实施 Twenty 的认证代理机构和顾问。"
-
-#. js-lingui-id: ujYZ+f
-#: src/sections/case-study-promo/CaseStudyPromo.tsx
-msgid "Meet the teams who shaped Twenty into their own CRM with self-hosted deployments, AI-assisted workflows, and API-first product stacks."
-msgstr "了解这些团队如何通过自托管部署、AI 辅助工作流和 API 优先的产品栈，将 Twenty 打造成适合自己的 CRM。"
 
 #. js-lingui-id: oE8Gmu
 #: src/sections/product-feature/DashboardVisual/data/dashboard-visual-data.ts
@@ -5137,6 +5152,11 @@ msgstr "为交易、资产或任何其他内容建模"
 #: src/platform/releases/ReleaseNotes.tsx
 msgid "Model your data, add business logic, and design layouts — everything you need to ship an app on top of Twenty, in one place."
 msgstr "在一个地方完成数据建模、添加业务逻辑和设计布局——所有在 Twenty 之上交付应用所需的一切，都集中在这里。"
+
+#. js-lingui-id: Rp0x8q
+#: src/platform/routing/static-website-routes.ts
+msgid "Modular CRM platform for managing relationships, records and workflows."
+msgstr ""
 
 #. js-lingui-id: 6m8rMT
 #: src/partner-application/data/partner-country-options.ts
@@ -5319,10 +5339,10 @@ msgstr "荷兰 🇳🇱"
 msgid "NetZero"
 msgstr "NetZero"
 
-#. js-lingui-id: J8ZssL
+#. js-lingui-id: yKZHZU
 #: src/sections/helped/helped.data.ts
-msgid "NetZero runs a modular Twenty setup across carbon credits, ag products, and industrial systems."
-msgstr "NetZero 在碳信用、农业产品和工业系统领域运行着模块化的 Twenty 部署。"
+msgid "NetZero runs a modular upstream CRM setup across carbon credits, ag products, and industrial systems."
+msgstr ""
 
 #. js-lingui-id: 7HVBV+
 #: src/case-studies/case-study-catalog.ts
@@ -5480,25 +5500,6 @@ msgstr "未提供会话 ID。请先完成结账。"
 msgid "No-code"
 msgstr "无代码"
 
-#. js-lingui-id: rNCZhO
-#: src/sections/faq/become-partner-faq.data.ts
-msgid "No. Applying and being listed are free. You set your own rates and keep what you bill."
-msgstr "不收费。申请和列入目录均免费。您可自行设定费率，并保留您收取的全部费用。"
-
-#. js-lingui-id: SiZ/7E
-#: src/sections/faq/faq.data.ts
-msgid "No. Build custom objects, fields, views, and no-code workflows straight from Settings. Unlimited, no extra charge."
-msgstr "不会。直接在 Settings 中构建自定义对象、字段、视图和无代码工作流。无限制，无额外费用。"
-
-#. js-lingui-id: 4yg7QV
-#: src/sections/compare/compare-data.ts
-msgid ""
-"Nobody buys Dynamics, they license it.\n"
-"Here is what it costs once storage and add-ons land."
-msgstr ""
-"没有人“购买” Dynamics，只是获取其授权。\n"
-"这是假如把存储和附加组件都算上的全部成本。"
-
 #. js-lingui-id: EVSOLf
 #: src/sections/compare/compare-data.ts
 msgid "None, start in minutes"
@@ -5614,11 +5615,6 @@ msgstr "在 SAP 上"
 msgid "On this page"
 msgstr "本页内容"
 
-#. js-lingui-id: EnS09a
-#: src/sections/compare/CompareCostTable.tsx
-msgid "On Twenty"
-msgstr "在 Twenty 上"
-
 #. js-lingui-id: sRJVQ1
 #: src/sections/partner-lead/partner-services.data.ts
 msgid "Onboard your team and design your sales process."
@@ -5676,10 +5672,15 @@ msgstr "打开案例研究：{0}"
 msgid "Open menu"
 msgstr "打开菜单"
 
-#. js-lingui-id: ChnLgw
+#. js-lingui-id: F+Dqcq
+#: src/platform/routing/static-website-routes.ts
+msgid "Open source CRM"
+msgstr ""
+
+#. js-lingui-id: ppQSW1
 #: src/sections/enterprise-activate/EnterpriseActivateClient.tsx
-msgid "Open your Twenty self-hosted instance Settings → Admin Panel → Organization."
-msgstr "打开你的 Twenty 自托管实例中的 Settings → Admin Panel → Organization。"
+msgid "Open your CRM self-hosted instance Settings → Admin Panel → Organization."
+msgstr "打开你的 CRM 自托管实例中的 Settings → Admin Panel → Organization。"
 
 #. js-lingui-id: r2NnGk
 #: src/sections/product-signoff/ProductSignoff.tsx
@@ -5717,16 +5718,21 @@ msgstr "组织"
 msgid "Organization *activation*"
 msgstr "组织*激活*"
 
-#. js-lingui-id: CKppYD
+#. js-lingui-id: 0mEnGV
 #: src/platform/routing/static-website-routes.ts
-msgid "Organization Activation | Twenty"
-msgstr "组织激活 | Twenty"
+msgid "Organization Activation"
+msgstr ""
 
 #. js-lingui-id: 6BoFxZ
 #: src/sections/compare/compare-data.ts
 #: src/sections/compare/compare-data.ts
 msgid "Organization, $19/user"
 msgstr "Organization，$19/用户"
+
+#. js-lingui-id: rUxQFo
+#: src/sections/trusted-by/TrustedBy.tsx
+msgid "Organizations referenced in the upstream project"
+msgstr ""
 
 #. js-lingui-id: 6yVLtC
 #: src/platform/releases/ReleaseNotes.tsx
@@ -5789,11 +5795,6 @@ msgstr "对你自有技术栈的掌控始终莫名其妙地处于缺货状态。
 msgid "Package"
 msgstr "软件包"
 
-#. js-lingui-id: h/oMMb
-#: src/platform/routing/static-website-routes.ts
-msgid "Packaged CRMs make every company look the same. Twenty is the open source CRM teams shape around their workflow, with a modern UI and a developer-first platform."
-msgstr "套装式 CRM 让每家公司看起来都一样。Twenty 是开源 CRM，团队可以根据自己的工作流来塑造它，配备现代化的 UI 和以开发者为先的平台。"
-
 #. js-lingui-id: +AiiMt
 #: src/sections/pricing-salesfarce/salesfarce-data.ts
 msgid "Pagination builds character."
@@ -5834,6 +5835,11 @@ msgstr "巴拉圭 🇵🇾"
 msgid "Partner application"
 msgstr "合作伙伴申请"
 
+#. js-lingui-id: pBRlxe
+#: src/platform/routing/static-website-routes.ts
+msgid "Partner application form."
+msgstr ""
+
 #. js-lingui-id: mYGIvm
 #: src/partners-marketplace/PartnerProfile.tsx
 msgid "Partner facts and contact"
@@ -5844,10 +5850,10 @@ msgstr "合作伙伴信息与联系方式"
 msgid "Partner matching"
 msgstr "合作伙伴匹配"
 
-#. js-lingui-id: 4RPECg
+#. js-lingui-id: +8EepU
 #: src/app/[locale]/(site)/partners/profile/[slug]/page.tsx
-msgid "Partner not found — Twenty Partners"
-msgstr "未找到合作伙伴 — Twenty 合作伙伴"
+msgid "Partner not found"
+msgstr ""
 
 #. js-lingui-id: dRIK0d
 #: src/sections/testimonials/PartnerTestimonialsCarousel.tsx
@@ -5855,6 +5861,7 @@ msgid "Partner testimonials"
 msgstr "合作伙伴推荐语"
 
 #. js-lingui-id: mPkInZ
+#: src/sections/menu/data/menu.ts
 #: src/sections/menu/data/menu.ts
 #: src/sections/footer/footer.data.ts
 msgid "Partners"
@@ -5946,11 +5953,6 @@ msgstr "请选择所有适用的类别。"
 msgid "Pick your model, build agents that write emails or enrich records inside workflows, and expose your workspace to any MCP-compatible client."
 msgstr "选择你的模型，构建能够撰写电子邮件或在工作流中丰富记录的 Agent，并将你的工作区暴露给任何兼容 MCP 的客户端。"
 
-#. js-lingui-id: j3vw0M
-#: src/platform/routing/static-website-routes.ts
-msgid "Pipedrive caps automations per company and keeps SSO for its top tier. Compare real per-seat costs with Twenty, from $9 per user with no caps."
-msgstr "Pipedrive 按公司限制自动化数量，并将 SSO 只提供给其最高等级套餐。对比一下真实的每席位成本，与 Twenty 从每位用户 $9 起且无上限的定价。"
-
 #. js-lingui-id: SxlMNM
 #: src/sections/compare/compare-data.ts
 msgid "Pipedrive's pipeline UX is famously simple, and its entry tier is genuinely affordable for very small teams."
@@ -5966,10 +5968,14 @@ msgstr "销售漏斗管理"
 msgid "Pipeline, contacts, email sync"
 msgstr "销售管道、联系人、邮件同步"
 
-#. js-lingui-id: gzkkC3
-#: src/platform/routing/static-website-routes.ts
-msgid "Pipelines, custom objects, AI assistants, and a native API on top of Postgres. Twenty is the open source CRM with the modern UX teams actually want to use."
-msgstr "销售漏斗、自定义对象、AI 助手，以及构建在 Postgres 之上的原生 API。Twenty 是开源 CRM，拥有团队真正愿意使用的现代化 UX。"
+#. js-lingui-id: sK8dGt
+#: src/sections/compare/compare-data.ts
+#: src/sections/compare/compare-data.ts
+#: src/sections/compare/compare-data.ts
+#: src/sections/compare/compare-data.ts
+#: src/sections/compare/compare-data.ts
+msgid "Plan your migration and verify data mappings before importing."
+msgstr ""
 
 #. js-lingui-id: NjL3pD
 #: src/platform/releases/ReleaseNotes.tsx
@@ -6097,17 +6103,6 @@ msgstr "优先级支持"
 #: src/sections/compare/compare-data.ts
 msgid "Priority support on Organization"
 msgstr "Organization 版本上的优先级支持"
-
-#. js-lingui-id: LcET2C
-#: src/sections/footer/footer.data.ts
-#: src/app/[locale]/(site)/privacy-policy/page.tsx
-msgid "Privacy Policy"
-msgstr "隐私政策"
-
-#. js-lingui-id: DJ3uVe
-#: src/platform/routing/static-website-routes.ts
-msgid "Privacy Policy | Twenty"
-msgstr "隐私政策 | Twenty"
 
 #. js-lingui-id: 3fPjUY
 #: src/sections/pricing-plans/plans-data.ts
@@ -6255,31 +6250,25 @@ msgstr "读取/编辑/删除 权限"
 msgid "Ready to build *your own story?*"
 msgstr "准备好构建*属于你自己的故事了吗？*"
 
-#. js-lingui-id: UF2KDj
+#. js-lingui-id: NWpmu9
 #: src/sections/partner-signoff/PartnerSignoff.tsx
+msgid "Ready to grow *with CRM?*"
+msgstr "准备好*与 CRM 一起成长了吗？*"
+
+#. js-lingui-id: 7QHGhJ
 #: src/sections/case-study-detail/CustomersCaseStudySignoff.tsx
-msgid "Ready to grow *with Twenty?*"
-msgstr "准备好*与 Twenty 一起成长了吗？*"
+msgid "Ready to grow *with your CRM?*"
+msgstr ""
 
 #. js-lingui-id: weCYiW
 #: src/platform/releases/ReleaseNotes.tsx
 msgid "Ready-to-use object pages"
 msgstr "即用型对象页面"
 
-#. js-lingui-id: zTY2by
-#: src/platform/routing/static-website-routes.ts
-msgid "Real customer stories from teams running their business on Twenty: how they migrated, what they customised, and what changed once their CRM finally fit."
-msgstr "来自在 Twenty 上运行业务团队的真实客户故事：他们如何迁移、如何自定义，以及当他们的 CRM 终于契合需求后发生了什么变化。"
-
 #. js-lingui-id: NIwjHh
 #: src/case-studies/case-study-catalog.ts
 msgid "Real Estate"
 msgstr "房地产"
-
-#. js-lingui-id: CH+Ona
-#: src/sections/customers-hero/CustomersHero.tsx
-msgid "Real stories from real teams about how they shaped Twenty to fit their workflow and accelerated their growth."
-msgstr "来自真实团队的真实故事，讲述他们如何将 Twenty 打造成适合自己工作流的工具，并加速业务增长。"
 
 #. js-lingui-id: 5O1eTm
 #: src/sections/pricing-salesfarce/salesfarce-data.ts
@@ -6327,10 +6316,56 @@ msgstr "已连接 Google 日历中的重复事件现在会与 Twenty 保持同�
 msgid "Recurring Google Calendar events"
 msgstr "重复的 Google 日历事件"
 
+#. js-lingui-id: dg2Id2
+#: src/sections/pricing-salesfarce/PricingSalesfarce.tsx
+#: src/sections/compare/compare-data.ts
+msgid "Reference comparison: HubSpot"
+msgstr ""
+
+#. js-lingui-id: C4sFEU
+#: src/sections/pricing-salesfarce/PricingSalesfarce.tsx
+#: src/sections/compare/compare-data.ts
+msgid "Reference comparison: Microsoft Dynamics"
+msgstr ""
+
+#. js-lingui-id: bYSlJO
+#: src/sections/pricing-salesfarce/PricingSalesfarce.tsx
+#: src/sections/compare/compare-data.ts
+msgid "Reference comparison: Pipedrive"
+msgstr ""
+
+#. js-lingui-id: yF7B4E
+#: src/sections/pricing-salesfarce/PricingSalesfarce.tsx
+#: src/sections/compare/compare-data.ts
+msgid "Reference comparison: Salesforce"
+msgstr ""
+
+#. js-lingui-id: 1LdgIG
+#: src/sections/pricing-salesfarce/PricingSalesfarce.tsx
+#: src/sections/compare/compare-data.ts
+msgid "Reference comparison: SAP Sales Cloud"
+msgstr ""
+
+#. js-lingui-id: SyL05D
+#: src/sections/compare/CompareReceipt.tsx
+#: src/sections/compare/CompareCostTable.tsx
+msgid "Reference plan"
+msgstr ""
+
+#. js-lingui-id: XImjrp
+#: src/sections/pricing-plans/PricingIntro.tsx
+msgid "Reference plan information only; confirm current pricing, features and availability with your installation operator."
+msgstr ""
+
 #. js-lingui-id: pRH3vs
 #: src/platform/releases/ReleaseNotes.tsx
 msgid "Reference records and skills in AI chat"
 msgstr "在 AI 聊天中引用记录和技能"
+
+#. js-lingui-id: XsU7Zk
+#: src/sections/case-study-promo/CaseStudyPromo.tsx
+msgid "Reference stories"
+msgstr ""
 
 #. js-lingui-id: q45OlW
 #: src/partners-marketplace/PartnerReachFacts.tsx
@@ -6404,6 +6439,11 @@ msgstr "重命名、下载和删除附件"
 #: src/platform/releases/ReleaseNotes.tsx
 msgid "Reorder kanban columns"
 msgstr "重新排序看板列"
+
+#. js-lingui-id: MQ/1NF
+#: src/sections/compare/CompareCostTable.tsx
+msgid "Report an inaccuracy"
+msgstr ""
 
 #. js-lingui-id: t9yxlZ
 #: src/sections/pricing-plan-table/plan-table-data.ts
@@ -6511,6 +6551,11 @@ msgstr "收入"
 msgid "Revenue (YTD)"
 msgstr "营收（年初至今）"
 
+#. js-lingui-id: CYFnPc
+#: src/sections/faq/partner-faq.data.ts
+msgid "Review each partner’s published experience, portfolio and references. Confirm qualifications directly before engaging."
+msgstr ""
+
 #. js-lingui-id: frqduN
 #: src/sections/product-feature/data/feature-tiles.ts
 msgid "Rich notes attached to records"
@@ -6593,11 +6638,6 @@ msgstr "圣卢西亚 🇱🇨"
 #: src/partner-application/data/partner-country-options.ts
 msgid "Saint Vincent 🇻🇨"
 msgstr "圣文森特 🇻🇨"
-
-#. js-lingui-id: SYZcC7
-#: src/platform/routing/static-website-routes.ts
-msgid "Sales Cloud Enterprise lists at $175/user/month before support, sandboxes, and AI add-ons. Compare the real cost with Twenty, from $9 per user."
-msgstr "Sales Cloud Enterprise 的标价为 $175/用户/月，这还不包括支持、沙盒和 AI 附加组件。将真实成本与 Twenty 对比，Twenty 从每位用户 $9 起。"
 
 #. js-lingui-id: KfBfN6
 #: src/sections/compare/compare-data.ts
@@ -6705,11 +6745,6 @@ msgstr "沙盒环境"
 msgid "São Tomé & Príncipe 🇸🇹"
 msgstr "圣多美和普林西比 🇸🇹"
 
-#. js-lingui-id: Tme4Lo
-#: src/platform/routing/static-website-routes.ts
-msgid "SAP Sales Cloud lists at $134/user/month before a year-one implementation project that often exceeds the licenses. Compare with Twenty, from $9 per user."
-msgstr "SAP Sales Cloud 的标价为 $134/用户/月，而第一年的实施项目费用往往超过许可证本身。对比 Twenty 的价格，Twenty 从每位用户 $9 起。"
-
 #. js-lingui-id: jv/Hsj
 #: src/sections/compare/compare-data.ts
 msgid "SAP Store list price"
@@ -6797,15 +6832,6 @@ msgstr "安全性"
 msgid "Security review & DPA"
 msgstr "安全审查与 DPA"
 
-#. js-lingui-id: nmVU/t
-#: src/sections/customers-hero/CustomersHero.tsx
-msgid ""
-"See how teams\n"
-"build *on Twenty*"
-msgstr ""
-"看看各团队如何\n"
-"在 *Twenty 之上构建*"
-
 #. js-lingui-id: aB+XpI
 #: src/sections/pricing-plan-table/plan-table-data.ts
 msgid "See more features"
@@ -6821,11 +6847,6 @@ msgstr "查看跨关系的相关记录"
 msgid "See the devices on your account"
 msgstr "查看您账户中的设备"
 
-#. js-lingui-id: 8Zhz04
-#: src/sections/compare/ComparePage.tsx
-msgid "See Twenty pricing"
-msgstr "查看 Twenty 定价"
-
 #. js-lingui-id: JDp1bg
 #: src/sections/three-cards/product-three-cards-data.ts
 msgid "See updates as they happen. Work with your team and agents seamlessly."
@@ -6835,12 +6856,6 @@ msgstr "实时查看更新情况。与您的团队和坐席无缝协作。"
 #: src/platform/releases/ReleaseNotes.tsx
 msgid "See what a model costs and where it runs"
 msgstr "查看模型的费用和运行位置"
-
-#. js-lingui-id: 0kgOPB
-#. placeholder {0}: LATEST_RELEASE.release
-#: src/sections/menu/data/menu.ts
-msgid "See what shipped in {0}"
-msgstr "查看 {0} 中发布了什么"
 
 #. js-lingui-id: 02ePaq
 #. placeholder {0}: company.name
@@ -6991,6 +7006,11 @@ msgstr "服务"
 msgid "Settings > Profile now lists every device with an active session, marks the one you are on, and lets you sign out any of the others."
 msgstr "“设置”>“个人资料”现在会列出所有具有活跃会话的设备，标记您当前使用的设备，并允许您退出其他任意设备的登录。"
 
+#. js-lingui-id: X936q5
+#: src/sections/faq/faq.data.ts
+msgid "Setup time depends on your deployment, data and configuration. Ask your installation administrator about available onboarding options."
+msgstr ""
+
 #. js-lingui-id: 62gxWx
 #: src/partner-application/data/partner-country-options.ts
 msgid "Seychelles 🇸🇨"
@@ -7001,20 +7021,20 @@ msgstr "塞舌尔 🇸🇨"
 msgid "Shape records to your business"
 msgstr "按你的业务塑造记录模型"
 
-#. js-lingui-id: 3PvOYS
+#. js-lingui-id: he083M
 #: src/sections/faq/partner-faq.data.ts
-msgid "Share a short brief on your project, timeline, and budget. We hand-pick certified partners who fit and introduce you within 48 hours."
-msgstr "分享关于您的项目、时间表和预算的简短简介。我们会精选合适的认证合作伙伴，并在 48 小时内为双方牵线。"
+msgid "Share a short brief on your project, timeline, and budget. The brief helps identify relevant implementation services."
+msgstr ""
 
 #. js-lingui-id: vn7QMM
 #: src/platform/releases/ReleaseNotes.tsx
 msgid "Share call insights"
 msgstr "分享通话洞察"
 
-#. js-lingui-id: XawGZE
+#. js-lingui-id: loVJUU
 #: src/client-brief/client-brief-copy.ts
-msgid "Share your CRM project brief and our team will match you with a certified Twenty partner."
-msgstr "分享你的 CRM 项目概要，我们的团队会为你匹配经过认证的 Twenty 合作伙伴。"
+msgid "Share your CRM project brief to request help finding an implementation partner."
+msgstr ""
 
 #. js-lingui-id: /beeoq
 #: src/partners-marketplace/MarketplaceMatchCard.tsx
@@ -7025,11 +7045,6 @@ msgstr "花几分钟分享你的项目。我们会为你匹配合适的认证合
 #: src/sections/compare/compare-data.ts
 msgid "Shared limit below Ultimate"
 msgstr "在 Ultimate 以下为共享上限"
-
-#. js-lingui-id: 3VFzsh
-#: src/sections/helped/helped.data.ts
-msgid "Ship a product on Twenty"
-msgstr "在 Twenty 上交付一款产品"
 
 #. js-lingui-id: Ta0ts5
 #: src/app-preview/terminal/diff/DiffPill.tsx
@@ -7060,11 +7075,6 @@ msgstr "侧边栏项"
 #: src/partner-application/data/partner-country-options.ts
 msgid "Sierra Leone 🇸🇱"
 msgstr "塞拉利昂 🇸🇱"
-
-#. js-lingui-id: mA6cL1
-#: src/sections/faq/faq.data.ts
-msgid "Sign up for Cloud in under a minute and start your 30-day trial. For larger rollouts, our 4-hour Onboarding Packs or certified partners get you live in 1–2 weeks."
-msgstr "在一分钟内注册 Cloud 并开始你的 30 天试用。对于更大规模的部署，我们提供 4 小时上手包或经认证的合作伙伴，帮助你在 1–2 周内上线。"
 
 #. js-lingui-id: qTFDyz
 #: src/sections/pricing-plans/PricingIntro.tsx
@@ -7238,11 +7248,6 @@ msgstr "西班牙 🇪🇸"
 msgid "Spanish"
 msgstr "西班牙语"
 
-#. js-lingui-id: UQ7amu
-#: src/sections/compare/CompareCostTable.tsx
-msgid "Spotted an inaccuracy? Tell us and we will fix it."
-msgstr "发现有不准确的地方？请告诉我们，我们会立即修正。"
-
 #. js-lingui-id: 00jcbn
 #: src/partner-application/data/partner-country-options.ts
 msgid "Sri Lanka 🇱🇰"
@@ -7275,13 +7280,17 @@ msgstr "标准支持"
 msgid "Start automating at huge scale!"
 msgstr "开始在超大规模上实现自动化！"
 
+#. js-lingui-id: Dfbznr
+#: src/sections/customers-catalog-signoff/CustomersCatalogSignoff.tsx
+#: src/sections/case-study-detail/CustomersCaseStudySignoff.tsx
+msgid "Start building a CRM that fits your team."
+msgstr ""
+
 #. js-lingui-id: XO628f
 #: src/sections/pricing-plans/plans-data.ts
 #: src/sections/pricing-plans/plans-data.ts
 #: src/sections/pricing-plans/plans-data.ts
 #: src/sections/pricing-plans/plans-data.ts
-#: src/sections/compare/CompareReceipt.tsx
-#: src/sections/compare/ComparePage.tsx
 msgid "Start for free"
 msgstr "免费开始使用"
 
@@ -7289,15 +7298,6 @@ msgstr "免费开始使用"
 #: src/sections/product-signoff/ProductSignoff.tsx
 msgid "Start moving *faster today.*"
 msgstr "从今天起*更快行动。*"
-
-#. js-lingui-id: sBOFB0
-#: src/sections/pricing-plans/PricingIntro.tsx
-msgid ""
-"Start your free trial today\n"
-"without credit card."
-msgstr ""
-"今天就开始你的免费试用，\n"
-"无需信用卡。"
 
 #. js-lingui-id: ThcPyu
 #: src/sections/home-stepper/data/stepper.data.ts
@@ -7325,10 +7325,10 @@ msgstr "循序渐进的指南和操作手册，帮助你的团队最大化利用
 msgid "Step-by-step workflow logs"
 msgstr "分步骤的工作流日志"
 
-#. js-lingui-id: jKt86V
+#. js-lingui-id: jsuUEh
 #: src/sections/faq/Faq.tsx
-msgid "Stop fighting custom. *Start building, with Twenty*"
-msgstr "别再为自定义痛苦挣扎。*开始用 Twenty 构建吧*"
+msgid "Stop fighting custom. *Start building your CRM*"
+msgstr ""
 
 #. js-lingui-id: UCLArd
 #: src/sections/three-cards/ThreeCards.tsx
@@ -7361,10 +7361,10 @@ msgstr "子字段筛选"
 msgid "Sub-field filtering is now supported for currency, address, name, email, link, phone, and actor fields. For example, you can filter by the amount in a currency without needing the full field."
 msgstr "现在支持对货币、地址、姓名、电子邮件、链接、电话和参与者等字段进行子字段筛选。例如，你可以只按货币字段中的金额筛选，而无需使用整个字段。"
 
-#. js-lingui-id: Sv4BSp
+#. js-lingui-id: vkXMsX
 #: src/sections/pricing-plan-table/plan-table-data.ts
-msgid "Subdomain (yourco.twenty.com)"
-msgstr "子域名（yourco.twenty.com）"
+msgid "Subdomain (yourco.example.com)"
+msgstr ""
 
 #. js-lingui-id: 578pU6
 #: src/app/[locale]/(site)/partners/page.tsx
@@ -7372,15 +7372,15 @@ msgstr "子域名（yourco.twenty.com）"
 msgid "Submit a brief"
 msgstr "提交概要"
 
-#. js-lingui-id: 1LJhtF
+#. js-lingui-id: 9Hxr5f
 #: src/platform/routing/static-website-routes.ts
-msgid "Submit a Client Brief — Twenty Partners"
-msgstr "提交客户概要 — Twenty 合作伙伴"
+msgid "Submit a Client Brief"
+msgstr ""
 
-#. js-lingui-id: Tp3Gi6
+#. js-lingui-id: T+rvLt
 #: src/platform/routing/static-website-routes.ts
-msgid "Submit a project brief and get matched with a certified Twenty partner for migration, customisation, and CRM implementation."
-msgstr "提交项目概要，并为迁移、自定义和 CRM 实施匹配经过认证的 Twenty 合作伙伴。"
+msgid "Submit a CRM project brief."
+msgstr ""
 
 #. js-lingui-id: H5/rZQ
 #: src/partner-application/partner-application-copy.ts
@@ -7418,6 +7418,16 @@ msgstr "超级合作伙伴"
 #: src/sections/compare/compare-data.ts
 msgid "Support"
 msgstr "支持"
+
+#. js-lingui-id: dDHU+C
+#: src/sections/pricing-plans/plans-data.ts
+msgid "Support (confirm availability)"
+msgstr ""
+
+#. js-lingui-id: Gcjnsb
+#: src/sections/faq/faq.data.ts
+msgid "Supported MCP clients can connect when MCP is enabled. Authentication and workspace permissions govern which data and actions are available."
+msgstr ""
 
 #. js-lingui-id: Aq66kg
 #: src/partner-application/data/partner-country-options.ts
@@ -7533,11 +7543,6 @@ msgstr "任务与活动"
 msgid "Team size / seats"
 msgstr "团队规模 / 席位数"
 
-#. js-lingui-id: Ye3KKA
-#: src/sections/menu/data/menu.ts
-msgid "Team up with a Twenty expert"
-msgstr "与 Twenty 专家组队合作"
-
 #. js-lingui-id: 1TcKFc
 #: src/sections/compare/compare-data.ts
 msgid "Teams & permission sets"
@@ -7573,35 +7578,15 @@ msgstr ""
 "告诉我们你的需求\n"
 "*我们会为你找到合适的合作伙伴*"
 
-#. js-lingui-id: cgFMCg
-#: src/platform/routing/static-website-routes.ts
-msgid "Tell us what you need and get matched with a certified Twenty partner in 48 hours, or browse the directory of agencies and consultants who migrate, customise, and operate the open source CRM."
-msgstr "告诉我们您的需求，我们将在 48 小时内为您匹配认证 Twenty 合作伙伴；或者您也可以浏览代理机构和顾问目录，他们提供开源 CRM 的迁移、自定义和运营服务。"
-
-#. js-lingui-id: kjnQvE
+#. js-lingui-id: 5dVPiY
 #: src/partners-marketplace/MarketplaceBriefPrompt.tsx
-msgid "Tell us what you need and we'll match you with a certified Twenty partner."
-msgstr "告诉我们你的需求，我们会为你匹配经过认证的 Twenty 合作伙伴。"
+msgid "Tell us what you need to request an implementation partner."
+msgstr ""
 
 #. js-lingui-id: Hevu8X
 #: src/app-preview/terminal/TerminalToggle.tsx
 msgid "Terminal mode"
 msgstr "终端模式"
-
-#. js-lingui-id: mvP/25
-#: src/sections/footer/footer.data.ts
-msgid "Terms and Conditions"
-msgstr "条款与条件"
-
-#. js-lingui-id: xowcRf
-#: src/app/[locale]/(site)/terms/page.tsx
-msgid "Terms of Service"
-msgstr "服务条款"
-
-#. js-lingui-id: BEX1RA
-#: src/platform/routing/static-website-routes.ts
-msgid "Terms of Service | Twenty"
-msgstr "服务条款 | Twenty"
 
 #. js-lingui-id: WHDrjh
 #: src/sections/compare/compare-data.ts
@@ -7643,11 +7628,6 @@ msgstr "这为更强大的能力打开了大门。Justin 构建了一个自定�
 msgid "That works until you need to understand the business underneath. Which deals are stuck? Where are leads coming from? What is the close rate? With spreadsheets and a legacy custom CRM that could not keep up, those questions were nearly impossible to answer."
 msgstr "在你需要理解背后的业务之前，这样做都还算奏效。哪些交易卡住了？线索来自哪里？成交率是多少？在电子表格和跟不上的传统自建 CRM 之下，这些问题几乎无法回答。"
 
-#. js-lingui-id: zXlFuT
-#: src/platform/routing/static-website-routes.ts
-msgid "The #1 Open Source CRM for modern teams. Modular, scalable, and built to fit your business."
-msgstr "现代团队首选的 #1 开源 CRM。模块化、可扩展，并为适配你的业务而构建。"
-
 #. js-lingui-id: K1T7Mn
 #: src/platform/releases/ReleaseNotes.tsx
 msgid "The <0>JSON Field</0> allows for the storage of complex, structured data within a single field, thus expanding the capabilities for data customisation and integration. <1>Example Use Case</1>: Store configurable data for a product, such as feature flags or customization options, directly within a CRM record."
@@ -7663,6 +7643,21 @@ msgstr "<0>多选字段</0>允许使用多个属性为一条记录打标签，�
 #: src/sections/compare/compare-data.ts
 msgid "The AI edition"
 msgstr "AI 版本"
+
+#. js-lingui-id: VXm2X5
+#: src/sections/faq/become-partner-faq.data.ts
+msgid "The application requests information about past implementations, technical experience and project evidence."
+msgstr ""
+
+#. js-lingui-id: FhH0OU
+#: src/sections/faq/become-partner-faq.data.ts
+msgid "The application requests information for a directory profile and relevant client briefs."
+msgstr ""
+
+#. js-lingui-id: H+RFz7
+#: src/sections/faq/faq.data.ts
+msgid "The Apps framework supports TypeScript extensions, including custom objects, logic functions, components, AI skills, views and navigation, subject to deployment configuration and permissions."
+msgstr ""
 
 #. js-lingui-id: 6wVgAW
 #: src/case-studies/case-study-stories.ts
@@ -7710,6 +7705,11 @@ msgstr "作为控制枢纽的 CRM"
 #: src/sections/compare/compare-data.ts
 msgid "The CRM itself"
 msgstr "CRM 本身"
+
+#. js-lingui-id: uXVvoL
+#: src/sections/feature-cards/feature-cards.data.ts
+msgid "The CRM keeps records, fields and views in a straightforward workspace."
+msgstr ""
 
 #. js-lingui-id: XlFsoH
 #: src/case-studies/case-study-stories.ts
@@ -7762,15 +7762,6 @@ msgstr "界面现在会针对从右至左书写的语言进行镜像显示，因
 msgid "The key decision was not to build everything from scratch. Twenty covers the data model, permissions, authentication, and workflow engine, the parts that would have taken months to rebuild, so the team could focus on product-specific logic."
 msgstr "关键决策是不从零开始构建一切。Twenty 覆盖了数据模型、权限、认证和工作流引擎——这些部分若要重建，将需要数月时间——因此团队可以专注于产品特定逻辑。"
 
-#. js-lingui-id: aa8o1y
-#: src/sections/compare/compare-data.ts
-msgid ""
-"The license is the cheap part.\n"
-"Here is what SAP Sales Cloud costs by the time it goes live."
-msgstr ""
-"许可证只是较小的一部分成本。\n"
-"这是 SAP Sales Cloud 在真正上线时的总成本。"
-
 #. js-lingui-id: gav9Hl
 #: src/sections/compare/compare-data.ts
 msgid "The licensing maze, priced"
@@ -7780,15 +7771,6 @@ msgstr "授权迷宫，价格一览"
 #: src/sections/compare/compare-data.ts
 msgid "The line items add up"
 msgstr "项目明细逐项累加起来"
-
-#. js-lingui-id: DIMXNH
-#: src/sections/compare/compare-data.ts
-msgid ""
-"The list price is only the beginning.\n"
-"Here is what the invoice looks like once a real team is on it."
-msgstr ""
-"标价只是开始。\n"
-"当一支真实团队在使用时，发票看起来会是这样。"
 
 #. js-lingui-id: 5V+Mch
 #: src/platform/releases/ReleaseNotes.tsx
@@ -7880,25 +7862,10 @@ msgstr "侧边面板现在会在内容旁边打开，而不是覆盖在内容之
 msgid "The situation"
 msgstr "现状"
 
-#. js-lingui-id: gXGp3Q
-#: src/sections/menu/data/menu.ts
-msgid "The story behind Twenty"
-msgstr "Twenty 背后的故事"
-
-#. js-lingui-id: axo4rg
-#: src/platform/routing/static-website-routes.ts
-msgid "The terms governing your use of Twenty and its open source CRM services."
-msgstr "规范你使用 Twenty 及其开源 CRM 服务的条款。"
-
 #. js-lingui-id: xCAT8U
 #: src/platform/releases/ReleaseNotes.tsx
 msgid "The timeline on every record page has been significantly improved. It now provides detailed updates for: Record creations Field updates Received emails Created calendar events"
 msgstr "每个记录页面上的时间线都得到了显著改进。它现在可以为以下内容提供详细更新：记录创建、字段更新、收到的电子邮件、创建的日历事件"
-
-#. js-lingui-id: u0uFxg
-#: src/sections/testimonials/TestimonialsCarousel.tsx
-msgid "They are the real sales"
-msgstr "他们才是真正的销售力量"
 
 #. js-lingui-id: 53RXLB
 #: src/sections/pricing-salesfarce/salesfarce-data.ts
@@ -7990,11 +7957,6 @@ msgstr "每月总计（含固定成本）"
 msgid "Track amount and close date"
 msgstr "跟踪金额和成交日期"
 
-#. js-lingui-id: POzmFl
-#: src/sections/menu/data/menu.ts
-msgid "Track every release with changelogs, highlights and demos of the newest features."
-msgstr "通过更新日志、亮点和最新功能演示来跟踪每次发布。"
-
 #. js-lingui-id: 6vHPh9
 #: src/sections/product-hero/ProductHero.tsx
 msgid "Track relationships, manage pipelines, and take action quickly with an intuitive CRM that helps your team move faster from day one with confidence."
@@ -8031,21 +7993,6 @@ msgstr "在记录变更时触发动作"
 msgid "Trinidad & Tobago 🇹🇹"
 msgstr "特立尼达和多巴哥 🇹🇹"
 
-#. js-lingui-id: tdZpCd
-#: src/sections/footer/footer.data.ts
-msgid "Trust Center"
-msgstr "信任中心"
-
-#. js-lingui-id: KtyN0b
-#: src/sections/trusted-by/TrustedBy.tsx
-msgid "trusted by"
-msgstr "深受以下客户信赖"
-
-#. js-lingui-id: QZdPWP
-#: src/sections/trusted-by/TrustedBy.tsx
-msgid "Trusted by leading organizations"
-msgstr "深受领先机构信赖"
-
 #. js-lingui-id: qhmtws
 #: src/partners-marketplace/EmptyState.tsx
 msgid "Try removing some filters or browse all partners."
@@ -8081,21 +8028,6 @@ msgstr "土库曼斯坦 🇹🇲"
 msgid "Tuvalu 🇹🇻"
 msgstr "图瓦卢 🇹🇻"
 
-#. js-lingui-id: O5dAmW
-#: src/platform/routing/static-website-routes.ts
-msgid "Twenty | #1 Open Source CRM"
-msgstr "Twenty | 全球排名第 1 的开源 CRM"
-
-#. js-lingui-id: XxKVz4
-#: src/platform/routing/static-website-routes.ts
-msgid "Twenty Apps — Vetted Apps for the Open Source CRM"
-msgstr "Twenty 应用——这款开源 CRM 的精选应用"
-
-#. js-lingui-id: jwNPEV
-#: src/sections/menu/data/menu.ts
-msgid "Twenty apps marketplace"
-msgstr "Twenty 应用市场"
-
 #. js-lingui-id: NalB1c
 #: src/sections/testimonials/partner-testimonials.data.ts
 msgid "Twenty Apps opens the door to building products, not just implementations. For example, we're developing a WhatsApp Business integration that any Twenty's client could get. That's a recurring revenue stream we wouldn't have if we were just configuring someone else's platform."
@@ -8120,40 +8052,15 @@ msgstr "将 Twenty 作为市场拓展技术栈的 API 支柱"
 msgid "Twenty as the API backbone of a go-to-market stack | Elevate Consulting"
 msgstr "将 Twenty 作为市场拓展技术栈的 API 支柱 | Elevate Consulting"
 
-#. js-lingui-id: neM1Ol
-#: src/platform/routing/static-website-routes.ts
-msgid "Twenty CRM Features — Modern Open Source CRM Platform"
-msgstr "Twenty CRM 功能 — 现代开源 CRM 平台"
-
-#. js-lingui-id: 8zCqPL
-#: src/platform/routing/static-website-routes.ts
-msgid "Twenty CRM Pricing — Plans from $9 per User per Month"
-msgstr "Twenty CRM 定价 — 每用户每月起价 9 美元的方案"
-
-#. js-lingui-id: D05UQH
-#: src/platform/routing/static-website-routes.ts
-msgid "Twenty Customers — How Modern Teams Run Their CRM"
-msgstr "Twenty 客户案例 — 现代团队如何运营他们的 CRM"
-
 #. js-lingui-id: MYHdd/
 #: src/case-studies/case-study-stories.ts
 msgid "Twenty delivers on what CRMs should have always been: fairly priced software with a fully modular and customizable model, a clean and modern UI, granular permissions, automations, enterprise features. A compelling solution with high potential to rightfully disrupt the CRM market."
 msgstr "Twenty 实现了 CRM 本应具备的一切：合理定价的软件、完全模块化且可自定义的模型、简洁现代的 UI、细粒度权限、自动化和企业级功能。这是一套极具吸引力的解决方案，极有潜力为 CRM 市场带来实至名归的颠覆。"
 
-#. js-lingui-id: JnaRPe
-#: src/sections/product-feature/ImportVisual/ImportVisual.tsx
-msgid "Twenty fields"
-msgstr "Twenty 字段"
-
 #. js-lingui-id: fwep/o
 #: src/case-studies/case-study-stories.ts
 msgid "Twenty gave us the flexibility to model the entire interview lifecycle as custom objects and workflows. We could build something genuinely complex without fighting the platform to do it."
 msgstr "Twenty 让我们可以将整个面试生命周期建模为自定义对象和工作流。我们能够在不与平台“作斗争”的前提下，构建真正复杂的东西。"
-
-#. js-lingui-id: 0qyMhk
-#: src/sections/home-hero/HomeHero.tsx
-msgid "Twenty gives technical teams the building blocks for a custom CRM that meets complex business needs and quickly adapts as the business evolves."
-msgstr "Twenty 为技术团队提供构建自定义 CRM 的基础模块，以满足复杂业务需求，并能在业务发展过程中快速适配。"
 
 #. js-lingui-id: jVhq41
 #: src/sections/testimonials/partner-testimonials.data.ts
@@ -8175,93 +8082,6 @@ msgstr "Twenty 是整个系统的心脏，一切都由此延展。"
 #: src/case-studies/case-study-catalog.ts
 msgid "Twenty lets us build a CRM around the business and not the business around the CRM."
 msgstr "借助 Twenty，我们可以围绕业务构建 CRM，而不是让业务去迎合 CRM。"
-
-#. js-lingui-id: AxT+g4
-#: src/sections/feature-cards/feature-cards.data.ts
-msgid "Twenty makes it simple. It's clean, intuitive, and built to feel like Notion."
-msgstr "Twenty 让一切变得简单。界面干净、直观，使用体验就像 Notion 一样。"
-
-#. js-lingui-id: mZ3xRm
-#: src/sections/menu/data/menu.ts
-msgid "Twenty partner ecosystem"
-msgstr "Twenty 合作伙伴生态系统"
-
-#. js-lingui-id: vD7S1X
-#. placeholder {0}: LATEST_RELEASE.release
-#. placeholder {1}: LATEST_RELEASE.title
-#: src/sections/menu/data/menu.ts
-msgid "Twenty release {0} — {1}"
-msgstr "Twenty 发布 {0} — {1}"
-
-#. js-lingui-id: X1GHuJ
-#: src/platform/routing/static-website-routes.ts
-msgid "Twenty Releases — What's New in the Open Source CRM"
-msgstr "Twenty 发布记录 — 这款开源 CRM 的最新动态"
-
-#. js-lingui-id: V1lV7B
-#: src/sections/pricing-plans/plans-data.ts
-msgid "Twenty team support"
-msgstr "Twenty 团队支持"
-
-#. js-lingui-id: osa7Xg
-#: src/sections/menu/data/menu.ts
-msgid "Twenty user guide preview"
-msgstr "Twenty 用户指南预览"
-
-#. js-lingui-id: mMNI6u
-#: src/sections/pricing-salesfarce/PricingSalesfarce.tsx
-#: src/sections/compare/compare-data.ts
-msgid "Twenty vs HubSpot"
-msgstr "Twenty vs HubSpot"
-
-#. js-lingui-id: 1f7tJr
-#: src/platform/routing/static-website-routes.ts
-msgid "Twenty vs HubSpot Pricing — The Real Cost Compared"
-msgstr "Twenty 与 HubSpot 定价对比 — 真实成本比较"
-
-#. js-lingui-id: PU2vgp
-#: src/sections/pricing-salesfarce/PricingSalesfarce.tsx
-#: src/sections/compare/compare-data.ts
-msgid "Twenty vs Microsoft Dynamics"
-msgstr "Twenty vs Microsoft Dynamics"
-
-#. js-lingui-id: YwgbXH
-#: src/platform/routing/static-website-routes.ts
-msgid "Twenty vs Microsoft Dynamics Pricing — The Real Cost Compared"
-msgstr "Twenty 与 Microsoft Dynamics 定价对比 — 真实成本比较"
-
-#. js-lingui-id: jqVcCJ
-#: src/sections/pricing-salesfarce/PricingSalesfarce.tsx
-#: src/sections/compare/compare-data.ts
-msgid "Twenty vs Pipedrive"
-msgstr "Twenty vs Pipedrive"
-
-#. js-lingui-id: Ure+SU
-#: src/platform/routing/static-website-routes.ts
-msgid "Twenty vs Pipedrive Pricing — The Real Cost Compared"
-msgstr "Twenty 与 Pipedrive 定价对比 — 真实成本比较"
-
-#. js-lingui-id: BpUVzg
-#: src/sections/pricing-salesfarce/PricingSalesfarce.tsx
-#: src/sections/compare/compare-data.ts
-msgid "Twenty vs Salesforce"
-msgstr "Twenty vs Salesforce"
-
-#. js-lingui-id: g9RXI4
-#: src/platform/routing/static-website-routes.ts
-msgid "Twenty vs Salesforce Pricing — The Real Cost Compared"
-msgstr "Twenty 与 Salesforce 定价对比 — 真实成本比较"
-
-#. js-lingui-id: AKwcOh
-#: src/sections/pricing-salesfarce/PricingSalesfarce.tsx
-#: src/sections/compare/compare-data.ts
-msgid "Twenty vs SAP Sales Cloud"
-msgstr "Twenty vs SAP Sales Cloud"
-
-#. js-lingui-id: 6ix7s6
-#: src/platform/routing/static-website-routes.ts
-msgid "Twenty vs SAP Sales Cloud Pricing — The Real Cost Compared"
-msgstr "Twenty 与 SAP Sales Cloud 定价对比 — 真实成本比较"
 
 #. js-lingui-id: EIU345
 #: src/sections/pricing-plan-table/plan-table-data.ts
@@ -8425,6 +8245,16 @@ msgstr "升级版搜索"
 msgid "Upload, rename, preview, and manage files directly on records. Everything stays where it belongs."
 msgstr "直接在记录上上传、重命名、预览和管理文件。一切都妥帖有序。"
 
+#. js-lingui-id: Q6D+Ms
+#: src/sections/footer/FooterBottom.tsx
+msgid "upstream attribution"
+msgstr ""
+
+#. js-lingui-id: PvSRKO
+#: src/sections/trusted-by/TrustedBy.tsx
+msgid "Upstream references"
+msgstr ""
+
 #. js-lingui-id: tmwuH9
 #: src/partners-marketplace/spoken-language-labels.ts
 msgid "Urdu"
@@ -8450,6 +8280,11 @@ msgstr "美国"
 #: src/partner-application/data/partner-country-options.ts
 msgid "USA 🇺🇸"
 msgstr "美国 🇺🇸"
+
+#. js-lingui-id: 7UWnr4
+#: src/sections/faq/faq.data.ts
+msgid "Use CSV import or the API to migrate supported records. Validate field mappings and permissions before importing production data."
+msgstr ""
 
 #. js-lingui-id: LHNoHI
 #: src/sections/product-feature/TasksVisual/data/tasks.ts
@@ -8504,14 +8339,9 @@ msgid "Version control"
 msgstr "版本控制"
 
 #. js-lingui-id: vNIHYX
-#: src/sections/menu/data/menu.ts
+#: src/apps-marketplace/AppDetail.tsx
 msgid "Vetted apps for your workspace"
 msgstr "适用于你的工作区的精选应用"
-
-#. js-lingui-id: k5HTQK
-#: src/apps-marketplace/AppDetail.tsx
-msgid "Vetted by Twenty"
-msgstr "由 Twenty 审核"
 
 #. js-lingui-id: FlQ1vR
 #: src/partner-application/data/partner-country-options.ts
@@ -8574,10 +8404,10 @@ msgstr "W3Grads"
 msgid "W3villa built W3Grads (w3grads.com), an AI-powered mock interview platform for universities and training institutes, using Twenty as its operational backbone."
 msgstr "W3villa 使用 Twenty 作为运营支柱，构建了 W3Grads（w3grads.com），一个面向高校和培训机构的 AI 驱动模拟面试平台。"
 
-#. js-lingui-id: 7hHsoV
+#. js-lingui-id: Hfnf5u
 #: src/sections/helped/helped.data.ts
-msgid "W3villa built W3Grads for AI mock interviews at scale, with Twenty as the operational backbone."
-msgstr "W3villa 基于 Twenty 构建了 W3Grads，实现大规模 AI 模拟面试。Twenty 作为其运营支柱。"
+msgid "W3villa built W3Grads for AI mock interviews at scale, with the upstream CRM as the operational backbone."
+msgstr ""
 
 #. js-lingui-id: QBOUnd
 #: src/case-studies/case-study-catalog.ts
@@ -8594,15 +8424,10 @@ msgstr "W3villa Technologies"
 msgid "W3villa Technologies set out to solve it properly, not with a workaround, but with a product."
 msgstr "W3villa Technologies 决定要彻底解决这个问题，不是用权宜之计，而是用一个产品来解决。"
 
-#. js-lingui-id: 3v2ipf
-#: src/sections/three-cards/three-cards.data.ts
-msgid "W3villa used Twenty as a production-grade framework for the data model, permissions, authentication, and workflow engine they would otherwise have rebuilt themselves."
-msgstr "W3villa 将 Twenty 作为生产级框架，用于他们本来需要自行重建的数据模型、权限、身份验证和工作流引擎。"
-
-#. js-lingui-id: +uJeMJ
+#. js-lingui-id: Q4nv4I
 #: src/sections/partner-lead/PartnerBecomeStrip.tsx
-msgid "Want to *offer* Twenty services?"
-msgstr "想要*提供* Twenty 服务吗？"
+msgid "Want to *offer* CRM services?"
+msgstr "想要*提供* CRM 服务吗？"
 
 #. js-lingui-id: 9cL2b3
 #: src/platform/releases/ReleaseNotes.tsx
@@ -8613,11 +8438,6 @@ msgstr "观看录音及其文字记录。点击文字记录条目可跳转到对
 #: src/platform/releases/ReleaseNotes.tsx
 msgid "We are pleased to reopen the cloud subscription to everyone. No more waiting!"
 msgstr "我们很高兴重新向所有人开放云订阅。无需再等待！"
-
-#. js-lingui-id: CtEyix
-#: src/sections/partner-signoff/PartnerSignoff.tsx
-msgid "We certify real builders only. Every application is reviewed against a shipped Twenty project — send yours with proof."
-msgstr "我们只认证真正的构建者。每份申请都会根据一个已交付的 Twenty 项目进行审核 — 请提交您的项目及证明。"
 
 #. js-lingui-id: 8CHatv
 #: src/partner-application/partner-application-copy.ts
@@ -8644,11 +8464,6 @@ msgstr "我们提升了应用性能，使每个页面的加载时间缩短了超
 #: src/platform/releases/ReleaseNotes.tsx
 msgid "We have significantly enhanced our search performance, making it feel instantaneous when searching for records such as people, companies, or tasks."
 msgstr "我们大幅提升了搜索性能，在搜索人员、公司或任务等记录时，现在几乎是瞬时完成。"
-
-#. js-lingui-id: d4cXeX
-#: src/sections/faq/become-partner-faq.data.ts
-msgid "We review your delivered projects, technical depth, and customer feedback before you join the directory. Certified partners carry the badge on their profile."
-msgstr "在您加入目录前，我们会审核您已交付的项目、技术深度和客户反馈。认证合作伙伴的资料页会显示徽章。"
 
 #. js-lingui-id: l7iJRt
 #: src/platform/releases/ReleaseNotes.tsx
@@ -8706,10 +8521,10 @@ msgstr "网站"
 msgid "Website or GitHub *"
 msgstr "网站或 GitHub *"
 
-#. js-lingui-id: KINqeH
+#. js-lingui-id: x9NgvF
 #: src/sections/partner-lead/PartnerServicesExplainer.tsx
-msgid "What a Twenty partner does"
-msgstr "Twenty 合作伙伴的工作内容"
+msgid "What a CRM partner does"
+msgstr "CRM 合作伙伴的工作内容"
 
 #. js-lingui-id: Lx0cVD
 #: src/partners-marketplace/data/partner-scope-options.ts
@@ -8792,15 +8607,15 @@ msgstr ""
 "*SAP Sales Cloud* 的\n"
 "真实成本是多少？"
 
-#. js-lingui-id: MIVJ8U
-#: src/sections/faq/become-partner-faq.data.ts
-msgid "What does certification involve?"
-msgstr "认证包括哪些内容？"
-
-#. js-lingui-id: phiBjc
+#. js-lingui-id: EcgtJP
 #: src/sections/faq/faq.data.ts
-msgid "What does Twenty cost?"
-msgstr "Twenty 的价格是多少？"
+msgid "What does the CRM cost?"
+msgstr ""
+
+#. js-lingui-id: mI+7md
+#: src/sections/faq/become-partner-faq.data.ts
+msgid "What information is reviewed?"
+msgstr ""
 
 #. js-lingui-id: WVQaGB
 #: src/case-studies/case-study-stories.ts
@@ -8833,10 +8648,10 @@ msgstr "这意味着什么"
 msgid "What you cover *"
 msgstr "你的服务范围 *"
 
-#. js-lingui-id: QFLt0F
+#. js-lingui-id: XqNcb5
 #: src/partner-application/partner-application-copy.ts
-msgid "What you've built in Twenty *"
-msgstr "你在 Twenty 中构建了什么 *"
+msgid "What you've built with CRM *"
+msgstr ""
 
 #. js-lingui-id: 1kfjxX
 #: src/case-studies/case-study-stories.ts
@@ -8914,28 +8729,14 @@ msgstr "为谁构建的、你构建了什么、以及你使用了四个领域中
 
 #. js-lingui-id: DJlSwA
 #: src/sections/menu/data/menu.ts
+#: src/sections/footer/footer.data.ts
 msgid "Why"
 msgstr "为什么"
 
-#. js-lingui-id: mrxgOV
-#: src/sections/menu/data/menu.ts
-msgid "Why teams choose Twenty"
-msgstr "团队选择 Twenty 的原因"
-
-#. js-lingui-id: 4sOVu+
-#: src/sections/footer/footer.data.ts
-msgid "Why Twenty"
-msgstr "为什么选择 Twenty"
-
-#. js-lingui-id: DH7vVZ
+#. js-lingui-id: igLfRr
 #: src/platform/routing/static-website-routes.ts
-msgid "Why Twenty — The Open Source CRM Built to Be Customised"
-msgstr "为什么选择 Twenty —— 为定制而生的开源 CRM"
-
-#. js-lingui-id: tetjz4
-#: src/sections/menu/data/menu.ts
-msgid "Why Twenty illustration"
-msgstr "Why Twenty illustration"
+msgid "Why Open Source CRM"
+msgstr ""
 
 #. js-lingui-id: baquqN
 #: src/sections/product-feature/DashboardVisual/data/dashboard-visual-data.ts
@@ -9037,10 +8838,10 @@ msgstr "*真正被用起来*的工作流"
 msgid "Workflows that actually get used"
 msgstr "真正会被使用的工作流"
 
-#. js-lingui-id: k7EuGf
+#. js-lingui-id: JrD9B1
 #: src/sections/faq/PartnerFaq.tsx
-msgid "Working with *a Twenty partner*"
-msgstr "与 *Twenty 合作伙伴*合作"
+msgid "Working with *a CRM partner*"
+msgstr "与 *CRM 合作伙伴*合作"
 
 #. js-lingui-id: pmUArF
 #: src/sections/product-stepper/LayoutVisual/LayoutVisual.tsx
@@ -9050,7 +8851,6 @@ msgstr "工作区"
 
 #. js-lingui-id: p3ZD6C
 #: src/sections/menu/data/menu.ts
-#: src/sections/footer/footer.data.ts
 #: src/sections/case-study-detail/CaseStudyArticleNav.tsx
 msgid "X (opens in new tab)"
 msgstr "X（在新标签页中打开）"
@@ -9118,35 +8918,15 @@ msgstr "也门 🇾🇪"
 msgid "Yes"
 msgstr "是"
 
-#. js-lingui-id: bo6pUs
-#: src/sections/faq/faq.data.ts
-msgid "Yes, with our Apps framework. Scaffold an extension with `npx create-twenty-app` and ship custom objects, server-side logic functions, React components that render inside Twenty’s UI, AI skills and agents, views, and navigation, all in TypeScript, deployable to any workspace."
-msgstr "可以，通过我们的 Apps 框架。使用 `npx create-twenty-app` 搭建一个扩展，并交付自定义对象、服务端逻辑函数、在 Twenty UI 内渲染的 React 组件、AI 技能与代理、视图和导航，全部使用 TypeScript 编写，并可部署到任意工作区。"
-
-#. js-lingui-id: yIcBW6
-#: src/sections/faq/faq.data.ts
-msgid "Yes. Every Cloud workspace ships with a native MCP server. Connect your AI assistant via OAuth and it can read and write your CRM data in natural language."
-msgstr "可以。每个 Cloud 工作区都自带原生 MCP 服务器。通过 OAuth 将你的 AI 助手连接上来，它就可以用自然语言读取和写入你的 CRM 数据。"
-
-#. js-lingui-id: 8xYMYQ
-#: src/sections/faq/faq.data.ts
-msgid "Yes. Import your data via CSV, or use our API for 50,000+ records. Our partners can handle the full migration for you."
-msgstr "可以。通过 CSV 导入你的数据，或在超过 50,000 条记录时使用我们的 API。我们的合作伙伴可以为你处理完整迁移。"
-
-#. js-lingui-id: xsbHte
+#. js-lingui-id: kfDEHN
 #: src/sections/faq/partner-faq.data.ts
-msgid "Yes. Migration partners move your data out of Salesforce, HubSpot, or spreadsheets, and can own the full cutover for you."
-msgstr "可以。迁移合作伙伴可将您的数据从 Salesforce、HubSpot 或电子表格中迁出，并可为您负责整个切换过程。"
+msgid "Yes. Some partners specialise in deploying, upgrading, and operating self-hosted CRM instances on your own infrastructure."
+msgstr "可以。一些合作伙伴专门在您自己的基础设施上部署、升级和运营自托管的 CRM 实例。"
 
-#. js-lingui-id: DaIKN4
-#: src/sections/faq/partner-faq.data.ts
-msgid "Yes. Some partners specialise in deploying, upgrading, and operating self-hosted Twenty instances on your own infrastructure."
-msgstr "可以。一些合作伙伴专门在您自己的基础设施上部署、升级和运营自托管的 Twenty 实例。"
-
-#. js-lingui-id: 8m0eN9
+#. js-lingui-id: berMol
 #: src/sections/faq/faq.data.ts
-msgid "Yes. Twenty is the #1 Open Source CRM on GitHub. You can self-host to fully own your infrastructure, or run it on our managed cloud for a zero-ops setup."
-msgstr "可以。Twenty 是 GitHub 上排名第 1 的开源 CRM。你可以自托管，完全拥有自己的基础设施，也可以使用我们托管的云端，实现零运维部署。"
+msgid "Yes. The CRM supports self-hosted installation. Check the applicable licenses and deployment documentation before use."
+msgstr ""
 
 #. js-lingui-id: kWJmRL
 #: src/client-brief/client-brief-copy.ts
@@ -9268,10 +9048,10 @@ msgstr "你现在可以在工作流中复制节点、更改节点类型，并使
 msgid "Your brief"
 msgstr "你的概要"
 
-#. js-lingui-id: SfJVcK
+#. js-lingui-id: MnVCW7
 #: src/sections/enterprise-activate/EnterpriseActivateHero.tsx
-msgid "Your checkout is complete. Follow the steps below to copy your license key into your Twenty instance."
-msgstr "你的结账已完成。按照下方步骤，将你的许可证密钥复制到你的 Twenty 实例中。"
+msgid "Your checkout is complete. Follow the steps below to copy your license key into your CRM instance."
+msgstr "你的结账已完成。按照下方步骤，将你的许可证密钥复制到你的 CRM 实例中。"
 
 #. js-lingui-id: pEQiCY
 #: src/partner-application/partner-application-copy.ts

@@ -30,6 +30,7 @@ import { validateRedirectUri } from 'src/engine/core-modules/auth/utils/validate
 import { ThrottlerException } from 'src/engine/core-modules/throttler/throttler.exception';
 import { ThrottlerService } from 'src/engine/core-modules/throttler/throttler.service';
 import { NodeEnvironment } from 'src/engine/core-modules/twenty-config/interfaces/node-environment.interface';
+import { DiscoveryOriginService } from 'src/engine/core-modules/well-known/discovery-origin.service';
 import { NoPermissionGuard } from 'src/engine/guards/no-permission.guard';
 import { PublicEndpointGuard } from 'src/engine/guards/public-endpoint.guard';
 import { Repository } from 'typeorm';
@@ -49,6 +50,7 @@ export class OAuthRegistrationController {
     @InjectRepository(ApplicationRegistrationEntity)
     private readonly applicationRegistrationRepository: Repository<ApplicationRegistrationEntity>,
     private readonly throttlerService: ThrottlerService,
+    private readonly discoveryOrigin: DiscoveryOriginService,
   ) {}
 
   @Post('register')
@@ -141,6 +143,7 @@ export class OAuthRegistrationController {
       ? body.scope.split(' ').filter((s) => validScopes.includes(s))
       : [...ALL_OAUTH_SCOPES];
 
+    const issuer = await this.discoveryOrigin.resolve(req);
     const clientId = v4();
 
     const registration = this.applicationRegistrationRepository.create({
@@ -160,8 +163,6 @@ export class OAuthRegistrationController {
 
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('Pragma', 'no-cache');
-
-    const issuer = `${req.protocol}://${req.get('host')}`;
 
     return {
       client_id: clientId,
@@ -204,7 +205,7 @@ export class OAuthRegistrationController {
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('Pragma', 'no-cache');
 
-    const issuer = `${req.protocol}://${req.get('host')}`;
+    const issuer = await this.discoveryOrigin.resolve(req);
 
     return {
       client_id: registration.oAuthClientId,

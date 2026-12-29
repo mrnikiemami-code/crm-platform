@@ -85,8 +85,8 @@ export async function fetchLivePartnerProfile(
     }
 
     return mapProfilePartner(data.partner);
-  } catch (error) {
-    console.error('[partners-marketplace] profile fetch failed:', error);
+  } catch {
+    console.error('[partners-marketplace] profile fetch failed.');
     return undefined;
   }
 }

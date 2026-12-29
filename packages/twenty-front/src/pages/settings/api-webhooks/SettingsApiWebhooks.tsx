@@ -7,8 +7,6 @@ import { SettingsDiscoveryHeroCard } from '@/settings/components/SettingsDiscove
 import { SettingsPageContainer } from '@/settings/components/SettingsPageContainer';
 import { SettingsApiKeysTable } from '@/settings/developers/components/SettingsApiKeysTable';
 import { SettingsWebhooksTable } from '@/settings/developers/components/SettingsWebhooksTable';
-import PlaygroundCoverDark from '@/settings/mcp-and-apis/assets/cover-dark.png';
-import PlaygroundCoverLight from '@/settings/mcp-and-apis/assets/cover-light.png';
 import McpCoverDark from '@/settings/mcp-and-apis/assets/mcp-cover-dark.png';
 import McpCoverLight from '@/settings/mcp-and-apis/assets/mcp-cover-light.png';
 import { PlaygroundSetupForm } from '@/settings/mcp-and-apis/components/PlaygroundSetupForm';
@@ -85,8 +83,6 @@ export const SettingsApiWebhooks = () => {
       tabs.map((tab) => tab.id),
     ) as TabKey) ?? SETTINGS_API_WEBHOOKS_TABS.TABS_IDS.MCP;
 
-  const isMcpTab = activeTab === SETTINGS_API_WEBHOOKS_TABS.TABS_IDS.MCP;
-
   return (
     <SettingsPageLayout
       title={t`MCP & APIs`}
@@ -108,8 +104,8 @@ export const SettingsApiWebhooks = () => {
       <SettingsPageContainer>
         <Section.Root>
           <SettingsDiscoveryHeroCard
-            lightSrc={isMcpTab ? McpCoverLight : PlaygroundCoverLight}
-            darkSrc={isMcpTab ? McpCoverDark : PlaygroundCoverDark}
+            lightSrc={McpCoverLight}
+            darkSrc={McpCoverDark}
             instanceIdPrefix={SETTINGS_API_HERO_INSTANCE_ID_PREFIX}
             tabs={[
               {

@@ -38,7 +38,7 @@ const Welcome = ({ state, isPending, command }: ActionProps) => {
               if (state.connection === 'connecting')
                 void command({ type: 'cancel-connect' });
             }}
-            placeholder="https://your-workspace.twenty.com"
+            placeholder="https://crm.example.org"
             type="url"
             required
             autoComplete="url"

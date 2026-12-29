@@ -34,7 +34,7 @@ export const RecordTableWidgetRelationPickerDropdownContent = ({
     searchFilterText: searchFilter,
     selectedIds: [],
     objectNameSingular,
-    allowRequestsToTwentyIcons: true,
+    allowExternalCompanyIcons: false,
     filter: recordsFilter,
   });
 

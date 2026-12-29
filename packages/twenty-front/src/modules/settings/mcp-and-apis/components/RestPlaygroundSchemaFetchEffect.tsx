@@ -1,5 +1,6 @@
 import { type PlaygroundSchemas } from '@/settings/mcp-and-apis/types/PlaygroundSchemas';
 import { useEffect } from 'react';
+import { fetchCrmResource } from '~/config/fetchCrmResource';
 import { REACT_APP_SERVER_BASE_URL } from '~/config';
 
 type RestPlaygroundSchemaFetchEffectProps = {
@@ -21,7 +22,7 @@ export const RestPlaygroundSchemaFetchEffect = ({
 
     const abortController = new AbortController();
 
-    fetch(`${REACT_APP_SERVER_BASE_URL}/rest/open-api/${schema}`, {
+    fetchCrmResource(`${REACT_APP_SERVER_BASE_URL}/rest/open-api/${schema}`, {
       headers: { Authorization: `Bearer ${apiKey}` },
       signal: abortController.signal,
     })

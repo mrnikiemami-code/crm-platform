@@ -1,5 +1,6 @@
 import { type MessageDescriptor } from '@lingui/core';
 import { msg } from '@lingui/core/macro';
+import { withSourceMessage } from '@/platform/i18n/with-source-message';
 
 // Competitor list prices, checked against each vendor's public pricing page
 // on 2026-07-30 (annual billing unless stated). Keep every price cell paired
@@ -59,10 +60,16 @@ const DYNAMICS_PRICING_URL =
 const HUBSPOT_COMPARISON: CompetitorComparison = {
   competitor: 'HubSpot',
   competitorColumnLabel: msg`On HubSpot`,
-  eyebrow: msg`Twenty vs HubSpot`,
+  eyebrow: withSourceMessage(msg`Reference comparison: HubSpot`, `Reference comparison: HubSpot`),
   heading: msg`What does\n*HubSpot* really cost?`,
-  intro: msg`A feature-by-feature price check, with sources.\nMost of what HubSpot gates behind tiers is simply included in Twenty.`,
-  migrationLine: msg`Import your data and see your own numbers. Most teams migrate from HubSpot in under a day.`,
+  intro: withSourceMessage(
+    msg`Explore features and example costs using historical reference figures.`,
+    `Explore features and example costs using historical reference figures.`,
+  ),
+  migrationLine: withSourceMessage(
+    msg`Plan your migration and verify data mappings before importing.`,
+    `Plan your migration and verify data mappings before importing.`,
+  ),
   slug: 'hubspot',
   tableTitle: msg`What costs extra over there`,
   rows: [
@@ -155,10 +162,16 @@ const HUBSPOT_COMPARISON: CompetitorComparison = {
 const SALESFORCE_COMPARISON: CompetitorComparison = {
   competitor: 'Salesforce',
   competitorColumnLabel: msg`On Salesforce`,
-  eyebrow: msg`Twenty vs Salesforce`,
+  eyebrow: withSourceMessage(msg`Reference comparison: Salesforce`, `Reference comparison: Salesforce`),
   heading: msg`What does\n*Salesforce* really cost?`,
-  intro: msg`The list price is only the beginning.\nHere is what the invoice looks like once a real team is on it.`,
-  migrationLine: msg`Import your data and see your own numbers. Twenty's importer handles Salesforce exports out of the box.`,
+  intro: withSourceMessage(
+    msg`Explore features and example costs using historical reference figures.`,
+    `Explore features and example costs using historical reference figures.`,
+  ),
+  migrationLine: withSourceMessage(
+    msg`Plan your migration and verify data mappings before importing.`,
+    `Plan your migration and verify data mappings before importing.`,
+  ),
   slug: 'salesforce',
   tableTitle: msg`The line items add up`,
   rows: [
@@ -252,10 +265,10 @@ const SALESFORCE_COMPARISON: CompetitorComparison = {
 // export const ATTIO_COMPARISON: CompetitorComparison = {
 //   competitor: 'Attio',
 //   competitorColumnLabel: msg`On Attio`,
-//   eyebrow: msg`Twenty vs Attio`,
+//   eyebrow: msg`Reference comparison: Attio`,
 //   heading: msg`What does\n*Attio* really cost?`,
-//   intro: msg`Both are modern CRMs. One is open source.\nHere is the price of the difference.`,
-//   migrationLine: msg`Import your data and see your own numbers. Moving a workspace from Attio usually takes an afternoon.`,
+//   intro: msg`Explore features and example costs using historical reference figures.`,
+//   migrationLine: msg`Plan your migration and verify data mappings before importing.`,
 //   slug: 'attio',
 //   tableTitle: msg`The same features, priced differently`,
 //   rows: [
@@ -337,10 +350,16 @@ const SALESFORCE_COMPARISON: CompetitorComparison = {
 const PIPEDRIVE_COMPARISON: CompetitorComparison = {
   competitor: 'Pipedrive',
   competitorColumnLabel: msg`On Pipedrive`,
-  eyebrow: msg`Twenty vs Pipedrive`,
+  eyebrow: withSourceMessage(msg`Reference comparison: Pipedrive`, `Reference comparison: Pipedrive`),
   heading: msg`What does\n*Pipedrive* really cost?`,
-  intro: msg`A friendly price on the front page.\nThe caps show up after you sign.`,
-  migrationLine: msg`Import your data and see your own numbers. Pipedrive exports map cleanly onto Twenty objects.`,
+  intro: withSourceMessage(
+    msg`Explore features and example costs using historical reference figures.`,
+    `Explore features and example costs using historical reference figures.`,
+  ),
+  migrationLine: withSourceMessage(
+    msg`Plan your migration and verify data mappings before importing.`,
+    `Plan your migration and verify data mappings before importing.`,
+  ),
   slug: 'pipedrive',
   tableTitle: msg`Where the caps and gates are`,
   rows: [
@@ -422,10 +441,19 @@ const PIPEDRIVE_COMPARISON: CompetitorComparison = {
 const DYNAMICS_COMPARISON: CompetitorComparison = {
   competitor: 'Microsoft Dynamics',
   competitorColumnLabel: msg`On Dynamics 365`,
-  eyebrow: msg`Twenty vs Microsoft Dynamics`,
+  eyebrow: withSourceMessage(
+    msg`Reference comparison: Microsoft Dynamics`,
+    `Reference comparison: Microsoft Dynamics`,
+  ),
   heading: msg`What does\n*Dynamics 365* really cost?`,
-  intro: msg`Nobody buys Dynamics, they license it.\nHere is what it costs once storage and add-ons land.`,
-  migrationLine: msg`Import your data and see your own numbers. Twenty's importer handles Dynamics exports without a consulting project.`,
+  intro: withSourceMessage(
+    msg`Explore features and example costs using historical reference figures.`,
+    `Explore features and example costs using historical reference figures.`,
+  ),
+  migrationLine: withSourceMessage(
+    msg`Plan your migration and verify data mappings before importing.`,
+    `Plan your migration and verify data mappings before importing.`,
+  ),
   slug: 'microsoft-dynamics',
   tableTitle: msg`The licensing maze, priced`,
   rows: [
@@ -512,10 +540,19 @@ const SAP_STORE_URL = 'https://store.sap.com';
 const SAP_COMPARISON: CompetitorComparison = {
   competitor: 'SAP Sales Cloud',
   competitorColumnLabel: msg`On SAP`,
-  eyebrow: msg`Twenty vs SAP Sales Cloud`,
+  eyebrow: withSourceMessage(
+    msg`Reference comparison: SAP Sales Cloud`,
+    `Reference comparison: SAP Sales Cloud`,
+  ),
   heading: msg`What does\n*SAP Sales Cloud* really cost?`,
-  intro: msg`The license is the cheap part.\nHere is what SAP Sales Cloud costs by the time it goes live.`,
-  migrationLine: msg`Import your data and see your own numbers. No six-month implementation project required.`,
+  intro: withSourceMessage(
+    msg`Explore features and example costs using historical reference figures.`,
+    `Explore features and example costs using historical reference figures.`,
+  ),
+  migrationLine: withSourceMessage(
+    msg`Plan your migration and verify data mappings before importing.`,
+    `Plan your migration and verify data mappings before importing.`,
+  ),
   slug: 'sap-sales-cloud',
   tableTitle: msg`Enterprise software, enterprise line items`,
   rows: [

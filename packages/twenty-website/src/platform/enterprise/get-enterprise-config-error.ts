@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 
+import { CRM_ENTERPRISE_ENABLED } from './crm-enterprise-distribution';
+
 type EnterpriseConfigCheck = {
   route: string;
   feature: string;
@@ -11,6 +13,13 @@ export function getEnterpriseConfigError({
   feature,
   requiredEnvVars,
 }: EnterpriseConfigCheck): NextResponse | null {
+  if (!CRM_ENTERPRISE_ENABLED) {
+    return NextResponse.json(
+      { error: 'Enterprise is disabled in this distribution.' },
+      { status: 503 },
+    );
+  }
+
   const missingEnvVars = requiredEnvVars.filter(
     (envVarName) => !process.env[envVarName],
   );

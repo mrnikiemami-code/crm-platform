@@ -1,5 +1,6 @@
 import { type MessageDescriptor } from '@lingui/core';
 import { msg } from '@lingui/core/macro';
+import { withSourceMessage } from '@/platform/i18n/with-source-message';
 
 export type PartnerService = {
   title: MessageDescriptor;
@@ -17,7 +18,10 @@ export const PARTNER_SERVICES: readonly PartnerService[] = [
   },
   {
     title: msg`Self-hosted operations`,
-    body: msg`Deploy, upgrade and operate Twenty on your own infrastructure.`,
+    body: withSourceMessage(
+      msg`Deploy, upgrade and operate the CRM on your own infrastructure.`,
+      `Deploy, upgrade and operate the CRM on your own infrastructure.`,
+    ),
   },
   {
     title: msg`Training & RevOps`,

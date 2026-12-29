@@ -17,6 +17,77 @@ describe('SecureHttpClientService', () => {
       get: (key: keyof typeof config) => config[key],
     } as unknown as TwentyConfigService);
 
+  it.each([true, false])('enforces destination policy with safe mode %s', async (enabled) => {
+    const service = buildService({
+      OUTBOUND_HTTP_ALLOWED_INTERNAL_HOSTS: [],
+      OUTBOUND_HTTP_SAFE_MODE_ENABLED: enabled,
+    });
+    const adapter = jest.fn();
+    const target = 'https://API.TWENTY.COM./events';
+
+    for (const client of [service.getHttpClient(), service.getInternalHttpClient()]) {
+      await expect(client.post(target, {}, { adapter })).rejects.toThrow(
+        'Destination blocked',
+      );
+    }
+
+    expect(adapter).not.toHaveBeenCalled();
+    expect(() => service.getSsrfSafeAgent(new URL(target))).toThrow(
+      'Destination blocked',
+    );
+    await expect(service.getValidatedHost(target)).rejects.toThrow(
+      'Destination blocked',
+    );
+  });
+
+  it('rejects blocked proxy destinations before the adapter runs', async () => {
+    const client = buildService({
+      OUTBOUND_HTTP_ALLOWED_INTERNAL_HOSTS: [],
+    }).getHttpClient();
+    const adapter = jest.fn();
+
+    await expect(
+      client.get('https://crm.example', {
+        adapter,
+        proxy: { host: 'twenty-help-search.com', port: 443 },
+      }),
+    ).rejects.toThrow('Destination blocked');
+    expect(adapter).not.toHaveBeenCalled();
+  });
+
+  it.each([true, false])(
+    'rejects a prohibited environment proxy before either adapter (safe mode %s)',
+    async (enabled) => {
+      const oldProxy = process.env.https_proxy;
+      process.env.https_proxy = 'https://user:secret@api.twenty.com:443';
+
+      try {
+        const service = buildService({
+          OUTBOUND_HTTP_ALLOWED_INTERNAL_HOSTS: [],
+          OUTBOUND_HTTP_SAFE_MODE_ENABLED: enabled,
+        });
+        const adapter = jest.fn();
+
+        for (const client of [
+          service.getHttpClient(),
+          service.getInternalHttpClient(),
+        ]) {
+          await expect(
+            client.get('https://crm.example', { adapter, proxy: false }),
+          ).rejects.toThrow('Destination blocked');
+        }
+
+        expect(adapter).not.toHaveBeenCalled();
+      } finally {
+        if (oldProxy === undefined) {
+          delete process.env.https_proxy;
+        } else {
+          process.env.https_proxy = oldProxy;
+        }
+      }
+    },
+  );
+
   describe('getSsrfSafeAgent', () => {
     it('returns an agent matching the URL protocol', () => {
       const service = buildService({

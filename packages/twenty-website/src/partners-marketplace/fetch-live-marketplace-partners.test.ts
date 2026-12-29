@@ -139,8 +139,8 @@ describe('fetchLiveMarketplacePartners', () => {
       { approvedCaseStudyWithCoverCount: -1 },
     ],
   ])(
-    'degrades to [] and names the offending partner when the payload breaks the ranking contract on %s',
-    async (field, override) => {
+    'degrades to [] without logging partner data for invalid ranking field %s',
+    async (_field, override) => {
       const errorSpy = jest
         .spyOn(console, 'error')
         .mockImplementation(() => undefined);
@@ -151,10 +151,7 @@ describe('fetchLiveMarketplacePartners', () => {
 
       expect(await fetchLiveMarketplacePartners()).toEqual([]);
       expect(errorSpy).toHaveBeenCalledWith(
-        '[partners-marketplace] ranking contract broken:',
-        expect.objectContaining({
-          message: expect.stringMatching(new RegExp(`${field}.*acme`)),
-        }),
+        '[partners-marketplace] ranking contract broken.',
       );
       errorSpy.mockRestore();
     },

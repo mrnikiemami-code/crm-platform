@@ -1,6 +1,7 @@
 'use client';
 
 import { msg } from '@lingui/core/macro';
+import { withSourceMessage } from '@/platform/i18n/with-source-message';
 
 import { ArrowLeft, ArrowRight } from '@/icons';
 import { useLingui } from '@lingui/react';
@@ -219,7 +220,7 @@ export function TestimonialsCarousel({
         <MarkedDivider />
       </SeparatorSlot>
       <RightColumn>
-        <Eyebrow>{i18n._(msg`They are the real sales`)}</Eyebrow>
+        <Eyebrow>{i18n._(withSourceMessage(msg`Historical upstream testimonials — not endorsements of this CRM`, `Historical upstream testimonials — not endorsements of this CRM`))}</Eyebrow>
         <QuoteStack>
           {testimonials.map((testimonial, testimonialIndex) => (
             <QuoteSlide

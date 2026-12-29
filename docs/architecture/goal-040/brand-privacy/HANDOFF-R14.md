@@ -1,0 +1,22 @@
+# R14 — compatibility and private names
+Date: 2026-12-29. **Architect acceptance: PASS.** All scoped checks verified on architect branch; merge/production acceptance stays R15.
+
+N03 decision per PLAN.md: without an agreed recipient contract version, retain the exact stable legacy signed webhook headers. No dual-transmission or header renaming. The real CallWebhookJob source is exercised against a synthetic loopback legacy receiver; verifies request body excludes secret, timestamp, exact HMAC-SHA256, unique 16-byte nonce, unsigned path, scoped secure transport invocation, failure and SSRF-rejection reporting. Its secure transport is a fixture in this particular test, while actual egress tests cover the existing network guards. No real recipient or secret contacted.
+
+T01 source changes in [d145368a](https://github.com/mrnikiemami-code/crm-platform/commit/d145368a34bd7a0ce182caf81a504b58ff18a40a):
+- Internal consumers use isCrmStandardApplication, allowExternalCompanyIconsState/allowExternalCompanyIcons, IS_UPSTREAM_PROMO_ENABLED, DISABLED_COMPANIES_BASE_URL, DISABLED_EXTERNAL_ICONS_BASE_URL, isValidCrmSubdomain, CRM_PRICING_LINK, CRM_CROSS_UPGRADE_SUPPORTED_VERSIONS. Old export/module aliases remain, share one implementation/state/tuple. Deprecated old option continues compiling cross-branch callers, but does not activate icon lookup.
+- Existing AboutCrm email component and new icon artwork are current implementations with legacy source aliases; no consumer-side third-party fetch.
+- Wire field allowRequestsToTwentyIcons and old config key remain false at server and client; no GraphQL schema change or schema regeneration. Externally stored identifiers, Standard application UUID/name, OAuth registered client, issuer behavior, webhook signing key/HMAC, app package names, version strings, database tables/migrations, permissions and licensing unchanged.
+- Local documentation base /help and existing generated path map retain stored link compatibility. Existing unused historical legal helper remains confined to its own regression tests; R07 owner/legal release boundary unchanged.
+- [f84ac4f1](https://github.com/mrnikiemami-code/crm-platform/commit/f84ac4f18ae004b4ef5d7d5800a99291138bb4fd): full server typecheck caught two existing ES library mismatches, corrected equivalent `args[args.length-1]` and global slash regex. Regression includes DNS callback egress guard and Windows/Unix bundled-gallery path tests. No broadened network policy or gallery scope.
+
+## Executed acceptance
+- [R14 CI 52459572865](https://github.com/mrnikiemami-code/crm-platform/actions/runs/52459572865): all 3 jobs succeeded on f84ac4f1.
+  - Fixtures 162284926691: 4 real-source compatibility tests + 3 network egress regression tests, all passed.
+  - Front 162284926452: shared generated barrels, shared/UI builds, full front typecheck, production front build all succeeded.
+  - Server 162284926138: shared/email dependencies, full server typecheck, actual server build all succeeded; 12 HTML/plain email results EN/FA.
+- [R04 integrated regression 52459572782](https://github.com/mrnikiemami-code/crm-platform/actions/runs/52459572782): actual seeded database and independent app installation/rollback/update/function/uninstall, 6 suites, 45 passed tests, 3 snapshots passed. No real customer database.
+- [R13-R14-DISPOSITION.tsv](./R13-R14-DISPOSITION.tsv): 278 historical paths (262 T01, 16 V01) and 44 actions (20 V01, 23 T01, 1 N03) with exact tracked blob/absence and disposition. 322 rows; overlapping paths intentional. Stable package/module/api names, published SDK import paths, migration and legal attribution are not indiscriminate rename candidates. Original docs/desktop/plugin are separate distribution decisions; Storybook dev-only gallery paths are not renderer library entrypoints.
+
+## Continue/merge guidance
+Only architect branch changed. Re-run R14 compatibility and R04 integrated tests after merging with feat/crm129-g040-fast-dev; keep both neutral and deprecated import paths during merge. The recipient may adopt new headers only after a documented versioned contract and dual receiver test; until then legacy headers are correct. Preserve new shared outbound policy, local MCP helper, authenticated data access, identifiers, package contracts, licenses and stored data. No production secrets or deployments were used. R15 remains final release/final operational validation.

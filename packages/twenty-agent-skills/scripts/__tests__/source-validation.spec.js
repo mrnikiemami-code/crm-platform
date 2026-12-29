@@ -242,7 +242,7 @@ test('assertJsonMetadata catches non-canonical MCP server', () => {
     mcp.mcpServers['rogue-server'] = { url: 'https://example.com/mcp' };
   }, () => {
     const failures = collectFailures(metadata.assertJsonMetadata);
-    assert.ok(failures.some((f) => f.includes('twenty-docs')));
+    assert.ok(failures.some((f) => f.includes('must not bundle MCP servers')));
   });
 });
 

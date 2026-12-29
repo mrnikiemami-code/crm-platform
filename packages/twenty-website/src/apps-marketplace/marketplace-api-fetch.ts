@@ -1,29 +1,35 @@
-const REVALIDATE_SECONDS = 300;
+import 'server-only';
 
-const DEFAULT_MARKETPLACE_API_URL = 'https://api.twenty.com';
+import { getMarketplaceDeploymentBaseUrl } from './marketplace-deployment-url';
+
+const REVALIDATE_SECONDS = 300;
 
 export async function marketplaceGraphqlRequest<TData>(
   query: string,
   variables?: Record<string, unknown>,
 ): Promise<TData> {
-  const baseUrl =
-    process.env.TWENTY_MARKETPLACE_API_URL ?? DEFAULT_MARKETPLACE_API_URL;
+  const baseUrl = getMarketplaceDeploymentBaseUrl(
+    process.env.CRM_MARKETPLACE_API_URL ??
+      process.env.TWENTY_MARKETPLACE_API_URL,
+  );
 
-  const response = await fetch(`${baseUrl.replace(/\/$/, '')}/metadata`, {
+  if (baseUrl === undefined) {
+    throw new Error('CRM marketplace API is not configured or prohibited');
+  }
+
+  const response = await fetch(`${baseUrl}/metadata`, {
     method: 'POST',
     headers: {
       Accept: 'application/json',
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({ query, variables }),
+    redirect: 'error',
     next: { revalidate: REVALIDATE_SECONDS },
   });
 
   if (!response.ok) {
-    const body = await response.text();
-    throw new Error(
-      `Twenty marketplace API ${response.status}: ${body.slice(0, 300)}`,
-    );
+    throw new Error(`CRM marketplace API request failed (${response.status})`);
   }
 
   const json = (await response.json()) as {
@@ -32,15 +38,11 @@ export async function marketplaceGraphqlRequest<TData>(
   };
 
   if (json.errors !== undefined && json.errors.length > 0) {
-    throw new Error(
-      `Twenty marketplace API errors: ${json.errors
-        .map((error) => error.message)
-        .join(', ')}`,
-    );
+    throw new Error('CRM marketplace API returned GraphQL errors');
   }
 
   if (json.data === undefined) {
-    throw new Error('Twenty marketplace API returned no data');
+    throw new Error('CRM marketplace API returned no data');
   }
 
   return json.data;

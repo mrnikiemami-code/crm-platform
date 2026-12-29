@@ -9,7 +9,7 @@
     "twenty": ">=2.23.0"
   },
   "keywords": [
-    "twenty-app"
+    "crm-app"
   ],
   "packageManager": "yarn@4.13.0",
   "frontComponentSharedDependencies": [

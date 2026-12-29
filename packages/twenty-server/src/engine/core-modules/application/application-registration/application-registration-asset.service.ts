@@ -1,7 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 
-import isEqual from 'lodash.isequal';
 import { ServerFileFolder } from 'twenty-shared/types';
 import { isDefined } from 'twenty-shared/utils';
 import { Repository } from 'typeorm';
@@ -9,9 +8,7 @@ import { type QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialE
 
 import { ApplicationRegistrationEntity } from 'src/engine/core-modules/application/application-registration/application-registration.entity';
 import { ApplicationRegistrationService } from 'src/engine/core-modules/application/application-registration/application-registration.service';
-import { type ApplicationRegistrationGalleryImage } from 'src/engine/core-modules/application/application-registration/types/application-registration-gallery-image.type';
 import { isStorableAssetPath } from 'src/engine/core-modules/application/application-registration/utils/is-storable-asset-path.util';
-import { toGalleryImagePaths } from 'src/engine/core-modules/application/application-registration/utils/to-gallery-image-paths.util';
 import { FileStorageException } from 'src/engine/core-modules/file-storage/interfaces/file-storage-exception';
 import { ServerFileStorageService } from 'src/engine/core-modules/file-storage/services/server-file-storage.service';
 import { prepareFileForStorageOrThrow } from 'src/engine/core-modules/file-storage/utils/prepare-file-for-storage-or-throw.util';
@@ -19,9 +16,7 @@ import type { ApplicationManifest } from 'twenty-shared/application';
 
 export type ReadRegistrationAsset = (path: string) => Promise<Buffer | null>;
 
-// Copies the manifest logo and gallery images into instance-global server file
-// storage so their display URLs can be built at query time from fileIds,
-// regardless of how the registration was created (LOCAL, TARBALL, NPM).
+// Only rehost logos. Leave historical gallery metadata intact.
 @Injectable()
 export class ApplicationRegistrationAssetService {
   private readonly logger = new Logger(
@@ -60,39 +55,20 @@ export class ApplicationRegistrationAssetService {
         })
       : null;
 
-    const galleryImages: ApplicationRegistrationGalleryImage[] = [];
-
-    for (const path of toGalleryImagePaths(manifestApplication)) {
-      const fileId = await this.storeAssetFile({
-        applicationRegistrationId,
-        path,
-        readAsset,
-        skipAlreadyStoredPaths,
-      });
-
-      // Entries without a fileId (absolute URLs, missing files) are kept so
-      // the query-time URL resolution can still fall back on the raw path.
-      galleryImages.push({ path, fileId });
-    }
-
     const registrationBeforeAssetWrite =
       await this.applicationRegistrationRepository.findOne({
-        select: { id: true, logoFileId: true, galleryImages: true },
+        select: { id: true, logoFileId: true },
         where: { id: applicationRegistrationId },
       });
 
     await this.applicationRegistrationRepository.update(
       applicationRegistrationId,
-      {
-        logoFileId,
-        galleryImages,
-      } as QueryDeepPartialEntity<ApplicationRegistrationEntity>,
+      { logoFileId } as QueryDeepPartialEntity<ApplicationRegistrationEntity>,
     );
 
     const haveAssetsChanged =
       !isDefined(registrationBeforeAssetWrite) ||
-      registrationBeforeAssetWrite.logoFileId !== logoFileId ||
-      !isEqual(registrationBeforeAssetWrite.galleryImages, galleryImages);
+      registrationBeforeAssetWrite.logoFileId !== logoFileId;
 
     // Callers broadcast the registration update before this write, so without
     // a second event a client refetching on that event keeps the pre-asset row

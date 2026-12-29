@@ -4,12 +4,13 @@
  * Problem: Some translations use HTML tags (<strong>, <b>, <em>, <i>) instead of
  * Markdown syntax (**, *) causing QA issues and potentially breaking Crowdin builds.
  *
- * Usage:
+ * Usage (set CROWDIN_ORGANIZATION and CROWDIN_PROJECT_ID for this project first):
  *   CROWDIN_PERSONAL_TOKEN=xxx npx ts-node packages/twenty-utils/fix-docs-tags.ts
  */
 
-const CROWDIN_BASE_URL = 'https://twenty.api.crowdin.com/api/v2';
-const CROWDIN_PROJECT_ID = 2; // Docs project
+import { crowdinConfig } from './crowdin-config';
+
+const { CROWDIN_BASE_URL, CROWDIN_PROJECT_ID } = crowdinConfig(process.env);
 
 type QAIssue = {
   stringId: number;
@@ -56,6 +57,7 @@ async function fetchTagsQAIssues(token: string): Promise<QAIssue[]> {
   while (true) {
     const url = `${CROWDIN_BASE_URL}/projects/${CROWDIN_PROJECT_ID}/qa-checks?limit=${limit}&offset=${offset}&category=tags`;
     const response = await fetch(url, {
+      redirect: 'error',
       headers: {
         Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json',
@@ -92,6 +94,7 @@ async function getTranslation(
 ): Promise<Translation | null> {
   const url = `${CROWDIN_BASE_URL}/projects/${CROWDIN_PROJECT_ID}/languages/${languageId}/translations?stringIds=${stringId}`;
   const response = await fetch(url, {
+    redirect: 'error',
     headers: {
       Authorization: `Bearer ${token}`,
       'Content-Type': 'application/json',
@@ -120,6 +123,7 @@ async function deleteTranslation(
 ): Promise<boolean> {
   const url = `${CROWDIN_BASE_URL}/projects/${CROWDIN_PROJECT_ID}/translations/${translationId}`;
   const response = await fetch(url, {
+    redirect: 'error',
     method: 'DELETE',
     headers: {
       Authorization: `Bearer ${token}`,
@@ -137,6 +141,7 @@ async function addTranslation(
 ): Promise<boolean> {
   const url = `${CROWDIN_BASE_URL}/projects/${CROWDIN_PROJECT_ID}/translations`;
   const response = await fetch(url, {
+    redirect: 'error',
     method: 'POST',
     headers: {
       Authorization: `Bearer ${token}`,

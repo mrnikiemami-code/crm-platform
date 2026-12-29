@@ -13,17 +13,15 @@ import {
   MAIN_PAGE_FRONT_COMPONENT_UNIVERSAL_IDENTIFIER,
 } from 'src/constants/universal-identifiers';
 
-const DOCS_BASE_URL = 'https://docs.twenty.com/developers/extend/apps';
-
 const CATEGORIES = [
   {
     title: 'Data model',
     color: '#73D08D',
     items: [
-      { label: 'CUSTOM OBJECT', href: `${DOCS_BASE_URL}/data/objects` },
+      { label: 'CUSTOM OBJECT', href: '/help' },
       {
         label: 'CUSTOM FIELDS',
-        href: `${DOCS_BASE_URL}/data/extending-objects`,
+        href: '/help',
       },
     ],
     rotation: '2.4deg',
@@ -34,15 +32,15 @@ const CATEGORIES = [
     items: [
       {
         label: 'TOOLS',
-        href: `${DOCS_BASE_URL}/logic/logic-functions`,
+        href: '/help',
       },
       {
         label: 'LOGIC FUNCTION',
-        href: `${DOCS_BASE_URL}/logic/logic-functions`,
+        href: '/help',
       },
       {
         label: 'SKILLS',
-        href: `${DOCS_BASE_URL}/logic/skills-and-agents`,
+        href: '/help',
       },
     ],
     rotation: '0deg',
@@ -51,15 +49,15 @@ const CATEGORIES = [
     title: 'Layout',
     color: '#C4A2E0',
     items: [
-      { label: 'VIEWS', href: `${DOCS_BASE_URL}/layout/views` },
-      { label: 'WIDGETS', href: `${DOCS_BASE_URL}/layout/page-layouts` },
+      { label: 'VIEWS', href: '/help' },
+      { label: 'WIDGETS', href: '/help' },
       {
         label: 'LAYOUT PAGES',
-        href: `${DOCS_BASE_URL}/layout/page-layouts`,
+        href: '/help',
       },
       {
         label: 'COMMANDS',
-        href: `${DOCS_BASE_URL}/layout/command-menu-items`,
+        href: '/help',
       },
     ],
     rotation: '-2.8deg',

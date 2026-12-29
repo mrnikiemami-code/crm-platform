@@ -82,8 +82,11 @@ import { AuthResolver } from './auth.resolver';
 import { AuthService } from './services/auth.service';
 import { JwtAuthStrategy } from './strategies/jwt.auth.strategy';
 
+import { WellKnownModule } from 'src/engine/core-modules/well-known/well-known.module';
+
 @Module({
   imports: [
+    WellKnownModule,
     JwtModule,
     WorkspaceDomainsModule,
     TokenModule,

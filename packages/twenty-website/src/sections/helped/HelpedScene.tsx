@@ -1,6 +1,7 @@
 'use client';
 
 import { msg } from '@lingui/core/macro';
+import { withSourceMessage } from '@/platform/i18n/with-source-message';
 import { useLingui } from '@lingui/react';
 import { css } from '@linaria/core';
 import { styled } from '@linaria/react';
@@ -161,7 +162,7 @@ export function HelpedScene() {
           </EyebrowExitTarget>
           <div className={headlineMeasureClassName}>
             <Heading as="h2" size="lg" weight="light">
-              {i18n._(msg`Dev teams power company-wide *change with Twenty*`)}
+              {i18n._(withSourceMessage(msg`Historical upstream *implementation examples*`, `Historical upstream *implementation examples*`))}
             </Heading>
           </div>
         </HeadlineBlock>

@@ -37,6 +37,8 @@ import { UserEntity } from 'src/engine/core-modules/user/user.entity';
 import { AuthProviderEnum } from 'src/engine/core-modules/workspace/types/workspace.type';
 import { PermissionsService } from 'src/engine/metadata-modules/permissions/permissions.service';
 
+import { DiscoveryOriginService } from 'src/engine/core-modules/well-known/discovery-origin.service';
+
 import { AuthResolver } from './auth.resolver';
 
 import { AuthService } from './services/auth.service';
@@ -79,6 +81,7 @@ describe('AuthResolver', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AuthResolver,
+        { provide: DiscoveryOriginService, useValue: { resolve: jest.fn().mockResolvedValue('http://localhost:4000') } },
         {
           provide: getRepositoryToken(AppTokenEntity),
           useValue: {

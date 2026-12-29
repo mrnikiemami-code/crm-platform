@@ -9,7 +9,6 @@ export default defineApplication({
   logoUrl: 'public/people-data-labs-icon.png',
   category: 'Enrichment',
   author: 'Twenty',
-  screenshots: ['public/gallery/cover.png'],
   serverVariables: {
     PDL_API_KEY: {
       description: 'People Data Labs API key',

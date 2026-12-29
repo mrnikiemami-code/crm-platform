@@ -259,14 +259,19 @@ describe('OAuth (integration)', () => {
       expect(res.body.response_types_supported).toContain('code');
     });
 
-    it('should promise `iss` when it serves its own authorization endpoint', async () => {
+    it('should promise `iss` for its own or delegated authorization endpoint', async () => {
       const res = await request(baseUrl)
         .get('/.well-known/oauth-authorization-server')
         .expect(200);
 
-      expect(res.body.authorization_endpoint).toBe(
-        `${res.body.issuer}/authorize`,
-      );
+      const endpoint = new URL(res.body.authorization_endpoint);
+
+      expect(endpoint.pathname).toBe('/authorize');
+      if (endpoint.origin !== res.body.issuer) {
+        expect(endpoint.searchParams.get('iss')).toBe(res.body.issuer);
+      } else {
+        expect(endpoint.searchParams.has('iss')).toBe(false);
+      }
       expect(res.body.authorization_response_iss_parameter_supported).toBe(
         true,
       );

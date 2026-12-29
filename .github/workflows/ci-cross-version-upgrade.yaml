@@ -58,6 +58,7 @@ jobs:
           if [ -z "$FROM_VERSION" ]; then
             FROM_VERSION="$OLDEST_SUPPORTED_VERSION"
           fi
+          [[ "$FROM_VERSION" =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,127}$ ]] || exit 1
           printf 'FROM_VERSION=%s\n' "$FROM_VERSION" >> "$GITHUB_ENV"
           # Random per-run secret shared by the old container and the from-source
           # server within this job. Never committed, never reused across runs.
@@ -113,11 +114,16 @@ jobs:
           exit 1
 
       # ================================================================
-      # Phase 1 — Old version (from Docker Hub): seed and sanity check
+      # Phase 1 — Old version (operator registry): seed and sanity check
       # ================================================================
 
       - name: Old version / Start container
+        env:
+          REGISTRY_REPO: ${{ vars.CRM_UPGRADE_IMAGE_REPOSITORY }}
         run: |
+          : "${REGISTRY_REPO:?Configure the approved historical CRM image repository}"
+          [[ "$REGISTRY_REPO" =~ ^[a-z0-9.-]+(:[0-9]+)?/[a-z0-9._/-]+$ ]] || exit 1
+          [[ "/$REGISTRY_REPO/" != */twentycrm/* && "/$REGISTRY_REPO/" != */twentyhq/* ]] || exit 1
           docker run -d \
             --name twenty-old \
             --network twenty-net \
@@ -127,7 +133,7 @@ jobs:
             -e PG_DATABASE_URL=${OLD_PG_DATABASE_URL} \
             -e REDIS_URL=${OLD_REDIS_URL} \
             -e APP_SECRET=${APP_SECRET} \
-            "twentycrm/twenty:${FROM_VERSION}"
+            "${REGISTRY_REPO}:${FROM_VERSION}"
 
       - name: Old version / Wait for API ready
         run: |
@@ -345,7 +351,7 @@ jobs:
             echo "| | |"
             echo "|---|---|"
             echo "| **Result** | \`${RESULT}\` |"
-            echo "| **Old version** | \`${FROM_VERSION}\` (Docker Hub) |"
+            echo "| **Old version** | \`${FROM_VERSION}\` (approved registry) |"
             echo "| **New version** | current branch (built from source) |"
             if [ -n "${ARTIFACT_URL:-}" ]; then
               echo ""

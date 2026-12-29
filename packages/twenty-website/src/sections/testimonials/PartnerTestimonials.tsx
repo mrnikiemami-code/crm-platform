@@ -1,4 +1,7 @@
 import { styled } from '@linaria/react';
+import { msg } from '@lingui/core/macro';
+import { withSourceMessage } from '@/platform/i18n/with-source-message';
+import { getServerI18n } from '@/platform/i18n/get-server-i18n';
 
 import { buildSchemeContext } from '@/tokens';
 import { NotchedCardShape, SectionShell } from '@/ui';
@@ -16,6 +19,7 @@ const DarkPanel = styled.div`
 `;
 
 export function PartnerTestimonials() {
+  const i18n = getServerI18n();
   return (
     <SectionShell
       background={<NotchedCardShape cardScheme="dark" />}
@@ -24,6 +28,7 @@ export function PartnerTestimonials() {
       scheme="light"
     >
       <DarkPanel>
+        <p>{i18n._(withSourceMessage(msg`Historical upstream partner testimonials — not endorsements of this CRM.`, `Historical upstream partner testimonials — not endorsements of this CRM.`))}</p>
         <PartnerTestimonialsCarousel testimonials={PARTNER_TESTIMONIALS} />
       </DarkPanel>
     </SectionShell>

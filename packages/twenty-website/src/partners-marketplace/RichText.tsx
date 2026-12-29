@@ -2,6 +2,8 @@ import Markdown from 'react-markdown';
 
 import { ExternalLink } from '@/ui';
 
+import { partnerMarkdownHref } from './is-safe-http-url';
+
 // h1/h2 are demoted to h3 so partner headings never emit a second <h1> on the page
 // (the page title already owns the h1). Without this they'd unwrap to bare inline text.
 const ALLOWED = [
@@ -28,11 +30,16 @@ export const RichText = ({ markdown }: { markdown: string }) => (
     components={{
       h1: ({ children }) => <h3>{children}</h3>,
       h2: ({ children }) => <h3>{children}</h3>,
-      a: ({ href, title, children }) => (
-        <ExternalLink href={href ?? '#'} title={title}>
-          {children}
-        </ExternalLink>
-      ),
+      a: ({ href, title, children }) => {
+        const destination = partnerMarkdownHref(href);
+        return destination ? (
+          <ExternalLink href={destination} title={title}>
+            {children}
+          </ExternalLink>
+        ) : (
+          <>{children}</>
+        );
+      },
     }}
   >
     {markdown}

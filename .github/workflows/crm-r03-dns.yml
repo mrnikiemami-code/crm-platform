@@ -1,0 +1,76 @@
+name: CRM R03 isolated resolver
+on:
+  workflow_dispatch:
+  push:
+    branches: ['audit/issue-6-record-access-7fb3f3b98e3']
+    paths:
+      - '.github/workflows/crm-r03-dns.yml'
+      - 'scripts/crm-dns-policy.mjs'
+      - 'scripts/check-crm-dns.mjs'
+      - 'packages/twenty-shared/src/utils/isBlockedOutboundHost.ts'
+      - 'packages/twenty-docker/docker-compose.yml'
+      - 'packages/twenty-docker/scripts/**'
+      - 'packages/twenty-docker/.env.example'
+      - 'packages/twenty-docker/helm/twenty/**'
+permissions:
+  contents: read
+jobs:
+  resolver:
+    if: github.repository == 'mrnikiemami-code/crm-platform' && github.ref == 'refs/heads/audit/issue-6-record-access-7fb3f3b98e3'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - run: git config --global core.symlinks false
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - name: Render isolated overlays without applying them
+        run: |
+          node scripts/check-crm-dns.mjs
+          node scripts/crm-dns-policy.mjs compose 172.30.249.10 > /tmp/compose.json
+          docker compose -f packages/twenty-docker/docker-compose.yml -f /tmp/compose.json config --quiet
+          node scripts/crm-dns-policy.mjs helm 10.96.0.77 crm > /tmp/values.json
+          chart=packages/twenty-docker/helm/twenty
+          if helm template crm "$chart" >/dev/null 2>/tmp/db-error; then exit 1; fi
+          grep -q 'Set db.internal.image.repository' /tmp/db-error
+          helm template crm "$chart" -n crm -f /tmp/values.json --set db.internal.image.repository=registry.invalid/crm-spilo > /tmp/rendered
+          grep -q 'registry.invalid/crm-spilo:' /tmp/rendered
+          # Stub only local image inspection. Render with the actual Compose CLI.
+          real_docker=$(command -v docker)
+          docker() {
+            if [[ "$*" = 'image inspect crm-platform:local' ]]; then return 0; fi
+            "$real_docker" "$@"
+          }
+          export real_docker
+          export -f docker
+          printf '%s\n' "$RUNNER_TEMP/new-crm" 3999 n | bash packages/twenty-docker/scripts/1-click.sh
+          docker compose --project-directory "$RUNNER_TEMP/new-crm" -f "$RUNNER_TEMP/new-crm/docker-compose.yml" config --images | grep -qx 'crm-platform:local'
+          grep -qx 'SERVER_URL=http://localhost:3999' "$RUNNER_TEMP/new-crm/.env"
+          rm "$RUNNER_TEMP/new-crm/.env"
+          unset -f docker
+          grep -q '10.96.0.77' /tmp/rendered
+          node scripts/crm-dns-policy.mjs resolver 10.96.0.77 crm > /tmp/resolver.json
+          node scripts/crm-dns-policy.mjs patch 10.96.0.77 crm > /tmp/patch.json
+      - name: Query real CoreDNS in a network namespace with no external interfaces
+        run: |
+          set -eu
+          node scripts/crm-dns-policy.mjs corefile | sed 's@forward . /etc/resolv.conf@forward . 127.0.0.1:2053@' > /tmp/Corefile
+          cat >> /tmp/Corefile <<'EOF'
+          .:2053 {
+            template IN A {
+              answer "{{ .Name }} 60 IN A 192.0.2.10"
+            }
+            template ANY ANY {
+              rcode NOERROR
+            }
+          }
+          EOF
+          docker run --name crm-dns --network none -d -v /tmp/Corefile:/Corefile:ro "$(node scripts/crm-dns-policy.mjs image)" -conf /Corefile
+          trap 'docker logs crm-dns; docker rm -f crm-dns' EXIT
+          sleep 2
+          pid=$(docker inspect --format '{{.State.Pid}}' crm-dns)
+          test "$pid" -gt 0
+          sudo nsenter -t "$pid" -n --setgid "$(id -g)" --setuid "$(id -u)" "$(command -v node)" scripts/check-crm-dns.mjs --isolated

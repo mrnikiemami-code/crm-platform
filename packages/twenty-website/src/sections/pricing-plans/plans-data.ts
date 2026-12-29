@@ -1,7 +1,8 @@
 import { type MessageDescriptor } from '@lingui/core';
 import { msg } from '@lingui/core/macro';
+import { withSourceMessage } from '@/platform/i18n/with-source-message';
 
-import { SITE_URLS } from '@/platform/site-urls';
+import { type WebsiteShellConfig } from '@/platform/website-shell-config';
 import { type PlansHostingMode } from '@/pricing-state';
 
 export type PlansBillingPeriod = 'monthly' | 'yearly';
@@ -19,10 +20,10 @@ type PlansTierCell = {
   price: PlanPrice;
 };
 
-// A CTA without href opens the contact modal (TalkToUsButton) instead of
-// navigating.
+// A missing configured link is hidden, not converted into a contact action.
+type PlanLinkDestination = 'appWelcome' | 'docsSelfHost' | 'docsSelfHostLicense';
 type PlansTierCta = {
-  href?: string;
+  destination: PlanLinkDestination | 'contact';
   label: MessageDescriptor;
 };
 
@@ -69,7 +70,7 @@ const ORGANIZATION_BULLETS_SELF_HOST = [
   msg`Custom AI models`,
   msg`Row-level permissions`,
   msg`SAML/OIDC SSO`,
-  msg`Twenty team support`,
+  withSourceMessage(msg`Support (confirm availability)`, `Support (confirm availability)`),
 ];
 
 const ENTERPRISE_BULLETS_CLOUD = [
@@ -120,8 +121,8 @@ export const PLANS_DATA: Record<PlansTierId, PlansTier> = {
       },
     },
     cta: {
-      cloud: { label: msg`Talk to sales` },
-      selfHost: { label: msg`Talk to sales` },
+      cloud: { destination: 'contact', label: msg`Talk to sales` },
+      selfHost: { destination: 'contact', label: msg`Talk to sales` },
     },
     heading: { cloud: msg`Enterprise`, selfHost: msg`Enterprise` },
     icon: {
@@ -154,11 +155,11 @@ export const PLANS_DATA: Record<PlansTierId, PlansTier> = {
     },
     cta: {
       cloud: {
-        href: SITE_URLS.appWelcome,
+        destination: 'appWelcome',
         label: msg`Start for free`,
       },
       selfHost: {
-        href: SITE_URLS.docsSelfHostLicense,
+        destination: 'docsSelfHostLicense',
         label: msg`Start for free`,
       },
     },
@@ -193,11 +194,11 @@ export const PLANS_DATA: Record<PlansTierId, PlansTier> = {
     },
     cta: {
       cloud: {
-        href: SITE_URLS.appWelcome,
+        destination: 'appWelcome',
         label: msg`Start for free`,
       },
       selfHost: {
-        href: SITE_URLS.docsSelfHost,
+        destination: 'docsSelfHost',
         label: msg`Start for free`,
       },
     },
@@ -209,3 +210,6 @@ export const PLANS_DATA: Record<PlansTierId, PlansTier> = {
     },
   },
 };
+
+export const resolvePlanCtaHref = (cta: PlansTierCta, config: WebsiteShellConfig): string | undefined =>
+  cta.destination === 'contact' ? undefined : config[cta.destination];

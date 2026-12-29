@@ -14,6 +14,8 @@ import {
   PermissionFlagType,
 } from '~/generated-metadata/graphql';
 import { useNavigateSettings } from '~/hooks/useNavigateSettings';
+import { CUSTOM_APPLICATION_ILLUSTRATIONS } from '~/pages/settings/applications/constants/CustomApplicationIllustrations';
+import { STANDARD_APPLICATION_ILLUSTRATIONS } from '~/pages/settings/applications/constants/StandardApplicationIllustrations';
 import { SettingsApplicationAutoUpdateSection } from '~/pages/settings/applications/tabs/SettingsApplicationAutoUpdateSection';
 import { SettingsApplicationConnectionsSection } from '~/pages/settings/applications/tabs/SettingsApplicationConnectionsSection';
 import { SettingsApplicationFunctionDomainSection } from '~/pages/settings/applications/tabs/SettingsApplicationFunctionDomainSection';
@@ -116,7 +118,12 @@ export const SettingsApplicationDetailGeneralTab = ({
           logoUrl={application.logoUrl}
           displayName={displayName}
           description={description}
-          coverImageUrl={coverImageUrl}
+          coverImageUrl={
+            coverImageUrl === STANDARD_APPLICATION_ILLUSTRATIONS[0] ||
+            coverImageUrl === CUSTOM_APPLICATION_ILLUSTRATIONS[0]
+              ? coverImageUrl
+              : undefined
+          }
           actions={isNonEmptyArray(actions) ? actions : undefined}
         />
       </Section.Root>

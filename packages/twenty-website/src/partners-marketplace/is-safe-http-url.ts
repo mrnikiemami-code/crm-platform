@@ -1,9 +1,13 @@
-// Guards CRM/partner-provided URLs before they become an href or img src: only
-// http(s) passes, so a javascript:/data: payload can never slip through.
-export const isSafeHttpUrl = (raw: string): boolean => {
-  try {
-    return ['https:', 'http:'].includes(new URL(raw).protocol);
-  } catch {
-    return false;
-  }
+import { getMarketplaceMarkdownHref } from 'twenty-shared/utils';
+
+import { isPartnerDestination } from '../platform/http/partner-destination';
+
+export const isSafeHttpUrl = isPartnerDestination;
+
+export const partnerMarkdownHref = (href?: string): string | undefined => {
+  if (!href) return undefined;
+  if (href.startsWith('#')) return href;
+  if (/^(?:\/|mailto:|tel:)/i.test(href))
+    return getMarketplaceMarkdownHref(href);
+  return isSafeHttpUrl(href) ? href : undefined;
 };

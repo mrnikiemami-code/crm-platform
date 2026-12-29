@@ -60,7 +60,6 @@ export default defineApplication({
   logo: 'public/logo.svg',
   category: 'Productivity',
   author: 'Twenty',
-  galleryImages: ['public/gallery/call-recorder-cover.png'],
   billing: {
     description:
       '$1.00 per recorded hour, prorated by duration. Billed to your Twenty credits.',
