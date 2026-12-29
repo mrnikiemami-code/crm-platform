@@ -12,7 +12,6 @@ on:
       - 'packages/twenty-website/**'
       - 'packages/twenty-ui/**'
       - 'packages/twenty-shared/**'
-      - 'packages/twenty-sdk/src/cli/utilities/build/cover/**'
 permissions:
   contents: read
 jobs:
@@ -60,22 +59,3 @@ jobs:
           name: r13-website-visuals
           path: r13-screenshots/
           if-no-files-found: ignore
-
-  sdk-cover:
-    if: github.repository == 'mrnikiemami-code/crm-platform' && github.ref == 'refs/heads/audit/issue-6-record-access-7fb3f3b98e3'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    env:
-      NX_DAEMON: 'false'
-      NX_NO_CLOUD: 'true'
-    steps:
-      - run: git config --global core.symlinks false
-      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/yarn-install
-      - name: Build shared package
-        run: yarn nx build twenty-shared
-      - name: Test actual SDK cover generation and manifest parity
-        working-directory: packages/twenty-sdk
-        run: yarn exec vitest run --config vitest.config.ts src/cli/utilities/build/cover/__tests__

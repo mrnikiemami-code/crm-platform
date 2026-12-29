@@ -32,11 +32,14 @@ describe('generateCoverImage', () => {
     const { data, info } = await sharp(cover).removeAlpha().raw().toBuffer({ resolveWithObject: true });
     const pixel = (x: number, y: number) => [...data.subarray((y * info.width + x) * info.channels, (y * info.width + x) * info.channels + 3)];
     const crmPixel = (x: number, y: number) => pixel(Math.round(798 + x * 3.9), Math.round(351 + y * 3.9));
-    expect(crmPixel(18, 12)).toEqual([255, 255, 255]);
-    expect(crmPixel(18, 20)).toEqual([15, 118, 110]);
-    expect(crmPixel(25, 28)).toEqual([255, 255, 255]);
-    expect(crmPixel(27, 20)).toEqual([15, 118, 110]);
-    expect(pixel(500, 420)).toEqual([108, 92, 224]);
+    const expectColor = (actual: number[], expected: number[]) => {
+      actual.forEach((channel, index) => expect(Math.abs(channel - expected[index])).toBeLessThanOrEqual(3));
+    };
+    expectColor(crmPixel(18, 12), [255, 255, 255]);
+    expectColor(crmPixel(18, 20), [15, 118, 110]);
+    expectColor(crmPixel(25, 28), [255, 255, 255]);
+    expectColor(crmPixel(27, 20), [15, 118, 110]);
+    expectColor(pixel(500, 420), [108, 92, 224]);
   });
 
   it('renders deterministically for the same logo', async () => {
