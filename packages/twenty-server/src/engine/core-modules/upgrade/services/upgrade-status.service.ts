@@ -5,7 +5,7 @@ import { isDefined } from 'twenty-shared/utils';
 import { PROVISIONED_WORKSPACE_ACTIVATION_STATUSES } from 'twenty-shared/workspace';
 
 import { InjectRepository } from '@nestjs/typeorm';
-import { TWENTY_CROSS_UPGRADE_SUPPORTED_VERSIONS } from 'src/engine/core-modules/upgrade/constants/twenty-cross-upgrade-supported-version.constant';
+import { CRM_CROSS_UPGRADE_SUPPORTED_VERSIONS } from 'src/engine/core-modules/upgrade/constants/crm-cross-upgrade-supported-version.constant';
 import { UpgradeMigrationService } from 'src/engine/core-modules/upgrade/services/upgrade-migration.service';
 import { UpgradeSequenceReaderService } from 'src/engine/core-modules/upgrade/services/upgrade-sequence-reader.service';
 import { UpgradeStatusCacheService } from 'src/engine/core-modules/upgrade/services/upgrade-status-cache.service';
@@ -329,7 +329,7 @@ export class UpgradeStatusService {
 
     return advanceThroughVersionsWithoutInstanceCommands({
       completedVersion,
-      supportedVersions: TWENTY_CROSS_UPGRADE_SUPPORTED_VERSIONS,
+      supportedVersions: CRM_CROSS_UPGRADE_SUPPORTED_VERSIONS,
       versionsWithInstanceCommands: new Set(
         stepNames.map(extractVersionFromCommandNameOrThrow),
       ),

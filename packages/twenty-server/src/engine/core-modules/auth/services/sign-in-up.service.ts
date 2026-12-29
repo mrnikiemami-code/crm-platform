@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 
 import { msg } from '@lingui/core/macro';
-import { TWENTY_ICONS_BASE_URL } from 'twenty-shared/constants';
+import { DISABLED_EXTERNAL_ICONS_BASE_URL } from 'twenty-shared/constants';
 import { DEFAULT_APP_LOCALE } from 'twenty-shared/translations';
 import { isDefined } from 'twenty-shared/utils';
 import { WorkspaceActivationStatus } from 'twenty-shared/workspace';
@@ -641,7 +641,7 @@ export class SignInUpService {
     let uploadedLogoFileId: string | undefined;
 
     try {
-      const logoUrl = `${TWENTY_ICONS_BASE_URL}/${getDomainFromEmailOrThrow(email)}`;
+      const logoUrl = `${DISABLED_EXTERNAL_ICONS_BASE_URL}/${getDomainFromEmailOrThrow(email)}`;
       const logoFile =
         await this.fileCorePictureService.uploadWorkspaceLogoFromUrl({
           imageUrl: logoUrl,

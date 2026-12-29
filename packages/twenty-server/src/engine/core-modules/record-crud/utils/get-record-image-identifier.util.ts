@@ -13,7 +13,9 @@ type GetRecordImageIdentifierOptions = {
   record: Record<string, unknown>;
   flatObjectMetadata: FlatObjectMetadata;
   flatFieldMetadataMaps: FlatEntityMaps<FlatFieldMetadata>;
-  allowRequestsToTwentyIcons: boolean;
+  allowExternalCompanyIcons?: boolean;
+  /** @deprecated Compatibility only; external icon lookup is disabled. */
+  allowRequestsToTwentyIcons?: boolean;
   signUrl?: (
     fileId: string,
     fileFolder: FileFolder,

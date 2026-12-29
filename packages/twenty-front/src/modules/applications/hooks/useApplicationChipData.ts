@@ -3,7 +3,7 @@ import {
   useApplicationAvatarColors,
 } from '@/applications/hooks/useApplicationAvatarColors';
 import { getApplicationDisplayName } from '@/applications/utils/getApplicationDisplayName';
-import { isTwentyStandardApplication } from '@/applications/utils/isTwentyStandardApplication';
+import { isCrmStandardApplication } from '@/applications/utils/isCrmStandardApplication';
 import { isWorkspaceCustomApplication } from '@/applications/utils/isWorkspaceCustomApplication';
 import { currentWorkspaceState } from '@/auth/states/currentWorkspaceState';
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
@@ -52,7 +52,7 @@ export const useApplicationChipData = ({
     };
   }
 
-  const isStandard = isTwentyStandardApplication(application);
+  const isStandard = isCrmStandardApplication(application);
 
   const isCustom = isWorkspaceCustomApplication(application, currentWorkspace);
 

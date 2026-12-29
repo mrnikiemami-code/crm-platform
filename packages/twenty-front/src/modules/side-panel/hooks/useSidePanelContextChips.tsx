@@ -3,7 +3,7 @@ import { SidePanelContextRecordChipAvatars } from '@/side-panel/components/SideP
 import { useSidePanelHistory } from '@/side-panel/hooks/useSidePanelHistory';
 import { sidePanelNavigationStackState } from '@/side-panel/states/sidePanelNavigationStackState';
 import { getRecordShowParamsFromPath } from '@/side-panel/routing/utils/getRecordShowParamsFromPath';
-import { allowRequestsToTwentyIconsState } from '@/client-config/states/allowRequestsToTwentyIcons';
+import { allowExternalCompanyIconsState } from '@/client-config/states/allowExternalCompanyIcons';
 import { objectMetadataItemsSelector } from '@/object-metadata/states/objectMetadataItemsSelector';
 import { recordStoreIdentifiersFamilySelector } from '@/object-record/record-store/states/selectors/recordStoreIdentifiersSelector';
 import { recordStoreRecordsSelector } from '@/object-record/record-store/states/selectors/recordStoreRecordsSelector';
@@ -22,8 +22,8 @@ export const useSidePanelContextChips = () => {
     sidePanelNavigationStackState,
   );
 
-  const allowRequestsToTwentyIcons = useAtomStateValue(
-    allowRequestsToTwentyIconsState,
+  const allowExternalCompanyIcons = useAtomStateValue(
+    allowExternalCompanyIconsState,
   );
 
   const objectMetadataItems = useAtomStateValue(objectMetadataItemsSelector);
@@ -48,7 +48,7 @@ export const useSidePanelContextChips = () => {
     recordStoreIdentifiersFamilySelector,
     {
       recordIds: allRecordIds,
-      allowRequestsToTwentyIcons,
+      allowExternalCompanyIcons,
     },
   );
   const records = useAtomFamilySelectorValue(recordStoreRecordsSelector, {

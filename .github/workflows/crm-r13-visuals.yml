@@ -41,7 +41,10 @@ jobs:
           node --test scripts/check-crm-assets.test.mjs scripts/check-r13-visual-assets.mjs
           node --experimental-transform-types --test scripts/check-website-seo.test.mjs
       - name: Build actual package
-        run: yarn nx build twenty-${{ matrix.target }}
+        run: |
+          yarn nx build twenty-shared
+          yarn nx build twenty-ui
+          yarn nx build twenty-${{ matrix.target }}
       - name: Verify all built PWA assets
         if: matrix.target == 'front'
         run: node scripts/check-crm-assets.mjs packages/twenty-front/build

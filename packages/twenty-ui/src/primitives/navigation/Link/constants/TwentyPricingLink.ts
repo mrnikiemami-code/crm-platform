@@ -1,1 +1,2 @@
-export const TWENTY_PRICING_LINK = '/settings/billing';
+// Compatibility export for existing consumers.
+export { CRM_PRICING_LINK as TWENTY_PRICING_LINK } from './CrmPricingLink';

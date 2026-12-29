@@ -1,4 +1,4 @@
-import { allowRequestsToTwentyIconsState } from '@/client-config/states/allowRequestsToTwentyIcons';
+import { allowExternalCompanyIconsState } from '@/client-config/states/allowExternalCompanyIcons';
 import { useNumberFormat } from '@/localization/hooks/useNumberFormat';
 import { ObjectMetadataIcon } from '@/object-metadata/components/ObjectMetadataIcon';
 import { useObjectMetadataItem } from '@/object-metadata/hooks/useObjectMetadataItem';
@@ -99,15 +99,15 @@ export const ObjectRecordShowPageBreadcrumb = ({
     objectNameSingular,
   });
 
-  const allowRequestsToTwentyIcons = useAtomStateValue(
-    allowRequestsToTwentyIconsState,
+  const allowExternalCompanyIcons = useAtomStateValue(
+    allowExternalCompanyIconsState,
   );
 
   const recordIdentifier = useAtomFamilySelectorValue(
     recordStoreIdentifierFamilySelector,
     {
       recordId: objectRecordId,
-      allowRequestsToTwentyIcons,
+      allowExternalCompanyIcons,
     },
   );
 

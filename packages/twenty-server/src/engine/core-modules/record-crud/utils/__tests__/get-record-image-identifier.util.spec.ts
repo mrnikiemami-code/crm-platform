@@ -50,7 +50,7 @@ describe('getRecordImageIdentifier', () => {
       record: { domainName: { primaryLinkUrl: 'example.com' } },
       flatObjectMetadata: company,
       flatFieldMetadataMaps: buildFieldMaps([domainNameField]),
-      allowRequestsToTwentyIcons: true,
+      allowExternalCompanyIcons: true,
     });
 
     expect(result).toBe(null);
@@ -75,7 +75,7 @@ describe('getRecordImageIdentifier', () => {
       record: { domainName: { primaryLinkUrl: 'example.com' } },
       flatObjectMetadata: company,
       flatFieldMetadataMaps: buildFieldMaps([domainNameField]),
-      allowRequestsToTwentyIcons: false,
+      allowExternalCompanyIcons: false,
     });
 
     expect(result).toBe(null);
@@ -100,7 +100,7 @@ describe('getRecordImageIdentifier', () => {
       record: { avatarFile: [{ fileId: 'file-1' }] },
       flatObjectMetadata: person,
       flatFieldMetadataMaps: buildFieldMaps([avatarFileField]),
-      allowRequestsToTwentyIcons: true,
+      allowExternalCompanyIcons: true,
       signUrl,
     });
 
@@ -126,7 +126,7 @@ describe('getRecordImageIdentifier', () => {
       record: { avatarFile: [{ fileId: 'file-1' }] },
       flatObjectMetadata: person,
       flatFieldMetadataMaps: buildFieldMaps([avatarFileField]),
-      allowRequestsToTwentyIcons: true,
+      allowExternalCompanyIcons: true,
     });
 
     expect(result).toBe(null);
@@ -166,7 +166,7 @@ describe('getRecordImageIdentifier', () => {
       },
       flatObjectMetadata: customObject,
       flatFieldMetadataMaps: buildFieldMaps([baseTextField, domainNameField]),
-      allowRequestsToTwentyIcons: true,
+      allowExternalCompanyIcons: true,
       signUrl,
     });
 
@@ -197,7 +197,7 @@ describe('getRecordImageIdentifier', () => {
       record: { domainName: { primaryLinkUrl: 'acme.com' } },
       flatObjectMetadata: customObject,
       flatFieldMetadataMaps: buildFieldMaps([domainNameField]),
-      allowRequestsToTwentyIcons: true,
+      allowExternalCompanyIcons: true,
     });
 
     expect(result).toBe(null);
@@ -215,7 +215,7 @@ describe('getRecordImageIdentifier', () => {
       record: {},
       flatObjectMetadata: customObject,
       flatFieldMetadataMaps: buildFieldMaps([]),
-      allowRequestsToTwentyIcons: true,
+      allowExternalCompanyIcons: true,
     });
 
     expect(result).toBe(null);
@@ -235,7 +235,7 @@ describe('getRecordImageIdentifier', () => {
       },
       flatObjectMetadata: workspaceMember,
       flatFieldMetadataMaps: buildFieldMaps([]),
-      allowRequestsToTwentyIcons: true,
+      allowExternalCompanyIcons: true,
       signUrl,
     });
 

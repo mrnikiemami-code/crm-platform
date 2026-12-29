@@ -326,6 +326,7 @@ export type { SearchableFieldType } from './validation/isSearchableFieldType';
 export { isSearchableFieldType } from './validation/isSearchableFieldType';
 export { isTagColor } from './validation/isTagColor';
 export { isValidLocale } from './validation/isValidLocale';
+export { isValidCrmSubdomain } from './validation/isValidCrmSubdomain';
 export { isValidTwentySubdomain } from './validation/isValidTwentySubdomain';
 export { isValidUuid } from './validation/isValidUuid';
 export { isValidVariable } from './validation/isValidVariable';

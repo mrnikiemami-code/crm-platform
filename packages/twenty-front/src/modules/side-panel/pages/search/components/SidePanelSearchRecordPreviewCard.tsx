@@ -1,4 +1,4 @@
-import { allowRequestsToTwentyIconsState } from '@/client-config/states/allowRequestsToTwentyIcons';
+import { allowExternalCompanyIconsState } from '@/client-config/states/allowExternalCompanyIcons';
 import { SKELETON_LOADER_HEIGHT_SIZES } from '@/activities/components/SkeletonLoader';
 import { useObjectMetadataItem } from '@/object-metadata/hooks/useObjectMetadataItem';
 import { type FieldMetadataItem } from '@/object-metadata/types/FieldMetadataItem';
@@ -129,13 +129,13 @@ export const SidePanelSearchRecordPreviewCard = ({
     recordId,
   });
 
-  const allowRequestsToTwentyIcons = useAtomStateValue(
-    allowRequestsToTwentyIconsState,
+  const allowExternalCompanyIcons = useAtomStateValue(
+    allowExternalCompanyIconsState,
   );
 
   const recordIdentifier = useAtomFamilySelectorValue(
     recordStoreIdentifierFamilySelector,
-    { recordId, allowRequestsToTwentyIcons },
+    { recordId, allowExternalCompanyIcons },
   );
 
   // Collapsed shows at most a handful of the view's visible columns; everything

@@ -18,7 +18,7 @@ import { FieldMetadataType } from '~/generated-metadata/graphql';
 
 export const getRecordChipGenerators = (
   objectMetadataItems: EnrichedObjectMetadataItem[],
-  allowRequestsToTwentyIcons?: boolean,
+  allowExternalCompanyIcons?: boolean,
   locale = 'en-US',
 ) => {
   const chipGeneratorPerObjectPerField: ChipGeneratorPerObjectNameSingularPerFieldName =
@@ -101,7 +101,7 @@ export const getRecordChipGenerators = (
                   objectMetadataItemToUse.nameSingular,
                   record,
                   imageIdentifierFieldMetadataToUse,
-                  allowRequestsToTwentyIcons,
+                  allowExternalCompanyIcons,
                 ),
                 avatarShape,
                 isLabelIdentifier,
