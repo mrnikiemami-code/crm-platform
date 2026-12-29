@@ -1,7 +1,9 @@
 import { type NextConfig } from 'next';
 import { pathToRegexp } from 'next/dist/compiled/path-to-regexp';
 
-import nextConfig from '../../../next.config';
+import configuredNext from '../../../next.config.mjs';
+
+const nextConfig: NextConfig = configuredNext;
 
 jest.mock('@opennextjs/cloudflare', () => ({
   initOpenNextCloudflareForDev: jest.fn(),

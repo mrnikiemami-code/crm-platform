@@ -43,6 +43,8 @@ jobs:
     timeout-minutes: 35
     env:
       NX_DAEMON: 'false'
+      NX_NO_CLOUD: 'true'
+      NEXT_TELEMETRY_DISABLED: '1'
       NODE_OPTIONS: '--max-old-space-size=6144'
       NEXT_PUBLIC_WEBSITE_URL: ''
       NEXT_PUBLIC_CRM_ICON_BASE_URL: ''
@@ -57,3 +59,6 @@ jobs:
           npx nx build twenty-shared
           npx nx build twenty-ui
           npx nx build twenty-website
+      - name: Verify organization activation redirects
+        working-directory: packages/twenty-website
+        run: yarn exec jest --config jest.config.mjs --selectProjects node --runInBand --runTestsByPath src/platform/routing/organization-activation-redirects.test.ts
