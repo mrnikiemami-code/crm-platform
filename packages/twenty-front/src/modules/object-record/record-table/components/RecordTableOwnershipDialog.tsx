@@ -35,6 +35,7 @@ import { themeCssVariables } from 'twenty-ui/theme-constants';
 
 const KEEP_OWNERSHIP = 'keep';
 const CLEAR_OWNERSHIP = 'clear';
+const LOADING_CURRENT_OWNERSHIP = 'loading-current';
 const OWNERSHIP_PICKER_PAGE_SIZE = QUERY_MAX_RECORDS;
 const OWNERSHIP_PICKER_DEBOUNCE_MS = 300;
 const OWNERSHIP_MEMBER_FIELDS = { id: true, name: true } as const;
@@ -85,6 +86,45 @@ const getKeepOption = (): OwnershipOption => ({
   label: t`Leave unchanged`,
 });
 
+const getLoadingCurrentOption = (): OwnershipOption => ({
+  value: LOADING_CURRENT_OWNERSHIP,
+  label: t`Loading…`,
+});
+
+const getOwnershipMemberName = (name: unknown): string => {
+  if (typeof name === 'string') {
+    return name.trim();
+  }
+
+  if (!isDefined(name) || typeof name !== 'object') {
+    return '';
+  }
+
+  const { firstName, lastName } = name as {
+    firstName?: unknown;
+    lastName?: unknown;
+  };
+
+  return [firstName, lastName]
+    .filter(
+      (part): part is string =>
+        typeof part === 'string' && part.trim().length > 0,
+    )
+    .map((part) => part.trim())
+    .join(' ');
+};
+
+const getPinnedOwnershipOption = (
+  selection: OwnershipOption,
+  options: OwnershipOption[],
+): OwnershipOption | undefined =>
+  selection.value !== KEEP_OWNERSHIP &&
+  selection.value !== CLEAR_OWNERSHIP &&
+  selection.value !== LOADING_CURRENT_OWNERSHIP &&
+  !options.some(({ value }) => value === selection.value)
+    ? selection
+    : undefined;
+
 type OwnershipPickerProps = {
   dropdownId: string;
   label: string;
@@ -112,6 +152,7 @@ const OwnershipPicker = ({
     appearance="form"
     value={selection.value}
     emptyOption={selection}
+    pinnedOption={getPinnedOwnershipOption(selection, options)}
     options={options}
     withSearchInput
     fullWidth
@@ -121,6 +162,9 @@ const OwnershipPicker = ({
     disabled={disabled}
     remoteSearch={remoteSearch}
     onChange={(value) => {
+      if (value === selection.value) {
+        return;
+      }
       const option = options.find((item) => item.value === value);
       if (option) {
         onChange(option);
@@ -308,25 +352,52 @@ export const RecordTableOwnershipDialog = ({
     }),
     [roleField, memberField, memberIdFieldName],
   );
-  const { record, loading: currentRecordLoading } = useFindOneRecord({
+  const {
+    record,
+    loading: currentRecordLoading,
+    error: currentRecordError,
+  } = useFindOneRecord({
     objectNameSingular: objectMetadataItem.nameSingular,
     objectRecordId: singleRecordId,
     recordGqlFields: currentRecordFields,
     skip: !singleRecordId,
+    // The bulk mutation returns IDs only; the cache may still contain old ownership.
+    fetchPolicy: 'network-only',
   });
   const currentRecord =
-    singleRecordId && record?.id === singleRecordId ? record : undefined;
+    singleRecordId &&
+    !currentRecordLoading &&
+    !currentRecordError &&
+    record?.id === singleRecordId
+      ? record
+      : undefined;
   const currentRoleId: unknown = roleField && currentRecord?.[roleField.name];
   const currentMember = memberField && currentRecord?.[memberField.name];
+  const storedMemberId: unknown =
+    memberIdFieldName && currentRecord?.[memberIdFieldName];
   const currentMemberId: unknown =
-    currentMember?.id ??
-    (memberIdFieldName && currentRecord?.[memberIdFieldName]);
-  const currentMemberName = [
-    currentMember?.name?.firstName,
-    currentMember?.name?.lastName,
-  ]
-    .filter((part) => typeof part === 'string' && part.length > 0)
-    .join(' ');
+    storedMemberId === undefined ? currentMember?.id : storedMemberId;
+  const relatedMemberName =
+    currentMember?.id === currentMemberId
+      ? getOwnershipMemberName(currentMember?.name)
+      : '';
+  const { record: exactMember, loading: exactMemberLoading } =
+    useFindOneRecord({
+      objectNameSingular: CoreObjectNameSingular.WorkspaceMember,
+      objectRecordId:
+        typeof currentMemberId === 'string' ? currentMemberId : undefined,
+      recordGqlFields: OWNERSHIP_MEMBER_FIELDS,
+      skip:
+        !singleRecordId ||
+        typeof currentMemberId !== 'string' ||
+        !!relatedMemberName,
+      fetchPolicy: 'network-only',
+    });
+  const currentMemberName =
+    relatedMemberName ||
+    (exactMember?.id === currentMemberId && !exactMemberLoading
+      ? getOwnershipMemberName(exactMember?.name)
+      : '');
   const cachedRole = roleOptions.firstPageOptions?.find(
     ({ id }) => id === currentRoleId,
   );
@@ -346,17 +417,29 @@ export const RecordTableOwnershipDialog = ({
     cachedRole ?? (exactRole?.id === currentRoleId ? exactRole : undefined);
   const roleSelection =
     roleChange ??
-    (currentRole
-      ? { value: currentRole.id, label: currentRole.label }
-      : singleRecordId && (currentRecordLoading || exactRoleLoading)
-        ? { value: 'loading-current', label: t`Loading…` }
+    (typeof currentRoleId === 'string'
+      ? {
+          value: currentRoleId,
+          label:
+            currentRole?.label ??
+            (exactRoleLoading ? t`Loading…` : t`Unavailable`),
+        }
+      : singleRecordId && currentRecordLoading
+        ? getLoadingCurrentOption()
         : getKeepOption());
   const memberSelection =
     memberChange ??
-    (typeof currentMemberId === 'string' && currentMemberName
-      ? { value: currentMemberId, label: currentMemberName }
+    (typeof currentMemberId === 'string'
+      ? {
+          value: currentMemberId,
+          label:
+            currentMemberName ||
+            (exactMemberLoading
+              ? t`Loading…`
+              : t`Unavailable`),
+        }
       : singleRecordId && currentRecordLoading
-        ? { value: 'loading-current', label: t`Loading…` }
+        ? getLoadingCurrentOption()
         : getKeepOption());
 
   const rolePickerOptions = [
@@ -390,6 +473,7 @@ export const RecordTableOwnershipDialog = ({
     isSaving ||
     recordIds.length === 0 ||
     isTooManySelectedRecords ||
+    (!!singleRecordId && !currentRecord) ||
     Object.keys(updateInput).length === 0;
 
   const handleClose = () => {
@@ -500,6 +584,11 @@ export const RecordTableOwnershipDialog = ({
                       'Select at most # records to edit ownership in one update.',
                   })}
                 </StyledMessage>
+              )}
+              {singleRecordId && !currentRecordLoading && !currentRecord && (
+                <StyledSaveError role="alert">
+                  {t`Something went wrong`}
+                </StyledSaveError>
               )}
               {saveError && (
                 <StyledSaveError role="alert">{saveError}</StyledSaveError>

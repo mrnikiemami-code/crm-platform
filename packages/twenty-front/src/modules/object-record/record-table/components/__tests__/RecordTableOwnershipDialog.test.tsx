@@ -63,6 +63,8 @@ jest.mock('@/ui/input/components/Select', () => ({
     remoteSearch,
     disabled,
     emptyOption,
+    pinnedOption,
+    value,
   }: {
     label: string;
     options: { value: string; label: string }[];
@@ -70,6 +72,8 @@ jest.mock('@/ui/input/components/Select', () => ({
     remoteSearch?: { onOpenChange: (open: boolean) => void; loading: boolean };
     disabled?: boolean;
     emptyOption?: { value: string; label: string };
+    pinnedOption?: { value: string; label: string };
+    value?: string;
   }) => {
     const { useState } = jest.requireActual<typeof import('react')>('react');
     const [open, setOpen] = useState(false);
@@ -85,17 +89,21 @@ jest.mock('@/ui/input/components/Select', () => ({
             remoteSearch?.onOpenChange(true);
           }}
         >
-          {emptyOption?.label ?? label}
+          {(pinnedOption?.value === value ? pinnedOption : undefined)?.label ??
+            options.find((option) => option.value === value)?.label ??
+            emptyOption?.label ??
+            label}
         </button>
         {open && remoteSearch?.loading && (
           <span role="status">Loading…</span>
         )}
         {open &&
-          options.map((option) => (
+          [...(pinnedOption ? [pinnedOption] : []), ...options].map((option) => (
             <button
               key={option.value}
               type="button"
               role="option"
+              aria-selected={option.value === value}
               onClick={() => {
                 onChange(option.value);
                 setOpen(false);
@@ -226,7 +234,7 @@ describe('RecordTableOwnershipDialog', () => {
     expect(screen.getByRole('button', { name: 'Save changes' })).toBeEnabled();
   });
 
-  it('shows current ownership for one record, including a role outside the loaded page', async () => {
+  it('shows current ownership for one record, including both selections outside the loaded page', async () => {
     mockFindOneRecord.mockReturnValue({
       loading: false,
       record: {
@@ -241,15 +249,19 @@ describe('RecordTableOwnershipDialog', () => {
     });
     mockExactRoleQuery.mockReturnValue({
       loading: false,
-      data: { recordOwnershipRoleOption: { id: 'current-role', label: 'Current role' } },
+      data: {
+        recordOwnershipRoleOption: { id: 'current-role', label: 'Current role' },
+      },
     });
     mockUpdateManyRecords.mockResolvedValueOnce([{ id: 'first-record' }]);
     renderDialog(undefined, ['first-record']);
 
-    expect(screen.getByRole('combobox', { name: 'Responsible role' }))
-      .toHaveTextContent('Current role');
-    expect(screen.getByRole('combobox', { name: 'Responsible member' }))
-      .toHaveTextContent('Current Member');
+    expect(
+      screen.getByRole('combobox', { name: 'Responsible role' }),
+    ).toHaveTextContent('Current role');
+    expect(
+      screen.getByRole('combobox', { name: 'Responsible member' }),
+    ).toHaveTextContent('Current Member');
     expect(mockExactRoleQuery).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({
@@ -258,8 +270,31 @@ describe('RecordTableOwnershipDialog', () => {
       }),
     );
     expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled();
+    expect(mockFindOneRecord).toHaveBeenCalledWith(
+      expect.objectContaining({
+        objectNameSingular: 'company',
+        objectRecordId: 'first-record',
+        fetchPolicy: 'network-only',
+      }),
+    );
 
-    await userEvent.click(screen.getByRole('combobox', { name: 'Responsible member' }));
+    await userEvent.click(
+      screen.getByRole('combobox', { name: 'Responsible role' }),
+    );
+    expect(screen.getByRole('option', { name: 'Current role' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await userEvent.click(screen.getByRole('option', { name: 'Current role' }));
+    expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled();
+
+    await userEvent.click(
+      screen.getByRole('combobox', { name: 'Responsible member' }),
+    );
+    expect(screen.getByRole('option', { name: 'Current Member' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
     await userEvent.click(screen.getByRole('option', { name: 'Example Member' }));
     await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     expect(mockUpdateManyRecords).toHaveBeenCalledWith(
@@ -268,6 +303,125 @@ describe('RecordTableOwnershipDialog', () => {
         updateOneRecordInput: { accountOwnerId: 'member-id' },
       }),
     );
+  });
+
+  it('looks up the stored member by exact ID when the relation label is absent', async () => {
+    mockFindOneRecord.mockImplementation(({ objectNameSingular, skip }) =>
+      skip
+        ? { loading: false }
+        : objectNameSingular === 'workspaceMember'
+          ? {
+              loading: false,
+              record: {
+                id: 'assigned-member',
+                name: { firstName: 'Assigned', lastName: 'Person' },
+              },
+            }
+          : {
+              loading: false,
+              record: {
+                id: 'first-record',
+                responsibleRoleId: 'role-id',
+                accountOwnerId: 'assigned-member',
+                accountOwner: null,
+              },
+            },
+    );
+
+    renderDialog(undefined, ['first-record']);
+
+    expect(
+      screen.getByRole('combobox', { name: 'Responsible role' }),
+    ).toHaveTextContent('Sales');
+    expect(
+      screen.getByRole('combobox', { name: 'Responsible member' }),
+    ).toHaveTextContent('Assigned Person');
+    expect(mockFindOneRecord).toHaveBeenCalledWith(
+      expect.objectContaining({
+        objectNameSingular: 'workspaceMember',
+        objectRecordId: 'assigned-member',
+        skip: false,
+        fetchPolicy: 'network-only',
+      }),
+    );
+    await userEvent.click(
+      screen.getByRole('combobox', { name: 'Responsible member' }),
+    );
+    expect(screen.getByRole('option', { name: 'Assigned Person' }))
+      .toHaveAttribute('aria-selected', 'true');
+    await userEvent.click(screen.getByRole('option', { name: 'Assigned Person' }));
+    expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled();
+    expect(mockUpdateManyRecords).not.toHaveBeenCalled();
+  });
+
+  it('does not auto-assign the only available role or member to an unassigned record', async () => {
+    mockFindOneRecord.mockReturnValue({
+      loading: false,
+      record: {
+        id: 'first-record',
+        responsibleRoleId: null,
+        accountOwnerId: null,
+        accountOwner: null,
+      },
+    });
+
+    renderDialog(undefined, ['first-record']);
+
+    expect(
+      screen.getByRole('combobox', { name: 'Responsible role' }),
+    ).toHaveTextContent('Leave unchanged');
+    await userEvent.click(
+      screen.getByRole('combobox', { name: 'Responsible member' }),
+    );
+    expect(
+      screen.getByRole('combobox', { name: 'Responsible member' }),
+    ).toHaveTextContent('Leave unchanged');
+    expect(screen.getByRole('option', { name: 'Example Member' }))
+      .toHaveAttribute('aria-selected', 'false');
+    expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled();
+    expect(mockUpdateManyRecords).not.toHaveBeenCalled();
+  });
+
+  it('waits for the fresh record before showing or changing saved ownership', async () => {
+    mockFindOneRecord.mockReturnValue({
+      loading: true,
+      record: {
+        id: 'first-record',
+        responsibleRoleId: 'stale-role',
+        accountOwnerId: 'stale-member',
+      },
+    });
+    const { updateRoleOptions } = renderDialog(undefined, ['first-record']);
+
+    expect(
+      screen.getByRole('combobox', { name: 'Responsible role' }),
+    ).toHaveTextContent('Loading');
+    expect(
+      screen.getByRole('combobox', { name: 'Responsible member' }),
+    ).toHaveTextContent('Loading');
+    expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled();
+
+    mockFindOneRecord.mockReturnValue({
+      loading: false,
+      record: {
+        id: 'first-record',
+        responsibleRoleId: 'role-id',
+        accountOwnerId: 'new-member',
+        accountOwner: {
+          id: 'new-member',
+          name: { firstName: 'New', lastName: 'Member' },
+        },
+      },
+    });
+    updateRoleOptions(createRoleOptions([{ id: 'role-id', label: 'Sales' }]));
+
+    expect(
+      screen.getByRole('combobox', { name: 'Responsible role' }),
+    ).toHaveTextContent('Sales');
+    expect(
+      screen.getByRole('combobox', { name: 'Responsible member' }),
+    ).toHaveTextContent('New Member');
+    expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled();
   });
 
   it('sends the selected IDs and role in one request without changing the member', async () => {

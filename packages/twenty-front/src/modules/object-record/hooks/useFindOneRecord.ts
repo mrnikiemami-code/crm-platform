@@ -1,3 +1,4 @@
+import { type WatchQueryFetchPolicy } from '@apollo/client';
 import { useQuery } from '@apollo/client/react';
 import { useMemo } from 'react';
 
@@ -18,11 +19,13 @@ export const useFindOneRecord = <T extends ObjectRecord = ObjectRecord>({
   objectRecordId = '',
   recordGqlFields,
   skip,
+  fetchPolicy,
   withSoftDeleted = false,
 }: ObjectMetadataItemIdentifier & {
   objectRecordId: string | undefined;
   recordGqlFields?: RecordGqlOperationGqlRecordFields;
   skip?: boolean;
+  fetchPolicy?: WatchQueryFetchPolicy;
   withSoftDeleted?: boolean;
 }) => {
   const { objectMetadataItem } = useObjectMetadataItem({
@@ -60,6 +63,7 @@ export const useFindOneRecord = <T extends ObjectRecord = ObjectRecord>({
       skip ||
       !hasReadPermission,
     variables: { objectRecordId },
+    fetchPolicy,
     client: apolloCoreClient,
   });
 
