@@ -21,3 +21,16 @@ assert.doesNotMatch(service,/renderDpaToPdfBuffer|resolveDpa\(|writeFile\(|\.sav
 assert.match(service,/signFileByIdUrl/);
 assert.doesNotMatch(readFileSync('packages/twenty-server/src/engine/core-modules/auth/services/sign-in-up.service.ts','utf8'),/DpaAgreementEntity|buildDpaAgreementRecord|CLICK_THROUGH/);
 console.log('CRM defaults and read-only agreement checks passed');
+
+const recorder = 'packages/twenty-apps/public/call-recorder/src/logic-functions/constants/';
+const notice = readFileSync(recorder + 'default-call-recorder-recording-notice-message.ts', 'utf8');
+assert.match(notice, /recorded and transcribed/);
+assert.match(notice, /tell the host/);
+for (const file of [
+  recorder + 'default-call-recorder-recording-notice-message.ts',
+  recorder + 'default-call-recorder-name.ts',
+  '.github/SECURITY.md',
+  'packages/twenty-server/src/engine/core-modules/twenty-config/config-variables.ts',
+]) {
+  assert.doesNotMatch(readFileSync(file, 'utf8'), /twenty\.com/i, file);
+}
