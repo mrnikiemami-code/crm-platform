@@ -205,6 +205,12 @@ node --test scripts/check-website-seo.test.mjs scripts/check-website-shell.test.
 
 **نقطهٔ ادامهٔ سورس:** از `app/.well-known/api-catalog/route.ts`، فایل‌های discovery عمومی (از جمله MCP server card)، مصرف‌کنندگان باقی‌مانده `SITE_URLS`، API/booking شریک و webhookها شروع کنید؛ مسیر به endpoint صریح مالک اختصاص یابد، نه default یا credential قبلی. سپس پیکربندی legacy Cloudflare `wrangler.jsonc` / remotePatterns و دارایی‌های V01/I01، متن FAQ/قیمت/محتوای صفحات و L01 را بازبینی کنید. هنگام merge/build کلاد، origin و مقصدهای مصوب را تنظیم کنید؛ پیش‌نمایش/دامنهٔ واقعی هنوز تحت کنترل این تغییر نیست. هیچ شاخه‌ای جز معمار، داده، billing یا deployment تغییر نکرده است.
 
+## شرط حفظ امکانات (F00 در نقشهٔ اجرایی)
+
+طبق دستور مالک، حذف برند/مقصد Twenty نباید قابلیت نرم‌افزار را حذف کند. قرارداد F00 و F00-MCP و شواهد سورس در [PLAN.md](./PLAN.md) ثبت شدند. هر سرویس تنظیم‌شدهٔ معتبر با همان workflow و مجوزها باید کار کند؛ تنظیم مالک برای مسیرهای فاقد مقصد مستقل الزامی است. عدم config به معنی تکمیل قابلیت نیست.
+
+در مرحلهٔ بعد اصلاح `app/.well-known/api-catalog/route.ts` و server card فقط در مرز هویت/discovery و انتخاب مقصد باشد، نه حذف endpoint `/mcp`، OAuth، scope، guard، فهرست یا اجرای ابزار. اجرای واقعی MCP و آزمون Workspace مجاز/غیرمجاز در حاصل merge هنوز باز و شرط G99 است. این commit صرفاً ثبت دستور مالک و گیت آزمون است و کد اجرایی تغییر نکرده است.
+
 ## اولین کار نفر بعد
 
 طبق [N00 در برنامهٔ اجرایی](./PLAN.md)، ممنوعیت اختصاصی Twenty اولویت دارد. سرویس‌های تنظیم‌شده مجوز اضافه نمی‌خواهند. [تحویل N00](./HANDOFF-N00.md) را ببینید.
