@@ -20,7 +20,7 @@
 | واحد (تعداد مسیر مبنا) | وضعیت | باقیمانده |
 |---|---|---|
 | A01 (۴) | OPEN-VERIFY | help محلی/Helper/seed؛ پاسخ خنثی فارسی و انگلیسی و Workspace قدیم/جدید |
-| A02 (۸) | OPEN-SOURCE + VERIFY | MCP discovery وب‌سایت و مسیر بستهٔ افزونه؛ اتصال واقعی، scope و جداسازی |
+| A02 (۸) | CLOSED — ARCHITECT / CI | discovery و OAuth/MCP مستقل، تست دو Workspace؛ پذیرش نصب نهایی در F00/G99 |
 | A03 (۴) | OPEN-VERIFY | Python، alias جلسه/اسکریپت قدیمی، چهار عمل واقعی |
 | E01 (۳) | OPEN-VERIFY | پنج subject در سورس CRM؛ HTML/plain متن و لینک‌های محلی در runtime |
 | L01 (۵) | OPEN-SOURCE + OWNER | لینک پذیرش و DPA قدیمی؛ سند و هویت مصوب |
@@ -49,8 +49,12 @@
 
 ### R02 · P0 · A02/F00-MCP — MCP و discovery عمومی
 
+**وضعیت: بسته (CLOSED — ARCHITECT / SOURCE / CI).** [اصلاح `2dcd1b56`](https://github.com/mrnikiemami-code/crm-platform/commit/2dcd1b56e519b95f5ced86502da87a690a9ff2a9) سطح انتشار OAuth (issuer، metadata، registration URI و authorization response) را با discovery معتبر همان نصب یکسان کرد. callback مقصدهای اختصاصی ممنوع با همان سیاست مشترک رد می‌شود؛ callback مستقل HTTPS، loopback و desktop مجاز و قراردادهای auth/role/scope/PKCE حفظ شدند. [CI R02](https://github.com/mrnikiemami-code/crm-platform/actions/runs/52582533369): Build shared/emails/server و قرارداد discovery PASS؛ ۸ suite / ۷۲ تست بازگشتی و ۲ تست یکپارچه واقعی HTTP با PostgreSQL/Redis/ClickHouse، OAuth PKCE و API key، خواندن/نوشتن مصنوعی و عدم خواندن رکورد Workspace دیگر، رد scope ثبت‌نشده، کلید revoke شده، callback/issuer ممنوع و Host جعلی PASS. [R08](https://github.com/mrnikiemami-code/crm-platform/actions/runs/52582533166)، [R14](https://github.com/mrnikiemami-code/crm-platform/actions/runs/52582533225) و [R04](https://github.com/mrnikiemami-code/crm-platform/actions/runs/52582533171) روی همین SHA هم PASS شدند. [HANDOFF-R02](./HANDOFF-R02.md) شاهد قبلی SDK/SSE و مهاجرت client را حفظ می‌کند. Enterprise فعال نشد؛ هیچ قابلیت CRM، داده واقعی، استقرار، شاخه کلاد یا شاخه پیش‌فرض تغییر نکرد. پذیرش نصب نهایی پشت ingress واقعی، client SDK روی نصب نهایی، ماتریس کامل نقش‌ها، ممیزی egress و verification مالکیت مستقل در F00/G99/R15 باقی است؛ این تأیید معماری مجوز انتشار نیست.
+
+**شواهد تاریخی مبنا (پیش از اصلاح؛ برای ردیابی حفظ شده‌اند):**
+
 **شاهد حضور قابلیت:** S`src/app.module.ts` McpModule؛ `engine/api/mcp/controllers/mcp-core.controller.ts` POST ApiPath.Mcp با McpAuthGuard و WorkspaceAuthGuard و WorkspaceNotSuspendedGuard؛ protocol شامل initialize / tools/list / tools/call؛ کارت و متن اصلی CRM شده‌اند. F`src/modules/settings/mcp-and-apis/constants/McpSetup.ts` دستور اتصال Manual/CRM دارد.
-**شاهد باز:** W`src/app/.well-known/api-catalog/route.ts:44` لینک `https://twenty.com/.well-known/mcp/server-card.json`؛ W`public/.well-known/mcp/server-card.json` هویت، لینک قبلی و placeholder؛ W`public/llms.txt` ارجاعات old app/docs/legal؛ server `well-known.controller.ts:32,59` از `getRequestBaseUrl` (protocol و Host درخواست) کارت را می‌سازد. توضیح PLAN دربارهٔ SERVER_URL به‌تنهایی برای origin واقعی دقیق نیست. Help URL از تنظیم frontend/server می‌آید؛ اعتبار Host، reverse proxy، tenant و origin مستقل لازم است.
+**شاهد باز تاریخی:** W`src/app/.well-known/api-catalog/route.ts:44` لینک `https://twenty.com/.well-known/mcp/server-card.json`؛ W`public/.well-known/mcp/server-card.json` هویت، لینک قبلی و placeholder؛ W`public/llms.txt` ارجاعات old app/docs/legal؛ server `well-known.controller.ts:32,59` از `getRequestBaseUrl` (protocol و Host درخواست) کارت را می‌سازد. توضیح PLAN دربارهٔ SERVER_URL به‌تنهایی برای origin واقعی دقیق نیست. Help URL از تنظیم frontend/server می‌آید؛ اعتبار Host، reverse proxy، tenant و origin مستقل لازم است.
 - کاتالوگ website، server card و help/llms از origin واقعی معتبر همان نصب و مسیر مستندات مستقل ساخته شوند؛ نه default فروشنده یا آدرس ساختگی. server discovery و OAuth حذف نشوند. metadata verification Microsoft/OpenAI فقط با حساب/دامنهٔ متعلق و تأییدشده؛ مدرک مالکیت جعل نشود.
 - `packages/twenty-agent-skills/.mcp.json` دیگر server خارجی ندارد؛ `.codex-plugin/plugin.json` هنوز هویت/مخزن اصلی را دارد. اثبات عدم توزیع افزونهٔ بالادستی در CRM، یا افزونهٔ مستقل جداگانه و مجاز؛ attribution حقیقی حفظ شود.
 - تست F00: دو Workspace، discovery صحیح در proxy و direct، OAuth و API key/Bearer، initialize، tools/list، tools/call خواندن/نوشتن مصنوعی مجاز؛ رد token نامعتبر/غایب، scope و Workspace غیرمجاز؛ stream/پروتکل موجود، عدم قرار دادن توکن در URL و صفر تماس ممنوع؛ اتصال یک client سازگار واقعی به همان نصب. تغییر آدرس client قدیمی مستند شود. این گام حذف MCP نیست.
