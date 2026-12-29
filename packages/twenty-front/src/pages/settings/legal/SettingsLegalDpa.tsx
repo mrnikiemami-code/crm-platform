@@ -1,22 +1,14 @@
-import { NavigationButton } from '@/ui/input/components/NavigationButton';
-
 import { useQuery } from '@apollo/client/react';
 import { useLingui } from '@lingui/react/macro';
 import { SettingsPath } from 'twenty-shared/types';
-import { getSettingsPath, isDefined } from 'twenty-shared/utils';
+import { getSettingsPath } from 'twenty-shared/utils';
 import { Section } from 'twenty-ui/components';
-import { IconPlus } from 'twenty-ui/icon';
 
 import { useApolloCoreClient } from '@/object-metadata/hooks/useApolloCoreClient';
-import { DpaDocumentPreview } from '@/settings/legal/components/DpaDocumentPreview';
 import { DpaNotice } from '@/settings/legal/components/DpaNotice';
 import { SettingsDpaAgreementsTable } from '@/settings/legal/components/SettingsDpaAgreementsTable';
 import { GET_DPA_AGREEMENTS } from '@/settings/legal/graphql/queries/getDpaAgreements';
-import { GET_DPA_PREVIEW } from '@/settings/legal/graphql/queries/getDpaPreview';
-import {
-  type DpaAgreement,
-  type DpaDocument,
-} from '@/settings/legal/types/Dpa';
+import { type DpaAgreement } from '@/settings/legal/types/Dpa';
 import { SettingsPageContainer } from '@/settings/components/SettingsPageContainer';
 import { SettingsPageLayout } from '@/settings/components/layout/SettingsPageLayout';
 import { SettingsSkeletonLoader } from '@/settings/components/SettingsSkeletonLoader';
@@ -26,23 +18,16 @@ export const SettingsLegalDpa = () => {
   // DPA queries are served by the core (/graphql) schema, not the default /metadata client.
   const apolloCoreClient = useApolloCoreClient();
 
-  const { data: agreementsData, loading: agreementsLoading } = useQuery<{
+  const {
+    data: agreementsData,
+    loading: agreementsLoading,
+    error: agreementsError,
+  } = useQuery<{
     dpaAgreements: DpaAgreement[];
   }>(GET_DPA_AGREEMENTS, { client: apolloCoreClient });
 
   const agreements = agreementsData?.dpaAgreements ?? [];
   const hasAgreements = agreements.length > 0;
-
-  const { data: previewData, error: previewError } = useQuery<{
-    dpaPreview: DpaDocument;
-  }>(GET_DPA_PREVIEW, {
-    client: apolloCoreClient,
-    skip: agreementsLoading || hasAgreements,
-  });
-
-  const preview = previewData?.dpaPreview;
-  const isPreviewSettled = isDefined(previewData) || isDefined(previewError);
-  const isLoading = agreementsLoading || (!hasAgreements && !isPreviewSettled);
 
   return (
     <SettingsPageLayout
@@ -51,18 +36,9 @@ export const SettingsLegalDpa = () => {
         { children: t`Workspace`, href: getSettingsPath(SettingsPath.General) },
         { children: t`Legal` },
       ]}
-      actionButton={
-        <NavigationButton
-          to={getSettingsPath(SettingsPath.LegalDpaNew)}
-          startIcon={<IconPlus />}
-          size="sm"
-          variant="solid"
-          color="accent"
-        >{t`Generate DPA`}</NavigationButton>
-      }
     >
       <SettingsPageContainer>
-        {isLoading ? (
+        {agreementsLoading ? (
           <SettingsSkeletonLoader />
         ) : hasAgreements ? (
           <Section.Root>
@@ -72,25 +48,14 @@ export const SettingsLegalDpa = () => {
             />
             <SettingsDpaAgreementsTable agreements={agreements} />
           </Section.Root>
-        ) : preview ? (
-          <>
-            {preview.notice && (
-              <Section.Root>
-                <DpaNotice text={preview.notice} />
-              </Section.Root>
-            )}
-            <Section.Root>
-              <Section.Header
-                title={t`Data Processing Agreement`}
-                description={t`No copy has been generated yet. This is the agreement that applies to your deployment — generate a signed copy from the top-right.`}
-              />
-              <DpaDocumentPreview document={preview} />
-            </Section.Root>
-          </>
         ) : (
           <Section.Root>
             <DpaNotice
-              text={t`The Data Processing Agreement could not be loaded. Please try again.`}
+              text={
+                agreementsError
+                  ? t`The Data Processing Agreement could not be loaded. Please try again.`
+                  : t`No records`
+              }
             />
           </Section.Root>
         )}

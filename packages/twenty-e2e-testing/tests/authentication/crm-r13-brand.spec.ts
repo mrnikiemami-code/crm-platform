@@ -55,6 +55,8 @@ test('CRM branding in the real built auth, onboarding and sidebar flows', async 
 
   await page.goto('/welcome?locale=en');
   await expect(logo).toBeVisible({ timeout: 60000 });
+  await expect(page.locator('a[href*="twenty.com"], a[href*="/legal/dpa"]')).toHaveCount(0);
+  await expect(page.getByText(/by continuing, you agree/i)).toHaveCount(0);
   await page.screenshot({ path: testInfo.outputPath('r13-welcome-light.png') });
   await page.emulateMedia({ colorScheme: 'dark' });
   await expect(logo).toBeVisible();
