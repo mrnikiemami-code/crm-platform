@@ -69,17 +69,6 @@ export const getFooter = (config: WebsiteShellConfig): {
       ],
     },
     {
-      id: 'footer-legal',
-      title: msg`Legal`,
-      links: [
-        { label: msg`Privacy Policy`, href: '/privacy-policy' },
-        { label: msg`Terms and Conditions`, href: '/terms' },
-        ...(config.trustCenter
-          ? [{ label: msg`Trust Center`, href: config.trustCenter, external: true }]
-          : []),
-      ],
-    },
-    {
       id: 'footer-connect',
       title: msg`Connect`,
       links: [
