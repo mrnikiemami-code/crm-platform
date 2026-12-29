@@ -14,6 +14,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
+      # Some tracked symlinks exceed the runner filesystem's target limit.
+      # Materialize link blobs as text; inventory them as targets, never follow.
+      - run: git config --global core.symlinks false
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
         with:
           persist-credentials: false
@@ -21,6 +24,7 @@ jobs:
         run: |
           git rev-parse HEAD > audited-sha.txt
           git ls-files -z | tr -cd '\0' | wc -c > tracked-count.txt
+          git ls-files --stage | awk '$1 == "120000" { print $4 }' > link-paths.txt
           status=0
           node scripts/brand-audit-queue.cjs > g00.jsonl || status=$?
           tail -1 g00.jsonl
@@ -36,6 +40,7 @@ jobs:
           name: g00-${{ github.sha }}
           path: |
             audited-sha.txt
+            link-paths.txt
             tracked-count.txt
             g00.jsonl
           retention-days: 14
