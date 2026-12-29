@@ -187,6 +187,24 @@ node --test scripts/check-website-shell.test.mjs
 
 **نقطهٔ ادامهٔ سورس:** مصرف‌کنندگان باقیماندهٔ SITE_URLS در محتوای صفحه‌ها و CTAها (به‌ویژه appWelcome، calBooking و مسیرهای Docs)، فرم معرفی شریک و SEO/canonical/redirect عمومی را بررسی کنید. FooterBackdrop (مدل محلی بررسی‌نشده) و سایر assetهای V01، برند/متن ترجمه‌شدهٔ صفحات و L01/I01 همچنان باز هستند. حقوق و attribution را دست نزنید؛ فقط مقصدهای متعلق به مالک مجاز باشند. این مرحله فقط پوسته و community است، نه پاک‌سازی کل وب‌سایت.
 
+## SEO عمومی، redirect و CTA صفحات
+
+مبنای تغییر `ffd8908c` است؛ پنج commit بعد از پوسته، از جمله N00، حفظ شدند. دامنهٔ این مرحله فقط وب‌سایت و سیاست URL عمومی آن است.
+
+- getSiteUrl و Marketplace اکنون از origin صریح `NEXT_PUBLIC_WEBSITE_URL` و اعتبارسنجی مشترک استفاده می‌کنند. نبود یا نامعتبر بودن config باعث noindex، نبود canonical/hreflang/OG URL و JSON-LD، robots بدون sitemap با disallow همه و خروجی خالی sitemap می‌شود. هنگام تنظیم origin معتبر، متادیتای locale و sitemap فقط از همان origin ساخته می‌شوند. URL از Host header یا default فروشنده ساخته نمی‌شود. root locale layout در حالت بدون config به صفحات با metadata اختصاصی نیز noindex می‌دهد. این سیاست publication است، نه تضمین حذف ایندکس قبلی موتور جست‌وجو.
+- OG image پیش‌فرض و handle قدیمی Twitter/X و نام قبلی site حذف شدند؛ ogImagePath برای سازگاری callsite باقی است اما دارایی‌های بررسی‌نشده منتشر نمی‌شوند. SEO عمومی متن خنثی دارد، بدون انتقال ادعای قیمت، رتبه و certification فروشنده. عنوان‌ها و متن حقوقی L01 حفظ شده‌اند. متن/عکس تاریخی customer story و release و دادهٔ اصلی صفحات بازنویسی نشده‌اند؛ FAQ schema به علت ادعاهای قدیمی تا بازبینی مالک موقتاً منتشر نمی‌شود (خود FAQ هنوز قابل مشاهده است).
+- `CRM_WEBSITE_DOCS_BASE_URL` اختیاری و HTTPS است. در صورت معتبر بودن، redirectهای قدیمی /user-guide، /developers و /twenty-ui به base متعلق به مالک با ساختار قبلی منتقل می‌شوند. در نبود config، redirect خارجی ندارند. مقصد هم-origin (خطر loop) و path دارای syntax مبهم redirect رد می‌شوند. `CRM_WEBSITE_REDIRECT_WWW=true` صرفاً alias www همان origin HTTPS مصوب را با تطابق host دقیق فعال می‌کند؛ به‌صورت پیش‌فرض غیرفعال است. Redirectهای محلی locale، legal، partner و activation دست‌نخورده مانده‌اند. هیچ DNS یا دامنهٔ واقعی پیکربندی نشده است.
+- CTAهای Home، FAQ، ProductHero و ProductSignoff، صفحات مشتری/مطالعهٔ موردی و Why و کارت‌های Pricing دیگر default فروشنده ندارند. مسیر ورود از appWelcome مشترک و self-host/license فقط از `CRM_WEBSITE_SELF_HOST_URL` و `CRM_WEBSITE_SELF_HOST_LICENSE_URL` خوانده می‌شود. در نبود مقصد، دکمهٔ لینک حذف می‌شود؛ هرگز به modal تماس با label نامربوط تبدیل نمی‌شود. CTA صریح contact همچنان تابع calLink مرحلهٔ قبل است. مقدار قیمت، feature و قراردادهای billing/checkout/permission دست‌نخورده‌اند.
+- کلیدهای جدید در env.example و dev.vars.example ثبت شدند. متن جدید SEO و CTA برای استخراج Lingui با source fallback صریح ثبت شده تا در غیاب کلید ترجمه hash خام نمایش داده نشود؛ استخراج/ترجمه/compile تمام ۱۴ locale در checkout کامل پیش از انتشار ضروری است.
+
+```bash
+node --test scripts/check-website-seo.test.mjs scripts/check-website-shell.test.mjs scripts/check-website-marketplace.test.mjs
+```
+
+۳۳ آزمون مستقل در Node 24.24.0 موفق شدند (۱۲ جدید SEO/CTA، ۱۱ پوسته، ۱۰ Marketplace). تست‌ها resolverهای واقعی، مسیرهای sitemap/robots و داده‌های route و pricing، absence/invalid/accepted origin، جدایی canonical و www، عدم loop مستندات، حفظ قانون مسیرهای داخلی و حقوقی و fallback متن را بررسی کردند؛ Next metadata serialization، path-to-regexp واقعی، React، Lingui runtime کامل، Cloudflare، lint/typecheck و build اجرا نشده‌اند. تست‌های Marketplace با receiver loopback محلی اجرا شدند؛ ارتباط واقعی با Twenty یا سرویس ابری ایجاد نشد.
+
+**نقطهٔ ادامهٔ سورس:** از `app/.well-known/api-catalog/route.ts`، فایل‌های discovery عمومی (از جمله MCP server card)، مصرف‌کنندگان باقی‌مانده `SITE_URLS`، API/booking شریک و webhookها شروع کنید؛ مسیر به endpoint صریح مالک اختصاص یابد، نه default یا credential قبلی. سپس پیکربندی legacy Cloudflare `wrangler.jsonc` / remotePatterns و دارایی‌های V01/I01، متن FAQ/قیمت/محتوای صفحات و L01 را بازبینی کنید. هنگام merge/build کلاد، origin و مقصدهای مصوب را تنظیم کنید؛ پیش‌نمایش/دامنهٔ واقعی هنوز تحت کنترل این تغییر نیست. هیچ شاخه‌ای جز معمار، داده، billing یا deployment تغییر نکرده است.
+
 ## اولین کار نفر بعد
 
 طبق [N00 در برنامهٔ اجرایی](./PLAN.md)، ممنوعیت اختصاصی Twenty اولویت دارد. سرویس‌های تنظیم‌شده مجوز اضافه نمی‌خواهند. [تحویل N00](./HANDOFF-N00.md) را ببینید.
@@ -195,6 +213,6 @@ node --test scripts/check-website-shell.test.mjs
 
 ۲. در برنامهٔ یکپارچه، هدرهای رهگیری روی درخواست‌های عادی، رفتار هنگام تغییر سریع تنظیمات و وضعیت Replay پس از بارگذاری مجدد را با دادهٔ ساختگی بررسی کنید. اجرای کامل instrument.ts، تست مسیرهای واقعی کاربر و build هنوز باز است.
 
-۳. **نقطهٔ ادامه N02:** ابتدا دو تست بدون وابستگی بالا را تکرار کنید. سپس اسکریپت گسترش‌یافته check-registry-privacy.mjs را با وابستگی‌های واقعی طبق [تحویل V01](./HANDOFF-V01.md) اجرا کنید؛ اکنون خود SecureHttpClientService و پراکسی loopback در اسکریپت حضور دارند. اعتبارسنجی مشترک URL پایهٔ metadata/CDN اکنون ثبت شده است. اصلاح سورس Claim و تست مستقل آن ثبت شد. **نقطهٔ شروع سورس بعدی** CTAهای باقی‌ماندهٔ SITE_URLS، فرم شرکا و SEO/redirect طبق آخرین بخش بالا است؛ پس از ادغام، آزمون واحد Claim و integration state-binding را با fixture رجیستری و GitHub مصنوعی اجرا کنید. برابری نتایج رجیستری محلی واقعی در حالت جدید قبل از انتشار و وضعیت مقصدهای npm/CDN در نصب همچنان باز است.
+۳. **نقطهٔ ادامه N02:** ابتدا دو تست بدون وابستگی بالا را تکرار کنید. سپس اسکریپت گسترش‌یافته check-registry-privacy.mjs را با وابستگی‌های واقعی طبق [تحویل V01](./HANDOFF-V01.md) اجرا کنید؛ اکنون خود SecureHttpClientService و پراکسی loopback در اسکریپت حضور دارند. اعتبارسنجی مشترک URL پایهٔ metadata/CDN اکنون ثبت شده است. اصلاح سورس Claim و تست مستقل آن ثبت شد. **نقطهٔ شروع سورس بعدی** discovery عمومی/Well-Known، مقصدهای SITE_URLS باقی‌مانده، API و فرم/booking شرکا طبق آخرین بخش بالا است؛ پس از ادغام، آزمون واحد Claim و integration state-binding را با fixture رجیستری و GitHub مصنوعی اجرا کنید. برابری نتایج رجیستری محلی واقعی در حالت جدید قبل از انتشار و وضعیت مقصدهای npm/CDN در نصب همچنان باز است.
 
 ۴. شواهد اجرای N01 شامل DNS، HTTP Tool، Workflow، CalDAV و retry را طبق گزارش قبلی تکمیل کنید. سپس G00 را روی checkout کامل اجرا و موارد باز را در همین پوشه ثبت کنید. وضعیت G99 تا تکمیل شواهد و تأیید مالک باز می‌ماند.

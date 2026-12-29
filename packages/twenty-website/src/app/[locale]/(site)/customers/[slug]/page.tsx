@@ -1,4 +1,6 @@
 import { msg } from '@lingui/core/macro';
+
+import { withSourceMessage } from '@/platform/i18n/with-source-message';
 import { type Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
@@ -37,7 +39,7 @@ export async function generateMetadata({
   const { slug } = await params;
   const story = CASE_STUDY_STORIES[slug];
   if (!story) {
-    return { title: i18n._(msg`Customer story not found — Twenty`) };
+    return { title: i18n._(withSourceMessage(msg`Customer story not found`, "Customer story not found")) };
   }
   return {
     title: i18n._(story.meta.title),

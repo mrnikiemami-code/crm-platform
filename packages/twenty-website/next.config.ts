@@ -4,6 +4,7 @@ import path from 'path';
 
 import { WEBSITE_LOCALE_LIST } from './src/platform/i18n/website-locale-list';
 import { buildLocaleRewrites } from './src/platform/routing/locale-rewrite-patterns';
+import { buildWebsiteExternalRedirects } from './src/platform/routing/website-external-redirects';
 
 const SECURITY_HEADERS: { key: string; value: string }[] = [
   {
@@ -88,34 +89,7 @@ const nextConfig: LinariaConfig = {
   },
   async redirects() {
     return [
-      // Canonicalise www → apex. Host-based; fires before any locale logic.
-      // The root-path rule must come before the :path* one — Next.js's
-      // path-to-regexp leaves a literal `:path*` in the Location header
-      // when the parameter matches empty against an absolute destination.
-      {
-        source: '/',
-        has: [{ type: 'host', value: 'www.twenty.com' }],
-        destination: 'https://twenty.com/',
-        permanent: true,
-      },
-      {
-        source: '/:path*',
-        has: [{ type: 'host', value: 'www.twenty.com' }],
-        destination: 'https://twenty.com/:path*',
-        permanent: true,
-      },
-      {
-        source: '/',
-        has: [{ type: 'host', value: 'www.twenty-main.com' }],
-        destination: 'https://twenty-main.com/',
-        permanent: true,
-      },
-      {
-        source: '/:path*',
-        has: [{ type: 'host', value: 'www.twenty-main.com' }],
-        destination: 'https://twenty-main.com/:path*',
-        permanent: true,
-      },
+      ...buildWebsiteExternalRedirects(),
       // Strip the source-locale prefix: /en/foo → /foo (301).
       { source: '/en', destination: '/', statusCode: 301 },
       { source: '/en/:path*', destination: '/:path*', statusCode: 301 },
@@ -136,51 +110,6 @@ const nextConfig: LinariaConfig = {
       {
         source: `/:locale(${WEBSITE_LOCALE_LIST.join('|')})/partners/list`,
         destination: '/:locale/partners',
-        permanent: true,
-      },
-      {
-        source: '/user-guide',
-        destination: 'https://docs.twenty.com/user-guide/introduction',
-        permanent: true,
-      },
-      {
-        source: '/user-guide/section/:folder/:slug*',
-        destination: 'https://docs.twenty.com/user-guide/:folder/:slug*',
-        permanent: true,
-      },
-      {
-        source: '/user-guide/:folder/:slug*',
-        destination: 'https://docs.twenty.com/user-guide/:folder/:slug*',
-        permanent: true,
-      },
-      {
-        source: '/developers',
-        destination: 'https://docs.twenty.com/developers/introduction',
-        permanent: true,
-      },
-      {
-        source: '/developers/section/:folder/:slug*',
-        destination: 'https://docs.twenty.com/developers/:folder/:slug*',
-        permanent: true,
-      },
-      {
-        source: '/developers/:folder/:slug*',
-        destination: 'https://docs.twenty.com/developers/:folder/:slug*',
-        permanent: true,
-      },
-      {
-        source: '/twenty-ui',
-        destination: 'https://docs.twenty.com/twenty-ui/introduction',
-        permanent: true,
-      },
-      {
-        source: '/twenty-ui/section/:folder/:slug*',
-        destination: 'https://docs.twenty.com/twenty-ui/:folder/:slug*',
-        permanent: true,
-      },
-      {
-        source: '/twenty-ui/:folder/:slug*',
-        destination: 'https://docs.twenty.com/twenty-ui/:folder/:slug*',
         permanent: true,
       },
       {

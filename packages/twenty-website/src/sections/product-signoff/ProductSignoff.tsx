@@ -2,11 +2,12 @@ import { msg } from '@lingui/core/macro';
 
 import { TalkToUsButton } from '@/contact-cal';
 import { getServerI18n } from '@/platform/i18n/get-server-i18n';
-import { SITE_URLS } from '@/platform/site-urls';
+import { getWebsiteShellConfig } from '@/platform/website-shell-config';
 import { Button, Signoff } from '@/ui';
 
 export function ProductSignoff() {
   const i18n = getServerI18n();
+  const { appWelcome } = getWebsiteShellConfig();
 
   return (
     <Signoff
@@ -14,7 +15,9 @@ export function ProductSignoff() {
       heading={i18n._(msg`Start moving *faster today.*`)}
       scheme="light"
     >
-      <Button href={SITE_URLS.appWelcome} label={i18n._(msg`Get started`)} />
+      {appWelcome !== undefined && (
+        <Button href={appWelcome} label={i18n._(msg`Get started`)} />
+      )}
       <TalkToUsButton label={msg`Talk to us`} variant="outlined" />
     </Signoff>
   );

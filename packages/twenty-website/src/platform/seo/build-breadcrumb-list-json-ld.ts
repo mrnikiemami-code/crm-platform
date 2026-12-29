@@ -11,7 +11,10 @@ export const buildBreadcrumbListJsonLd = (
   items: readonly BreadcrumbItem[],
   locale: DocumentationSupportedLanguage,
   siteUrl = getSiteUrl(),
-): Record<string, unknown> => {
+): Record<string, unknown> | null => {
+  if (siteUrl === undefined) return null;
+  // Explicit callers must use the same configured origin, never an alternate host.
+  if (siteUrl !== getSiteUrl()) return null;
   const prefix = locale === DOCUMENTATION_DEFAULT_LANGUAGE ? '' : `/${locale}`;
 
   return {

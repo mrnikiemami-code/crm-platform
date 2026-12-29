@@ -42,7 +42,7 @@ import { TabButtons } from './TabButtons';
 type HeroVisualScrollProps = {
   aiBody: string;
   aiHeading: string;
-  ctaHref: string;
+  ctaHref?: string;
   ctaLabel: string;
   introBody: string;
   introHeading: string;
@@ -626,7 +626,7 @@ export function HeroVisualScroll({
 
   const introCtas = (
     <>
-      <Button href={ctaHref} label={ctaLabel} />
+      {ctaHref !== undefined && <Button href={ctaHref} label={ctaLabel} />}
       {introSecondaryCta}
     </>
   );
@@ -760,7 +760,7 @@ export function HeroVisualScroll({
               {headingPair('dark')}
               <ActionSlot>
                 <CtaLayer aria-hidden="true" data-active={false}>
-                  <Button href={ctaHref} label={ctaLabel} />
+                  {ctaHref !== undefined && <Button href={ctaHref} label={ctaLabel} />}
                 </CtaLayer>
                 <CtaLayer data-active>
                   <MeasureTabButtons

@@ -25,7 +25,8 @@ registerHooks({
     if (specifier === 'twenty-shared/constants') return next(constants, context);
     if (specifier === './isBlockedOutboundHost') return next(host, context);
     if (specifier === '@/platform/i18n/website-locale-list') return next(locales, context);
-    if (context.parentURL?.startsWith(file(market)) && specifier.startsWith('./')) {
+    if (specifier === '@/platform/seo/get-site-url') return next(file(website + 'platform/seo/get-site-url.ts'), context);
+    if (context.parentURL?.startsWith(file(website)) && specifier.startsWith('.') && !/\.[cm]?[jt]sx?$/.test(specifier)) {
       return next(new URL(specifier + '.ts', context.parentURL).href, context);
     }
     return next(specifier, context);

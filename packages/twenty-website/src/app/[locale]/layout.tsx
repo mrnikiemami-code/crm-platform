@@ -1,4 +1,5 @@
 import { css } from '@linaria/core';
+import { type Metadata } from 'next';
 import localFont from 'next/font/local';
 import { type ReactNode } from 'react';
 
@@ -13,6 +14,7 @@ import { resolveLocaleParam } from '@/platform/i18n/resolve-locale-param';
 import { WEBSITE_LOCALE_LIST } from '@/platform/i18n/website-locale-list';
 import { color, fontFamily, tokenCssVariables } from '@/tokens';
 import { WebsiteShellConfigProvider } from '@/platform/WebsiteShellConfigProvider';
+import { getSiteUrl } from '@/platform/seo/get-site-url';
 import { getWebsiteShellConfig } from '@/platform/website-shell-config';
 
 // Host Grotesk and Azeret Mono are variable fonts, declared over their full
@@ -105,6 +107,9 @@ const globalStyles = css`
     -webkit-font-smoothing: antialiased;
   }
 `;
+
+export const generateMetadata = (): Metadata =>
+  getSiteUrl() === undefined ? { robots: { index: false, follow: true } } : {};
 
 export const dynamicParams = false;
 

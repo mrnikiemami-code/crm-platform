@@ -1,12 +1,17 @@
 import 'server-only';
 
-import { getMarketplaceDeploymentBaseUrl } from '@/apps-marketplace/marketplace-deployment-url';
+import {
+  getPublicWebsiteDestination,
+  getPublicWebsiteHttpsDestination,
+} from './public-website-destination';
 
 export type WebsiteShellConfig = {
   appWelcome?: string;
   docsUserGuide?: string;
   docsDevelopers?: string;
   docsGettingStarted?: string;
+  docsSelfHost?: string;
+  docsSelfHostLicense?: string;
   github?: string;
   discord?: string;
   linkedin?: string;
@@ -15,41 +20,8 @@ export type WebsiteShellConfig = {
   calLink?: string;
 };
 
-// Public deployment destinations only; the returned object contains no secrets.
-const getShellUrl = (value?: string): string | undefined => {
-  const base = getMarketplaceDeploymentBaseUrl(value);
-  if (!base) return undefined;
-
-  const url = new URL(base);
-  const host = url.hostname.toLowerCase().replace(/\.+$/, '');
-  const path = decodeURIComponent(url.pathname).toLowerCase().replace(/\/+$/, '');
-
-  // Known vendor-owned accounts on shared services are exclusions, not
-  // defaults. Apply them even if supplied under another shell setting.
-  if (
-    ((host === 'discord.gg' && /^\/cx5n4jzs57(?:\/|$)/.test(path)) ||
-      (['discord.com', 'www.discord.com'].includes(host) &&
-        /^\/invite\/cx5n4jzs57(?:\/|$)/.test(path))) ||
-    (['linkedin.com', 'www.linkedin.com'].includes(host) &&
-      /^\/company\/twenty(?:\/|$)/.test(path)) ||
-    (['x.com', 'www.x.com', 'twitter.com', 'www.twitter.com'].includes(host) &&
-      /^\/twentycrm(?:\/|$)/.test(path)) ||
-    (['cal.com', 'www.cal.com'].includes(host) &&
-      /^\/forms\/f7841033-0a20-4958-8c92-4e34ec128a81(?:\/|$)/.test(path))
-  ) {
-    return undefined;
-  }
-
-  return base;
-};
-
-const externalUrl = (value?: string): string | undefined => {
-  const base = getShellUrl(value);
-  return base?.startsWith('https://') ? base : undefined;
-};
-
 const providerPath = (value: string | undefined, hosts: string[]) => {
-  const base = externalUrl(value);
+  const base = getPublicWebsiteHttpsDestination(value);
   if (!base) return undefined;
 
   const url = new URL(base);
@@ -59,7 +31,7 @@ const providerPath = (value: string | undefined, hosts: string[]) => {
 };
 
 export const getWebsiteShellConfig = (): WebsiteShellConfig => {
-  const app = getShellUrl(
+  const app = getPublicWebsiteDestination(
     process.env.CRM_APP_BASE_URL ?? process.env.TWENTY_APP_BASE_URL,
   );
 
@@ -117,14 +89,16 @@ export const getWebsiteShellConfig = (): WebsiteShellConfig => {
 
   return {
     appWelcome: app ? app + '/welcome' : undefined,
-    docsUserGuide: externalUrl(process.env.CRM_WEBSITE_USER_GUIDE_URL),
-    docsDevelopers: externalUrl(process.env.CRM_WEBSITE_DEVELOPERS_URL),
-    docsGettingStarted: externalUrl(process.env.CRM_WEBSITE_GETTING_STARTED_URL),
+    docsUserGuide: getPublicWebsiteHttpsDestination(process.env.CRM_WEBSITE_USER_GUIDE_URL),
+    docsDevelopers: getPublicWebsiteHttpsDestination(process.env.CRM_WEBSITE_DEVELOPERS_URL),
+    docsGettingStarted: getPublicWebsiteHttpsDestination(process.env.CRM_WEBSITE_GETTING_STARTED_URL),
+    docsSelfHost: getPublicWebsiteHttpsDestination(process.env.CRM_WEBSITE_SELF_HOST_URL),
+    docsSelfHostLicense: getPublicWebsiteHttpsDestination(process.env.CRM_WEBSITE_SELF_HOST_LICENSE_URL),
     github,
     discord,
     linkedin,
     x,
-    trustCenter: externalUrl(process.env.CRM_WEBSITE_TRUST_CENTER_URL),
+    trustCenter: getPublicWebsiteHttpsDestination(process.env.CRM_WEBSITE_TRUST_CENTER_URL),
     calLink,
   };
 };

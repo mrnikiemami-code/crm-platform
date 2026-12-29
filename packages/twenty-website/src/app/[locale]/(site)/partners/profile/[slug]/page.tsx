@@ -1,4 +1,6 @@
 import { msg } from '@lingui/core/macro';
+
+import { withSourceMessage } from '@/platform/i18n/with-source-message';
 import { type Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
@@ -29,10 +31,10 @@ export async function generateMetadata({
   const { slug } = await params;
   const partner = await getMarketplacePartnerBySlug(slug);
   if (!partner) {
-    return { title: i18n._(msg`Partner not found — Twenty Partners`) };
+    return { title: i18n._(withSourceMessage(msg`Partner not found`, "Partner not found")) };
   }
   return {
-    title: i18n._(msg`${partner.name} — Twenty Partner`),
+    title: `${partner.name} — Partner Profile`,
     description: richTextExcerpt(partner.description, 160),
   };
 }

@@ -3,18 +3,9 @@ import { type MessageDescriptor } from '@lingui/core';
 
 type FaqEntry = { question: MessageDescriptor; answer: MessageDescriptor };
 
+// FAQ marketing claims and certification copy still need owner review.
+// Do not publish legacy claims as machine-readable assertions in the meantime.
 export const buildFaqPageJsonLd = (
-  i18n: I18n,
-  questions: readonly FaqEntry[],
-): Record<string, unknown> => ({
-  '@context': 'https://schema.org',
-  '@type': 'FAQPage',
-  mainEntity: questions.map((entry) => ({
-    '@type': 'Question',
-    name: i18n._(entry.question),
-    acceptedAnswer: {
-      '@type': 'Answer',
-      text: i18n._(entry.answer),
-    },
-  })),
-});
+  _i18n: I18n,
+  _questions: readonly FaqEntry[],
+): Record<string, unknown> | null => null;

@@ -5,30 +5,31 @@ import {
 } from 'twenty-shared/constants';
 
 import { WEBSITE_LOCALE_LIST } from '@/platform/i18n/website-locale-list';
-import { getIndexedWebsiteRoutes } from '@/platform/routing';
+import { getIndexedWebsiteRoutes } from '@/platform/routing/get-indexed-website-routes';
 import { WEBSITE_ROUTE_FAMILY_LIST } from '@/platform/routing/website-route-family-list';
-import { getSiteUrl } from '@/platform/seo';
-
-const SITE_URL = getSiteUrl();
+import { getSiteUrl } from '@/platform/seo/get-site-url';
 
 const buildLocalizedUrl = (
+  siteUrl: string,
   locale: DocumentationSupportedLanguage,
   path: string,
 ): string => {
   const prefix = locale === DOCUMENTATION_DEFAULT_LANGUAGE ? '' : `/${locale}`;
   const tail = path === '/' ? '' : path;
-  return `${SITE_URL}${prefix}${tail}`;
+  return `${siteUrl}${prefix}${tail}`;
 };
 
 const buildLanguageAlternates = (
+  siteUrl: string,
   path: string,
   locales: readonly DocumentationSupportedLanguage[],
 ): Record<string, string> => {
   const alternates: Record<string, string> = {};
   for (const locale of locales) {
-    alternates[locale] = buildLocalizedUrl(locale, path);
+    alternates[locale] = buildLocalizedUrl(siteUrl, locale, path);
   }
   alternates['x-default'] = buildLocalizedUrl(
+    siteUrl,
     DOCUMENTATION_DEFAULT_LANGUAGE,
     path,
   );
@@ -43,6 +44,7 @@ const localesFor = (
     : WEBSITE_LOCALE_LIST;
 
 const entriesFor = (
+  siteUrl: string,
   path: string,
   locales: readonly DocumentationSupportedLanguage[],
   shared: {
@@ -52,16 +54,19 @@ const entriesFor = (
   },
 ): MetadataRoute.Sitemap =>
   locales.map((locale) => ({
-    url: buildLocalizedUrl(locale, path),
+    url: buildLocalizedUrl(siteUrl, locale, path),
     changeFrequency: shared.changeFrequency,
     priority: shared.priority,
     lastModified: shared.lastModified,
-    alternates: { languages: buildLanguageAlternates(path, locales) },
+    alternates: { languages: buildLanguageAlternates(siteUrl, path, locales) },
   }));
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const siteUrl = getSiteUrl();
+  if (siteUrl === undefined) return [];
+
   const staticEntries = getIndexedWebsiteRoutes().flatMap((route) =>
-    entriesFor(route.path, localesFor(route.localeMode), route),
+    entriesFor(siteUrl, route.path, localesFor(route.localeMode), route),
   );
 
   const familyEntries = await Promise.all(
@@ -70,6 +75,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         const entries = await family.enumerateEntries();
         return entries.flatMap((entry) =>
           entriesFor(
+            siteUrl,
             `${family.basePath}/${entry.slug}`,
             localesFor(family.localeMode),
             {

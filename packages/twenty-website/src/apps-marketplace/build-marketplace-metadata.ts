@@ -8,19 +8,9 @@ import {
 
 import { WEBSITE_LOCALE_LIST } from '@/platform/i18n/website-locale-list';
 
-import { getMarketplaceDeploymentBaseUrl } from './marketplace-deployment-url';
+import { getSiteUrl } from '@/platform/seo/get-site-url';
 
-// Do not reuse the global website's branded default canonical/OG image/social
-// identity. An absent canonical origin must never advertise the old website.
-export const getMarketplaceSiteUrl = (): string | undefined => {
-  const base = getMarketplaceDeploymentBaseUrl(
-    process.env.NEXT_PUBLIC_WEBSITE_URL,
-  );
-
-  return base !== undefined && new URL(base).pathname === '/'
-    ? base
-    : undefined;
-};
+export const getMarketplaceSiteUrl = getSiteUrl;
 
 const localizePath = (
   path: string,
