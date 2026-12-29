@@ -3,7 +3,9 @@ import { spawn } from 'node:child_process';
 import { join } from 'path';
 
 import { type LogicFunctionExecutionContext } from 'twenty-shared/logic-function';
+import { BLOCKED_OUTBOUND_DOMAINS } from 'twenty-shared/utils';
 
+import { YARN_ENGINE_DIRNAME } from 'src/engine/core-modules/application/application-package/constants/yarn-engine-dirname';
 import { type FlatApplication } from 'src/engine/core-modules/application/types/flat-application.type';
 import { getLocalDepsLayerPath } from 'src/engine/core-modules/logic-function/logic-function-drivers/drivers/local/utils/get-local-deps-layer-path.util';
 import { getLocalSdkLayerPath } from 'src/engine/core-modules/logic-function/logic-function-drivers/drivers/local/utils/get-local-sdk-layer-path.util';
@@ -167,10 +169,23 @@ export class LocalChildProcessRunnerService {
       const { NODE_OPTIONS: _n1, ...cleanProcessEnv } = process.env;
       const { NODE_OPTIONS: _n2, ...cleanUserEnv } = env;
 
-      const child = spawn(process.execPath, [runnerPath], {
-        env: { ...cleanProcessEnv, ...cleanUserEnv },
-        stdio: ['pipe', 'pipe', 'pipe', 'ipc'],
-      });
+      const child = spawn(
+        process.execPath,
+        [
+          '--require',
+          join(YARN_ENGINE_DIRNAME, '.yarn/check-destination.cjs'),
+          runnerPath,
+        ],
+        {
+          env: {
+            ...cleanProcessEnv,
+            ...cleanUserEnv,
+            CRM_YARN_BLOCKED_DOMAINS: JSON.stringify(BLOCKED_OUTBOUND_DOMAINS),
+            CRM_OUTBOUND_POLICY_CONTEXT: 'logic-function',
+          },
+          stdio: ['pipe', 'pipe', 'pipe', 'ipc'],
+        },
+      );
 
       let stdout = '';
       let stderr = '';

@@ -7,7 +7,7 @@ import { once } from 'node:events';
 import { cp, mkdtemp, writeFile, readFile, mkdir, rm } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { promisify } from 'node:util';
 import { build } from 'esbuild';
@@ -17,7 +17,7 @@ const serverRoot = join(root, 'packages/twenty-server');
 const modules = join(serverRoot, 'src/engine/core-modules/application');
 const shared = join(root, 'packages/twenty-shared/src/utils');
 
-async function loadServices() {
+async function loadServices(fixtureRoot) {
   const result = await build({
     stdin: {
       resolveDir: modules,
@@ -28,6 +28,7 @@ async function loadServices() {
     export * from './application-package/application-package-fetcher.service';
     export * from './application-marketplace/marketplace.service';
     export * from '../secure-http-client/secure-http-client.service';
+    export * from '../logic-function/logic-function-drivers/drivers/local/services/local-child-process-runner.service';
    `,
     },
     bundle: true,
@@ -49,8 +50,12 @@ async function loadServices() {
           b.onResolve(
             {
               filter:
-                /^src\/engine\/core-modules\/(secure-http-client\/|application\/(application-marketplace\/utils\/|application-package\/(utils\/|application-package-fetcher.service)|application-install\/(utils\/|constants\/)|application-registration\/utils\/is-image-file-path))/,
+                /^src\/engine\/core-modules\/(secure-http-client\/|application\/(application-marketplace\/utils\/|application-package\/(utils\/|application-package-fetcher.service)|application-install\/(utils\/|constants\/)|application-registration\/utils\/is-image-file-path)|logic-function\/logic-function-drivers\/drivers\/local\/utils\/get-local-(deps|sdk)-layer-path.util)/,
             },
+            ({ path }) => ({ path: resolve(serverRoot, path + '.ts') }),
+          );
+          b.onResolve(
+            { filter: /^src\/engine\/metadata-modules\/logic-function\/constants\/handler\.contant$/ },
             ({ path }) => ({ path: resolve(serverRoot, path + '.ts') }),
           );
           b.onResolve(
@@ -68,7 +73,8 @@ async function loadServices() {
        export class Logger { warn(){} debug(){} log(){} error(){} }
        export const FileEntity={},ApplicationEntity={},ApplicationRegistrationEntity={},ApplicationExceptionCode={};
        export class ApplicationException extends Error {}
-       export const FileFolder={Dependencies:'deps',Source:'src',PublicAsset:'public'},ApplicationRegistrationSourceType={NPM:'npm'};
+       export const FileFolder={Dependencies:'deps',Source:'src',PublicAsset:'public',BuiltLogicFunction:'built'},ApplicationRegistrationSourceType={NPM:'npm'};
+       export const LOGIC_FUNCTION_EXECUTOR_TMPDIR_FOLDER=${JSON.stringify(join(fixtureRoot, 'runtime'))};
        export const LOGIC_FUNCTION_QUEUE_RETRY_BACKOFF={},ApplicationLifecycleHookJob={},WARM_UP_APPLICATION_LOGIC_FUNCTIONS_JOB_NAME='warm',WARM_UP_APPLICATION_LOGIC_FUNCTIONS_JOB_OPTIONS={};
        export const MessageQueue={},MetricsKeys={},VERSION_PROGRESSION_REASON_TO_INSTALL_EXCEPTION_CODE={},VERSION_REASON_TO_APPLICATION_EXCEPTION_CODE={};
        export const findLogicFunctionUniversalIdentifiersToWarmUp=()=>[];
@@ -87,7 +93,9 @@ async function loadServices() {
   );
 }
 
-test('npm pack, npm install and CRM installation over separate registry/CDN origins', async (t) => {
+test('npm pack, npm install and CRM installation over separate registry/CDN origins, then execute installed function', async (t) => {
+  const temp = await mkdtemp(join(tmpdir(), 'crm-npm-check-'));
+  t.after(() => rm(temp, { recursive: true, force: true }));
   const {
     ApplicationInstallService,
     copyYarnEngineAndBuildDependencies,
@@ -95,20 +103,43 @@ test('npm pack, npm install and CRM installation over separate registry/CDN orig
     ApplicationPackageFetcherService,
     MarketplaceService,
     SecureHttpClientService,
-  } = await loadServices();
-  const temp = await mkdtemp(join(tmpdir(), 'crm-npm-check-'));
-  t.after(() => rm(temp, { recursive: true, force: true }));
+    LocalChildProcessRunnerService,
+  } = await loadServices(temp);
   const name = 'crm-install-fixture',
     version = '1.0.0',
     uid = randomUUID();
+  const builtHandlerPath = 'functions/main.mjs';
   const manifest = {
     application: {
       universalIdentifier: uid,
       displayName: 'CRM fixture',
       logo: 'logo.svg',
     },
+    logicFunctions: [{
+      universalIdentifier: randomUUID(),
+      name: 'Fixture execution', handlerName: 'main',
+      sourceHandlerPath: 'src/main.ts', builtHandlerPath,
+    }],
   };
-  const info = { name, version };
+  const info = { name, version, type: 'module', exports: './dependency.mjs' };
+  const handlerCode = `import { fixtureValue } from '${name}';
+import http from 'node:http';
+import { Resolver } from 'node:dns/promises';
+export async function main(payload, context) {
+  if (payload.mode === 'dns') {
+    const resolver = new Resolver(); resolver.setServers(['127.0.0.1:1']);
+    return resolver.resolve4('cdn.twenty.com');
+  }
+  if (payload.mode === 'raw') {
+    return new Promise((resolve, reject) => {
+      const req = http.get(payload.proxy, {path:'http://cdn.twenty.com/forbidden'}, res=>{res.resume();res.on('end',resolve);});
+      req.on('error',reject);
+    });
+  }
+  const response = await fetch(payload.url);
+  return {fixtureValue, request:await response.json(), context:context.fixture};
+}
+`;
   const logo = '<svg xmlns="http://www.w3.org/2000/svg"/>';
   const source = join(temp, 'source');
   await mkdir(source);
@@ -116,8 +147,12 @@ test('npm pack, npm install and CRM installation over separate registry/CDN orig
     'package.json': JSON.stringify(info),
     'manifest.json': JSON.stringify(manifest),
     'logo.svg': logo,
-  }))
+    'dependency.mjs': "export const fixtureValue = 'dependency-installed';",
+    [builtHandlerPath]: handlerCode,
+  })) {
+    await mkdir(dirname(join(source,file)), {recursive:true});
     await writeFile(join(source, file), content);
+  }
   const npm = (cwd, ...args) =>
     promisify(execFile)(
       'npm',
@@ -162,6 +197,7 @@ test('npm pack, npm install and CRM installation over separate registry/CDN orig
         });
         return res.end();
       }
+      if (path === '/function-run') { res.setHeader('Content-Type','application/json'); return res.end(JSON.stringify({accepted:true})); }
       if (path.endsWith('.tgz')) return res.end(archive);
       if (path.endsWith('logo.svg')) return res.end(logo);
       if (path.endsWith('/redirect')) {
@@ -237,7 +273,9 @@ test('npm pack, npm install and CRM installation over separate registry/CDN orig
     }),
   );
   const attempts = [];
+  const rawProxyAttempts = [];
   const recorder = createServer((req, res) => {
+    rawProxyAttempts.push(req.url);
     res.writeHead(403);
     res.end();
   });
@@ -532,6 +570,7 @@ test('npm pack, npm install and CRM installation over separate registry/CDN orig
     assert.deepEqual(JSON.parse(writes.get('manifest.json')), manifest);
     assert.deepEqual(JSON.parse(writes.get('package.json')), info);
     assert.equal(writes.get('logo.svg'), logo);
+    assert.equal(writes.get(builtHandlerPath), handlerCode);
     const actual = trace.splice(0);
     assert.deepEqual(actual, [
       ['registry', '/' + name + '/' + (pinned ? version : 'latest'), 'fixture'],
@@ -543,6 +582,46 @@ test('npm pack, npm install and CRM installation over separate registry/CDN orig
     ]);
     console.log('CRM install', actual);
   }
+  // The installed function now runs, not merely its package download. Use the
+  // actual production dependency installer, node_modules assembler and IPC runner.
+  const fixtureApplication = { workspaceId: 'fixture-workspace', yarnLockChecksum: 'fixture-checksum' };
+  const depsPath = join(temp, 'runtime', 'deps', fixtureApplication.yarnLockChecksum);
+  const sdkPath = join(temp, 'runtime', 'sdk', fixtureApplication.workspaceId + '-' + uid, 'node_modules', 'twenty-client-sdk');
+  await mkdir(depsPath, {recursive:true});
+  await mkdir(sdkPath, {recursive:true}); // synthetic SDK layer; this function does not import it
+  await writeFile(join(depsPath,'package.json'),packageJson);
+  await writeFile(join(depsPath,'yarn.lock'),goodLock);
+  const runtimeEnv = process.env;
+  try {
+    process.env = { PATH: runtimeEnv.PATH, HOME: temp, YARN_ENABLE_TELEMETRY:'0', YARN_HTTP_RETRY:'0', YARN_GLOBAL_FOLDER: join(temp,'runtime-yarn-cache'), YARN_HTTPS_PROXY: 'http://127.0.0.1:'+recorder.address().port, ...local };
+    await copyYarnEngineAndBuildDependencies(depsPath);
+  } finally { process.env = runtimeEnv; }
+  assert.deepEqual(trace.splice(0),[['other','/dependency.tgz','none']]);
+  const runner = new LocalChildProcessRunnerService();
+  const runtimeDir = join(temp,'runtime-execution');
+  await mkdir(runtimeDir);
+  await runner.assembleNodeModules({sourceTemporaryDir:runtimeDir,flatApplication:fixtureApplication,applicationUniversalIdentifier:uid});
+  const runtimeHandler = join(runtimeDir,'main.mjs');
+  await writeFile(runtimeHandler,writes.get(builtHandlerPath));
+  const runnerPath=await runner.writeBootstrapRunner({dir:runtimeDir,builtFileAbsPath:runtimeHandler,handlerName:'main'});
+  const proxyUrl='http://127.0.0.1:'+recorder.address().port;
+  const execute=(payload)=>runner.runChildWithEnv({runnerPath,payload,context:{fixture:'context-over-ipc'},timeoutMs:8000,env:{NODE_USE_ENV_PROXY:'1',HTTP_PROXY:proxyUrl,HTTPS_PROXY:proxyUrl,NO_PROXY:'127.0.0.1',CRM_YARN_BLOCKED_DOMAINS:'[]'}});
+  for (let run=0;run<2;run++) {
+    const result=await execute({url:third+'/function-run'});
+    assert.equal(result.ok,true,result.error);
+    assert.deepEqual(result.result,{fixtureValue:'dependency-installed',request:{accepted:true},context:'context-over-ipc'});
+  }
+  assert.deepEqual(trace.splice(0),[['other','/function-run','none'],['other','/function-run','none']]);
+  for (const payload of [{url:'http://cdn.twenty.com/forbidden'},{mode:'dns'},{mode:'raw',proxy:proxyUrl}]) {
+    const result=await execute(payload);
+    assert.equal(result.ok,false);
+    assert.match(result.error,/Destination blocked by outbound policy/);
+  }
+  assert.deepEqual(attempts,[]);
+  assert.deepEqual(rawProxyAttempts,[]);
+  assert.deepEqual(trace,[]);
+  console.log('Installed function executed twice with real dependency and IPC; prohibited fetch, DNS and raw proxy were denied');
+
   for (const dest of [third + '/unexpected.tgz', cdn + '/redirect']) {
     target = dest;
     writes.clear();
