@@ -8,6 +8,8 @@ on:
       - 'packages/twenty-server/src/engine/core-modules/application/**'
       - 'packages/twenty-server/src/engine/core-modules/logic-function/**'
       - 'packages/twenty-server/src/block-upstream-hosts.ts'
+      - 'packages/twenty-server/src/engine/core-modules/dpa/**'
+      - 'packages/twenty-server/test/integration/graphql/suites/dpa/**'
       - 'scripts/check-marketplace-npm-install.mjs'
 permissions:
   contents: read
@@ -61,7 +63,7 @@ jobs:
         run: |
           cat >> packages/twenty-server/.env.test <<'EOF'
 
-          IS_BILLING_ENABLED=true
+          IS_BILLING_ENABLED=false
           BILLING_STRIPE_API_KEY=test-api-key
           BILLING_STRIPE_BASE_PLAN_PRODUCT_ID=test-base-plan-product-id
           BILLING_STRIPE_WEBHOOK_SECRET=test-webhook-secret
@@ -86,6 +88,7 @@ jobs:
         run: |
           NODE_OPTIONS="--max-old-space-size=12288 --import tsx/esm" npx nx database:reset > reset-logs.log
           NODE_OPTIONS="--max-old-space-size=6144" npx nx jest --config ./jest-integration.config.ts --logHeapUsage --runInBand --runTestsByPath \
+            test/integration/graphql/suites/dpa/dpa.integration-spec.ts \
             test/integration/metadata/suites/application/marketplace-catalog-sync.integration-spec.ts \
             test/integration/metadata/suites/application/npm-application-install-package-identity.integration-spec.ts \
             test/integration/metadata/suites/application/failing-install-application.integration-spec.ts \
