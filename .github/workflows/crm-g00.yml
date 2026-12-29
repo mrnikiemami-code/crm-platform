@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/crm-g00.yml'
       - 'scripts/brand-audit-queue.cjs'
+      - 'packages/twenty-server/src/engine/core-modules/enterprise/**'
       - 'docs/architecture/goal-040/brand-privacy/HANDOFF-R0*.md'
 permissions:
   contents: read
@@ -34,6 +35,14 @@ jobs:
             const { totals } = JSON.parse(fs.readFileSync("g00.jsonl","utf8").trimEnd().split("\n").at(-1));
             if (!totals.files || totals.errors || totals.files !== Number(fs.readFileSync("tracked-count.txt"))) process.exit(2);
           '
+      - name: Check offline Enterprise client and inventory references
+        run: |
+          # Print paths only. Never dump environment values or source lines.
+          git grep -IlE 'ENTERPRISE_API_URL|/api/enterprise/|new Enterprise(PlanService|KeyValidationCron(Job|Command))\(' -- packages ':!**/locales/**' || test "$?" = 1
+          root=packages/twenty-server/src/engine/core-modules/enterprise
+          status=0
+          git grep -IlE 'ENTERPRISE_API_URL|gatherInstanceMetadata|fetch[[:space:]]*\(|addCron|SentryCronMonitor' -- "$root/services/enterprise-plan.service.ts" "$root/cron" || status=$?
+          test "$status" = 1
       - if: always()
         uses: actions/upload-artifact@v4
         with:
