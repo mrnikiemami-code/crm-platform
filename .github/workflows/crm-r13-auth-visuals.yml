@@ -29,7 +29,7 @@ jobs:
         ports:
           - 5432:5432
         options: >-
-          --health-cmd pg_isready
+          --health-cmd "pg_isready -U postgres"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
@@ -53,8 +53,8 @@ jobs:
           IS_BILLING_ENABLED=false
           EMAIL_DRIVER=logger
           IS_EMAIL_VERIFICATION_REQUIRED=false
-          APP_REGISTRY_URL=
-          APP_REGISTRY_CDN_URL=
+          APP_REGISTRY_URL=http://127.0.0.1:4873
+          APP_REGISTRY_CDN_URL=http://127.0.0.1:4874
           ENV
           cp packages/twenty-e2e-testing/.env.example packages/twenty-e2e-testing/.env
           sed -i 's@WEBSITE_URL=.*@WEBSITE_URL=http://localhost:3000@' packages/twenty-e2e-testing/.env
@@ -73,7 +73,7 @@ jobs:
         run: |
           cp -r packages/twenty-front/build packages/twenty-server/dist/front
           (cd packages/twenty-server && NODE_ENV=development node dist/main.js > /tmp/r13-server.log 2>&1) &
-          timeout 180 bash -c 'until curl -sf http://localhost:3000/healthz >/dev/null; do sleep 2; done'
+          timeout 180 bash -c 'until curl -sf http://localhost:3000/healthz >/dev/null; do sleep 2; done' || { tail -100 /tmp/r13-server.log; exit 1; }
           yarn nx run twenty-server:worker > /tmp/r13-worker.log 2>&1 &
       - name: Check actual onboarding and workspace sidebar in Chromium
         working-directory: packages/twenty-e2e-testing
@@ -81,10 +81,14 @@ jobs:
           FRONTEND_BASE_URL: http://localhost:3000
         run: |
           yarn playwright install chromium
-          yarn playwright test --project=chrome --no-deps tests/authentication/crm-r13-brand.spec.ts
+          yarn playwright test --project=chrome --no-deps --retries=0 tests/authentication/crm-r13-brand.spec.ts
+      - name: Isolated service diagnostics
+        if: failure()
+        run: |
+          tail -100 /tmp/r13-server.log /tmp/r13-worker.log 2>/dev/null || true
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
           name: r13-auth-visuals
-          path: packages/twenty-e2e-testing/run_results/**/r13-*.png
+          path: packages/twenty-e2e-testing/run_results/**/*.png
           if-no-files-found: ignore
