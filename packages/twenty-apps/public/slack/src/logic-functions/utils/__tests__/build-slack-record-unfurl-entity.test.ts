@@ -90,7 +90,7 @@ describe('buildSlackRecordUnfurlEntity', () => {
         attributes: {
           title: { text: 'Ada Lovelace' },
           display_type: 'Person',
-          product_name: 'Twenty',
+          product_name: 'CRM',
           metadata_last_modified: Math.floor(
             Date.parse('2026-02-01T00:00:00.000Z') / 1000,
           ),
@@ -147,7 +147,7 @@ describe('buildSlackRecordUnfurlEntity', () => {
     ]);
   });
 
-  it('should link the company as an entity ref with its logo', () => {
+  it('should link the company as an entity ref without sharing its domain', () => {
     const entity = buildSlackRecordUnfurlEntity({
       recordLink: buildPersonRecordLink(),
       record: buildPersonRecord(),
@@ -162,7 +162,6 @@ describe('buildSlackRecordUnfurlEntity', () => {
         entity_url: `${WORKSPACE_BASE_URL}/object/company/${COMPANY_ID}`,
         external_ref: { id: COMPANY_ID, type: 'company' },
         title: 'ACME',
-        icon: { alt_text: 'ACME', url: 'https://twenty-icons.com/acme.dev' },
       },
     });
   });
@@ -187,7 +186,7 @@ describe('buildSlackRecordUnfurlEntity', () => {
     });
   });
 
-  it('should fall back to the Twenty mark when the record has no icon', () => {
+  it('should omit the remote fallback when the record has no icon', () => {
     const entity = buildSlackRecordUnfurlEntity({
       recordLink: {
         sharedUrl: `${WORKSPACE_BASE_URL}/object/note/${PERSON_ID}`,
@@ -201,7 +200,7 @@ describe('buildSlackRecordUnfurlEntity', () => {
 
     expect(
       entity?.entity_payload.attributes.product_icon,
-    ).toMatchObject({ alt_text: 'Twenty' });
+    ).toBeUndefined();
   });
 
   it('should return undefined when the record has no title', () => {

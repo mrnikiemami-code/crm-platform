@@ -5,14 +5,11 @@ export default defineApplication({
   universalIdentifier: APPLICATION_UNIVERSAL_IDENTIFIER,
   displayName: 'Linear',
   description:
-    'Connect Linear to Twenty. Each workspace member connects their own Linear account; logic functions can then create issues and read team data on their behalf.',
+    'Connect Linear to CRM. Each workspace member connects their own Linear account; logic functions can then create issues and read team data on their behalf.',
   logoUrl: 'public/linear-logomark.svg',
   applicationVariables: undefined,
   author: 'Twenty',
   category: 'Product management',
-  emailSupport: 'contact@twenty.com',
-  termsUrl: 'https://github.com/twentyhq/twenty?tab=License-1-ov-file#readme',
-  websiteUrl: 'https://www.twenty.com',
   serverVariables: {
     LINEAR_CLIENT_ID: {
       description:

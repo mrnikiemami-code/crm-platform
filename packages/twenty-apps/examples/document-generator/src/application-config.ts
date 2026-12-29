@@ -15,9 +15,4 @@ export default defineApplication({
   logo: 'public/document-generator.svg',
   author: 'Twenty',
   category: 'Productivity',
-  websiteUrl:
-    'https://docs.twenty.com/developers/extend/apps/tutorials/document-generator/overview',
-  termsUrl: 'https://www.twenty.com/terms',
-  emailSupport: 'contact@twenty.com',
-  issueReportUrl: 'https://github.com/twentyhq/twenty/issues',
 });

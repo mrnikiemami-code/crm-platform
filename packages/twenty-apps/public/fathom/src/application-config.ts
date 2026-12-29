@@ -14,17 +14,14 @@ export default defineApplication({
   author: 'Twenty',
   category: 'Productivity',
   websiteUrl: 'https://www.fathom.ai',
-  termsUrl: 'https://www.twenty.com/terms',
-  emailSupport: 'contact@twenty.com',
-  issueReportUrl: 'https://github.com/twentyhq/twenty/issues',
   serverVariables: {
     FATHOM_CLIENT_ID: {
-      description: 'OAuth client ID from the Twenty Fathom application.',
+      description: 'OAuth client ID from the CRM Fathom application.',
       isSecret: false,
       isRequired: true,
     },
     FATHOM_CLIENT_SECRET: {
-      description: 'OAuth client secret from the Twenty Fathom application.',
+      description: 'OAuth client secret from the CRM Fathom application.',
       isSecret: true,
       isRequired: true,
     },
