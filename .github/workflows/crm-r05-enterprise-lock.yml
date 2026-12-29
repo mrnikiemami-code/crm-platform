@@ -3,6 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: ['integration/verify-pr7-20c70a641a']
+    paths: ['.github/workflows/crm-r05-enterprise-lock.yml']
 permissions:
   contents: read
 jobs:
@@ -37,6 +38,8 @@ jobs:
       - name: Verify Cloud ownership rules
         working-directory: packages/twenty-server
         run: npx jest --config jest.config.mjs --runInBand --runTestsByPath src/engine/metadata-modules/object-metadata/utils/__tests__/build-record-ownership-flat-field-metadatas.util.spec.ts src/engine/twenty-orm/repository/record-ownership.spec.ts
+      - name: Build UI exports for ownership tests
+        run: yarn nx build twenty-ui
       - name: Verify Cloud ownership dialog
         working-directory: packages/twenty-front
         run: npx jest --config jest.config.mjs --runInBand --runTestsByPath src/modules/object-record/record-table/components/__tests__/RecordTableOwnershipDialog.test.tsx
