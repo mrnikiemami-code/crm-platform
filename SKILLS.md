@@ -7,8 +7,9 @@ This repository contains several families of Agent Skills. They have different a
 [`packages/twenty-agent-skills`](./packages/twenty-agent-skills) is the official, harness-agnostic collection for creating, developing, operating, and publishing Twenty apps. It works in Claude Code, Codex, Cursor, Pi, and any other harness supported by the `skills` CLI, against any Twenty instance including self-hosted and localhost.
 
 ```bash
-npx skills add https://github.com/twentyhq/twenty/tree/agent-skills --list
-npx skills add https://github.com/twentyhq/twenty/tree/agent-skills --skill create-app
+node packages/twenty-agent-skills/scripts/build.js
+npx skills add ./packages/twenty-agent-skills/dist --list
+npx skills add ./packages/twenty-agent-skills/dist --skill create-app
 ```
 
 Install from the `agent-skills` branch, which contains only the built app skills and Codex plugin. The source package on `main` keeps references shared and must be built before installation. The branch becomes available after the first successful publish from `main`; until then, use the [local build instructions](./packages/twenty-agent-skills#local-development).
@@ -29,7 +30,7 @@ Install from the `agent-skills` branch, which contains only the built app skills
 
 [`.claude/skills`](./.claude/skills) holds the skills for agents and contributors working in this checkout: `qa-scout` for browser QA of a pull request, and the `syncable-entity-*` series covering Twenty's own workspace migration system. They assume a checkout of this repository and are not useful for app development, which the `syncable-entity-*` descriptions state in their first sentence.
 
-These are what a bare-repository listing (`npx skills add twentyhq/twenty --list`) returns. Use the `agent-skills` branch above for app development.
+Use the local build above for app development.
 
 ## Shipped inside apps
 

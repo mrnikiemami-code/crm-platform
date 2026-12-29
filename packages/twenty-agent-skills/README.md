@@ -6,33 +6,7 @@ This package owns the five canonical skills, shared references, and Codex metada
 
 ## Installation
 
-### Agent Skills
-
-Install into Claude Code, Codex, Cursor, Pi, or any other harness supported by the `skills` CLI:
-
-```bash
-# List the available skills
-npx skills add https://github.com/twentyhq/twenty/tree/agent-skills --list
-
-# Install one skill
-npx skills add https://github.com/twentyhq/twenty/tree/agent-skills --skill create-app
-npx skills add https://github.com/twentyhq/twenty/tree/agent-skills --skill develop-app
-
-# Install everything
-npx skills add https://github.com/twentyhq/twenty/tree/agent-skills --skill '*'
-```
-
-The CLI prompts for target agents, or accepts `--agent` (for example `--agent claude-code`, `--agent codex`, or `--agent '*'`). Each installed skill includes the references it needs.
-
-**First publish:** the `agent-skills` branch is created by the first successful publish from `main`. Before that workflow has run, use the [local build](#local-development) below. The source package on `main` is not directly installable with the `skills` CLI because its references are shared across skills.
-
-Use the branch URL above to select the app-development collection. The bare `twentyhq/twenty` repository also contains contributor and app-specific skills; see the repository's [`SKILLS.md`](https://github.com/twentyhq/twenty/blob/main/SKILLS.md) for those audiences.
-
-### Codex Plugin
-
-Search for “Twenty” in the Codex plugin directory and install. The plugin keeps its public identifier, `twenty`, and consumes the same built distribution as the `skills` CLI. It also includes the public Twenty documentation MCP server and a workspace MCP setup helper.
-
-For a checkout or an unpublished change, use the local marketplace instructions below.
+Build the distribution in this checkout and follow Local Development below. The plugin retains the identifier `twenty` and ships an empty MCP registry. Only configure your independent CRM workspace.
 
 ## Skills
 
@@ -55,16 +29,16 @@ The Codex plugin bundles the public `twenty-docs` server for searching official 
 From a repository checkout:
 
 ```bash
-bash packages/twenty-agent-skills/scripts/setup-mcp.sh myworkspace.twenty.com
+bash packages/twenty-agent-skills/scripts/setup-mcp.sh myworkspace.example.com
 ```
 
-The helper accepts Twenty subdomains, custom domains, and localhost. It normalizes the URL to an `/mcp` endpoint and names the server after its host, such as `twenty-myworkspace`. Codex may open OAuth automatically; if it does not, run `codex mcp login <server-name>`. Use `--force-login` only for terminal-only setup.
+The helper accepts independent custom domains, and localhost. It normalizes the URL to an `/mcp` endpoint and names the server after its host, such as `twenty-myworkspace-example`. Codex may open OAuth automatically; if it does not, run `codex mcp login <server-name>`. Use `--force-login` only for terminal-only setup.
 
 Equivalent manual setup:
 
 ```bash
-codex mcp add twenty-myworkspace --url https://myworkspace.twenty.com/mcp
-codex mcp login twenty-myworkspace
+codex mcp add twenty-myworkspace-example --url https://myworkspace.example.com/mcp
+codex mcp login twenty-myworkspace-example
 ```
 
 The same helper is included at `scripts/setup-mcp.sh` in the built distribution. For other clients, see [`references/use-twenty-mcp/setup.md`](./references/use-twenty-mcp/setup.md).
@@ -100,6 +74,6 @@ The template points at `./packages/twenty-agent-skills/dist`. Enable it through 
 
 Edit `skills/` and `references/` directly; they are the canonical source. Keep content harness-neutral and Codex-specific settings in `.codex-plugin/`, `.mcp.json`, `agents/openai.yaml`, and `scripts/setup-mcp.sh`. Rebuild after edits; do not commit `dist/`.
 
-The publish workflow builds and validates `main`, then publishes `dist/` at the root of the `agent-skills` branch. Pull requests validate the distribution without publishing it. See [`CONTRIBUTING.md`](https://github.com/twentyhq/twenty/blob/main/packages/twenty-agent-skills/CONTRIBUTING.md) for the full checks and release process, [`CHECKLIST.md`](https://github.com/twentyhq/twenty/blob/main/packages/twenty-agent-skills/CHECKLIST.md) for Codex checks, and [`CHANGELOG.md`](https://github.com/twentyhq/twenty/blob/main/packages/twenty-agent-skills/CHANGELOG.md) for changes.
+Use the local validation commands above before installing.
 
-Installation is checked in CI. The workflow against a running self-hosted Twenty instance is checked separately; see [`SMOKE-TEST.md`](https://github.com/twentyhq/twenty/blob/main/packages/twenty-agent-skills/SMOKE-TEST.md) for the procedure and its recorded run.
+Test installation in an isolated workspace before rollout.

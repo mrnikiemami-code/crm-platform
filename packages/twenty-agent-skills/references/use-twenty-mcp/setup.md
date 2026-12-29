@@ -4,7 +4,7 @@
 
 Use this reference to configure a workspace-specific Twenty MCP endpoint. The skill must not assume a fixed workspace domain; collect the user's workspace URL first, normalize it to an MCP URL, then configure and authenticate the MCP client of the agent in use.
 
-Use the approved CRM workspace URL. Local HTTP is supported.
+Use the approved CRM workspace URL. Local HTTP is supported. Never require a `twenty.com` workspace. This distribution rejects upstream hosts.
 
 ## Required User Input
 
