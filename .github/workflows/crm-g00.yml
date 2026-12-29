@@ -115,6 +115,7 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '24'
+      - run: node scripts/check-crm-policy-parity.mjs
       - working-directory: packages/twenty-agent-skills
         run: |
           node --test --test-concurrency=1 scripts/__tests__/*.spec.js

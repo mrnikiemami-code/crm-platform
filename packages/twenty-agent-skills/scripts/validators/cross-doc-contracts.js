@@ -388,7 +388,7 @@ const OPERATING_RULE_HEADLINES = [
   '**Do not run broad validation unless it is requested.**',
   '**Use `yarn twenty dev:add` for new entities.**',
   '**Confirm destructive operations.**',
-  '**Any Twenty instance is a valid target.**',
+  '**Use the approved CRM workspace.**',
   '**Workspace URLs and credentials stay user-local.**',
 ];
 

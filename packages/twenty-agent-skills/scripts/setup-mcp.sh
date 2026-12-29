@@ -131,7 +131,7 @@ url="$(normalize_url "$url")"
 node - "$url" <<'NODE'
 const url = new URL(process.argv[2]);
 const host = url.hostname.replace(/\.+$/, '');
-const blocked = ["twenty.com","twenty.dev","withtwenty.com","twenty-telemetry.com","twenty-companies.com","twenty-icons.com","twenty-help-search.com","twentyhq.github.io","twenty-main.com","twentyhq.workers.dev","twenty.api.crowdin.com","twenty.crowdin.com"];
+const blocked = ["twenty.com","twenty.dev","withtwenty.com","twenty-telemetry.com","twenty-companies.com","twenty-icons.com","twenty-help-search.com","twentyhq.github.io","twenty-main.com","twentyhq.workers.dev","twenty.api.crowdin.com","twenty.crowdin.com","twentyhq.api.crowdin.com","twentyhq.crowdin.com"];
 if (url.username || url.password || !['http:', 'https:'].includes(url.protocol) ||
     blocked.some(zone => host === zone || host.endsWith('.' + zone))) {
   console.error('Use an independent CRM workspace URL');

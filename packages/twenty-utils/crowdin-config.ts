@@ -4,6 +4,7 @@ export const crowdinConfig = (env: NodeJS.ProcessEnv) => {
   if (
     !organization ||
     organization === 'twenty' ||
+    organization === 'twentyhq' ||
     !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(organization) ||
     !project ||
     !/^[1-9][0-9]*$/.test(project) ||

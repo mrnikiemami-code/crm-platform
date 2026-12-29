@@ -12,6 +12,6 @@ This file is the single source of truth for the cross-skill rules. Harness-speci
 
 4. **Confirm destructive operations.** Deploys to production, uninstalls, production remote changes, and production syncs require explicit user confirmation before execution. Treat `--remote production` as user-visible.
 
-5. **Any Twenty instance is a valid target.** The user supplies the workspace or instance URL: managed cloud, self-hosted on a custom HTTPS domain, or localhost over HTTP. Never assume or require a `twenty.com` workspace.
+5. **Use the approved CRM workspace.** Ask for the independent workspace URL. Custom HTTPS domains and local HTTP are supported. Do not configure upstream services.
 
 6. **Workspace URLs and credentials stay user-local.** Never bundle workspace-specific MCP URLs in shared or committed files. Bearer tokens, API keys, and OAuth secrets belong in the user's private client config; `TWENTY_DEPLOY_API_KEY` and similar live in CI secret stores, never committed in source.

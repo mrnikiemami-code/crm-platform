@@ -13,6 +13,8 @@ export const BLOCKED_OUTBOUND_DOMAINS = Object.freeze([
   'twentyhq.workers.dev',
   'twenty.api.crowdin.com',
   'twenty.crowdin.com',
+  'twentyhq.api.crowdin.com',
+  'twentyhq.crowdin.com',
 ]);
 
 export const isBlockedOutboundHost = (hostname: string): boolean => {
