@@ -1,0 +1,41 @@
+name: CRM tracked-file inventory
+on:
+  workflow_dispatch:
+  push:
+    branches: ['audit/issue-6-record-access-7fb3f3b98e3']
+    paths:
+      - '.github/workflows/crm-g00.yml'
+      - 'scripts/brand-audit-queue.cjs'
+      - 'docs/architecture/goal-040/brand-privacy/HANDOFF-R0*.md'
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+      - name: Check coverage (findings are a review queue, not G99 approval)
+        run: |
+          git rev-parse HEAD > audited-sha.txt
+          git ls-files -z | tr -cd '\0' | wc -c > tracked-count.txt
+          status=0
+          node scripts/brand-audit-queue.cjs > g00.jsonl || status=$?
+          tail -1 g00.jsonl
+          test "$status" -le 1
+          node -e '
+            const fs = require("node:fs");
+            const { totals } = JSON.parse(fs.readFileSync("g00.jsonl","utf8").trimEnd().split("\n").at(-1));
+            if (!totals.files || totals.errors || totals.files !== Number(fs.readFileSync("tracked-count.txt"))) process.exit(2);
+          '
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: g00-${{ github.sha }}
+          path: |
+            audited-sha.txt
+            tracked-count.txt
+            g00.jsonl
+          retention-days: 14
