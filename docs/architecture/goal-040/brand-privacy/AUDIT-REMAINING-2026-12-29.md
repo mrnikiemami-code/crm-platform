@@ -106,6 +106,8 @@
 
 ### R12 · P1 · I01 — کاتالوگ‌ها و ترجمه
 
+**وضعیت: بسته (CLOSED)** — استخراج و کامپایل رسمی ۱۱۹ PO و ۱۱۹ TS؛ ۳۵ locale برای فرانت/سرور/ایمیل و ۱۴ locale وب‌سایت. تمام ۳۷۸ ترجمهٔ فارسی تکمیل و گارد صفر fallback فارسی فعال شد؛ [CI کاتالوگ‌ها](https://github.com/mrnikiemami-code/crm-platform/actions/runs/52446093280) (۱۲ رندر ایمیل FA/EN و تغییر locale). Build کامل Next، تولید ۳۴۳ صفحه و کنترل manifest مسیرها و ۱۴ locale: [CI وب‌سایت](https://github.com/mrnikiemami-code/crm-platform/actions/runs/52448406194). ارجاعات واقعی تاریخی/حقوقی دست‌نخورده‌اند؛ fallback پیکربندی‌شده در دیگر زبان‌ها حفظ شده است. بدون ارتباط Crowdin، ارسال واقعی، استقرار یا تغییر شاخهٔ کلاد. Companion در دامنهٔ بسته‌بندی R13 بررسی می‌شود.
+
 [کاتالوگ مبنا](./catalogs.tsv) ۱۲۰ PO، ۱۱۹ TS generated و ۳۵ زبان هر بخش front/server؛ وب‌سایت نیز کاتالوگ generated جدا دارد. به‌روزرسانی برخی متن‌های سورس/ترجمهٔ fixture به معنی compile همهٔ کاتالوگ‌ها نیست.
 - پس از R02/R07/R09–11، extract/compile رسمی همان پروژه در محیط مستقل، بدون دستکاری hash دستی؛ بررسی کلیدهای فعال، fallback و حذف متن قدیمی تنها در خروجی CRM. فارسی و انگلیسی و ۳۵ زبان front/server، همهٔ زبان‌های واقعی website؛ رندر ایمیل/فرانت و website با locale switch. پروژهٔ ترجمه وابسته به حساب Twenty نباشد (R08).
 
