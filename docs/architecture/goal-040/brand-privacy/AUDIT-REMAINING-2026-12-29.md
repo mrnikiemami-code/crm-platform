@@ -1,5 +1,7 @@
 # ممیزی کارهای باقی‌مانده — ۲۹ دسامبر ۲۰۲۶
 
+> **به‌روزرسانی اجرایی R13/R14:** [تحویل R13](./HANDOFF-R13.md)، [تحویل R14](./HANDOFF-R14.md) و [جدول تعیین تکلیف ۳۲۲ ردیف](./R13-R14-DISPOSITION.tsv). R14 در شاخهٔ معمار پذیرفته شد؛ R13 شاهد Build، Chromium، کش PWA، WebGL و SDK موفق دارد و وضعیت آزمون authenticated در تحویل R13 به‌روزرسانی می‌شود. پذیرش نهایی محیط ادغام‌شده و نصب بومی در R15 باقی است.
+
 **شاخه:** `audit/issue-6-record-access-7fb3f3b98e3`  
 **مبنای قابل بازتولید:** [`87efbd00df8c998426d3ebb3c7a0cd0e9a0975d5`](https://github.com/mrnikiemami-code/crm-platform/commit/87efbd00df8c998426d3ebb3c7a0cd0e9a0975d5).  
 **نتیجه:** G99 و F00 هنوز **BLOCKED / OPEN** هستند. این گزارش به معنی خرابی قطعی نصب فعلی یا تأیید انتشار نیست.
