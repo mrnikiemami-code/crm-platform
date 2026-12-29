@@ -45,6 +45,19 @@ jobs:
             const { totals } = JSON.parse(fs.readFileSync("g00.jsonl","utf8").trimEnd().split("\n").at(-1));
             if (!totals.files || totals.errors || totals.files !== Number(fs.readFileSync("tracked-count.txt"))) process.exit(2);
           '
+      - name: Show review paths and category counts without exposing URL contents
+        run: |
+          node <<'NODE'
+          const rows = require('node:fs').readFileSync('inventory-source.jsonl','utf8').trim().split('\n').map(line=>JSON.parse(line));
+          const groups = {};
+          for (const row of rows) {
+            if (!row.targets?.length) continue;
+            const group = row.category + ' ' + row.file.split('/').slice(0,2).join('/');
+            groups[group]=(groups[group]||0)+1;
+            if (row.category==='core'||row.category==='notice') console.log('PATH '+JSON.stringify(row.file));
+          }
+          console.log('GROUPS '+JSON.stringify(groups));
+          NODE
       - name: Check offline Enterprise client and inventory references
         run: |
           # Print paths only. Never dump environment values or source lines.
