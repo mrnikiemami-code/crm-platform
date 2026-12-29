@@ -1,4 +1,6 @@
 import dns from 'node:dns';
+import http from 'node:http';
+import https from 'node:https';
 import { syncBuiltinESMExports } from 'node:module';
 import { Socket } from 'node:net';
 
@@ -11,6 +13,70 @@ const denied = () =>
   Object.assign(new Error('Destination blocked by outbound policy'), {
     code: 'EACCES',
   });
+
+// Check the HTTP request's effective target, not just the proxy's socket.
+// Preserve native invalid-URL handling and relative request paths.
+const blockedUrl = (value: unknown): boolean => {
+  if (typeof value !== 'string' && !(value instanceof URL)) {
+    return false;
+  }
+
+  try {
+    return blocked(new URL(value).hostname);
+  } catch {
+    return false;
+  }
+};
+
+for (const transport of [http, https]) {
+  for (const method of ['request', 'get'] as const) {
+    transport[method] = new Proxy(transport[method], {
+      apply(send, receiver, args: unknown[]) {
+        const [first, second] = args;
+        const hasUrl = typeof first === 'string' || first instanceof URL;
+        const options = hasUrl ? second : first;
+
+        if (hasUrl && blockedUrl(first)) {
+          throw denied();
+        }
+
+        if (typeof options === 'object' && options !== null) {
+          const { hostname, host, method: requestMethod, path } = options as {
+            hostname?: string;
+            host?: string;
+            method?: string;
+            path?: string;
+          };
+
+          if (
+            blocked(hostname || host) ||
+            (requestMethod?.toUpperCase() === 'CONNECT' && blocked(path)) ||
+            blockedUrl(path)
+          ) {
+            throw denied();
+          }
+        }
+
+        return Reflect.apply(send, receiver, args);
+      },
+    });
+  }
+}
+
+// Native fetch can tunnel through a proxy without using node:http. Reject its
+// initial prohibited URL before handing it to the selected dispatcher.
+if (typeof globalThis.fetch === 'function') {
+  globalThis.fetch = new Proxy(globalThis.fetch, {
+    apply(fetch, receiver, args: unknown[]) {
+      const input = args[0];
+      const url = input instanceof Request ? input.url : input;
+
+      return blockedUrl(url)
+        ? Promise.reject(denied())
+        : Reflect.apply(fetch, receiver, args);
+    },
+  });
+}
 
 // Some SDKs bypass the HTTP client and provide their own DNS callback.
 // Forward every other overload unchanged, including Unix sockets.
