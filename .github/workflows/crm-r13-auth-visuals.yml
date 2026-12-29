@@ -43,6 +43,12 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/yarn-install
+      - name: Use the runner-provided Chrome
+        run: |
+          CHROMIUM_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          test -x "$CHROMIUM_PATH"
+          "$CHROMIUM_PATH" --version
+          echo "CHROMIUM_PATH=$CHROMIUM_PATH" >> "$GITHUB_ENV"
       - name: Local-only synthetic configuration
         run: |
           cp packages/twenty-front/.env.example packages/twenty-front/.env
@@ -80,12 +86,13 @@ jobs:
         env:
           FRONTEND_BASE_URL: http://localhost:3000
         run: |
-          yarn playwright install chromium
           yarn playwright test --project=chrome --no-deps --retries=0 tests/authentication/crm-r13-brand.spec.ts
       - name: Isolated service diagnostics
         if: failure()
         run: |
-          tail -100 /tmp/r13-server.log /tmp/r13-worker.log 2>/dev/null || true
+          for log in /tmp/r13-server.log /tmp/r13-worker.log; do
+            if [ -f "$log" ]; then tail -n 100 "$log"; fi
+          done
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:

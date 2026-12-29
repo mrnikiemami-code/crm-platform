@@ -7,6 +7,9 @@ test.use({
   storageState: { cookies: [], origins: [] },
   baseURL: 'http://localhost:3000',
   colorScheme: 'light',
+  launchOptions: process.env.CHROMIUM_PATH
+    ? { executablePath: process.env.CHROMIUM_PATH }
+    : {},
 });
 
 test('CRM branding in the real built auth, onboarding and sidebar flows', async ({
