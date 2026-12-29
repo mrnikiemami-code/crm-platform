@@ -1,5 +1,6 @@
 import { type MessageDescriptor } from '@lingui/core';
 import { msg } from '@lingui/core/macro';
+import { withSourceMessage } from '@/platform/i18n/with-source-message';
 
 // Identifies which halftone model fills the card's stage.
 export type IllustrationId =
@@ -23,7 +24,10 @@ export type IllustrationCardRecord = {
 export const ILLUSTRATION_CARDS: readonly IllustrationCardRecord[] = [
   {
     heading: msg`Production grade quality`,
-    body: msg`W3villa used Twenty as a production-grade framework for the data model, permissions, authentication, and workflow engine they would otherwise have rebuilt themselves.`,
+    body: withSourceMessage(
+      msg`In an upstream reference project, W3villa used a CRM framework for the data model, permissions, authentication, and workflow engine they would otherwise have rebuilt themselves.`,
+      `In an upstream reference project, W3villa used a CRM framework for the data model, permissions, authentication, and workflow engine they would otherwise have rebuilt themselves.`,
+    ),
     attribution: {
       role: msg`VP of Engineering`,
       company: msg`W3villa Technologies`,
@@ -33,7 +37,10 @@ export const ILLUSTRATION_CARDS: readonly IllustrationCardRecord[] = [
   },
   {
     heading: msg`AI for rapid iterations`,
-    body: msg`Alternative Partners used agentic AI to compress what would typically be weeks of Salesforce migration work into something a single person could oversee.`,
+    body: withSourceMessage(
+      msg`In an upstream reference project, Alternative Partners used agentic AI to compress what would typically be weeks of Salesforce migration work into something a single person could oversee.`,
+      `In an upstream reference project, Alternative Partners used agentic AI to compress what would typically be weeks of Salesforce migration work into something a single person could oversee.`,
+    ),
     attribution: {
       role: msg`Principal and Founder`,
       company: msg`Alternative Partners`,
@@ -43,7 +50,10 @@ export const ILLUSTRATION_CARDS: readonly IllustrationCardRecord[] = [
   },
   {
     heading: msg`Control without drag`,
-    body: msg`AC&T moved to a self-hosted Twenty instance with no vendor risk, no forced migration, and CRM costs reduced by more than 90%.`,
+    body: withSourceMessage(
+      msg`An upstream reference project describes AC&T moving to a self-hosted CRM instance.`,
+      `An upstream reference project describes AC&T moving to a self-hosted CRM instance.`,
+    ),
     attribution: {
       role: msg`CRM Engineer`,
       company: msg`AC&T Education Migration`,

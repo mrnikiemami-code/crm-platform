@@ -1,4 +1,5 @@
 import { msg } from '@lingui/core/macro';
+import { withSourceMessage } from '@/platform/i18n/with-source-message';
 import { styled } from '@linaria/react';
 
 import { GetMatchedButton } from '@/client-brief';
@@ -78,7 +79,7 @@ export function PartnerLeadHero() {
         <HeadingPair>
           <HeadingMeasure>
             <Heading as="h1" size="lg" weight="light">
-              {i18n._(msg`Hire the people who *build on Twenty*`)}
+              {i18n._(withSourceMessage(msg`Find people who *build CRM solutions*`, `Find people who *build CRM solutions*`))}
             </Heading>
           </HeadingMeasure>
           <BodyMeasure>

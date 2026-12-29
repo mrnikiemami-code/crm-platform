@@ -3,9 +3,23 @@ import { type MessageDescriptor } from '@lingui/core';
 
 type FaqEntry = { question: MessageDescriptor; answer: MessageDescriptor };
 
-// FAQ marketing claims and certification copy still need owner review.
-// Do not publish legacy claims as machine-readable assertions in the meantime.
+// Use the same reviewed and translated FAQ as the visible page.
 export const buildFaqPageJsonLd = (
-  _i18n: I18n,
-  _questions: readonly FaqEntry[],
-): Record<string, unknown> | null => null;
+  i18n: I18n,
+  questions: readonly FaqEntry[],
+): Record<string, unknown> | null => {
+  if (questions.length === 0) return null;
+
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: questions.map(({ question, answer }) => ({
+      '@type': 'Question',
+      name: i18n._(question),
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: i18n._(answer),
+      },
+    })),
+  };
+};

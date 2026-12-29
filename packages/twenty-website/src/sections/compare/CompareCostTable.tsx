@@ -1,8 +1,10 @@
 import { msg } from '@lingui/core/macro';
+import { withSourceMessage } from '@/platform/i18n/with-source-message';
 import { styled } from '@linaria/react';
 
 import { INFORMATIVE_MARKS } from '@/icons';
 import { getServerI18n } from '@/platform/i18n/get-server-i18n';
+import { getWebsiteShellConfig } from '@/platform/website-shell-config';
 import {
   color,
   FONT_WEIGHT,
@@ -17,9 +19,6 @@ import { ExternalLink } from '@/ui';
 import { type CompetitorComparison } from './compare-data';
 
 const CheckMark = INFORMATIVE_MARKS.check;
-
-const REPORT_INACCURACY_URL =
-  'https://github.com/twentyhq/twenty/issues/new/choose';
 
 // On narrow viewports the three-column grid scrolls horizontally instead of
 // squeezing the price cells.
@@ -152,6 +151,7 @@ export function CompareCostTable({
   comparison: CompetitorComparison;
 }) {
   const i18n = getServerI18n();
+  const { github } = getWebsiteShellConfig();
 
   return (
     <div>
@@ -162,7 +162,7 @@ export function CompareCostTable({
             <HeadCell data-tier>
               {i18n._(comparison.competitorColumnLabel)}
             </HeadCell>
-            <HeadCell data-tier>{i18n._(msg`On Twenty`)}</HeadCell>
+            <HeadCell data-tier>{i18n._(withSourceMessage(msg`Reference plan`, `Reference plan`))}</HeadCell>
           </GridRow>
           {comparison.rows.map((row) => (
             <GridRow key={i18n._(row.feature)}>
@@ -200,9 +200,11 @@ export function CompareCostTable({
       </TableScroller>
       <SourceNote>
         {i18n._(comparison.sourceNote)}{' '}
-        <ReportLink href={REPORT_INACCURACY_URL}>
-          {i18n._(msg`Spotted an inaccuracy? Tell us and we will fix it.`)}
-        </ReportLink>
+        {github !== undefined && (
+          <ReportLink href={github + '/issues/new/choose'}>
+            {i18n._(withSourceMessage(msg`Report an inaccuracy`, `Report an inaccuracy`))}
+          </ReportLink>
+        )}
       </SourceNote>
     </div>
   );

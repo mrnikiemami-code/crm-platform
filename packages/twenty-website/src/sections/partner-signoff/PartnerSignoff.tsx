@@ -1,4 +1,5 @@
 import { msg } from '@lingui/core/macro';
+import { withSourceMessage } from '@/platform/i18n/with-source-message';
 
 import { BecomePartnerButton } from '@/partner-application';
 import { getServerI18n } from '@/platform/i18n/get-server-i18n';
@@ -10,9 +11,9 @@ export function PartnerSignoff() {
   return (
     <Signoff
       body={i18n._(
-        msg`We certify real builders only. Every application is reviewed against a shipped Twenty project — send yours with proof.`,
+        withSourceMessage(msg`Include evidence of a delivered CRM project when submitting your application.`, `Include evidence of a delivered CRM project when submitting your application.`),
       )}
-      heading={i18n._(msg`Ready to grow *with Twenty?*`)}
+      heading={i18n._(withSourceMessage(msg`Ready to grow *with CRM?*`, `Ready to grow *with CRM?*`))}
       scheme="light"
     >
       <BecomePartnerButton label={msg`Become a partner`} />

@@ -1,4 +1,5 @@
 import { msg } from '@lingui/core/macro';
+import { withSourceMessage } from '@/platform/i18n/with-source-message';
 import { styled } from '@linaria/react';
 
 import { getServerI18n } from '@/platform/i18n/get-server-i18n';
@@ -37,7 +38,7 @@ export function PricingIntro() {
       </HeadingMeasure>
       <BodyMeasure>
         <Body muted size="sm">
-          {i18n._(msg`Start your free trial today\nwithout credit card.`)}
+          {i18n._(withSourceMessage(msg`Reference plan information only; confirm current pricing, features and availability with your installation operator.`, `Reference plan information only; confirm current pricing, features and availability with your installation operator.`))}
         </Body>
       </BodyMeasure>
     </HeadingPair>

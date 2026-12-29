@@ -1,4 +1,5 @@
 import { msg } from '@lingui/core/macro';
+import { withSourceMessage } from '@/platform/i18n/with-source-message';
 import { styled } from '@linaria/react';
 import { Fragment } from 'react';
 
@@ -90,7 +91,7 @@ export function FooterBottom({ socialLinks }: { socialLinks: readonly FooterSoci
   return (
     <BottomGrid>
       <CopyrightRow>
-        <Copyright>{i18n._(msg`© ${year} – Twenty`)}</Copyright>
+        <Copyright>CRM · {i18n._(msg`© ${year} – Twenty`)} ({i18n._(withSourceMessage(msg`upstream attribution`, 'upstream attribution'))})</Copyright>
         <LocaleSwitcher />
       </CopyrightRow>
       {socialLinks.length > 0 && (

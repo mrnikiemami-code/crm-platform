@@ -1,4 +1,5 @@
 import { msg } from '@lingui/core/macro';
+import { withSourceMessage } from '@/platform/i18n/with-source-message';
 import { styled } from '@linaria/react';
 
 import { BecomePartnerButton } from '@/partner-application';
@@ -61,7 +62,7 @@ export function PartnerBecomeStrip() {
       <BecomeRow>
         <BecomeCopy>
           <Heading as="h2" size="xs" weight="regular">
-            {i18n._(msg`Want to *offer* Twenty services?`)}
+            {i18n._(withSourceMessage(msg`Want to *offer* CRM services?`, `Want to *offer* CRM services?`))}
           </Heading>
           <Body muted size="sm">
             {i18n._(

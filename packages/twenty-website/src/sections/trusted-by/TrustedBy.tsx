@@ -1,4 +1,5 @@
 import { msg } from '@lingui/core/macro';
+import { withSourceMessage } from '@/platform/i18n/with-source-message';
 import { Trans } from '@lingui/react/macro';
 import { styled } from '@linaria/react';
 
@@ -159,14 +160,14 @@ export function TrustedBy({ scheme = 'light' }: { scheme?: Scheme }) {
 
   return (
     <SectionShell
-      ariaLabel={i18n._(msg`Trusted by leading organizations`)}
+      ariaLabel={i18n._(withSourceMessage(msg`Organizations referenced in the upstream project`, `Organizations referenced in the upstream project`))}
       scheme={scheme}
     >
       <Card>
         <CornerMarkers />
         <LabelCell>
           <MonoLabel>
-            <Trans>trusted by</Trans>
+            <Trans>Upstream references</Trans>
           </MonoLabel>
         </LabelCell>
         <LogosCell>
@@ -179,7 +180,7 @@ export function TrustedBy({ scheme = 'light' }: { scheme?: Scheme }) {
         <CountCell>
           <PeopleGroupMark sizePx={14} />
           <MonoLabel>
-            <Trans>+10k others</Trans>
+            <Trans>Historical examples</Trans>
           </MonoLabel>
         </CountCell>
       </Card>

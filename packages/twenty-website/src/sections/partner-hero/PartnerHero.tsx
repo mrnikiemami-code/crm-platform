@@ -1,4 +1,5 @@
 import { msg } from '@lingui/core/macro';
+import { withSourceMessage } from '@/platform/i18n/with-source-message';
 import { styled } from '@linaria/react';
 
 import { BecomePartnerButton } from '@/partner-application';
@@ -109,7 +110,7 @@ export function PartnerHero() {
           <BodyMeasure>
             <Body muted size="sm">
               {i18n._(
-                msg`Get certified as a Twenty partner: a vetted badge, a directory profile your clients can check, and matched client briefs for the best partners.`,
+                withSourceMessage(msg`Apply to the CRM partner directory to showcase your implementation experience and the services you offer.`, `Apply to the CRM partner directory to showcase your implementation experience and the services you offer.`),
               )}
             </Body>
           </BodyMeasure>

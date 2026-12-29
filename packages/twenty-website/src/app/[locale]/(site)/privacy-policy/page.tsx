@@ -1,4 +1,5 @@
 import { msg } from '@lingui/core/macro';
+import { withSourceMessage } from '@/platform/i18n/with-source-message';
 
 import { getCommunityStats } from '@/platform/community';
 import {
@@ -42,7 +43,8 @@ export default async function PrivacyPolicyPage({
       />
       <Menu communityStats={communityStats} />
       <main>
-        <LegalDocument title={i18n._(msg`Privacy Policy`)}>
+        <LegalDocument title={i18n._(withSourceMessage(msg`Original Privacy Policy — reference`, `Original Privacy Policy — reference`))}>
+          <p role="note">{i18n._(withSourceMessage(msg`Historical upstream document. The original parties and terms are preserved; confirm the applicable agreement with your CRM operator.`, `Historical upstream document. The original parties and terms are preserved; confirm the applicable agreement with your CRM operator.`))}</p>
           <PrivacyPolicyDocument />
         </LegalDocument>
       </main>

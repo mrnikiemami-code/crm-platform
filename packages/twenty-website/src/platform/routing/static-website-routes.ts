@@ -229,35 +229,47 @@ export const STATIC_WEBSITE_ROUTES: readonly WebsiteRoute[] = [
   {
     changeFrequency: 'monthly',
     description: withSourceMessage(
-      msg`Browse customer stories and CRM implementation examples.`,
-      "Browse customer stories and CRM implementation examples.",
+      withSourceMessage(msg`Browse historical upstream CRM implementation examples.`, `Browse historical upstream CRM implementation examples.`),
+      "Browse historical upstream CRM implementation examples.",
     ),
     id: 'customers',
     indexed: true,
     path: '/customers',
     priority: 0.7,
     title: withSourceMessage(
-      msg`CRM Customer Stories`,
-      "CRM Customer Stories",
+      withSourceMessage(msg`CRM Reference Case Studies`, `CRM Reference Case Studies`),
+      "CRM Reference Case Studies",
     ),
   },
   {
     changeFrequency: 'yearly',
-    description: msg`How Twenty collects, uses, and protects your data — our GDPR- and CCPA-compliant privacy policy.`,
+    description: withSourceMessage(
+      msg`Historical upstream privacy policy for reference; confirm the applicable privacy policy with your CRM operator.`,
+      `Historical upstream privacy policy for reference; confirm the applicable privacy policy with your CRM operator.`,
+    ),
     id: 'privacyPolicy',
-    indexed: true,
+    indexed: false,
     path: '/privacy-policy',
     priority: 0.3,
-    title: msg`Privacy Policy | Twenty`,
+    title: withSourceMessage(
+      msg`Original Privacy Policy | CRM Reference`,
+      `Original Privacy Policy | CRM Reference`,
+    ),
   },
   {
     changeFrequency: 'yearly',
-    description: msg`The terms governing your use of Twenty and its open source CRM services.`,
+    description: withSourceMessage(
+      msg`Historical upstream terms of service; confirm the applicable agreement with your CRM operator.`,
+      `Historical upstream terms of service; confirm the applicable agreement with your CRM operator.`,
+    ),
     id: 'terms',
-    indexed: true,
+    indexed: false,
     path: '/terms',
     priority: 0.3,
-    title: msg`Terms of Service | Twenty`,
+    title: withSourceMessage(
+      msg`Original Terms of Service | CRM Reference`,
+      `Original Terms of Service | CRM Reference`,
+    ),
   },
   {
     // Post-checkout license activation: noindex (a utility route reached only

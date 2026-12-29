@@ -1,8 +1,12 @@
 import { msg } from '@lingui/core/macro';
+import { withSourceMessage } from '@/platform/i18n/with-source-message';
 
 export const CLIENT_BRIEF_COPY = {
   title: msg`Tell us what you need\n*We'll find the right partner*`,
-  subtitle: msg`Share your CRM project brief and our team will match you with a certified Twenty partner.`,
+  subtitle: withSourceMessage(
+    msg`Share your CRM project brief to request help finding an implementation partner.`,
+    `Share your CRM project brief to request help finding an implementation partner.`,
+  ),
   back: msg`← Back`,
   next: msg`Continue →`,
   skip: msg`Skip for now`,
@@ -46,7 +50,7 @@ export const CLIENT_BRIEF_COPY = {
     identity: msg`You`,
   },
   hostingOptions: {
-    cloud: msg`Cloud (Twenty-hosted)`,
+    cloud: withSourceMessage(msg`Cloud-hosted`, `Cloud-hosted`),
     selfHosting: msg`Self-hosting`,
   },
 };

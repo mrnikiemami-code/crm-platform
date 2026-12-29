@@ -1,9 +1,11 @@
 import { msg } from '@lingui/core/macro';
+import { withSourceMessage } from '@/platform/i18n/with-source-message';
 import { css } from '@linaria/core';
 import { styled } from '@linaria/react';
 import NextImage from 'next/image';
 
 import { getServerI18n } from '@/platform/i18n/get-server-i18n';
+import { getWebsiteShellConfig } from '@/platform/website-shell-config';
 import {
   color,
   FONT_WEIGHT,
@@ -22,7 +24,7 @@ import {
 } from './compare-data';
 
 const TWENTY_CARD_ICON = {
-  alt: 'Twenty Organization plan icon',
+  alt: 'Reference plan icon',
   src: '/images/pricing/plans/organization-icon.webp',
   widthPx: 80,
 };
@@ -230,6 +232,7 @@ export function CompareReceipt({
 }) {
   const i18n = getServerI18n();
   const { receipt } = comparison;
+  const { appWelcome } = getWebsiteShellConfig();
 
   return (
     <ReceiptScope>
@@ -272,7 +275,7 @@ export function CompareReceipt({
                 size="xs"
                 weight="light"
               >
-                Twenty
+                {i18n._(withSourceMessage(msg`Reference plan`, `Reference plan`))}
               </Heading>
               <PriceLine>
                 <Heading as="h4" family="sans" size="sm" weight="regular">
@@ -296,13 +299,15 @@ export function CompareReceipt({
           <CardRule />
           <ReceiptLines lines={receipt.twentyLines} />
           <PerUserLine>{i18n._(receipt.twentyPerUser)}</PerUserLine>
-          <CtaRow>
-            <Button
-              href="https://app.twenty.com/welcome"
-              label={i18n._(msg`Start for free`)}
-              variant="filled"
-            />
-          </CtaRow>
+          {appWelcome !== undefined && (
+            <CtaRow>
+              <Button
+                href={appWelcome}
+                label={i18n._(withSourceMessage(msg`Get started`, `Get started`))}
+                variant="filled"
+              />
+            </CtaRow>
+          )}
         </CardShell>
       </CardsGrid>
       <FairPlayBlock>

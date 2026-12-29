@@ -34,7 +34,7 @@ export default async function WhyTwentyPage({
         data={buildBreadcrumbListJsonLd(
           [
             { name: 'Home', path: '/' },
-            { name: 'Why Twenty', path: '/why-twenty' },
+            { name: 'Why CRM', path: '/why-twenty' },
           ],
           locale,
         )}

@@ -33,7 +33,7 @@ export const partnerApplicationRequestSchema = z.strictObject({
   skills: z.array(z.string().trim().min(1)).optional(),
   twentyExperience: z
     .array(z.enum(twentyExperienceValues))
-    .min(1, { error: 'Select at least one Twenty experience area.' }),
+    .min(1, { error: 'Select at least one CRM experience area.' }),
   twentyExperienceNotes: z
     .string()
     .trim()

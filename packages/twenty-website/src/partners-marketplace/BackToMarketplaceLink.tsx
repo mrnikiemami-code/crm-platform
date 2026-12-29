@@ -1,6 +1,7 @@
 'use client';
 
 import { msg } from '@lingui/core/macro';
+import { withSourceMessage } from '@/platform/i18n/with-source-message';
 import { useLingui } from '@lingui/react';
 import { styled } from '@linaria/react';
 
@@ -25,7 +26,7 @@ export function BackToMarketplaceLink() {
 
   return (
     <BackLink href={`/partners#${PARTNER_DIRECTORY_ANCHOR_ID}`}>
-      {i18n._(msg`← Twenty partners`)}
+      {i18n._(withSourceMessage(msg`← CRM partners`, `← CRM partners`))}
     </BackLink>
   );
 }

@@ -1,4 +1,5 @@
 import { msg } from '@lingui/core/macro';
+import { withSourceMessage } from '@/platform/i18n/with-source-message';
 
 import { TWENTY_EXPERIENCE_NOTES_MIN_LENGTH } from './data/twenty-experience-notes-min-length';
 
@@ -42,13 +43,22 @@ export const PARTNER_APPLICATION_COPY = {
     skills: msg`Technical skills`,
     skillsHint: msg`Tools, technologies and industries you specialize in. Press Enter or comma to add.`,
     skillsPlaceholder: msg`e.g. n8n, Shopify, Real estate…`,
-    twentyExperience: msg`What you've built in Twenty *`,
+    twentyExperience: withSourceMessage(
+      msg`What you've built with CRM *`,
+      `What you've built with CRM *`,
+    ),
     twentyExperienceHint: msg`Select every area you used in a real project — not what you offer, what you actually did.`,
     twentyExperienceNotes: msg`Tell us about the implementation *`,
-    twentyExperienceNotesHint: msg`Describe a real Twenty project (customer or internal): who it was for, what you built, and how you used the areas you selected. Min. ${TWENTY_EXPERIENCE_NOTES_MIN_LENGTH} characters.`,
+    twentyExperienceNotesHint: withSourceMessage(
+      msg`Describe a real CRM implementation (customer or internal): who it was for, what you built, and how you used the areas you selected. Min. ${TWENTY_EXPERIENCE_NOTES_MIN_LENGTH} characters.`,
+      `Describe a real CRM implementation (customer or internal): who it was for, what you built, and how you used the areas you selected. Min. ${TWENTY_EXPERIENCE_NOTES_MIN_LENGTH} characters.`,
+    ),
     twentyExperienceNotesPlaceholder: msg`Who it was for, what you built, which of the four areas you used…`,
     twentyExperienceProofLink: msg`Proof URL *`,
-    twentyExperienceProofLinkHint: msg`Best proof first: a live Twenty instance URL, a public repo, or a YouTube link. Loom, Drive and file links are accepted but slower to review.`,
+    twentyExperienceProofLinkHint: withSourceMessage(
+      msg`Best proof first: a live CRM instance URL, a public repo, or a YouTube link. Loom, Drive and file links are accepted but slower to review.`,
+      `Best proof first: a live CRM instance URL, a public repo, or a YouTube link. Loom, Drive and file links are accepted but slower to review.`,
+    ),
     hourlyRate: msg`Hourly rate *`,
     hourlyRatePlaceholder: msg`150`,
     projectBudgetMin: msg`Minimum project budget *`,

@@ -1,5 +1,6 @@
 import { styled } from '@linaria/react';
 import { msg } from '@lingui/core/macro';
+import { withSourceMessage } from '@/platform/i18n/with-source-message';
 
 import { PeopleGroupMark } from '@/icons';
 import { getServerI18n } from '@/platform/i18n/get-server-i18n';
@@ -166,20 +167,20 @@ export function CaseStudyPromo() {
         </VisualColumn>
 
         <TextColumn>
-          <Eyebrow>{i18n._(msg`Customer Stories`)}</Eyebrow>
+          <Eyebrow>{i18n._(withSourceMessage(msg`Reference stories`, `Reference stories`))}</Eyebrow>
           <Heading size="lg" weight="light">
-            {i18n._(msg`How teams\n*built with Twenty*`)}
+            {i18n._(withSourceMessage(msg`Explore *reference case studies*`, `Explore *reference case studies*`))}
           </Heading>
           <BodyMeasure>
             <Body muted size="sm">
               {i18n._(
-                msg`Meet the teams who shaped Twenty into their own CRM with self-hosted deployments, AI-assisted workflows, and API-first product stacks.`,
+                withSourceMessage(msg`Historical upstream projects illustrate self-hosting, workflows and API integrations. They are not claims about customers of this CRM.`, `Historical upstream projects illustrate self-hosting, workflows and API integrations. They are not claims about customers of this CRM.`),
               )}
             </Body>
           </BodyMeasure>
           <Button
             href="/customers"
-            label={i18n._(msg`Explore customer stories`)}
+            label={i18n._(withSourceMessage(msg`Explore reference stories`, `Explore reference stories`))}
             variant="outlined"
           />
         </TextColumn>

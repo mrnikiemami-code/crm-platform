@@ -1,5 +1,6 @@
 import { type MessageDescriptor } from '@lingui/core';
 import { msg } from '@lingui/core/macro';
+import { withSourceMessage } from '@/platform/i18n/with-source-message';
 
 import { type WebsiteShellConfig } from '@/platform/website-shell-config';
 import { type PlansHostingMode } from '@/pricing-state';
@@ -69,7 +70,7 @@ const ORGANIZATION_BULLETS_SELF_HOST = [
   msg`Custom AI models`,
   msg`Row-level permissions`,
   msg`SAML/OIDC SSO`,
-  msg`Twenty team support`,
+  withSourceMessage(msg`Support (confirm availability)`, `Support (confirm availability)`),
 ];
 
 const ENTERPRISE_BULLETS_CLOUD = [

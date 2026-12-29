@@ -1,4 +1,5 @@
 import { msg } from '@lingui/core/macro';
+import { withSourceMessage } from '@/platform/i18n/with-source-message';
 
 import { getCommunityStats } from '@/platform/community';
 import {
@@ -42,7 +43,8 @@ export default async function TermsPage({
       />
       <Menu communityStats={communityStats} />
       <main>
-        <LegalDocument title={i18n._(msg`Terms of Service`)}>
+        <LegalDocument title={i18n._(withSourceMessage(msg`Original Terms of Service — reference`, `Original Terms of Service — reference`))}>
+          <p role="note">{i18n._(withSourceMessage(msg`Historical upstream document. The original parties and terms are preserved; confirm the applicable agreement with your CRM operator.`, `Historical upstream document. The original parties and terms are preserved; confirm the applicable agreement with your CRM operator.`))}</p>
           <TermsDocument />
         </LegalDocument>
       </main>
