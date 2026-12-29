@@ -2,22 +2,12 @@ name: CRM R13 built visual assets
 on:
   workflow_dispatch:
   push:
-    branches: ['audit/issue-6-record-access-7fb3f3b98e3']
-    paths:
-      - 'scripts/crm-release-inventory.cjs'
-      - '.github/workflows/crm-r13-visuals.yml'
-      - 'scripts/check-r13-*.mjs'
-      - 'scripts/check-crm-assets*.mjs'
-      - 'scripts/generate-crm-website-artwork.py'
-      - 'packages/twenty-front/**'
-      - 'packages/twenty-website/**'
-      - 'packages/twenty-ui/**'
-      - 'packages/twenty-shared/**'
+    branches: ['integration/verify-pr7-06b3d1d1bc']
 permissions:
   contents: read
 jobs:
   visuals:
-    if: github.repository == 'mrnikiemami-code/crm-platform' && github.ref == 'refs/heads/audit/issue-6-record-access-7fb3f3b98e3'
+    if: github.repository == 'mrnikiemami-code/crm-platform' && github.ref == 'refs/heads/integration/verify-pr7-06b3d1d1bc'
     strategy:
       fail-fast: false
       matrix:
@@ -34,6 +24,7 @@ jobs:
       - run: git config --global core.symlinks false
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
         with:
+          ref: 06b3d1d1bcd39cbe8338abdb6441cdca38bed1fd
           persist-credentials: false
       - uses: ./.github/actions/yarn-install
       - name: Source inventory and regressions
@@ -61,10 +52,10 @@ jobs:
           path: r13-screenshots/
           if-no-files-found: ignore
       - name: Inventory ${{ matrix.target }} files and distribution indicators
-        run: node scripts/crm-release-inventory.cjs ${{ matrix.target }}
+        run: GITHUB_SHA=06b3d1d1bcd39cbe8338abdb6441cdca38bed1fd node scripts/crm-release-inventory.cjs ${{ matrix.target }}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: crm-visual-inventory-${{ matrix.target }}-${{ github.sha }}
+          name: crm-visual-inventory-${{ matrix.target }}-06b3d1d1bcd39cbe8338abdb6441cdca38bed1fd
           path: inventory-${{ matrix.target }}.jsonl
           if-no-files-found: error
           retention-days: 30

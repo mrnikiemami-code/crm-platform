@@ -2,20 +2,12 @@ name: CRM R04 Marketplace integration
 on:
   workflow_dispatch:
   push:
-    branches: ['audit/issue-6-record-access-7fb3f3b98e3']
-    paths:
-      - '.github/workflows/crm-r04-integration.yml'
-      - 'packages/twenty-server/src/engine/core-modules/application/**'
-      - 'packages/twenty-server/src/engine/core-modules/logic-function/**'
-      - 'packages/twenty-server/src/block-upstream-hosts.ts'
-      - 'packages/twenty-server/src/engine/core-modules/dpa/**'
-      - 'packages/twenty-server/test/integration/graphql/suites/dpa/**'
-      - 'scripts/check-marketplace-npm-install.mjs'
+    branches: ['integration/verify-pr7-06b3d1d1bc']
 permissions:
   contents: read
 jobs:
   integration:
-    if: github.ref == 'refs/heads/audit/issue-6-record-access-7fb3f3b98e3'
+    if: github.ref == 'refs/heads/integration/verify-pr7-06b3d1d1bc'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     services:
@@ -57,6 +49,7 @@ jobs:
       - run: git config --global core.symlinks false
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
         with:
+          ref: 06b3d1d1bcd39cbe8338abdb6441cdca38bed1fd
           persist-credentials: false
       - uses: ./.github/actions/yarn-install
       - name: Synthetic test configuration only
