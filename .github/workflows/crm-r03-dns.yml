@@ -9,6 +9,8 @@ on:
       - 'scripts/check-crm-dns.mjs'
       - 'packages/twenty-shared/src/utils/isBlockedOutboundHost.ts'
       - 'packages/twenty-docker/docker-compose.yml'
+      - 'packages/twenty-docker/scripts/**'
+      - 'packages/twenty-docker/.env.example'
       - 'packages/twenty-docker/helm/twenty/**'
 permissions:
   contents: read
@@ -31,7 +33,24 @@ jobs:
           node scripts/crm-dns-policy.mjs compose 172.30.249.10 > /tmp/compose.json
           docker compose -f packages/twenty-docker/docker-compose.yml -f /tmp/compose.json config --quiet
           node scripts/crm-dns-policy.mjs helm 10.96.0.77 crm > /tmp/values.json
-          helm template crm packages/twenty-docker/helm/twenty -n crm -f /tmp/values.json > /tmp/rendered
+          chart=packages/twenty-docker/helm/twenty
+          if helm template crm "$chart" >/dev/null 2>/tmp/db-error; then exit 1; fi
+          grep -q 'Set db.internal.image.repository' /tmp/db-error
+          helm template crm "$chart" -n crm -f /tmp/values.json --set db.internal.image.repository=registry.invalid/crm-spilo > /tmp/rendered
+          grep -q 'registry.invalid/crm-spilo:' /tmp/rendered
+          # Stub only local image inspection. Render with the actual Compose CLI.
+          real_docker=$(command -v docker)
+          docker() {
+            if [[ "$*" = 'image inspect crm-platform:local' ]]; then return 0; fi
+            "$real_docker" "$@"
+          }
+          export real_docker
+          export -f docker
+          printf '%s\n' "$RUNNER_TEMP/new-crm" 3999 n | bash packages/twenty-docker/scripts/1-click.sh
+          docker compose --project-directory "$RUNNER_TEMP/new-crm" -f "$RUNNER_TEMP/new-crm/docker-compose.yml" config --images | grep -qx 'crm-platform:local'
+          grep -qx 'SERVER_URL=http://localhost:3999' "$RUNNER_TEMP/new-crm/.env"
+          rm "$RUNNER_TEMP/new-crm/.env"
+          unset -f docker
           grep -q '10.96.0.77' /tmp/rendered
           node scripts/crm-dns-policy.mjs resolver 10.96.0.77 crm > /tmp/resolver.json
           node scripts/crm-dns-policy.mjs patch 10.96.0.77 crm > /tmp/patch.json
