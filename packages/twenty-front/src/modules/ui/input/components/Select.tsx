@@ -68,6 +68,12 @@ export type SelectProps<Value extends SelectValue> = {
   value?: Value;
   withSearchInput?: boolean;
   remoteSearch?: RemoteSelectSearch;
+  optionsStatus?: {
+    loading: boolean;
+    hasError?: boolean;
+    errorMessage?: string;
+    onRetry?: () => void;
+  };
   needIconCheck?: boolean;
   pinnedOption?: SelectOption<Value>;
   callToActionButton?: CallToActionButton;
@@ -125,6 +131,7 @@ export const Select = <Value extends SelectValue>({
   value,
   withSearchInput,
   remoteSearch,
+  optionsStatus,
   needIconCheck,
   pinnedOption,
   callToActionButton,
@@ -182,6 +189,8 @@ export const Select = <Value extends SelectValue>({
   const isDisabled =
     disabledFromProps ||
     (!isDefined(remoteSearch) &&
+      !optionsStatus?.loading &&
+      !optionsStatus?.hasError &&
       options.length <= 1 &&
       !isDefined(pinnedOption) &&
       !isDefined(callToActionButton) &&
@@ -338,7 +347,10 @@ export const Select = <Value extends SelectValue>({
               {isDefined(pinnedOption) && isNonEmptyArray(filteredOptions) && (
                 <DropdownMenuSeparator />
               )}
-              {(isNonEmptyArray(filteredOptions) || isDefined(remoteSearch)) && (
+              {(isNonEmptyArray(filteredOptions) ||
+                isDefined(remoteSearch) ||
+                optionsStatus?.loading ||
+                optionsStatus?.hasError) && (
                 <DropdownMenuItemsContainer
                   hasMaxHeight
                   onScroll={
@@ -432,7 +444,7 @@ export const Select = <Value extends SelectValue>({
                       );
                     })}
                   </SelectableList>
-                  {remoteSearch?.loading && (
+                  {(remoteSearch?.loading || optionsStatus?.loading) && (
                     <StyledRemoteStatus role="status">
                       {t`Loading…`}
                     </StyledRemoteStatus>
@@ -441,6 +453,20 @@ export const Select = <Value extends SelectValue>({
                     <ListItem onClick={remoteSearch.onRetry}>
                       {t`Retry`}
                     </ListItem>
+                  )}
+                  {optionsStatus?.hasError && (
+                    <>
+                      {isDefined(optionsStatus.errorMessage) && (
+                        <StyledRemoteStatus role="alert">
+                          {optionsStatus.errorMessage}
+                        </StyledRemoteStatus>
+                      )}
+                      {isDefined(optionsStatus.onRetry) && (
+                        <ListItem onClick={optionsStatus.onRetry}>
+                          {t`Retry`}
+                        </ListItem>
+                      )}
+                    </>
                   )}
                   {isDefined(remoteSearch) &&
                     !remoteSearch.loading &&

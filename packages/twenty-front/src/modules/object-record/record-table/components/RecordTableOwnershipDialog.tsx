@@ -4,7 +4,7 @@ import { type FieldMetadataItem } from '@/object-metadata/types/FieldMetadataIte
 import { DEFAULT_MUTATION_BATCH_SIZE } from '@/object-record/constants/DefaultMutationBatchSize';
 import { useRefetchAggregateQueries } from '@/object-record/hooks/useRefetchAggregateQueries';
 import { useUpdateManyRecords } from '@/object-record/hooks/useUpdateManyRecords';
-import { RECORD_OWNERSHIP_ROLE_OPTIONS } from '@/object-record/record-table/graphql/queries/recordOwnershipRoleOptions';
+import { type RecordOwnershipRoleOptionsState } from '@/object-record/record-table/hooks/useRecordOwnershipRoleOptions';
 import { useResetTableRowSelection } from '@/object-record/record-table/hooks/internal/useResetTableRowSelection';
 import { useRecordsForSelect } from '@/object-record/select/hooks/useRecordsForSelect';
 import { DialogInstance } from '@/ui/layout/dialog/components/DialogInstance';
@@ -12,7 +12,6 @@ import { useDialog } from '@/ui/layout/dialog/hooks/useDialog';
 import { Select } from '@/ui/input/components/Select';
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
 import { CombinedGraphQLErrors } from '@apollo/client/errors';
-import { useQuery } from '@apollo/client/react';
 import { styled } from '@linaria/react';
 import { plural, t } from '@lingui/core/macro';
 import { useRef, useState } from 'react';
@@ -224,6 +223,7 @@ type RecordTableOwnershipDialogProps = {
   objectMetadataItem: EnrichedObjectMetadataItem;
   recordIds: string[];
   roleField?: FieldMetadataItem;
+  roleOptions: RecordOwnershipRoleOptionsState;
   memberField?: FieldMetadataItem;
   onClose: () => void;
 };
@@ -234,6 +234,7 @@ export const RecordTableOwnershipDialog = ({
   objectMetadataItem,
   recordIds,
   roleField,
+  roleOptions,
   memberField,
   onClose,
 }: RecordTableOwnershipDialogProps) => {
@@ -249,18 +250,32 @@ export const RecordTableOwnershipDialog = ({
     apiConfig?.mutationMaximumAffectedRecords ?? DEFAULT_MUTATION_BATCH_SIZE,
     QUERY_MAX_RECORDS,
   );
-  const { data, loading, error, refetch } = useQuery(
-    RECORD_OWNERSHIP_ROLE_OPTIONS,
-    {
-      skip: !isDefined(roleField),
-      variables: { objectMetadataId: objectMetadataItem.id },
-      fetchPolicy: 'network-only',
-    },
-  );
-  const [role, setRole] = useState(KEEP_OWNERSHIP);
+  const [roleSelection, setRoleSelection] = useState({
+    value: KEEP_OWNERSHIP,
+    label: t`Leave unchanged`,
+  });
+  const role = roleSelection.value;
   const [member, setMember] = useState(KEEP_OWNERSHIP);
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string>();
+
+  const isRoleSelectionValid =
+    role === KEEP_OWNERSHIP ||
+    (isDefined(roleOptions.options) &&
+      (role === CLEAR_OWNERSHIP
+        ? roleField?.isNullable === true
+        : roleOptions.options.some(({ id }) => id === role)));
+
+  const rolePickerOptions = [
+    { value: KEEP_OWNERSHIP, label: t`Leave unchanged` },
+    ...(roleField?.isNullable && isDefined(roleOptions.options)
+      ? [{ value: CLEAR_OWNERSHIP, label: t`Clear role` }]
+      : []),
+    ...(roleOptions.options ?? []).map(({ id, label }) => ({
+      value: id,
+      label,
+    })),
+  ];
 
   const updateInput: Record<string, string | null> = {};
   if (isDefined(roleField) && role !== KEEP_OWNERSHIP) {
@@ -274,6 +289,7 @@ export const RecordTableOwnershipDialog = ({
   const isTooManySelectedRecords = recordIds.length > maximumBatchSize;
   const isSaveDisabled =
     isSaving ||
+    !isRoleSelectionValid ||
     recordIds.length === 0 ||
     isTooManySelectedRecords ||
     Object.keys(updateInput).length === 0;
@@ -357,42 +373,37 @@ export const RecordTableOwnershipDialog = ({
                     label={t`Responsible role`}
                     appearance="form"
                     value={role}
-                    options={[
-                      { value: KEEP_OWNERSHIP, label: t`Leave unchanged` },
-                      ...(roleField.isNullable
-                        ? [{ value: CLEAR_OWNERSHIP, label: t`Clear role` }]
-                        : []),
-                      ...(data?.recordOwnershipRoleOptions ?? []).map(
-                        ({ id, label }) => ({ value: id, label }),
-                      ),
-                    ]}
+                    emptyOption={roleSelection}
+                    options={rolePickerOptions}
                     withSearchInput
                     fullWidth
                     dropdownWidthAuto
                     isDropdownInModal
                     needIconCheck
-                    disabled={isSaving || loading}
-                    onChange={setRole}
+                    disabled={isSaving}
+                    optionsStatus={{
+                      loading:
+                        roleOptions.loading && !isDefined(roleOptions.options),
+                      hasError: roleOptions.hasError,
+                      errorMessage: t`Could not load roles.`,
+                      onRetry: roleOptions.retry,
+                    }}
+                    onChange={(value) => {
+                      const option = rolePickerOptions.find(
+                        (item) => item.value === value,
+                      );
+
+                      if (isDefined(option)) {
+                        setRoleSelection(option);
+                      }
+                    }}
                   />
-                  {loading && (
-                    <StyledMessage role="status">
-                      {t`Loading roles…`}
-                    </StyledMessage>
-                  )}
-                  {isDefined(error) && (
-                    <div>
-                      <StyledMessage role="alert">
-                        {t`Could not load roles.`}
-                      </StyledMessage>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => void refetch().catch(() => undefined)}
-                        disabled={loading || isSaving}
-                      >
-                        {t`Retry`}
-                      </Button>
-                    </div>
+                  {!isRoleSelectionValid && !roleOptions.loading && (
+                    <StyledSaveError role="alert">
+                      {roleOptions.hasError
+                        ? t`Could not load roles.`
+                        : t`The selected role is no longer available. Choose another role.`}
+                    </StyledSaveError>
                   )}
                 </>
               )}

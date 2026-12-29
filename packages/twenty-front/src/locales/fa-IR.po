@@ -25637,3 +25637,8 @@ msgstr "تغییر مسئولیت ذخیره نشد. لطفاً دوباره ت�
 #: src/modules/object-record/record-table/components/RecordTableOwnershipDialog.tsx
 msgid "Ownership saved. Refresh the table to update its counts."
 msgstr "مسئولیت ذخیره شد. برای به‌روزرسانی تعداد رکوردها، جدول را تازه‌سازی کنید."
+
+#. js-lingui-id: jNT1y/
+#: src/modules/object-record/record-table/components/RecordTableOwnershipDialog.tsx
+msgid "The selected role is no longer available. Choose another role."
+msgstr "نقش انتخاب‌شده دیگر در دسترس نیست. نقش دیگری انتخاب کنید."

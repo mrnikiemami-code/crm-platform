@@ -63,3 +63,46 @@ describe('Select with remote search', () => {
     expect(onLoadMore).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('Select with preloaded local options', () => {
+  it('opens while a single option is loading and keeps local search after the list arrives', async () => {
+    const store = createStore();
+    const Wrapper = ({ children }: { children: ReactNode }) => (
+      <I18nProvider i18n={i18n}>
+        <JotaiProvider store={store}>{children}</JotaiProvider>
+      </I18nProvider>
+    );
+    const keep = { value: 'keep', label: 'Leave unchanged' };
+    const { rerender } = render(
+      <Select
+        dropdownId="local-preload"
+        options={[keep]}
+        value="keep"
+        withSearchInput
+        optionsStatus={{ loading: true }}
+      />,
+      { wrapper: Wrapper },
+    );
+
+    await userEvent.click(screen.getByText('Leave unchanged'));
+    expect(await screen.findByRole('status')).toHaveTextContent('Loading');
+
+    rerender(
+      <Select
+        dropdownId="local-preload"
+        options={[
+          keep,
+          { value: 'sales', label: 'Sales' },
+          { value: 'admin', label: 'Admin' },
+        ]}
+        value="keep"
+        withSearchInput
+        optionsStatus={{ loading: false }}
+      />,
+    );
+
+    await userEvent.type(await screen.findByPlaceholderText('Search'), 'Sales');
+    expect(screen.getByRole('option', { name: 'Sales' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'Admin' })).not.toBeInTheDocument();
+  });
+});

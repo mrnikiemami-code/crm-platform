@@ -5,6 +5,7 @@ import { isRecordFieldReadOnly } from '@/object-record/read-only/utils/isRecordF
 import { hasAnySoftDeleteFilterOnViewComponentSelector } from '@/object-record/record-filter/states/hasAnySoftDeleteFilterOnView';
 import { RecordTableDeleteButton } from '@/object-record/record-table/components/RecordTableDeleteButton';
 import { RecordTableOwnershipDialog } from '@/object-record/record-table/components/RecordTableOwnershipDialog';
+import { useRecordOwnershipRoleOptions } from '@/object-record/record-table/hooks/useRecordOwnershipRoleOptions';
 import { useRecordTableContextOrThrow } from '@/object-record/record-table/contexts/RecordTableContext';
 import { hasUserSelectedAllRowsComponentState } from '@/object-record/record-table/record-table-row/states/hasUserSelectedAllRowsFamilyState';
 import { selectedRowIdsComponentSelector } from '@/object-record/record-table/states/selectors/selectedRowIdsComponentSelector';
@@ -108,6 +109,10 @@ export const RecordTableSelectionActionsContent = ({
     isDefined(roleField) &&
     isDefined(memberField) &&
     (canEditRole || canEditMember);
+  const { roleOptions, refreshIfStale } = useRecordOwnershipRoleOptions({
+    objectMetadataId: objectMetadataItem.id,
+    enabled: canEditOwnership && canEditRole,
+  });
   const canDelete =
     showDeleteButton &&
     canUseWriteActions &&
@@ -133,6 +138,7 @@ export const RecordTableSelectionActionsContent = ({
               if (!hasExplicitSelection) {
                 return;
               }
+              refreshIfStale();
               setOwnershipRecordIds(selectedRecordIds);
               openDialog(ownershipDialogId);
             }}
@@ -173,6 +179,7 @@ export const RecordTableSelectionActionsContent = ({
           objectMetadataItem={objectMetadataItem}
           recordIds={ownershipRecordIds}
           roleField={canEditRole ? roleField : undefined}
+          roleOptions={roleOptions}
           memberField={canEditMember ? memberField : undefined}
           onClose={() => setOwnershipRecordIds([])}
         />

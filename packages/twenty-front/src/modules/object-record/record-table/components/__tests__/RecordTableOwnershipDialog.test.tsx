@@ -1,6 +1,7 @@
 import { type EnrichedObjectMetadataItem } from '@/object-metadata/types/EnrichedObjectMetadataItem';
 import { type FieldMetadataItem } from '@/object-metadata/types/FieldMetadataItem';
 import { RecordTableOwnershipDialog } from '@/object-record/record-table/components/RecordTableOwnershipDialog';
+import { type RecordOwnershipRoleOptionsState } from '@/object-record/record-table/hooks/useRecordOwnershipRoleOptions';
 import { i18n } from '@lingui/core';
 import { I18nProvider } from '@lingui/react';
 import { render, screen } from '@testing-library/react';
@@ -13,13 +14,6 @@ const mockEnqueueToast = jest.fn();
 const mockUseRecordsForSelect = jest.fn();
 let mockMaximumAffectedRecords = 100;
 
-jest.mock('@apollo/client/react', () => ({
-  useQuery: () => ({
-    data: {
-      recordOwnershipRoleOptions: [{ id: 'role-id', label: 'Sales' }],
-    },
-  }),
-}));
 jest.mock('@/object-record/hooks/useRefetchAggregateQueries', () => ({
   useRefetchAggregateQueries: () => ({
     refetchAggregateQueries: mockRefetchAggregateQueries,
@@ -58,11 +52,15 @@ jest.mock('@/ui/input/components/Select', () => ({
     options,
     onChange,
     remoteSearch,
+    disabled,
+    optionsStatus,
   }: {
     label: string;
     options: { value: string; label: string }[];
     onChange: (value: string) => void;
     remoteSearch?: { onOpenChange: (open: boolean) => void };
+    disabled?: boolean;
+    optionsStatus?: { loading: boolean };
   }) => {
     const { useState } = jest.requireActual<typeof import('react')>('react');
     const [open, setOpen] = useState(false);
@@ -72,6 +70,7 @@ jest.mock('@/ui/input/components/Select', () => ({
           type="button"
           role="combobox"
           aria-label={label}
+          disabled={disabled}
           onClick={() => {
             setOpen(true);
             remoteSearch?.onOpenChange(true);
@@ -79,6 +78,9 @@ jest.mock('@/ui/input/components/Select', () => ({
         >
           {label}
         </button>
+        {open && optionsStatus?.loading && (
+          <span role="status">Loading…</span>
+        )}
         {open &&
           options.map((option) => (
             <button
@@ -120,9 +122,16 @@ jest.mock('twenty-ui/primitives/surfaces', () => ({
   },
 }));
 
-const renderDialog = () => {
+const renderDialog = (
+  initialRoleOptions: RecordOwnershipRoleOptionsState = {
+    options: [{ id: 'role-id', label: 'Sales' }],
+    loading: false,
+    hasError: false,
+    retry: jest.fn(),
+  },
+) => {
   const onClose = jest.fn();
-  render(
+  const contents = (roleOptions: RecordOwnershipRoleOptionsState) => (
     <I18nProvider i18n={i18n}>
       <RecordTableOwnershipDialog
         dialogId="ownership-dialog-id"
@@ -135,6 +144,7 @@ const renderDialog = () => {
           } as EnrichedObjectMetadataItem
         }
         recordIds={['first-record', 'second-record']}
+        roleOptions={roleOptions}
         roleField={
           { name: 'responsibleRoleId', isNullable: true } as FieldMetadataItem
         }
@@ -143,9 +153,15 @@ const renderDialog = () => {
         }
         onClose={onClose}
       />
-    </I18nProvider>,
+    </I18nProvider>
   );
-  return { onClose };
+  const { rerender } = render(contents(initialRoleOptions));
+
+  return {
+    onClose,
+    updateRoleOptions: (roleOptions: RecordOwnershipRoleOptionsState) =>
+      rerender(contents(roleOptions)),
+  };
 };
 
 describe('RecordTableOwnershipDialog', () => {
@@ -157,6 +173,49 @@ describe('RecordTableOwnershipDialog', () => {
     mockRefetchAggregateQueries.mockReset().mockResolvedValue(undefined);
     mockEnqueueToast.mockClear();
     mockUseRecordsForSelect.mockClear();
+  });
+
+  it('opens the role picker immediately and displays roles as the preload completes', async () => {
+    const retry = jest.fn();
+    const { updateRoleOptions } = renderDialog({
+      options: undefined,
+      loading: true,
+      hasError: false,
+      retry,
+    });
+
+    const combo = screen.getByRole('combobox', { name: 'Responsible role' });
+    expect(combo).toBeEnabled();
+    await userEvent.click(combo);
+    expect(screen.getByRole('status')).toHaveTextContent('Loading');
+    expect(
+      screen.queryByRole('option', { name: 'Clear role' }),
+    ).not.toBeInTheDocument();
+
+    updateRoleOptions({
+      options: [{ id: 'role-id', label: 'Sales' }],
+      loading: false,
+      hasError: false,
+      retry,
+    });
+
+    await userEvent.click(screen.getByRole('option', { name: 'Sales' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(mockUpdateManyRecords).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the warm role options selectable during a background refresh', async () => {
+    renderDialog({
+      options: [{ id: 'role-id', label: 'Sales' }],
+      loading: true,
+      hasError: false,
+      retry: jest.fn(),
+    });
+    await userEvent.click(
+      screen.getByRole('combobox', { name: 'Responsible role' }),
+    );
+    await userEvent.click(screen.getByRole('option', { name: 'Sales' }));
+    expect(screen.getByRole('button', { name: 'Save changes' })).toBeEnabled();
   });
 
   it('sends the selected IDs and role in one request without changing the member', async () => {

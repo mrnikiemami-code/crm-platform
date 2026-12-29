@@ -8,6 +8,8 @@ import { EngineComponentKey } from '~/generated-metadata/graphql';
 
 const mockMountCommand = jest.fn();
 const mockOpenDialog = jest.fn();
+const mockRoleOptionsQuery = jest.fn();
+const mockRefetchRoleOptions = jest.fn();
 let mockSelectedRowIds: string[] = [];
 let mockHasUserSelectedAllRows = false;
 let mockIsDeletedView = false;
@@ -15,6 +17,9 @@ let mockIsSystem = false;
 let mockCanUpdate = true;
 let mockCanDelete = true;
 
+jest.mock('@apollo/client/react', () => ({
+  useQuery: (...args: unknown[]) => mockRoleOptionsQuery(...args),
+}));
 jest.mock('@/command-menu-item/engine-command/hooks/useMountCommand', () => ({
   useMountCommand: () => mockMountCommand,
 }));
@@ -32,6 +37,7 @@ jest.mock('@/object-record/record-table/contexts/RecordTableContext', () => ({
   useRecordTableContextOrThrow: () => ({
     recordTableId: 'table-id',
     objectMetadataItem: {
+      id: 'company-object-id',
       nameSingular: 'company',
       isActive: true,
       isSystem: mockIsSystem,
@@ -110,6 +116,44 @@ describe('RecordTableSelectionActions', () => {
     mockIsSystem = false;
     mockCanUpdate = true;
     mockCanDelete = true;
+    mockRefetchRoleOptions.mockResolvedValue(undefined);
+    mockRoleOptionsQuery.mockReturnValue({
+      data: { recordOwnershipRoleOptions: [{ id: 'role-id', label: 'Sales' }] },
+      loading: false,
+      refetch: mockRefetchRoleOptions,
+    });
+  });
+
+  it('loads authorized role options before any row is selected or the dialog opens', async () => {
+    mockSelectedRowIds = [];
+    const { rerender } = render(renderActions());
+
+    expect(mockRoleOptionsQuery).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        skip: false,
+        variables: { objectMetadataId: 'company-object-id' },
+        fetchPolicy: 'network-only',
+      }),
+    );
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    mockSelectedRowIds = ['first'];
+    rerender(renderActions());
+    await userEvent.click(screen.getByRole('button', { name: 'Edit ownership' }));
+
+    expect(mockRefetchRoleOptions).not.toHaveBeenCalled();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('does not request ownership roles for an unauthorized table', () => {
+    mockCanUpdate = false;
+    render(renderActions());
+
+    expect(mockRoleOptionsQuery).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ skip: true }),
+    );
   });
 
   it('opens ownership for a snapshot of the explicitly selected IDs', async () => {
