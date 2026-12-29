@@ -2,20 +2,12 @@ name: CRM R05 Enterprise lock
 on:
   workflow_dispatch:
   push:
-    branches: ['audit/issue-6-record-access-7fb3f3b98e3']
-    paths:
-      - '.github/workflows/crm-r05-enterprise-lock.yml'
-      - 'packages/twenty-server/src/engine/core-modules/enterprise/**'
-      - 'packages/twenty-server/src/engine/core-modules/twenty-config/**'
-      - 'packages/twenty-server/src/engine/core-modules/billing/stripe/stripe-sdk/**'
-      - 'packages/twenty-server/src/engine/guards/crm-enterprise-distribution.guard.ts'
-      - 'packages/twenty-website/src/app/api/enterprise/**'
-      - 'packages/twenty-website/src/platform/enterprise/**'
+    branches: ['integration/verify-pr7-20c70a641a']
 permissions:
   contents: read
 jobs:
   lock:
-    if: github.ref == 'refs/heads/audit/issue-6-record-access-7fb3f3b98e3'
+    if: github.ref == 'refs/heads/integration/verify-pr7-20c70a641a'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -25,6 +17,7 @@ jobs:
       - run: git config --global core.symlinks false
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
         with:
+          ref: 20c70a641a36abb736fd6df0c0901132d4b91037
           persist-credentials: false
       - uses: ./.github/actions/yarn-install
       - name: Build shared dependencies
@@ -40,3 +33,10 @@ jobs:
         run: |
           npx jest --config jest.config.mjs --selectProjects node --runInBand --runTestsByPath \
             src/platform/enterprise/crm-enterprise-distribution.test.ts
+
+      - name: Verify Cloud ownership rules
+        working-directory: packages/twenty-server
+        run: npx jest --config jest.config.mjs --runInBand --runTestsByPath src/engine/metadata-modules/object-metadata/utils/__tests__/build-record-ownership-flat-field-metadatas.util.spec.ts src/engine/twenty-orm/repository/record-ownership.spec.ts
+      - name: Verify Cloud ownership dialog
+        working-directory: packages/twenty-front
+        run: npx jest --config jest.config.mjs --runInBand --runTestsByPath src/modules/object-record/record-table/components/__tests__/RecordTableOwnershipDialog.test.tsx

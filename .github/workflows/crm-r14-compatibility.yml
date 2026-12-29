@@ -2,29 +2,19 @@ name: CRM R14 compatibility
 on:
   workflow_dispatch:
   push:
-    branches: ['audit/issue-6-record-access-7fb3f3b98e3']
-    paths:
-      - 'scripts/crm-release-inventory.cjs'
-      - '.github/workflows/crm-r14-compatibility.yml'
-      - 'scripts/check-r14-compatibility.mjs'
-      - 'scripts/check-crm-lambda.mjs'
-      - 'scripts/check-raw-node-egress.test.mjs'
-      - 'packages/twenty-front/src/**'
-      - 'packages/twenty-server/src/**'
-      - 'packages/twenty-shared/src/**'
-      - 'packages/twenty-ui/src/**'
-      - 'packages/twenty-emails/src/**'
+    branches: ['integration/verify-pr7-20c70a641a']
 permissions:
   contents: read
 jobs:
   fixtures:
-    if: github.repository == 'mrnikiemami-code/crm-platform' && github.ref == 'refs/heads/audit/issue-6-record-access-7fb3f3b98e3'
+    if: github.repository == 'mrnikiemami-code/crm-platform' && github.ref == 'refs/heads/integration/verify-pr7-20c70a641a'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - run: git config --global core.symlinks false
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
         with:
+          ref: 20c70a641a36abb736fd6df0c0901132d4b91037
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
@@ -39,7 +29,7 @@ jobs:
           node "$RUNNER_TEMP/r14/check-crm-lambda.mjs" "$GITHUB_WORKSPACE"
           node --experimental-transform-types --test scripts/check-raw-node-egress.test.mjs scripts/check-vendor-egress.test.mjs
   consumers:
-    if: github.repository == 'mrnikiemami-code/crm-platform' && github.ref == 'refs/heads/audit/issue-6-record-access-7fb3f3b98e3'
+    if: github.repository == 'mrnikiemami-code/crm-platform' && github.ref == 'refs/heads/integration/verify-pr7-20c70a641a'
     strategy:
       fail-fast: false
       matrix:
@@ -54,6 +44,7 @@ jobs:
       - run: git config --global core.symlinks false
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
         with:
+          ref: 20c70a641a36abb736fd6df0c0901132d4b91037
           persist-credentials: false
       - uses: ./.github/actions/yarn-install
       - name: Compile shared exports and consumer dependencies
@@ -72,10 +63,10 @@ jobs:
         if: matrix.target == 'server'
         run: yarn tsx --tsconfig packages/twenty-emails/tsconfig.json packages/twenty-emails/scripts/crm-r12-render.ts
       - name: Inventory ${{ matrix.target }} files and distribution indicators
-        run: node scripts/crm-release-inventory.cjs ${{ matrix.target }}
+        run: GITHUB_SHA=20c70a641a36abb736fd6df0c0901132d4b91037 node scripts/crm-release-inventory.cjs ${{ matrix.target }}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: crm-inventory-${{ matrix.target }}-${{ github.sha }}
+          name: crm-inventory-${{ matrix.target }}-20c70a641a36abb736fd6df0c0901132d4b91037
           path: inventory-${{ matrix.target }}.jsonl
           if-no-files-found: error
           retention-days: 30

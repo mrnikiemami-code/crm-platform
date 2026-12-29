@@ -2,7 +2,7 @@ name: CRM tracked-file inventory
 on:
   workflow_dispatch:
   push:
-    branches: ['audit/issue-6-record-access-7fb3f3b98e3']
+    branches: ['integration/verify-pr7-20c70a641a']
 permissions:
   contents: read
 jobs:
@@ -15,6 +15,7 @@ jobs:
       - run: git config --global core.symlinks false
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
         with:
+          ref: 20c70a641a36abb736fd6df0c0901132d4b91037
           persist-credentials: false
       - name: Check coverage (findings are a review queue, not G99 approval)
         run: |
@@ -50,15 +51,15 @@ jobs:
           git grep -IlEi 'getTwentyWebsiteUrl|<FooterNote|DpaAgreement|DpaTemplate|resolveDpa|twenty\.com/(legal|terms|privacy)|security@twenty\.com|/legal/dpa|\.well-known/security\.txt' -- 'packages/**/*.ts' 'packages/**/*.tsx' 'packages/**/*.js' 'packages/**/security.txt' ':!**/generated/**' ':!**/locales/**' || test "$?" = 1
           git ls-files | grep -Ei '/(notice(\.md|\.txt)?|security\.txt|[^/]*dpa[^/]*\.pdf)$' || test "$?" = 1
       - name: Inventory source files and distribution indicators
-        run: node scripts/crm-release-inventory.cjs source
+        run: GITHUB_SHA=20c70a641a36abb736fd6df0c0901132d4b91037 node scripts/crm-release-inventory.cjs source
       - name: Verify reviewed destination hashes
         run: |
-          node scripts/check-crm-disposition.cjs
+          GITHUB_SHA=20c70a641a36abb736fd6df0c0901132d4b91037 node scripts/check-crm-disposition.cjs
           node --test scripts/check-crm-release.test.cjs
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: crm-inventory-source-${{ github.sha }}
+          name: crm-inventory-source-20c70a641a36abb736fd6df0c0901132d4b91037
           path: |
             inventory-source.jsonl
             reviewed-source.jsonl
@@ -80,7 +81,7 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: g00-${{ github.sha }}
+          name: g00-20c70a641a36abb736fd6df0c0901132d4b91037
           path: |
             audited-sha.txt
             link-paths.txt
@@ -89,13 +90,14 @@ jobs:
           retention-days: 14
 
   api-origins:
-    if: github.repository == 'mrnikiemami-code/crm-platform' && github.ref == 'refs/heads/audit/issue-6-record-access-7fb3f3b98e3'
+    if: github.repository == 'mrnikiemami-code/crm-platform' && github.ref == 'refs/heads/integration/verify-pr7-20c70a641a'
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
       - run: git config --global core.symlinks false
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
         with:
+          ref: 20c70a641a36abb736fd6df0c0901132d4b91037
           persist-credentials: false
       - uses: ./.github/actions/yarn-install
       - name: Verify same and split API origins with loopback fixtures
@@ -111,6 +113,7 @@ jobs:
       - run: git config --global core.symlinks false
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
         with:
+          ref: 20c70a641a36abb736fd6df0c0901132d4b91037
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:

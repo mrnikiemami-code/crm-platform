@@ -2,20 +2,12 @@ name: CRM R13 authenticated visual smoke
 on:
   workflow_dispatch:
   push:
-    branches: ['audit/issue-6-record-access-7fb3f3b98e3']
-    paths:
-      - '.github/workflows/crm-r13-auth-visuals.yml'
-      - 'packages/twenty-e2e-testing/tests/authentication/crm-r13-brand.spec.ts'
-      - 'packages/twenty-front/src/utils/image/**'
-      - 'packages/twenty-front/src/pages/settings/legal/**'
-      - 'packages/twenty-server/src/engine/core-modules/auth/services/sign-in-up.service.ts'
-      - 'packages/twenty-front/src/modules/ui/navigation/navigation-drawer/**'
-      - 'packages/twenty-front/src/modules/ui/utilities/page-favicon/**'
+    branches: ['integration/verify-pr7-20c70a641a']
 permissions:
   contents: read
 jobs:
   browser:
-    if: github.repository == 'mrnikiemami-code/crm-platform' && github.ref == 'refs/heads/audit/issue-6-record-access-7fb3f3b98e3'
+    if: github.repository == 'mrnikiemami-code/crm-platform' && github.ref == 'refs/heads/integration/verify-pr7-20c70a641a'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -46,6 +38,7 @@ jobs:
       - run: git config --global core.symlinks false
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
         with:
+          ref: 20c70a641a36abb736fd6df0c0901132d4b91037
           persist-credentials: false
       - uses: ./.github/actions/yarn-install
       - name: Use the runner-provided Chrome
