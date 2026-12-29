@@ -118,21 +118,6 @@ const nextConfig: LinariaConfig = {
         permanent: true,
       },
       {
-        source: '/legal/privacy',
-        destination: '/privacy-policy',
-        permanent: true,
-      },
-      {
-        source: '/legal/terms',
-        destination: '/terms',
-        permanent: true,
-      },
-      {
-        source: '/legal/dpa',
-        destination: '/terms',
-        permanent: true,
-      },
-      {
         source: '/case-studies/9-dots-story',
         destination: '/customers/9dots',
         permanent: true,

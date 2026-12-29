@@ -242,36 +242,6 @@ export const STATIC_WEBSITE_ROUTES: readonly WebsiteRoute[] = [
     ),
   },
   {
-    changeFrequency: 'yearly',
-    description: withSourceMessage(
-      msg`Historical upstream privacy policy for reference; confirm the applicable privacy policy with your CRM operator.`,
-      `Historical upstream privacy policy for reference; confirm the applicable privacy policy with your CRM operator.`,
-    ),
-    id: 'privacyPolicy',
-    indexed: false,
-    path: '/privacy-policy',
-    priority: 0.3,
-    title: withSourceMessage(
-      msg`Original Privacy Policy | CRM Reference`,
-      `Original Privacy Policy | CRM Reference`,
-    ),
-  },
-  {
-    changeFrequency: 'yearly',
-    description: withSourceMessage(
-      msg`Historical upstream terms of service; confirm the applicable agreement with your CRM operator.`,
-      `Historical upstream terms of service; confirm the applicable agreement with your CRM operator.`,
-    ),
-    id: 'terms',
-    indexed: false,
-    path: '/terms',
-    priority: 0.3,
-    title: withSourceMessage(
-      msg`Original Terms of Service | CRM Reference`,
-      `Original Terms of Service | CRM Reference`,
-    ),
-  },
-  {
     // Post-checkout license activation: noindex (a utility route reached only
     // with a Stripe ?session_id=, excluded from the sitemap).
     changeFrequency: 'yearly',
