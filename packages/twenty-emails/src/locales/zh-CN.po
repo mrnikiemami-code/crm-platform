@@ -99,11 +99,6 @@ msgid "Full admin panel access: {fullAdminStatus}"
 msgstr "完整管理员面板访问权限：{fullAdminStatus}"
 
 #. js-lingui-explicit-id
-#: src/components/Footer.tsx
-msgid "Github"
-msgstr "Github"
-
-#. js-lingui-explicit-id
 #: src/emails/warn-suspended-workspace.email.tsx
 msgid "Good news first: your workspace <0>{workspaceDisplayName}</0> is only paused — none of your data is gone."
 msgstr "先说个好消息：您的工作区 <0>{workspaceDisplayName}</0> 只是被暂停了——您的数据一条都没有丢失。"
@@ -153,7 +148,7 @@ msgid "Impersonation: {impersonateStatus}"
 msgstr "模拟：{impersonateStatus}"
 
 #. js-lingui-explicit-id
-#: src/components/WhatIsTwenty.tsx
+#: src/components/AboutCrm.tsx
 msgid "It's a CRM, a software to help businesses manage their customer data and relationships efficiently."
 msgstr "它是一个 CRM 软件，帮助企业高效管理客户数据和关系。"
 
@@ -184,6 +179,11 @@ msgid "No action is needed if you'd like to continue. If you'd rather not renew,
 msgstr "如果您希望继续使用，无需执行任何操作。如果您不想续订，可以在此之前的任何时间取消。"
 
 #. js-lingui-explicit-id
+#: src/components/Footer.tsx
+msgid "Open the in-app help centre"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/emails/password-update-notify.email.tsx
 msgid "Password updated"
 msgstr "密码已更新"
@@ -197,6 +197,11 @@ msgstr "请在接下来的 {remainingDays} {dayOrDays} 内重新激活，您就�
 #: src/emails/warn-suspended-workspace.email.tsx
 msgid "Reactivate workspace"
 msgstr "重新激活工作区"
+
+#. js-lingui-explicit-id
+#: src/components/Footer.tsx
+msgid "Read the in-app user guide"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/emails/password-reset-link.email.tsx
@@ -224,14 +229,14 @@ msgid "Set your password 🗝"
 msgstr "设置您的密码 🗝"
 
 #. js-lingui-explicit-id
-#: src/emails/clean-suspended-workspace.email.tsx
-msgid "Start a new workspace"
-msgstr "创建新工作区"
-
-#. js-lingui-explicit-id
 #: src/emails/test.email.tsx
 msgid "Test email"
 msgstr "测试邮箱"
+
+#. js-lingui-explicit-id
+#: src/emails/send-email-verification-link.email.tsx
+msgid "Thanks for registering for an account on CRM! Before we get started, we just need to confirm that this is you. Click below to verify your email address."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/emails/password-update-notify.email.tsx
@@ -270,12 +275,12 @@ msgid "We don't like surprise charges, so here's a friendly heads up."
 msgstr "我们也不喜欢意外扣费，所以提前友好提醒您一下。"
 
 #. js-lingui-explicit-id
-#: src/components/Footer.tsx
-msgid "Website"
-msgstr "网站"
+#: src/emails/send-email-verification-link.email.tsx
+msgid "We received a request to change the email address associated with your CRM account. Click below to confirm this change."
+msgstr ""
 
 #. js-lingui-explicit-id
-#: src/components/WhatIsTwenty.tsx
+#: src/components/AboutCrm.tsx
 msgid "What is CRM?"
 msgstr "什么是 CRM？"
 

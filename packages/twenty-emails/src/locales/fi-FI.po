@@ -99,11 +99,6 @@ msgid "Full admin panel access: {fullAdminStatus}"
 msgstr "Täydet käyttöoikeudet hallintapaneeliin: {fullAdminStatus}"
 
 #. js-lingui-explicit-id
-#: src/components/Footer.tsx
-msgid "Github"
-msgstr "Github"
-
-#. js-lingui-explicit-id
 #: src/emails/warn-suspended-workspace.email.tsx
 msgid "Good news first: your workspace <0>{workspaceDisplayName}</0> is only paused — none of your data is gone."
 msgstr "Hyvät uutiset ensin: työtilasi <0>{workspaceDisplayName}</0> on vain keskeytetty — mitään tietoja ei ole kadonnut."
@@ -153,7 +148,7 @@ msgid "Impersonation: {impersonateStatus}"
 msgstr "Toisena käyttäjänä esiintyminen: {impersonateStatus}"
 
 #. js-lingui-explicit-id
-#: src/components/WhatIsTwenty.tsx
+#: src/components/AboutCrm.tsx
 msgid "It's a CRM, a software to help businesses manage their customer data and relationships efficiently."
 msgstr "Se on CRM, ohjelmisto, joka auttaa yrityksiä hallitsemaan asiakastietojaan ja -suhteitaan tehokkaasti."
 
@@ -184,6 +179,11 @@ msgid "No action is needed if you'd like to continue. If you'd rather not renew,
 msgstr "Mitään ei tarvitse tehdä, jos haluat jatkaa. Jos et halua uusia tilausta, voit peruuttaa sen milloin tahansa ennen sitä."
 
 #. js-lingui-explicit-id
+#: src/components/Footer.tsx
+msgid "Open the in-app help centre"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/emails/password-update-notify.email.tsx
 msgid "Password updated"
 msgstr "Salasana päivitetty"
@@ -197,6 +197,11 @@ msgstr "Aktivoi se uudelleen seuraavien {remainingDays} {dayOrDays} aikana, niin
 #: src/emails/warn-suspended-workspace.email.tsx
 msgid "Reactivate workspace"
 msgstr "Aktivoi työtila uudelleen"
+
+#. js-lingui-explicit-id
+#: src/components/Footer.tsx
+msgid "Read the in-app user guide"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/emails/password-reset-link.email.tsx
@@ -224,14 +229,14 @@ msgid "Set your password 🗝"
 msgstr "Aseta salasana 🗝"
 
 #. js-lingui-explicit-id
-#: src/emails/clean-suspended-workspace.email.tsx
-msgid "Start a new workspace"
-msgstr "Aloita uusi työtila"
-
-#. js-lingui-explicit-id
 #: src/emails/test.email.tsx
 msgid "Test email"
 msgstr "Testisähköposti"
+
+#. js-lingui-explicit-id
+#: src/emails/send-email-verification-link.email.tsx
+msgid "Thanks for registering for an account on CRM! Before we get started, we just need to confirm that this is you. Click below to verify your email address."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/emails/password-update-notify.email.tsx
@@ -270,12 +275,12 @@ msgid "We don't like surprise charges, so here's a friendly heads up."
 msgstr "Emme pidä yllättävistä veloituksista, joten tässä ystävällinen muistutus."
 
 #. js-lingui-explicit-id
-#: src/components/Footer.tsx
-msgid "Website"
-msgstr "Verkkosivusto"
+#: src/emails/send-email-verification-link.email.tsx
+msgid "We received a request to change the email address associated with your CRM account. Click below to confirm this change."
+msgstr ""
 
 #. js-lingui-explicit-id
-#: src/components/WhatIsTwenty.tsx
+#: src/components/AboutCrm.tsx
 msgid "What is CRM?"
 msgstr "Mikä on CRM?"
 

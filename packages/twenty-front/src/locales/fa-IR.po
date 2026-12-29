@@ -1489,6 +1489,11 @@ msgstr "افزودن کارت اعتباری"
 msgid "Add Credit Card"
 msgstr "افزودن کارت اعتباری"
 
+#. js-lingui-id: pASLW6
+#: src/modules/settings/mcp-and-apis/utils/buildMcpSetupCategories.tsx
+msgid "Add CRM as a Streamable HTTP extension in Goose."
+msgstr "CRM را در Goose به‌عنوان افزونه Streamable HTTP اضافه کنید."
+
 #. js-lingui-id: TXurH0
 #: src/modules/settings/domains/components/SettingsPublicDomainsListCard.tsx
 #: src/modules/settings/domains/components/SettingsPublicDomainsListCard.tsx
@@ -1784,11 +1789,6 @@ msgstr "افزودن به علاقه‌مندی‌ها"
 #: src/modules/settings/unsubscribe-topics/components/SettingsWorkspaceUnsubscribeTopicSection.tsx
 msgid "Add topic"
 msgstr "افزودن موضوع"
-
-#. js-lingui-id: pASLW6
-#: src/modules/settings/mcp-and-apis/utils/buildMcpSetupCategories.tsx
-msgid "Add CRM as a Streamable HTTP extension in Goose."
-msgstr "CRM را در Goose به‌عنوان افزونه Streamable HTTP اضافه کنید."
 
 #. js-lingui-id: XnwceV
 #: src/pages/settings/applications/components/SettingsApplicationRegistrationRedirectURIsInput.tsx
@@ -2672,7 +2672,6 @@ msgid "An object with this name already exists"
 msgstr "موجودیتی با این نام از قبل وجود دارد"
 
 #. js-lingui-id: HZFm5R
-#: src/modules/auth/sign-in-up/components/FooterNote.tsx
 #: src/modules/settings/roles/role-settings/components/SettingsRoleSettingsDeleteRoleConfirmationModalSubtitle.tsx
 #: src/utils/date-utils.ts
 msgid "and"
@@ -2928,6 +2927,11 @@ msgstr "برنامه با موفقیت نصب شد."
 #: src/modules/settings/event-logs/components/EventLogTableSelector.tsx
 msgid "Application Logs"
 msgstr "گزارش‌های برنامه"
+
+#. js-lingui-id: sFlaQX
+#: src/pages/settings/applications/components/SettingsClaimApplicationSection.tsx
+msgid "Application not found. Sync the catalog and try again."
+msgstr "برنامه پیدا نشد. فهرست برنامه‌ها را همگام کنید و دوباره تلاش کنید."
 
 #. js-lingui-id: l/T809
 #: src/pages/settings/applications/SettingsAvailableApplicationDetails.tsx
@@ -3484,11 +3488,6 @@ msgstr "هنگام دریافت یا ارسال ایمیل، به‌طور خو�
 msgid "Automatically install this app on every newly created workspace"
 msgstr "نصب خودکار این برنامه روی هر فضای کاری تازه‌ساخته"
 
-#. js-lingui-id: YkjV3M
-#: src/pages/settings/ai/components/SettingsAiModelTiersPreview.tsx
-msgid "Selected automatically for this mode."
-msgstr "برای این حالت به‌صورت خودکار انتخاب می‌شود."
-
 #. js-lingui-id: XFGV21
 #: src/pages/settings/applications/tabs/SettingsApplicationAutoUpdateSection.tsx
 msgid "Automatically upgrade this application when a new version is published"
@@ -3826,11 +3825,6 @@ msgstr "مرور گفتگوهای هوش مصنوعی در همه فضاهای �
 msgid "Browse AI chat threads across all workspaces, including onboarding chats"
 msgstr "مرور گفتگوهای هوش مصنوعی در همه فضاهای کاری، شامل گفتگوهای onboarding"
 
-#. js-lingui-id: hKAV/O
-#: src/pages/settings/community/SettingsCommunity.tsx
-msgid "Browse partners"
-msgstr "مرور شرکا"
-
 #. js-lingui-id: GsXRxc
 #: src/modules/settings/data-model/indexes/forms/components/SettingsObjectIndexOptionsForm.tsx
 msgid "BTREE (default, good for sorting and equality)"
@@ -3908,11 +3902,6 @@ msgstr "دکمه"
 #: src/pages/settings/applications/components/SettingsAvailableApplicationCard.tsx
 msgid "by {author}"
 msgstr "از {author}"
-
-#. js-lingui-id: 8Pfllj
-#: src/modules/auth/sign-in-up/components/FooterNote.tsx
-msgid "By continuing, you agree to the"
-msgstr "با ادامه، با موارد زیر موافقت می‌کنید:"
 
 #. js-lingui-id: Yx41df
 #: src/modules/auth/sign-in-up/components/FooterNote.tsx
@@ -4428,11 +4417,6 @@ msgstr "نشست‌های گفتگو"
 msgid "Chat with AI agents and use AI features"
 msgstr "گفتگو با عامل‌های هوش مصنوعی و استفاده از قابلیت‌های AI"
 
-#. js-lingui-id: yOaaWk
-#: src/modules/settings/mcp-and-apis/utils/buildMcpSetupCategories.tsx
-msgid "ChatGPT"
-msgstr "ChatGPT"
-
 #. js-lingui-id: 8Q+lLG
 #: src/modules/settings/admin-panel/ai/components/SettingsAdminAI.tsx
 #: src/pages/settings/admin-panel/SettingsAdminChats.tsx
@@ -4860,6 +4844,7 @@ msgstr "بستن پیش‌نمایش"
 
 #. js-lingui-id: saip/v
 #: src/modules/side-panel/components/SidePanelCloseButton.tsx
+#: src/modules/side-panel/pages/front-component/components/SidePanelFrontComponentPage.tsx
 msgid "Close side panel"
 msgstr "بستن پنل کناری"
 
@@ -5251,16 +5236,6 @@ msgstr "تنظیمات IMAP را برای دریافت و همگام‌سازی 
 msgid "Configure SMTP settings to send emails from your account."
 msgstr "تنظیمات SMTP را برای ارسال ایمیل از حساب خود پیکربندی کنید."
 
-#. js-lingui-id: CcCy4C
-#: src/modules/settings/mcp-and-apis/utils/buildMcpSetupCategories.tsx
-msgid "Configure the remote MCP server through Warp's agent settings."
-msgstr "سرور MCP راه‌دور را از تنظیمات عامل Warp پیکربندی کنید."
-
-#. js-lingui-id: pHIR4s
-#: src/modules/settings/mcp-and-apis/utils/buildMcpSetupCategories.tsx
-msgid "Configure the remote server in Amazon Q Developer's MCP settings."
-msgstr "سرور راه‌دور را در تنظیمات MCP Amazon Q Developer پیکربندی کنید."
-
 #. js-lingui-id: 6ehOVl
 #: src/modules/settings/mcp-and-apis/utils/buildMcpSetupCategories.tsx
 msgid "Configure the CRM MCP server manually in Cascade."
@@ -5270,6 +5245,16 @@ msgstr "سرور MCP CRM را در Cascade به‌صورت دستی پیکربن
 #: src/modules/settings/mcp-and-apis/utils/buildMcpSetupCategories.tsx
 msgid "Configure the CRM MCP server manually in Cline."
 msgstr "سرور MCP CRM را در Cline به‌صورت دستی پیکربندی کنید."
+
+#. js-lingui-id: CcCy4C
+#: src/modules/settings/mcp-and-apis/utils/buildMcpSetupCategories.tsx
+msgid "Configure the remote MCP server through Warp's agent settings."
+msgstr "سرور MCP راه‌دور را از تنظیمات عامل Warp پیکربندی کنید."
+
+#. js-lingui-id: pHIR4s
+#: src/modules/settings/mcp-and-apis/utils/buildMcpSetupCategories.tsx
+msgid "Configure the remote server in Amazon Q Developer's MCP settings."
+msgstr "سرور راه‌دور را در تنظیمات MCP Amazon Q Developer پیکربندی کنید."
 
 #. js-lingui-id: qA9AGQ
 #: src/modules/settings/domains/components/SettingsDomainRecords.tsx
@@ -5285,6 +5270,11 @@ msgstr "این ویجت را برای نمایش فیلدها پیکربندی �
 #: src/modules/settings/accounts/components/SettingsAccountsMessageChannelDetails.tsx
 msgid "Configure what emails should get synced"
 msgstr "ایمیل‌هایی که باید همگام شوند را پیکربندی کنید"
+
+#. js-lingui-id: ZnsuUS
+#: src/modules/settings/accounts/components/SettingsAccountsSettingsSection.tsx
+msgid "Configure your email settings."
+msgstr "تنظیمات ایمیل خود را پیکربندی کنید."
 
 #. js-lingui-id: Bh4GBD
 #: src/modules/settings/accounts/components/SettingsAccountsSettingsSection.tsx
@@ -5769,6 +5759,11 @@ msgstr "موجودیت‌های هسته"
 #: src/modules/side-panel/pages/email-block-settings/constants/EmailBodyThemeFields.ts
 msgid "Corner radius"
 msgstr "شعاع گوشه"
+
+#. js-lingui-id: zbKPS3
+#: src/modules/settings/roles/role/components/SettingsRole.tsx
+msgid "Correct invalid numbers in permissions before saving."
+msgstr ""
 
 #. js-lingui-id: I99Miw
 #: src/modules/workflow/workflow-steps/workflow-actions/ai-agent-action/components/WorkflowRunStepLogsAiAgentDetail.tsx
@@ -6412,6 +6407,11 @@ msgstr "اعتبار مصرف‌شده"
 msgid "Crimson"
 msgstr "قرمز آلبالویی"
 
+#. js-lingui-id: sk+eeK
+#: src/modules/spreadsheet-import/steps/components/MatchColumnsStep/components/ColumnGrid.tsx
+msgid "CRM fields"
+msgstr "فیلدهای سامانه"
+
 #. js-lingui-id: 6Oaeoc
 #: src/modules/logic-functions/utils/getLogicFunctionTriggerLabel.ts
 #: src/modules/settings/logic-functions/components/tabs/SettingsLogicFunctionTestTab.tsx
@@ -6841,7 +6841,6 @@ msgid "Data on display"
 msgstr "داده روی نمایش"
 
 #. js-lingui-id: /qrjU8
-#: src/modules/auth/sign-in-up/components/FooterNote.tsx
 #: src/pages/settings/legal/SettingsLegalDpa.tsx
 #: src/pages/settings/legal/SettingsLegalDpa.tsx
 msgid "Data Processing Agreement"
@@ -9945,6 +9944,7 @@ msgstr "جایگزین"
 #. js-lingui-id: ocUvR+
 #: src/modules/object-record/object-filter-dropdown/components/ObjectFilterDropdownBooleanSelect.tsx
 #: src/modules/object-record/record-board/record-board-column/utils/getAggregateOperationShortLabel.ts
+#: src/modules/object-record/record-field/ui/form-types/components/FormBooleanFieldInput.tsx
 #: src/modules/settings/data-model/fields/forms/boolean/constants/BooleanDataModelSelectOptions.ts
 #: src/modules/side-panel/pages/page-layout/components/dropdown-content/ChartRatioOptionValueSelectionDropdownContent.tsx
 #: src/modules/side-panel/pages/page-layout/hooks/useChartSettingsValues.ts
@@ -10348,6 +10348,12 @@ msgstr "نام"
 msgid "First name can not be empty"
 msgstr "نام نمی‌تواند خالی باشد"
 
+#. js-lingui-id: bAG4xT
+#: src/modules/settings/components/SettingsPaginationControls.tsx
+#: src/modules/settings/components/SettingsPaginationControls.tsx
+msgid "First page"
+msgstr ""
+
 #. js-lingui-id: KMpuhP
 #: src/modules/settings/data-model/graph-overview/components/SettingsDataModelOverview.tsx
 msgid "Fit view"
@@ -10392,11 +10398,6 @@ msgstr "وارد کردن پوشه/برچسب"
 #: src/modules/settings/accounts/components/message-folders/SettingsAccountsMessageFoldersCard.tsx
 msgid "Folders"
 msgstr "پوشه‌ها"
-
-#. js-lingui-id: I7Exsw
-#: src/pages/settings/community/SettingsCommunity.tsx
-msgid "Follow us on X"
-msgstr "ما را در X دنبال کنید"
 
 #. js-lingui-id: M0vOQ6
 #: src/modules/ai/components/AiModelPicker.tsx
@@ -10587,6 +10588,11 @@ msgstr "نام کامل"
 msgid "Full page"
 msgstr "صفحه کامل"
 
+#. js-lingui-id: OwIqiD
+#: src/modules/side-panel/pages/front-component/components/SidePanelFrontComponentPage.tsx
+msgid "Full screen"
+msgstr ""
+
 #. js-lingui-id: CU/Sq6
 #: src/modules/settings/admin-panel/components/SettingsAdminServerAdminAccess.tsx
 msgid "full server access"
@@ -10770,6 +10776,11 @@ msgstr "همگانی"
 msgid "Global search"
 msgstr "جستجوی سراسری"
 
+#. js-lingui-id: 4pSxwB
+#: src/modules/settings/components/SettingsPaginationControls.tsx
+msgid "Go"
+msgstr ""
+
 #. js-lingui-id: CKyk7Q
 #: src/modules/onboarding/components/OnboardingHeader.tsx
 #: src/modules/ui/layout/dropdown/components/DropdownMenuHeader/internal/DropdownMenuHeaderLeftComponent.tsx
@@ -10797,6 +10808,11 @@ msgstr "رفتن به پورتال صورتحساب"
 #: src/modules/command-menu-item/engine-command/record/single-record/workflow-versions/components/UseAsDraftWorkflowVersionSingleRecordCommand.tsx
 msgid "Go to Draft"
 msgstr "رفتن به پیش‌نویس"
+
+#. js-lingui-id: 2soM7t
+#: src/modules/settings/components/SettingsPaginationControls.tsx
+msgid "Go to page"
+msgstr ""
 
 #. js-lingui-id: mT57+Q
 #: src/modules/object-record/record-index/components/RecordIndexEmptyState.tsx
@@ -11109,6 +11125,11 @@ msgstr "وضعیت سلامت"
 msgid "Hebrew"
 msgstr "عبری"
 
+#. js-lingui-id: c3XJ18
+#: src/pages/settings/community/SettingsCommunity.tsx
+msgid "Help"
+msgstr "راهنما"
+
 #. js-lingui-id: CRzGla
 #: src/modules/settings/billing/constants/SettingsBillingPlanComparisonRows.ts
 msgid "Help center"
@@ -11196,11 +11217,6 @@ msgstr "پنهان کردن ایندکس‌های سیستمی"
 msgid "High"
 msgstr "بالا"
 
-#. js-lingui-id: c3XJ18
-#: src/pages/settings/community/SettingsCommunity.tsx
-msgid "Help"
-msgstr "راهنما"
-
 #. js-lingui-id: i0qMbr
 #: src/modules/navigation/hooks/useMobileNavigationBarItems.ts
 #: src/modules/navigation/hooks/useNavigationDrawerModes.ts
@@ -11218,61 +11234,25 @@ msgstr "نمودار میله‌ای افقی"
 msgid "Horizontal separator line"
 msgstr "خط جداکننده افقی"
 
-#. js-lingui-id: WOXdI6
-#: src/pages/settings/applications/utils/getCustomApplicationDescription.ts
-#~ msgid ""
-#~ "Host your workspace's customizations and overrides.\n"
-#~ "\n"
-#~ "#### What it includes\n"
-#~ "Every extension you create on top of the standard app is grouped under Custom. It keeps your schema changes, interface changes, and workspace-specific logic in one place.\n"
-#~ "\n"
-#~ "- Custom objects and fields for your own data model\n"
-#~ "- Views, navigation items, and record layouts that shape how your team works\n"
-#~ "- Logic functions, front components, and agents that automate or extend the workspace\n"
-#~ "\n"
-#~ "#### Why it exists\n"
-#~ "Use this app for workspace-specific customization that should stay local to this workspace.\n"
-#~ "\n"
-#~ "If you are shaping one workspace for one business, keep it here. If you are building a reusable business app with its own data model, UI, and automation that should be versioned, shared, or installed across workspaces, create a dedicated app instead.\n"
-#~ "\n"
-#~ "#### Build your own app\n"
-#~ "\n"
-#~ "Scaffold a new app in one command:\n"
-#~ "\n"
-#~ "```bash\n"
-#~ "npx create-twenty-app@latest my-twenty-app\n"
-#~ "```\n"
-#~ "\n"
-#~ "See the [Getting Started guide](/help) for the full walkthrough, and [Building Apps](/help) for the `defineApplication` / `defineEntity` APIs."
-#~ msgstr ""
-#~ "سفارشی‌سازی‌ها و بازنویسی‌های فضای کاری شما را میزبانی می‌کند.\n"
-#~ "\n"
-#~ "#### شامل چه چیزهایی است\n"
-#~ "هر افزونه‌ای که روی برنامه استاندارد می‌سازید در Custom گروه‌بندی می‌شود. تغییرات schema، رابط و منطق مخصوص فضای کاری را در یک جا نگه می‌دارد.\n"
-#~ "\n"
-#~ "- موجودیت‌ها و فیلدهای سفارشی برای مدل داده خودتان\n"
-#~ "- نماها، آیتم‌های ناوبری و چیدمان رکورد که نحوه کار تیم را شکل می‌دهند\n"
-#~ "- توابع منطق، کامپوننت‌های front و عامل‌ها که فضای کاری را خودکار یا گسترش می‌دهند\n"
-#~ "\n"
-#~ "#### چرا وجود دارد\n"
-#~ "از این برنامه برای سفارشی‌سازی مخصوص فضای کاری که باید محلی بماند استفاده کنید.\n"
-#~ "\n"
-#~ "اگر یک فضای کاری را برای یک کسب‌وکار می‌سازید، اینجا نگه دارید. اگر برنامه کسب‌وکار قابل استفاده مجدد با مدل داده، UI و خودکارسازی خود می‌سازید که باید نسخه‌بندی، اشتراک یا نصب در فضاهای کاری شود، برنامه اختصاصی بسازید.\n"
-#~ "\n"
-#~ "#### برنامه خود را بسازید\n"
-#~ "\n"
-#~ "برنامه جدید را در یک دستور بسازید:\n"
-#~ "\n"
-#~ "```bash\n"
-#~ "npx create-twenty-app@latest my-twenty-app\n"
-#~ "```\n"
-#~ "\n"
-#~ "برای راهنمای کامل [Getting Started guide](/help) و برای APIهای `defineApplication` / `defineEntity` [Building Apps](/help) را ببینید."
-
 #. js-lingui-id: GyY7AT
 #: src/pages/settings/applications/utils/getCustomApplicationDescription.ts
-msgid "Host your workspace's customizations and overrides.\n\n#### What it includes\nEvery extension you create on top of the standard app is grouped under Custom. It keeps your schema changes, interface changes, and workspace-specific logic in one place.\n\n- Custom objects and fields for your own data model\n- Views, navigation items, and record layouts that shape how your team works\n- Logic functions, front components, and agents that automate or extend the workspace\n\n#### Why it exists\nUse this app for workspace-specific customization that should stay local to this workspace.\n\nIf you are shaping one workspace for one business, keep it here. If you are building a reusable business app with its own data model, UI, and automation that should be versioned, shared, or installed across workspaces, create a dedicated app instead.\n\nSee the in-app Help for guidance."
-msgstr "تنظیمات اختصاصی این فضای کاری، از جمله فیلدها، اشیای سفارشی، نماها، گردش‌های کاری و دستیارها در این برنامه قرار دارند. برای استفادهٔ مشترک در چند فضای کاری، یک برنامهٔ جداگانه بسازید. برای اطلاعات بیشتر راهنمای داخلی را بخوانید."
+msgid ""
+"Host your workspace's customizations and overrides.\n"
+"\n"
+"#### What it includes\n"
+"Every extension you create on top of the standard app is grouped under Custom. It keeps your schema changes, interface changes, and workspace-specific logic in one place.\n"
+"\n"
+"- Custom objects and fields for your own data model\n"
+"- Views, navigation items, and record layouts that shape how your team works\n"
+"- Logic functions, front components, and agents that automate or extend the workspace\n"
+"\n"
+"#### Why it exists\n"
+"Use this app for workspace-specific customization that should stay local to this workspace.\n"
+"\n"
+"If you are shaping one workspace for one business, keep it here. If you are building a reusable business app with its own data model, UI, and automation that should be versioned, shared, or installed across workspaces, create a dedicated app instead.\n"
+"\n"
+"See the in-app Help for guidance."
+msgstr "سفارشی‌سازی‌ها و تنظیمات جایگزین فضای کاری شما را میزبانی می‌کند.\n\n#### شامل چه چیزهایی است\nهر افزونه‌ای که بر برنامهٔ استاندارد ایجاد می‌کنید زیر مجموعهٔ برنامهٔ سفارشی قرار می‌گیرد. تغییرات طرح داده‌ها، رابط کاربری و منطق ویژهٔ فضای کاری را در یک جا نگه می‌دارد.\n\n- موجودیت‌ها و فیلدهای سفارشی برای مدل دادهٔ خودتان\n- نماها، گزینه‌های ناوبری و چیدمان رکوردها که شیوهٔ کار تیم شما را شکل می‌دهند\n- توابع منطقی، کامپوننت‌های فرانت و دستیارهایی که فضای کاری را خودکار یا گسترش می‌دهند\n\n#### چرا وجود دارد\nاز این برنامه برای سفارشی‌سازی ویژهٔ فضای کاری که باید محلی بماند استفاده کنید.\n\nاگر یک فضای کاری را برای یک کسب‌وکار شکل می‌دهید، تنظیمات را اینجا نگه دارید. اگر برنامه‌ای قابل استفادهٔ مجدد با مدل داده، رابط کاربری و خودکارسازی مستقل می‌سازید که باید نسخه‌بندی یا به اشتراک گذاشته یا در چند فضای کاری نصب شود، یک برنامهٔ اختصاصی ایجاد کنید.\n\nبرای راهنمایی، به راهنمای داخلی برنامه مراجعه کنید."
 
 #. js-lingui-id: yY8wAv
 #: src/modules/workflow/workflow-steps/workflow-actions/delay-actions/components/WorkflowEditActionDelay.tsx
@@ -12346,16 +12326,6 @@ msgstr "john.doe@example.com"
 msgid "Join {workspaceName} team"
 msgstr "به تیم {workspaceName} بپیوندید"
 
-#. js-lingui-id: 31TuIx
-#: src/pages/settings/community/SettingsCommunity.tsx
-msgid "Join our Discord"
-msgstr "به Discord ما بپیوندید"
-
-#. js-lingui-id: cIo6Vk
-#: src/pages/settings/community/SettingsCommunity.tsx
-msgid "Join the community"
-msgstr "به جامعه بپیوندید"
-
 #. js-lingui-id: ffWso3
 #: src/modules/activities/calendar/components/CalendarEventCallRecorderAvatar.tsx
 msgid "Joining"
@@ -12660,6 +12630,12 @@ msgstr "نام خانوادگی"
 #: src/pages/onboarding/CreateProfile.tsx
 msgid "Last name can not be empty"
 msgstr "نام خانوادگی نمی‌تواند خالی باشد"
+
+#. js-lingui-id: viJSRT
+#: src/modules/settings/components/SettingsPaginationControls.tsx
+#: src/modules/settings/components/SettingsPaginationControls.tsx
+msgid "Last page"
+msgstr ""
 
 #. js-lingui-id: 3u/3zO
 #: src/modules/information-banner/components/billing/InformationBannerFailPaymentInfo.tsx
@@ -14308,8 +14284,6 @@ msgstr "جدید"
 
 #. js-lingui-id: 6WSYbN
 #. placeholder {0}: objectMetadataItem.labelSingular
-#. placeholder {0}: pendingRecordCreation.objectMetadataLabelSingular
-#: src/modules/object-record/record-form/components/RecordCreationFormProvider.tsx
 #: src/modules/object-record/record-form/components/RecordCreationFormProvider.tsx
 #: src/modules/side-panel/hooks/useOpenRecordInSidePanel.ts
 #: src/pages/object-core/WorkflowCoreIndexPage.tsx
@@ -14552,6 +14526,12 @@ msgstr "شارژ بعدی {totalRenewDate}. مبلغ فاکتور در صورت 
 msgid "Next iteration"
 msgstr ""
 
+#. js-lingui-id: /dqduX
+#: src/modules/settings/components/SettingsPaginationControls.tsx
+#: src/modules/settings/components/SettingsPaginationControls.tsx
+msgid "Next page"
+msgstr ""
+
 #. js-lingui-id: 8+lM81
 #: src/modules/object-record/record-calendar/components/RecordCalendarTopBar.tsx
 msgid "Next period"
@@ -14693,11 +14673,6 @@ msgstr "کلید API در دسترس نیست"
 #: src/modules/settings/roles/role-assignment/components/SettingsRoleAssignmentEntityPickerDropdown.tsx
 msgid "No API keys match your search"
 msgstr "کلید API با جستجوی شما مطابقت ندارد"
-
-#. js-lingui-id: sFlaQX
-#: src/pages/settings/applications/components/SettingsClaimApplicationSection.tsx
-msgid "Application not found. Sync the catalog and try again."
-msgstr "برنامه پیدا نشد. فهرست برنامه‌ها را همگام کنید و دوباره تلاش کنید."
 
 #. js-lingui-id: rxBnh8
 #: src/pages/settings/applications/tabs/SettingsApplicationsAvailableTab.tsx
@@ -15142,6 +15117,11 @@ msgstr "برای راه‌اندازی این گردش‌کار رکورد لا�
 #: src/modules/command-menu-item/edit/components/CommandMenuItemEditRecordSelectionDropdown.tsx
 msgid "No record selected"
 msgstr "رکوردی انتخاب نشده"
+
+#. js-lingui-id: X8wJTR
+#: src/modules/settings/components/SettingsPaginationControls.tsx
+msgid "No records"
+msgstr ""
 
 #. js-lingui-id: EqGTpW
 #: src/modules/object-record/record-index/components/RecordIndexEmptyState.tsx
@@ -15810,11 +15790,6 @@ msgstr "از"
 msgid "Off the beaten path"
 msgstr "مسیر اشتباه"
 
-#. js-lingui-id: s1X4Cm
-#: src/modules/settings/mcp-and-apis/utils/buildMcpSetupCategories.tsx
-msgid "Official app"
-msgstr "برنامه‌ی رسمی"
-
 #. js-lingui-id: Zd5vVt
 #: src/modules/workflow/workflow-steps/workflow-actions/find-records-action/components/WorkflowEditActionFindRecords.tsx
 msgid "Offset"
@@ -16028,15 +16003,9 @@ msgstr "فقط شما ایمیل‌ها و رویدادهای خود را می�
 
 #. js-lingui-id: 1TNIig
 #: src/modules/settings/data-model/objects/forms/components/SettingsDataModelObjectAboutForm.tsx
-#: src/modules/settings/mcp-and-apis/utils/buildMcpSetupCategories.tsx
 #: src/pages/settings/members/tabs/SettingsWorkspaceMembersTeamTab.tsx
 msgid "Open"
 msgstr "باز کردن"
-
-#. js-lingui-id: Kkq3xr
-#: src/modules/settings/mcp-and-apis/utils/buildMcpSetupCategories.tsx
-msgid "Open a maintained integration or prefill clients that accept MCP install links."
-msgstr "یک یکپارچه‌سازی نگهداری‌شده باز کنید یا کلاینت‌هایی که لینک نصب MCP می‌پذیرند از پیش پر شوند."
 
 #. js-lingui-id: 650kGT
 #: src/modules/side-panel/pages/email-block-settings/components/SidePanelEmailBlockSettingsPage.tsx
@@ -16444,6 +16413,7 @@ msgstr "صفحه"
 #. js-lingui-id: 9PPBpT
 #. placeholder {0}: page + 1
 #: src/modules/settings/components/SettingsPaginationControls.tsx
+#: src/modules/settings/components/SettingsPaginationControls.tsx
 msgid "Page {0} of {pageCount}"
 msgstr "صفحه‌ی {0} از {pageCount}"
 
@@ -16521,11 +16491,6 @@ msgstr "پاراگراف"
 #: src/pages/settings/ai/SettingsToolDetail.tsx
 msgid "Parameters"
 msgstr "پارامترها"
-
-#. js-lingui-id: mPkInZ
-#: src/pages/settings/community/SettingsCommunity.tsx
-msgid "Partners"
-msgstr "شرکا"
 
 #. js-lingui-id: 8ZsakT
 #: src/modules/auth/sign-in-up/components/internal/SignInUpPasswordField.tsx
@@ -17030,6 +16995,11 @@ msgstr "فقط پیش‌نصب‌شده"
 msgid "Prebuilt logic functions"
 msgstr "توابع منطق از پیش‌ساخته"
 
+#. js-lingui-id: l67lZS
+#: src/modules/settings/mcp-and-apis/utils/buildMcpSetupCategories.tsx
+msgid "Prefill clients that accept MCP install links."
+msgstr ""
+
 #. js-lingui-id: 0Lqxjs
 #: src/modules/auth/sign-in-up/constants/WorkspaceActivationMessages.tsx
 msgid "Prefilling your <0>workspace data</0>..."
@@ -17102,6 +17072,12 @@ msgstr "۷ روز گذشته"
 msgid "Previous iteration"
 msgstr ""
 
+#. js-lingui-id: aHKcKc
+#: src/modules/settings/components/SettingsPaginationControls.tsx
+#: src/modules/settings/components/SettingsPaginationControls.tsx
+msgid "Previous page"
+msgstr ""
+
 #. js-lingui-id: KaMwgJ
 #: src/modules/object-record/record-calendar/components/RecordCalendarTopBar.tsx
 msgid "Previous period"
@@ -17149,12 +17125,6 @@ msgstr "اولویت"
 #: src/modules/settings/billing/constants/SettingsBillingPlanComparisonRows.ts
 msgid "Priority support"
 msgstr "پشتیبانی اولویت‌دار"
-
-#. js-lingui-id: LcET2C
-#: src/modules/auth/sign-in-up/components/FooterNote.tsx
-#: src/modules/auth/sign-in-up/components/FooterNote.tsx
-msgid "Privacy Policy"
-msgstr "سیاست حریم خصوصی"
 
 #. js-lingui-id: zwBp5t
 #: src/modules/object-core/workflows/constants/CoreWorkflowVisibilityOptions.ts
@@ -17276,10 +17246,6 @@ msgstr "ارائه‌دهنده «{0}» حذف شد"
 #: src/pages/settings/communications/SettingsSmsTestSendPanel.tsx
 msgid "Provider code:"
 msgstr "کد سرویس‌دهنده:"
-
-#. js-lingui-id: XuvdFg
-#~ msgid "Provider message ID"
-#~ msgstr "شناسه پیام سرویس‌دهنده"
 
 #. js-lingui-id: nsUCgl
 #: src/pages/settings/communications/SettingsSmsTestSendPanel.tsx
@@ -17447,11 +17413,6 @@ msgstr "رازپیامک پیام را رد کرد."
 #: src/pages/settings/communications/SettingsWorkspaceCommunicationsSmsTab.tsx
 msgid "RazPayamak sender number the message is sent from."
 msgstr "شماره فرستندهٔ رازپیامک که پیام از آن ارسال می‌شود."
-
-#. js-lingui-id: 549d7o
-#: src/pages/settings/community/SettingsCommunity.tsx
-msgid "Read changelog"
-msgstr "خواندن تغییرات"
 
 #. js-lingui-id: ibPuCP
 #: src/pages/settings/applications/components/SettingsClaimApplicationSection.tsx
@@ -17635,6 +17596,16 @@ msgstr "رکورد"
 #: src/modules/workflow/workflow-steps/workflow-actions/components/WorkflowEditActionUpsertRecord.tsx
 msgid "Record (ID)"
 msgstr "رکورد (شناسه)"
+
+#. js-lingui-id: fAVIP+
+#: src/modules/settings/roles/role/components/SettingsRole.tsx
+msgid "Record access rules are incomplete or inconsistent. Reload the role before saving."
+msgstr ""
+
+#. js-lingui-id: i3MwAU
+#: src/modules/settings/roles/role-permissions/object-level-permissions/record-level-permissions/components/SettingsRolePermissionsObjectLevelRecordLevelPermissionFilterBuilderContent.tsx
+msgid "Record access rules are not ready to edit."
+msgstr ""
 
 #. js-lingui-id: 2CUci6
 #: src/modules/object-record/hooks/useBatchCreateManyRecords.ts
@@ -18365,6 +18336,11 @@ msgstr "بازیابی"
 msgid "Restore {objectLabel}"
 msgstr "بازیابی {objectLabel}"
 
+#. js-lingui-id: TRQE9c
+#: src/modules/side-panel/pages/front-component/components/SidePanelFrontComponentPage.tsx
+msgid "Restore size"
+msgstr ""
+
 #. js-lingui-id: ZkHcxG
 #: src/pages/settings/applications/tabs/SettingsApplicationTimelineActivityTypeSettingsTab.tsx
 msgid "Restore the activity type settings defined by the application"
@@ -18622,6 +18598,11 @@ msgstr "مجوزهای سطح سطر"
 #: src/modules/settings/enterprise/components/EnterprisePlanModal.tsx
 msgid "Row-level security"
 msgstr "امنیت سطح سطر"
+
+#. js-lingui-id: xxCtZv
+#: src/modules/settings/components/SettingsPaginationControls.tsx
+msgid "Rows per page"
+msgstr ""
 
 #. js-lingui-id: 7jTlsu
 #: src/modules/settings/data-model/fields/forms/select/components/SettingsDataModelFieldSelectFormOptionRow.tsx
@@ -19572,6 +19553,11 @@ msgstr "انتخاب مقدار"
 #: src/pages/settings/profile/appearance/components/SettingsExperience.tsx
 msgid "Select your language and adjust the size of the interface"
 msgstr "زبان و اندازه رابط کاربری را تنظیم کنید."
+
+#. js-lingui-id: YkjV3M
+#: src/pages/settings/ai/components/SettingsAiModelTiersPreview.tsx
+msgid "Selected automatically for this mode."
+msgstr "برای این حالت به‌صورت خودکار انتخاب می‌شود."
 
 #. js-lingui-id: AM0pWl
 #: src/modules/settings/components/__stories__/SettingsRadioCards.stories.tsx
@@ -20648,11 +20634,6 @@ msgstr "وضعیت"
 msgid "Statuses"
 msgstr "وضعیت‌ها"
 
-#. js-lingui-id: oCQwvS
-#: src/pages/settings/community/SettingsCommunity.tsx
-msgid "Stay up to date with product news and community updates."
-msgstr "با اخبار محصول و به‌روزرسانی‌های جامعه همگام بمانید."
-
 #. js-lingui-id: lATgy+
 #: src/modules/workflow/workflow-steps/filters/components/WorkflowStepFilterGroupOptionsDropdown.tsx
 msgid "Step filter group options"
@@ -21162,6 +21143,11 @@ msgstr "تنظیمات برگه"
 msgid "Table"
 msgstr "جدول"
 
+#. js-lingui-id: mIlhiZ
+#: src/modules/settings/components/SettingsPaginationControls.tsx
+msgid "Table pagination"
+msgstr ""
+
 #. js-lingui-id: xCJzJn
 #: src/modules/views/types/ViewType.ts
 msgid "Table widget"
@@ -21234,12 +21220,6 @@ msgstr "خطای موقت"
 #: src/modules/settings/applications/components/SettingsApplicationAboutSidebar.tsx
 msgid "Terms / Privacy"
 msgstr "شرایط / حریم خصوصی"
-
-#. js-lingui-id: xowcRf
-#: src/modules/auth/sign-in-up/components/FooterNote.tsx
-#: src/modules/auth/sign-in-up/components/FooterNote.tsx
-msgid "Terms of Service"
-msgstr "شرایط استفاده از خدمات"
 
 #. js-lingui-id: NnH3pK
 #: src/modules/settings/logic-functions/components/tabs/SettingsLogicFunctionCodeEditorTab.tsx
@@ -21337,75 +21317,25 @@ msgstr "endpoint API برای ارائه‌دهنده سازگار با OpenAI �
 msgid "The AWS region for Bedrock"
 msgstr "منطقه AWS برای Bedrock"
 
-#. js-lingui-id: HP7per
-#: src/pages/settings/applications/utils/getStandardApplicationDescription.ts
-#~ msgid ""
-#~ "The base data model every Twenty workspace runs on.\n"
-#~ "\n"
-#~ "#### What \"foundation\" means\n"
-#~ "\n"
-#~ "Every Twenty workspace starts with this set of objects. They define the shape of your CRM, including relationships, activity, and reporting. Everything else, including marketplace apps, AI agents, and custom objects, plugs into them.\n"
-#~ "\n"
-#~ "#### Included objects\n"
-#~ "- **People & Companies**: contact and account records\n"
-#~ "- **Opportunities**: your sales pipeline\n"
-#~ "- **Notes & Tasks**: activity and follow-ups\n"
-#~ "- **Workflows & Dashboards**: automation and reporting\n"
-#~ "\n"
-#~ "Remove this app and the rest of Twenty has nothing to hang off.\n"
-#~ "\n"
-#~ "#### Build your own app\n"
-#~ "\n"
-#~ "Extend Twenty with your own objects, fields, logic functions, or AI skills. Scaffold a new app in one command:\n"
-#~ "\n"
-#~ "```bash\n"
-#~ "npx create-twenty-app@latest my-twenty-app\n"
-#~ "```\n"
-#~ "\n"
-#~ "Then inside the folder:\n"
-#~ "\n"
-#~ "```bash\n"
-#~ "cd my-twenty-app\n"
-#~ "yarn twenty dev\n"
-#~ "```\n"
-#~ "\n"
-#~ "See the [Getting Started guide](/help) for the full walkthrough, and [Building Apps](/help) for the `defineApplication` / `defineEntity` APIs."
-#~ msgstr ""
-#~ "مدل داده پایه‌ای که هر فضای کاری Twenty روی آن اجرا می‌شود.\n"
-#~ "\n"
-#~ "#### «foundation» یعنی چه\n"
-#~ "\n"
-#~ "هر فضای کاری Twenty با این مجموعه موجودیت‌ها شروع می‌شود. آن‌ها شکل CRM شما، از جمله روابط، فعالیت و گزارش‌دهی را تعریف می‌کنند. هر چیز دیگری، از جمله برنامه‌های marketplace، عامل‌های AI و موجودیت‌های سفارشی، به آن‌ها متصل می‌شود.\n"
-#~ "\n"
-#~ "#### موجودیت‌های شامل‌شده\n"
-#~ "- **People & Companies**: رکوردهای مخاطب و حساب\n"
-#~ "- **Opportunities**: قیف فروش شما\n"
-#~ "- **Notes & Tasks**: فعالیت و پیگیری‌ها\n"
-#~ "- **Workflows & Dashboards**: خودکارسازی و گزارش‌دهی\n"
-#~ "\n"
-#~ "با حذف این برنامه، بقیه Twenty جایی برای اتصال ندارد.\n"
-#~ "\n"
-#~ "#### برنامه خود را بسازید\n"
-#~ "\n"
-#~ "Twenty را با موجودیت‌ها، فیلدها، توابع منطقی یا مهارت‌های AI خود گسترش دهید. یک برنامه جدید را با یک دستور بسازید:\n"
-#~ "\n"
-#~ "```bash\n"
-#~ "npx create-twenty-app@latest my-twenty-app\n"
-#~ "```\n"
-#~ "\n"
-#~ "سپس داخل پوشه:\n"
-#~ "\n"
-#~ "```bash\n"
-#~ "cd my-twenty-app\n"
-#~ "yarn twenty dev\n"
-#~ "```\n"
-#~ "\n"
-#~ "برای راهنمای کامل [Getting Started guide](/help) و برای APIهای `defineApplication` / `defineEntity`، [Building Apps](/help) را ببینید."
-
 #. js-lingui-id: qg2Wg7
 #: src/pages/settings/applications/utils/getStandardApplicationDescription.ts
-msgid "The base data model every CRM workspace runs on.\n\n#### What \"foundation\" means\n\nEvery CRM workspace starts with this set of objects. They define the shape of your CRM, including relationships, activity, and reporting. Everything else, including marketplace apps, AI agents, and custom objects, plugs into them.\n\n#### Included objects\n- **People & Companies**: contact and account records\n- **Opportunities**: your sales pipeline\n- **Notes & Tasks**: activity and follow-ups\n- **Workflows & Dashboards**: automation and reporting\n\nThe CRM requires these objects.\n\nSee the in-app Help for guidance."
-msgstr "این برنامه ساختار اصلی داده‌های سامانه را فراهم می‌کند. اشخاص و شرکت‌ها، فرصت‌های فروش، یادداشت‌ها، وظایف، گردش‌های کاری و داشبوردها به این ساختار وابسته‌اند. برای اطلاعات بیشتر راهنمای داخلی را بخوانید."
+msgid ""
+"The base data model every CRM workspace runs on.\n"
+"\n"
+"#### What \"foundation\" means\n"
+"\n"
+"Every CRM workspace starts with this set of objects. They define the shape of your CRM, including relationships, activity, and reporting. Everything else, including marketplace apps, AI agents, and custom objects, plugs into them.\n"
+"\n"
+"#### Included objects\n"
+"- **People & Companies**: contact and account records\n"
+"- **Opportunities**: your sales pipeline\n"
+"- **Notes & Tasks**: activity and follow-ups\n"
+"- **Workflows & Dashboards**: automation and reporting\n"
+"\n"
+"The CRM requires these objects.\n"
+"\n"
+"See the in-app Help for guidance."
+msgstr "مدل دادهٔ پایه‌ای که هر فضای کاری CRM بر آن استوار است.\n\n#### مفهوم «ساختار پایه»\n\nهر فضای کاری CRM با این مجموعه موجودیت‌ها آغاز می‌شود. این موجودیت‌ها ساختار CRM شما، از جمله روابط، فعالیت‌ها و گزارش‌دهی را تعریف می‌کنند. سایر امکانات، از جمله برنامه‌های بازارچه، دستیارهای هوش مصنوعی و موجودیت‌های سفارشی، به آن‌ها متصل می‌شوند.\n\n#### موجودیت‌های شامل‌شده\n- **اشخاص و شرکت‌ها**: رکوردهای مخاطبان و حساب‌ها\n- **فرصت‌ها**: خط لولهٔ فروش شما\n- **یادداشت‌ها و وظایف**: فعالیت‌ها و پیگیری‌ها\n- **گردش‌های کاری و داشبوردها**: خودکارسازی و گزارش‌دهی\n\nCRM به این موجودیت‌ها نیاز دارد.\n\nبرای راهنمایی، به راهنمای داخلی برنامه مراجعه کنید."
 
 #. js-lingui-id: VsxjzF
 #: src/modules/page-layout/widgets/call-recording/utils/getCallRecordingStatusDisplayConfiguration.ts
@@ -21421,6 +21351,11 @@ msgstr "ضبط تماس در حال پردازش است…"
 #: src/pages/settings/communications/SettingsWorkspaceCommunicationsSmsTab.tsx
 msgid "The Communication module is not installed in this workspace."
 msgstr "ماژول ارتباطات در این فضای کاری نصب نشده است."
+
+#. js-lingui-id: qsb9Hv
+#: src/pages/settings/ai/components/SettingsAiModelsTab.tsx
+msgid "The CRM selects the best model for each level based on your requirements"
+msgstr "سامانه برای هر سطح، مناسب‌ترین مدل را بر اساس نیازهای شما انتخاب می‌کند."
 
 #. js-lingui-id: /kfzmx
 #: src/pages/settings/legal/SettingsLegalDpa.tsx
@@ -21491,10 +21426,6 @@ msgstr "توافق‌نامه کامل با فیلدهای resolved برای ا�
 #: src/modules/workflow/workflow-trigger/components/WorkflowEditTriggerManual.tsx
 msgid "The icon your workflow trigger will display in the command menu"
 msgstr "آیکونی که trigger گردش‌کار شما در منوی دستور نمایش می‌دهد"
-
-#. js-lingui-id: N41/hV
-#~ msgid "The ID returned when the message was sent. It is filled in automatically after a successful test send."
-#~ msgstr "شناسه‌ای که هنگام ارسال پیام برگردانده می‌شود. پس از ارسال آزمایشی موفق، به‌صورت خودکار پر می‌شود."
 
 #. js-lingui-id: wzML+0
 #: src/modules/settings/data-model/fields/forms/components/SettingsDataModelFieldIconLabelForm.tsx
@@ -21574,10 +21505,10 @@ msgstr "اپراتور وضعیت نهایی را اعلام نکرده است."
 msgid "The page you're seeking is either gone or never was. Let's get you back on track"
 msgstr "صفحه‌ای که دنبالش هستید وجود ندارد یا هرگز نبوده. بیایید شما را به مسیر برگردانیم"
 
-#. js-lingui-id: Ya1wb4
+#. js-lingui-id: XcMAlt
 #: src/pages/settings/legal/SettingsLegalDpaNew.tsx
-msgid "The PDF is pre-signed by Twenty and executed with your legal entity and authorized signatory."
-msgstr "PDF از پیش توسط Twenty امضا شده و با شخصیت حقوقی و امضاکننده مجاز شما اجرا می‌شود."
+msgid "The PDF contains the provider signature specified in the agreement and is executed with your legal entity and authorized signatory."
+msgstr "فایل PDF حاوی امضای ارائه‌دهندهٔ مشخص‌شده در توافق‌نامه است و با شخصیت حقوقی و امضاکنندهٔ مجاز شما منعقد می‌شود."
 
 #. js-lingui-id: Ir4tSJ
 #: src/modules/page-layout/widgets/call-recording/utils/getCallRecordingStatusDisplayConfiguration.ts
@@ -22627,6 +22558,7 @@ msgstr "تابع را با درخواست HTTP اجرا می‌کند"
 #. js-lingui-id: c+xCSz
 #: src/modules/object-record/object-filter-dropdown/components/ObjectFilterDropdownBooleanSelect.tsx
 #: src/modules/object-record/record-board/record-board-column/utils/getAggregateOperationShortLabel.ts
+#: src/modules/object-record/record-field/ui/form-types/components/FormBooleanFieldInput.tsx
 #: src/modules/settings/data-model/fields/forms/boolean/constants/BooleanDataModelSelectOptions.ts
 #: src/modules/side-panel/pages/page-layout/components/dropdown-content/ChartRatioOptionValueSelectionDropdownContent.tsx
 #: src/modules/side-panel/pages/page-layout/hooks/useChartSettingsValues.ts
@@ -22703,16 +22635,6 @@ msgstr "نوبت پیدا نشد"
 #: src/modules/settings/data-model/fields/forms/select/components/SettingsDataModelFieldSelectFormOptionRow.tsx
 msgid "Turquoise"
 msgstr "فیروزه‌ای"
-
-#. js-lingui-id: sk+eeK
-#: src/modules/spreadsheet-import/steps/components/MatchColumnsStep/components/ColumnGrid.tsx
-msgid "CRM fields"
-msgstr "فیلدهای سامانه"
-
-#. js-lingui-id: qsb9Hv
-#: src/pages/settings/ai/components/SettingsAiModelsTab.tsx
-msgid "The CRM selects the best model for each level based on your requirements"
-msgstr "سامانه برای هر سطح، مناسب‌ترین مدل را بر اساس نیازهای شما انتخاب می‌کند."
 
 #. js-lingui-id: YIjS4q
 #: src/modules/ai/components/SettingsAgentModelCapabilities.tsx
@@ -22854,6 +22776,11 @@ msgstr "خروج از بایگانی"
 #: src/modules/settings/billing/hooks/useBillingPlanActions.ts
 msgid "Unavailable"
 msgstr "در دسترس نیست"
+
+#. js-lingui-id: 89aRTf
+#: src/modules/settings/roles/role-permissions/object-level-permissions/record-level-permissions/components/SettingsRolePermissionsObjectLevelRecordLevelPermissionValueInput.tsx
+msgid "Unavailable field"
+msgstr ""
 
 #. js-lingui-id: NYFASA
 #: src/pages/settings/applications/components/SettingsApplicationRegistrationGeneralInfo.tsx
@@ -23321,6 +23248,11 @@ msgstr "به‌روزرسانی نما"
 #: src/modules/settings/accounts/components/SettingsAccountsConnectionForm.tsx
 msgid "Update your account's configuration. Configure any combination of IMAP, SMTP, and CalDAV as needed."
 msgstr "پیکربندی حساب خود را به‌روز کنید. هر ترکیبی از IMAP، SMTP و CalDAV را که لازم است تنظیم کنید."
+
+#. js-lingui-id: 857KNx
+#: src/modules/settings/accounts/components/SettingsAccountsConnectionForm.tsx
+msgid "Update your account's configuration. Configure IMAP and SMTP as needed."
+msgstr "پیکربندی حساب خود را به‌روزرسانی کنید. در صورت نیاز IMAP و SMTP را تنظیم کنید."
 
 #. js-lingui-id: JlP83A
 #: src/modules/settings/billing/components/UpdatePaymentMethodModal.tsx
@@ -25082,6 +25014,11 @@ msgstr "منطق تابع را در تنظیمات برنامه خود می‌ت
 msgid "You can select at most {QUERY_MAX_RECORDS} records."
 msgstr "حداکثر {QUERY_MAX_RECORDS} رکورد می‌توانید انتخاب کنید."
 
+#. js-lingui-id: b4jPJw
+#: src/modules/settings/accounts/components/SettingsAccountsConnectionForm.tsx
+msgid "You can set up any combination of IMAP (receiving emails) and SMTP (sending emails)."
+msgstr "می‌توانید هر ترکیبی از IMAP (دریافت ایمیل) و SMTP (ارسال ایمیل) را تنظیم کنید."
+
 #. js-lingui-id: OLE3Ky
 #: src/modules/settings/accounts/components/SettingsAccountsConnectionForm.tsx
 msgid "You can set up any combination of IMAP (receiving emails), SMTP (sending emails), and CalDAV (calendar sync)."
@@ -25363,6 +25300,11 @@ msgstr ""
 msgid "Zoom out"
 msgstr ""
 
+#. js-lingui-id: vsY+Rp
+#: src/modules/object-record/record-field/ui/form-types/components/FinancialRecordFieldInputs.tsx
+msgid "انتخاب ارز"
+msgstr ""
+
 #. js-lingui-id: Z4IJtX
 #: src/pages/help/HelpArticlePage.tsx
 msgid "این موضوع در راهنما پیدا نشد"
@@ -25375,6 +25317,16 @@ msgstr ""
 msgid "بازگشت به فهرست راهنما"
 msgstr ""
 
+#. js-lingui-id: eXOs8n
+#: src/modules/workflow/workflow-steps/workflow-actions/logic-function-action/components/TriggerGuidanceCallout.tsx
+msgid "برای ارسال پیامک هنگام تغییر اطلاعات، رویداد «ویرایش رکورد» و ستون موردنظر را انتخاب کنید."
+msgstr ""
+
+#. js-lingui-id: CqzO09
+#: src/modules/workflow/workflow-steps/workflow-actions/logic-function-action/components/TriggerGuidanceCallout.tsx
+msgid "تنظیم محرک"
+msgstr ""
+
 #. js-lingui-id: 557kIa
 #: src/pages/help/HelpIndexPage.tsx
 msgid "جست‌وجو در راهنما"
@@ -25383,6 +25335,26 @@ msgstr ""
 #. js-lingui-id: FF8Hog
 #: src/pages/help/HelpIndexPage.tsx
 msgid "جست‌وجو در راهنما…"
+msgstr ""
+
+#. js-lingui-id: ttpvYd
+#: src/modules/object-record/record-field/ui/form-types/components/FinancialRecordFieldInputs.tsx
+msgid "در حال دریافت ارزهای فعال…"
+msgstr ""
+
+#. js-lingui-id: hHBN3E
+#: src/modules/side-panel/pages/record-creation-form/components/SidePanelRecordCreationFormPage.tsx
+msgid "در حال ذخیره‌سازی…"
+msgstr ""
+
+#. js-lingui-id: NjVJnh
+#: src/modules/side-panel/pages/record-creation-form/components/SidePanelRecordCreationFormPage.tsx
+msgid "ذخیره انجام نشد."
+msgstr ""
+
+#. js-lingui-id: Y67vy5
+#: src/modules/side-panel/pages/record-creation-form/components/SidePanelRecordCreationFormPage.tsx
+msgid "ذخیره انجام نشد. اطلاعات فرم حفظ شده است؛ خطا را بررسی و دوباره تلاش کنید."
 msgstr ""
 
 #. js-lingui-id: 5Y216l
@@ -25401,10 +25373,42 @@ msgstr ""
 msgid "راهنمای کار با الگوهای پیامک. این راهنما بخشی از همین برنامه است و بدون اینترنت هم کار می‌کند."
 msgstr ""
 
+#. js-lingui-id: 6gCfC6
+#: src/modules/side-panel/pages/record-creation-form/components/SidePanelRecordCreationFormPage.tsx
+msgid "رکورد با موفقیت ذخیره شد."
+msgstr ""
+
+#. js-lingui-id: whLoH/
+#: src/modules/object-record/record-field/ui/form-types/components/FinancialRecordFieldInputs.tsx
+msgid "فهرست ارزهای فضای کاری در دسترس نیست."
+msgstr ""
+
+#. js-lingui-id: hlKClB
+#: src/modules/object-record/record-field/ui/form-types/components/FinancialRecordFieldInputs.tsx
+msgid "فهرست کامل ارزهای فعال در دسترس نیست."
+msgstr ""
+
 #. js-lingui-id: 3x5xFF
 #: src/pages/settings/communications/SettingsWorkspaceCommunicationsSmsTab.tsx
 msgid "کاوه‌نگار"
 msgstr "کاوه‌نگار"
+
+#. js-lingui-id: mVpt0A
+#: src/modules/side-panel/pages/record-creation-form/components/SidePanelRecordCreationFormPage.tsx
+msgid "لطفاً خطاهای فرم را پیش از ذخیره برطرف کنید."
+msgstr ""
+
+#. js-lingui-id: tDwQCw
+#: src/modules/object-record/record-field/ui/form-types/components/FinancialRecordFieldInputs.tsx
+#: src/modules/object-record/record-field/ui/form-types/components/FinancialRecordFieldInputs.tsx
+#: src/modules/object-record/record-field/ui/meta-types/input/components/FinancialTextFieldInput.tsx
+msgid "مبلغ معتبر با حداکثر شش رقم اعشار وارد کنید."
+msgstr ""
+
+#. js-lingui-id: FsFqa/
+#: src/modules/workflow/workflow-steps/workflow-actions/logic-function-action/components/TriggerGuidanceCallout.tsx
+msgid "محرک نیاز به تنظیم دارد"
+msgstr ""
 
 #. js-lingui-id: sgcGto
 #: src/pages/help/HelpArticlePage.tsx
@@ -25426,11 +25430,7 @@ msgstr ""
 msgid "ویرایشگر الگو در دسترس نیست. برنامهٔ ارتباطات را به‌روز کنید."
 msgstr ""
 
-msgid "Configure your email settings."
-msgstr "تنظیمات ایمیل خود را پیکربندی کنید."
-
-msgid "Update your account's configuration. Configure IMAP and SMTP as needed."
-msgstr "پیکربندی حساب خود را به‌روزرسانی کنید. در صورت نیاز IMAP و SMTP را تنظیم کنید."
-
-msgid "You can set up any combination of IMAP (receiving emails) and SMTP (sending emails)."
-msgstr "می‌توانید هر ترکیبی از IMAP (دریافت ایمیل) و SMTP (ارسال ایمیل) را تنظیم کنید."
+#. js-lingui-id: J9+2OP
+#: src/modules/object-record/record-field/ui/form-types/components/FinancialRecordFieldInputs.tsx
+msgid "یک ارز فعال انتخاب کنید."
+msgstr ""

@@ -94,11 +94,6 @@ msgid "Full admin panel access: {fullAdminStatus}"
 msgstr "دسترسی کامل به پنل مدیریت: {fullAdminStatus}"
 
 #. js-lingui-explicit-id
-#: src/components/Footer.tsx
-msgid "Github"
-msgstr "GitHub"
-
-#. js-lingui-explicit-id
 #: src/emails/warn-suspended-workspace.email.tsx
 msgid "Good news first: your workspace <0>{workspaceDisplayName}</0> is only paused — none of your data is gone."
 msgstr "ابتدا خبر خوب: فضای کاری <0>{workspaceDisplayName}</0> فقط موقتاً متوقف شده — هیچ‌کدام از داده‌های شما حذف نشده است."
@@ -148,9 +143,9 @@ msgid "Impersonation: {impersonateStatus}"
 msgstr "ورود به‌جای کاربر: {impersonateStatus}"
 
 #. js-lingui-explicit-id
-#: src/components/WhatIsTwenty.tsx
+#: src/components/AboutCrm.tsx
 msgid "It's a CRM, a software to help businesses manage their customer data and relationships efficiently."
-msgstr "یک CRM است؛ نرم‌افزاری برای کمک به کسب‌وکارها در مدیریت کارآمد داده‌ها و روابط مشتریان."
+msgstr "CRM نرم‌افزاری است که به کسب‌وکارها کمک می‌کند داده‌ها و ارتباطات مشتریان خود را به‌صورت کارآمد مدیریت کنند."
 
 #. js-lingui-explicit-id
 #: src/emails/clean-suspended-workspace.email.tsx
@@ -179,6 +174,11 @@ msgid "No action is needed if you'd like to continue. If you'd rather not renew,
 msgstr "اگر می‌خواهید ادامه دهید، اقدام خاصی لازم نیست. اگر تمایلی به تمدید ندارید، هر زمان قبل از موعد می‌توانید لغو کنید."
 
 #. js-lingui-explicit-id
+#: src/components/Footer.tsx
+msgid "Open the in-app help centre"
+msgstr "مرکز راهنمای داخل برنامه را باز کنید"
+
+#. js-lingui-explicit-id
 #: src/emails/password-update-notify.email.tsx
 msgid "Password updated"
 msgstr "رمز عبور به‌روزرسانی شد"
@@ -192,6 +192,11 @@ msgstr "ظرف {remainingDays} {dayOrDays} آینده دوباره فعالش ک
 #: src/emails/warn-suspended-workspace.email.tsx
 msgid "Reactivate workspace"
 msgstr "فعال‌سازی مجدد فضای کاری"
+
+#. js-lingui-explicit-id
+#: src/components/Footer.tsx
+msgid "Read the in-app user guide"
+msgstr "راهنمای کاربری داخل برنامه را بخوانید"
 
 #. js-lingui-explicit-id
 #: src/emails/password-reset-link.email.tsx
@@ -219,14 +224,14 @@ msgid "Set your password 🗝"
 msgstr "رمز عبور خود را تنظیم کنید 🗝"
 
 #. js-lingui-explicit-id
-#: src/emails/clean-suspended-workspace.email.tsx
-msgid "Start a new workspace"
-msgstr "شروع فضای کاری جدید"
-
-#. js-lingui-explicit-id
 #: src/emails/test.email.tsx
 msgid "Test email"
 msgstr "ایمیل آزمایشی"
+
+#. js-lingui-explicit-id
+#: src/emails/send-email-verification-link.email.tsx
+msgid "Thanks for registering for an account on CRM! Before we get started, we just need to confirm that this is you. Click below to verify your email address."
+msgstr "از ثبت‌نام شما در CRM سپاسگزاریم! پیش از شروع، باید هویت شما را تأیید کنیم. برای تأیید نشانی ایمیل خود، روی دکمهٔ زیر کلیک کنید."
 
 #. js-lingui-explicit-id
 #: src/emails/password-update-notify.email.tsx
@@ -265,12 +270,12 @@ msgid "We don't like surprise charges, so here's a friendly heads up."
 msgstr "ما هم از کسر ناگهانی هزینه خوشمان نمی‌آید؛ پس این یک یادآوری دوستانه است."
 
 #. js-lingui-explicit-id
-#: src/components/Footer.tsx
-msgid "Website"
-msgstr "وب‌سایت"
+#: src/emails/send-email-verification-link.email.tsx
+msgid "We received a request to change the email address associated with your CRM account. Click below to confirm this change."
+msgstr "درخواستی برای تغییر نشانی ایمیل مرتبط با حساب CRM شما دریافت کردیم. برای تأیید این تغییر، روی دکمهٔ زیر کلیک کنید."
 
 #. js-lingui-explicit-id
-#: src/components/WhatIsTwenty.tsx
+#: src/components/AboutCrm.tsx
 msgid "What is CRM?"
 msgstr "CRM چیست؟"
 

@@ -28,18 +28,6 @@ msgstr "-33% reducere"
 msgid "...with AI that actually helps you *work faster*"
 msgstr "...cu un AI care chiar te ajută să *lucrezi mai repede*"
 
-#. js-lingui-id: PtoUO1
-#. placeholder {0}: app.name
-#: src/app/[locale]/(site)/apps/[slug]/page.tsx
-msgid "{0} — Twenty Apps"
-msgstr "{0} — Twenty Apps"
-
-#. js-lingui-id: Z6mKXu
-#. placeholder {0}: partner.name
-#: src/app/[locale]/(site)/partners/profile/[slug]/page.tsx
-msgid "{0} — Twenty Partner"
-msgstr "{0} — Partener Twenty"
-
 #. js-lingui-id: sGt3Jm
 #. placeholder {0}: i18n._(card.attribution.company)
 #: src/sections/three-cards/IllustrationCard.tsx
@@ -121,10 +109,10 @@ msgstr "© {year} – Twenty"
 msgid "← Back"
 msgstr "← Înapoi"
 
-#. js-lingui-id: 9j/bUt
+#. js-lingui-id: kY0+Rr
 #: src/partners-marketplace/BackToMarketplaceLink.tsx
-msgid "← Twenty partners"
-msgstr "← Parteneri Twenty"
+msgid "← CRM partners"
+msgstr "← Parteneri CRM"
 
 #. js-lingui-id: foGG8A
 #: src/sections/pricing-salesfarce/salesfarce-data.ts
@@ -161,11 +149,6 @@ msgid ""
 msgstr ""
 "+75 $/utilizator pe lună\n"
 "Treceți la pachetul enterprise!"
-
-#. js-lingui-id: iK+ikF
-#: src/sections/trusted-by/TrustedBy.tsx
-msgid "+10k others"
-msgstr "+10k alții"
 
 #. js-lingui-id: nRtVCK
 #: src/sections/pricing-salesfarce/salesfarce-data.ts
@@ -687,24 +670,6 @@ msgstr "Un CRM pe care chiar îl dețin"
 msgid "A custom CRM gives your org an edge, *but building one* comes with *tradeoffs*"
 msgstr "Un CRM personalizat îți oferă organizației un avantaj, *dar construirea unuia* vine cu *compromisuri*"
 
-#. js-lingui-id: 4lAzBW
-#: src/sections/compare/compare-data.ts
-msgid ""
-"A feature-by-feature price check, with sources.\n"
-"Most of what HubSpot gates behind tiers is simply included in Twenty."
-msgstr ""
-"O verificare de prețuri, funcționalitate cu funcționalitate, cu surse.\n"
-"Majoritatea lucrurilor pe care HubSpot le blochează în spatele nivelurilor sunt pur și simplu incluse în Twenty."
-
-#. js-lingui-id: eZ3I1t
-#: src/sections/compare/compare-data.ts
-msgid ""
-"A friendly price on the front page.\n"
-"The caps show up after you sign."
-msgstr ""
-"Un preț prietenos pe prima pagină.\n"
-"Limitările apar după ce semnezi."
-
 #. js-lingui-id: uNIo/j
 #: src/sections/three-cards/ProductThreeCards.tsx
 msgid "A modern CRM with *an intuitive interface*"
@@ -800,15 +765,10 @@ msgstr "Migrarea AC&T Education"
 msgid "AC&T Education Migration (actimmi.com) is an education agency in Australia. They help international students with applications to education providers and visas. They had been on a previous CRM until the vendor shut the system down, leaving nothing but a CSV export."
 msgstr "AC&T Education Migration (actimmi.com) este o agenție educațională din Australia. Ei ajută studenții internaționali cu aplicațiile către furnizorii de educație și cu vizele. Au folosit anterior un alt CRM până când furnizorul a închis sistemul, lăsând în urmă doar un export CSV."
 
-#. js-lingui-id: MPzy5R
-#: src/sections/three-cards/three-cards.data.ts
-msgid "AC&T moved to a self-hosted Twenty instance with no vendor risk, no forced migration, and CRM costs reduced by more than 90%."
-msgstr "AC&T a trecut la o instanță Twenty găzduită self-hosted, fără risc legat de furnizor, fără migrare forțată și cu costuri CRM reduse cu mai mult de 90%."
-
-#. js-lingui-id: J+A83M
+#. js-lingui-id: 3pbR6n
 #: src/sections/helped/helped.data.ts
-msgid "AC&T replaced a shuttered vendor CRM with self-hosted Twenty and cut CRM costs by more than 90%."
-msgstr "AC&T a înlocuit un CRM al unui furnizor închis cu Twenty găzduit self-hosted și a redus costurile CRM cu mai mult de 90%."
+msgid "AC&T replaced a shuttered vendor CRM with a self-hosted upstream CRM, as documented in the original case study."
+msgstr ""
 
 #. js-lingui-id: pd81Qb
 #: src/sections/product-stepper/LayoutVisual/LayoutVisual.tsx
@@ -826,10 +786,10 @@ msgstr "Proprietar de cont"
 msgid "Action"
 msgstr "Acțiune"
 
-#. js-lingui-id: rBxOyl
+#. js-lingui-id: OVd6Vv
 #: src/platform/routing/static-website-routes.ts
-msgid "Activate your Twenty Organization license after checkout and copy your key into your self-hosted instance."
-msgstr "Activează-ți licența Twenty Organization după finalizarea plății și copiază cheia în instanța ta self-hosted."
+msgid "Activate an organization license after checkout."
+msgstr ""
 
 #. js-lingui-id: iSbLT2
 #: src/sections/enterprise-activate/EnterpriseActivateClient.tsx
@@ -990,10 +950,10 @@ msgstr "Afganistan 🇦🇫"
 msgid "Africa"
 msgstr "Africa"
 
-#. js-lingui-id: 7X/+39
+#. js-lingui-id: ia54iA
 #: src/sections/faq/partner-faq.data.ts
-msgid "Agencies and freelancers apply through the Twenty partner program page, which lists the requirements and carries the application form."
-msgstr "Agențiile și freelancerii depun cererea prin pagina programului de parteneriat Twenty, care prezintă cerințele și include formularul de înscriere."
+msgid "Agencies and freelancers apply through the CRM partner application page, which lists the requirements and carries the application form."
+msgstr ""
 
 #. js-lingui-id: CHjiD2
 #: src/sections/partner-lead/PartnerBecomeStrip.tsx
@@ -1159,11 +1119,6 @@ msgstr "Alternative Partners este o firmă de consultanță care a trecut de la 
 msgid "Alternative Partners replaced Salesforce with self-hosted Twenty, using agentic AI to compress migration work."
 msgstr "Alternative Partners a înlocuit Salesforce cu Twenty găzduit self-hosted, folosind AI agențial pentru a comprima munca de migrare."
 
-#. js-lingui-id: UIu18Y
-#: src/sections/three-cards/three-cards.data.ts
-msgid "Alternative Partners used agentic AI to compress what would typically be weeks of Salesforce migration work into something a single person could oversee."
-msgstr "Alternative Partners a folosit AI agențial pentru a comprima ceea ce, în mod normal, ar fi fost săptămâni de muncă de migrare Salesforce într-un volum pe care o singură persoană l-ar putea coordona."
-
 #. js-lingui-id: +BHPrF
 #: src/sections/pricing-plan-table/plan-table-visible-rows.test.ts
 msgid "always"
@@ -1173,6 +1128,16 @@ msgstr "mereu"
 #: src/sections/testimonials/testimonials.data.ts
 msgid "Amrendra Pratap Singh"
 msgstr "Amrendra Pratap Singh"
+
+#. js-lingui-id: PTGqI7
+#: src/app/[locale]/(site)/customers/[slug]/page.tsx
+msgid "An upstream implementation example, not a customer endorsement of this CRM."
+msgstr ""
+
+#. js-lingui-id: 72RuKs
+#: src/sections/three-cards/three-cards.data.ts
+msgid "An upstream reference project describes AC&T moving to a self-hosted CRM instance."
+msgstr ""
 
 #. js-lingui-id: Sbiivs
 #: src/partner-application/data/partner-country-options.ts
@@ -1241,16 +1206,6 @@ msgstr "API-first"
 msgid "APIs are extra. Simplicity has a price."
 msgstr "API-urile sunt extra. Simplitatea are un preț."
 
-#. js-lingui-id: MqJvvH
-#: src/sections/menu/data/menu.ts
-msgid "APIs, SDKs and webhooks to extend Twenty and ship apps on top of your CRM data."
-msgstr "API-uri, SDK-uri și webhook-uri pentru a extinde Twenty și a livra aplicații construite peste datele din CRM-ul dumneavoastră."
-
-#. js-lingui-id: L/34fX
-#: src/app/[locale]/(site)/apps/[slug]/page.tsx
-msgid "App not found — Twenty"
-msgstr "Aplicație negăsită — Twenty"
-
 #. js-lingui-id: k8I7/G
 #: src/partner-application/partner-application-copy.ts
 msgid ""
@@ -1260,20 +1215,18 @@ msgstr ""
 "Aplică pentru a construi\n"
 "*viitorul CRM-ului*"
 
-#. js-lingui-id: LJCDxT
-#: src/platform/routing/static-website-routes.ts
-msgid "Apply to join the Twenty partner ecosystem and grow your practice with the #1 open source CRM."
-msgstr "Aplică pentru a te alătura ecosistemului de parteneri Twenty și pentru a-ți dezvolta practica cu CRM-ul Open Source numărul 1."
+#. js-lingui-id: L7H/Gn
+#: src/sections/partner-hero/PartnerHero.tsx
+msgid "Apply to the CRM partner directory to showcase your implementation experience and the services you offer."
+msgstr ""
 
 #. js-lingui-id: VDvaN2
 #: src/sections/menu/data/menu.ts
+#: src/platform/routing/static-website-routes.ts
+#: src/apps-marketplace/AppsMarketplaceHeader.tsx
+#: src/app/[locale]/(site)/apps/[slug]/page.tsx
 msgid "Apps"
 msgstr "Aplicații"
-
-#. js-lingui-id: lAg+Wy
-#: src/apps-marketplace/AppsMarketplaceHeader.tsx
-msgid "Apps for *Twenty*"
-msgstr "Aplicații pentru *Twenty*"
 
 #. js-lingui-id: 1AsfMD
 #: src/sections/product-feature/DashboardVisual/data/dashboard-visual-data.ts
@@ -1332,10 +1285,10 @@ msgstr "Asamblează, iterează și adaptează un CRM robust, *care se flexează 
 msgid "Assign owners and due dates"
 msgstr "Atribuiți responsabili și termene limită"
 
-#. js-lingui-id: eo0HU7
+#. js-lingui-id: 47umMU
 #: src/sections/faq/become-partner-faq.data.ts
-msgid "At least one shipped Twenty implementation — customer or internal — with a link that shows the work. Solo freelancers and agencies both qualify."
-msgstr "Cel puțin o implementare Twenty livrată — pentru un client sau internă — cu un link care demonstrează activitatea. Se califică atât freelancerii independenți, cât și agențiile."
+msgid "At least one shipped CRM implementation — customer or internal — with a link that shows the work. Solo freelancers and agencies both qualify."
+msgstr "Cel puțin o implementare CRM livrată — pentru un client sau internă — cu un link care demonstrează activitatea. Se califică atât freelancerii independenți, cât și agențiile."
 
 #. js-lingui-id: PbTDQ4
 #: src/platform/releases/ReleaseNotes.tsx
@@ -1366,6 +1319,11 @@ msgstr "Australia 🇦🇺"
 #: src/partner-application/data/partner-country-options.ts
 msgid "Austria 🇦🇹"
 msgstr "Austria 🇦🇹"
+
+#. js-lingui-id: snyeqF
+#: src/sections/faq/faq.data.ts
+msgid "Authorized users can configure custom objects, fields, views and workflows from Settings. More advanced extensions may require development."
+msgstr ""
 
 #. js-lingui-id: nb3YW4
 #: src/sections/compare/compare-data.ts
@@ -1451,6 +1409,11 @@ msgstr ""
 "Devino\n"
 "*partenerul nostru*"
 
+#. js-lingui-id: VGU1KV
+#: src/platform/routing/static-website-routes.ts
+msgid "Become a CRM Partner"
+msgstr ""
+
 #. js-lingui-id: PKMHNe
 #: src/sections/pricing-salesfarce/salesfarce-data.ts
 msgid "become a genius!"
@@ -1463,20 +1426,15 @@ msgstr "devino un geniu!"
 msgid "Become a partner"
 msgstr "Devino partener"
 
-#. js-lingui-id: j+1dcz
+#. js-lingui-id: hW+Pn3
 #: src/platform/routing/static-website-routes.ts
-msgid "Become a Twenty Partner — Apply"
-msgstr "Devino Partener Twenty — Aplică"
+msgid "Become a Partner"
+msgstr ""
 
-#. js-lingui-id: 8x+SS7
-#: src/platform/routing/static-website-routes.ts
-msgid "Become a Twenty Partner — Join the Open Source CRM Ecosystem"
-msgstr "Devino partener Twenty — alătură-te ecosistemului CRM open source Twenty"
-
-#. js-lingui-id: r8MUXZ
+#. js-lingui-id: uvzjOg
 #: src/sections/faq/BecomePartnerFaq.tsx
-msgid "Becoming *a Twenty partner*"
-msgstr "Devenind *partener Twenty*"
+msgid "Becoming *a CRM partner*"
+msgstr "Devenind *partener CRM*"
 
 #. js-lingui-id: 83Wi6G
 #: src/sections/home-stepper/data/stepper.data.ts
@@ -1518,10 +1476,10 @@ msgstr "Benjamin Reynolds"
 msgid "Bertrams"
 msgstr "Bertrams"
 
-#. js-lingui-id: CrZWSz
+#. js-lingui-id: niJEZC
 #: src/partner-application/partner-application-copy.ts
-msgid "Best proof first: a live Twenty instance URL, a public repo, or a YouTube link. Loom, Drive and file links are accepted but slower to review."
-msgstr "Cea mai bună dovadă mai întâi: un URL activ al unei instanțe Twenty, un repo public sau un link YouTube. Linkurile Loom, Drive și către fișiere sunt acceptate, dar sunt revizuite mai lent."
+msgid "Best proof first: a live CRM instance URL, a public repo, or a YouTube link. Loom, Drive and file links are accepted but slower to review."
+msgstr "Cea mai bună dovadă mai întâi: un URL activ al unei instanțe CRM, un repo public sau un link YouTube. Linkurile Loom, Drive și către fișiere sunt acceptate, dar sunt revizuite mai lent."
 
 #. js-lingui-id: BSmDFu
 #: src/platform/releases/ReleaseNotes.tsx
@@ -1558,11 +1516,6 @@ msgstr "Bhutan 🇧🇹"
 msgid "Billing period"
 msgstr "Perioada de facturare"
 
-#. js-lingui-id: BpyJwa
-#: src/sections/menu/data/menu.ts
-msgid "Blue developer illustration with branching arrows"
-msgstr "Ilustrație albastră cu un dezvoltator și săgeți ramificate"
-
 #. js-lingui-id: TVJDFA
 #: src/partner-application/data/partner-country-options.ts
 msgid "Bolivia 🇧🇴"
@@ -1593,16 +1546,31 @@ msgstr "Botswana 🇧🇼"
 msgid "Brazil 🇧🇷"
 msgstr "Brazilia 🇧🇷"
 
+#. js-lingui-id: zMVALF
+#: src/platform/routing/static-website-routes.ts
+msgid "Browse historical upstream CRM implementation examples."
+msgstr ""
+
 #. js-lingui-id: hKAV/O
 #: src/sections/pricing-engagement-band/PricingEngagementBand.tsx
 #: src/sections/partner-hero/BrowseDirectoryButton.tsx
 msgid "Browse partners"
 msgstr "Răsfoiește partenerii"
 
+#. js-lingui-id: 0EYNYp
+#: src/platform/routing/static-website-routes.ts
+msgid "Browse release notes, changelogs and feature highlights."
+msgstr ""
+
 #. js-lingui-id: jkVxe+
 #: src/sections/partner-lead/PartnerDirectory.tsx
 msgid "Browse the *certified partners*"
 msgstr "Explorează *partenerii certificați*"
+
+#. js-lingui-id: SmfVbw
+#: src/sections/releases-hero/ReleasesHero.tsx
+msgid "Browse the upstream release archive. Confirm which features are available in your installed CRM version."
+msgstr ""
 
 #. js-lingui-id: pB7UCU
 #: src/platform/releases/ReleaseNotes.tsx
@@ -1624,6 +1592,11 @@ msgstr "Interval bugetar"
 msgid "Build a CRM your competitors *can't buy.*"
 msgstr "Construiește un CRM pe care concurenții tăi *nu îl pot cumpăra.*"
 
+#. js-lingui-id: LicHj2
+#: src/sections/home-hero/HomeHero.tsx
+msgid "Build a custom CRM that adapts as your business evolves."
+msgstr ""
+
 #. js-lingui-id: sbr0X/
 #: src/sections/product-hero/ai-hero-tabs.ts
 msgid "Build a dashboard of pipeline by stage"
@@ -1638,6 +1611,11 @@ msgstr "Construiește un board de pipeline grupat pe etape"
 #: src/platform/releases/ReleaseNotes.tsx
 msgid "Build an app"
 msgstr "Construiește o aplicație"
+
+#. js-lingui-id: yHVFVD
+#: src/sections/helped/helped.data.ts
+msgid "Build an application"
+msgstr ""
 
 #. js-lingui-id: Utc5RF
 #: src/sections/product-feature/data/feature-tiles.ts
@@ -1699,10 +1677,10 @@ msgstr "Ars de blocarea la furnizor, AC&T a construit un CRM pe care chiar îl d
 msgid "Burundi 🇧🇮"
 msgstr "Burundi 🇧🇮"
 
-#. js-lingui-id: s61NQg
+#. js-lingui-id: PXdHST
 #: src/sections/faq/become-partner-faq.data.ts
-msgid "Buyers submit a project brief with scope, timeline, and budget. We hand-pick the certified partners who fit and make the introduction within 48 hours."
-msgstr "Clienții trimit un rezumat al proiectului cu domeniul de aplicare, calendarul și bugetul. Selectăm manual partenerii certificați potriviți și facem prezentarea în 48 de ore."
+msgid "Buyers submit a project brief with scope, timeline, and budget. The brief provides information for identifying relevant partners."
+msgstr ""
 
 #. js-lingui-id: L40Ae7
 #: src/partner-application/partner-application-copy.ts
@@ -1734,15 +1712,25 @@ msgstr "Camerun 🇨🇲"
 msgid "Can a partner run my migration?"
 msgstr "Poate un partener să se ocupe de migrarea mea?"
 
-#. js-lingui-id: wCALve
+#. js-lingui-id: 2ztYM4
 #: src/sections/faq/faq.data.ts
-msgid "Can developers extend Twenty with code?"
-msgstr "Pot dezvoltatorii să extindă Twenty cu cod?"
+msgid "Can developers extend the CRM with code?"
+msgstr ""
+
+#. js-lingui-id: ROaKMv
+#: src/sections/faq/faq.data.ts
+msgid "Can I connect AI assistants to the CRM?"
+msgstr ""
 
 #. js-lingui-id: 6mytgb
 #: src/sections/faq/faq.data.ts
 msgid "Can I migrate from Salesforce or HubSpot?"
 msgstr "Pot să migrez de la Salesforce sau HubSpot?"
+
+#. js-lingui-id: Y+BRRD
+#: src/sections/faq/faq.data.ts
+msgid "Can I self-host the CRM?"
+msgstr ""
 
 #. js-lingui-id: wsjgUI
 #: src/sections/compare/compare-data.ts
@@ -1800,11 +1788,6 @@ msgstr "Categorie"
 #: src/partner-application/data/partner-country-options.ts
 msgid "Central African Republic 🇨🇫"
 msgstr "Republica Centrafricană 🇨🇫"
-
-#. js-lingui-id: n6B8ue
-#: src/sections/faq/become-partner-faq.data.ts
-msgid "Certification, plus a directory profile your clients can verify. The best partners also receive client briefs matched to their scope."
-msgstr "Certificare, plus un profil în director pe care clienții tăi îl pot verifica. Cei mai buni parteneri primesc și rezumate de proiecte ale clienților, potrivite cu domeniul lor de aplicare."
 
 #. js-lingui-id: 4W4gsr
 #: src/sections/partner-hero/PartnerLeadHero.tsx
@@ -1903,10 +1886,10 @@ msgstr "Șterge filtrele"
 msgid "Clearer dashboard numbers"
 msgstr "Numere mai clare în tablourile de bord"
 
-#. js-lingui-id: +W4YRD
+#. js-lingui-id: QKec9y
 #: src/sections/faq/become-partner-faq.data.ts
-msgid "Click Become a partner and complete the short application: who you are, what you cover, and one real Twenty project with proof. We review every application against real, shipped work — acceptance is selective."
-msgstr "Fă clic pe Devino partener și completează cererea scurtă: cine ești, ce acoperi și un proiect Twenty real, cu dovezi. Evaluăm fiecare cerere în funcție de activități reale, livrate — acceptarea este selectivă."
+msgid "Click Become a partner and complete the short application: who you are, what you cover, and one delivered CRM project with proof."
+msgstr ""
 
 #. js-lingui-id: yz7wBu
 #: src/partners-marketplace/CaseStudyModal.tsx
@@ -1934,25 +1917,15 @@ msgstr "Închide fereastra de prețuri"
 msgid "cloud"
 msgstr "cloud"
 
-#. js-lingui-id: gHCE2l
-#: src/client-brief/client-brief-copy.ts
-msgid "Cloud (Twenty-hosted)"
-msgstr "Cloud (găzduit de Twenty)"
-
 #. js-lingui-id: N/+h4B
 #: src/client-brief/client-brief-copy.ts
 msgid "Cloud or self-hosted?"
 msgstr "Cloud sau self-hosted?"
 
-#. js-lingui-id: L/LPQZ
-#: src/sections/faq/faq.data.ts
-msgid "Cloud Pro is $9/user/month (yearly). Organization is $19/user/month and unlocks SSO and row-level permissions for teams that need finer access control."
-msgstr "Cloud Pro este 9 $/utilizator/lună (plătit anual). Organization este 19 $/utilizator/lună și deblochează SSO și permisiuni la nivel de rând pentru echipele care au nevoie de un control mai fin al accesului."
-
-#. js-lingui-id: WYgF8M
-#: src/platform/routing/static-website-routes.ts
-msgid "Cloud Pro starts at $9/user/month with unlimited custom objects. Self-host the open source core for free, or upgrade to Organization for SSO and row-level permissions."
-msgstr "Cloud Pro pornește de la 9 $/utilizator/lună, cu obiecte personalizate nelimitate. Găzduiește singur nucleul open source gratuit sau treci la Organization pentru SSO și permisiuni la nivel de rând."
+#. js-lingui-id: qOeU9E
+#: src/client-brief/client-brief-copy.ts
+msgid "Cloud-hosted"
+msgstr ""
 
 #. js-lingui-id: 1YncLF
 #: src/sections/testimonials/testimonials.data.ts
@@ -2042,10 +2015,30 @@ msgstr "Companie sau brand *"
 msgid "Company-wide, not per user"
 msgstr "La nivel de companie, nu per utilizator"
 
-#. js-lingui-id: y9d5MZ
-#: src/sections/pricing-salesfarce/PricingSalesfarce.tsx
-msgid "Compare *the real cost*"
-msgstr "Compară *costul real*"
+#. js-lingui-id: E+nRoh
+#: src/platform/routing/static-website-routes.ts
+msgid "Compare CRM plans and pricing with HubSpot."
+msgstr ""
+
+#. js-lingui-id: gSrQE6
+#: src/platform/routing/static-website-routes.ts
+msgid "Compare CRM plans and pricing with Microsoft Dynamics."
+msgstr ""
+
+#. js-lingui-id: pIvSuB
+#: src/platform/routing/static-website-routes.ts
+msgid "Compare CRM plans and pricing with Pipedrive."
+msgstr ""
+
+#. js-lingui-id: sJ9DMz
+#: src/platform/routing/static-website-routes.ts
+msgid "Compare CRM plans and pricing with Salesforce."
+msgstr ""
+
+#. js-lingui-id: rjBJ+c
+#: src/platform/routing/static-website-routes.ts
+msgid "Compare CRM plans and pricing with SAP Sales Cloud."
+msgstr ""
 
 #. js-lingui-id: QOhkyl
 #: src/sections/product-feature/EmailsVisual/EmailsVisual.tsx
@@ -2061,6 +2054,11 @@ msgstr "Compune-ți CRM-ul și aplicațiile interne cu un singur set de instrume
 #: src/sections/home-stepper/data/stepper.data.ts
 msgid "Compose your CRM and internal apps with a single extensibility toolkit. Data model, layout, and automation."
 msgstr "Compune-ți CRM-ul și aplicațiile interne cu un singur set de instrumente de extensibilitate. Model de date, layout și automatizare."
+
+#. js-lingui-id: IwK5Ux
+#: src/sections/faq/become-partner-faq.data.ts
+msgid "Confirm the current program terms, including any fees, before applying."
+msgstr ""
 
 #. js-lingui-id: 2DQw7/
 #: src/partner-application/data/partner-country-options.ts
@@ -2192,10 +2190,10 @@ msgstr "Copiază transcrierea sau linkul video al unei înregistrări de apel di
 msgid "Copy the Organization key above."
 msgstr "Copiază cheia Organization de mai sus."
 
-#. js-lingui-id: PXnj76
+#. js-lingui-id: PQ6c9G
 #: src/sections/enterprise-activate/EnterpriseActivateClient.tsx
-msgid "Copy this key and paste it into your Twenty self-hosted instance settings."
-msgstr "Copiază această cheie și lipește-o în setările instanței tale Twenty self-hosted."
+msgid "Copy this key and paste it into your CRM self-hosted instance settings."
+msgstr "Copiază această cheie și lipește-o în setările instanței tale CRM self-hosted."
 
 #. js-lingui-id: FapWIq
 #: src/sections/product-feature/ProductFeature.tsx
@@ -2206,6 +2204,11 @@ msgstr "Funcționalități de bază"
 #: src/partner-application/data/partner-country-options.ts
 msgid "Costa Rica 🇨🇷"
 msgstr "Costa Rica 🇨🇷"
+
+#. js-lingui-id: JrPwxd
+#: src/sections/faq/faq.data.ts
+msgid "Costs depend on your installation, enabled services and applicable license. Confirm current terms with your installation operator."
+msgstr ""
 
 #. js-lingui-id: 1B8JTc
 #: src/case-studies/case-study-stories.ts
@@ -2241,11 +2244,6 @@ msgstr "Creează și gestionează roluri personalizate. Acordă sau revocă acce
 #: src/platform/releases/ReleaseNotes.tsx
 msgid "Create and organize sidebar items more easily with a cleaner navigation setup."
 msgstr "Creează și organizează mai ușor elementele din sidebar cu un setup de navigare mai curat."
-
-#. js-lingui-id: B9nLrl
-#: src/sections/menu/data/menu.ts
-msgid "Create apps on Twenty"
-msgstr "Creează aplicații pe Twenty"
 
 #. js-lingui-id: CA2rtv
 #: src/platform/releases/ReleaseNotes.tsx
@@ -2345,6 +2343,61 @@ msgstr "Inginer CRM"
 #: src/case-studies/case-study-catalog.ts
 msgid "CRM Engineer, AC&T Education Migration"
 msgstr "Inginer CRM, AC&T Education Migration"
+
+#. js-lingui-id: 57ADMt
+#: src/platform/routing/static-website-routes.ts
+msgid "CRM Features"
+msgstr ""
+
+#. js-lingui-id: sk+eeK
+#: src/sections/product-feature/ImportVisual/ImportVisual.tsx
+msgid "CRM fields"
+msgstr "Câmpuri CRM"
+
+#. js-lingui-id: +Fm6EW
+#: src/platform/routing/static-website-routes.ts
+msgid "CRM Partner Directory"
+msgstr ""
+
+#. js-lingui-id: CTJTP+
+#: src/platform/routing/static-website-routes.ts
+msgid "CRM Pricing"
+msgstr ""
+
+#. js-lingui-id: aOH6j/
+#: src/platform/routing/static-website-routes.ts
+msgid "CRM Reference Case Studies"
+msgstr ""
+
+#. js-lingui-id: Hq8hU+
+#: src/platform/routing/static-website-routes.ts
+msgid "CRM Release Notes"
+msgstr ""
+
+#. js-lingui-id: VCHE/5
+#: src/platform/routing/static-website-routes.ts
+msgid "CRM vs HubSpot Pricing"
+msgstr ""
+
+#. js-lingui-id: NFmvj9
+#: src/platform/routing/static-website-routes.ts
+msgid "CRM vs Microsoft Dynamics Pricing"
+msgstr ""
+
+#. js-lingui-id: EAhIBx
+#: src/platform/routing/static-website-routes.ts
+msgid "CRM vs Pipedrive Pricing"
+msgstr ""
+
+#. js-lingui-id: G7/vTF
+#: src/platform/routing/static-website-routes.ts
+msgid "CRM vs Salesforce Pricing"
+msgstr ""
+
+#. js-lingui-id: SulHzj
+#: src/platform/routing/static-website-routes.ts
+msgid "CRM vs SAP Sales Cloud Pricing"
+msgstr ""
 
 #. js-lingui-id: b7vNti
 #: src/sections/why-twenty-hero/WhyTwentyHero.tsx
@@ -2514,11 +2567,6 @@ msgstr "Feedback de la clienți"
 msgid "Customer stories"
 msgstr "Povești ale clienților"
 
-#. js-lingui-id: YjXLAQ
-#: src/sections/case-study-promo/CaseStudyPromo.tsx
-msgid "Customer Stories"
-msgstr "Povești ale clienților"
-
 #. js-lingui-id: BavWCk
 #: src/sections/case-study-promo/CaseStudyPromo.tsx
 msgid "Customer stories preview"
@@ -2529,10 +2577,10 @@ msgstr "Previzualizare povești ale clienților"
 msgid "Customer story"
 msgstr "Poveste de client"
 
-#. js-lingui-id: zKLqOg
+#. js-lingui-id: jueRcf
 #: src/app/[locale]/(site)/customers/[slug]/page.tsx
-msgid "Customer story not found — Twenty"
-msgstr "Povestea clientului nu a fost găsită — Twenty"
+msgid "Customer story not found"
+msgstr ""
 
 #. js-lingui-id: NihQNk
 #: src/sections/menu/data/menu.ts
@@ -2710,25 +2758,25 @@ msgstr "Demo-uri"
 msgid "Denmark 🇩🇰"
 msgstr "Danemarca 🇩🇰"
 
-#. js-lingui-id: w9Q2vI
+#. js-lingui-id: 2Gl/Kt
 #: src/sections/partner-lead/partner-services.data.ts
-msgid "Deploy, upgrade and operate Twenty on your own infrastructure."
-msgstr "Implementează, actualizează și operează Twenty pe propria infrastructură."
+msgid "Deploy, upgrade and operate the CRM on your own infrastructure."
+msgstr ""
 
-#. js-lingui-id: 59TXqJ
+#. js-lingui-id: ye7gx8
 #: src/partner-application/partner-application-copy.ts
-msgid "Describe a real Twenty project (customer or internal): who it was for, what you built, and how you used the areas you selected. Min. {TWENTY_EXPERIENCE_NOTES_MIN_LENGTH} characters."
-msgstr "Descrie un proiect Twenty real (pentru un client sau intern): pentru cine a fost, ce ai construit și cum ai folosit ariile pe care le-ai selectat. Min. {TWENTY_EXPERIENCE_NOTES_MIN_LENGTH} caractere."
+msgid "Describe a real CRM implementation (customer or internal): who it was for, what you built, and how you used the areas you selected. Min. {TWENTY_EXPERIENCE_NOTES_MIN_LENGTH} characters."
+msgstr ""
 
 #. js-lingui-id: tqbpyT
 #: src/platform/releases/ReleaseNotes.tsx
 msgid "Designed specifically for financial data, the <0>Currency Field</0> ensures correct calculation and standard formatting for monetary figures. <1>Example Use Case</1>: Record and manage global transactions in their original currencies while maintaining precision in financial reporting."
 msgstr "Creat special pentru date financiare, <0>Currency Field</0> asigură calcule corecte și formatare standard pentru sumele monetare. <1>Exemplu de utilizare</1>: Înregistrează și gestionează tranzacții globale în monedele lor originale, menținând precizia în raportarea financiară."
 
-#. js-lingui-id: X5B6sd
-#: src/sections/helped/HelpedScene.tsx
-msgid "Dev teams power company-wide *change with Twenty*"
-msgstr "Echipele de dev generează *schimbare la nivelul întregii companii cu Twenty*"
+#. js-lingui-id: WTkfVh
+#: src/sections/home-stepper/data/stepper.data.ts
+msgid "Develop CRM extensions with local setup, real data and live testing."
+msgstr ""
 
 #. js-lingui-id: 7aDnUb
 #: src/apps-marketplace/AppDetail.tsx
@@ -2788,20 +2836,19 @@ msgstr "Director"
 
 #. js-lingui-id: 30qcNY
 #: src/sections/menu/data/menu.ts
-#: src/sections/footer/footer.data.ts
 #: src/sections/case-study-detail/CaseStudyArticleNav.tsx
 msgid "Discord (opens in new tab)"
 msgstr "Discord (se deschide într-un tab nou)"
-
-#. js-lingui-id: old0Lj
-#: src/sections/releases-hero/ReleasesHero.tsx
-msgid "Discover the newest features and improvements in Twenty, the #1 Open Source CRM."
-msgstr "Descoperă cele mai noi funcționalități și îmbunătățiri din Twenty, CRM-ul Open Source numărul 1."
 
 #. js-lingui-id: W+b/DF
 #: src/sections/menu/data/menu.ts
 msgid "Discover what's new"
 msgstr "Descoperă noutățile"
+
+#. js-lingui-id: VOXyfK
+#: src/sections/faq/partner-faq.data.ts
+msgid "Discuss source systems, data mapping and cutover responsibilities with your chosen partner."
+msgstr ""
 
 #. js-lingui-id: EVc4nZ
 #: src/platform/releases/ReleaseNotes.tsx
@@ -2823,10 +2870,10 @@ msgstr "Afișează înregistrările asociate ca tabel, panou kanban, calendar sa
 msgid "Djibouti 🇩🇯"
 msgstr "Djibouti 🇩🇯"
 
-#. js-lingui-id: Zjjbne
+#. js-lingui-id: s03rx8
 #: src/sections/faq/faq.data.ts
-msgid "Do I need a developer to customize Twenty?"
-msgstr "Am nevoie de un dezvoltator ca să personalizez Twenty?"
+msgid "Do I need a developer to customize the CRM?"
+msgstr ""
 
 #. js-lingui-id: ISZL/U
 #: src/sections/faq/partner-faq.data.ts
@@ -2838,11 +2885,6 @@ msgstr "Partenerii oferă suport pentru self-hosting?"
 msgid "Does it cost anything?"
 msgstr "Costă ceva?"
 
-#. js-lingui-id: Zx22Ih
-#: src/sections/faq/faq.data.ts
-msgid "Does Twenty work with Claude, ChatGPT, and Cursor?"
-msgstr "Funcționează Twenty cu Claude, ChatGPT și Cursor?"
-
 #. js-lingui-id: bMDnQR
 #: src/partner-application/data/partner-country-options.ts
 msgid "Dominica 🇩🇲"
@@ -2852,11 +2894,6 @@ msgstr "Dominica 🇩🇲"
 #: src/partner-application/data/partner-country-options.ts
 msgid "Dominican Republic 🇩🇴"
 msgstr "Republica Dominicană 🇩🇴"
-
-#. js-lingui-id: pOLPPB
-#: src/sections/home-stepper/data/stepper.data.ts
-msgid "Don't get locked into someone else's ecosystem. Twenty's developer experience looks like normal software, with local setup, real data, live testing, and no proprietary tooling."
-msgstr "Nu te bloca în ecosistemul altcuiva. Experiența dezvoltatorilor în Twenty arată ca software-ul normal: setup local, date reale, testare live și fără tooluri proprietare."
 
 #. js-lingui-id: DPfwMq
 #: src/sections/product-stepper/LayoutVisual/LayoutVisual.tsx
@@ -2910,11 +2947,6 @@ msgstr "Trage și plasează dealuri între etape"
 #: src/partner-application/data/partner-language-options.ts
 msgid "Dutch"
 msgstr "Olandeză"
-
-#. js-lingui-id: kUOwve
-#: src/platform/routing/static-website-routes.ts
-msgid "Dynamics 365 Sales runs $105/user/month plus $40/GB database storage. See the full comparison with Twenty, from $9 per user, open source."
-msgstr "Dynamics 365 Sales costă 105 $/utilizator/lună plus 40 $/GB stocare în baza de date. Vezi comparația completă cu Twenty, de la 9 $ per utilizator, open source."
 
 #. js-lingui-id: kqC52U
 #: src/sections/compare/compare-data.ts
@@ -3254,16 +3286,6 @@ msgstr "Europa"
 msgid "Even the training material is a feature worth celebrating."
 msgstr "Chiar și materialele de training sunt o funcționalitate demnă de sărbătorit."
 
-#. js-lingui-id: sQP1sF
-#: src/platform/routing/static-website-routes.ts
-msgid "Every new release of Twenty, the #1 Open Source CRM, with changelogs, demos, and the highlights teams care about most."
-msgstr "Fiecare nou release Twenty, CRM-ul open source #1, cu changeloguri, demo-uri și highlighturi de care echipele chiar țin cont."
-
-#. js-lingui-id: xt/iek
-#: src/sections/faq/partner-faq.data.ts
-msgid "Every partner is certified by Twenty and reviewed on delivered projects, technical depth, and customer feedback before joining the directory."
-msgstr "Fiecare partener este certificat de Twenty și evaluat pe baza proiectelor livrate, a competenței tehnice și a feedbackului clienților înainte de a fi inclus în director."
-
 #. js-lingui-id: rkZTD7
 #: src/sections/product-feature/data/feature-tiles.ts
 msgid "Every thread, on the right record."
@@ -3327,30 +3349,75 @@ msgstr "Experimentează granularitate la nivel enterprise, începând cu a unspr
 msgid "Expertise"
 msgstr "Expertiză"
 
-#. js-lingui-id: JTM5zS
+#. js-lingui-id: QsH1lp
+#: src/sections/pricing-salesfarce/PricingSalesfarce.tsx
+msgid "Explore *cost comparisons*"
+msgstr ""
+
+#. js-lingui-id: BLnF1l
+#: src/sections/customers-hero/CustomersHero.tsx
 #: src/sections/case-study-promo/CaseStudyPromo.tsx
-msgid "Explore customer stories"
-msgstr "Explorează poveștile clienților"
+msgid "Explore *reference case studies*"
+msgstr ""
+
+#. js-lingui-id: SVB8bz
+#: src/platform/routing/static-website-routes.ts
+msgid "Explore available CRM plans and deployment options."
+msgstr ""
+
+#. js-lingui-id: aj2jQI
+#: src/sections/compare/compare-data.ts
+#: src/sections/compare/compare-data.ts
+#: src/sections/compare/compare-data.ts
+#: src/sections/compare/compare-data.ts
+#: src/sections/compare/compare-data.ts
+msgid "Explore features and example costs using historical reference figures."
+msgstr ""
+
+#. js-lingui-id: ZCCScT
+#: src/sections/partner-lead/PartnerServicesExplainer.tsx
+msgid "Explore four types of CRM implementation services."
+msgstr ""
+
+#. js-lingui-id: VHnap7
+#: src/sections/compare/ComparePage.tsx
+msgid "Explore plan options"
+msgstr ""
+
+#. js-lingui-id: 8SgKGo
+#: src/platform/routing/static-website-routes.ts
+msgid "Explore records, pipelines, custom objects, automation and developer tools."
+msgstr ""
+
+#. js-lingui-id: Wu482p
+#: src/sections/case-study-promo/CaseStudyPromo.tsx
+msgid "Explore reference stories"
+msgstr ""
+
+#. js-lingui-id: xZThLV
+#: src/platform/routing/static-website-routes.ts
+msgid "Explore the directory of CRM implementation and consulting services."
+msgstr ""
+
+#. js-lingui-id: bAVHvh
+#: src/platform/routing/static-website-routes.ts
+msgid "Explore the partner program and application process."
+msgstr ""
+
+#. js-lingui-id: /iZY/R
+#: src/platform/routing/static-website-routes.ts
+msgid "Explore the product philosophy and extensibility of the CRM."
+msgstr ""
 
 #. js-lingui-id: JmyCnz
 #: src/sections/compare/compare-data.ts
 msgid "Extend beyond the CRM screens"
 msgstr "Extinde-te dincolo de ecranele CRM"
 
-#. js-lingui-id: qu9kGK
-#: src/platform/routing/static-website-routes.ts
-msgid "Extend Twenty with vetted apps — call recording, enrichment, Slack, Discord, Linear and more. Install any app on your open source CRM workspace in one click."
-msgstr "Extinde Twenty cu aplicații verificate — înregistrare a apelurilor, îmbogățire a datelor, Slack, Discord, Linear și multe altele. Instalează orice aplicație în spațiul tău de lucru CRM open source cu un singur clic."
-
 #. js-lingui-id: ZToPid
 #: src/sections/menu/data/menu.ts
 msgid "Extend your CRM"
 msgstr "Extinde-ți CRM-ul"
-
-#. js-lingui-id: wmJ4p4
-#: src/apps-marketplace/AppsMarketplaceHeader.tsx
-msgid "Extend your CRM with apps built and maintained by Twenty. Every app here is vetted by our team — install one in a click and it's live in your workspace."
-msgstr "Extinde-ți CRM-ul cu aplicații create și întreținute de Twenty. Fiecare aplicație de aici este verificată de echipa noastră — instaleaz-o cu un singur clic și este activă în spațiul tău de lucru."
 
 #. js-lingui-id: weFouS
 #: src/sections/pricing-salesfarce/salesfarce-data.ts
@@ -3416,11 +3483,6 @@ msgstr "funcționalitate"
 #: src/sections/compare/CompareCostTable.tsx
 msgid "Feature"
 msgstr "Funcționalitate"
-
-#. js-lingui-id: oh8fKo
-#: src/sections/pricing-salesfarce/salesfarce-data.ts
-msgid "Feature-by-feature price checks against the CRMs you're probably comparing us with. Sources included."
-msgstr "Verificări de preț, funcționalitate cu funcționalitate, față de CRM-urile cu care probabil ne compari. Surse incluse."
 
 #. js-lingui-id: DMFb0o
 #: src/platform/releases/ReleaseNotes.tsx
@@ -3537,25 +3599,20 @@ msgstr "Filtrează, arhivează și gestionează conversațiile din lista de chat
 msgid "Filtered metrics from any object"
 msgstr "Metrici filtrați din orice obiect"
 
-#. js-lingui-id: MD032e
-#: src/sections/menu/data/menu.ts
-msgid "Find a Twenty partner"
-msgstr "Găsește un partener Twenty"
-
-#. js-lingui-id: AwJQl7
-#: src/platform/routing/static-website-routes.ts
-msgid "Find a Twenty Partner — Certified Open Source CRM Experts"
-msgstr "Găsește un partener Twenty — experți certificați în CRM open source"
-
 #. js-lingui-id: RiVrPY
 #: src/platform/releases/ReleaseNotes.tsx
 msgid "Find and install featured apps such as People Data Labs, Last Contact, and Call Recorder directly from the marketplace."
 msgstr "Găsește și instalează aplicații recomandate, precum People Data Labs, Last Contact și Call Recorder, direct din marketplace."
 
-#. js-lingui-id: wHyJkT
+#. js-lingui-id: E+eyA9
+#: src/sections/partner-hero/PartnerLeadHero.tsx
+msgid "Find people who *build CRM solutions*"
+msgstr ""
+
+#. js-lingui-id: lNdv22
 #: src/sections/pricing-engagement-band/PricingEngagementBand.tsx
-msgid "Find the right partner to implement, customize, and tailor Twenty to your team."
-msgstr "Găsește partenerul potrivit pentru a implementa, personaliza și adapta Twenty echipei tale."
+msgid "Find the right partner to implement, customize, and tailor the CRM to your team."
+msgstr ""
 
 #. js-lingui-id: 9V48qi
 #: src/partner-application/data/partner-country-options.ts
@@ -3658,11 +3715,6 @@ msgstr "Fondator, Nine Dots Ventures"
 #: src/sections/testimonials/partner-testimonials.data.ts
 msgid "Founder, Wintactix"
 msgstr "Fondator, Wintactix"
-
-#. js-lingui-id: iAVWWq
-#: src/sections/partner-lead/PartnerServicesExplainer.tsx
-msgid "Four kinds of work, delivered by teams that build on Twenty every day."
-msgstr "Patru tipuri de activități, livrate de echipe care lucrează cu Twenty în fiecare zi."
 
 #. js-lingui-id: 671GY5
 #: src/partner-application/data/partner-country-options.ts
@@ -3811,11 +3863,6 @@ msgstr "Germană"
 msgid "Germany 🇩🇪"
 msgstr "Germania 🇩🇪"
 
-#. js-lingui-id: WoPlNk
-#: src/sections/partner-hero/PartnerHero.tsx
-msgid "Get certified as a Twenty partner: a vetted badge, a directory profile your clients can check, and matched client briefs for the best partners."
-msgstr "Obține certificarea ca partener Twenty: o insignă verificată, un profil în director pe care clienții tăi îl pot verifica și rezumate de proiecte ale clienților potrivite pentru cei mai buni parteneri."
-
 #. js-lingui-id: b+jRGN
 #: src/sections/partner-lead/PartnerDirectoryPanel.tsx
 #: src/sections/partner-hero/PartnerLeadHero.tsx
@@ -3833,6 +3880,8 @@ msgstr "Primește o potrivire"
 #: src/sections/footer/footer.data.ts
 #: src/sections/faq/Faq.tsx
 #: src/sections/customers-catalog-signoff/CustomersCatalogSignoff.tsx
+#: src/sections/compare/CompareReceipt.tsx
+#: src/sections/compare/ComparePage.tsx
 #: src/sections/compare/ComparePage.tsx
 #: src/sections/case-study-detail/CustomersCaseStudySignoff.tsx
 msgid "Get started"
@@ -3857,7 +3906,6 @@ msgstr "Ghana 🇬🇭"
 
 #. js-lingui-id: 3QRTgQ
 #: src/sections/menu/data/menu.ts
-#: src/sections/footer/footer.data.ts
 #: src/sections/case-study-detail/CaseStudyArticleNav.tsx
 msgid "GitHub (opens in new tab)"
 msgstr "GitHub (se deschide într-un tab nou)"
@@ -3947,10 +3995,10 @@ msgstr "Haiti 🇭🇹"
 msgid "Halftone generator"
 msgstr "Generator halftone"
 
-#. js-lingui-id: DHC85F
+#. js-lingui-id: mRyYa1
 #: src/platform/routing/static-website-routes.ts
-msgid "Halftone Generator | Twenty"
-msgstr "Generator Halftone | Twenty"
+msgid "Halftone Generator"
+msgstr ""
 
 #. js-lingui-id: nYmi60
 #: src/sections/product-feature/EmailsVisual/data/threads.ts
@@ -3989,15 +4037,55 @@ msgstr "Ascunde modificările"
 msgid "Hindi"
 msgstr "Hindi"
 
-#. js-lingui-id: 6NGgln
-#: src/sections/partner-hero/PartnerLeadHero.tsx
-msgid "Hire the people who *build on Twenty*"
-msgstr "Angajați oamenii care *construiesc pe Twenty*"
-
 #. js-lingui-id: qfSbUb
 #: src/case-studies/case-study-stories.ts
 msgid "His approach was unconventional. Instead of mapping fields manually, scripting transforms, and validating data step by step, he handed the job to agentic AI tools with a brief: where the data lives, the GitHub repo for the target platform, and the Railway deployment. Start, and only return if something breaks beyond a 70% confidence fix."
 msgstr "Abordarea lui a fost neconvențională. În loc să mapeze câmpuri manual, să scrie scripturi de transformare și să valideze datele pas cu pas, a predat jobul unor tooluri AI agentice, cu un scurt brief: unde trăiesc datele, repo-ul GitHub pentru platforma țintă și deploymentul Railway. Să înceapă și să revină doar dacă ceva se strică dincolo de un prag de încredere de 70% pentru a putea fi reparat."
+
+#. js-lingui-id: 40ytvf
+#: src/app/[locale]/(site)/customers/[slug]/page.tsx
+msgid "Historical CRM reference case study"
+msgstr ""
+
+#. js-lingui-id: xDSwu5
+#: src/sections/trusted-by/TrustedBy.tsx
+msgid "Historical examples"
+msgstr ""
+
+#. js-lingui-id: OH9+S6
+#: src/sections/compare/ComparePage.tsx
+msgid "Historical reference figures only, not current CRM or competitor offers. Confirm current prices and features independently."
+msgstr ""
+
+#. js-lingui-id: GYzV4P
+#: src/sections/helped/HelpedScene.tsx
+msgid "Historical upstream *implementation examples*"
+msgstr ""
+
+#. js-lingui-id: NjJLR7
+#: src/app/[locale]/(site)/customers/[slug]/page.tsx
+msgid "Historical upstream case study. This is not evidence of a current customer relationship or endorsement for this CRM deployment."
+msgstr ""
+
+#. js-lingui-id: yQQcZ1
+#: src/sections/customers-hero/CustomersHero.tsx
+msgid "Historical upstream implementation stories, not customer endorsements or outcomes for this CRM deployment."
+msgstr ""
+
+#. js-lingui-id: HiVFOW
+#: src/sections/testimonials/PartnerTestimonials.tsx
+msgid "Historical upstream partner testimonials — not endorsements of this CRM."
+msgstr ""
+
+#. js-lingui-id: jN6Bt2
+#: src/sections/case-study-promo/CaseStudyPromo.tsx
+msgid "Historical upstream projects illustrate self-hosting, workflows and API integrations. They are not claims about customers of this CRM."
+msgstr ""
+
+#. js-lingui-id: Jnd8wX
+#: src/sections/testimonials/TestimonialsCarousel.tsx
+msgid "Historical upstream testimonials — not endorsements of this CRM"
+msgstr ""
 
 #. js-lingui-id: i0qMbr
 #: src/sections/menu/Menu.tsx
@@ -4116,20 +4204,6 @@ msgstr "Cum folosește NetZero Twenty pentru credite de carbon, produse agricole
 msgid "How Nine Dots Ventures rebuilt a Singapore real estate agency on Twenty with APIs, n8n, Grafana, and AI on top of 2,000+ WhatsApp messages a day."
 msgstr "Cum Nine Dots Ventures a reconstruit cu Twenty o agenție imobiliară din Singapore, cu API-uri, n8n, Grafana și AI deasupra a peste 2.000 de mesaje WhatsApp pe zi."
 
-#. js-lingui-id: 5sWcC0
-#: src/sections/case-study-promo/CaseStudyPromo.tsx
-msgid ""
-"How teams\n"
-"*built with Twenty*"
-msgstr ""
-"Cum echipele\n"
-"*au construit cu Twenty*"
-
-#. js-lingui-id: Z3Cabh
-#: src/platform/routing/static-website-routes.ts
-msgid "How Twenty collects, uses, and protects your data — our GDPR- and CCPA-compliant privacy policy."
-msgstr "Cum colectează, folosește și protejează Twenty datele tale — politica noastră de confidențialitate conformă cu GDPR și CCPA."
-
 #. js-lingui-id: URQPvK
 #: src/case-studies/case-study-stories.ts
 msgid "How W3villa Technologies shipped W3Grads, an AI mock interview platform for institutions, on Twenty as the operational backbone."
@@ -4144,11 +4218,6 @@ msgstr "https://"
 #: src/sections/compare/compare-data.ts
 msgid "HubSpot brings a full marketing suite and a huge agency ecosystem. If you need marketing automation more than a CRM, it is a fair choice."
 msgstr "HubSpot oferă o suită completă de marketing și un ecosistem uriaș de agenții. Dacă ai nevoie mai mult de automatizare de marketing decât de un CRM, este o alegere corectă."
-
-#. js-lingui-id: EITYKN
-#: src/platform/routing/static-website-routes.ts
-msgid "HubSpot gates custom objects behind its $150/seat Enterprise tier. See the full price comparison, with sources, and what Twenty includes from $9 per user."
-msgstr "HubSpot blochează obiectele personalizate în spatele nivelului Enterprise de 150 $/loc. Vezi comparația completă de prețuri, cu surse, și ce include Twenty începând de la 9 $ per utilizator."
 
 #. js-lingui-id: htrFcw
 #: src/partner-application/data/partner-country-options.ts
@@ -4180,6 +4249,11 @@ msgstr "Dacă afacerea ta rulează deja pe S/4HANA, Sales Cloud vorbește nativ 
 #: src/sections/compare/compare-data.ts
 msgid "If your company lives in Microsoft 365 and already runs on the Power Platform, Dynamics integrates like nothing else."
 msgstr "Dacă firma ta folosește Microsoft 365 și rulează deja pe Power Platform, Dynamics se integrează ca nimic altceva."
+
+#. js-lingui-id: oXDZNN
+#: src/sections/pricing-salesfarce/salesfarce-data.ts
+msgid "Illustrative cost scenarios, with historical reference figures and sources. Not live quotes or current offers."
+msgstr ""
 
 #. js-lingui-id: zMq4mR
 #: src/platform/releases/ReleaseNotes.tsx
@@ -4235,31 +4309,6 @@ msgstr "Importă relații"
 msgid "Import V2"
 msgstr "Import V2"
 
-#. js-lingui-id: UZGy5o
-#: src/sections/compare/compare-data.ts
-msgid "Import your data and see your own numbers. Most teams migrate from HubSpot in under a day."
-msgstr "Importă-ți datele și vezi-ți propriile cifre. Majoritatea echipelor migrează de la HubSpot în mai puțin de o zi."
-
-#. js-lingui-id: Z0UUpr
-#: src/sections/compare/compare-data.ts
-msgid "Import your data and see your own numbers. No six-month implementation project required."
-msgstr "Importă-ți datele și vezi-ți propriile cifre. Nu este necesar un proiect de implementare de șase luni."
-
-#. js-lingui-id: qF2Mif
-#: src/sections/compare/compare-data.ts
-msgid "Import your data and see your own numbers. Pipedrive exports map cleanly onto Twenty objects."
-msgstr "Importă-ți datele și vezi-ți propriile cifre. Exporturile Pipedrive se map-ează curat pe obiectele Twenty."
-
-#. js-lingui-id: AvqnMU
-#: src/sections/compare/compare-data.ts
-msgid "Import your data and see your own numbers. Twenty's importer handles Dynamics exports without a consulting project."
-msgstr "Importă-ți datele și vezi-ți propriile cifre. Importatorul Twenty gestionează exporturile Dynamics fără un proiect de consultanță."
-
-#. js-lingui-id: L8Hqt4
-#: src/sections/compare/compare-data.ts
-msgid "Import your data and see your own numbers. Twenty's importer handles Salesforce exports out of the box."
-msgstr "Importă-ți datele și vezi-ți propriile cifre. Importatorul Twenty gestionează exporturile Salesforce out of the box."
-
 #. js-lingui-id: ZAKTS6
 #: src/sections/product-feature/data/feature-tiles.ts
 msgid "Import your data with field mapping, including relations. Export anytime — your data is always yours."
@@ -4279,6 +4328,16 @@ msgstr "Experiență de onboarding îmbunătățită"
 #: src/platform/releases/ReleaseNotes.tsx
 msgid "Improved Performance"
 msgstr "Performanță îmbunătățită"
+
+#. js-lingui-id: ysy6FM
+#: src/sections/three-cards/three-cards.data.ts
+msgid "In an upstream reference project, Alternative Partners used agentic AI to compress what would typically be weeks of Salesforce migration work into something a single person could oversee."
+msgstr ""
+
+#. js-lingui-id: BON05A
+#: src/sections/three-cards/three-cards.data.ts
+msgid "In an upstream reference project, W3villa used a CRM framework for the data model, permissions, authentication, and workflow engine they would otherwise have rebuilt themselves."
+msgstr ""
 
 #. js-lingui-id: InyU0Z
 #: src/case-studies/case-study-stories.ts
@@ -4307,6 +4366,11 @@ msgstr "Previzualizare în aplicație pentru tipurile de fișiere acceptate (atu
 #: src/sections/product-feature/EmailsVisual/EmailsVisual.tsx
 msgid "Inbox"
 msgstr "Inbox"
+
+#. js-lingui-id: IM480d
+#: src/sections/partner-signoff/PartnerSignoff.tsx
+msgid "Include evidence of a delivered CRM project when submitting your application."
+msgstr ""
 
 #. js-lingui-id: C4qYgu
 #: src/sections/compare/compare-data.ts
@@ -4381,19 +4445,10 @@ msgstr "Inspectează apelurile IA, rezultatele codului, solicitările HTTP și e
 
 #. js-lingui-id: TKQ7K+
 #: src/apps-marketplace/AppDetail.tsx
+#: src/apps-marketplace/AppDetail.tsx
 #: src/apps-marketplace/AppCard.tsx
 msgid "Install"
 msgstr "Instalează"
-
-#. js-lingui-id: qq1x6K
-#: src/sections/menu/data/menu.ts
-msgid "Install call recording, enrichment, Slack, Linear and more — every app built and maintained by Twenty."
-msgstr "Instalează înregistrare a apelurilor, îmbogățire a datelor, Slack, Linear și multe altele — fiecare aplicație este creată și întreținută de Twenty."
-
-#. js-lingui-id: R6HbUq
-#: src/apps-marketplace/AppDetail.tsx
-msgid "Install on Twenty"
-msgstr "Instalează pe Twenty"
 
 #. js-lingui-id: K8iwJx
 #: src/sections/pricing-plan-table/plan-table-data.ts
@@ -4411,10 +4466,10 @@ msgstr "Integrare"
 msgid "Interactive call recordings"
 msgstr "Înregistrări interactive ale apelurilor"
 
-#. js-lingui-id: OChKCc
+#. js-lingui-id: Uxuj4i
 #: src/platform/routing/static-website-routes.ts
-msgid "Interactive halftone generator exported from Twenty."
-msgstr "Generator interactiv de semitonuri exportat din Twenty."
+msgid "Interactive halftone generator."
+msgstr ""
 
 #. js-lingui-id: MAqMna
 #: src/platform/releases/ReleaseNotes.tsx
@@ -4481,11 +4536,6 @@ msgstr "Iraq 🇮🇶"
 #: src/partner-application/data/partner-country-options.ts
 msgid "Ireland 🇮🇪"
 msgstr "Irlanda 🇮🇪"
-
-#. js-lingui-id: /yQIKP
-#: src/sections/faq/faq.data.ts
-msgid "Is Twenty really open-source?"
-msgstr "Este Twenty cu adevărat open-source?"
 
 #. js-lingui-id: SdtpDP
 #: src/partner-application/data/partner-country-options.ts
@@ -4564,17 +4614,6 @@ msgstr "Alătură-te ecosistemului nostru și ajută companiile să preia contro
 #: src/sections/testimonials/PartnerTestimonialsCarousel.tsx
 msgid "Join our growing partner ecosystem"
 msgstr "Alătură-te ecosistemului nostru de parteneri în creștere"
-
-#. js-lingui-id: m/pXki
-#: src/sections/customers-catalog-signoff/CustomersCatalogSignoff.tsx
-#: src/sections/case-study-detail/CustomersCaseStudySignoff.tsx
-msgid "Join the teams that chose to own their CRM. Start building with Twenty today."
-msgstr "Alătură-te echipelor care au ales să își dețină CRM-ul. Începe să construiești cu Twenty chiar astăzi."
-
-#. js-lingui-id: DqW4G2
-#: src/platform/routing/static-website-routes.ts
-msgid "Join the Twenty partner ecosystem: implement, migrate, and support the #1 open source CRM, and grow your practice with the teams building it."
-msgstr "Alătură-te ecosistemului de parteneri Twenty: implementează, migrează și oferă suport pentru CRM-ul open source nr. 1 și dezvoltă-ți activitatea alături de echipele care îl creează."
 
 #. js-lingui-id: QbxNys
 #: src/partner-application/data/partner-country-options.ts
@@ -4724,11 +4763,6 @@ msgstr "Letonia 🇱🇻"
 msgid "Layout"
 msgstr "Layout"
 
-#. js-lingui-id: +Ss/og
-#: src/sections/menu/data/menu.ts
-msgid "Learn how to use Twenty"
-msgstr "Învață cum să folosești Twenty"
-
 #. js-lingui-id: zwWKhA
 #: src/apps-marketplace/AppCard.tsx
 msgid "Learn more"
@@ -4749,11 +4783,6 @@ msgstr "Află mai multe despre programul de parteneriat"
 #: src/partner-application/data/partner-country-options.ts
 msgid "Lebanon 🇱🇧"
 msgstr "Liban 🇱🇧"
-
-#. js-lingui-id: vifyyw
-#: src/sections/footer/footer.data.ts
-msgid "Legal"
-msgstr "Legal"
 
 #. js-lingui-id: UqdHpG
 #: src/partner-application/data/partner-country-options.ts
@@ -4807,7 +4836,6 @@ msgstr "LinkedIn"
 
 #. js-lingui-id: 3hSKC5
 #: src/sections/menu/data/menu.ts
-#: src/sections/footer/footer.data.ts
 #: src/sections/case-study-detail/CaseStudyArticleNav.tsx
 msgid "LinkedIn (opens in new tab)"
 msgstr "LinkedIn (se deschide într-un tab nou)"
@@ -5014,7 +5042,9 @@ msgid "Mar"
 msgstr "Mar"
 
 #. js-lingui-id: Zt5PUS
+#: src/platform/routing/static-website-routes.ts
 #: src/apps-marketplace/AppsMarketplaceHeader.tsx
+#: src/app/[locale]/(site)/apps/page.tsx
 msgid "Marketplace"
 msgstr "Marketplace"
 
@@ -5022,11 +5052,6 @@ msgstr "Marketplace"
 #: src/partner-application/data/partner-country-options.ts
 msgid "Marshall Islands 🇲🇭"
 msgstr "Insulele Marshall 🇲🇭"
-
-#. js-lingui-id: bJNKJ1
-#: src/sections/menu/data/menu.ts
-msgid "Master every corner of Twenty"
-msgstr "Stăpânește fiecare colț al Twenty"
 
 #. js-lingui-id: HG/EUg
 #: src/partner-application/data/partner-country-options.ts
@@ -5047,16 +5072,6 @@ msgstr "Mai"
 #: src/sections/pricing-plan-table/plan-table-data.ts
 msgid "MCP server"
 msgstr "Server MCP"
-
-#. js-lingui-id: bwCiCi
-#: src/sections/menu/data/menu.ts
-msgid "Meet the certified agencies and consultants implementing Twenty for teams worldwide."
-msgstr "Cunoaște agențiile și consultanții certificați care implementează Twenty pentru echipe din toată lumea."
-
-#. js-lingui-id: ujYZ+f
-#: src/sections/case-study-promo/CaseStudyPromo.tsx
-msgid "Meet the teams who shaped Twenty into their own CRM with self-hosted deployments, AI-assisted workflows, and API-first product stacks."
-msgstr "Cunoaște echipele care au modelat Twenty în propriul lor CRM, cu instalări self-hosted, fluxuri de lucru asistate de AI și stack-uri de produs API-first."
 
 #. js-lingui-id: oE8Gmu
 #: src/sections/product-feature/DashboardVisual/data/dashboard-visual-data.ts
@@ -5137,6 +5152,11 @@ msgstr "Modelează oferte, active sau orice altceva"
 #: src/platform/releases/ReleaseNotes.tsx
 msgid "Model your data, add business logic, and design layouts — everything you need to ship an app on top of Twenty, in one place."
 msgstr "Modelează-ți datele, adaugă logică de business și creează layouturi — tot ce ai nevoie pentru a livra o aplicație construită peste Twenty, într-un singur loc."
+
+#. js-lingui-id: Rp0x8q
+#: src/platform/routing/static-website-routes.ts
+msgid "Modular CRM platform for managing relationships, records and workflows."
+msgstr ""
 
 #. js-lingui-id: 6m8rMT
 #: src/partner-application/data/partner-country-options.ts
@@ -5319,10 +5339,10 @@ msgstr "Țările de Jos 🇳🇱"
 msgid "NetZero"
 msgstr "NetZero"
 
-#. js-lingui-id: J8ZssL
+#. js-lingui-id: yKZHZU
 #: src/sections/helped/helped.data.ts
-msgid "NetZero runs a modular Twenty setup across carbon credits, ag products, and industrial systems."
-msgstr "NetZero rulează un setup Twenty modular pentru credite de carbon, produse agricole și sisteme industriale."
+msgid "NetZero runs a modular upstream CRM setup across carbon credits, ag products, and industrial systems."
+msgstr ""
 
 #. js-lingui-id: 7HVBV+
 #: src/case-studies/case-study-catalog.ts
@@ -5480,25 +5500,6 @@ msgstr "Nu a fost furnizat niciun ID de sesiune. Te rugăm să finalizezi mai î
 msgid "No-code"
 msgstr "No-code"
 
-#. js-lingui-id: rNCZhO
-#: src/sections/faq/become-partner-faq.data.ts
-msgid "No. Applying and being listed are free. You set your own rates and keep what you bill."
-msgstr "Nu. Aplicarea și listarea sunt gratuite. Îți stabilești propriile tarife și păstrezi ceea ce facturezi."
-
-#. js-lingui-id: SiZ/7E
-#: src/sections/faq/faq.data.ts
-msgid "No. Build custom objects, fields, views, and no-code workflows straight from Settings. Unlimited, no extra charge."
-msgstr "Nu. Creezi obiecte, câmpuri, vizualizări și fluxuri de lucru no-code direct din Settings. Nelimitat, fără costuri suplimentare."
-
-#. js-lingui-id: 4yg7QV
-#: src/sections/compare/compare-data.ts
-msgid ""
-"Nobody buys Dynamics, they license it.\n"
-"Here is what it costs once storage and add-ons land."
-msgstr ""
-"Nimeni nu cumpără Dynamics, îl licențiază.\n"
-"Iată cât costă după ce intră în joc stocarea și add-on-urile."
-
 #. js-lingui-id: EVSOLf
 #: src/sections/compare/compare-data.ts
 msgid "None, start in minutes"
@@ -5614,11 +5615,6 @@ msgstr "Pe SAP"
 msgid "On this page"
 msgstr "Pe această pagină"
 
-#. js-lingui-id: EnS09a
-#: src/sections/compare/CompareCostTable.tsx
-msgid "On Twenty"
-msgstr "Pe Twenty"
-
 #. js-lingui-id: sRJVQ1
 #: src/sections/partner-lead/partner-services.data.ts
 msgid "Onboard your team and design your sales process."
@@ -5676,10 +5672,15 @@ msgstr "Deschide studiul de caz: {0}"
 msgid "Open menu"
 msgstr "Deschide meniul"
 
-#. js-lingui-id: ChnLgw
+#. js-lingui-id: F+Dqcq
+#: src/platform/routing/static-website-routes.ts
+msgid "Open source CRM"
+msgstr ""
+
+#. js-lingui-id: ppQSW1
 #: src/sections/enterprise-activate/EnterpriseActivateClient.tsx
-msgid "Open your Twenty self-hosted instance Settings → Admin Panel → Organization."
-msgstr "Deschide Settings → Admin Panel → Organization în instanța ta Twenty self-hosted."
+msgid "Open your CRM self-hosted instance Settings → Admin Panel → Organization."
+msgstr "Deschide Settings → Admin Panel → Organization în instanța ta CRM self-hosted."
 
 #. js-lingui-id: r2NnGk
 #: src/sections/product-signoff/ProductSignoff.tsx
@@ -5717,16 +5718,21 @@ msgstr "Organizație"
 msgid "Organization *activation*"
 msgstr "*Activarea* organizației"
 
-#. js-lingui-id: CKppYD
+#. js-lingui-id: 0mEnGV
 #: src/platform/routing/static-website-routes.ts
-msgid "Organization Activation | Twenty"
-msgstr "Activarea organizației | Twenty"
+msgid "Organization Activation"
+msgstr ""
 
 #. js-lingui-id: 6BoFxZ
 #: src/sections/compare/compare-data.ts
 #: src/sections/compare/compare-data.ts
 msgid "Organization, $19/user"
 msgstr "Organization, 19 $/utilizator"
+
+#. js-lingui-id: rUxQFo
+#: src/sections/trusted-by/TrustedBy.tsx
+msgid "Organizations referenced in the upstream project"
+msgstr ""
 
 #. js-lingui-id: 6yVLtC
 #: src/platform/releases/ReleaseNotes.tsx
@@ -5789,11 +5795,6 @@ msgstr "Să deții propriul stack rămâne, în mod misterios, epuizat din stoc.
 msgid "Package"
 msgstr "Pachet"
 
-#. js-lingui-id: h/oMMb
-#: src/platform/routing/static-website-routes.ts
-msgid "Packaged CRMs make every company look the same. Twenty is the open source CRM teams shape around their workflow, with a modern UI and a developer-first platform."
-msgstr "CRMs „la pachet” fac ca fiecare companie să arate la fel. Twenty este CRM-ul open source pe care echipele îl modelează în jurul workflowului lor, cu o interfață modernă și o platformă orientată către dezvoltatori."
-
 #. js-lingui-id: +AiiMt
 #: src/sections/pricing-salesfarce/salesfarce-data.ts
 msgid "Pagination builds character."
@@ -5834,6 +5835,11 @@ msgstr "Paraguay 🇵🇾"
 msgid "Partner application"
 msgstr "Aplicație de parteneriat"
 
+#. js-lingui-id: pBRlxe
+#: src/platform/routing/static-website-routes.ts
+msgid "Partner application form."
+msgstr ""
+
 #. js-lingui-id: mYGIvm
 #: src/partners-marketplace/PartnerProfile.tsx
 msgid "Partner facts and contact"
@@ -5844,10 +5850,10 @@ msgstr "Informații despre partener și contact"
 msgid "Partner matching"
 msgstr "Potrivire cu parteneri"
 
-#. js-lingui-id: 4RPECg
+#. js-lingui-id: +8EepU
 #: src/app/[locale]/(site)/partners/profile/[slug]/page.tsx
-msgid "Partner not found — Twenty Partners"
-msgstr "Partener negăsit — Twenty Partners"
+msgid "Partner not found"
+msgstr ""
 
 #. js-lingui-id: dRIK0d
 #: src/sections/testimonials/PartnerTestimonialsCarousel.tsx
@@ -5855,6 +5861,7 @@ msgid "Partner testimonials"
 msgstr "Testimoniale de la parteneri"
 
 #. js-lingui-id: mPkInZ
+#: src/sections/menu/data/menu.ts
 #: src/sections/menu/data/menu.ts
 #: src/sections/footer/footer.data.ts
 msgid "Partners"
@@ -5946,11 +5953,6 @@ msgstr "Alege toate categoriile care se aplică."
 msgid "Pick your model, build agents that write emails or enrich records inside workflows, and expose your workspace to any MCP-compatible client."
 msgstr "Alege-ți modelul, construiește agenți care scriu emailuri sau îmbogățesc înregistrări în interiorul fluxurilor de lucru și expune-ți spațiul de lucru oricărui client compatibil MCP."
 
-#. js-lingui-id: j3vw0M
-#: src/platform/routing/static-website-routes.ts
-msgid "Pipedrive caps automations per company and keeps SSO for its top tier. Compare real per-seat costs with Twenty, from $9 per user with no caps."
-msgstr "Pipedrive limitează automatizările per companie și păstrează SSO pentru nivelul său de top. Compară costurile reale per loc cu Twenty, de la 9 $ per utilizator, fără limitări."
-
 #. js-lingui-id: SxlMNM
 #: src/sections/compare/compare-data.ts
 msgid "Pipedrive's pipeline UX is famously simple, and its entry tier is genuinely affordable for very small teams."
@@ -5966,10 +5968,14 @@ msgstr "Gestionarea pipeline-ului"
 msgid "Pipeline, contacts, email sync"
 msgstr "Pipeline, contacte, sincronizare email"
 
-#. js-lingui-id: gzkkC3
-#: src/platform/routing/static-website-routes.ts
-msgid "Pipelines, custom objects, AI assistants, and a native API on top of Postgres. Twenty is the open source CRM with the modern UX teams actually want to use."
-msgstr "Pipeline-uri, obiecte personalizate, asistenți AI și un API nativ peste Postgres. Twenty este CRM-ul open source, cu UX modern, pe care echipele chiar își doresc să îl folosească."
+#. js-lingui-id: sK8dGt
+#: src/sections/compare/compare-data.ts
+#: src/sections/compare/compare-data.ts
+#: src/sections/compare/compare-data.ts
+#: src/sections/compare/compare-data.ts
+#: src/sections/compare/compare-data.ts
+msgid "Plan your migration and verify data mappings before importing."
+msgstr ""
 
 #. js-lingui-id: NjL3pD
 #: src/platform/releases/ReleaseNotes.tsx
@@ -6097,17 +6103,6 @@ msgstr "Asistență prioritară"
 #: src/sections/compare/compare-data.ts
 msgid "Priority support on Organization"
 msgstr "Asistență prioritară pe Organization"
-
-#. js-lingui-id: LcET2C
-#: src/sections/footer/footer.data.ts
-#: src/app/[locale]/(site)/privacy-policy/page.tsx
-msgid "Privacy Policy"
-msgstr "Politica de Confidențialitate"
-
-#. js-lingui-id: DJ3uVe
-#: src/platform/routing/static-website-routes.ts
-msgid "Privacy Policy | Twenty"
-msgstr "Politica de Confidențialitate | Twenty"
 
 #. js-lingui-id: 3fPjUY
 #: src/sections/pricing-plans/plans-data.ts
@@ -6255,31 +6250,25 @@ msgstr "Permisiuni Read/Edit/Delete"
 msgid "Ready to build *your own story?*"
 msgstr "Pregătit să construiești *propria ta poveste?*"
 
-#. js-lingui-id: UF2KDj
+#. js-lingui-id: NWpmu9
 #: src/sections/partner-signoff/PartnerSignoff.tsx
+msgid "Ready to grow *with CRM?*"
+msgstr "Pregătit să crești *alături de CRM?*"
+
+#. js-lingui-id: 7QHGhJ
 #: src/sections/case-study-detail/CustomersCaseStudySignoff.tsx
-msgid "Ready to grow *with Twenty?*"
-msgstr "Pregătit să crești *alături de Twenty?*"
+msgid "Ready to grow *with your CRM?*"
+msgstr ""
 
 #. js-lingui-id: weCYiW
 #: src/platform/releases/ReleaseNotes.tsx
 msgid "Ready-to-use object pages"
 msgstr "Pagini de obiecte gata de utilizare"
 
-#. js-lingui-id: zTY2by
-#: src/platform/routing/static-website-routes.ts
-msgid "Real customer stories from teams running their business on Twenty: how they migrated, what they customised, and what changed once their CRM finally fit."
-msgstr "Povești reale ale clienților, de la echipe care își conduc afacerea pe Twenty: cum au migrat, ce au personalizat și ce s-a schimbat când CRM-ul, în sfârșit, li s-a potrivit."
-
 #. js-lingui-id: NIwjHh
 #: src/case-studies/case-study-catalog.ts
 msgid "Real Estate"
 msgstr "Imobiliare"
-
-#. js-lingui-id: CH+Ona
-#: src/sections/customers-hero/CustomersHero.tsx
-msgid "Real stories from real teams about how they shaped Twenty to fit their workflow and accelerated their growth."
-msgstr "Povești reale de la echipe reale despre cum au modelat Twenty pentru a se potrivi workflowului lor și și-au accelerat creșterea."
 
 #. js-lingui-id: 5O1eTm
 #: src/sections/pricing-salesfarce/salesfarce-data.ts
@@ -6327,10 +6316,56 @@ msgstr "Evenimentele recurente din calendarele Google conectate rămân acum sin
 msgid "Recurring Google Calendar events"
 msgstr "Evenimente recurente Google Calendar"
 
+#. js-lingui-id: dg2Id2
+#: src/sections/pricing-salesfarce/PricingSalesfarce.tsx
+#: src/sections/compare/compare-data.ts
+msgid "Reference comparison: HubSpot"
+msgstr ""
+
+#. js-lingui-id: C4sFEU
+#: src/sections/pricing-salesfarce/PricingSalesfarce.tsx
+#: src/sections/compare/compare-data.ts
+msgid "Reference comparison: Microsoft Dynamics"
+msgstr ""
+
+#. js-lingui-id: bYSlJO
+#: src/sections/pricing-salesfarce/PricingSalesfarce.tsx
+#: src/sections/compare/compare-data.ts
+msgid "Reference comparison: Pipedrive"
+msgstr ""
+
+#. js-lingui-id: yF7B4E
+#: src/sections/pricing-salesfarce/PricingSalesfarce.tsx
+#: src/sections/compare/compare-data.ts
+msgid "Reference comparison: Salesforce"
+msgstr ""
+
+#. js-lingui-id: 1LdgIG
+#: src/sections/pricing-salesfarce/PricingSalesfarce.tsx
+#: src/sections/compare/compare-data.ts
+msgid "Reference comparison: SAP Sales Cloud"
+msgstr ""
+
+#. js-lingui-id: SyL05D
+#: src/sections/compare/CompareReceipt.tsx
+#: src/sections/compare/CompareCostTable.tsx
+msgid "Reference plan"
+msgstr ""
+
+#. js-lingui-id: XImjrp
+#: src/sections/pricing-plans/PricingIntro.tsx
+msgid "Reference plan information only; confirm current pricing, features and availability with your installation operator."
+msgstr ""
+
 #. js-lingui-id: pRH3vs
 #: src/platform/releases/ReleaseNotes.tsx
 msgid "Reference records and skills in AI chat"
 msgstr "Faceți referire la înregistrări și competențe în chatul AI"
+
+#. js-lingui-id: XsU7Zk
+#: src/sections/case-study-promo/CaseStudyPromo.tsx
+msgid "Reference stories"
+msgstr ""
 
 #. js-lingui-id: q45OlW
 #: src/partners-marketplace/PartnerReachFacts.tsx
@@ -6404,6 +6439,11 @@ msgstr "Redenumește, descarcă și șterge atașamente"
 #: src/platform/releases/ReleaseNotes.tsx
 msgid "Reorder kanban columns"
 msgstr "Reordonează coloanele kanban"
+
+#. js-lingui-id: MQ/1NF
+#: src/sections/compare/CompareCostTable.tsx
+msgid "Report an inaccuracy"
+msgstr ""
 
 #. js-lingui-id: t9yxlZ
 #: src/sections/pricing-plan-table/plan-table-data.ts
@@ -6511,6 +6551,11 @@ msgstr "Venituri"
 msgid "Revenue (YTD)"
 msgstr "Venituri (YTD)"
 
+#. js-lingui-id: CYFnPc
+#: src/sections/faq/partner-faq.data.ts
+msgid "Review each partner’s published experience, portfolio and references. Confirm qualifications directly before engaging."
+msgstr ""
+
 #. js-lingui-id: frqduN
 #: src/sections/product-feature/data/feature-tiles.ts
 msgid "Rich notes attached to records"
@@ -6593,11 +6638,6 @@ msgstr "Saint Lucia 🇱🇨"
 #: src/partner-application/data/partner-country-options.ts
 msgid "Saint Vincent 🇻🇨"
 msgstr "Saint Vincent 🇻🇨"
-
-#. js-lingui-id: SYZcC7
-#: src/platform/routing/static-website-routes.ts
-msgid "Sales Cloud Enterprise lists at $175/user/month before support, sandboxes, and AI add-ons. Compare the real cost with Twenty, from $9 per user."
-msgstr "Sales Cloud Enterprise are preț de listă de 175 $/utilizator/lună înainte de asistență, sandbox-uri și add-on-uri AI. Compară costul real cu Twenty, de la 9 $ per utilizator."
 
 #. js-lingui-id: KfBfN6
 #: src/sections/compare/compare-data.ts
@@ -6705,11 +6745,6 @@ msgstr "Sandbox-uri"
 msgid "São Tomé & Príncipe 🇸🇹"
 msgstr "Sao Tomé și Príncipe 🇸🇹"
 
-#. js-lingui-id: Tme4Lo
-#: src/platform/routing/static-website-routes.ts
-msgid "SAP Sales Cloud lists at $134/user/month before a year-one implementation project that often exceeds the licenses. Compare with Twenty, from $9 per user."
-msgstr "SAP Sales Cloud are preț de listă de 134 $/utilizator/lună înainte de un proiect de implementare în primul an care adesea depășește licențele. Compară cu Twenty, de la 9 $ per utilizator."
-
 #. js-lingui-id: jv/Hsj
 #: src/sections/compare/compare-data.ts
 msgid "SAP Store list price"
@@ -6797,15 +6832,6 @@ msgstr "Securitate"
 msgid "Security review & DPA"
 msgstr "Security review & DPA"
 
-#. js-lingui-id: nmVU/t
-#: src/sections/customers-hero/CustomersHero.tsx
-msgid ""
-"See how teams\n"
-"build *on Twenty*"
-msgstr ""
-"Vezi cum echipele\n"
-"construiesc *pe Twenty*"
-
 #. js-lingui-id: aB+XpI
 #: src/sections/pricing-plan-table/plan-table-data.ts
 msgid "See more features"
@@ -6821,11 +6847,6 @@ msgstr "Vezi înregistrările asociate prin relații"
 msgid "See the devices on your account"
 msgstr "Vezi dispozitivele din contul tău"
 
-#. js-lingui-id: 8Zhz04
-#: src/sections/compare/ComparePage.tsx
-msgid "See Twenty pricing"
-msgstr "Vezi prețurile Twenty"
-
 #. js-lingui-id: JDp1bg
 #: src/sections/three-cards/product-three-cards-data.ts
 msgid "See updates as they happen. Work with your team and agents seamlessly."
@@ -6835,12 +6856,6 @@ msgstr "Vezi actualizările pe măsură ce se întâmplă. Lucrează cu echipa �
 #: src/platform/releases/ReleaseNotes.tsx
 msgid "See what a model costs and where it runs"
 msgstr "Vedeți cât costă un model și unde rulează"
-
-#. js-lingui-id: 0kgOPB
-#. placeholder {0}: LATEST_RELEASE.release
-#: src/sections/menu/data/menu.ts
-msgid "See what shipped in {0}"
-msgstr "Vezi ce s-a livrat în {0}"
 
 #. js-lingui-id: 02ePaq
 #. placeholder {0}: company.name
@@ -6991,6 +7006,11 @@ msgstr "Servicii"
 msgid "Settings > Profile now lists every device with an active session, marks the one you are on, and lets you sign out any of the others."
 msgstr "Setări > Profil afișează acum toate dispozitivele cu o sesiune activă, îl marchează pe cel pe care îl folosești și îți permite să te deconectezi de pe oricare dintre celelalte."
 
+#. js-lingui-id: X936q5
+#: src/sections/faq/faq.data.ts
+msgid "Setup time depends on your deployment, data and configuration. Ask your installation administrator about available onboarding options."
+msgstr ""
+
 #. js-lingui-id: 62gxWx
 #: src/partner-application/data/partner-country-options.ts
 msgid "Seychelles 🇸🇨"
@@ -7001,20 +7021,20 @@ msgstr "Seychelles 🇸🇨"
 msgid "Shape records to your business"
 msgstr "Modelează înregistrările pentru afacerea ta"
 
-#. js-lingui-id: 3PvOYS
+#. js-lingui-id: he083M
 #: src/sections/faq/partner-faq.data.ts
-msgid "Share a short brief on your project, timeline, and budget. We hand-pick certified partners who fit and introduce you within 48 hours."
-msgstr "Trimite un scurt rezumat despre proiectul tău, calendar și buget. Selectăm manual partenerii certificați potriviți și te punem în legătură cu ei în 48 de ore."
+msgid "Share a short brief on your project, timeline, and budget. The brief helps identify relevant implementation services."
+msgstr ""
 
 #. js-lingui-id: vn7QMM
 #: src/platform/releases/ReleaseNotes.tsx
 msgid "Share call insights"
 msgstr "Partajează informații din apeluri"
 
-#. js-lingui-id: XawGZE
+#. js-lingui-id: loVJUU
 #: src/client-brief/client-brief-copy.ts
-msgid "Share your CRM project brief and our team will match you with a certified Twenty partner."
-msgstr "Trimite detaliile proiectului tău CRM, iar echipa noastră te va potrivi cu un partener Twenty certificat."
+msgid "Share your CRM project brief to request help finding an implementation partner."
+msgstr ""
 
 #. js-lingui-id: /beeoq
 #: src/partners-marketplace/MarketplaceMatchCard.tsx
@@ -7025,11 +7045,6 @@ msgstr "Descrie-ți proiectul în câteva minute. Te asociem cu un partener cert
 #: src/sections/compare/compare-data.ts
 msgid "Shared limit below Ultimate"
 msgstr "Limită partajată sub Ultimate"
-
-#. js-lingui-id: 3VFzsh
-#: src/sections/helped/helped.data.ts
-msgid "Ship a product on Twenty"
-msgstr "Lansează un produs pe Twenty"
 
 #. js-lingui-id: Ta0ts5
 #: src/app-preview/terminal/diff/DiffPill.tsx
@@ -7060,11 +7075,6 @@ msgstr "Elemente din bara laterală"
 #: src/partner-application/data/partner-country-options.ts
 msgid "Sierra Leone 🇸🇱"
 msgstr "Sierra Leone 🇸🇱"
-
-#. js-lingui-id: mA6cL1
-#: src/sections/faq/faq.data.ts
-msgid "Sign up for Cloud in under a minute and start your 30-day trial. For larger rollouts, our 4-hour Onboarding Packs or certified partners get you live in 1–2 weeks."
-msgstr "Înscrie-te în Cloud în mai puțin de un minut și începe perioada de probă de 30 de zile. Pentru implementări mai mari, pachetele noastre de Onboarding de 4 ore sau partenerii certificați te pornesc live în 1–2 săptămâni."
 
 #. js-lingui-id: qTFDyz
 #: src/sections/pricing-plans/PricingIntro.tsx
@@ -7238,11 +7248,6 @@ msgstr "Spania 🇪🇸"
 msgid "Spanish"
 msgstr "Spaniolă"
 
-#. js-lingui-id: UQ7amu
-#: src/sections/compare/CompareCostTable.tsx
-msgid "Spotted an inaccuracy? Tell us and we will fix it."
-msgstr "Ai observat o inexactitate? Spune-ne și o vom corecta."
-
 #. js-lingui-id: 00jcbn
 #: src/partner-application/data/partner-country-options.ts
 msgid "Sri Lanka 🇱🇰"
@@ -7275,13 +7280,17 @@ msgstr "Asistență standard"
 msgid "Start automating at huge scale!"
 msgstr "Începe să automatizezi la scară uriașă!"
 
+#. js-lingui-id: Dfbznr
+#: src/sections/customers-catalog-signoff/CustomersCatalogSignoff.tsx
+#: src/sections/case-study-detail/CustomersCaseStudySignoff.tsx
+msgid "Start building a CRM that fits your team."
+msgstr ""
+
 #. js-lingui-id: XO628f
 #: src/sections/pricing-plans/plans-data.ts
 #: src/sections/pricing-plans/plans-data.ts
 #: src/sections/pricing-plans/plans-data.ts
 #: src/sections/pricing-plans/plans-data.ts
-#: src/sections/compare/CompareReceipt.tsx
-#: src/sections/compare/ComparePage.tsx
 msgid "Start for free"
 msgstr "Începe gratuit"
 
@@ -7289,15 +7298,6 @@ msgstr "Începe gratuit"
 #: src/sections/product-signoff/ProductSignoff.tsx
 msgid "Start moving *faster today.*"
 msgstr "Începe să te miști *mai repede chiar de azi.*"
-
-#. js-lingui-id: sBOFB0
-#: src/sections/pricing-plans/PricingIntro.tsx
-msgid ""
-"Start your free trial today\n"
-"without credit card."
-msgstr ""
-"Începe astăzi perioada ta de probă gratuită\n"
-"fără card de credit."
 
 #. js-lingui-id: ThcPyu
 #: src/sections/home-stepper/data/stepper.data.ts
@@ -7325,10 +7325,10 @@ msgstr "Ghiduri pas cu pas și playbook-uri care ajută echipa să obțină maxi
 msgid "Step-by-step workflow logs"
 msgstr "Jurnale pas cu pas ale fluxurilor de lucru"
 
-#. js-lingui-id: jKt86V
+#. js-lingui-id: jsuUEh
 #: src/sections/faq/Faq.tsx
-msgid "Stop fighting custom. *Start building, with Twenty*"
-msgstr "Nu te mai lupta cu custom. *Începe să construiești, cu Twenty*"
+msgid "Stop fighting custom. *Start building your CRM*"
+msgstr ""
 
 #. js-lingui-id: UCLArd
 #: src/sections/three-cards/ThreeCards.tsx
@@ -7361,10 +7361,10 @@ msgstr "Filtrare pe sub-câmpuri"
 msgid "Sub-field filtering is now supported for currency, address, name, email, link, phone, and actor fields. For example, you can filter by the amount in a currency without needing the full field."
 msgstr "Filtrarea pe sub-câmpuri este acum acceptată pentru câmpuri de tip valută, adresă, nume, email, link, telefon și actor. De exemplu, poți filtra după sumă într-un câmp valută fără a avea nevoie de câmpul complet."
 
-#. js-lingui-id: Sv4BSp
+#. js-lingui-id: vkXMsX
 #: src/sections/pricing-plan-table/plan-table-data.ts
-msgid "Subdomain (yourco.twenty.com)"
-msgstr "Subdomeniu (yourco.twenty.com)"
+msgid "Subdomain (yourco.example.com)"
+msgstr ""
 
 #. js-lingui-id: 578pU6
 #: src/app/[locale]/(site)/partners/page.tsx
@@ -7372,15 +7372,15 @@ msgstr "Subdomeniu (yourco.twenty.com)"
 msgid "Submit a brief"
 msgstr "Trimite un brief"
 
-#. js-lingui-id: 1LJhtF
+#. js-lingui-id: 9Hxr5f
 #: src/platform/routing/static-website-routes.ts
-msgid "Submit a Client Brief — Twenty Partners"
-msgstr "Trimite un Client Brief — Twenty Partners"
+msgid "Submit a Client Brief"
+msgstr ""
 
-#. js-lingui-id: Tp3Gi6
+#. js-lingui-id: T+rvLt
 #: src/platform/routing/static-website-routes.ts
-msgid "Submit a project brief and get matched with a certified Twenty partner for migration, customisation, and CRM implementation."
-msgstr "Trimite un brief de proiect și primește o potrivire cu un partener Twenty certificat pentru migrare, personalizare și implementare CRM."
+msgid "Submit a CRM project brief."
+msgstr ""
 
 #. js-lingui-id: H5/rZQ
 #: src/partner-application/partner-application-copy.ts
@@ -7418,6 +7418,16 @@ msgstr "Partener excelent"
 #: src/sections/compare/compare-data.ts
 msgid "Support"
 msgstr "Suport"
+
+#. js-lingui-id: dDHU+C
+#: src/sections/pricing-plans/plans-data.ts
+msgid "Support (confirm availability)"
+msgstr ""
+
+#. js-lingui-id: Gcjnsb
+#: src/sections/faq/faq.data.ts
+msgid "Supported MCP clients can connect when MCP is enabled. Authentication and workspace permissions govern which data and actions are available."
+msgstr ""
 
 #. js-lingui-id: Aq66kg
 #: src/partner-application/data/partner-country-options.ts
@@ -7533,11 +7543,6 @@ msgstr "Task-uri & Activități"
 msgid "Team size / seats"
 msgstr "Mărimea echipei / număr de licențe"
 
-#. js-lingui-id: Ye3KKA
-#: src/sections/menu/data/menu.ts
-msgid "Team up with a Twenty expert"
-msgstr "Fă echipă cu un expert Twenty"
-
 #. js-lingui-id: 1TcKFc
 #: src/sections/compare/compare-data.ts
 msgid "Teams & permission sets"
@@ -7573,35 +7578,15 @@ msgstr ""
 "Spune-ne de ce ai nevoie\n"
 "*Noi vom găsi partenerul potrivit*"
 
-#. js-lingui-id: cgFMCg
-#: src/platform/routing/static-website-routes.ts
-msgid "Tell us what you need and get matched with a certified Twenty partner in 48 hours, or browse the directory of agencies and consultants who migrate, customise, and operate the open source CRM."
-msgstr "Spune-ne de ce ai nevoie și te punem în legătură cu un partener Twenty certificat în 48 de ore sau explorează directorul de agenții și consultanți care migrează, personalizează și operează CRM-ul open source."
-
-#. js-lingui-id: kjnQvE
+#. js-lingui-id: 5dVPiY
 #: src/partners-marketplace/MarketplaceBriefPrompt.tsx
-msgid "Tell us what you need and we'll match you with a certified Twenty partner."
-msgstr "Spune-ne de ce ai nevoie și te vom potrivi cu un partener Twenty certificat."
+msgid "Tell us what you need to request an implementation partner."
+msgstr ""
 
 #. js-lingui-id: Hevu8X
 #: src/app-preview/terminal/TerminalToggle.tsx
 msgid "Terminal mode"
 msgstr "Mod Terminal"
-
-#. js-lingui-id: mvP/25
-#: src/sections/footer/footer.data.ts
-msgid "Terms and Conditions"
-msgstr "Termeni și Condiții"
-
-#. js-lingui-id: xowcRf
-#: src/app/[locale]/(site)/terms/page.tsx
-msgid "Terms of Service"
-msgstr "Termeni de utilizare"
-
-#. js-lingui-id: BEX1RA
-#: src/platform/routing/static-website-routes.ts
-msgid "Terms of Service | Twenty"
-msgstr "Termeni de utilizare | Twenty"
 
 #. js-lingui-id: WHDrjh
 #: src/sections/compare/compare-data.ts
@@ -7643,11 +7628,6 @@ msgstr "Asta a deschis ușa către ceva mai puternic. Justin a construit un fron
 msgid "That works until you need to understand the business underneath. Which deals are stuck? Where are leads coming from? What is the close rate? With spreadsheets and a legacy custom CRM that could not keep up, those questions were nearly impossible to answer."
 msgstr "Asta funcționează până când ai nevoie să înțelegi afacerea din spate. Ce deal-uri sunt blocate? De unde vin lead-urile? Care este rata de închidere? Cu foi de calcul și un CRM personalizat vechi care nu putea ține pasul, aceste întrebări erau aproape imposibil de răspuns."
 
-#. js-lingui-id: zXlFuT
-#: src/platform/routing/static-website-routes.ts
-msgid "The #1 Open Source CRM for modern teams. Modular, scalable, and built to fit your business."
-msgstr "CRM-ul Open Source #1 pentru echipe moderne. Modular, scalabil și construit să se potrivească afacerii tale."
-
 #. js-lingui-id: K1T7Mn
 #: src/platform/releases/ReleaseNotes.tsx
 msgid "The <0>JSON Field</0> allows for the storage of complex, structured data within a single field, thus expanding the capabilities for data customisation and integration. <1>Example Use Case</1>: Store configurable data for a product, such as feature flags or customization options, directly within a CRM record."
@@ -7663,6 +7643,21 @@ msgstr "<0>Multi-Select Field</0> permite etichetarea unei înregistrări cu mai
 #: src/sections/compare/compare-data.ts
 msgid "The AI edition"
 msgstr "Ediția AI"
+
+#. js-lingui-id: VXm2X5
+#: src/sections/faq/become-partner-faq.data.ts
+msgid "The application requests information about past implementations, technical experience and project evidence."
+msgstr ""
+
+#. js-lingui-id: FhH0OU
+#: src/sections/faq/become-partner-faq.data.ts
+msgid "The application requests information for a directory profile and relevant client briefs."
+msgstr ""
+
+#. js-lingui-id: H+RFz7
+#: src/sections/faq/faq.data.ts
+msgid "The Apps framework supports TypeScript extensions, including custom objects, logic functions, components, AI skills, views and navigation, subject to deployment configuration and permissions."
+msgstr ""
 
 #. js-lingui-id: 6wVgAW
 #: src/case-studies/case-study-stories.ts
@@ -7710,6 +7705,11 @@ msgstr "CRM-ul ca hub de control"
 #: src/sections/compare/compare-data.ts
 msgid "The CRM itself"
 msgstr "CRM-ul în sine"
+
+#. js-lingui-id: uXVvoL
+#: src/sections/feature-cards/feature-cards.data.ts
+msgid "The CRM keeps records, fields and views in a straightforward workspace."
+msgstr ""
 
 #. js-lingui-id: XlFsoH
 #: src/case-studies/case-study-stories.ts
@@ -7762,15 +7762,6 @@ msgstr "Interfața se reflectă acum pentru limbile de la dreapta la stânga, as
 msgid "The key decision was not to build everything from scratch. Twenty covers the data model, permissions, authentication, and workflow engine, the parts that would have taken months to rebuild, so the team could focus on product-specific logic."
 msgstr "Decizia cheie a fost să nu construiască totul de la zero. Twenty acoperă modelul de date, permisiunile, autentificarea și motorul de workflow, părțile care ar fi durat luni să fie reconstruite, astfel încât echipa să se poată concentra pe logica specifică produsului."
 
-#. js-lingui-id: aa8o1y
-#: src/sections/compare/compare-data.ts
-msgid ""
-"The license is the cheap part.\n"
-"Here is what SAP Sales Cloud costs by the time it goes live."
-msgstr ""
-"Licența este partea ieftină.\n"
-"Iată cât costă SAP Sales Cloud până intră în producție."
-
 #. js-lingui-id: gav9Hl
 #: src/sections/compare/compare-data.ts
 msgid "The licensing maze, priced"
@@ -7780,15 +7771,6 @@ msgstr "Labirintul de licențiere, cu prețuri"
 #: src/sections/compare/compare-data.ts
 msgid "The line items add up"
 msgstr "Pozițiile de pe factură se adună"
-
-#. js-lingui-id: DIMXNH
-#: src/sections/compare/compare-data.ts
-msgid ""
-"The list price is only the beginning.\n"
-"Here is what the invoice looks like once a real team is on it."
-msgstr ""
-"Prețul de listă este doar începutul.\n"
-"Așa arată factura odată ce rulează o echipă reală."
 
 #. js-lingui-id: 5V+Mch
 #: src/platform/releases/ReleaseNotes.tsx
@@ -7880,25 +7862,10 @@ msgstr "Panoul lateral acum se deschide lângă conținutul tău, nu deasupra ac
 msgid "The situation"
 msgstr "Situația"
 
-#. js-lingui-id: gXGp3Q
-#: src/sections/menu/data/menu.ts
-msgid "The story behind Twenty"
-msgstr "Povestea din spatele Twenty"
-
-#. js-lingui-id: axo4rg
-#: src/platform/routing/static-website-routes.ts
-msgid "The terms governing your use of Twenty and its open source CRM services."
-msgstr "Termenii care reglementează utilizarea Twenty și a serviciilor sale CRM open source."
-
 #. js-lingui-id: xCAT8U
 #: src/platform/releases/ReleaseNotes.tsx
 msgid "The timeline on every record page has been significantly improved. It now provides detailed updates for: Record creations Field updates Received emails Created calendar events"
 msgstr "Timeline-ul de pe fiecare pagină de înregistrare a fost semnificativ îmbunătățit. Acum oferă actualizări detaliate pentru: Crearea de înregistrări Actualizări de câmp Emailuri primite Evenimente de calendar create"
-
-#. js-lingui-id: u0uFxg
-#: src/sections/testimonials/TestimonialsCarousel.tsx
-msgid "They are the real sales"
-msgstr "Ei sunt vânzările adevărate"
 
 #. js-lingui-id: 53RXLB
 #: src/sections/pricing-salesfarce/salesfarce-data.ts
@@ -7990,11 +7957,6 @@ msgstr "total pe lună cu cost fix"
 msgid "Track amount and close date"
 msgstr "Urmărește valoarea și data de închidere"
 
-#. js-lingui-id: POzmFl
-#: src/sections/menu/data/menu.ts
-msgid "Track every release with changelogs, highlights and demos of the newest features."
-msgstr "Urmărește fiecare versiune cu changelog-uri, highlight-uri și demo-uri ale celor mai noi funcționalități."
-
 #. js-lingui-id: 6vHPh9
 #: src/sections/product-hero/ProductHero.tsx
 msgid "Track relationships, manage pipelines, and take action quickly with an intuitive CRM that helps your team move faster from day one with confidence."
@@ -8031,21 +7993,6 @@ msgstr "Declanșează acțiuni la modificări de înregistrări"
 msgid "Trinidad & Tobago 🇹🇹"
 msgstr "Trinidad și Tobago 🇹🇹"
 
-#. js-lingui-id: tdZpCd
-#: src/sections/footer/footer.data.ts
-msgid "Trust Center"
-msgstr "Trust Center"
-
-#. js-lingui-id: KtyN0b
-#: src/sections/trusted-by/TrustedBy.tsx
-msgid "trusted by"
-msgstr "de încredere pentru"
-
-#. js-lingui-id: QZdPWP
-#: src/sections/trusted-by/TrustedBy.tsx
-msgid "Trusted by leading organizations"
-msgstr "De încredere pentru organizații de top"
-
 #. js-lingui-id: qhmtws
 #: src/partners-marketplace/EmptyState.tsx
 msgid "Try removing some filters or browse all partners."
@@ -8081,21 +8028,6 @@ msgstr "Turkmenistan 🇹🇲"
 msgid "Tuvalu 🇹🇻"
 msgstr "Tuvalu 🇹🇻"
 
-#. js-lingui-id: O5dAmW
-#: src/platform/routing/static-website-routes.ts
-msgid "Twenty | #1 Open Source CRM"
-msgstr "Twenty | CRM Open Source #1"
-
-#. js-lingui-id: XxKVz4
-#: src/platform/routing/static-website-routes.ts
-msgid "Twenty Apps — Vetted Apps for the Open Source CRM"
-msgstr "Twenty Apps — Aplicații verificate pentru CRM-ul open source"
-
-#. js-lingui-id: jwNPEV
-#: src/sections/menu/data/menu.ts
-msgid "Twenty apps marketplace"
-msgstr "Marketplace de aplicații Twenty"
-
 #. js-lingui-id: NalB1c
 #: src/sections/testimonials/partner-testimonials.data.ts
 msgid "Twenty Apps opens the door to building products, not just implementations. For example, we're developing a WhatsApp Business integration that any Twenty's client could get. That's a recurring revenue stream we wouldn't have if we were just configuring someone else's platform."
@@ -8120,40 +8052,15 @@ msgstr "Twenty ca backbone de API al unui stack go-to-market"
 msgid "Twenty as the API backbone of a go-to-market stack | Elevate Consulting"
 msgstr "Twenty ca backbone de API al unui stack go-to-market | Elevate Consulting"
 
-#. js-lingui-id: neM1Ol
-#: src/platform/routing/static-website-routes.ts
-msgid "Twenty CRM Features — Modern Open Source CRM Platform"
-msgstr "Funcționalități Twenty CRM — Platformă CRM open source modernă"
-
-#. js-lingui-id: 8zCqPL
-#: src/platform/routing/static-website-routes.ts
-msgid "Twenty CRM Pricing — Plans from $9 per User per Month"
-msgstr "Prețuri Twenty CRM — Planuri de la 9 $ per utilizator pe lună"
-
-#. js-lingui-id: D05UQH
-#: src/platform/routing/static-website-routes.ts
-msgid "Twenty Customers — How Modern Teams Run Their CRM"
-msgstr "Clienții Twenty — Cum își rulează echipele moderne CRM-ul"
-
 #. js-lingui-id: MYHdd/
 #: src/case-studies/case-study-stories.ts
 msgid "Twenty delivers on what CRMs should have always been: fairly priced software with a fully modular and customizable model, a clean and modern UI, granular permissions, automations, enterprise features. A compelling solution with high potential to rightfully disrupt the CRM market."
 msgstr "Twenty oferă ceea ce CRM-urile ar fi trebuit întotdeauna să fie: software corect ca preț, cu un model complet modular și personalizabil, o interfață modernă și curată, permisiuni granulare, automatizări, funcționalități enterprise. O soluție convingătoare, cu un potențial ridicat de a schimba în mod firesc piața CRM."
 
-#. js-lingui-id: JnaRPe
-#: src/sections/product-feature/ImportVisual/ImportVisual.tsx
-msgid "Twenty fields"
-msgstr "Câmpuri Twenty"
-
 #. js-lingui-id: fwep/o
 #: src/case-studies/case-study-stories.ts
 msgid "Twenty gave us the flexibility to model the entire interview lifecycle as custom objects and workflows. We could build something genuinely complex without fighting the platform to do it."
 msgstr "Twenty ne-a oferit flexibilitatea de a modela întregul ciclu de viață al interviului ca obiecte și fluxuri de lucru personalizate. Am putut construi ceva cu adevărat complex fără să ne luptăm cu platforma pentru a face asta."
-
-#. js-lingui-id: 0qyMhk
-#: src/sections/home-hero/HomeHero.tsx
-msgid "Twenty gives technical teams the building blocks for a custom CRM that meets complex business needs and quickly adapts as the business evolves."
-msgstr "Twenty oferă echipelor tehnice blocurile de bază pentru un CRM personalizat care răspunde unor nevoi de business complexe și se adaptează rapid pe măsură ce afacerea evoluează."
 
 #. js-lingui-id: jVhq41
 #: src/sections/testimonials/partner-testimonials.data.ts
@@ -8175,93 +8082,6 @@ msgstr "Twenty este inima sistemului. Totul pornește de la el."
 #: src/case-studies/case-study-catalog.ts
 msgid "Twenty lets us build a CRM around the business and not the business around the CRM."
 msgstr "Twenty ne permite să construim un CRM în jurul afacerii și nu afacerea în jurul CRM-ului."
-
-#. js-lingui-id: AxT+g4
-#: src/sections/feature-cards/feature-cards.data.ts
-msgid "Twenty makes it simple. It's clean, intuitive, and built to feel like Notion."
-msgstr "Twenty face lucrurile simple. Este curat, intuitiv și construit să se simtă ca Notion."
-
-#. js-lingui-id: mZ3xRm
-#: src/sections/menu/data/menu.ts
-msgid "Twenty partner ecosystem"
-msgstr "Ecosistemul de parteneri Twenty"
-
-#. js-lingui-id: vD7S1X
-#. placeholder {0}: LATEST_RELEASE.release
-#. placeholder {1}: LATEST_RELEASE.title
-#: src/sections/menu/data/menu.ts
-msgid "Twenty release {0} — {1}"
-msgstr "Lansarea Twenty {0} — {1}"
-
-#. js-lingui-id: X1GHuJ
-#: src/platform/routing/static-website-routes.ts
-msgid "Twenty Releases — What's New in the Open Source CRM"
-msgstr "Versiunile Twenty — Ce este nou în CRM-ul open source"
-
-#. js-lingui-id: V1lV7B
-#: src/sections/pricing-plans/plans-data.ts
-msgid "Twenty team support"
-msgstr "Suport din partea echipei Twenty"
-
-#. js-lingui-id: osa7Xg
-#: src/sections/menu/data/menu.ts
-msgid "Twenty user guide preview"
-msgstr "Previzualizare ghid utilizator Twenty"
-
-#. js-lingui-id: mMNI6u
-#: src/sections/pricing-salesfarce/PricingSalesfarce.tsx
-#: src/sections/compare/compare-data.ts
-msgid "Twenty vs HubSpot"
-msgstr "Twenty vs HubSpot"
-
-#. js-lingui-id: 1f7tJr
-#: src/platform/routing/static-website-routes.ts
-msgid "Twenty vs HubSpot Pricing — The Real Cost Compared"
-msgstr "Twenty vs HubSpot Pricing — Compararea costului real"
-
-#. js-lingui-id: PU2vgp
-#: src/sections/pricing-salesfarce/PricingSalesfarce.tsx
-#: src/sections/compare/compare-data.ts
-msgid "Twenty vs Microsoft Dynamics"
-msgstr "Twenty vs Microsoft Dynamics"
-
-#. js-lingui-id: YwgbXH
-#: src/platform/routing/static-website-routes.ts
-msgid "Twenty vs Microsoft Dynamics Pricing — The Real Cost Compared"
-msgstr "Twenty vs Microsoft Dynamics Pricing — Compararea costului real"
-
-#. js-lingui-id: jqVcCJ
-#: src/sections/pricing-salesfarce/PricingSalesfarce.tsx
-#: src/sections/compare/compare-data.ts
-msgid "Twenty vs Pipedrive"
-msgstr "Twenty vs Pipedrive"
-
-#. js-lingui-id: Ure+SU
-#: src/platform/routing/static-website-routes.ts
-msgid "Twenty vs Pipedrive Pricing — The Real Cost Compared"
-msgstr "Twenty vs Pipedrive Pricing — Compararea costului real"
-
-#. js-lingui-id: BpUVzg
-#: src/sections/pricing-salesfarce/PricingSalesfarce.tsx
-#: src/sections/compare/compare-data.ts
-msgid "Twenty vs Salesforce"
-msgstr "Twenty vs Salesforce"
-
-#. js-lingui-id: g9RXI4
-#: src/platform/routing/static-website-routes.ts
-msgid "Twenty vs Salesforce Pricing — The Real Cost Compared"
-msgstr "Twenty vs Salesforce Pricing — Compararea costului real"
-
-#. js-lingui-id: AKwcOh
-#: src/sections/pricing-salesfarce/PricingSalesfarce.tsx
-#: src/sections/compare/compare-data.ts
-msgid "Twenty vs SAP Sales Cloud"
-msgstr "Twenty vs SAP Sales Cloud"
-
-#. js-lingui-id: 6ix7s6
-#: src/platform/routing/static-website-routes.ts
-msgid "Twenty vs SAP Sales Cloud Pricing — The Real Cost Compared"
-msgstr "Twenty vs SAP Sales Cloud Pricing — Compararea costului real"
 
 #. js-lingui-id: EIU345
 #: src/sections/pricing-plan-table/plan-table-data.ts
@@ -8425,6 +8245,16 @@ msgstr "Căutare îmbunătățită"
 msgid "Upload, rename, preview, and manage files directly on records. Everything stays where it belongs."
 msgstr "Încarcă, redenumește, previzualizează și gestionează fișiere direct pe înregistrări. Totul rămâne acolo unde trebuie."
 
+#. js-lingui-id: Q6D+Ms
+#: src/sections/footer/FooterBottom.tsx
+msgid "upstream attribution"
+msgstr ""
+
+#. js-lingui-id: PvSRKO
+#: src/sections/trusted-by/TrustedBy.tsx
+msgid "Upstream references"
+msgstr ""
+
 #. js-lingui-id: tmwuH9
 #: src/partners-marketplace/spoken-language-labels.ts
 msgid "Urdu"
@@ -8450,6 +8280,11 @@ msgstr "SUA"
 #: src/partner-application/data/partner-country-options.ts
 msgid "USA 🇺🇸"
 msgstr "SUA 🇺🇸"
+
+#. js-lingui-id: 7UWnr4
+#: src/sections/faq/faq.data.ts
+msgid "Use CSV import or the API to migrate supported records. Validate field mappings and permissions before importing production data."
+msgstr ""
 
 #. js-lingui-id: LHNoHI
 #: src/sections/product-feature/TasksVisual/data/tasks.ts
@@ -8504,14 +8339,9 @@ msgid "Version control"
 msgstr "Controlul versiunilor"
 
 #. js-lingui-id: vNIHYX
-#: src/sections/menu/data/menu.ts
+#: src/apps-marketplace/AppDetail.tsx
 msgid "Vetted apps for your workspace"
 msgstr "Aplicații verificate pentru spațiul tău de lucru"
-
-#. js-lingui-id: k5HTQK
-#: src/apps-marketplace/AppDetail.tsx
-msgid "Vetted by Twenty"
-msgstr "Verificat de Twenty"
 
 #. js-lingui-id: FlQ1vR
 #: src/partner-application/data/partner-country-options.ts
@@ -8574,10 +8404,10 @@ msgstr "W3Grads"
 msgid "W3villa built W3Grads (w3grads.com), an AI-powered mock interview platform for universities and training institutes, using Twenty as its operational backbone."
 msgstr "W3villa a construit W3Grads (w3grads.com), o platformă de interviuri simulate cu AI pentru universități și institute de formare, folosind Twenty ca schelet operațional."
 
-#. js-lingui-id: 7hHsoV
+#. js-lingui-id: Hfnf5u
 #: src/sections/helped/helped.data.ts
-msgid "W3villa built W3Grads for AI mock interviews at scale, with Twenty as the operational backbone."
-msgstr "W3villa a construit W3Grads pentru interviuri simulate cu AI la scară, cu Twenty ca schelet operațional."
+msgid "W3villa built W3Grads for AI mock interviews at scale, with the upstream CRM as the operational backbone."
+msgstr ""
 
 #. js-lingui-id: QBOUnd
 #: src/case-studies/case-study-catalog.ts
@@ -8594,15 +8424,10 @@ msgstr "W3villa Technologies"
 msgid "W3villa Technologies set out to solve it properly, not with a workaround, but with a product."
 msgstr "W3villa Technologies și-a propus să rezolve problema corect, nu cu un artificiu, ci cu un produs."
 
-#. js-lingui-id: 3v2ipf
-#: src/sections/three-cards/three-cards.data.ts
-msgid "W3villa used Twenty as a production-grade framework for the data model, permissions, authentication, and workflow engine they would otherwise have rebuilt themselves."
-msgstr "W3villa a folosit Twenty ca un framework la nivel de producție pentru modelul de date, permisiuni, autentificare și motorul de workflow pe care altfel ar fi trebuit să le reconstruiască singuri."
-
-#. js-lingui-id: +uJeMJ
+#. js-lingui-id: Q4nv4I
 #: src/sections/partner-lead/PartnerBecomeStrip.tsx
-msgid "Want to *offer* Twenty services?"
-msgstr "Vrei să *oferi* servicii Twenty?"
+msgid "Want to *offer* CRM services?"
+msgstr "Vrei să *oferi* servicii CRM?"
 
 #. js-lingui-id: 9cL2b3
 #: src/platform/releases/ReleaseNotes.tsx
@@ -8613,11 +8438,6 @@ msgstr "Urmărește înregistrările alături de transcrierile lor. Fă clic pe 
 #: src/platform/releases/ReleaseNotes.tsx
 msgid "We are pleased to reopen the cloud subscription to everyone. No more waiting!"
 msgstr "Suntem încântați să redeschidem abonarea la cloud pentru toată lumea. Fără timp de așteptare!"
-
-#. js-lingui-id: CtEyix
-#: src/sections/partner-signoff/PartnerSignoff.tsx
-msgid "We certify real builders only. Every application is reviewed against a shipped Twenty project — send yours with proof."
-msgstr "Certificăm numai profesioniști cu proiecte reale. Fiecare cerere este evaluată în funcție de un proiect Twenty livrat — trimite-l pe al tău cu dovezi."
 
 #. js-lingui-id: 8CHatv
 #: src/partner-application/partner-application-copy.ts
@@ -8644,11 +8464,6 @@ msgstr "Am îmbunătățit performanța aplicației, reducând cu peste 500 ms t
 #: src/platform/releases/ReleaseNotes.tsx
 msgid "We have significantly enhanced our search performance, making it feel instantaneous when searching for records such as people, companies, or tasks."
 msgstr "Am îmbunătățit semnificativ performanța de căutare, astfel încât să se simtă instantanee atunci când cauți înregistrări precum persoane, companii sau task-uri."
-
-#. js-lingui-id: d4cXeX
-#: src/sections/faq/become-partner-faq.data.ts
-msgid "We review your delivered projects, technical depth, and customer feedback before you join the directory. Certified partners carry the badge on their profile."
-msgstr "Evaluăm proiectele tale livrate, competența tehnică și feedbackul clienților înainte de a te alătura directorului. Partenerii certificați afișează insigna în profilul lor."
 
 #. js-lingui-id: l7iJRt
 #: src/platform/releases/ReleaseNotes.tsx
@@ -8706,10 +8521,10 @@ msgstr "Site web"
 msgid "Website or GitHub *"
 msgstr "Site web sau GitHub *"
 
-#. js-lingui-id: KINqeH
+#. js-lingui-id: x9NgvF
 #: src/sections/partner-lead/PartnerServicesExplainer.tsx
-msgid "What a Twenty partner does"
-msgstr "Ce face un partener Twenty"
+msgid "What a CRM partner does"
+msgstr "Ce face un partener CRM"
 
 #. js-lingui-id: Lx0cVD
 #: src/partners-marketplace/data/partner-scope-options.ts
@@ -8792,15 +8607,15 @@ msgstr ""
 "Cât costă de fapt\n"
 "*SAP Sales Cloud*?"
 
-#. js-lingui-id: MIVJ8U
-#: src/sections/faq/become-partner-faq.data.ts
-msgid "What does certification involve?"
-msgstr "Ce implică certificarea?"
-
-#. js-lingui-id: phiBjc
+#. js-lingui-id: EcgtJP
 #: src/sections/faq/faq.data.ts
-msgid "What does Twenty cost?"
-msgstr "Cât costă Twenty?"
+msgid "What does the CRM cost?"
+msgstr ""
+
+#. js-lingui-id: mI+7md
+#: src/sections/faq/become-partner-faq.data.ts
+msgid "What information is reviewed?"
+msgstr ""
 
 #. js-lingui-id: WVQaGB
 #: src/case-studies/case-study-stories.ts
@@ -8833,10 +8648,10 @@ msgstr "Ce înseamnă acest lucru"
 msgid "What you cover *"
 msgstr "Ce acoperi *"
 
-#. js-lingui-id: QFLt0F
+#. js-lingui-id: XqNcb5
 #: src/partner-application/partner-application-copy.ts
-msgid "What you've built in Twenty *"
-msgstr "Ce ai construit în Twenty *"
+msgid "What you've built with CRM *"
+msgstr ""
 
 #. js-lingui-id: 1kfjxX
 #: src/case-studies/case-study-stories.ts
@@ -8914,28 +8729,14 @@ msgstr "Pentru cine a fost, ce ai construit, care dintre cele patru zone le-ai f
 
 #. js-lingui-id: DJlSwA
 #: src/sections/menu/data/menu.ts
+#: src/sections/footer/footer.data.ts
 msgid "Why"
 msgstr "De ce"
 
-#. js-lingui-id: mrxgOV
-#: src/sections/menu/data/menu.ts
-msgid "Why teams choose Twenty"
-msgstr "De ce echipele aleg Twenty"
-
-#. js-lingui-id: 4sOVu+
-#: src/sections/footer/footer.data.ts
-msgid "Why Twenty"
-msgstr "De ce Twenty"
-
-#. js-lingui-id: DH7vVZ
+#. js-lingui-id: igLfRr
 #: src/platform/routing/static-website-routes.ts
-msgid "Why Twenty — The Open Source CRM Built to Be Customised"
-msgstr "De ce Twenty — CRM-ul Open Source construit pentru a fi personalizat"
-
-#. js-lingui-id: tetjz4
-#: src/sections/menu/data/menu.ts
-msgid "Why Twenty illustration"
-msgstr "Ilustrație „De ce Twenty”"
+msgid "Why Open Source CRM"
+msgstr ""
 
 #. js-lingui-id: baquqN
 #: src/sections/product-feature/DashboardVisual/data/dashboard-visual-data.ts
@@ -9037,10 +8838,10 @@ msgstr "Workflow-uri care *chiar sunt folosite*"
 msgid "Workflows that actually get used"
 msgstr "Workflow-uri care chiar sunt folosite"
 
-#. js-lingui-id: k7EuGf
+#. js-lingui-id: JrD9B1
 #: src/sections/faq/PartnerFaq.tsx
-msgid "Working with *a Twenty partner*"
-msgstr "Lucrul cu *un partener Twenty*"
+msgid "Working with *a CRM partner*"
+msgstr "Lucrul cu *un partener CRM*"
 
 #. js-lingui-id: pmUArF
 #: src/sections/product-stepper/LayoutVisual/LayoutVisual.tsx
@@ -9050,7 +8851,6 @@ msgstr "Workspace"
 
 #. js-lingui-id: p3ZD6C
 #: src/sections/menu/data/menu.ts
-#: src/sections/footer/footer.data.ts
 #: src/sections/case-study-detail/CaseStudyArticleNav.tsx
 msgid "X (opens in new tab)"
 msgstr "X (se deschide într-o filă nouă)"
@@ -9118,35 +8918,15 @@ msgstr "Yemen 🇾🇪"
 msgid "Yes"
 msgstr "Da"
 
-#. js-lingui-id: bo6pUs
-#: src/sections/faq/faq.data.ts
-msgid "Yes, with our Apps framework. Scaffold an extension with `npx create-twenty-app` and ship custom objects, server-side logic functions, React components that render inside Twenty’s UI, AI skills and agents, views, and navigation, all in TypeScript, deployable to any workspace."
-msgstr "Da, cu framework-ul nostru de Apps. Creează scheletul unei extensii cu `npx create-twenty-app` și livrează obiecte personalizate, funcții de logică pe server, componente React care se redau în interfața Twenty, skill-uri și agenți AI, vizualizări și navigație, toate în TypeScript, care pot fi implementate în orice workspace."
-
-#. js-lingui-id: yIcBW6
-#: src/sections/faq/faq.data.ts
-msgid "Yes. Every Cloud workspace ships with a native MCP server. Connect your AI assistant via OAuth and it can read and write your CRM data in natural language."
-msgstr "Da. Fiecare workspace Cloud este livrat cu un server MCP nativ. Conectează-ți asistentul AI prin OAuth și acesta poate citi și scrie datele tale de CRM în limbaj natural."
-
-#. js-lingui-id: 8xYMYQ
-#: src/sections/faq/faq.data.ts
-msgid "Yes. Import your data via CSV, or use our API for 50,000+ records. Our partners can handle the full migration for you."
-msgstr "Da. Importă-ți datele prin CSV sau folosește API-ul nostru pentru peste 50.000 de înregistrări. Partenerii noștri pot gestiona pentru tine migrarea completă."
-
-#. js-lingui-id: xsbHte
+#. js-lingui-id: kfDEHN
 #: src/sections/faq/partner-faq.data.ts
-msgid "Yes. Migration partners move your data out of Salesforce, HubSpot, or spreadsheets, and can own the full cutover for you."
-msgstr "Da. Partenerii de migrare îți mută datele din Salesforce, HubSpot sau foi de calcul și se pot ocupa pentru tine de întreaga tranziție."
+msgid "Yes. Some partners specialise in deploying, upgrading, and operating self-hosted CRM instances on your own infrastructure."
+msgstr "Da. Unii parteneri sunt specializați în implementarea, actualizarea și operarea instanțelor CRM self-hosted pe propria ta infrastructură."
 
-#. js-lingui-id: DaIKN4
-#: src/sections/faq/partner-faq.data.ts
-msgid "Yes. Some partners specialise in deploying, upgrading, and operating self-hosted Twenty instances on your own infrastructure."
-msgstr "Da. Unii parteneri sunt specializați în implementarea, actualizarea și operarea instanțelor Twenty self-hosted pe propria ta infrastructură."
-
-#. js-lingui-id: 8m0eN9
+#. js-lingui-id: berMol
 #: src/sections/faq/faq.data.ts
-msgid "Yes. Twenty is the #1 Open Source CRM on GitHub. You can self-host to fully own your infrastructure, or run it on our managed cloud for a zero-ops setup."
-msgstr "Da. Twenty este CRM-ul Open Source numărul 1 pe GitHub. Îl poți auto-găzdui pentru a deține complet infrastructura sau îl poți rula în cloud-ul nostru administrat pentru un setup fără operațiuni."
+msgid "Yes. The CRM supports self-hosted installation. Check the applicable licenses and deployment documentation before use."
+msgstr ""
 
 #. js-lingui-id: kWJmRL
 #: src/client-brief/client-brief-copy.ts
@@ -9268,10 +9048,10 @@ msgstr "Ai acum posibilitatea să duplici noduri, să schimbi tipurile de noduri
 msgid "Your brief"
 msgstr "Brief-ul tău"
 
-#. js-lingui-id: SfJVcK
+#. js-lingui-id: MnVCW7
 #: src/sections/enterprise-activate/EnterpriseActivateHero.tsx
-msgid "Your checkout is complete. Follow the steps below to copy your license key into your Twenty instance."
-msgstr "Checkout-ul tău este finalizat. Urmează pașii de mai jos pentru a copia cheia de licență în instanța ta Twenty."
+msgid "Your checkout is complete. Follow the steps below to copy your license key into your CRM instance."
+msgstr "Checkout-ul tău este finalizat. Urmează pașii de mai jos pentru a copia cheia de licență în instanța ta CRM."
 
 #. js-lingui-id: pEQiCY
 #: src/partner-application/partner-application-copy.ts

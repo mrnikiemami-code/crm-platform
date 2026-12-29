@@ -99,11 +99,6 @@ msgid "Full admin panel access: {fullAdminStatus}"
 msgstr "Potpuni pristup administratorskom panelu: {fullAdminStatus}"
 
 #. js-lingui-explicit-id
-#: src/components/Footer.tsx
-msgid "Github"
-msgstr "Githab"
-
-#. js-lingui-explicit-id
 #: src/emails/warn-suspended-workspace.email.tsx
 msgid "Good news first: your workspace <0>{workspaceDisplayName}</0> is only paused — none of your data is gone."
 msgstr "Najpre dobre vesti: vaš radni prostor <0>{workspaceDisplayName}</0> je samo pauziran — nijedan vaš podatak nije nestao."
@@ -153,7 +148,7 @@ msgid "Impersonation: {impersonateStatus}"
 msgstr "Lažno predstavljanje: {impersonateStatus}"
 
 #. js-lingui-explicit-id
-#: src/components/WhatIsTwenty.tsx
+#: src/components/AboutCrm.tsx
 msgid "It's a CRM, a software to help businesses manage their customer data and relationships efficiently."
 msgstr "To je CRM, softver koji pomaže kompanijama da efikasno upravljaju podacima o klijentima i njihovim odnosima."
 
@@ -184,6 +179,11 @@ msgid "No action is needed if you'd like to continue. If you'd rather not renew,
 msgstr "Ne morate ništa da preduzimate ako želite da nastavite. Ako ipak ne želite obnovu, možete otkazati u bilo kom trenutku pre tog datuma."
 
 #. js-lingui-explicit-id
+#: src/components/Footer.tsx
+msgid "Open the in-app help centre"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/emails/password-update-notify.email.tsx
 msgid "Password updated"
 msgstr "Šifra je osvežena"
@@ -197,6 +197,11 @@ msgstr "Ponovo ga aktivirajte u narednih {remainingDays} {dayOrDays} i nastavić
 #: src/emails/warn-suspended-workspace.email.tsx
 msgid "Reactivate workspace"
 msgstr "Ponovo aktivirajte radni prostor"
+
+#. js-lingui-explicit-id
+#: src/components/Footer.tsx
+msgid "Read the in-app user guide"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/emails/password-reset-link.email.tsx
@@ -224,14 +229,14 @@ msgid "Set your password 🗝"
 msgstr "Podesite svoju lozinku 🗝"
 
 #. js-lingui-explicit-id
-#: src/emails/clean-suspended-workspace.email.tsx
-msgid "Start a new workspace"
-msgstr "Pokrenite novi radni prostor"
-
-#. js-lingui-explicit-id
 #: src/emails/test.email.tsx
 msgid "Test email"
 msgstr "Test imejl"
+
+#. js-lingui-explicit-id
+#: src/emails/send-email-verification-link.email.tsx
+msgid "Thanks for registering for an account on CRM! Before we get started, we just need to confirm that this is you. Click below to verify your email address."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/emails/password-update-notify.email.tsx
@@ -270,12 +275,12 @@ msgid "We don't like surprise charges, so here's a friendly heads up."
 msgstr "Ne volimo neočekivane naplate, zato vam šaljemo prijateljsku najavu."
 
 #. js-lingui-explicit-id
-#: src/components/Footer.tsx
-msgid "Website"
-msgstr "Vebsajt"
+#: src/emails/send-email-verification-link.email.tsx
+msgid "We received a request to change the email address associated with your CRM account. Click below to confirm this change."
+msgstr ""
 
 #. js-lingui-explicit-id
-#: src/components/WhatIsTwenty.tsx
+#: src/components/AboutCrm.tsx
 msgid "What is CRM?"
 msgstr "Šta je CRM?"
 

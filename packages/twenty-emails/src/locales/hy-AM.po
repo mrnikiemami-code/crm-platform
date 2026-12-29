@@ -99,11 +99,6 @@ msgid "Full admin panel access: {fullAdminStatus}"
 msgstr "Ադմինիստրատորի վահանակի լիարժեք հասանելիություն՝ {fullAdminStatus}"
 
 #. js-lingui-explicit-id
-#: src/components/Footer.tsx
-msgid "Github"
-msgstr "GitHub"
-
-#. js-lingui-explicit-id
 #: src/emails/warn-suspended-workspace.email.tsx
 msgid "Good news first: your workspace <0>{workspaceDisplayName}</0> is only paused — none of your data is gone."
 msgstr "Նախ՝ լավ լուրը. ձեր <0>{workspaceDisplayName}</0> workspace-ը պարզապես դադարեցված է — ձեր տվյալներից ոչ մեկը չի կորել։"
@@ -153,7 +148,7 @@ msgid "Impersonation: {impersonateStatus}"
 msgstr "Ներկայանալ այլ օգտատիրոջ անունից՝ {impersonateStatus}"
 
 #. js-lingui-explicit-id
-#: src/components/WhatIsTwenty.tsx
+#: src/components/AboutCrm.tsx
 msgid "It's a CRM, a software to help businesses manage their customer data and relationships efficiently."
 msgstr "Այն CRM է, ծրագրային ապահովում, որը օգնում է բիզնեսներին արդյունավետ կառավարել իրենց հաճախորդների տվյալներն ու հարաբերությունները։"
 
@@ -184,6 +179,11 @@ msgid "No action is needed if you'd like to continue. If you'd rather not renew,
 msgstr "Եթե ցանկանում եք շարունակել, որևէ գործողություն անհրաժեշտ չէ։ Եթե չեք ցանկանում երկարաձգել, կարող եք չեղարկել ցանկացած պահի մինչև այդ։"
 
 #. js-lingui-explicit-id
+#: src/components/Footer.tsx
+msgid "Open the in-app help centre"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/emails/password-update-notify.email.tsx
 msgid "Password updated"
 msgstr "Գաղտնաբառը թարմացվել է"
@@ -197,6 +197,11 @@ msgstr "Վերաակտիվացրեք այն առաջիկա {remainingDays} {dayO
 #: src/emails/warn-suspended-workspace.email.tsx
 msgid "Reactivate workspace"
 msgstr "Վերաակտիվացնել workspace-ը"
+
+#. js-lingui-explicit-id
+#: src/components/Footer.tsx
+msgid "Read the in-app user guide"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/emails/password-reset-link.email.tsx
@@ -224,14 +229,14 @@ msgid "Set your password 🗝"
 msgstr "Սահմանեք ձեր գաղտնաբառը 🗝"
 
 #. js-lingui-explicit-id
-#: src/emails/clean-suspended-workspace.email.tsx
-msgid "Start a new workspace"
-msgstr "Սկսել նոր workspace"
-
-#. js-lingui-explicit-id
 #: src/emails/test.email.tsx
 msgid "Test email"
 msgstr "Թեստային նամակ"
+
+#. js-lingui-explicit-id
+#: src/emails/send-email-verification-link.email.tsx
+msgid "Thanks for registering for an account on CRM! Before we get started, we just need to confirm that this is you. Click below to verify your email address."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/emails/password-update-notify.email.tsx
@@ -270,12 +275,12 @@ msgid "We don't like surprise charges, so here's a friendly heads up."
 msgstr "Մենք չենք սիրում անսպասելի գանձումներ, ուստի ահա ընկերական նախազգուշացում։"
 
 #. js-lingui-explicit-id
-#: src/components/Footer.tsx
-msgid "Website"
-msgstr "Վեբկայք"
+#: src/emails/send-email-verification-link.email.tsx
+msgid "We received a request to change the email address associated with your CRM account. Click below to confirm this change."
+msgstr ""
 
 #. js-lingui-explicit-id
-#: src/components/WhatIsTwenty.tsx
+#: src/components/AboutCrm.tsx
 msgid "What is CRM?"
 msgstr "Ի՞նչ է CRM-ը։"
 
