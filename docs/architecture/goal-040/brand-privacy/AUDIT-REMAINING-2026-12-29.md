@@ -38,6 +38,8 @@
 
 ### R01 · P0 · G00/N00/N01/F00 — ثبت baseline تازه و حفظ مسیر API
 
+**وضعیت: بسته (CLOSED) — تأیید معماری R01.** [CI مستقل روی SHA `5ef282fe`](https://github.com/mrnikiemami-code/crm-platform/actions/runs/52449496488) هر دو حالت same-origin و split-origin را با Chromium واقعی، مصرف‌کننده‌های واقعی client config، REST playground و CSV/blob، و middleware واقعی CORS روی گیرنده‌های مصنوعی loopback PASS کرد. مقصد نامربوط و Twenty و redirect رد شدند؛ Bearer فقط به API پیکربندی‌شده رسید و کوکی در درخواست جداگانه ارسال نشد. G00 همهٔ ۳۷٬۰۷۱ فایل tracked را با صفر خطای خواندن اسکن کرد؛ [صف ممیزی CI](https://github.com/mrnikiemami-code/crm-platform/actions/runs/52449496488/artifacts/18115740087) ثبت شد. طبقه‌بندی یافته‌ها، آزمون سایر قابلیت‌ها و پذیرش محیط ادغام‌شده در G99/F00 باز است. هیچ استقرار یا تغییر در داده، مجوز، Enterprise یا شاخهٔ کلاد انجام نشد.
+
 **شاهد:** F`src/config/fetchCrmResource.ts:10–25` همهٔ درخواست‌ها را same-origin و redirect:error می‌کند؛ F`src/config/index.ts:1–2` صراحتاً امکان REACT_APP_SERVER_BASE_URL جدا را دارد. مصرف‌کنندگان getClientConfig، RestPlaygroundSchemaFetchEffect (Bearer) و fetchCsvPreview را بررسی کنید. اگر نصب API و UI origin جدا داشته باشد، درخواست معتبر می‌تواند رد شود؛ خرابی runtime اثبات نشده است.
 - قرارداد API origin دقیق از config موجود، حفاظت credential و CORS، عدم redirect و منع اختصاصی Twenty حفظ شود. مجوز دوم اضافه نشود. blob و فایل‌های مجاز طبق قرارداد موجود با دادهٔ مصنوعی بررسی شوند، نه مجازسازی کلی URL.
 - آزمون مثبت same-origin و split-origin برای client config، REST playground، پیش‌نمایش CSV و پاسخ معمول؛ منفی مقصد ممنوع/redirect/عدم ارسال Bearer به origin غیرمرتبط. تست browser و server/proxy با تنظیم معتبر.
