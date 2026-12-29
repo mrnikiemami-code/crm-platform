@@ -1,19 +1,13 @@
 import { fileURLToPath } from 'node:url';
-import { tsImport } from 'tsx/esm/api';
 import withLinariaModule from 'next-with-linaria';
 
-// Load the existing typed, unit-tested helpers using the repository's TS ESM
-// loader. Next's transpiled CommonJS config cannot safely require these ESM
-// modules under Node 24.
-const { WEBSITE_LOCALE_LIST } = await tsImport(
-  './src/platform/i18n/website-locale-list.ts', import.meta.url,
-);
-const { buildLocaleRewrites } = await tsImport(
-  './src/platform/routing/locale-rewrite-patterns.ts', import.meta.url,
-);
-const { buildWebsiteExternalRedirects } = await tsImport(
-  './src/platform/routing/website-external-redirects.ts', import.meta.url,
-);
+// Node 24 loads this explicit ESM config and its typed helpers natively.
+// Relative imports in the config dependency graph use explicit extensions so
+// Next's build does not mix CommonJS transpilation and ESM resolution.
+import { WEBSITE_LOCALE_LIST } from './src/platform/i18n/website-locale-list.ts';
+import { buildLocaleRewrites } from './src/platform/routing/locale-rewrite-patterns.ts';
+import { buildWebsiteExternalRedirects } from './src/platform/routing/website-external-redirects.ts';
+
 const withLinaria = withLinariaModule.default ?? withLinariaModule;
 
 const SECURITY_HEADERS = [

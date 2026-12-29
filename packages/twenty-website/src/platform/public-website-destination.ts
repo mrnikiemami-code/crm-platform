@@ -1,4 +1,4 @@
-import { getMarketplaceDeploymentBaseUrl } from '../apps-marketplace/marketplace-deployment-url';
+import { getMarketplaceDeploymentBaseUrl } from '../apps-marketplace/marketplace-deployment-url.ts';
 
 // Public deployment destinations only; the returned object contains no secrets.
 export const getPublicWebsiteDestination = (

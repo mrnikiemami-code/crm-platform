@@ -1,4 +1,4 @@
-import { getPublicWebsiteDestination } from '../public-website-destination';
+import { getPublicWebsiteDestination } from '../public-website-destination.ts';
 
 // Public origin is an explicit deployment setting, never a vendor default
 // or a value derived from an incoming Host header.

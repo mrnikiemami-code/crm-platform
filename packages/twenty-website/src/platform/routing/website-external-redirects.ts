@@ -1,5 +1,5 @@
-import { getPublicWebsiteHttpsDestination } from '../public-website-destination';
-import { getSiteUrl } from '../seo/get-site-url';
+import { getPublicWebsiteHttpsDestination } from '../public-website-destination.ts';
+import { getSiteUrl } from '../seo/get-site-url.ts';
 
 type ExternalRedirect = {
   source: string;
