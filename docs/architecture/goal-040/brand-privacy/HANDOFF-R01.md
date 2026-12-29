@@ -1,0 +1,7 @@
+# R01 — API origin and browser acceptance
+
+Base 3adc3aa782dfc7139f36515eeb383f30b307edf0. No new setting. REACT_APP_SERVER_BASE_URL must identify the trusted API. For split deployments configure FRONTEND_URL on the server. Local files and local preview blobs stay local. Explicit Authorization only goes to the configured API origin. Cross-origin requests omit ambient credentials. No redirect is followed.
+
+Run from repository root with Node 24, esbuild, playwright-core, React/React DOM, papaparse, Express 5, cors, @nestjs/common, reflect-metadata, rxjs and @sniptt/guards installed. Set CHROMIUM_PATH to the Chromium executable and run `node scripts/check-crm-resource-origins.mjs`. Only loopback fixtures, synthetic data and key. Real client consumers, server CORS middleware via Express adapter, synthetic endpoint responses. Before: same passed, split rejected getClientConfig. After: both passed including schema, OPTIONS, CSV, blob, ordinary GET, blocked destination, Bearer isolation and redirect. No live deployment tested.
+
+G00 partial only: 13 source/test/script files, 11 path hits, 7 body hits, 3 network matches, 1 transport, 0 read errors. Includes policy and negative fixtures. **G99 remains open** until a full checkout runs `node scripts/brand-audit-queue.cjs > ../g00.jsonl`, totals.files matches `git ls-files -z | tr -cd '\0' | wc -c`, errors are zero and every row is adjudicated. Retain JSONL with the audited commit.

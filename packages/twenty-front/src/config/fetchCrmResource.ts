@@ -1,7 +1,27 @@
 import { isBlockedOutboundHost } from 'twenty-shared/utils';
 
-// These endpoints use the CRM's same-origin reverse proxy. Only preview
-// callers may consume a locally created object URL.
+import { REACT_APP_SERVER_BASE_URL } from '~/config';
+
+const configuredApiOrigin = (): string | undefined => {
+  try {
+    const api = new URL(REACT_APP_SERVER_BASE_URL, window.location.origin);
+
+    if (
+      ['http:', 'https:'].includes(api.protocol) &&
+      !api.username &&
+      !api.password &&
+      !/[\\?#\s]/.test(REACT_APP_SERVER_BASE_URL) &&
+      !isBlockedOutboundHost(api.hostname)
+    ) {
+      return api.origin;
+    }
+  } catch {
+    // An invalid API setting must not grant access to another origin.
+  }
+
+  return undefined;
+};
+
 export const fetchCrmResource = async (
   input: string,
   init: RequestInit = {},
@@ -9,18 +29,27 @@ export const fetchCrmResource = async (
 ): Promise<Response> => {
   const origin = window.location.origin;
   const url = new URL(input, origin);
-  const localBlob = allowBlob && url.protocol === 'blob:';
+  const local = url.origin === origin;
+  const localBlob = allowBlob && local && url.protocol === 'blob:';
+  const api = url.origin === configuredApiOrigin();
 
   if (
     origin === 'null' ||
-    url.origin !== origin ||
+    (!local && !api) ||
     (!localBlob && !['http:', 'https:'].includes(url.protocol)) ||
+    (new Headers(init.headers).has('authorization') && (!api || localBlob)) ||
     url.username ||
     url.password ||
-    isBlockedOutboundHost(url.hostname)
+    isBlockedOutboundHost(localBlob ? window.location.hostname : url.hostname)
   ) {
     throw new Error('Destination blocked by outbound policy');
   }
 
-  return fetch(url.href, { ...init, redirect: 'error', mode: 'same-origin' });
+  return fetch(url.href, {
+    ...init,
+    redirect: 'error',
+    ...(local
+      ? { mode: 'same-origin' as const }
+      : { mode: 'cors' as const, credentials: 'omit' as const }),
+  });
 };
