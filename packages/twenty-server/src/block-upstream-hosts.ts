@@ -41,7 +41,12 @@ for (const transport of [http, https]) {
         }
 
         if (typeof options === 'object' && options !== null) {
-          const { hostname, host, method: requestMethod, path } = options as {
+          const {
+            hostname,
+            host,
+            method: requestMethod,
+            path,
+          } = options as {
             hostname?: string;
             host?: string;
             method?: string;
@@ -63,8 +68,40 @@ for (const transport of [http, https]) {
   }
 }
 
-// Native fetch can tunnel through a proxy without using node:http. Reject its
-// initial prohibited URL before handing it to the selected dispatcher.
+// Node fetch follows redirects inside Undici, including proxy tunnels.
+// Wrap only this request's dispatcher; keep its pool and redirect semantics.
+const withGuardedDispatch = (args: unknown[]) => {
+  const init = args[1];
+
+  if (init != null && typeof init !== 'object') {
+    return args;
+  }
+
+  const dispatcher =
+    (init && Reflect.get(init, 'dispatcher')) ??
+    Reflect.get(globalThis, Symbol.for('undici.globalDispatcher.2')) ??
+    Reflect.get(globalThis, Symbol.for('undici.globalDispatcher.1'));
+
+  if (typeof dispatcher?.dispatch !== 'function') {
+    return args;
+  }
+
+  const guarded = {
+    dispatch(options: { origin?: string | URL }, handler: unknown) {
+      if (blockedUrl(options.origin)) {
+        throw denied();
+      }
+
+      return dispatcher.dispatch(options, handler);
+    },
+  };
+
+  return [
+    args[0],
+    Object.create(init ?? null, { dispatcher: { value: guarded } }),
+  ];
+};
+
 if (typeof globalThis.fetch === 'function') {
   globalThis.fetch = new Proxy(globalThis.fetch, {
     apply(fetch, receiver, args: unknown[]) {
@@ -73,7 +110,7 @@ if (typeof globalThis.fetch === 'function') {
 
       return blockedUrl(url)
         ? Promise.reject(denied())
-        : Reflect.apply(fetch, receiver, args);
+        : Reflect.apply(fetch, receiver, withGuardedDispatch(args));
     },
   });
 }
