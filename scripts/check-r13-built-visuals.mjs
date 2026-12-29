@@ -14,6 +14,10 @@ assert.ok(['front','website'].includes(mode));
 const screenshots = resolve(process.env.R13_SCREENSHOTS || 'r13-screenshots');
 await mkdir(screenshots,{recursive:true});
 const types = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.ico':'image/x-icon','.jpg':'image/jpeg'};
+const stalePng = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==','base64');
+const previousKey = '/images/icons/android/android-launchericon-192-192.png';
+let staleProfile = false;
+let legacyRequests = 0;
 let server, child, browser;
 try {
   let origin;
@@ -21,13 +25,19 @@ try {
     const dist = resolve('packages/twenty-front/build');
     server = createServer(async (req,res) => {
       const url = new URL(req.url,'http://localhost');
-      // The unversioned URL can represent a stale cache in an existing profile.
+      // A synthetic, visibly different cached PNG represents an old install.
+      if (url.pathname === previousKey && !url.search) {
+        legacyRequests++;
+        if (staleProfile) { res.writeHead(200,{'Content-Type':'image/png','Cache-Control':'public, max-age=3600'}).end(stalePng); return; }
+      }
       const path = url.pathname === '/' ? '/index.html' : url.pathname;
       const file = resolve(dist,'.'+path);
       if (!file.startsWith(dist+'/')) {res.writeHead(403).end();return;}
       try {
         const body = await readFile(file);
-        res.writeHead(200,{'Content-Type':types[extname(file)] || 'application/octet-stream','Cache-Control':'public, max-age=3600'}).end(body);
+        res.writeHead(200,{'Content-Type':types[extname(file)] || 'application/octet-stream','Cache-Control':'public, max-age=3600',
+          // The front shell inventory requires no JS/API execution and no network egress.
+          'Content-Security-Policy': "default-src 'none'; img-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'none'"}).end(body);
       } catch {res.writeHead(404).end();}
     });
     server.listen(0,'127.0.0.1'); await once(server,'listening');
@@ -49,13 +59,19 @@ try {
   for (const colorScheme of ['light','dark']) {
     const context = await browser.newContext({colorScheme,viewport:{width:1280,height:900}});
     // Never contact user services. Front checks application shell/assets, not login.
-    await context.route('**/*',route => {
+    if (mode === 'website') await context.route('**/*',route => {
       const address = route.request().url();
-      if (!address.startsWith(origin+'/') || (mode==='front' && route.request().resourceType()==='script')) return route.abort();
+      if (!address.startsWith(origin+'/')) return route.abort();
       return route.continue();
     });
     const page = await context.newPage();
-    const response = await page.goto(origin+(mode==='front'?'/':'/en/why-twenty'),{waitUntil:'domcontentloaded',timeout:90000});
+    const failed = [];
+    const modelResponses = [];
+    if (mode === 'website') {
+      page.on('requestfailed', r => { if (r.url().startsWith(origin+'/')) failed.push([r.url(),r.failure()?.errorText]); });
+      page.on('response', r => { if (r.url() === origin+'/models/crm-mark.glb') modelResponses.push(r.status()); });
+    }
+    const response = await page.goto(origin+(mode==='front'?'/':'/why-twenty'),{waitUntil:'domcontentloaded',timeout:90000});
     assert.ok(response?.ok());
     if (mode==='front') {
       assert.equal(await page.title(),'CRM');
@@ -70,32 +86,54 @@ try {
           if (src.endsWith('.svg')) { if (!response.headers.get('content-type')?.includes('svg')) throw Error(src); }
           else { if (!bmp) throw Error(src); images.push([src,bmp.width,bmp.height]); bmp.close(); }
         }
-        const oldKey = manifest.icons[0].src.split('?')[0];
-        await fetch(oldKey,{cache:'force-cache'});
-        const icon = await fetch(manifest.icons[0].src,{cache:'force-cache'});
-        return {manifest,links,images,versionedStatus:icon.status};
+        return {manifest,links,images};
       });
       assert.equal(result.manifest.name,'CRM');
       assert.equal(result.manifest.short_name,'CRM');
       assert.deepEqual(result.links,['/crm.svg','/images/icons/ios/180.png?v=crm1']);
       assert.deepEqual(result.images.map(x=>x.slice(1)),[[192,192],[512,512],[180,180]]);
       assert.ok(result.manifest.icons.slice(0,2).every(x=>x.src.endsWith('?v=crm1')));
-      assert.equal(result.versionedStatus,200);
-      console.log('PASS built front manifest, icon decode and cache-key distinction:',colorScheme);
+      const decode = async (url) => page.evaluate(async url => {
+        const r=await fetch(url,{cache:'force-cache'});
+        if(!r.ok)throw Error(r.status+' '+url);
+        const bmp=await createImageBitmap(await r.blob()); const dims=[bmp.width,bmp.height];bmp.close();return dims;
+      },url);
+      staleProfile = true;
+      assert.deepEqual(await decode(previousKey),[1,1]);
+      staleProfile = false;
+      const count = legacyRequests;
+      // The actual HTTP cache preserves the old key while the manifest's new key
+      // still returns the approved image. No route interception bypasses the cache.
+      assert.deepEqual(await decode(previousKey),[1,1]);
+      assert.equal(legacyRequests,count,'Expected cached response without another HTTP request');
+      assert.deepEqual(await decode(result.manifest.icons[0].src),[192,192]);
+      console.log('PASS built front manifest, fresh icon decode, and stale HTTP cache isolation:',colorScheme);
     } else {
       const logo = page.locator('img[src="/crm.svg"]').first();
       await logo.waitFor({state:'attached',timeout:30000});
-      const data = await page.evaluate(async () => {
-        const paths=['/crm.svg','/favicon.ico','/images/og/crm-default.png','/images/halftone/crm-environment.jpg','/models/crm-mark.glb'];
-        return Promise.all(paths.map(async p=>{ const r=await fetch(p); const body=await r.arrayBuffer(); return [p,r.status,body.byteLength]; }));
-      });
-      assert.ok(data.every(([,status,size])=>status===200 && size>100),JSON.stringify(data));
+      assert.equal(new URL(page.url()).origin,origin);
+      // Direct requests verify all shipped asset bytes independently of page policy.
+      const paths=['/crm.svg','/favicon.ico','/images/og/crm-default.png','/images/halftone/crm-environment.jpg','/models/crm-mark.glb'];
+      for (const path of paths) {
+        const r=await context.request.get(origin+path,{maxRedirects:0});
+        assert.equal(r.status(),200,path);
+        const body=await r.body();
+        const source=path==='/favicon.ico'?'src/app/favicon.ico':'public'+path;
+        assert.deepEqual(body,await readFile(join(root,'packages/twenty-website',source)),path);
+      }
+      await logo.evaluate(async img=>{await img.decode(); if(!img.naturalWidth)throw Error('Logo decode failed')});
+      const og=page.locator('meta[property="og:image"]').first();
+      assert.equal(await og.getAttribute('content'),'https://crm.example.test/images/og/crm-default.png');
+      const heroCanvas=page.locator('main canvas').first();
+      await heroCanvas.waitFor({state:'attached',timeout:45000}).catch(error=>{throw Error('Hero WebGL canvas missing: '+JSON.stringify({modelResponses,failed})+' '+error.message)});
+      assert.ok(modelResponses.includes(200),'Hero did not fetch the CRM model');
       for (const retired of ['/images/core/logo.svg','/images/og/default.png','/images/halftone/environment.jpg','/models/footer.glb','/models/why-twenty-hero.glb','/images/readme/github-cover-dark.webp']) {
-        const r = await context.request.get(origin+retired); assert.equal(r.status(),404,retired);
+        const r = await context.request.get(origin+retired,{maxRedirects:0}); assert.equal(r.status(),404,retired);
       }
       await page.screenshot({path:join(screenshots,'website-'+colorScheme+'-hero.png'),timeout:30000});
       await page.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));
-      await page.waitForTimeout(1000);
+      const footerCanvas=page.locator('[data-illustration="footer-backdrop"] canvas').first();
+      await footerCanvas.waitFor({state:'attached',timeout:45000}).catch(error=>{throw Error('Footer WebGL canvas missing: '+JSON.stringify({modelResponses,failed})+' '+error.message)});
       await page.screenshot({path:join(screenshots,'website-'+colorScheme+'-footer.png'),timeout:30000});
       console.log('PASS built website logo and public asset/retirement HTTP checks:',colorScheme);
     }

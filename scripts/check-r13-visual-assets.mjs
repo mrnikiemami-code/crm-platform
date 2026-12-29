@@ -72,3 +72,13 @@ test('third-party integration logos unchanged; ancillary source is not the core 
   assert.match(text('.dockerignore'),/packages\/twenty-agent-skills\/\.codex-plugin/);
   assert.match(text('.github/workflows/ci-agent-skills.yaml'),/CRM_AGENT_SKILLS_PUBLISH_ENABLED/);
 });
+
+test('login, onboarding, workspace sidebar and application connection use the approved local mark', () => {
+  for (const relative of [
+    'auth/components/Logo.tsx',
+    'onboarding/components/OnboardingPulsingLogo.tsx',
+    'onboarding/components/import-contacts/OnboardingImportPreviewSyncBadge.tsx',
+    'ui/navigation/navigation-drawer/constants/DefaultWorkspaceLogo.ts',
+    'applications/components/AppConnectionHeader.tsx',
+  ]) assert.match(text(join(front,'src/modules',relative)),/\/crm\.svg/);
+});
