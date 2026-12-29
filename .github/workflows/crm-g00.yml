@@ -4,6 +4,11 @@ on:
   push:
     branches: ['audit/issue-6-record-access-7fb3f3b98e3']
     paths:
+      - 'packages/twenty-apps/**'
+      - 'packages/twenty-utils/**'
+      - 'packages/create-twenty-app/**'
+      - 'packages/twenty-companion/**'
+      - 'packages/twenty-zapier/**'
       - 'scripts/crm-release-inventory.cjs'
       - '.github/workflows/crm-g00.yml'
       - 'scripts/brand-audit-queue.cjs'
@@ -48,7 +53,7 @@ jobs:
           '
       - name: Check CRM defaults and list compatibility references
         run: |
-          git grep -IlE 'GITHUB_LINK|github.com/twentyhq/twenty.git|[Tt]wenty Api|getTwentyWebsiteUrl' -- 'packages/twenty-front/src/**' 'packages/twenty-ui/src/**' 'packages/twenty-sdk/src/**' 'packages/twenty-server/test/**' || test "$?" = 1
+          git grep -IlE 'twenty-icons\.com|raw\.githubusercontent\.com/twentyhq|GITHUB_LINK|github.com/twentyhq/twenty.git|[Tt]wenty Api|getTwentyWebsiteUrl' -- 'packages/twenty-apps/**' 'packages/twenty-front/src/**' 'packages/twenty-ui/src/**' 'packages/twenty-sdk/src/**' 'packages/twenty-server/test/**' || test "$?" = 1
           node scripts/check-crm-defaults.cjs
       - name: Check offline Enterprise client and inventory references
         run: |
@@ -79,7 +84,7 @@ jobs:
             if (!row.targets?.length) continue;
             const group = row.category + ' ' + row.file.split('/').slice(0,2).join('/');
             groups[group]=(groups[group]||0)+1;
-            if (row.category==='core'||(row.category==='other'&&!row.file.startsWith('packages/twenty-docs/'))) console.log('PATH '+JSON.stringify(row.file));
+            if (!row.file.startsWith('packages/twenty-docs/')) console.log('ENTRY '+JSON.stringify([row.file,row.category,row.sha256,row.targets]));
           }
           console.log('GROUPS '+JSON.stringify(groups));
           NODE

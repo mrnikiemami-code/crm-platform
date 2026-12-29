@@ -66,7 +66,7 @@ if (!domains.includes('twenty.com') || domains.length < 12)
   throw Error('Missing domain policy');
 const indicator = new RegExp(
   domains.map((d) => d.replaceAll('.', '\\.')).join('|') +
-    '|github\\.com/twentyhq|chatgpt\\.com/apps/twenty',
+    '|(?:github\\.com|raw\\.githubusercontent\\.com)/twentyhq|chatgpt\\.com/apps/twenty',
   'i',
 );
 const literal =
@@ -136,7 +136,7 @@ for (const file of files.sort()) {
   if (targets.size) {
     counts.literal++;
     hits[category] = (hits[category] || 0) + 1;
-    if (category === 'core' && counts.literal <= 400)
+    if (category === 'core' && hits[category] <= 400)
       console.log(
         'REVIEW ' + JSON.stringify(file) + ' ' + [...targets].join(','),
       );
