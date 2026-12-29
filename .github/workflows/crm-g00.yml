@@ -3,28 +3,6 @@ on:
   workflow_dispatch:
   push:
     branches: ['audit/issue-6-record-access-7fb3f3b98e3']
-    paths:
-      - 'packages/twenty-agent-skills/**'
-      - 'packages/twenty-apps/**'
-      - 'packages/twenty-utils/**'
-      - 'packages/create-twenty-app/**'
-      - 'packages/twenty-companion/**'
-      - 'packages/twenty-zapier/**'
-      - 'scripts/crm-release-inventory.cjs'
-      - '.github/workflows/crm-g00.yml'
-      - 'scripts/brand-audit-queue.cjs'
-      - 'scripts/check-crm-defaults.cjs'
-      - 'scripts/check-crm-resource-origins.mjs'
-      - 'packages/twenty-front/src/config/**'
-      - 'packages/twenty-front/src/modules/client-config/utils/getClientConfig.ts'
-      - 'packages/twenty-front/src/modules/settings/mcp-and-apis/components/RestPlaygroundSchemaFetchEffect.tsx'
-      - 'packages/twenty-front/src/modules/activities/files/utils/fetchCsvPreview.ts'
-      - 'packages/twenty-server/src/engine/core-modules/user-session/utils/*cors*.ts'
-      - 'packages/twenty-server/src/engine/core-modules/user-session/utils/resolve-allowed-credentialed-origins.util.ts'
-      - 'packages/twenty-server/src/utils/get-request-base-url.util.ts'
-      - 'packages/twenty-shared/src/utils/isBlockedOutboundHost.ts'
-      - 'packages/twenty-server/src/engine/core-modules/enterprise/**'
-      - 'docs/architecture/goal-040/brand-privacy/HANDOFF-R0*.md'
 permissions:
   contents: read
 jobs:
@@ -54,6 +32,7 @@ jobs:
           '
       - name: Check CRM defaults and list compatibility references
         run: |
+          git grep -IlE 'twentycrm/|twentyhq/|twentyhq\\.github' -- 'packages/twenty-docker/**' '.github/workflows/**' ':!**/*.md' || test "$?" = 1
           git grep -IlE 'twenty-icons\.com|raw\.githubusercontent\.com/twentyhq|GITHUB_LINK|github.com/twentyhq/twenty.git|[Tt]wenty Api|getTwentyWebsiteUrl' -- 'packages/twenty-apps/**' 'packages/twenty-front/src/**' 'packages/twenty-ui/src/**' 'packages/twenty-sdk/src/**' 'packages/twenty-server/test/**' || test "$?" = 1
           node scripts/check-crm-defaults.cjs
       - name: Check offline Enterprise client and inventory references
@@ -70,10 +49,15 @@ jobs:
           git ls-files | grep -Ei '/(notice(\.md|\.txt)?|security\.txt|[^/]*dpa[^/]*\.pdf)$' || test "$?" = 1
       - name: Inventory source files and distribution indicators
         run: node scripts/crm-release-inventory.cjs source
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - name: Verify reviewed destination hashes
+        run: node scripts/check-crm-disposition.cjs
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: crm-inventory-source-${{ github.sha }}
-          path: inventory-source.jsonl
+          path: |
+            inventory-source.jsonl
+            reviewed-source.jsonl
           if-no-files-found: error
           retention-days: 30
       - name: Show review paths and category counts without exposing URL contents
