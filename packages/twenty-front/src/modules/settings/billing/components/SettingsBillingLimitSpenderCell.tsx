@@ -8,8 +8,7 @@ import { USAGE_LIMIT_SPENDER_TYPE_ICONS } from '@/settings/billing/constants/Usa
 import { type UsageLimitRow } from '@/settings/billing/types/UsageLimitRow';
 import { isKeyOfRecord } from '@/settings/billing/utils/isKeyOfRecord';
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
-import { DEFAULT_WORKSPACE_LOGO } from '@/ui/navigation/navigation-drawer/constants/DefaultWorkspaceLogo';
-import { getAbsoluteImageUrl } from '~/utils/image/getAbsoluteImageUrl';
+import { getWorkspaceLogoUrl } from '~/utils/image/getAbsoluteImageUrl';
 
 const StyledContainer = styled.div`
   align-items: center;
@@ -55,9 +54,7 @@ export const SettingsBillingLimitSpenderCell = ({
       return (
         <Avatar
           name={name}
-          src={getAbsoluteImageUrl(
-            currentWorkspace?.logo ?? DEFAULT_WORKSPACE_LOGO,
-          )}
+          src={getWorkspaceLogoUrl(currentWorkspace?.logo)}
           shape="square"
           size="sm"
         />

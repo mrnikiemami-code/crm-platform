@@ -6,6 +6,9 @@ on:
     paths:
       - '.github/workflows/crm-r13-auth-visuals.yml'
       - 'packages/twenty-e2e-testing/tests/authentication/crm-r13-brand.spec.ts'
+      - 'packages/twenty-front/src/utils/image/**'
+      - 'packages/twenty-front/src/modules/ui/navigation/navigation-drawer/**'
+      - 'packages/twenty-front/src/modules/ui/utilities/page-favicon/**'
 permissions:
   contents: read
 jobs:

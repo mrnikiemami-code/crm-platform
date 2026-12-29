@@ -31,13 +31,11 @@ import { TableBody } from '@/ui/layout/table/components/TableBody';
 import { TableCell } from '@/ui/layout/table/components/TableCell';
 import { TableHeader } from '@/ui/layout/table/components/TableHeader';
 import { TableRow } from '@/ui/layout/table/components/TableRow';
-import { DEFAULT_WORKSPACE_LOGO } from '@/ui/navigation/navigation-drawer/constants/DefaultWorkspaceLogo';
 import { useAtomComponentStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomComponentStateValue';
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
 import { useMutation, useQuery } from '@apollo/client/react';
 import { styled } from '@linaria/react';
 import { t } from '@lingui/core/macro';
-import { isNonEmptyString } from '@sniptt/guards';
 import { useParams } from 'react-router-dom';
 import { SettingsPath } from 'twenty-shared/types';
 import { getSettingsPath, isDefined } from 'twenty-shared/utils';
@@ -65,7 +63,7 @@ import {
   type GetAdminWorkspaceChatThreadsQuery,
   type WorkspaceLookupAdminPanelQuery,
 } from '~/generated-admin/graphql';
-import { getAbsoluteImageUrl } from '~/utils/image/getAbsoluteImageUrl';
+import { getAbsoluteImageUrl, getWorkspaceLogoUrl } from '~/utils/image/getAbsoluteImageUrl';
 
 import { useToast } from 'twenty-ui/primitives/feedback';
 
@@ -226,9 +224,7 @@ export const SettingsAdminWorkspaceDetail = () => {
   ];
 
   const workspaceName = workspace?.name || workspaceId || '';
-  const workspaceLogo = isNonEmptyString(workspace?.logo)
-    ? workspace.logo
-    : DEFAULT_WORKSPACE_LOGO;
+  const workspaceLogo = getWorkspaceLogoUrl(workspace?.logo);
 
   const featureFlagItems = (workspace?.featureFlags ?? []).flatMap((flag) => {
     if (!isDefined(flag.key)) {
@@ -315,7 +311,7 @@ export const SettingsAdminWorkspaceDetail = () => {
         title={workspaceName}
         icon={
           <Avatar
-            src={getAbsoluteImageUrl(workspaceLogo)}
+            src={workspaceLogo}
             name={workspaceName}
             colorSeed={workspace?.id}
             size="md"

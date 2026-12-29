@@ -24,6 +24,7 @@ const files = [
   [front,'modules/settings/constants/IsUpstreamPromoEnabled.ts'],
   [front,'modules/settings/constants/IsTwentyPromoEnabled.ts'],
   [front,'modules/object-metadata/utils/getImageIdentifierFieldValue.ts'],
+  [front,'utils/image/getAbsoluteImageUrl.ts'],
   [shared,'constants/DisabledCompaniesBaseUrl.ts'],[shared,'constants/TwentyCompaniesBaseUrl.ts'],
   [shared,'constants/DisabledExternalIconsBaseUrl.ts'],[shared,'constants/TwentyIconsBaseUrl.ts'],
   [shared,'utils/validation/isValidCrmSubdomain.ts'],[shared,'utils/validation/isValidTwentySubdomain.ts'],
@@ -36,7 +37,8 @@ const files = [
 const stubs = {
   '@nestjs/common':'export class Logger {error(){}}',
   '@sniptt/guards':'export const isNonEmptyString = v => typeof v === "string" && v.length > 0;',
-  'twenty-shared/utils':`export {ensureAbsoluteUrl} from "${join(shared,'utils/url/ensureAbsoluteUrl.ts')}"; export const isDefined = v => v != null;`,
+  'twenty-shared/utils':`export {ensureAbsoluteUrl} from "${join(shared,'utils/url/ensureAbsoluteUrl.ts')}"; export const isDefined = v => v != null; export {getImageAbsoluteURI} from "${join(shared,'utils/image/getImageAbsoluteURI.ts')}";`,
+  '~/config':'export const REACT_APP_SERVER_BASE_URL = "https://api.example.test";',
   'twenty-shared/application':`export * from "${join(shared,'application/constants/TwentyStandardApplicationUniversalIdentifier.ts')}";`,
   'twenty-shared/types':'export const FieldMetadataType = {FILES:"FILES", LINKS:"LINKS"};',
   '@/ui/utilities/state/jotai/utils/createAtomState':'export const createAtomState = config => Object.freeze(config);',
@@ -59,6 +61,7 @@ const built = await build({
     b.onResolve({filter:/.*/},({path})=>{
       if (Object.hasOwn(stubs,path)) return {path,namespace:'fixture'};
       if (path.startsWith('src/'+upgrade)) return {path:join(server,path.slice(4)+'.ts')};
+      if (path === '@/ui/navigation/navigation-drawer/constants/DefaultWorkspaceLogo') return {path:join(front,'modules/ui/navigation/navigation-drawer/constants/DefaultWorkspaceLogo.ts')};
       if (path.startsWith('@/constants/')) return {path:join(shared,path.slice(2)+'.ts')};
     });
     b.onLoad({filter:/.*/,namespace:'fixture'},({path})=>({contents:stubs[path],loader:'js',resolveDir:repo}));
@@ -161,4 +164,22 @@ test('bundled gallery path normalization preserves windows and POSIX behavior wi
     assert.equal(actual.isBundledGalleryImage('independent-app',path),false,path);
   }
   assert.equal(actual.isBundledGalleryImage(id,'public/gallery/customer.png'),false);
+});
+
+
+test('workspace default is a frontend asset and stored signed/blocked image semantics stay intact',()=>{
+  globalThis.window = {location:{origin:'https://front.example.test'}};
+  try {
+    for(const input of [undefined,null,'']) {
+      const url=actual.getWorkspaceLogoUrl(input);
+      assert.equal(url,'https://front.example.test/crm.svg');
+      assert.equal(actual.getAbsoluteImageUrl(url),url);
+    }
+    const signed='workspace/logo.png?token=fixture';
+    assert.equal(actual.getWorkspaceLogoUrl(signed),'https://api.example.test/files/'+signed);
+    for(const input of ['https://cdn.example.test/logo.png?token=fixture','/workspace/logo.png?token=fixture','/crm.svg','data:image/png;base64,AAAA','https://app.twenty.com/logo.png']){
+      assert.equal(actual.getWorkspaceLogoUrl(input),actual.getAbsoluteImageUrl(input));
+    }
+    assert.match(actual.getWorkspaceLogoUrl('https://app.twenty.com/logo.png'),/^data:image/);
+  } finally { delete globalThis.window; }
 });

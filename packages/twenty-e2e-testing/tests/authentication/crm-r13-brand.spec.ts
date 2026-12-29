@@ -31,10 +31,16 @@ test('CRM branding in the real built auth, onboarding and sidebar flows', async 
   });
   await page.addInitScript(() => localStorage.setItem('locale', 'en'));
   const broken: string[] = [];
+  const misrouted: string[] = [];
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname === '/files/crm.svg') {
+      misrouted.push('/files/crm.svg');
+    }
+  });
   page.on('response', (response) => {
     const url = new URL(response.url());
     if (
-      (url.pathname === '/crm.svg' || url.pathname.startsWith('/images/icons/')) &&
+      (url.pathname === '/crm.svg' || url.pathname === '/files/crm.svg' || url.pathname.startsWith('/images/icons/')) &&
       response.status() >= 400
     ) {
       broken.push(url.pathname + ':' + response.status());
@@ -104,4 +110,5 @@ test('CRM branding in the real built auth, onboarding and sidebar flows', async 
   await expect(sidebarLogo).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('r13-sidebar-dark.png') });
   expect(broken).toEqual([]);
+  expect(misrouted).toEqual([]);
 });

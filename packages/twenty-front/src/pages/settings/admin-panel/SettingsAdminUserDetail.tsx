@@ -5,10 +5,8 @@ import { useParams } from 'react-router-dom';
 import { useQuery } from '@apollo/client/react';
 import { styled } from '@linaria/react';
 import { t } from '@lingui/core/macro';
-import { isNonEmptyString } from '@sniptt/guards';
 import { SettingsPath } from 'twenty-shared/types';
 import {
-  getImageAbsoluteURI,
   getSettingsPath,
   isDefined,
   isNonEmptyArray,
@@ -28,7 +26,6 @@ import { SettingsTableCard } from '@/settings/components/SettingsTableCard';
 import { SettingsPageLayout } from '@/settings/components/layout/SettingsPageLayout';
 import { SettingsTabBar } from '@/settings/components/layout/SettingsTabBar';
 import { activeTabIdComponentState } from '@/ui/layout/tab-list/states/activeTabIdComponentState';
-import { DEFAULT_WORKSPACE_LOGO } from '@/ui/navigation/navigation-drawer/constants/DefaultWorkspaceLogo';
 import { useAtomComponentStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomComponentStateValue';
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
 import { Section } from 'twenty-ui/components';
@@ -43,7 +40,7 @@ import {
 import { Avatar } from 'twenty-ui/primitives/data-display';
 import { Button } from 'twenty-ui/primitives/input';
 import { themeCssVariables } from 'twenty-ui/theme-constants';
-import { REACT_APP_SERVER_BASE_URL } from '~/config';
+import { getWorkspaceLogoUrl } from '~/utils/image/getAbsoluteImageUrl';
 import {
   type UserLookupAdminPanelQuery,
   UserLookupAdminPanelDocument,
@@ -90,13 +87,7 @@ export const SettingsAdminUserDetail = () => {
     userLookupResult?.workspaces.map((workspace) => ({
       id: workspace.id,
       title: workspace.name,
-      logo:
-        getImageAbsoluteURI({
-          imageUrl: isNonEmptyString(workspace.logo)
-            ? workspace.logo
-            : DEFAULT_WORKSPACE_LOGO,
-          baseUrl: REACT_APP_SERVER_BASE_URL,
-        }) ?? '',
+      logo: getWorkspaceLogoUrl(workspace.logo),
     })) ?? [];
 
   const displayName = userFullName || userId || '';
