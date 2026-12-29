@@ -123,7 +123,7 @@ export const RecordTableSelectionActionsContent = ({
 
   const { roleOptions, refreshIfStale } = useRecordOwnershipRoleOptions({
     objectMetadataId: objectMetadataItem.id,
-    enabled: canEditOwnership && canEditRole,
+    enabled: Boolean(canEditOwnership && canEditRole),
     preload: hasExplicitSelection,
   });
 
@@ -161,19 +161,17 @@ export const RecordTableSelectionActionsContent = ({
 
   return (
     <>
-      {placement === 'header' ? (
-        actions
-      ) : (
-        (canEditOwnership || canDelete) && (
-          <StyledSelectionActions
-            aria-label={t`Selected record actions`}
-            role="group"
-            data-globally-prevent-click-outside
-          >
-            {actions}
-          </StyledSelectionActions>
-        )
-      )}
+      {placement === 'header'
+        ? actions
+        : (canEditOwnership || canDelete) && (
+            <StyledSelectionActions
+              aria-label={t`Selected record actions`}
+              role="group"
+              data-globally-prevent-click-outside
+            >
+              {actions}
+            </StyledSelectionActions>
+          )}
       {canEditOwnership && ownershipRecordIds.length > 0 && (
         <RecordTableOwnershipDialog
           dialogId={ownershipDialogId}

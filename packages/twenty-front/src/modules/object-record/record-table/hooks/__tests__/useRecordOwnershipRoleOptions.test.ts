@@ -52,15 +52,18 @@ describe('useRecordOwnershipRoleOptions', () => {
 
   it('does not request roles before selection and requests the next page by cursor only on scroll', async () => {
     const { result, rerender } = renderHook(
-      ({ preload }) => useRecordOwnershipRoleOptions({
-        objectMetadataId: 'object',
-        enabled: true,
-        preload,
-      }),
+      ({ preload }) =>
+        useRecordOwnershipRoleOptions({
+          objectMetadataId: 'object',
+          enabled: true,
+          preload,
+        }),
       { initialProps: { preload: false } },
     );
     expect(result.current.roleOptions.options).toBeUndefined();
-    expect(mockUseQuery.mock.calls.every(([, options]) => options.skip)).toBe(true);
+    expect(mockUseQuery.mock.calls.every(([, options]) => options.skip)).toBe(
+      true,
+    );
     rerender({ preload: true });
     act(() => result.current.roleOptions.remoteSearch.onOpenChange(true));
     await act(async () => result.current.roleOptions.remoteSearch.onLoadMore());
@@ -78,7 +81,7 @@ describe('useRecordOwnershipRoleOptions', () => {
         useRecordOwnershipRoleOptions({
           objectMetadataId: 'object',
           enabled: true,
-        preload: true,
+          preload: true,
         }),
       );
       now.mockReturnValue(61_001);
@@ -88,13 +91,13 @@ describe('useRecordOwnershipRoleOptions', () => {
       mockUseQuery.mockReturnValue({
         data: {
           recordOwnershipRoleOptionsPage: {
-          nodes: [{ id: 'role-id', label: 'Sales' }],
-          hasNextPage: true,
-        },
+            nodes: [{ id: 'role-id', label: 'Sales' }],
+            hasNextPage: true,
+          },
         },
         loading: true,
         refetch: mockRefetch,
-      fetchMore: mockFetchMore,
+        fetchMore: mockFetchMore,
       });
       rerender();
 
@@ -111,7 +114,11 @@ describe('useRecordOwnershipRoleOptions', () => {
   it('does not expose a previous object result while a new object is loading', () => {
     const { result, rerender } = renderHook(
       ({ objectMetadataId }) =>
-        useRecordOwnershipRoleOptions({ objectMetadataId, enabled: true }),
+        useRecordOwnershipRoleOptions({
+          objectMetadataId,
+          enabled: true,
+          preload: true,
+        }),
       { initialProps: { objectMetadataId: 'first-object' } },
     );
 

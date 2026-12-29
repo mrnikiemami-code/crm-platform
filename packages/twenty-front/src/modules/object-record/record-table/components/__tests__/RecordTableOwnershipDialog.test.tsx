@@ -6,7 +6,7 @@ import { i18n } from '@lingui/core';
 import { I18nProvider } from '@lingui/react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { type ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 
 const mockUpdateManyRecords = jest.fn();
 const mockRefetchAggregateQueries = jest.fn();
@@ -75,7 +75,6 @@ jest.mock('@/ui/input/components/Select', () => ({
     pinnedOption?: { value: string; label: string };
     value?: string;
   }) => {
-    const { useState } = jest.requireActual<typeof import('react')>('react');
     const [open, setOpen] = useState(false);
     return (
       <>
@@ -94,25 +93,25 @@ jest.mock('@/ui/input/components/Select', () => ({
             emptyOption?.label ??
             label}
         </button>
-        {open && remoteSearch?.loading && (
-          <span role="status">Loading…</span>
-        )}
+        {open && remoteSearch?.loading && <span role="status">Loading…</span>}
         {open &&
-          [...(pinnedOption ? [pinnedOption] : []), ...options].map((option) => (
-            <button
-              key={option.value}
-              type="button"
-              role="option"
-              aria-selected={option.value === value}
-              onClick={() => {
-                onChange(option.value);
-                setOpen(false);
-                remoteSearch?.onOpenChange(false);
-              }}
-            >
-              {option.label}
-            </button>
-          ))}
+          [...(pinnedOption ? [pinnedOption] : []), ...options].map(
+            (option) => (
+              <button
+                key={option.value}
+                type="button"
+                role="option"
+                aria-selected={option.value === value}
+                onClick={() => {
+                  onChange(option.value);
+                  setOpen(false);
+                  remoteSearch?.onOpenChange(false);
+                }}
+              >
+                {option.label}
+              </button>
+            ),
+          )}
       </>
     );
   },
@@ -208,7 +207,9 @@ describe('RecordTableOwnershipDialog', () => {
   });
 
   it('opens the role picker immediately and displays roles as the preload completes', async () => {
-    const { updateRoleOptions } = renderDialog(createRoleOptions(undefined, true));
+    const { updateRoleOptions } = renderDialog(
+      createRoleOptions(undefined, true),
+    );
 
     const combo = screen.getByRole('combobox', { name: 'Responsible role' });
     expect(combo).toBeEnabled();
@@ -250,7 +251,10 @@ describe('RecordTableOwnershipDialog', () => {
     mockExactRoleQuery.mockReturnValue({
       loading: false,
       data: {
-        recordOwnershipRoleOption: { id: 'current-role', label: 'Current role' },
+        recordOwnershipRoleOption: {
+          id: 'current-role',
+          label: 'Current role',
+        },
       },
     });
     mockUpdateManyRecords.mockResolvedValueOnce([{ id: 'first-record' }]);
@@ -281,21 +285,21 @@ describe('RecordTableOwnershipDialog', () => {
     await userEvent.click(
       screen.getByRole('combobox', { name: 'Responsible role' }),
     );
-    expect(screen.getByRole('option', { name: 'Current role' })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
+    expect(
+      screen.getByRole('option', { name: 'Current role' }),
+    ).toHaveAttribute('aria-selected', 'true');
     await userEvent.click(screen.getByRole('option', { name: 'Current role' }));
     expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled();
 
     await userEvent.click(
       screen.getByRole('combobox', { name: 'Responsible member' }),
     );
-    expect(screen.getByRole('option', { name: 'Current Member' })).toHaveAttribute(
-      'aria-selected',
-      'true',
+    expect(
+      screen.getByRole('option', { name: 'Current Member' }),
+    ).toHaveAttribute('aria-selected', 'true');
+    await userEvent.click(
+      screen.getByRole('option', { name: 'Example Member' }),
     );
-    await userEvent.click(screen.getByRole('option', { name: 'Example Member' }));
     await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     expect(mockUpdateManyRecords).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -347,9 +351,12 @@ describe('RecordTableOwnershipDialog', () => {
     await userEvent.click(
       screen.getByRole('combobox', { name: 'Responsible member' }),
     );
-    expect(screen.getByRole('option', { name: 'Assigned Person' }))
-      .toHaveAttribute('aria-selected', 'true');
-    await userEvent.click(screen.getByRole('option', { name: 'Assigned Person' }));
+    expect(
+      screen.getByRole('option', { name: 'Assigned Person' }),
+    ).toHaveAttribute('aria-selected', 'true');
+    await userEvent.click(
+      screen.getByRole('option', { name: 'Assigned Person' }),
+    );
     expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled();
     expect(mockUpdateManyRecords).not.toHaveBeenCalled();
   });
@@ -376,8 +383,9 @@ describe('RecordTableOwnershipDialog', () => {
     expect(
       screen.getByRole('combobox', { name: 'Responsible member' }),
     ).toHaveTextContent('Leave unchanged');
-    expect(screen.getByRole('option', { name: 'Example Member' }))
-      .toHaveAttribute('aria-selected', 'false');
+    expect(
+      screen.getByRole('option', { name: 'Example Member' }),
+    ).toHaveAttribute('aria-selected', 'false');
     expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled();
     expect(mockUpdateManyRecords).not.toHaveBeenCalled();
   });
@@ -424,6 +432,48 @@ describe('RecordTableOwnershipDialog', () => {
     expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled();
   });
 
+  it('leaves both fields unchanged for multiple records', async () => {
+    mockFindOneRecord.mockReturnValue({
+      loading: false,
+      record: {
+        id: 'first-record',
+        responsibleRoleId: 'role-id',
+        accountOwnerId: 'member-id',
+      },
+    });
+    renderDialog();
+
+    expect(
+      screen.getByRole('combobox', { name: 'Responsible role' }),
+    ).toHaveTextContent('Leave unchanged');
+    expect(
+      screen.getByRole('combobox', { name: 'Responsible member' }),
+    ).toHaveTextContent('Leave unchanged');
+    expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled();
+    expect(mockUpdateManyRecords).not.toHaveBeenCalled();
+  });
+
+  it('closes without saving when ownership is unchanged', async () => {
+    mockFindOneRecord.mockReturnValue({
+      loading: false,
+      record: {
+        id: 'first-record',
+        responsibleRoleId: 'role-id',
+        accountOwnerId: 'member-id',
+        accountOwner: { id: 'member-id', name: 'Example Member' },
+      },
+    });
+    const { onClose } = renderDialog(undefined, ['first-record']);
+
+    const saveButton = screen.getByRole('button', { name: 'Save changes' });
+    expect(saveButton).toBeDisabled();
+    await userEvent.click(saveButton);
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(mockUpdateManyRecords).not.toHaveBeenCalled();
+  });
+
   it('sends the selected IDs and role in one request without changing the member', async () => {
     const { onClose } = renderDialog();
     expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled();
@@ -453,7 +503,9 @@ describe('RecordTableOwnershipDialog', () => {
     await userEvent.click(
       screen.getByRole('combobox', { name: 'Responsible member' }),
     );
-    await userEvent.click(screen.getByRole('option', { name: 'Example Member' }));
+    await userEvent.click(
+      screen.getByRole('option', { name: 'Example Member' }),
+    );
     await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
 
     expect(mockUpdateManyRecords).toHaveBeenCalledWith(
@@ -467,7 +519,9 @@ describe('RecordTableOwnershipDialog', () => {
   });
 
   it('does not turn a failed count refresh into a failed ownership save', async () => {
-    mockRefetchAggregateQueries.mockRejectedValueOnce(new Error('Refresh failed'));
+    mockRefetchAggregateQueries.mockRejectedValueOnce(
+      new Error('Refresh failed'),
+    );
     const { onClose } = renderDialog();
 
     await userEvent.click(
