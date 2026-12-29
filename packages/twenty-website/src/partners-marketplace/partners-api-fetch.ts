@@ -1,29 +1,42 @@
-// Authed GET against the Twenty partners API. Env-gated: throws when the env is
-// missing so the seam's catch can fall back to [] cleanly.
-//
-// Never cached. Every payload embeds file URLs signed with a token that expires
-// in 24h, so a Data Cache entry outliving its tokens serves a page of 403s.
+import { fetchPartnerJson } from '../platform/http/fetch-partner-json';
+import { getPublicWebsiteDestination } from '../platform/public-website-destination';
+
+// A partially migrated deployment must never send a legacy key to a new host.
 export async function partnersApiFetch(path: string): Promise<unknown> {
-  const baseUrl = process.env.TWENTY_PARTNERS_API_URL;
-  const apiKey = process.env.TWENTY_PARTNERS_API_KEY;
-  if (baseUrl === undefined || apiKey === undefined) {
-    throw new Error('TWENTY_PARTNERS_API_URL / TWENTY_PARTNERS_API_KEY unset');
-  }
+  const { CRM_PARTNERS_API_URL, CRM_PARTNERS_API_KEY } = process.env;
+  const migrated = Boolean(
+    CRM_PARTNERS_API_URL?.trim() || CRM_PARTNERS_API_KEY?.trim(),
+  );
+  const base = getPublicWebsiteDestination(
+    (migrated
+      ? CRM_PARTNERS_API_URL
+      : process.env.TWENTY_PARTNERS_API_URL
+    )?.trim(),
+  );
+  const key = (
+    migrated ? CRM_PARTNERS_API_KEY : process.env.TWENTY_PARTNERS_API_KEY
+  )?.trim();
 
-  const response = await fetch(`${baseUrl.replace(/\/$/, '')}${path}`, {
-    headers: {
-      Accept: 'application/json',
-      Authorization: `Bearer ${apiKey}`,
-    },
-    cache: 'no-store',
-  });
-
-  if (!response.ok) {
-    const body = await response.text();
-    throw new Error(
-      `Twenty partners API ${response.status} ${path}: ${body.slice(0, 300)}`,
+  if (!base || !key || /[\r\n]/.test(key)) {
+    console.error(
+      '[partners-marketplace] check CRM_PARTNERS_API_URL and CRM_PARTNERS_API_KEY',
     );
+    throw new Error('Invalid partners API configuration');
+  }
+  if (
+    path !== '/s/partners' &&
+    !/^\/s\/partner-by-slug\?slug=[^&#\s]*$/.test(path)
+  ) {
+    throw new Error('Invalid partners API path');
   }
 
-  return response.json();
+  const result = await fetchPartnerJson(
+    base + path,
+    {
+      headers: { Accept: 'application/json', Authorization: `Bearer ${key}` },
+    },
+    8000,
+  );
+  if (!result.ok) throw new Error(`Partners API: ${result.error}`);
+  return result.data;
 }

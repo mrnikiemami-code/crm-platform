@@ -346,4 +346,39 @@ describe('POST /api/partner-application', () => {
     expect(retryAfter).not.toBeNull();
     expect(Number.parseInt(retryAfter ?? '0', 10)).toBeGreaterThan(0);
   });
+
+  it.each([
+    'https://APP.TWENTY.COM./receive',
+    'https://user:secret@receiver.example',
+    'file:///tmp/log',
+  ])('rejects an unsafe receiver before dispatch (%s)', async (endpoint) => {
+    process.env.PARTNER_APPLICATION_WEBHOOK_URL = endpoint;
+    global.fetch = jest.fn();
+    const { POST } = await loadRoute();
+    expect((await POST(buildRequest())).status).toBe(503);
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  it.each([200, 401, 500])(
+    'does not log receiver content or credentials for status %i',
+    async (status) => {
+      process.env.PARTNER_APPLICATION_SECRET = 'fixture-secret';
+      const dispatch = jest
+        .fn()
+        .mockResolvedValue(
+          new Response('{"ok":false,"error":"private-response"}', { status }),
+        );
+      global.fetch = dispatch;
+      const { POST } = await loadRoute();
+      const response = await POST(buildRequest());
+      expect(response.status).toBe(502);
+      expect(dispatch.mock.calls[0][1].redirect).toBe('error');
+      const output =
+        JSON.stringify((console.error as jest.Mock).mock.calls) +
+        (await response.text());
+      expect(output).not.toContain('fixture-secret');
+      expect(output).not.toContain('private-response');
+      expect(output).not.toContain(VALID_PAYLOAD.email);
+    },
+  );
 });
