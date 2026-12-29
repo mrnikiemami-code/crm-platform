@@ -32,7 +32,9 @@ jobs:
           '
       - name: Check CRM defaults and list compatibility references
         run: |
-          git grep -IlE 'twentycrm/|twentyhq/|twentyhq\\.github' -- 'packages/twenty-docker/**' '.github/workflows/**' ':!**/*.md' || test "$?" = 1
+          status=0
+          git grep -IlE 'twentycrm/(twenty|twenty-postgres-spilo)(:|@|[[:space:]]|$)' -- 'packages/twenty-docker/**' '.github/workflows/**' ':!**/*.md' ':!.github/workflows/crm-g00.yml' || status=$?
+          test "$status" = 1
           git grep -IlE 'twenty-icons\.com|raw\.githubusercontent\.com/twentyhq|GITHUB_LINK|github.com/twentyhq/twenty.git|[Tt]wenty Api|getTwentyWebsiteUrl' -- 'packages/twenty-apps/**' 'packages/twenty-front/src/**' 'packages/twenty-ui/src/**' 'packages/twenty-sdk/src/**' 'packages/twenty-server/test/**' || test "$?" = 1
           node scripts/check-crm-defaults.cjs
       - name: Check offline Enterprise client and inventory references

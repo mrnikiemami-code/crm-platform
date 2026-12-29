@@ -31,7 +31,7 @@ spec:
       containers:
         - name: twentycrm
           image: crm-platform:local
-          imagePullPolicy: IfNotPresent
+          imagePullPolicy: Never
           env:
             - name: NODE_PORT
               value: 3000
