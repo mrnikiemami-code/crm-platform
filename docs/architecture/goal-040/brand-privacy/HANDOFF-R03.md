@@ -1,5 +1,7 @@
 # تحویل R03 — خروجی شبکه و حفظ خدمات مجاز
 
+به‌روزرسانی ۲۰۲۶-۱۲-۳۰ — [تحویل نهایی شاخهٔ معمار و دستورهای اجرای مجدد](./HANDOFF-R15.md). آزمون پراکسی شامل redirect و DNS ایزوله اکنون در شاخه موجود است. نتیجهٔ زیر مربوط به مبنای اولیه است.
+
 مبنا: `727a0efeeee9ef8ab1fe9c0fbac28a4fe545ad9b`، شاخهٔ معمار. وضعیت: **اصلاح سورس و آزمون محدود موفق؛ پذیرش کامل R03/F00/G99 باز**. N00 همچنان فقط مقصدهای متعلق به Twenty را منع می‌کند؛ allowlist دوم، ممنوعیت کلی CDN/IP، تغییر credential یا تنظیم سرویس مشتری اعمال نشد.
 
 ## اصلاح و شاهد
@@ -36,4 +38,4 @@ tmp="$(mktemp -d)"
 
 ## باقی‌ماندهٔ صریح
 
-کنترل URL اولیه native fetch پوشش مقصد هر redirect داخلی proxy dispatcher یا custom/native transport دیگر را اثبات نمی‌کند. مرورگر redirect/subresource (CSS/image/iframe)، service worker، مستقیم-IP و alias/DNS، Git و فرایندهای مستقل و worker/cron، Compose/Helm/K8s و اجرای واقعی Lambda همچنان نیازمند اثبات egress در مرز مناسب‌اند؛ IP/CDN مشترک را blanket block نکنید. گام R04 child محلی/Yarn را جداگانه پوشش می‌دهد. آزمون delivery واقعی SMS/Bale/Telegram، ایمیل، AI، OAuth، تقویم، webhook، پرداخت و دو Workspace با config مجاز و بدون دادهٔ واقعی، و قرارداد reporting مستقل هنوز در مرحلهٔ F00/پذیرش لازم است. این موفقیت ادعای صفر اتصال همهٔ مسیرهای محصول یا حذف قابلیت‌ها نیست. هیچ زیرساخت یا شاخهٔ کلاد تغییر نکرد.
+در 61ceb213 و 74c4aa76 تغییر مسیر داخلی fetch روی Node 24 در پراکسی loopback کنترل شد. این کنترل به قرارداد dispatcher در نسخهٔ Node وابسته است. روی نسخهٔ هدف آزمون را تکرار کنید. مرورگر redirect/subresource (CSS/image/iframe)، service worker، مستقیم-IP و alias/DNS، Git و فرایندهای مستقل و worker/cron، Compose/Helm/K8s و اجرای واقعی Lambda همچنان نیازمند اثبات egress در مرز مناسب‌اند؛ IP/CDN مشترک را blanket block نکنید. گام R04 child محلی/Yarn را جداگانه پوشش می‌دهد. آزمون delivery واقعی SMS/Bale/Telegram، ایمیل، AI، OAuth، تقویم، webhook، پرداخت و دو Workspace با config مجاز و بدون دادهٔ واقعی، و قرارداد reporting مستقل هنوز در مرحلهٔ F00/پذیرش لازم است. این موفقیت ادعای صفر اتصال همهٔ مسیرهای محصول یا حذف قابلیت‌ها نیست. هیچ زیرساخت یا شاخهٔ کلاد تغییر نکرد.

@@ -1,10 +1,12 @@
 # تحویل R04 — Marketplace، نصب و اجرای تابع
 
+به‌روزرسانی ۲۰۲۶-۱۲-۳۰ — [تحویل نهایی شاخهٔ معمار و دستورهای اجرای مجدد](./HANDOFF-R15.md). بسته‌سازی Lambda در 74c4aa76 برای هر دو نوع handler اصلاح شد. جایگزینی توابع قبلی و مشاهدهٔ شبکه در محیط مقصد لازم است.
+
 مبنا: `727a0efeeee9ef8ab1fe9c0fbac28a4fe545ad9b` در شاخهٔ معمار، پس از N02. وضعیت: **نصب واقعی npm/Yarn و اجرای محلی از بستهٔ نصب‌شده موفق؛ lifecycle کامل DB/Worker/UI/AWS و پذیرش F00/G99 باز**.
 
 ## تغییر
 
-guard مورد اعتماد Yarn (`yarn-engine/.yarn/check-destination.cjs`) علاوه بر HTTP/CONNECT اولیه، native fetch اولیه و socket/DNS را کنترل می‌کند و همان blocked domains مشترک از والد به آن داده می‌شود. LocalChildProcessRunnerService قبل از کد app آن asset مورد اعتماد را با --require بار می‌کند. دو متغیر سیاست پس از ادغام env فرایند و کاربر تعیین می‌شوند، بنابراین override سادهٔ env سیاست را بی‌اثر نمی‌کند؛ حذف NODE_OPTIONS کاربر، IPC، قرارداد context، manifest، UUID، و تنظیم registry/CDN/Yarn قبلی حفظ شدند. کد Lambda نصب‌کننده از همان preload جدید استفاده می‌کند؛ executor خود Lambda و deployment موجود هنوز پوشش/مهاجرت ندارند. این guard sandbox عمومی کد نامطمئن یا firewall مرزی نیست.
+guard مورد اعتماد Yarn (`yarn-engine/.yarn/check-destination.cjs`) علاوه بر HTTP/CONNECT اولیه، native fetch اولیه و socket/DNS را کنترل می‌کند و همان blocked domains مشترک از والد به آن داده می‌شود. LocalChildProcessRunnerService قبل از کد app آن asset مورد اعتماد را با --require بار می‌کند. دو متغیر سیاست پس از ادغام env فرایند و کاربر تعیین می‌شوند، بنابراین override سادهٔ env سیاست را بی‌اثر نمی‌کند؛ حذف NODE_OPTIONS کاربر، IPC، قرارداد context، manifest، UUID، و تنظیم registry/CDN/Yarn قبلی حفظ شدند. کد Lambda نصب‌کننده از همان preload جدید استفاده می‌کند؛ در این مبنای قدیمی executor مستقل بود. بسته‌های تازه اکنون guard را قبل از کد تابع می‌خوانند. این guard sandbox عمومی کد نامطمئن یا firewall مرزی نیست.
 
 ## نتیجهٔ آزمون واقعی محلی
 
@@ -29,4 +31,4 @@ tmp="$(mktemp -d)"
 
 ## مرحلهٔ بعد و gate پذیرش
 
-Workflow `.github/workflows/crm-r04-integration.yml` فقط برای شاخهٔ معمار؛ با push این گام اجرا می‌شود، با Postgres/Redis/ClickHouse موقت و بدون secret واقعی: build، آزمون کاتالوگ، هویت بسته، شکست نصب، update manifest، اجرای تابع و uninstall hook. تا مشاهدهٔ نتیجهٔ سبز، این مرحله **PENDING** است؛ update manifest به‌تنهایی upgrade واقعی Marketplace نیست. در ادامه UI/API با دو Workspace، پایگاه داده/rollback، نسخهٔ جدید واقعی بسته، uninstall، job Worker و cache cold/warm، registry/CDN واقعی متعلق به مالک، gallery/assets/permission و parity کاتالوگ، بسته و نسخهٔ executor واقعی Lambda و egress مرزی مصوب را اثبات کنید. R03 محدودیت redirect/native transport دارد؛ تغییر دادهٔ کاربر، لایسنس، زیرساخت، شاخهٔ کلاد یا deploy انجام نشد. برای merge توسط مسئول کلاد، G99 همچنان باز است.
+Workflow `.github/workflows/crm-r04-integration.yml` فقط برای شاخهٔ معمار؛ با push این گام اجرا می‌شود، با Postgres/Redis/ClickHouse موقت و بدون secret واقعی: build، آزمون کاتالوگ، هویت بسته، شکست نصب، update manifest، اجرای تابع و uninstall hook. [اجرای ۴۷ آزمون در ۷ مجموعه](https://github.com/mrnikiemami-code/crm-platform/actions/runs/52627245837) موفق بود.  update manifest به‌تنهایی upgrade واقعی Marketplace نیست. در ادامه UI/API با دو Workspace، پایگاه داده/rollback، نسخهٔ جدید واقعی بسته، uninstall، job Worker و cache cold/warm، registry/CDN واقعی متعلق به مالک، gallery/assets/permission و parity کاتالوگ، بسته و نسخهٔ executor واقعی Lambda و egress مرزی مصوب را اثبات کنید. R03 محدودیت redirect/native transport دارد؛ تغییر دادهٔ کاربر، لایسنس، زیرساخت، شاخهٔ کلاد یا deploy انجام نشد. برای merge توسط مسئول کلاد، G99 همچنان باز است.
