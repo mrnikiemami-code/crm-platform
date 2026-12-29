@@ -49,10 +49,6 @@ jobs:
           done
       - name: Verify PO and generated message keys, locales and fallback
         run: python3 scripts/crm-r12-catalogs.py verify
-      - name: Render five transactional email types in FA and EN
-        run: yarn tsx --tsconfig packages/twenty-emails/tsconfig.json packages/twenty-emails/scripts/crm-r12-render.ts
-      - name: Exercise front and website locale switching
-        run: yarn tsx --tsconfig packages/twenty-website/tsconfig.json scripts/crm-r12-locale-smoke.ts
       - name: Publish only reviewed catalogs to the architect branch
         env:
           GH_TOKEN: ${{ github.token }}
@@ -82,3 +78,7 @@ jobs:
           echo "::add-mask::$auth"
           git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" push origin "HEAD:refs/heads/$branch"
           git rev-parse HEAD
+      - name: Render five transactional email types in FA and EN
+        run: yarn tsx --tsconfig packages/twenty-emails/tsconfig.json packages/twenty-emails/scripts/crm-r12-render.ts
+      - name: Exercise front and website locale switching
+        run: yarn tsx --tsconfig packages/twenty-website/tsconfig.json scripts/crm-r12-locale-smoke.ts

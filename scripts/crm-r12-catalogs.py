@@ -187,12 +187,15 @@ def repair():
                 print(f"{path}: exact reuse={reused}; neutralized={neutralized}; source fallback={fallback}; FA updated={fa}")
 
 def compiled(path):
-    # Lingui 5 emits JSON.parse("...") in the TS file. Decode both layers,
-    # rather than guessing IDs or interpreting/minifying the generated file.
-    match = re.search(r'JSON\.parse\(("(?:\\.|[^"\\])*")\)', path.read_text(encoding="utf-8"))
-    if not match:
-        raise ValueError(f"unexpected Lingui compile format: {path}")
-    return json.loads(json.loads(match[1]))
+    # Generated TS contains JavaScript string escapes which are not JSON
+    # escapes. Evaluate the actual generated module with Node 24, not a
+    # reverse-engineered Python decoder. Only known Lingui output is loaded.
+    output = subprocess.check_output([
+        "node", "--input-type=module", "-e",
+        "import {pathToFileURL} from 'node:url'; const {messages} = await import(pathToFileURL(process.argv[1]).href); process.stdout.write(JSON.stringify(messages));",
+        str(path.resolve()),
+    ], text=True)
+    return json.loads(output)
 
 def message_id(f, block):
     match = re.search(r"^#\. js-lingui-id: (.+)$", block, flags=re.M)
@@ -216,6 +219,7 @@ def verify():
         check_locales(root, locales)
         source = entries((root / "en.po").read_text(encoding="utf-8"))
         source_ids = {message_id(f, block): f["msgid"] for f, block in source.values()}
+        source_artifact = compiled(root / "generated" / "en.ts")
         missing_total = 0
         historical = sum(branded(msg) for msg in source_ids.values())
         for locale in sorted(locales):
@@ -229,6 +233,11 @@ def verify():
             if locale not in {"en", "pseudo-en"}:
                 missing = sum(not any(v for k,v in f.items() if k.startswith("msgstr")) for f,_ in active.values())
                 missing_total += missing
+                for f, block in active.values():
+                    if not any(v for k,v in f.items() if k.startswith("msgstr")):
+                        key = message_id(f, block)
+                        if artifact[key] != source_artifact[key]:
+                            raise ValueError(f"{path}: incorrect English fallback for {key}")
                 if missing:
                     print(f"{area}/{locale}: {missing} untranslated entries (configured source fallback)")
             for key, value in artifact.items():
