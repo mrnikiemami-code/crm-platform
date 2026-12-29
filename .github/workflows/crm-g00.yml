@@ -6,6 +6,15 @@ on:
     paths:
       - '.github/workflows/crm-g00.yml'
       - 'scripts/brand-audit-queue.cjs'
+      - 'scripts/check-crm-resource-origins.mjs'
+      - 'packages/twenty-front/src/config/**'
+      - 'packages/twenty-front/src/modules/client-config/utils/getClientConfig.ts'
+      - 'packages/twenty-front/src/modules/settings/mcp-and-apis/components/RestPlaygroundSchemaFetchEffect.tsx'
+      - 'packages/twenty-front/src/modules/activities/files/utils/fetchCsvPreview.ts'
+      - 'packages/twenty-server/src/engine/core-modules/user-session/utils/*cors*.ts'
+      - 'packages/twenty-server/src/engine/core-modules/user-session/utils/resolve-allowed-credentialed-origins.util.ts'
+      - 'packages/twenty-server/src/utils/get-request-base-url.util.ts'
+      - 'packages/twenty-shared/src/utils/isBlockedOutboundHost.ts'
       - 'packages/twenty-server/src/engine/core-modules/enterprise/**'
       - 'docs/architecture/goal-040/brand-privacy/HANDOFF-R0*.md'
 permissions:
@@ -57,3 +66,20 @@ jobs:
             tracked-count.txt
             g00.jsonl
           retention-days: 14
+
+  api-origins:
+    if: github.repository == 'mrnikiemami-code/crm-platform' && github.ref == 'refs/heads/audit/issue-6-record-access-7fb3f3b98e3'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - run: git config --global core.symlinks false
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/yarn-install
+      - name: Verify same and split API origins with loopback fixtures
+        run: |
+          set -euo pipefail
+          export CHROMIUM_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          test -x "$CHROMIUM_PATH"
+          node scripts/check-crm-resource-origins.mjs
