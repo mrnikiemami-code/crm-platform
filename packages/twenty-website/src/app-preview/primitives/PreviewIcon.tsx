@@ -23,7 +23,7 @@ import { type ReactNode } from 'react';
 import { APP_PREVIEW_MOTION } from '@/tokens/app-preview/app-preview-motion';
 import { THEME_LIGHT } from 'twenty-ui/theme';
 
-import { TwentyLogo } from '@/icons';
+import { CrmLogo } from '@/icons';
 
 import { FaviconLogo } from './FaviconLogo';
 import { APP_PREVIEW_TONES } from '@/tokens/app-preview/app-preview-tones';
@@ -137,7 +137,7 @@ export function renderPreviewIcon(
       <SidebarIconSlot $pulse={pulse}>
         {icon.brand === 'twenty' ? (
           // The official mark is a component — never a raster copy.
-          <TwentyLogo sizePx={14} />
+          <CrmLogo sizePx={14} />
         ) : (
           <FaviconLogo
             domain={icon.domain}

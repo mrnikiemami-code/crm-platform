@@ -17,7 +17,7 @@ export type BuildPageMetadataInput = {
   indexed?: boolean;
   locale: DocumentationSupportedLanguage;
   locales?: readonly DocumentationSupportedLanguage[];
-  // Kept for callers; unreviewed legacy OG images are not published.
+  // Historical route images are not used as current CRM branding.
   ogImagePath?: string;
   path: string;
   title: MetadataText;
@@ -77,7 +77,12 @@ export function buildPageMetadata({
     openGraph: {
       title: resolvedTitle,
       description: resolvedDescription,
-      ...(canonical === undefined ? {} : { url: canonical }),
+      ...(canonical === undefined || siteUrl === undefined
+        ? {}
+        : {
+            url: canonical,
+            images: [{ url: siteUrl + '/images/og/crm-default.png', width: 1200, height: 630 }],
+          }),
       locale,
       type: 'website',
     },

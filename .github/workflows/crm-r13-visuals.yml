@@ -1,0 +1,58 @@
+name: CRM R13 built visual assets
+on:
+  workflow_dispatch:
+  push:
+    branches: ['audit/issue-6-record-access-7fb3f3b98e3']
+    paths:
+      - '.github/workflows/crm-r13-visuals.yml'
+      - 'scripts/check-r13-*.mjs'
+      - 'scripts/check-crm-assets*.mjs'
+      - 'scripts/generate-crm-website-artwork.py'
+      - 'packages/twenty-front/**'
+      - 'packages/twenty-website/**'
+      - 'packages/twenty-ui/**'
+      - 'packages/twenty-shared/**'
+permissions:
+  contents: read
+jobs:
+  visuals:
+    if: github.repository == 'mrnikiemami-code/crm-platform' && github.ref == 'refs/heads/audit/issue-6-record-access-7fb3f3b98e3'
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [front, website]
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      NX_DAEMON: 'false'
+      NX_NO_CLOUD: 'true'
+      NODE_OPTIONS: '--max-old-space-size=6144'
+      NEXT_TELEMETRY_DISABLED: '1'
+      NEXT_PUBLIC_WEBSITE_URL: 'https://crm.example.test'
+    steps:
+      - run: git config --global core.symlinks false
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/yarn-install
+      - name: Source inventory and regressions
+        run: |
+          node scripts/check-crm-assets.mjs
+          node --test scripts/check-crm-assets.test.mjs scripts/check-r13-visual-assets.mjs
+          node --experimental-transform-types --test scripts/check-website-seo.test.mjs
+      - name: Build actual package
+        run: yarn nx build twenty-${{ matrix.target }}
+      - name: Verify all built PWA assets
+        if: matrix.target == 'front'
+        run: node scripts/check-crm-assets.mjs packages/twenty-front/build
+      - name: Browser artifact smoke
+        run: |
+          export CHROMIUM_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          test -x "$CHROMIUM_PATH"
+          node scripts/check-r13-built-visuals.mjs ${{ matrix.target }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && matrix.target == 'website'
+        with:
+          name: r13-website-visuals
+          path: r13-screenshots/
+          if-no-files-found: ignore

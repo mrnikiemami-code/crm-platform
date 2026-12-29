@@ -23,7 +23,7 @@ const RESOLUTION_OPTIONS = [
   { label: '2K (2560 × 1440)', value: '2560x1440' },
   { label: '4K (3840 × 2160)', value: '3840x2160' },
 ];
-const DEFAULT_IMAGE_FILE_NAME = 'twenty-logo.svg';
+const DEFAULT_IMAGE_FILE_NAME = 'crm.svg';
 const DEFAULT_IMAGE_LABEL = 'Default image';
 const REACT_EXPORT_SETTING_OPTIONS: Array<{
   description: string;

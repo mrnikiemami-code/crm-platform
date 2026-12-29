@@ -91,7 +91,7 @@ test('configured origin: localized canonical and language links, no unreviewed O
   assert.equal(result.alternates.canonical, origin + '/fr/product');
   assert.deepEqual(result.alternates.languages, { en: origin + '/product', fr: origin + '/fr/product', es: origin + '/es/product', 'x-default': origin + '/product' });
   assert.equal(result.openGraph.url, origin + '/fr/product');
-  assert.equal(result.openGraph.images, undefined);
+  assert.deepEqual(result.openGraph.images, [{ url: origin + '/images/og/crm-default.png', width: 1200, height: 630 }]);
   assert.equal(result.twitter.images, undefined);
   assert.equal(result.twitter.card, 'summary');
   assert.equal(metadata({ indexed: false }).robots.index, false);
@@ -113,7 +113,7 @@ test('sitemap and robots use only configured origin and preserve route indexing 
   assert.ok(entries.length > 0);
   assert.ok(entries.every((entry) => new URL(entry.url).origin === origin));
   assert.ok(entries.some((entry) => entry.url === origin + '/fr/product'));
-  assert.ok(entries.some((entry) => entry.url === origin + '/privacy-policy'));
+  assert.ok(!entries.some((entry) => entry.url === origin + '/privacy-policy'));
   assert.ok(!entries.some((entry) => entry.url.includes('/organization/activate')));
   assert.ok(entries.every((entry) => Object.values(entry.alternates.languages).every((url) => new URL(url).origin === origin)));
   assert.equal(robots().sitemap, origin + '/sitemap.xml');
@@ -177,7 +177,7 @@ test('all nonlegal static metadata no longer markets inherited upstream prices o
     if (['privacyPolicy','terms'].includes(route.id)) continue;
     assert.doesNotMatch(route.title.message + ' ' + route.description.message, /Twenty|certified|\$\d+/i);
   }
-  assert.match(STATIC_WEBSITE_ROUTES.find((route) => route.id === 'privacyPolicy').title.message, /Twenty/);
+  assert.ok(!STATIC_WEBSITE_ROUTES.some((route) => ['privacyPolicy', 'terms'].includes(route.id)));
 });
 
 test('pricing links resolved explicitly; missing links never turn into contact actions', () => {
@@ -204,10 +204,10 @@ test('page CTA guards, legal/local redirects, and FAQ schema gate in actual sour
     assert.match(source, /appWelcome !== undefined/);
     assert.doesNotMatch(source, /SITE_URLS|app\.twenty\.com/);
   }
-  const config = read('next.config.ts');
+  const config = read('next.config.mjs');
   assert.match(config, /buildWebsiteExternalRedirects\(\)/);
   assert.doesNotMatch(config, /https:\/\/(?:docs\.|www\.)?twenty(?:-main)?\.com/);
-  assert.match(config, /source: '\/legal\/privacy'/);
+  assert.doesNotMatch(config, /source: '\/legal\/privacy'/);
   assert.match(config, /source: '\/enterprise\/activate'/);
   assert.match(read('src/sections/pricing-plans/PlanCard.tsx'), /cta\.destination === 'contact'/);
   assert.match(read('src/platform/seo/JsonLd.tsx'), /data === null \|\| getSiteUrl\(\) === undefined/);
