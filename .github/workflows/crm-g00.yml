@@ -7,6 +7,7 @@ on:
       - 'scripts/crm-release-inventory.cjs'
       - '.github/workflows/crm-g00.yml'
       - 'scripts/brand-audit-queue.cjs'
+      - 'scripts/check-crm-defaults.cjs'
       - 'scripts/check-crm-resource-origins.mjs'
       - 'packages/twenty-front/src/config/**'
       - 'packages/twenty-front/src/modules/client-config/utils/getClientConfig.ts'
@@ -45,6 +46,10 @@ jobs:
             const { totals } = JSON.parse(fs.readFileSync("g00.jsonl","utf8").trimEnd().split("\n").at(-1));
             if (!totals.files || totals.errors || totals.files !== Number(fs.readFileSync("tracked-count.txt"))) process.exit(2);
           '
+      - name: Check CRM defaults and list compatibility references
+        run: |
+          git grep -IlE 'GITHUB_LINK|github.com/twentyhq/twenty.git|[Tt]wenty Api|getTwentyWebsiteUrl' -- 'packages/twenty-front/src/**' 'packages/twenty-ui/src/**' 'packages/twenty-sdk/src/**' 'packages/twenty-server/test/**' || test "$?" = 1
+          node scripts/check-crm-defaults.cjs
       - name: Check offline Enterprise client and inventory references
         run: |
           # Print paths only. Never dump environment values or source lines.
@@ -74,7 +79,7 @@ jobs:
             if (!row.targets?.length) continue;
             const group = row.category + ' ' + row.file.split('/').slice(0,2).join('/');
             groups[group]=(groups[group]||0)+1;
-            if (row.category==='core'||row.category==='notice') console.log('PATH '+JSON.stringify(row.file));
+            if (row.category==='core'||(row.category==='other'&&!row.file.startsWith('packages/twenty-docs/'))) console.log('PATH '+JSON.stringify(row.file));
           }
           console.log('GROUPS '+JSON.stringify(groups));
           NODE
