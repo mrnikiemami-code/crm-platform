@@ -1,4 +1,5 @@
 name: Yarn Install
+description: Install and cache the monorepo Yarn dependencies.
 inputs:
   node-version:
     required: false

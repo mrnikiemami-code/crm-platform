@@ -17,6 +17,7 @@ import { PreventNestToAutoLogGraphqlErrorsFilter } from 'src/engine/core-modules
 import { ResolverValidationPipe } from 'src/engine/core-modules/graphql/pipes/resolver-validation.pipe';
 import { ConfigVariableExceptionCode } from 'src/engine/core-modules/twenty-config/twenty-config.exception';
 import { AdminPanelGuard } from 'src/engine/guards/admin-panel-guard';
+import { CrmEnterpriseDistributionGuard } from 'src/engine/guards/crm-enterprise-distribution.guard';
 import { BillingDisabledGuard } from 'src/engine/guards/billing-disabled.guard';
 import { NoPermissionGuard } from 'src/engine/guards/no-permission.guard';
 import { WorkspaceAuthGuard } from 'src/engine/guards/workspace-auth.guard';
@@ -31,6 +32,7 @@ const SERVER_BINDING_REJECTION_CODES: EnterpriseExceptionCode[] = [
 ];
 
 @Resolver()
+@UseGuards(CrmEnterpriseDistributionGuard)
 @UsePipes(ResolverValidationPipe)
 @UseFilters(EnterpriseExceptionFilter, PreventNestToAutoLogGraphqlErrorsFilter)
 export class EnterpriseResolver {

@@ -22,6 +22,7 @@ import {
 import { type FileResponse } from 'src/engine/core-modules/file/types/file-response.type';
 import { FILE_STATUS } from 'src/engine/core-modules/file/types/file-status.types';
 import { getContentDisposition } from 'src/engine/core-modules/file/utils/get-content-disposition.utils';
+import { isBundledGalleryImage } from 'src/engine/core-modules/file/utils/is-bundled-gallery-image.util';
 import { isFileEntityPathInFolder } from 'src/engine/core-modules/file/utils/is-file-entity-path-in-folder.util';
 import { removeFileFolderFromFileEntityPath } from 'src/engine/core-modules/file/utils/remove-file-folder-from-file-entity-path.utils';
 import { resolveByteRange } from 'src/engine/core-modules/file/utils/resolve-byte-range.utils';
@@ -219,6 +220,13 @@ export class FileService {
     fileSizeInBytes?: number;
     rangeHeader?: string;
   }): Promise<FileResponse | null> {
+    if (
+      fileFolder === FileFolder.PublicAsset &&
+      isBundledGalleryImage(applicationUniversalIdentifier, resourcePath)
+    ) {
+      return null;
+    }
+
     const resourceIdentifier = {
       resourcePath,
       fileFolder,

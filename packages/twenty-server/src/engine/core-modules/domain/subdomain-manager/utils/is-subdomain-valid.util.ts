@@ -1,9 +1,9 @@
 import { RESERVED_SUBDOMAINS } from 'twenty-shared/constants';
-import { isValidTwentySubdomain } from 'twenty-shared/utils';
+import { isValidCrmSubdomain } from 'twenty-shared/utils';
 
 export const isSubdomainValid = (subdomain: string) => {
   return (
-    isValidTwentySubdomain(subdomain) &&
+    isValidCrmSubdomain(subdomain) &&
     !RESERVED_SUBDOMAINS.includes(subdomain.toLowerCase())
   );
 };

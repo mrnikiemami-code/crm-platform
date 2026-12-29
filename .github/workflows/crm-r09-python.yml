@@ -1,0 +1,44 @@
+name: CRM R09 Python and standard skills
+on:
+  workflow_dispatch:
+  push:
+    branches: ['audit/issue-6-record-access-7fb3f3b98e3']
+    paths:
+      - '.github/workflows/crm-r09-python.yml'
+      - 'scripts/check-r09-python-compatibility.mjs'
+      - 'scripts/check-helper-brand-identity.mjs'
+      - 'packages/twenty-server/src/engine/api/mcp/**'
+      - 'packages/twenty-server/src/engine/core-modules/code-interpreter/**'
+      - 'packages/twenty-server/src/engine/core-modules/tool/**'
+      - 'packages/twenty-server/src/engine/metadata-modules/ai/**'
+      - 'packages/twenty-server/src/engine/metadata-modules/flat-skill/**'
+      - 'packages/twenty-server/src/engine/metadata-modules/skill/**'
+      - 'packages/twenty-server/src/engine/workspace-manager/twenty-standard-application/**'
+      - 'packages/twenty-shared/src/constants/HelpCenter.ts'
+      - 'packages/twenty-shared/src/utils/isBlockedOutboundHost.ts'
+permissions:
+  contents: read
+jobs:
+  fixtures:
+    if: github.ref == 'refs/heads/audit/issue-6-record-access-7fb3f3b98e3'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - run: git config --global core.symlinks false
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - name: Install isolated fixture dependencies
+        run: |
+          python3 -m venv "$RUNNER_TEMP/r09-venv"
+          "$RUNNER_TEMP/r09-venv/bin/pip" install --disable-pip-version-check requests==2.32.5
+          npm install --prefix "$RUNNER_TEMP/r09" --ignore-scripts --no-fund --no-audit esbuild@0.28.2 zod@4.6.7
+          cp scripts/check-r09-python-compatibility.mjs "$RUNNER_TEMP/r09/"
+      - name: Run actual Python with synthetic loopback MCP and standard-skill fixtures
+        run: |
+          env -i PATH="$RUNNER_TEMP/r09-venv/bin:$PATH" HOME="$RUNNER_TEMP/r09" \
+            node "$RUNNER_TEMP/r09/check-r09-python-compatibility.mjs" "$GITHUB_WORKSPACE"
+          node --test scripts/check-helper-brand-identity.mjs

@@ -12,6 +12,12 @@ import { MARKETPLACE_CATALOG_CACHE_ENTITY_ID } from 'src/engine/core-modules/app
 import { MarketplaceAppDTO } from 'src/engine/core-modules/application/application-marketplace/dtos/marketplace-app.dto';
 import { MarketplaceAppDetailDTO } from 'src/engine/core-modules/application/application-marketplace/dtos/marketplace-app-detail.dto';
 import { MarketplaceAppRoleDTO } from 'src/engine/core-modules/application/application-marketplace/dtos/marketplace-app-role.dto';
+import {
+  getMarketplaceDisplayAssetUrl,
+  getMarketplaceDisplayManifest,
+  getMarketplaceSupportEmail,
+} from 'src/engine/core-modules/application/application-marketplace/utils/get-marketplace-display-links.util';
+import { getRegistryWebsiteUrl } from 'src/engine/core-modules/application/application-marketplace/utils/get-registry-website-url.util';
 import { ApplicationRegistrationAssetUrlService } from 'src/engine/core-modules/application/application-registration/application-registration-asset-url.service';
 import { type ApplicationRegistrationEntity } from 'src/engine/core-modules/application/application-registration/application-registration.entity';
 import {
@@ -52,11 +58,15 @@ export class MarketplaceQueryService {
           .filter(isDefined)
       : Object.values(appsByUniversalIdentifier);
 
-    if (!isDefined(isVetted)) {
-      return apps;
-    }
+    const filteredApps = isDefined(isVetted)
+      ? apps.filter((app) => app.isVetted === isVetted)
+      : apps;
 
-    return apps.filter((app) => app.isVetted === isVetted);
+    // Existing cache entries may predate the current display policy.
+    return filteredApps.map((app) => ({
+      ...app,
+      logoUrl: getMarketplaceDisplayAssetUrl(app.logoUrl),
+    }));
   }
 
   async findMarketplaceAppDetail(
@@ -89,11 +99,14 @@ export class MarketplaceQueryService {
   private async toMarketplaceAppDetailDTO(
     registration: ApplicationRegistrationEntity,
   ): Promise<MarketplaceAppDetailDTO> {
-    const galleryImageUrls =
-      this.applicationRegistrationAssetUrlService.buildGalleryImageUrls(
-        registration,
-      );
     const manifest = registration.manifest;
+    const displayManifest = getMarketplaceDisplayManifest(manifest);
+
+    // The display projection is a copy. Preserve the install manifest.
+    if (displayManifest?.application) {
+      displayManifest.application.galleryImages = [];
+      displayManifest.application.screenshots = [];
+    }
 
     const installCount =
       await this.applicationService.countInstalledWorkspacesForApplication(
@@ -125,10 +138,9 @@ export class MarketplaceQueryService {
         this.applicationRegistrationAssetUrlService.buildLogoUrl(
           registration,
         ) ?? undefined,
-      websiteUrl:
-        registration.websiteUrl ??
-        registration.manifest?.application?.websiteUrl ??
-        undefined,
+      websiteUrl: getRegistryWebsiteUrl(
+        registration.websiteUrl ?? manifest?.application?.websiteUrl,
+      ),
       aboutDescription:
         registration.aboutDescription ??
         registration.manifest?.application?.aboutDescription ??
@@ -141,16 +153,14 @@ export class MarketplaceQueryService {
         registration.termsUrl ??
         registration.manifest?.application?.termsUrl ??
         undefined,
-      emailSupport:
-        registration.emailSupport ??
-        registration.manifest?.application?.emailSupport ??
-        undefined,
-      issueReportUrl:
-        registration.issueReportUrl ??
-        registration.manifest?.application?.issueReportUrl ??
-        undefined,
-      screenshots: galleryImageUrls,
-      galleryImages: galleryImageUrls,
+      emailSupport: getMarketplaceSupportEmail(
+        registration.emailSupport ?? manifest?.application?.emailSupport,
+      ),
+      issueReportUrl: getRegistryWebsiteUrl(
+        registration.issueReportUrl ?? manifest?.application?.issueReportUrl,
+      ),
+      screenshots: [],
+      galleryImages: [],
       installCount,
       defaultRoleUniversalIdentifier:
         registration.manifest?.application?.defaultRoleUniversalIdentifier,
@@ -164,7 +174,7 @@ export class MarketplaceQueryService {
             }),
           )
         : undefined,
-      manifest: registration.manifest ?? undefined,
+      manifest: displayManifest,
     };
   }
 
@@ -218,3 +228,4 @@ export class MarketplaceQueryService {
     };
   }
 }
+

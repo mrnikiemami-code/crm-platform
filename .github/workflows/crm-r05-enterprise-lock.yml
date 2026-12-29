@@ -1,0 +1,42 @@
+name: CRM R05 Enterprise lock
+on:
+  workflow_dispatch:
+  push:
+    branches: ['audit/issue-6-record-access-7fb3f3b98e3']
+    paths:
+      - '.github/workflows/crm-r05-enterprise-lock.yml'
+      - 'packages/twenty-server/src/engine/core-modules/enterprise/**'
+      - 'packages/twenty-server/src/engine/core-modules/twenty-config/**'
+      - 'packages/twenty-server/src/engine/core-modules/billing/stripe/stripe-sdk/**'
+      - 'packages/twenty-server/src/engine/guards/crm-enterprise-distribution.guard.ts'
+      - 'packages/twenty-website/src/app/api/enterprise/**'
+      - 'packages/twenty-website/src/platform/enterprise/**'
+permissions:
+  contents: read
+jobs:
+  lock:
+    if: github.ref == 'refs/heads/audit/issue-6-record-access-7fb3f3b98e3'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NX_DAEMON: 'false'
+      NODE_OPTIONS: '--max-old-space-size=6144'
+    steps:
+      - run: git config --global core.symlinks false
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/yarn-install
+      - name: Build shared dependencies
+        run: npx nx build twenty-shared
+      - name: Enterprise and config lock
+        working-directory: packages/twenty-server
+        run: |
+          npx jest --config jest.config.mjs --runInBand --runTestsByPath \
+            src/engine/core-modules/enterprise/services/__tests__/enterprise-offline.spec.ts \
+            src/engine/core-modules/enterprise/services/__tests__/crm-enterprise-lock.spec.ts
+      - name: Website Enterprise routes
+        working-directory: packages/twenty-website
+        run: |
+          npx jest --config jest.config.mjs --selectProjects node --runInBand --runTestsByPath \
+            src/platform/enterprise/crm-enterprise-distribution.test.ts

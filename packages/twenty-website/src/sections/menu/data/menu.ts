@@ -11,136 +11,94 @@ import {
 } from '@tabler/icons-react';
 
 import { DiscordMark, GitHubMark } from '@/icons';
-import { LATEST_RELEASE } from '@/platform/releases';
-import { SITE_URLS } from '@/platform/site-urls';
+import { type WebsiteShellConfig } from '@/platform/website-shell-config';
 
+import { type MenuNavChild } from '../types/menu-nav-child';
 import { type MenuNavItem } from '../types/menu-nav-item';
 import { type MenuSocialLink } from '../types/menu-social-link';
 
-export const MENU: {
-  appUrl: string;
+export const getMenu = (config: WebsiteShellConfig): {
+  appUrl?: string;
   navItems: readonly MenuNavItem[];
   socialLinks: readonly MenuSocialLink[];
-} = {
-  appUrl: SITE_URLS.appWelcome,
-  navItems: [
-    { href: '/product', label: msg`Product` },
+} => {
+  const children: MenuNavChild[] = [
     {
-      label: msg`Resources`,
-      children: [
-        {
-          label: msg`Why`,
-          description: msg`The story behind Twenty`,
-          href: '/why-twenty',
-          icon: IconBulb,
-          preview: {
-            image: '/images/menu/why.webp',
-            imageAlt: msg`Why Twenty illustration`,
-            imagePosition: 'center',
-            title: msg`Why teams choose Twenty`,
-            description: msg`The principles and product philosophy behind the open source CRM.`,
-          },
-        },
-        {
-          label: msg`User Guide`,
-          description: msg`Learn how to use Twenty`,
-          href: SITE_URLS.docsUserGuide,
-          external: true,
-          icon: IconBook,
-          preview: {
-            image: '/images/menu/user-guide.webp',
-            imageAlt: msg`Twenty user guide preview`,
-            imagePosition: 'center',
-            title: msg`Master every corner of Twenty`,
-            description: msg`Step-by-step guides and playbooks to help your team get the most out of their workspace.`,
-          },
-        },
-        {
-          label: msg`Developers`,
-          description: msg`Create apps on Twenty`,
-          href: SITE_URLS.docsDevelopers,
-          external: true,
-          icon: IconCode,
-          preview: {
-            image: '/images/menu/developers.webp',
-            imageAlt: msg`Blue developer illustration with branching arrows`,
-            imagePosition: 'center',
-            imageScale: 1.6,
-            title: msg`Build on an open platform`,
-            description: msg`APIs, SDKs and webhooks to extend Twenty and ship apps on top of your CRM data.`,
-          },
-        },
-        {
-          label: msg`Apps`,
-          description: msg`Extend your CRM`,
-          href: '/apps',
-          icon: IconApps,
-          preview: {
-            image: '/images/menu/developers.webp',
-            imageAlt: msg`Twenty apps marketplace`,
-            imagePosition: 'center',
-            imageScale: 1.6,
-            title: msg`Vetted apps for your workspace`,
-            description: msg`Install call recording, enrichment, Slack, Linear and more — every app built and maintained by Twenty.`,
-          },
-        },
-        {
-          label: msg`Partners`,
-          description: msg`Find a Twenty partner`,
-          href: '/partners',
-          icon: IconUsers,
-          preview: {
-            image: '/images/menu/partners.webp',
-            imageAlt: msg`Twenty partner ecosystem`,
-            imagePosition: 'center',
-            title: msg`Team up with a Twenty expert`,
-            description: msg`Meet the certified agencies and consultants implementing Twenty for teams worldwide.`,
-          },
-        },
-        {
-          label: msg`Releases`,
-          description: msg`Discover what's new`,
-          href: '/releases',
-          icon: IconTag,
-          preview: {
-            image: LATEST_RELEASE.previewImage,
-            imageAlt: msg`Twenty release ${LATEST_RELEASE.release} — ${LATEST_RELEASE.title}`,
-            imageScale: 1.04,
-            title: msg`See what shipped in ${LATEST_RELEASE.release}`,
-            description: msg`Track every release with changelogs, highlights and demos of the newest features.`,
-          },
-        },
-      ],
+      label: msg`Why`,
+      description: msg`The principles and product philosophy behind the open source CRM.`,
+      href: '/why-twenty',
+      icon: IconBulb,
     },
-    { href: '/customers', label: msg`Customers` },
-    { href: '/pricing', label: msg`Pricing` },
-  ],
-  socialLinks: [
+    ...(config.docsUserGuide ? [{
+      label: msg`User Guide`,
+      description: msg`Step-by-step guides and playbooks to help your team get the most out of their workspace.`,
+      href: config.docsUserGuide,
+      external: true,
+      icon: IconBook,
+    }] : []),
+    ...(config.docsDevelopers ? [{
+      label: msg`Developers`,
+      description: msg`Build on an open platform`,
+      href: config.docsDevelopers,
+      external: true,
+      icon: IconCode,
+    }] : []),
     {
-      ariaLabel: msg`GitHub (opens in new tab)`,
-      href: SITE_URLS.github,
-      icon: GitHubMark,
-      showInDesktop: true,
-      statKey: 'githubStars',
+      label: msg`Apps`,
+      description: msg`Extend your CRM`,
+      href: '/apps',
+      icon: IconApps,
     },
     {
-      ariaLabel: msg`Discord (opens in new tab)`,
-      href: SITE_URLS.discord,
-      icon: DiscordMark,
-      showInDesktop: true,
-      statKey: 'discordMembers',
+      label: msg`Partners`,
+      description: msg`Partners`,
+      href: '/partners',
+      icon: IconUsers,
     },
     {
-      ariaLabel: msg`LinkedIn (opens in new tab)`,
-      href: SITE_URLS.linkedin,
-      icon: IconBrandLinkedin,
-      showInDesktop: false,
+      label: msg`Releases`,
+      description: msg`Discover what's new`,
+      href: '/releases',
+      icon: IconTag,
     },
-    {
-      ariaLabel: msg`X (opens in new tab)`,
-      href: SITE_URLS.x,
-      icon: IconBrandX,
-      showInDesktop: false,
-    },
-  ],
+  ];
+
+  const socialLinks: MenuSocialLink[] = [];
+  if (config.github) socialLinks.push({
+    ariaLabel: msg`GitHub (opens in new tab)`,
+    href: config.github,
+    icon: GitHubMark,
+    showInDesktop: true,
+    statKey: 'githubStars',
+  });
+  if (config.discord) socialLinks.push({
+    ariaLabel: msg`Discord (opens in new tab)`,
+    href: config.discord,
+    icon: DiscordMark,
+    showInDesktop: true,
+    statKey: 'discordMembers',
+  });
+  if (config.linkedin) socialLinks.push({
+    ariaLabel: msg`LinkedIn (opens in new tab)`,
+    href: config.linkedin,
+    icon: IconBrandLinkedin,
+    showInDesktop: false,
+  });
+  if (config.x) socialLinks.push({
+    ariaLabel: msg`X (opens in new tab)`,
+    href: config.x,
+    icon: IconBrandX,
+    showInDesktop: false,
+  });
+
+  return {
+    appUrl: config.appWelcome,
+    navItems: [
+      { href: '/product', label: msg`Product` },
+      { label: msg`Resources`, children },
+      { href: '/customers', label: msg`Customers` },
+      { href: '/pricing', label: msg`Pricing` },
+    ],
+    socialLinks,
+  };
 };

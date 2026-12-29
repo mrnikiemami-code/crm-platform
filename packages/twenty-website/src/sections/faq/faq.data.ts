@@ -1,5 +1,6 @@
 import { type MessageDescriptor } from '@lingui/core';
 import { msg } from '@lingui/core/macro';
+import { withSourceMessage } from '@/platform/i18n/with-source-message';
 
 export type FaqQuestion = {
   question: MessageDescriptor;
@@ -8,31 +9,61 @@ export type FaqQuestion = {
 
 export const FAQ_QUESTIONS: readonly FaqQuestion[] = [
   {
-    question: msg`Is Twenty really open-source?`,
-    answer: msg`Yes. Twenty is the #1 Open Source CRM on GitHub. You can self-host to fully own your infrastructure, or run it on our managed cloud for a zero-ops setup.`,
+    question: withSourceMessage(msg`Can I self-host the CRM?`, `Can I self-host the CRM?`),
+    answer: withSourceMessage(
+      msg`Yes. The CRM supports self-hosted installation. Check the applicable licenses and deployment documentation before use.`,
+      `Yes. The CRM supports self-hosted installation. Check the applicable licenses and deployment documentation before use.`,
+    ),
   },
   {
     question: msg`How long does it take to get started?`,
-    answer: msg`Sign up for Cloud in under a minute and start your 30-day trial. For larger rollouts, our 4-hour Onboarding Packs or certified partners get you live in 1–2 weeks.`,
+    answer: withSourceMessage(
+      msg`Setup time depends on your deployment, data and configuration. Ask your installation administrator about available onboarding options.`,
+      `Setup time depends on your deployment, data and configuration. Ask your installation administrator about available onboarding options.`,
+    ),
   },
   {
     question: msg`Can I migrate from Salesforce or HubSpot?`,
-    answer: msg`Yes. Import your data via CSV, or use our API for 50,000+ records. Our partners can handle the full migration for you.`,
+    answer: withSourceMessage(
+      msg`Use CSV import or the API to migrate supported records. Validate field mappings and permissions before importing production data.`,
+      `Use CSV import or the API to migrate supported records. Validate field mappings and permissions before importing production data.`,
+    ),
   },
   {
-    question: msg`Do I need a developer to customize Twenty?`,
-    answer: msg`No. Build custom objects, fields, views, and no-code workflows straight from Settings. Unlimited, no extra charge.`,
+    question: withSourceMessage(
+      msg`Do I need a developer to customize the CRM?`,
+      `Do I need a developer to customize the CRM?`,
+    ),
+    answer: withSourceMessage(
+      msg`Authorized users can configure custom objects, fields, views and workflows from Settings. More advanced extensions may require development.`,
+      `Authorized users can configure custom objects, fields, views and workflows from Settings. More advanced extensions may require development.`,
+    ),
   },
   {
-    question: msg`Can developers extend Twenty with code?`,
-    answer: msg`Yes, with our Apps framework. Scaffold an extension with \`npx create-twenty-app\` and ship custom objects, server-side logic functions, React components that render inside Twenty’s UI, AI skills and agents, views, and navigation, all in TypeScript, deployable to any workspace.`,
+    question: withSourceMessage(
+      msg`Can developers extend the CRM with code?`,
+      `Can developers extend the CRM with code?`,
+    ),
+    answer: withSourceMessage(
+      msg`The Apps framework supports TypeScript extensions, including custom objects, logic functions, components, AI skills, views and navigation, subject to deployment configuration and permissions.`,
+      `The Apps framework supports TypeScript extensions, including custom objects, logic functions, components, AI skills, views and navigation, subject to deployment configuration and permissions.`,
+    ),
   },
   {
-    question: msg`Does Twenty work with Claude, ChatGPT, and Cursor?`,
-    answer: msg`Yes. Every Cloud workspace ships with a native MCP server. Connect your AI assistant via OAuth and it can read and write your CRM data in natural language.`,
+    question: withSourceMessage(
+      msg`Can I connect AI assistants to the CRM?`,
+      `Can I connect AI assistants to the CRM?`,
+    ),
+    answer: withSourceMessage(
+      msg`Supported MCP clients can connect when MCP is enabled. Authentication and workspace permissions govern which data and actions are available.`,
+      `Supported MCP clients can connect when MCP is enabled. Authentication and workspace permissions govern which data and actions are available.`,
+    ),
   },
   {
-    question: msg`What does Twenty cost?`,
-    answer: msg`Cloud Pro is $9/user/month (yearly). Organization is $19/user/month and unlocks SSO and row-level permissions for teams that need finer access control.`,
+    question: withSourceMessage(msg`What does the CRM cost?`, `What does the CRM cost?`),
+    answer: withSourceMessage(
+      msg`Costs depend on your installation, enabled services and applicable license. Confirm current terms with your installation operator.`,
+      `Costs depend on your installation, enabled services and applicable license. Confirm current terms with your installation operator.`,
+    ),
   },
 ];

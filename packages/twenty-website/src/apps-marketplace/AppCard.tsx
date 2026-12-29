@@ -21,7 +21,6 @@ import {
 import { Button } from '@/ui';
 
 import { AppLogo } from './AppLogo';
-import { buildAppInstallUrl } from './build-app-install-url';
 import { type MarketplaceApp } from './marketplace-app';
 
 type AppCardStyle = CSSProperties & {
@@ -189,12 +188,14 @@ export function AppCard({ app, index }: AppCardProps) {
       <Tagline>{app.tagline}</Tagline>
 
       <CtaRow>
-        <Button
-          href={buildAppInstallUrl(app.universalIdentifier)}
-          label={i18n._(msg`Install`)}
-          variant="filled"
-          size="small"
-        />
+        {app.installUrl !== undefined && (
+          <Button
+            href={app.installUrl}
+            label={i18n._(msg`Install`)}
+            variant="filled"
+            size="small"
+          />
+        )}
         <LearnMoreLink
           href={detailHref}
           aria-label={i18n._(msg`Learn more about ${app.name}`)}

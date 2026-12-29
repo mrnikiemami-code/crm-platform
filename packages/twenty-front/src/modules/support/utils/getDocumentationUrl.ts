@@ -10,7 +10,7 @@ import { type DocumentationPath } from 'twenty-shared/constants';
  * unknown topics fall back to the help index rather than any external site.
  *
  * Never returns an absolute `https://…` URL. Callers that previously opened
- * `docs.twenty.com` now stay inside the app.
+ * external docs now stay inside the app.
  */
 export const getDocumentationUrl = ({
   locale: _locale,

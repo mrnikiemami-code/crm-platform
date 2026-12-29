@@ -1,4 +1,5 @@
 import { msg } from '@lingui/core/macro';
+import { withSourceMessage } from '@/platform/i18n/with-source-message';
 import { styled } from '@linaria/react';
 
 import { getServerI18n } from '@/platform/i18n/get-server-i18n';
@@ -95,11 +96,11 @@ export function PartnerServicesExplainer() {
         <ExplainerAside>
           <Eyebrow>{i18n._(msg`Services`)}</Eyebrow>
           <Heading as="h2" size="sm" weight="light">
-            {i18n._(msg`What a Twenty partner does`)}
+            {i18n._(withSourceMessage(msg`What a CRM partner does`, `What a CRM partner does`))}
           </Heading>
           <Body muted size="sm">
             {i18n._(
-              msg`Four kinds of work, delivered by teams that build on Twenty every day.`,
+              withSourceMessage(msg`Explore four types of CRM implementation services.`, `Explore four types of CRM implementation services.`),
             )}
           </Body>
         </ExplainerAside>

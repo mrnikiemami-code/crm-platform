@@ -15,7 +15,9 @@ export function TalkToUsButton({
   variant?: ButtonVariant;
 }) {
   const { i18n } = useLingui();
-  const { openContactCalModal } = useContactCalModal();
+  const { isAvailable, openContactCalModal } = useContactCalModal();
+
+  if (!isAvailable) return null;
 
   return (
     <Button

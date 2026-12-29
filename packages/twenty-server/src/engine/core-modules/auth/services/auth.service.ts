@@ -622,6 +622,14 @@ export class AuthService {
       );
     }
 
+    const issuer = authorizeAppInput.issuer ?? requestBaseUrl;
+
+    assertIssuerIsPublishedOrThrow({
+      issuer,
+      requestBaseUrl,
+      serverUrl: this.twentyConfigService.get('SERVER_URL'),
+    });
+
     const authorizationCode = crypto.randomBytes(42).toString('hex');
     const hashedAuthorizationCode = crypto
       .createHash('sha256')
@@ -649,14 +657,6 @@ export class AuthService {
     await this.appTokenRepository.save(token);
 
     redirectUriValidation.parsed.searchParams.set('code', authorizationCode);
-
-    const issuer = authorizeAppInput.issuer ?? requestBaseUrl;
-
-    assertIssuerIsPublishedOrThrow({
-      issuer,
-      requestBaseUrl,
-      serverUrl: this.twentyConfigService.get('SERVER_URL'),
-    });
 
     redirectUriValidation.parsed.searchParams.set('iss', issuer);
 

@@ -1,4 +1,5 @@
 import { msg } from '@lingui/core/macro';
+import { withSourceMessage } from '@/platform/i18n/with-source-message';
 
 import { type PlanTableDataType } from './plan-table-types';
 
@@ -311,7 +312,10 @@ export const PLAN_TABLE_DATA: PlanTableDataType = {
     },
     {
       appliesTo: 'cloud',
-      featureLabel: msg`Subdomain (yourco.twenty.com)`,
+      featureLabel: withSourceMessage(
+        msg`Subdomain (yourco.example.com)`,
+        `Subdomain (yourco.example.com)`,
+      ),
       tiers: {
         organization: { kind: 'yes', label: msg`Yes` },
         pro: { kind: 'yes', label: msg`Yes` },

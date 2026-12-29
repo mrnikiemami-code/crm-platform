@@ -17,7 +17,6 @@ export default defineApplication({
   logoUrl: 'public/logo.png',
   author: 'Twenty',
   category: 'Productivity',
-  screenshots: ['public/gallery/cover.png'],
   displayName: APP_DISPLAY_NAME,
   description: APP_DESCRIPTION,
   serverVariables: {

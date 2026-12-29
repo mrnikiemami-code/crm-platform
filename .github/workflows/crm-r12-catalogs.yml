@@ -1,0 +1,86 @@
+name: CRM R12 local catalogs
+on:
+  workflow_dispatch:
+  push:
+    branches: ['audit/issue-6-record-access-7fb3f3b98e3']
+    paths:
+      - '.github/workflows/crm-r12-catalogs.yml'
+      - 'scripts/crm-r12-catalogs.py'
+      - 'packages/twenty-front/src/locales/fa-IR.po'
+      - 'packages/twenty-server/src/engine/core-modules/i18n/locales/fa-IR.po'
+      - 'scripts/crm-r12-locale-smoke.ts'
+      - 'packages/twenty-emails/scripts/crm-r12-render.ts'
+      - 'packages/twenty-emails/src/components/BaseEmail.tsx'
+      - 'packages/twenty-emails/src/emails/send-email-verification-link.email.tsx'
+permissions:
+  contents: write
+concurrency:
+  group: crm-r12-catalogs-architect
+  cancel-in-progress: false
+jobs:
+  catalogs:
+    if: github.repository == 'mrnikiemami-code/crm-platform' && github.ref == 'refs/heads/audit/issue-6-record-access-7fb3f3b98e3'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NX_DAEMON: 'false'
+      NX_NO_CLOUD: 'true'
+      NODE_OPTIONS: '--max-old-space-size=6144'
+    steps:
+      - run: git config --global core.symlinks false
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - uses: ./.github/actions/yarn-install
+      - name: Build shared locale registry
+        run: yarn nx build twenty-shared
+      - name: Extract with repository Lingui configurations
+        run: |
+          set -euo pipefail
+          for project in twenty-front twenty-server twenty-emails twenty-website; do
+            (cd "packages/$project" && yarn exec lingui extract --overwrite --clean)
+          done
+      - name: Repair only translation values
+        run: python3 scripts/crm-r12-catalogs.py repair
+      - name: Compile with repository Lingui configurations
+        run: |
+          set -euo pipefail
+          for project in twenty-front twenty-server twenty-emails twenty-website; do
+            (cd "packages/$project" && yarn exec lingui compile --typescript)
+          done
+      - name: Verify PO and generated message keys, locales and fallback
+        run: python3 scripts/crm-r12-catalogs.py verify
+      - name: Publish only reviewed catalogs to the architect branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          branch='audit/issue-6-record-access-7fb3f3b98e3'
+          test "$GITHUB_REF" = "refs/heads/$branch"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git add -- packages/twenty-front/src/locales packages/twenty-server/src/engine/core-modules/i18n/locales packages/twenty-emails/src/locales packages/twenty-website/src/locales
+          git diff --cached --check
+          python3 - <<'PY'
+          import re, subprocess
+          changed = subprocess.check_output(['git', 'diff', '--cached', '--name-only', '-z']).decode().split('\0')
+          allowed = re.compile(r'packages/(?:twenty-(?:front|emails|website)/src/locales|twenty-server/src/engine/core-modules/i18n/locales)/(?:[a-zA-Z-]+\.po|generated/[a-zA-Z-]+\.ts)')
+          assert all(allowed.fullmatch(path) for path in changed if path), changed
+          PY
+          if git diff --cached --quiet; then
+            echo "Catalogs are already current."
+            exit 0
+          fi
+          git diff --cached --stat
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'fix(i18n): regenerate CRM catalogs and translations (R12)'
+          # Credentials are scoped to the final same-repository publication.
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          echo "::add-mask::$auth"
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" push origin "HEAD:refs/heads/$branch"
+          git rev-parse HEAD
+      - name: Render five transactional email types in FA and EN
+        run: yarn tsx --tsconfig packages/twenty-emails/tsconfig.json packages/twenty-emails/scripts/crm-r12-render.ts
+      - name: Exercise front and website locale switching
+        run: yarn tsx --tsconfig packages/twenty-website/tsconfig.json scripts/crm-r12-locale-smoke.ts

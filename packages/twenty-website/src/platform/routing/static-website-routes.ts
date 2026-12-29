@@ -1,192 +1,278 @@
 import { msg } from '@lingui/core/macro';
 
+import { withSourceMessage } from '@/platform/i18n/with-source-message';
+
 import { type WebsiteRoute } from './website-route';
 
 export const STATIC_WEBSITE_ROUTES: readonly WebsiteRoute[] = [
   {
     changeFrequency: 'weekly',
-    description: msg`The #1 Open Source CRM for modern teams. Modular, scalable, and built to fit your business.`,
+    description: withSourceMessage(
+      msg`Modular CRM platform for managing relationships, records and workflows.`,
+      "Modular CRM platform for managing relationships, records and workflows.",
+    ),
     id: 'home',
     indexed: true,
     path: '/',
     priority: 1,
-    title: msg`Twenty | #1 Open Source CRM`,
+    title: withSourceMessage(
+      msg`Open source CRM`,
+      "Open source CRM",
+    ),
   },
   {
     changeFrequency: 'weekly',
-    description: msg`Extend Twenty with vetted apps — call recording, enrichment, Slack, Discord, Linear and more. Install any app on your open source CRM workspace in one click.`,
+    description: msg`Apps`,
     id: 'apps',
     indexed: true,
     path: '/apps',
     priority: 0.8,
-    title: msg`Twenty Apps — Vetted Apps for the Open Source CRM`,
+    title: msg`Marketplace`,
   },
   {
     changeFrequency: 'monthly',
-    description: msg`Pipelines, custom objects, AI assistants, and a native API on top of Postgres. Twenty is the open source CRM with the modern UX teams actually want to use.`,
+    description: withSourceMessage(
+      msg`Explore records, pipelines, custom objects, automation and developer tools.`,
+      "Explore records, pipelines, custom objects, automation and developer tools.",
+    ),
     id: 'product',
     indexed: true,
     path: '/product',
     priority: 0.8,
-    title: msg`Twenty CRM Features — Modern Open Source CRM Platform`,
+    title: withSourceMessage(
+      msg`CRM Features`,
+      "CRM Features",
+    ),
   },
   {
     changeFrequency: 'monthly',
-    description: msg`Cloud Pro starts at $9/user/month with unlimited custom objects. Self-host the open source core for free, or upgrade to Organization for SSO and row-level permissions.`,
+    description: withSourceMessage(
+      msg`Explore available CRM plans and deployment options.`,
+      "Explore available CRM plans and deployment options.",
+    ),
     id: 'pricing',
     indexed: true,
     path: '/pricing',
     priority: 0.9,
-    title: msg`Twenty CRM Pricing — Plans from $9 per User per Month`,
+    title: withSourceMessage(
+      msg`CRM Pricing`,
+      "CRM Pricing",
+    ),
   },
   {
     changeFrequency: 'monthly',
-    description: msg`HubSpot gates custom objects behind its $150/seat Enterprise tier. See the full price comparison, with sources, and what Twenty includes from $9 per user.`,
+    description: withSourceMessage(
+      msg`Compare CRM plans and pricing with HubSpot.`,
+      "Compare CRM plans and pricing with HubSpot.",
+    ),
     id: 'comparePricingHubspot',
     indexed: true,
     path: '/compare-pricing/hubspot',
     priority: 0.7,
-    title: msg`Twenty vs HubSpot Pricing — The Real Cost Compared`,
+    title: withSourceMessage(
+      msg`CRM vs HubSpot Pricing`,
+      "CRM vs HubSpot Pricing",
+    ),
   },
   {
     changeFrequency: 'monthly',
-    description: msg`Sales Cloud Enterprise lists at $175/user/month before support, sandboxes, and AI add-ons. Compare the real cost with Twenty, from $9 per user.`,
+    description: withSourceMessage(
+      msg`Compare CRM plans and pricing with Salesforce.`,
+      "Compare CRM plans and pricing with Salesforce.",
+    ),
     id: 'comparePricingSalesforce',
     indexed: true,
     path: '/compare-pricing/salesforce',
     priority: 0.7,
-    title: msg`Twenty vs Salesforce Pricing — The Real Cost Compared`,
+    title: withSourceMessage(
+      msg`CRM vs Salesforce Pricing`,
+      "CRM vs Salesforce Pricing",
+    ),
   },
   {
     changeFrequency: 'monthly',
-    description: msg`SAP Sales Cloud lists at $134/user/month before a year-one implementation project that often exceeds the licenses. Compare with Twenty, from $9 per user.`,
+    description: withSourceMessage(
+      msg`Compare CRM plans and pricing with SAP Sales Cloud.`,
+      "Compare CRM plans and pricing with SAP Sales Cloud.",
+    ),
     id: 'comparePricingSap',
     indexed: true,
     path: '/compare-pricing/sap-sales-cloud',
     priority: 0.7,
-    title: msg`Twenty vs SAP Sales Cloud Pricing — The Real Cost Compared`,
+    title: withSourceMessage(
+      msg`CRM vs SAP Sales Cloud Pricing`,
+      "CRM vs SAP Sales Cloud Pricing",
+    ),
   },
   {
     changeFrequency: 'monthly',
-    description: msg`Pipedrive caps automations per company and keeps SSO for its top tier. Compare real per-seat costs with Twenty, from $9 per user with no caps.`,
+    description: withSourceMessage(
+      msg`Compare CRM plans and pricing with Pipedrive.`,
+      "Compare CRM plans and pricing with Pipedrive.",
+    ),
     id: 'comparePricingPipedrive',
     indexed: true,
     path: '/compare-pricing/pipedrive',
     priority: 0.7,
-    title: msg`Twenty vs Pipedrive Pricing — The Real Cost Compared`,
+    title: withSourceMessage(
+      msg`CRM vs Pipedrive Pricing`,
+      "CRM vs Pipedrive Pricing",
+    ),
   },
   {
     changeFrequency: 'monthly',
-    description: msg`Dynamics 365 Sales runs $105/user/month plus $40/GB database storage. See the full comparison with Twenty, from $9 per user, open source.`,
+    description: withSourceMessage(
+      msg`Compare CRM plans and pricing with Microsoft Dynamics.`,
+      "Compare CRM plans and pricing with Microsoft Dynamics.",
+    ),
     id: 'comparePricingDynamics',
     indexed: true,
     path: '/compare-pricing/microsoft-dynamics',
     priority: 0.7,
-    title: msg`Twenty vs Microsoft Dynamics Pricing — The Real Cost Compared`,
+    title: withSourceMessage(
+      msg`CRM vs Microsoft Dynamics Pricing`,
+      "CRM vs Microsoft Dynamics Pricing",
+    ),
   },
   {
     changeFrequency: 'monthly',
-    description: msg`Tell us what you need and get matched with a certified Twenty partner in 48 hours, or browse the directory of agencies and consultants who migrate, customise, and operate the open source CRM.`,
+    description: withSourceMessage(
+      msg`Explore the directory of CRM implementation and consulting services.`,
+      "Explore the directory of CRM implementation and consulting services.",
+    ),
     id: 'partners',
     indexed: true,
     path: '/partners',
     priority: 0.7,
-    title: msg`Find a Twenty Partner — Certified Open Source CRM Experts`,
+    title: withSourceMessage(
+      msg`CRM Partner Directory`,
+      "CRM Partner Directory",
+    ),
   },
   {
     // The application form: noindex (a utility route, excluded from the
     // sitemap by getIndexedWebsiteRoutes), reachable from the partner CTAs.
     changeFrequency: 'yearly',
-    description: msg`Apply to join the Twenty partner ecosystem and grow your practice with the #1 open source CRM.`,
+    description: withSourceMessage(
+      msg`Partner application form.`,
+      "Partner application form.",
+    ),
     id: 'partnersApply',
     indexed: false,
     path: '/partners/apply',
     priority: 0.3,
-    title: msg`Become a Twenty Partner — Apply`,
+    title: withSourceMessage(
+      msg`Become a Partner`,
+      "Become a Partner",
+    ),
   },
   {
     changeFrequency: 'monthly',
-    description: msg`Join the Twenty partner ecosystem: implement, migrate, and support the #1 open source CRM, and grow your practice with the teams building it.`,
+    description: withSourceMessage(
+      msg`Explore the partner program and application process.`,
+      "Explore the partner program and application process.",
+    ),
     id: 'partnersBecome',
     indexed: true,
     path: '/partners/become',
     priority: 0.6,
-    title: msg`Become a Twenty Partner — Join the Open Source CRM Ecosystem`,
+    title: withSourceMessage(
+      msg`Become a CRM Partner`,
+      "Become a CRM Partner",
+    ),
   },
   {
     changeFrequency: 'yearly',
-    description: msg`Submit a project brief and get matched with a certified Twenty partner for migration, customisation, and CRM implementation.`,
+    description: withSourceMessage(
+      msg`Submit a CRM project brief.`,
+      "Submit a CRM project brief.",
+    ),
     id: 'partnersBrief',
     indexed: false,
     path: '/partners/brief',
     priority: 0.3,
-    title: msg`Submit a Client Brief — Twenty Partners`,
+    title: withSourceMessage(
+      msg`Submit a Client Brief`,
+      "Submit a Client Brief",
+    ),
   },
   {
     changeFrequency: 'monthly',
-    description: msg`Packaged CRMs make every company look the same. Twenty is the open source CRM teams shape around their workflow, with a modern UI and a developer-first platform.`,
+    description: withSourceMessage(
+      msg`Explore the product philosophy and extensibility of the CRM.`,
+      "Explore the product philosophy and extensibility of the CRM.",
+    ),
     id: 'whyTwenty',
     indexed: true,
     path: '/why-twenty',
     priority: 0.8,
-    title: msg`Why Twenty — The Open Source CRM Built to Be Customised`,
+    title: withSourceMessage(
+      msg`Why Open Source CRM`,
+      "Why Open Source CRM",
+    ),
   },
   {
     changeFrequency: 'weekly',
-    description: msg`Every new release of Twenty, the #1 Open Source CRM, with changelogs, demos, and the highlights teams care about most.`,
+    description: withSourceMessage(
+      msg`Browse release notes, changelogs and feature highlights.`,
+      "Browse release notes, changelogs and feature highlights.",
+    ),
     id: 'releases',
     indexed: true,
     path: '/releases',
     priority: 0.7,
-    title: msg`Twenty Releases — What's New in the Open Source CRM`,
+    title: withSourceMessage(
+      msg`CRM Release Notes`,
+      "CRM Release Notes",
+    ),
   },
   {
     changeFrequency: 'monthly',
-    description: msg`Real customer stories from teams running their business on Twenty: how they migrated, what they customised, and what changed once their CRM finally fit.`,
+    description: withSourceMessage(
+      withSourceMessage(msg`Browse historical upstream CRM implementation examples.`, `Browse historical upstream CRM implementation examples.`),
+      "Browse historical upstream CRM implementation examples.",
+    ),
     id: 'customers',
     indexed: true,
     path: '/customers',
     priority: 0.7,
-    title: msg`Twenty Customers — How Modern Teams Run Their CRM`,
-  },
-  {
-    changeFrequency: 'yearly',
-    description: msg`How Twenty collects, uses, and protects your data — our GDPR- and CCPA-compliant privacy policy.`,
-    id: 'privacyPolicy',
-    indexed: true,
-    path: '/privacy-policy',
-    priority: 0.3,
-    title: msg`Privacy Policy | Twenty`,
-  },
-  {
-    changeFrequency: 'yearly',
-    description: msg`The terms governing your use of Twenty and its open source CRM services.`,
-    id: 'terms',
-    indexed: true,
-    path: '/terms',
-    priority: 0.3,
-    title: msg`Terms of Service | Twenty`,
+    title: withSourceMessage(
+      withSourceMessage(msg`CRM Reference Case Studies`, `CRM Reference Case Studies`),
+      "CRM Reference Case Studies",
+    ),
   },
   {
     // Post-checkout license activation: noindex (a utility route reached only
     // with a Stripe ?session_id=, excluded from the sitemap).
     changeFrequency: 'yearly',
-    description: msg`Activate your Twenty Organization license after checkout and copy your key into your self-hosted instance.`,
+    description: withSourceMessage(
+      msg`Activate an organization license after checkout.`,
+      "Activate an organization license after checkout.",
+    ),
     id: 'enterpriseActivate',
     indexed: false,
     path: '/organization/activate',
     priority: 0.3,
-    title: msg`Organization Activation | Twenty`,
+    title: withSourceMessage(
+      msg`Organization Activation`,
+      "Organization Activation",
+    ),
   },
   {
     // The interactive halftone generator: an internal dev tool, noindex and
     // excluded from the sitemap (getIndexedWebsiteRoutes). Mounted client-only.
     changeFrequency: 'monthly',
-    description: msg`Interactive halftone generator exported from Twenty.`,
+    description: withSourceMessage(
+      msg`Interactive halftone generator.`,
+      "Interactive halftone generator.",
+    ),
     id: 'halftone',
     indexed: false,
     path: '/halftone',
     priority: 0,
-    title: msg`Halftone Generator | Twenty`,
+    title: withSourceMessage(
+      msg`Halftone Generator`,
+      "Halftone Generator",
+    ),
   },
 ];

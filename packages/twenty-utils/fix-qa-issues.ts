@@ -6,12 +6,13 @@
  * - Empty translations
  * - Tags mismatch
  *
- * Usage:
+ * Usage (set CROWDIN_ORGANIZATION and CROWDIN_PROJECT_ID for this project first):
  *   CROWDIN_PERSONAL_TOKEN=xxx npx ts-node packages/twenty-utils/fix-qa-issues.ts
  */
 
-const CROWDIN_BASE_URL = 'https://twenty.api.crowdin.com/api/v2';
-const CROWDIN_PROJECT_ID = 1;
+import { crowdinConfig } from './crowdin-config';
+
+const { CROWDIN_BASE_URL, CROWDIN_PROJECT_ID } = crowdinConfig(process.env);
 
 type QACheck = {
   stringId: number;
@@ -34,6 +35,7 @@ async function getToken(): Promise<string> {
 
 async function crowdinGet<T>(endpoint: string, token: string): Promise<T> {
   const response = await fetch(`${CROWDIN_BASE_URL}${endpoint}`, {
+    redirect: 'error',
     headers: { Authorization: `Bearer ${token}` },
   });
 
@@ -85,6 +87,7 @@ async function deleteTranslation(
   const response = await fetch(
     `${CROWDIN_BASE_URL}/projects/${CROWDIN_PROJECT_ID}/translations/${translationId}`,
     {
+      redirect: 'error',
       method: 'DELETE',
       headers: { Authorization: `Bearer ${token}` },
     },
@@ -104,6 +107,7 @@ async function addTranslation(
   const response = await fetch(
     `${CROWDIN_BASE_URL}/projects/${CROWDIN_PROJECT_ID}/translations`,
     {
+      redirect: 'error',
       method: 'POST',
       headers: {
         Authorization: `Bearer ${token}`,

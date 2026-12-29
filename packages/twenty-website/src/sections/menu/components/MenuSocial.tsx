@@ -76,6 +76,7 @@ export function MenuSocial({ links, stats }: MenuSocialProps) {
   const { i18n } = useLingui();
   const locale = useLocale();
   const desktopLinks = links.filter((link) => link.showInDesktop);
+  if (desktopLinks.length === 0) return null;
 
   return (
     <SocialRow aria-label={i18n._(msg`Community`)}>

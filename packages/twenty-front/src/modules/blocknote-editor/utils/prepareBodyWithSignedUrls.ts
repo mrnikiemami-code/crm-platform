@@ -1,7 +1,6 @@
 import { parseInitialBlocknote } from '@/blocknote-editor/utils/parseInitialBlocknote';
 
 // TODO: This function is extracted but its not doing what it is supposed to do. It is not signing the urls. It is just parsing the image urls.
-// tracking issue - https://github.com/twentyhq/twenty/issues/8351
 export const prepareBodyWithSignedUrls = (
   newStringifiedBody: string,
 ): string => {

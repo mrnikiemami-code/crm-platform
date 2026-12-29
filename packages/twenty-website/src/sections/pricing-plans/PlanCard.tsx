@@ -6,12 +6,14 @@ import { styled } from '@linaria/react';
 import NextImage from 'next/image';
 
 import { TalkToUsButton } from '@/contact-cal';
+import { useWebsiteShellConfig } from '@/platform/WebsiteShellConfigProvider';
 import { useAnimatedNumber } from '@/platform/motion';
 import { color, mediaUp, radius, semanticColor, spacing } from '@/tokens';
 import { Body, Button, Heading } from '@/ui';
 
 import {
   PLANS_DATA,
+  resolvePlanCtaHref,
   type PlansBillingPeriod,
   type PlansTierId,
 } from './plans-data';
@@ -143,6 +145,7 @@ export function PlanCard({
   const tier = PLANS_DATA[tierId];
   const cell = tier.cells[hosting][billing];
   const cta = tier.cta[hosting];
+  const href = resolvePlanCtaHref(cta, useWebsiteShellConfig());
   const iconWidth = tier.icon.widthPx ?? 80;
   const animatedPriceValue = useAnimatedNumber(cell.price.value);
   const { comparisonBulletTexts, phase, visibleBullets } = useFeatureTransition(
@@ -191,18 +194,18 @@ export function PlanCard({
       />
 
       <CtaRow>
-        {cta.href !== undefined ? (
+        {href !== undefined ? (
           <Button
-            href={cta.href}
+            href={href}
             label={i18n._(cta.label)}
             variant={highlighted ? 'filled' : 'outlined'}
           />
-        ) : (
+        ) : cta.destination === 'contact' ? (
           <TalkToUsButton
             label={cta.label}
             variant={highlighted ? 'filled' : 'outlined'}
           />
-        )}
+        ) : null}
       </CtaRow>
     </CardShell>
   );

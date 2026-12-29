@@ -17,10 +17,8 @@ export type WebsiteRouteId =
   | 'partnersBecome'
   | 'partnersBrief'
   | 'pricing'
-  | 'privacyPolicy'
   | 'product'
   | 'releases'
-  | 'terms'
   | 'whyTwenty';
 
 // Grows as content-driven families migrate ('articles', 'releases', ...).

@@ -10,10 +10,6 @@ import { WEBSITE_LOCALE_LIST } from '@/platform/i18n/website-locale-list';
 
 import { getSiteUrl } from './get-site-url';
 
-const SITE_NAME = 'Twenty';
-const TWITTER_HANDLE = '@twentycrm';
-const DEFAULT_OG_IMAGE_PATH = '/images/og/default.png';
-
 type MetadataText = MessageDescriptor | string;
 
 export type BuildPageMetadataInput = {
@@ -21,6 +17,7 @@ export type BuildPageMetadataInput = {
   indexed?: boolean;
   locale: DocumentationSupportedLanguage;
   locales?: readonly DocumentationSupportedLanguage[];
+  // Historical route images are not used as current CRM branding.
   ogImagePath?: string;
   path: string;
   title: MetadataText;
@@ -35,14 +32,16 @@ const localizePath = (
 };
 
 const buildLanguageAlternates = (
+  siteUrl: string,
   path: string,
   locales: readonly DocumentationSupportedLanguage[],
 ): Record<string, string> => {
   const languages: Record<string, string> = {};
   for (const locale of locales) {
-    languages[locale] = localizePath(locale, path);
+    languages[locale] = siteUrl + localizePath(locale, path);
   }
-  languages['x-default'] = localizePath(DOCUMENTATION_DEFAULT_LANGUAGE, path);
+  languages['x-default'] =
+    siteUrl + localizePath(DOCUMENTATION_DEFAULT_LANGUAGE, path);
   return languages;
 };
 
@@ -51,42 +50,46 @@ export function buildPageMetadata({
   indexed = true,
   locale,
   locales = WEBSITE_LOCALE_LIST,
-  ogImagePath = DEFAULT_OG_IMAGE_PATH,
   path,
   title,
 }: BuildPageMetadataInput): Metadata {
-  const canonical = localizePath(locale, path);
+  const siteUrl = getSiteUrl();
+  const canonical =
+    siteUrl === undefined ? undefined : siteUrl + localizePath(locale, path);
   const i18n = createI18nInstance(locale);
   const resolvedTitle = typeof title === 'string' ? title : i18n._(title);
   const resolvedDescription =
     typeof description === 'string' ? description : i18n._(description);
-  const ogImages = [{ url: ogImagePath }];
 
   return {
-    metadataBase: new URL(getSiteUrl()),
     title: { absolute: resolvedTitle },
     description: resolvedDescription,
-    robots: { index: indexed, follow: true },
-    alternates: {
-      canonical,
-      languages: buildLanguageAlternates(path, locales),
-    },
+    robots: { index: indexed && siteUrl !== undefined, follow: true },
+    ...(siteUrl === undefined
+      ? {}
+      : {
+          metadataBase: new URL(siteUrl),
+          alternates: {
+            canonical,
+            languages: buildLanguageAlternates(siteUrl, path, locales),
+          },
+        }),
     openGraph: {
       title: resolvedTitle,
       description: resolvedDescription,
-      url: canonical,
-      siteName: SITE_NAME,
+      ...(canonical === undefined || siteUrl === undefined
+        ? {}
+        : {
+            url: canonical,
+            images: [{ url: siteUrl + '/images/og/crm-default.png', width: 1200, height: 630 }],
+          }),
       locale,
       type: 'website',
-      images: ogImages,
     },
     twitter: {
-      card: 'summary_large_image',
+      card: 'summary',
       title: resolvedTitle,
       description: resolvedDescription,
-      site: TWITTER_HANDLE,
-      creator: TWITTER_HANDLE,
-      images: ogImages.map((image) => image.url),
     },
   };
 }

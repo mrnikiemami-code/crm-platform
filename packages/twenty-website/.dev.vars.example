@@ -5,3 +5,33 @@ STRIPE_SECRET_KEY=
 
 # Enterprise JWT — generate a test RSA keypair for local dev
 ENTERPRISE_JWT_PRIVATE_KEY=
+
+# Apps marketplace — explicit local installation endpoints (no defaults).
+CRM_MARKETPLACE_API_URL=
+CRM_APP_BASE_URL=
+
+# Optional website shell destinations. Leave unset to hide corresponding links.
+# Explicit HTTPS owner-approved destinations; no upstream social/form defaults.
+CRM_WEBSITE_USER_GUIDE_URL=
+CRM_WEBSITE_DEVELOPERS_URL=
+CRM_WEBSITE_GETTING_STARTED_URL=
+CRM_WEBSITE_GITHUB_URL=
+CRM_WEBSITE_DISCORD_URL=
+CRM_WEBSITE_LINKEDIN_URL=
+CRM_WEBSITE_X_URL=
+CRM_WEBSITE_TRUST_CENTER_URL=
+CRM_WEBSITE_CAL_FORM_URL=
+# Optional server-side token for the configured public GitHub repository only.
+CRM_GITHUB_STATS_TOKEN=
+
+# Explicit public origin, required for indexable metadata.
+NEXT_PUBLIC_WEBSITE_URL=
+
+# Optional legacy URL redirects: explicitly approved docs base with the
+# compatible /user-guide, /developers and /twenty-ui path structure.
+CRM_WEBSITE_DOCS_BASE_URL=
+# Opt in only if this installation owns the www alias of the HTTPS origin.
+CRM_WEBSITE_REDIRECT_WWW=false
+# Optional explicit pricing CTAs (full HTTPS URLs, no query/fragment).
+CRM_WEBSITE_SELF_HOST_URL=
+CRM_WEBSITE_SELF_HOST_LICENSE_URL=

@@ -12,6 +12,7 @@ import { MarketplaceQueryService } from 'src/engine/core-modules/application/app
 import { MarketplaceResolver } from 'src/engine/core-modules/application/application-marketplace/marketplace.resolver';
 import { MarketplaceService } from 'src/engine/core-modules/application/application-marketplace/marketplace.service';
 import { FeatureFlagModule } from 'src/engine/core-modules/feature-flag/feature-flag.module';
+import { SecureHttpClientModule } from 'src/engine/core-modules/secure-http-client/secure-http-client.module';
 import { TwentyConfigModule } from 'src/engine/core-modules/twenty-config/twenty-config.module';
 import { PermissionsModule } from 'src/engine/metadata-modules/permissions/permissions.module';
 import { MarketplaceCatalogSyncCommand } from 'src/engine/core-modules/application/application-marketplace/crons/commands/marketplace-catalog-sync.command';
@@ -23,6 +24,7 @@ import { MarketplaceCatalogSyncCommand } from 'src/engine/core-modules/applicati
     CoreEntityCacheModule,
     FeatureFlagModule,
     PermissionsModule,
+    SecureHttpClientModule,
     TwentyConfigModule,
   ],
   providers: [

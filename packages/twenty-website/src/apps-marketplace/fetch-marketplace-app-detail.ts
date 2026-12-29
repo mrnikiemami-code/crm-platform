@@ -1,3 +1,10 @@
+import 'server-only';
+
+import {
+  getMarketplaceDisplayAssetUrl,
+  getMarketplaceDisplayHttpUrl,
+} from 'twenty-shared/utils';
+
 import { fetchMarketplaceApps } from './fetch-marketplace-apps';
 import { getAppSlug } from './get-app-slug';
 import { marketplaceGraphqlRequest } from './marketplace-api-fetch';
@@ -59,6 +66,10 @@ export async function fetchMarketplaceAppDetailBySlug(
 
     const detail = data.publicMarketplaceAppDetail;
 
+    if (detail.universalIdentifier !== app.universalIdentifier) {
+      throw new Error('Marketplace detail identifier does not match catalog');
+    }
+
     return {
       universalIdentifier: detail.universalIdentifier,
       slug: getAppSlug(
@@ -69,16 +80,22 @@ export async function fetchMarketplaceAppDetailBySlug(
       tagline: app.tagline,
       author: detail.author ?? app.author,
       category: detail.category ?? app.category,
-      logoUrl: detail.logoUrl ?? app.logoUrl,
+      logoUrl: getMarketplaceDisplayAssetUrl(detail.logoUrl) ?? app.logoUrl,
+      installUrl: app.installUrl,
       sourcePackage: detail.sourcePackage ?? undefined,
       isVetted: detail.isVetted,
       description: detail.aboutDescription ?? detail.description ?? app.tagline,
-      screenshots: detail.galleryImages ?? [],
-      websiteUrl: detail.websiteUrl ?? undefined,
+      screenshots: (Array.isArray(detail.galleryImages)
+        ? detail.galleryImages
+        : []
+      )
+        .map((image) => getMarketplaceDisplayAssetUrl(image))
+        .filter((image): image is string => image !== undefined),
+      websiteUrl: getMarketplaceDisplayHttpUrl(detail.websiteUrl),
       latestAvailableVersion: detail.latestAvailableVersion ?? undefined,
     };
-  } catch (error) {
-    console.error('[apps-marketplace] detail fetch failed:', error);
+  } catch {
+    console.error('[apps-marketplace] detail unavailable');
 
     return {
       ...app,

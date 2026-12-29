@@ -1,4 +1,5 @@
 import { msg } from '@lingui/core/macro';
+import { withSourceMessage } from '@/platform/i18n/with-source-message';
 import { styled } from '@linaria/react';
 
 import { getServerI18n } from '@/platform/i18n/get-server-i18n';
@@ -34,7 +35,7 @@ export function BecomePartnerFaq() {
           <Eyebrow>{i18n._(msg`Questions`)}</Eyebrow>
           <HeadingMeasure>
             <Heading as="h2" size="lg" weight="light">
-              {i18n._(msg`Becoming *a Twenty partner*`)}
+              {i18n._(withSourceMessage(msg`Becoming *a CRM partner*`, `Becoming *a CRM partner*`))}
             </Heading>
           </HeadingMeasure>
         </SectionIntro>

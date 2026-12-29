@@ -2,7 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as prettier from 'prettier';
 
-import { ONELEET_TRUST_API_URL } from 'src/engine/core-modules/dpa/constants/oneleet-trust.constant';
+import { getOneleetTrustApiUrl } from 'src/engine/core-modules/dpa/constants/oneleet-trust.constant';
 import {
   type Subprocessor,
   type SubprocessorList,
@@ -47,11 +47,12 @@ const normalizeSubprocessors = (
 
 const main = async (): Promise<void> => {
   const dryRun = process.argv.includes('--dry-run');
+  const trustApiUrl = getOneleetTrustApiUrl();
 
   // oxlint-disable-next-line no-console
-  console.log(`Fetching sub-processors from ${ONELEET_TRUST_API_URL}...`);
+  console.log(`Fetching sub-processors from ${trustApiUrl}...`);
 
-  const response = await fetch(ONELEET_TRUST_API_URL);
+  const response = await fetch(trustApiUrl, { redirect: 'error' });
 
   if (!response.ok) {
     throw new Error(

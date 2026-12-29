@@ -15,6 +15,8 @@ import { isNonEmptyString } from '@sniptt/guards';
 import * as Sentry from '@sentry/node';
 import { nodeProfilingIntegration } from '@sentry/profiling-node';
 
+import { isLocalReportingEndpoint } from 'twenty-shared/utils';
+
 import { NodeEnvironment } from 'src/engine/core-modules/twenty-config/interfaces/node-environment.interface';
 
 import { ExceptionHandlerDriver } from 'src/engine/core-modules/exception-handler/interfaces';
@@ -45,7 +47,10 @@ const parseSampleRate = ({
     : fallback;
 };
 
-if (process.env.EXCEPTION_HANDLER_DRIVER === ExceptionHandlerDriver.SENTRY) {
+if (
+  process.env.EXCEPTION_HANDLER_DRIVER === ExceptionHandlerDriver.SENTRY &&
+  isLocalReportingEndpoint(process.env.SENTRY_DSN, process.env.SERVER_URL)
+) {
   const tracesSampleRate = parseSampleRate({
     value: process.env.SENTRY_TRACES_SAMPLE_RATE,
     fallback: 0.1,
@@ -80,8 +85,8 @@ if (process.env.EXCEPTION_HANDLER_DRIVER === ExceptionHandlerDriver.SENTRY) {
         },
       }),
       Sentry.vercelAIIntegration({
-        recordInputs: true,
-        recordOutputs: true,
+        recordInputs: false,
+        recordOutputs: false,
       }),
       nodeProfilingIntegration(),
     ],
@@ -93,26 +98,26 @@ if (process.env.EXCEPTION_HANDLER_DRIVER === ExceptionHandlerDriver.SENTRY) {
       fallback: 0.01,
     }),
     maxValueLength: 8192,
-    sendDefaultPii: true,
+    sendDefaultPii: false,
     debug: process.env.NODE_ENV === NodeEnvironment.DEVELOPMENT,
     beforeSendSpan: (span) => {
-      const twentyContext = Sentry.getIsolationScope().getScopeData().contexts
-        ?.twenty as
+      const crmContext = Sentry.getIsolationScope().getScopeData().contexts
+        ?.crm as
         | {
             workspace_id?: string;
             user_workspace_id?: string;
           }
         | undefined;
 
-      if (!twentyContext?.workspace_id) {
+      if (!crmContext?.workspace_id) {
         return span;
       }
 
       span.data = {
         ...span.data,
-        'twenty.workspace.id': twentyContext.workspace_id,
-        ...(twentyContext.user_workspace_id && {
-          'twenty.user_workspace.id': twentyContext.user_workspace_id,
+        'crm.workspace.id': crmContext.workspace_id,
+        ...(crmContext.user_workspace_id && {
+          'crm.user_workspace.id': crmContext.user_workspace_id,
         }),
       };
 
@@ -127,7 +132,7 @@ const prometheusExporter = meterDrivers.includes(MeterDriver.Prometheus)
 
 const meterProvider = new MeterProvider({
   resource: resourceFromAttributes({
-    'service.name': process.env.OTEL_SERVICE_NAME ?? 'twenty-server',
+    'service.name': process.env.OTEL_SERVICE_NAME ?? 'crm-server',
     'k8s.pod.name': process.env.HOSTNAME ?? os.hostname(),
   }),
   readers: [
@@ -139,7 +144,8 @@ const meterProvider = new MeterProvider({
           }),
         ]
       : []),
-    ...(meterDrivers.includes(MeterDriver.OpenTelemetry)
+    ...(meterDrivers.includes(MeterDriver.OpenTelemetry) &&
+    isLocalReportingEndpoint(process.env.OTLP_COLLECTOR_METRICS_ENDPOINT_URL, process.env.SERVER_URL)
       ? [
           new PeriodicExportingMetricReader({
             exporter: new OTLPMetricExporter({

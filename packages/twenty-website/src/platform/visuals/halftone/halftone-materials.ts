@@ -19,7 +19,7 @@ const GLASS_ENVIRONMENT_INTENSITY_MULTIPLIER = 0.12;
 const GLASS_TRANSMISSION_BACKGROUND = new THREE.Color(0x030303);
 // Lives under images/ (a reserved rewrite prefix) so the locale catch-all
 // cannot shadow it — and /halftone stays free for the studio page route.
-const GLASS_ENVIRONMENT_URL = '/images/halftone/environment.jpg';
+const GLASS_ENVIRONMENT_URL = '/images/halftone/crm-environment.jpg';
 const GLASS_ENVIRONMENT_ZOOM = 1.55;
 const MAX_TEXTURE_ANISOTROPY = 8;
 const TRANSMISSION_SAMPLES = 10;

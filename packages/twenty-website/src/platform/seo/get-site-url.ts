@@ -1,7 +1,11 @@
-const DEFAULT_SITE_URL = 'https://twenty.com';
+import { getPublicWebsiteDestination } from '../public-website-destination.ts';
 
-export const getSiteUrl = (): string => {
-  const configured = process.env.NEXT_PUBLIC_WEBSITE_URL;
-  if (configured === undefined || configured === '') return DEFAULT_SITE_URL;
-  return configured.endsWith('/') ? configured.slice(0, -1) : configured;
+// Public origin is an explicit deployment setting, never a vendor default
+// or a value derived from an incoming Host header.
+export const getSiteUrl = (): string | undefined => {
+  const base = getPublicWebsiteDestination(process.env.NEXT_PUBLIC_WEBSITE_URL);
+  if (base === undefined) return undefined;
+
+  const url = new URL(base);
+  return url.pathname === '/' ? url.origin : undefined;
 };

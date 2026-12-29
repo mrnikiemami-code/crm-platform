@@ -7,10 +7,12 @@ import { SOURCE_LOCALE } from 'twenty-shared/translations';
 
 export const useMapToObjectRecordIdentifier = ({
   objectNameSingular,
-  allowRequestsToTwentyIcons,
+  allowExternalCompanyIcons = false,
 }: {
   objectNameSingular: string;
-  allowRequestsToTwentyIcons: boolean;
+  allowExternalCompanyIcons?: boolean;
+  /** @deprecated Compatibility only; external icon lookup is disabled. */
+  allowRequestsToTwentyIcons?: boolean;
 }) => {
   const { objectMetadataItem } = useObjectMetadataItem({
     objectNameSingular,
@@ -22,7 +24,7 @@ export const useMapToObjectRecordIdentifier = ({
     return getObjectRecordIdentifier({
       objectMetadataItem,
       record,
-      allowRequestsToTwentyIcons,
+      allowExternalCompanyIcons,
       locale,
     });
   };

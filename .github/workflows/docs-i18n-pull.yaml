@@ -34,12 +34,14 @@ concurrency:
 jobs:
   pull_docs_translations:
     name: Pull docs translations
+    if: github.ref == 'refs/heads/main' || github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
           token: ${{ github.token }}
+          fetch-depth: 0
           repository: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name || github.repository }}
           ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.ref }}
 
@@ -51,11 +53,14 @@ jobs:
         run: |
           git fetch origin i18n-docs || true
           git checkout -B i18n-docs origin/i18n-docs || git checkout -b i18n-docs
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git merge --no-edit origin/main
 
       - name: Configure git
         run: |
           git config --global user.name 'github-actions'
-          git config --global user.email 'github-actions@twenty.com'
+          git config --global user.email '41898282+github-actions[bot]@users.noreply.github.com'
 
       - name: Stash any changes before pulling translations
         if: github.event_name != 'pull_request'
@@ -64,34 +69,52 @@ jobs:
           git stash || true
 
       # Install Crowdin CLI for downloading translations
+      - name: Validate CRM translation destination
+        id: crowdin-config
+        if: vars.CRM_CROWDIN_ENABLED == 'true' && github.ref == 'refs/heads/main' && github.repository_owner != 'twentyhq'
+        env:
+          CROWDIN_BASE_URL: ${{ vars.CRM_CROWDIN_BASE_URL }}
+          CROWDIN_PROJECT_ID: ${{ vars.CRM_CROWDIN_DOCS_PROJECT_ID }}
+          CRM_CROWDIN_DOCS_MT_ENGINE_ID: ${{ vars.CRM_CROWDIN_DOCS_MT_ENGINE_ID }}
+          CRM_CROWDIN_DOCS_AI_PROMPT_ID: ${{ vars.CRM_CROWDIN_DOCS_AI_PROMPT_ID }}
+        run: node scripts/validate-crm-crowdin.mjs
+
       - name: Install Crowdin CLI
-        if: github.event_name != 'pull_request' && (inputs.force_pull == true || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+        if: (github.event_name != 'pull_request' && (inputs.force_pull == true || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')) && steps.crowdin-config.outcome == 'success'
         run: npm install -g @crowdin/cli
 
       - name: Pre-translate untranslated strings
-        if: github.event_name != 'pull_request' && (inputs.force_pull == true || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+        if: (github.event_name != 'pull_request' && (inputs.force_pull == true || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')) && steps.crowdin-config.outcome == 'success'
         run: |
-          COMMON="--config .github/crowdin-docs.yml --token $CROWDIN_PERSONAL_TOKEN --base-url https://twenty.api.crowdin.com --translate-untranslated-only --no-progress"
+          COMMON=(--config .github/crowdin-docs.yml --token "$CROWDIN_PERSONAL_TOKEN" --base-url "$CROWDIN_BASE_URL" --translate-untranslated-only --no-progress)
           echo "=== TM pre-translate (perfect matches only) ==="
-          crowdin pre-translate --method tm --translate-with-perfect-match-only $COMMON || echo "::warning::TM pre-translate failed (non-blocking)"
-          echo "=== MT pre-translate (engine 2: Crowdin Translate) ==="
-          crowdin pre-translate --method mt --engine-id 2 $COMMON || echo "::warning::MT pre-translate failed (non-blocking)"
-          echo "=== AI pre-translate (prompt 1; covers ko/tr + markup MT skips) ==="
-          crowdin pre-translate --method ai --ai-prompt 1 $COMMON || echo "::warning::AI pre-translate failed (non-blocking)"
+          crowdin pre-translate --method tm --translate-with-perfect-match-only "${COMMON[@]}" || echo "::warning::TM pre-translate failed (non-blocking)"
+          if [ -n "$CRM_CROWDIN_DOCS_MT_ENGINE_ID" ]; then
+            crowdin pre-translate --method mt --engine-id "$CRM_CROWDIN_DOCS_MT_ENGINE_ID" "${COMMON[@]}" || echo "::warning::MT pre-translate failed (non-blocking)"
+          fi
+          if [ -n "$CRM_CROWDIN_DOCS_AI_PROMPT_ID" ]; then
+            crowdin pre-translate --method ai --ai-prompt "$CRM_CROWDIN_DOCS_AI_PROMPT_ID" "${COMMON[@]}" || echo "::warning::AI pre-translate failed (non-blocking)"
+          fi
         env:
-          CROWDIN_PERSONAL_TOKEN: ${{ secrets.CROWDIN_PERSONAL_TOKEN }}
+          CRM_CROWDIN_DOCS_MT_ENGINE_ID: ${{ vars.CRM_CROWDIN_DOCS_MT_ENGINE_ID }}
+          CRM_CROWDIN_DOCS_AI_PROMPT_ID: ${{ vars.CRM_CROWDIN_DOCS_AI_PROMPT_ID }}
+          CROWDIN_BASE_URL: ${{ vars.CRM_CROWDIN_BASE_URL }}
+          CROWDIN_PROJECT_ID: ${{ vars.CRM_CROWDIN_DOCS_PROJECT_ID }}
+          CROWDIN_PERSONAL_TOKEN: ${{ secrets.CRM_CROWDIN_DOCS_TOKEN }}
 
       - name: Normalize translations in Crowdin
-        if: github.event_name != 'pull_request' && (inputs.force_pull == true || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
-        run: npx tsx packages/twenty-utils/crowdin-normalizer/normalize-crowdin-translations.ts --project=2 --format=mdx --apply || echo "::warning::translation normalization failed (non-blocking)"
+        if: (github.event_name != 'pull_request' && (inputs.force_pull == true || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')) && steps.crowdin-config.outcome == 'success'
+        run: npx tsx packages/twenty-utils/crowdin-normalizer/normalize-crowdin-translations.ts --project="$CROWDIN_PROJECT_ID" --format=mdx --apply || echo "::warning::translation normalization failed (non-blocking)"
         env:
-          CROWDIN_PERSONAL_TOKEN: ${{ secrets.CROWDIN_PERSONAL_TOKEN }}
+          CROWDIN_BASE_URL: ${{ vars.CRM_CROWDIN_BASE_URL }}
+          CROWDIN_PROJECT_ID: ${{ vars.CRM_CROWDIN_DOCS_PROJECT_ID }}
+          CROWDIN_PERSONAL_TOKEN: ${{ secrets.CRM_CROWDIN_DOCS_TOKEN }}
 
       # Pull docs translations from Crowdin one language at a time
       # This avoids build timeout issues when processing all languages at once
       - name: Pull translated docs from Crowdin
         id: pull
-        if: github.event_name != 'pull_request' && (inputs.force_pull == true || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+        if: (github.event_name != 'pull_request' && (inputs.force_pull == true || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')) && steps.crowdin-config.outcome == 'success'
         run: |
           # Languages supported by Mintlify (see packages/twenty-docs/src/shared/supported-languages.ts)
           LANGUAGES="fr ar cs de es it ja ko pt ro ru tr zh-CN"
@@ -103,7 +126,7 @@ jobs:
             if ! crowdin download \
               --config .github/crowdin-docs.yml \
               --token "$CROWDIN_PERSONAL_TOKEN" \
-              --base-url "https://twenty.api.crowdin.com" \
+              --base-url "$CROWDIN_BASE_URL" \
               --language "$lang" \
               --skip-untranslated-strings=false \
               --skip-untranslated-files=false \
@@ -118,7 +141,9 @@ jobs:
           echo "failed_languages=${FAILED_LANGUAGES# }" >> "$GITHUB_OUTPUT"
           echo "=== Download complete (failed:${FAILED_LANGUAGES:-none}) ==="
         env:
-          CROWDIN_PERSONAL_TOKEN: ${{ secrets.CROWDIN_PERSONAL_TOKEN }}
+          CROWDIN_BASE_URL: ${{ vars.CRM_CROWDIN_BASE_URL }}
+          CROWDIN_PROJECT_ID: ${{ vars.CRM_CROWDIN_DOCS_PROJECT_ID }}
+          CROWDIN_PERSONAL_TOKEN: ${{ secrets.CRM_CROWDIN_DOCS_TOKEN }}
 
       - name: Fix file permissions
         if: github.event_name != 'pull_request'
@@ -180,23 +205,36 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Mint twenty-infra dispatch token
+      - name: Validate CRM dispatch destination
+        id: crm-destination
+        if: (github.event_name != 'pull_request' && steps.check_changes.outputs.changes_detected == 'true') && vars.CRM_AUTOMATION_ENABLED == 'true' && github.repository_owner != 'twentyhq' && vars.CRM_INFRA_REPOSITORY != ''
+        env:
+          CRM_REPOSITORY: ${{ vars.CRM_INFRA_REPOSITORY }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$CRM_REPOSITORY" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]]; then
+            echo "::error::Configure one CRM repository name, not an owner, URL or list"
+            exit 1
+          fi
+
+      - name: Mint CRM dispatch token
         id: app-token
-        if: github.event_name != 'pull_request' && steps.check_changes.outputs.changes_detected == 'true'
+        if: (github.event_name != 'pull_request' && steps.check_changes.outputs.changes_detected == 'true') && vars.CRM_AUTOMATION_ENABLED == 'true' && github.repository_owner != 'twentyhq' && vars.CRM_INFRA_REPOSITORY != '' && steps.crm-destination.outcome == 'success'
         uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
         with:
-          client-id: ${{ vars.TWENTY_WORKFLOW_DISPATCHER_CLIENT_ID }}
-          private-key: ${{ secrets.TWENTY_WORKFLOW_DISPATCHER_PRIVATE_KEY }}
-          owner: twentyhq
-          repositories: twenty-infra
+          client-id: ${{ vars.CRM_WORKFLOW_DISPATCHER_CLIENT_ID }}
+          private-key: ${{ secrets.CRM_WORKFLOW_DISPATCHER_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ vars.CRM_INFRA_REPOSITORY }}
           permission-actions: write
 
       - name: Trigger i18n automerge
-        if: github.event_name != 'pull_request' && steps.check_changes.outputs.changes_detected == 'true'
+        if: (github.event_name != 'pull_request' && steps.check_changes.outputs.changes_detected == 'true') && steps.app-token.outcome == 'success' && steps.app-token.outputs.token != ''
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          CRM_DESTINATION: ${{ github.repository_owner }}/${{ vars.CRM_INFRA_REPOSITORY }}
         run: |
-          gh workflow run automerge-i18n.yaml --repo twentyhq/twenty-infra --ref main
+          gh workflow run automerge-i18n.yaml --repo "$CRM_DESTINATION" --ref main
 
       - name: Fail run if any language failed to download
         if: always() && steps.pull.outputs.failed_languages != ''

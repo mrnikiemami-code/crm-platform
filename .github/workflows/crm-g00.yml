@@ -1,0 +1,126 @@
+name: CRM tracked-file inventory
+on:
+  workflow_dispatch:
+  push:
+    branches: ['audit/issue-6-record-access-7fb3f3b98e3']
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      # Some tracked symlinks exceed the runner filesystem's target limit.
+      # Materialize link blobs as text; inventory them as targets, never follow.
+      - run: git config --global core.symlinks false
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+      - name: Check coverage (findings are a review queue, not G99 approval)
+        run: |
+          git rev-parse HEAD > audited-sha.txt
+          git ls-files -z | tr -cd '\0' | wc -c > tracked-count.txt
+          git ls-files --stage | awk '$1 == "120000" { print $4 }' > link-paths.txt
+          status=0
+          node scripts/brand-audit-queue.cjs > g00.jsonl || status=$?
+          tail -1 g00.jsonl
+          test "$status" -le 1
+          node -e '
+            const fs = require("node:fs");
+            const { totals } = JSON.parse(fs.readFileSync("g00.jsonl","utf8").trimEnd().split("\n").at(-1));
+            if (!totals.files || totals.errors || totals.files !== Number(fs.readFileSync("tracked-count.txt"))) process.exit(2);
+          '
+      - name: Check CRM defaults and list compatibility references
+        run: |
+          status=0
+          git grep -IlE 'twentycrm/(twenty|twenty-postgres-spilo)(:|@|[[:space:]]|$)' -- 'packages/twenty-docker/**' '.github/workflows/**' ':!**/*.md' ':!.github/workflows/crm-g00.yml' || status=$?
+          test "$status" = 1
+          git grep -IlE 'twenty-icons\.com|raw\.githubusercontent\.com/twentyhq|GITHUB_LINK|github.com/twentyhq/twenty.git|[Tt]wenty Api|getTwentyWebsiteUrl' -- 'packages/twenty-apps/**' 'packages/twenty-front/src/**' 'packages/twenty-ui/src/**' 'packages/twenty-sdk/src/**' 'packages/twenty-server/test/**' || test "$?" = 1
+          node scripts/check-crm-defaults.cjs
+      - name: Check offline Enterprise client and inventory references
+        run: |
+          # Print paths only. Never dump environment values or source lines.
+          git grep -IlE 'ENTERPRISE_API_URL|/api/enterprise/|new Enterprise(PlanService|KeyValidationCron(Job|Command))\(' -- packages ':!**/locales/**' || test "$?" = 1
+          root=packages/twenty-server/src/engine/core-modules/enterprise
+          status=0
+          git grep -IlE 'ENTERPRISE_API_URL|gatherInstanceMetadata|fetch[[:space:]]*\(|addCron|SentryCronMonitor' -- "$root/services/enterprise-plan.service.ts" "$root/cron" || status=$?
+          test "$status" = 1
+      - name: Inventory legal document, consent and security references
+        run: |
+          git grep -IlEi 'getTwentyWebsiteUrl|<FooterNote|DpaAgreement|DpaTemplate|resolveDpa|twenty\.com/(legal|terms|privacy)|security@twenty\.com|/legal/dpa|\.well-known/security\.txt' -- 'packages/**/*.ts' 'packages/**/*.tsx' 'packages/**/*.js' 'packages/**/security.txt' ':!**/generated/**' ':!**/locales/**' || test "$?" = 1
+          git ls-files | grep -Ei '/(notice(\.md|\.txt)?|security\.txt|[^/]*dpa[^/]*\.pdf)$' || test "$?" = 1
+      - name: Inventory source files and distribution indicators
+        run: node scripts/crm-release-inventory.cjs source
+      - name: Verify reviewed destination hashes
+        run: |
+          node scripts/check-crm-disposition.cjs
+          node --test scripts/check-crm-release.test.cjs
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: crm-inventory-source-${{ github.sha }}
+          path: |
+            inventory-source.jsonl
+            reviewed-source.jsonl
+          if-no-files-found: error
+          retention-days: 30
+      - name: Show review paths and category counts without exposing URL contents
+        run: |
+          node <<'NODE'
+          const rows = require('node:fs').readFileSync('inventory-source.jsonl','utf8').trim().split('\n').map(line=>JSON.parse(line));
+          const groups = {};
+          for (const row of rows) {
+            if (!row.targets?.length) continue;
+            const group = row.category + ' ' + row.file.split('/').slice(0,2).join('/');
+            groups[group]=(groups[group]||0)+1;
+            if (!row.file.startsWith('packages/twenty-docs/')) console.log('ENTRY '+JSON.stringify([row.file,row.category,row.sha256,row.targets]));
+          }
+          console.log('GROUPS '+JSON.stringify(groups));
+          NODE
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: g00-${{ github.sha }}
+          path: |
+            audited-sha.txt
+            link-paths.txt
+            tracked-count.txt
+            g00.jsonl
+          retention-days: 14
+
+  api-origins:
+    if: github.repository == 'mrnikiemami-code/crm-platform' && github.ref == 'refs/heads/audit/issue-6-record-access-7fb3f3b98e3'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - run: git config --global core.symlinks false
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/yarn-install
+      - name: Verify same and split API origins with loopback fixtures
+        run: |
+          set -euo pipefail
+          export CHROMIUM_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          test -x "$CHROMIUM_PATH"
+          node scripts/check-crm-resource-origins.mjs
+
+  agent-package:
+    runs-on: ubuntu-latest
+    steps:
+      - run: git config --global core.symlinks false
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - run: node scripts/check-crm-policy-parity.mjs
+      - working-directory: packages/twenty-agent-skills
+        run: |
+          node --test --test-concurrency=1 scripts/__tests__/*.spec.js
+          node scripts/validate-source.js
+          node scripts/build.js
+          node scripts/validate-distribution.js
+          test "$(bash scripts/setup-mcp.sh --print-url crm.example.com)" = https://crm.example.com/mcp
+          if bash scripts/setup-mcp.sh --print-url 'https://Docs.Twenty.com.:443'; then exit 1; fi

@@ -18,33 +18,10 @@ describe('sanitizeURL', () => {
 });
 
 describe('getLogoUrlFromDomainName', () => {
-  test('should return the correct logo URL for a given domain', () => {
-    expect(getLogoUrlFromDomainName('example.com')).toBe(
-      'https://twenty-icons.com/example.com',
-    );
-
-    expect(getLogoUrlFromDomainName('http://example.com/')).toBe(
-      'https://twenty-icons.com/example.com',
-    );
-
-    expect(getLogoUrlFromDomainName('https://www.example.com/')).toBe(
-      'https://twenty-icons.com/example.com',
-    );
-
-    expect(getLogoUrlFromDomainName('www.example.com')).toBe(
-      'https://twenty-icons.com/example.com',
-    );
-
-    expect(getLogoUrlFromDomainName('example.com/')).toBe(
-      'https://twenty-icons.com/example.com',
-    );
-
-    expect(getLogoUrlFromDomainName('apple.com')).toBe(
-      'https://twenty-icons.com/apple.com',
-    );
-  });
-
-  test('should handle undefined input', () => {
-    expect(getLogoUrlFromDomainName(undefined)).toBe(undefined);
-  });
+  test.each(['example.com', 'https://example.com/a', '', undefined])(
+    'never builds a remote lookup for %s',
+    (domain) => {
+      expect(getLogoUrlFromDomainName(domain)).toBeUndefined();
+    },
+  );
 });

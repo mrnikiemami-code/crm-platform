@@ -1,0 +1,81 @@
+name: CRM R14 compatibility
+on:
+  workflow_dispatch:
+  push:
+    branches: ['audit/issue-6-record-access-7fb3f3b98e3']
+    paths:
+      - 'scripts/crm-release-inventory.cjs'
+      - '.github/workflows/crm-r14-compatibility.yml'
+      - 'scripts/check-r14-compatibility.mjs'
+      - 'scripts/check-crm-lambda.mjs'
+      - 'scripts/check-raw-node-egress.test.mjs'
+      - 'packages/twenty-front/src/**'
+      - 'packages/twenty-server/src/**'
+      - 'packages/twenty-shared/src/**'
+      - 'packages/twenty-ui/src/**'
+      - 'packages/twenty-emails/src/**'
+permissions:
+  contents: read
+jobs:
+  fixtures:
+    if: github.repository == 'mrnikiemami-code/crm-platform' && github.ref == 'refs/heads/audit/issue-6-record-access-7fb3f3b98e3'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - run: git config --global core.symlinks false
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - name: Install isolated fixture dependencies
+        run: |
+          npm install --prefix "$RUNNER_TEMP/r14" --ignore-scripts --no-fund --no-audit esbuild@0.28.2
+          cp scripts/check-r14-compatibility.mjs scripts/check-crm-lambda.mjs "$RUNNER_TEMP/r14/"
+      - name: Run actual job with a synthetic legacy receiver and compatibility aliases
+        run: |
+          node "$RUNNER_TEMP/r14/check-r14-compatibility.mjs" "$GITHUB_WORKSPACE"
+          node "$RUNNER_TEMP/r14/check-crm-lambda.mjs" "$GITHUB_WORKSPACE"
+          node --experimental-transform-types --test scripts/check-raw-node-egress.test.mjs scripts/check-vendor-egress.test.mjs
+  consumers:
+    if: github.repository == 'mrnikiemami-code/crm-platform' && github.ref == 'refs/heads/audit/issue-6-record-access-7fb3f3b98e3'
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [front, server]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      NX_DAEMON: 'false'
+      NX_NO_CLOUD: 'true'
+      NODE_OPTIONS: '--max-old-space-size=6144'
+    steps:
+      - run: git config --global core.symlinks false
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/yarn-install
+      - name: Compile shared exports and consumer dependencies
+        run: |
+          yarn nx build twenty-shared
+          if [ "${{ matrix.target }}" = front ]; then
+            yarn nx build twenty-ui
+          else
+            yarn nx build twenty-emails
+          fi
+      - name: Consumer typecheck
+        run: yarn nx typecheck twenty-${{ matrix.target }}
+      - name: Consumer build
+        run: yarn nx build twenty-${{ matrix.target }}
+      - name: Render transactional emails in FA and EN
+        if: matrix.target == 'server'
+        run: yarn tsx --tsconfig packages/twenty-emails/tsconfig.json packages/twenty-emails/scripts/crm-r12-render.ts
+      - name: Inventory ${{ matrix.target }} files and distribution indicators
+        run: node scripts/crm-release-inventory.cjs ${{ matrix.target }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: crm-inventory-${{ matrix.target }}-${{ github.sha }}
+          path: inventory-${{ matrix.target }}.jsonl
+          if-no-files-found: error
+          retention-days: 30

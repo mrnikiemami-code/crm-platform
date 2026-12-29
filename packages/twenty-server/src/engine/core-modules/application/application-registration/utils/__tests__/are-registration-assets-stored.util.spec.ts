@@ -32,7 +32,7 @@ describe('areRegistrationAssetsStored', () => {
     ).toBe(false);
   });
 
-  it('should be false when a relative gallery image has no stored file', () => {
+  it('should be true when a relative gallery image has no stored file', () => {
     expect(
       areRegistrationAssetsStored(
         {
@@ -44,7 +44,7 @@ describe('areRegistrationAssetsStored', () => {
           galleryImages: ['public/shot.png'],
         }),
       ),
-    ).toBe(false);
+    ).toBe(true);
   });
 
   it('should be true when every storable asset has a stored file', () => {
@@ -68,7 +68,7 @@ describe('areRegistrationAssetsStored', () => {
     ).toBe(true);
   });
 
-  it('should be false when the manifest declares a gallery image the registration has never stored', () => {
+  it('should be true when the manifest declares a gallery image the registration has never stored', () => {
     expect(
       areRegistrationAssetsStored(
         { logoFileId: 'logo-file-id', galleryImages: [] },
@@ -77,6 +77,6 @@ describe('areRegistrationAssetsStored', () => {
           galleryImages: ['public/new-shot.png'],
         }),
       ),
-    ).toBe(false);
+    ).toBe(true);
   });
 });

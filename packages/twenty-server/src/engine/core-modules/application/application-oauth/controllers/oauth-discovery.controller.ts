@@ -1,4 +1,4 @@
-import { Controller, Get, Req, UseGuards } from '@nestjs/common';
+import { Controller, Get, Req, ServiceUnavailableException, UseGuards } from '@nestjs/common';
 
 import { type Request } from 'express';
 import { ApiPath } from 'twenty-shared/types';
@@ -9,8 +9,8 @@ import { DomainServerConfigService } from 'src/engine/core-modules/domain/domain
 import { TwentyConfigService } from 'src/engine/core-modules/twenty-config/twenty-config.service';
 import { NoPermissionGuard } from 'src/engine/guards/no-permission.guard';
 import { PublicEndpointGuard } from 'src/engine/guards/public-endpoint.guard';
-import { cleanServerUrl } from 'src/utils/clean-server-url';
-import { getRequestBaseUrl } from 'src/utils/get-request-base-url.util';
+import { DiscoveryOriginService } from 'src/engine/core-modules/well-known/discovery-origin.service';
+import { resolvePublishedHelpOrigin } from 'src/engine/core-modules/well-known/utils/resolve-published-help-url.util';
 import { TWENTY_CLI_APPLICATION_REGISTRATION } from 'src/engine/workspace-manager/twenty-standard-application/constants/twenty-cli-application-registration.constant';
 
 @Controller(ApiPath.WellKnown)
@@ -19,19 +19,28 @@ export class OAuthDiscoveryController {
     private readonly twentyConfigService: TwentyConfigService,
     private readonly domainServerConfigService: DomainServerConfigService,
     private readonly applicationRegistrationService: ApplicationRegistrationService,
+    private readonly discoveryOrigin: DiscoveryOriginService,
   ) {}
 
   @Get('oauth-authorization-server')
   @UseGuards(PublicEndpointGuard, NoPermissionGuard)
   async getAuthorizationServerMetadata(@Req() request: Request) {
-    const issuer = getRequestBaseUrl(request);
-    // /authorize is served by the frontend; SERVER_URL (API-only) has no such
-    // route, so we route the client to the default frontend base URL in that
-    // case. All other hosts (app.twenty.com, workspace subdomains, custom
-    // domains) serve both frontend and API.
-    const authorizeBase = this.isApiHost(request)
-      ? cleanServerUrl(this.domainServerConfigService.getBaseUrl().toString())
-      : issuer;
+    const issuer = await this.discoveryOrigin.resolve(request);
+    const server = resolvePublishedHelpOrigin({
+      serverUrl: this.twentyConfigService.get('SERVER_URL'),
+    });
+    // Keep the configured frontend route for API-only origins; registered
+    // same-origin workspace domains serve their own authorization page.
+    const authorizeBase =
+      issuer === server
+        ? resolvePublishedHelpOrigin({
+            frontendUrl: this.domainServerConfigService.getBaseUrl().toString(),
+          })
+        : issuer;
+
+    if (!authorizeBase) {
+      throw new ServiceUnavailableException('Missing public authorization origin');
+    }
 
     const authorizationEndpoint =
       authorizeBase === issuer
@@ -79,16 +88,16 @@ export class OAuthDiscoveryController {
 
   @Get('oauth-protected-resource')
   @UseGuards(PublicEndpointGuard, NoPermissionGuard)
-  getProtectedResourceMetadataRoot(@Req() request: Request) {
-    const base = getRequestBaseUrl(request);
+  async getProtectedResourceMetadataRoot(@Req() request: Request) {
+    const base = await this.discoveryOrigin.resolve(request);
 
     return this.buildProtectedResourceMetadata(base, base);
   }
 
   @Get('oauth-protected-resource/mcp')
   @UseGuards(PublicEndpointGuard, NoPermissionGuard)
-  getProtectedResourceMetadataMcp(@Req() request: Request) {
-    const base = getRequestBaseUrl(request);
+  async getProtectedResourceMetadataMcp(@Req() request: Request) {
+    const base = await this.discoveryOrigin.resolve(request);
 
     return this.buildProtectedResourceMetadata(base, `${base}/mcp`);
   }
@@ -102,9 +111,4 @@ export class OAuthDiscoveryController {
     };
   }
 
-  private isApiHost(request: Request): boolean {
-    const serverUrl = this.twentyConfigService.get('SERVER_URL');
-
-    return request.get('host') === new URL(serverUrl).host;
-  }
 }

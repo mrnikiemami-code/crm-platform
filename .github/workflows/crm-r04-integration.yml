@@ -1,0 +1,97 @@
+name: CRM R04 Marketplace integration
+on:
+  workflow_dispatch:
+  push:
+    branches: ['audit/issue-6-record-access-7fb3f3b98e3']
+    paths:
+      - '.github/workflows/crm-r04-integration.yml'
+      - 'packages/twenty-server/src/engine/core-modules/application/**'
+      - 'packages/twenty-server/src/engine/core-modules/logic-function/**'
+      - 'packages/twenty-server/src/block-upstream-hosts.ts'
+      - 'packages/twenty-server/src/engine/core-modules/dpa/**'
+      - 'packages/twenty-server/test/integration/graphql/suites/dpa/**'
+      - 'scripts/check-marketplace-npm-install.mjs'
+permissions:
+  contents: read
+jobs:
+  integration:
+    if: github.ref == 'refs/heads/audit/issue-6-record-access-7fb3f3b98e3'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis
+        ports:
+          - 6379:6379
+      clickhouse:
+        image: clickhouse/clickhouse-server:25.8.8
+        env:
+          CLICKHOUSE_PASSWORD: clickhousePassword
+        ports:
+          - 8123:8123
+          - 9000:9000
+        options: >-
+          --health-cmd "clickhouse-client --host=localhost --port=9000 --user=default --password=clickhousePassword --query='SELECT 1'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      NODE_ENV: test
+      ANALYTICS_ENABLED: true
+      CLICKHOUSE_URL: http://default:clickhousePassword@localhost:8123/twenty
+      CLICKHOUSE_PASSWORD: clickhousePassword
+      NX_DAEMON: 'false'
+    steps:
+      - run: git config --global core.symlinks false
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/yarn-install
+      - name: Synthetic test configuration only
+        run: |
+          cat >> packages/twenty-server/.env.test <<'EOF'
+
+          IS_BILLING_ENABLED=false
+          BILLING_STRIPE_API_KEY=test-api-key
+          BILLING_STRIPE_BASE_PLAN_PRODUCT_ID=test-base-plan-product-id
+          BILLING_STRIPE_WEBHOOK_SECRET=test-webhook-secret
+          BILLING_PLAN_REQUIRED_LINK=http://localhost:3001/stripe-redirection
+          APP_REGISTRY_URL=http://127.0.0.1:4873
+          APP_REGISTRY_CDN_URL=http://127.0.0.1:4874
+          SENTRY_DSN=
+          TELEMETRY_ENABLED=false
+          EOF
+      - name: Build shared, emails and server
+        run: |
+          npx nx build twenty-shared
+          npx nx build twenty-emails
+          npx nx build twenty-server
+      - name: Create disposable test database
+        run: |
+          PGPASSWORD=postgres psql -h localhost -p 5432 -U postgres -d postgres -c 'CREATE DATABASE "test";'
+          npx nx clickhouse:migrate twenty-server
+          npx nx clickhouse:seed twenty-server
+      - name: Catalogue, installation, failure, update, function and uninstall
+        working-directory: packages/twenty-server
+        run: |
+          NODE_OPTIONS="--max-old-space-size=12288 --import tsx/esm" npx nx database:reset > reset-logs.log
+          NODE_OPTIONS="--max-old-space-size=6144" npx nx jest --config ./jest-integration.config.ts --logHeapUsage --runInBand --runTestsByPath \
+            test/integration/graphql/suites/dpa/dpa.integration-spec.ts \
+            test/integration/metadata/suites/application/marketplace-catalog-sync.integration-spec.ts \
+            test/integration/metadata/suites/application/npm-application-install-package-identity.integration-spec.ts \
+            test/integration/metadata/suites/application/failing-install-application.integration-spec.ts \
+            test/integration/metadata/suites/application/successful-manifest-update-field.integration-spec.ts \
+            test/integration/metadata/suites/logic-function/logic-function-execution.integration-spec.ts \
+            test/integration/metadata/suites/application/successful-uninstall-application-logic-function-hook.integration-spec.ts

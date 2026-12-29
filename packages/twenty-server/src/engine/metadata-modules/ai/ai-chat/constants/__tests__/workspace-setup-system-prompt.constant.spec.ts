@@ -77,6 +77,8 @@ describe('WORKSPACE_SETUP_SYSTEM_PROMPT', () => {
 
   it('should branch the first reply on what the first message contains', () => {
     expect(prompt).toContain('Do not greet them again');
+    expect(prompt).toContain('their CRM assistant');
+    expect(prompt).toContain('do not name a software vendor');
     expect(prompt).toContain('When the first message describes their company');
     expect(prompt).toContain('tailored to their business');
     expect(prompt).toContain('when their job title is in your user context');
@@ -84,7 +86,7 @@ describe('WORKSPACE_SETUP_SYSTEM_PROMPT', () => {
     expect(prompt).toContain(
       'the two most widely used when you know nothing about them',
     );
-    expect(prompt).toContain('what they want to use Twenty for');
+    expect(prompt).toContain('what they want to use the CRM for');
   });
 
   it('should fold at most one person detail into the framing without reciting it', () => {

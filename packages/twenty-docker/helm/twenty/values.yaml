@@ -1,7 +1,7 @@
 # Default image used by all components
 image:
-  repository: twentycrm/twenty
-  tag: ""  # defaults to Chart.yaml appVersion
+  repository: crm-platform
+  tag: local
   pullPolicy: IfNotPresent
 
 nameOverride: ""
@@ -171,7 +171,7 @@ db:
     appUser: twenty_app_user
     appPassword: ""  # random if empty
     image:
-      repository: twentycrm/twenty-postgres-spilo
+      repository: ""  # set an approved Spilo-compatible image when db.enabled
       tag: 3.3-p2
     resources:
       requests:

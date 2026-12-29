@@ -5,7 +5,12 @@ import { styled } from '@linaria/react';
 import { plural, t } from '@lingui/core/macro';
 import { isNonEmptyString } from '@sniptt/guards';
 import { useContext } from 'react';
-import { isDefined, isSafeUrl } from 'twenty-shared/utils';
+import {
+  getMarketplaceDisplayHttpUrl,
+  getMarketplaceSupportEmail,
+  isDefined,
+  isSafeUrl,
+} from 'twenty-shared/utils';
 import {
   IconAlertTriangle,
   IconBrandNpm,
@@ -58,6 +63,11 @@ type ResourceLink = AboutRow & {
 
 const isResourceLinkUrl = (url: string | undefined): url is string =>
   isNonEmptyString(url) && isSafeUrl(url);
+
+const isMarketplaceResourceLinkUrl = (
+  url: string | undefined,
+): url is string =>
+  isNonEmptyString(url) && isDefined(getMarketplaceDisplayHttpUrl(url));
 
 const StyledSidebar = styled.div`
   display: flex;
@@ -205,23 +215,26 @@ export const SettingsApplicationAboutSidebar = ({
     sourcePackageUrl,
   } = developerLinks ?? {};
 
+  const supportEmail = getMarketplaceSupportEmail(emailSupport);
+
+  // Terms / Privacy is the declared contractual link, not a branding link.
   const resourceLinks: ResourceLink[] = [
-    ...(isResourceLinkUrl(websiteUrl)
+    ...(isMarketplaceResourceLinkUrl(websiteUrl)
       ? [{ Icon: IconWorld, label: t`Website`, href: websiteUrl }]
       : []),
     ...(isResourceLinkUrl(termsUrl)
       ? [{ Icon: IconLink, label: t`Terms / Privacy`, href: termsUrl }]
       : []),
-    ...(isNonEmptyString(emailSupport)
+    ...(isDefined(supportEmail)
       ? [
           {
             Icon: IconMail,
             label: t`Email support`,
-            href: `mailto:${emailSupport}`,
+            href: `mailto:${supportEmail}`,
           },
         ]
       : []),
-    ...(isResourceLinkUrl(issueReportUrl)
+    ...(isMarketplaceResourceLinkUrl(issueReportUrl)
       ? [
           {
             Icon: IconAlertTriangle,
@@ -230,7 +243,7 @@ export const SettingsApplicationAboutSidebar = ({
           },
         ]
       : []),
-    ...(isResourceLinkUrl(sourcePackageUrl)
+    ...(isMarketplaceResourceLinkUrl(sourcePackageUrl)
       ? [{ Icon: IconBrandNpm, label: t`Npm package`, href: sourcePackageUrl }]
       : []),
   ];

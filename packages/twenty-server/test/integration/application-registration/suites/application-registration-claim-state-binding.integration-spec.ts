@@ -98,20 +98,40 @@ describe('Application registration claim state binding (integration)', () => {
     httpMock.use(
       http.get(
         `https://registry.npmjs.org/-/npm/v1/attestations/${encodedName}@${PACKAGE_VERSION}`,
-        () =>
-          HttpResponse.json(
+        ({ request }) => {
+          expect(request.headers.get('user-agent')).toBe('CRM-Marketplace');
+          expect(request.headers.get('authorization')).toBeNull();
+
+          return HttpResponse.json(
             provenanceAttestations(`https://github.com/${PUBLISHER_ORG}/app`),
-          ),
+          );
+        },
       ),
-      http.post('https://github.com/login/oauth/access_token', () =>
-        HttpResponse.json({ access_token: 'github-token' }),
-      ),
-      http.get('https://api.github.com/user', () =>
-        HttpResponse.json({ login: 'publisher-maintainer' }),
-      ),
+      http.post('https://github.com/login/oauth/access_token', async ({ request }) => {
+        expect(request.headers.get('user-agent')).toBe('CRM-Marketplace');
+        expect(request.headers.get('authorization')).toBeNull();
+        expect(await request.json()).toEqual({
+          client_id: 'test-client-id',
+          client_secret: 'test-client-secret',
+          code: 'github-code',
+        });
+
+        return HttpResponse.json({ access_token: 'github-token' });
+      }),
+      http.get('https://api.github.com/user', ({ request }) => {
+        expect(request.headers.get('user-agent')).toBe('CRM-Marketplace');
+        expect(request.headers.get('authorization')).toBe('Bearer github-token');
+
+        return HttpResponse.json({ login: 'publisher-maintainer' });
+      }),
       http.get(
         `https://api.github.com/user/memberships/orgs/${PUBLISHER_ORG}`,
-        () => HttpResponse.json({ state: 'active', role: 'admin' }),
+        ({ request }) => {
+          expect(request.headers.get('user-agent')).toBe('CRM-Marketplace');
+          expect(request.headers.get('authorization')).toBe('Bearer github-token');
+
+          return HttpResponse.json({ state: 'active', role: 'admin' });
+        },
       ),
     );
   };
@@ -218,6 +238,40 @@ describe('Application registration claim state binding (integration)', () => {
     await expect(
       readOwnerWorkspaceId(dataSource, registrationId),
     ).resolves.toBe(SEED_APPLE_WORKSPACE_ID);
+  });
+
+  it('never forwards an OAuth code or secret to a redirect destination', async () => {
+    const sourcePackage = `@${PUBLISHER_ORG}/oauth-redirect`;
+    const registrationId = await insertClaimableRegistration(
+      dataSource,
+      sourcePackage,
+    );
+
+    stubPublisherIsOrgAdmin(sourcePackage);
+
+    let forwarded = 0;
+    httpMock.use(
+      http.post('https://github.com/login/oauth/access_token', () =>
+        new HttpResponse(null, {
+          status: 307,
+          headers: { Location: 'https://unexpected.example.invalid/claim' },
+        }),
+      ),
+      http.all('https://unexpected.example.invalid/claim', () => {
+        forwarded++;
+
+        return HttpResponse.json({ access_token: 'unexpected-token' });
+      }),
+    );
+
+    const { state, cookie } = await startClaim(registrationId);
+    const response = await callback({ state, cookie });
+
+    expect(response.headers.location).toContain('claimErrorCode=GITHUB_AUTH_FAILED');
+    expect(forwarded).toBe(0);
+    await expect(
+      readOwnerWorkspaceId(dataSource, registrationId),
+    ).resolves.toBeNull();
   });
 
   it('rejects a forwarded authorization url opened in another browser', async () => {

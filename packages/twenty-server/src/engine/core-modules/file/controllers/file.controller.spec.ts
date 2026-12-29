@@ -443,6 +443,7 @@ describe('FileController', () => {
       );
 
       expect(serverFileStorageService.readServerFile).toHaveBeenCalledWith({
+        publicLogoOnly: true,
         fileFolder: ServerFileFolder.ApplicationRegistration,
         applicationRegistrationId: 'registration-id',
         resourcePath: 'images/logo.png',

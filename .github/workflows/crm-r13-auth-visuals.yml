@@ -1,0 +1,124 @@
+name: CRM R13 authenticated visual smoke
+on:
+  workflow_dispatch:
+  push:
+    branches: ['audit/issue-6-record-access-7fb3f3b98e3']
+    paths:
+      - '.github/workflows/crm-r13-auth-visuals.yml'
+      - 'packages/twenty-e2e-testing/tests/authentication/crm-r13-brand.spec.ts'
+      - 'packages/twenty-front/src/utils/image/**'
+      - 'packages/twenty-front/src/pages/settings/legal/**'
+      - 'packages/twenty-server/src/engine/core-modules/auth/services/sign-in-up.service.ts'
+      - 'packages/twenty-front/src/modules/ui/navigation/navigation-drawer/**'
+      - 'packages/twenty-front/src/modules/ui/utilities/page-favicon/**'
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.repository == 'mrnikiemami-code/crm-platform' && github.ref == 'refs/heads/audit/issue-6-record-access-7fb3f3b98e3'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      NODE_OPTIONS: '--max-old-space-size=8192'
+      NX_DAEMON: 'false'
+      NX_NO_CLOUD: 'true'
+      TELEMETRY_ENABLED: 'false'
+      SENTRY_DSN: ''
+      IS_BILLING_ENABLED: 'false'
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis
+        ports:
+          - 6379:6379
+    steps:
+      - run: git config --global core.symlinks false
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/yarn-install
+      - name: Use the runner-provided Chrome
+        run: |
+          CHROMIUM_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          test -x "$CHROMIUM_PATH"
+          "$CHROMIUM_PATH" --version
+          echo "CHROMIUM_PATH=$CHROMIUM_PATH" >> "$GITHUB_ENV"
+      - name: Local-only synthetic configuration
+        run: |
+          cp packages/twenty-front/.env.example packages/twenty-front/.env
+          yarn nx reset:env:e2e-testing-server twenty-server
+          cat >> packages/twenty-server/.env <<'ENV'
+          TELEMETRY_ENABLED=false
+          SENTRY_DSN=
+          IS_BILLING_ENABLED=false
+          EMAIL_DRIVER=logger
+          IS_EMAIL_VERIFICATION_REQUIRED=false
+          APP_REGISTRY_URL=http://127.0.0.1:4873
+          APP_REGISTRY_CDN_URL=http://127.0.0.1:4874
+          ENV
+          cp packages/twenty-e2e-testing/.env.example packages/twenty-e2e-testing/.env
+          sed -i 's@WEBSITE_URL=.*@WEBSITE_URL=http://localhost:3000@' packages/twenty-e2e-testing/.env
+      - name: Build the actual front and server
+        run: |
+          yarn nx build twenty-shared
+          yarn nx build twenty-ui
+          yarn nx build twenty-front
+          yarn nx build twenty-server
+      - name: Prepare disposable DB
+        run: |
+          PGPASSWORD=postgres psql -h localhost -p 5432 -U postgres -d postgres -c 'CREATE DATABASE "default";'
+          PGPASSWORD=postgres psql -h localhost -p 5432 -U postgres -d postgres -c 'CREATE DATABASE "test";'
+          yarn nx run twenty-server:database:reset
+      - name: Capture agreement and workspace counts in disposable databases
+        run: |
+          cat > /tmp/check-history.sh <<'SCRIPT'
+          set -euo pipefail
+          export PGPASSWORD=postgres
+          for db in default test; do
+            sql=(psql -h localhost -U postgres -d "$db" -v ON_ERROR_STOP=1 -At)
+            if [[ "$("${sql[@]}" -c "select to_regclass('core.\"dpaAgreement\"') is not null")" == t ]]; then
+              "${sql[@]}" -c 'select (select count(*) from core.workspace), (select count(*) from core."dpaAgreement")'
+            fi
+          done
+          SCRIPT
+          bash /tmp/check-history.sh > /tmp/before-history
+          test -s /tmp/before-history
+      - name: Serve production frontend through server in isolated instance
+        run: |
+          cp -r packages/twenty-front/build packages/twenty-server/dist/front
+          (cd packages/twenty-server && NODE_ENV=development node dist/main.js > /tmp/r13-server.log 2>&1) &
+          timeout 180 bash -c 'until curl -sf http://localhost:3000/healthz >/dev/null; do sleep 2; done' || { tail -100 /tmp/r13-server.log; exit 1; }
+          yarn nx run twenty-server:worker > /tmp/r13-worker.log 2>&1 &
+      - name: Check actual onboarding and workspace sidebar in Chromium
+        working-directory: packages/twenty-e2e-testing
+        env:
+          FRONTEND_BASE_URL: http://localhost:3000
+        run: |
+          yarn playwright test --project=chrome --no-deps --retries=0 tests/authentication/crm-r13-brand.spec.ts
+      - name: Confirm workspace creation without implicit consent
+        run: |
+          bash /tmp/check-history.sh > /tmp/after-history
+          paste -d '|' /tmp/before-history /tmp/after-history | awk -F'|' 'NF!=4 || $2!=$4 {exit 1} {newWorkspaces+=$3-$1} END {if (newWorkspaces<1) exit 1}'
+      - name: Isolated service diagnostics
+        if: failure()
+        run: |
+          for log in /tmp/r13-server.log /tmp/r13-worker.log; do
+            if [ -f "$log" ]; then tail -n 100 "$log"; fi
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r13-auth-visuals
+          path: packages/twenty-e2e-testing/run_results/**/*.png
+          if-no-files-found: ignore

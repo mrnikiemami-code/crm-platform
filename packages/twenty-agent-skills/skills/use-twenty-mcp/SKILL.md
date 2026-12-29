@@ -11,7 +11,7 @@ Pick this skill when the user wants to read from or inspect a running Twenty wor
 - "show me the records I created this week"
 - "what's in my Twenty workspace"
 - "connect my agent to my Twenty workspace"
-- "set up Twenty MCP for `myworkspace.twenty.com`"
+- "set up Twenty MCP for `myworkspace.example.com`"
 - "query the CRM for X"
 - "summarize my pipeline from Twenty"
 - "show me the fields on the company object"

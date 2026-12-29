@@ -7,7 +7,7 @@ import { radius } from '@/tokens';
 
 import { WHY_TWENTY_HERO } from './why-twenty-visual-config';
 
-// The /why-twenty hero: a textured backdrop with the halftone "20" floating
+// The /why-twenty hero: a textured backdrop with the halftone CRM mark floating
 // over it in a fixed 462px stage. Decorative — the hero heading carries the
 // meaning — so the whole frame is hidden from assistive tech.
 const VisualFrame = styled.div`

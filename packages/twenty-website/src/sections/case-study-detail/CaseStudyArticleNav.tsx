@@ -28,7 +28,7 @@ import {
 } from '@/tokens';
 
 import { type IconComponent } from '@/icons';
-import { SITE_URLS } from '@/platform/site-urls';
+import { type WebsiteShellConfig } from '@/platform/website-shell-config';
 import { ExternalLink } from '@/ui';
 
 import { CASE_STUDY_HIGHLIGHTS_ANCHOR } from './case-study-highlights-anchor';
@@ -39,31 +39,36 @@ const STAT_APPEAR_FRACTION = 0.35;
 const ARTICLE_TAIL_FRACTION = 0.6;
 const FADE_RAMP_FRACTION = 0.06;
 
+type SocialUrls = Pick<
+  WebsiteShellConfig,
+  'github' | 'discord' | 'linkedin' | 'x'
+>;
+
 type SocialLink = {
   ariaLabel: MessageDescriptor;
-  href: string;
+  destination: keyof SocialUrls;
   icon: IconComponent;
 };
 
 const SOCIAL_LINKS: readonly SocialLink[] = [
   {
     ariaLabel: msg`GitHub (opens in new tab)`,
-    href: SITE_URLS.github,
+    destination: 'github',
     icon: IconBrandGithub,
   },
   {
     ariaLabel: msg`Discord (opens in new tab)`,
-    href: SITE_URLS.discord,
+    destination: 'discord',
     icon: IconBrandDiscord,
   },
   {
     ariaLabel: msg`LinkedIn (opens in new tab)`,
-    href: SITE_URLS.linkedin,
+    destination: 'linkedin',
     icon: IconBrandLinkedin,
   },
   {
     ariaLabel: msg`X (opens in new tab)`,
-    href: SITE_URLS.x,
+    destination: 'x',
     icon: IconBrandX,
   },
 ];
@@ -215,9 +220,13 @@ const handleNavClick = (
 
 export type CaseStudyArticleNavProps = {
   items: readonly MessageDescriptor[];
+  socialUrls?: SocialUrls;
 };
 
-export function CaseStudyArticleNav({ items }: CaseStudyArticleNavProps) {
+export function CaseStudyArticleNav({
+  items,
+  socialUrls = {},
+}: CaseStudyArticleNavProps) {
   const { i18n } = useLingui();
   const shellRef = useRef<HTMLElement>(null);
   const [visible, setVisible] = useState(false);
@@ -303,20 +312,26 @@ export function CaseStudyArticleNav({ items }: CaseStudyArticleNavProps) {
         </NavBody>
       </Panel>
 
-      <SocialRow>
-        {SOCIAL_LINKS.map((social) => {
-          const IconComponent = social.icon;
-          return (
-            <SocialItem
-              key={social.href}
-              aria-label={i18n._(social.ariaLabel)}
-              href={social.href}
-            >
-              <IconComponent aria-hidden size={20} />
-            </SocialItem>
-          );
-        })}
-      </SocialRow>
+      {SOCIAL_LINKS.some(
+        (social) => socialUrls[social.destination] !== undefined,
+      ) && (
+        <SocialRow>
+          {SOCIAL_LINKS.map((social) => {
+            const href = socialUrls[social.destination];
+            if (href === undefined) return null;
+            const IconComponent = social.icon;
+            return (
+              <SocialItem
+                key={social.destination}
+                aria-label={i18n._(social.ariaLabel)}
+                href={href}
+              >
+                <IconComponent aria-hidden size={20} />
+              </SocialItem>
+            );
+          })}
+        </SocialRow>
+      )}
     </Shell>
   );
 }

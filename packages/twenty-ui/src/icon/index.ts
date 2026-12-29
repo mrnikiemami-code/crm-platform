@@ -17,6 +17,8 @@ export { IconBrandMistral } from './components/IconBrandMistral';
 export { IconBrandTypesafeAi } from './components/IconBrandTypesafeAi';
 export { IconBrandXai } from './components/IconBrandXai';
 export { IconChartBarHorizontal } from './components/IconChartBarHorizontal';
+export { IconCrmStar } from './components/IconCrmStar';
+export { IconCrmStarFilled } from './components/IconCrmStarFilled';
 export { IconGmail } from './components/IconGmail';
 export { IconGoogle } from './components/IconGoogle';
 export { IconGoogleCalendar } from './components/IconGoogleCalendar';

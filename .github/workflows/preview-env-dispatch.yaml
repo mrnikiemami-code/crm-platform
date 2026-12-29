@@ -62,29 +62,44 @@ jobs:
             echo 'APPS_EOF'
           } >> "$GITHUB_OUTPUT"
 
-      # Preview envs run on the PUBLIC ci-public repo so the 5h keepalive job
-      # consumes free Actions minutes (private repos bill them). ci-public holds
+      # Preview envs run on the configured preview repository so the 5h keepalive job
+      # consumes free Actions minutes (private repos bill them). the preview repository must hold
       # no privileged secret: it starts the tunnel and dispatches the URL back to
-      # twenty-factory for the PR comment *before* running any PR-controlled code.
-      - name: Mint ci-public dispatch token
+      # the configured CRM automation repository for the PR comment *before* running any PR-controlled code.
+      - name: Validate CRM dispatch destination
+        id: crm-destination
+        if: vars.CRM_AUTOMATION_ENABLED == 'true' && github.repository_owner != 'twentyhq' && vars.CRM_PREVIEW_REPOSITORY != ''
+        env:
+          CRM_REPOSITORY: ${{ vars.CRM_PREVIEW_REPOSITORY }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$CRM_REPOSITORY" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]]; then
+            echo "::error::Configure one CRM repository name, not an owner, URL or list"
+            exit 1
+          fi
+
+      - name: Mint CRM dispatch token
         id: app-token
+        if: vars.CRM_AUTOMATION_ENABLED == 'true' && github.repository_owner != 'twentyhq' && vars.CRM_PREVIEW_REPOSITORY != '' && steps.crm-destination.outcome == 'success'
         uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
         with:
-          client-id: ${{ vars.TWENTY_WORKFLOW_DISPATCHER_CLIENT_ID }}
-          private-key: ${{ secrets.TWENTY_WORKFLOW_DISPATCHER_PRIVATE_KEY }}
-          owner: twentyhq
-          repositories: ci-public
+          client-id: ${{ vars.CRM_WORKFLOW_DISPATCHER_CLIENT_ID }}
+          private-key: ${{ secrets.CRM_WORKFLOW_DISPATCHER_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ vars.CRM_PREVIEW_REPOSITORY }}
           permission-actions: write
 
-      - name: Dispatch preview-env to ci-public
+      - name: Dispatch preview-env to CRM automation
+        if: steps.app-token.outcome == 'success' && steps.app-token.outputs.token != ''
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          CRM_DESTINATION: ${{ github.repository_owner }}/${{ vars.CRM_PREVIEW_REPOSITORY }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           REPOSITORY: ${{ github.repository }}
           APP_PATHS: ${{ steps.apps.outputs.app_paths }}
         run: |
-          gh workflow run preview-env.yaml --repo twentyhq/ci-public --ref main \
+          gh workflow run preview-env.yaml --repo "$CRM_DESTINATION" --ref main \
             -f pr_number="$PR_NUMBER" \
             -f pr_head_sha="$PR_HEAD_SHA" \
             -f repo="$REPOSITORY" \

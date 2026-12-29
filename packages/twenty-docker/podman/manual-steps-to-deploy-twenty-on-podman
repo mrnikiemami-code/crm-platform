@@ -29,7 +29,7 @@ podman run -d --pod twenty-pod --name twenty-redis \
   -v twenty-redis-data:/data:Z \
   docker.io/library/redis:latest
 
-podman run -d --pod twenty-pod --name twenty-server \
+podman run -d --pull=never --pod twenty-pod --name twenty-server \
   -e NODE_PORT=3000 \
   -e SERVER_URL="$SERVER_URL" \
   -e PG_DATABASE_URL="postgresql://twenty:$POSTGRES_PASSWORD@twenty-db:5432/twenty" \
@@ -38,9 +38,9 @@ podman run -d --pod twenty-pod --name twenty-server \
   -e NODE_ENV=production \
   -e LOG_LEVEL=info \
   -v twenty-server-data:/app/docker-data:Z \
-  docker.io/twentycrm/twenty:latest
+  localhost/crm-platform:local
 
-podman run -d --pod twenty-pod --name twenty-worker \
+podman run -d --pull=never --pod twenty-pod --name twenty-worker \
   --init \
   -e SERVER_URL="$SERVER_URL" \
   -e PG_DATABASE_URL="postgresql://twenty:$POSTGRES_PASSWORD@twenty-db:5432/twenty" \
@@ -50,7 +50,7 @@ podman run -d --pod twenty-pod --name twenty-worker \
   -e NODE_ENV=production \
   -e LOG_LEVEL=info \
   -v twenty-server-data:/app/docker-data:Z \
-  docker.io/twentycrm/twenty:latest \
+  localhost/crm-platform:local \
   yarn worker:prod
 
 # wait some time, check status

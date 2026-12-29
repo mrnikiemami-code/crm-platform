@@ -1,5 +1,13 @@
 import { getImageAbsoluteURI } from '@/utils/image/getImageAbsoluteURI';
 describe('getImageAbsoluteURI', () => {
+  it.each(['https://app.twenty.com/logo', '//twenty-icons.com/a', 'https://TWENTYHQ.GITHUB.IO./a'])(
+    'replaces a stored remote image with inline data for %s',
+    (imageUrl) => {
+      expect(getImageAbsoluteURI({ imageUrl, baseUrl: 'https://crm.example' }))
+        .toMatch(/^data:image/);
+    },
+  );
+
   it('should return baseUrl if imageUrl is empty string', () => {
     const imageUrl = '';
     const baseUrl = 'http://localhost:3000';

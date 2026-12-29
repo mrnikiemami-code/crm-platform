@@ -63,4 +63,4 @@ When editing the source package, run `npx nx run twenty-agent-skills:validate` a
 
 ## Boundaries
 
-This file is for _agents using the plugin_. If you are _editing the plugin itself_, see [`CONTRIBUTING.md`](https://github.com/twentyhq/twenty/blob/main/packages/twenty-agent-skills/CONTRIBUTING.md).
+This file is for _agents using the plugin_. If you are _editing the plugin itself_, see [`CONTRIBUTING.md`](./CONTRIBUTING.md).

@@ -72,6 +72,11 @@ msgstr "{0} πρέπει να είναι πεδίο συσχέτισης one-to-
 msgid "{0} must be a one-to-many relation field."
 msgstr "{0} πρέπει να είναι πεδίο συσχέτισης one-to-many."
 
+#. js-lingui-id: ROdDR9
+#: src/modules/dashboard/chart-data/utils/build-chart-aggregate-axis-label.util.ts
+msgid "{aggregateLabel} of {fieldLabel}"
+msgstr ""
+
 #. js-lingui-id: Q0ISF1
 #: src/engine/twenty-orm/utils/compute-relation-connect-query-configs.util.ts
 msgid "{fieldName} and {fieldName}Id cannot be both provided."
@@ -195,10 +200,10 @@ msgctxt "objectMetadata.description"
 msgid "A hand-picked audience of people"
 msgstr "Ένα προσεκτικά επιλεγμένο κοινό ανθρώπων"
 
-#. js-lingui-id: TF/ZV2
+#. js-lingui-id: X0NQoM
 #: src/engine/core-modules/billing/reminders/services/billing-reminder.service.ts
-msgid "A heads up before your Twenty trial ends"
-msgstr "Μια ενημέρωση πριν λήξει η δοκιμαστική περίοδος του Twenty σας"
+msgid "A heads up before your CRM trial ends"
+msgstr "Μια ενημέρωση πριν λήξει η δοκιμαστική περίοδος του CRM σας"
 
 #. js-lingui-id: 6yZjO1
 #: src/engine/core-modules/application/application.exception.ts
@@ -514,6 +519,11 @@ msgctxt "fieldMetadata.label"
 msgid "Access level"
 msgstr "Επίπεδο πρόσβασης"
 
+#. js-lingui-id: epu0XK
+#: src/engine/core-modules/record-export/services/record-export.workspace-service.ts
+msgid "Access permissions have changed. Please create a new export."
+msgstr ""
+
 #. js-lingui-id: Bk+qoW
 #: src/engine/metadata-modules/connected-account/exceptions/connected-account-refresh-tokens.exception.ts
 msgid "Access token not found."
@@ -572,6 +582,18 @@ msgctxt "fieldMetadata.label"
 msgid "Active"
 msgstr "Ενεργό"
 
+#. js-lingui-id: DWczfI
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-chat-thread-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.description"
+msgid "Active Stream ID"
+msgstr ""
+
+#. js-lingui-id: XY2Wtf
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-chat-thread-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.label"
+msgid "Active Stream ID"
+msgstr ""
+
 #. js-lingui-id: 4LperZ
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-call-recording-standard-flat-field-metadata.util.ts
 msgctxt "fieldMetadata.description"
@@ -600,6 +622,11 @@ msgstr "Προσθήκη κόμβου"
 #: src/engine/core-modules/user/utils/assert-workspace-member-update-non-custom-fields.util.ts
 msgid "Add at least one field to update."
 msgstr "Προσθέστε τουλάχιστον ένα πεδίο για ενημέρωση."
+
+#. js-lingui-id: bnZ/Qx
+#: src/engine/workspace-manager/workspace-migration/workspace-migration-builder/validators/utils/validate-agent-response-format.util.ts
+msgid "Add at least one output field to the JSON response format"
+msgstr ""
 
 #. js-lingui-id: mwzvkz
 #: src/engine/workspace-manager/twenty-standard-application/constants/standard-command-menu-item.constant.ts
@@ -630,10 +657,78 @@ msgstr "Πίνακας Διαχείρισης"
 msgid "Admin role not found."
 msgstr "Ο ρόλος διαχειριστή δεν βρέθηκε."
 
+#. js-lingui-id: xPBilO
+#: src/engine/workspace-manager/twenty-standard-application/utils/object-metadata/create-standard-flat-object-metadata.util.ts
+msgctxt "objectMetadata.description"
+msgid "Agent chat thread"
+msgstr ""
+
+#. js-lingui-id: 05II48
+#: src/engine/workspace-manager/twenty-standard-application/utils/object-metadata/create-standard-flat-object-metadata.util.ts
+msgctxt "objectMetadata.labelSingular"
+msgid "Agent chat thread"
+msgstr ""
+
+#. js-lingui-id: d9XlI/
+#: src/engine/workspace-manager/twenty-standard-application/utils/object-metadata/create-standard-flat-object-metadata.util.ts
+msgctxt "objectMetadata.labelPlural"
+msgid "Agent chat threads"
+msgstr ""
+
 #. js-lingui-id: kmAKx+
 #: src/engine/metadata-modules/ai/ai.exception.ts
 msgid "Agent execution failed."
 msgstr "Η εκτέλεση του πράκτορα απέτυχε."
+
+#. js-lingui-id: glf2Mi
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-standard-flat-field-metadata.util.ts
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-turn-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.description"
+msgid "Agent ID"
+msgstr ""
+
+#. js-lingui-id: s5/Bnr
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-standard-flat-field-metadata.util.ts
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-turn-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.label"
+msgid "Agent ID"
+msgstr ""
+
+#. js-lingui-id: iCdJYt
+#: src/engine/workspace-manager/twenty-standard-application/utils/object-metadata/create-standard-flat-object-metadata.util.ts
+msgctxt "objectMetadata.description"
+msgid "Agent message"
+msgstr ""
+
+#. js-lingui-id: kqoj9j
+#: src/engine/workspace-manager/twenty-standard-application/utils/object-metadata/create-standard-flat-object-metadata.util.ts
+msgctxt "objectMetadata.labelSingular"
+msgid "Agent message"
+msgstr ""
+
+#. js-lingui-id: EQKoWJ
+#: src/engine/workspace-manager/twenty-standard-application/utils/object-metadata/create-standard-flat-object-metadata.util.ts
+msgctxt "objectMetadata.description"
+msgid "Agent message part"
+msgstr ""
+
+#. js-lingui-id: EFIY30
+#: src/engine/workspace-manager/twenty-standard-application/utils/object-metadata/create-standard-flat-object-metadata.util.ts
+msgctxt "objectMetadata.labelSingular"
+msgid "Agent message part"
+msgstr ""
+
+#. js-lingui-id: CMkxK7
+#: src/engine/workspace-manager/twenty-standard-application/utils/object-metadata/create-standard-flat-object-metadata.util.ts
+msgctxt "objectMetadata.labelPlural"
+msgid "Agent message parts"
+msgstr ""
+
+#. js-lingui-id: JV9atg
+#: src/engine/workspace-manager/twenty-standard-application/utils/object-metadata/create-standard-flat-object-metadata.util.ts
+msgctxt "objectMetadata.labelPlural"
+msgid "Agent messages"
+msgstr ""
 
 #. js-lingui-id: mDXkHu
 #: src/engine/workspace-manager/workspace-migration/workspace-migration-builder/validators/services/flat-agent-validator.service.ts
@@ -647,6 +742,42 @@ msgstr "Ο Πράκτορας δεν βρέθηκε"
 #: src/engine/metadata-modules/ai/ai.exception.ts
 msgid "Agent not found."
 msgstr "Ο πράκτορας δεν βρέθηκε."
+
+#. js-lingui-id: fX04ru
+#: src/engine/workspace-manager/twenty-standard-application/utils/object-metadata/create-standard-flat-object-metadata.util.ts
+msgctxt "objectMetadata.description"
+msgid "Agent turn"
+msgstr ""
+
+#. js-lingui-id: LmIK+X
+#: src/engine/workspace-manager/twenty-standard-application/utils/object-metadata/create-standard-flat-object-metadata.util.ts
+msgctxt "objectMetadata.labelSingular"
+msgid "Agent turn"
+msgstr ""
+
+#. js-lingui-id: mCEPno
+#: src/engine/workspace-manager/twenty-standard-application/utils/object-metadata/create-standard-flat-object-metadata.util.ts
+msgctxt "objectMetadata.description"
+msgid "Agent turn evaluation"
+msgstr ""
+
+#. js-lingui-id: 8TxJ/S
+#: src/engine/workspace-manager/twenty-standard-application/utils/object-metadata/create-standard-flat-object-metadata.util.ts
+msgctxt "objectMetadata.labelSingular"
+msgid "Agent turn evaluation"
+msgstr ""
+
+#. js-lingui-id: 8JwBHf
+#: src/engine/workspace-manager/twenty-standard-application/utils/object-metadata/create-standard-flat-object-metadata.util.ts
+msgctxt "objectMetadata.labelPlural"
+msgid "Agent turn evaluations"
+msgstr ""
+
+#. js-lingui-id: Tdydg8
+#: src/engine/workspace-manager/twenty-standard-application/utils/object-metadata/create-standard-flat-object-metadata.util.ts
+msgctxt "objectMetadata.labelPlural"
+msgid "Agent turns"
+msgstr ""
 
 #. js-lingui-id: EisfDV
 #: src/engine/workspace-manager/workspace-migration/workspace-migration-builder/validators/utils/validate-agent-name-uniqueness.util.ts
@@ -689,6 +820,11 @@ msgstr "AI"
 #: src/modules/workflow/common/exceptions/workflow-version-step.exception.ts
 msgid "AI agent step execution failed."
 msgstr "Η εκτέλεση βήματος πράκτορα ΤΝ απέτυχε."
+
+#. js-lingui-id: eObJ3x
+#: src/engine/metadata-modules/ai/ai-history/exceptions/agent-history-storage.exception.ts
+msgid "AI history record not found."
+msgstr ""
 
 #. js-lingui-id: AtTsau
 #: src/engine/metadata-modules/view/constants/index-view-name.constant.ts
@@ -754,6 +890,17 @@ msgstr "Παρουσιάστηκε σφάλμα με τα δεδομένα τη�
 #: src/engine/core-modules/graphql/utils/generate-graphql-error-from-error.util.ts
 msgid "An error occurred."
 msgstr "Παρουσιάστηκε ένα σφάλμα."
+
+#. js-lingui-id: CKXJCD
+#: src/engine/core-modules/record-export/services/record-export.workspace-service.ts
+#: src/engine/core-modules/record-export/services/record-export.workspace-service.ts
+msgid "An export field is no longer available."
+msgstr ""
+
+#. js-lingui-id: jiELc8
+#: src/engine/core-modules/record-export/services/record-export.workspace-service.ts
+msgid "An export is already running in this workspace. Please wait for it to finish."
+msgstr ""
 
 #. js-lingui-id: P/8dT5
 #: src/engine/metadata-modules/index-metadata/index-field-metadata.exception.ts
@@ -1013,6 +1160,18 @@ msgctxt "fieldMetadata.label"
 msgid "Archived"
 msgstr "Αρχειοθετημένο"
 
+#. js-lingui-id: Uj9aPO
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-chat-thread-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.description"
+msgid "Archived At"
+msgstr ""
+
+#. js-lingui-id: Lr3M0U
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-chat-thread-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.label"
+msgid "Archived At"
+msgstr ""
+
 #. js-lingui-id: ITCVsf
 #: src/engine/workspace-manager/twenty-standard-application/constants/standard-command-menu-item.constant.ts
 msgctxt "commandMenuItem.label"
@@ -1194,6 +1353,11 @@ msgstr "Η ταυτοποίηση δεν είναι ενεργοποιημένη
 msgid "Authentication is required to access this feature. Please sign in and try again."
 msgstr "Απαιτείται έλεγχος ταυτότητας για να αποκτήσετε πρόσβαση σε αυτή τη λειτουργία. Παρακαλώ συνδεθείτε και δοκιμάστε ξανά."
 
+#. js-lingui-id: ukc8Lp
+#: src/engine/core-modules/workflow/resolvers/core-workflow.resolver.ts
+msgid "Authentication is required to perform this action"
+msgstr ""
+
 #. js-lingui-id: cgNV3G
 #: src/engine/core-modules/file/file.exception.ts
 #: src/engine/metadata-modules/permissions/permissions.exception.ts
@@ -1240,6 +1404,11 @@ msgstr "Αρχείο άβαταρ"
 msgctxt "fieldMetadata.label"
 msgid "Avatar URL"
 msgstr "Διεύθυνση URL άβαταρ"
+
+#. js-lingui-id: 3uQmjD
+#: src/modules/dashboard/chart-data/utils/get-aggregate-operation-label.util.ts
+msgid "Average"
+msgstr ""
 
 #. js-lingui-id: Cei2D0
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-message-participant-standard-flat-field-metadata.util.ts
@@ -1930,6 +2099,7 @@ msgid "Cannot give write permission without read permission."
 msgstr "Δεν είναι δυνατή η χορήγηση δικαιώματος εγγραφής χωρίς δικαίωμα ανάγνωσης."
 
 #. js-lingui-id: IDMgr/
+#: src/engine/core-modules/workflow/services/core-workflow-lifecycle.workspace-service.ts
 #: src/modules/workflow/workflow-trigger/workspace-services/workflow-trigger.workspace-service.ts
 msgid "Cannot have more than one active workflow version"
 msgstr "Δεν μπορεί να υπάρχει περισσότερη από μία ενεργή έκδοση ροής εργασίας"
@@ -2188,6 +2358,18 @@ msgstr "Το στοιχείο μενού εντολών με το ίδιο κα�
 msgctxt "fieldMetadata.label"
 msgid "Commas and dot"
 msgstr "Κόμματα και τελεία"
+
+#. js-lingui-id: CqQgUE
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-turn-evaluation-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.description"
+msgid "Comment"
+msgstr ""
+
+#. js-lingui-id: 3lgJNW
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-turn-evaluation-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.label"
+msgid "Comment"
+msgstr ""
 
 #. js-lingui-id: snetsR
 #: src/engine/workspace-manager/twenty-standard-application/constants/standard-command-menu-item.constant.ts
@@ -2520,10 +2702,34 @@ msgstr "Το περιεχόμενο δεν μπορεί να είναι κενό
 msgid "Content contains a URL with a dangerous protocol."
 msgstr "Το περιεχόμενο περιέχει μια διεύθυνση URL με επικίνδυνο πρωτόκολλο."
 
+#. js-lingui-id: dFtfEl
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-chat-thread-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.description"
+msgid "Context Window Tokens"
+msgstr ""
+
+#. js-lingui-id: PN+oDC
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-chat-thread-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.label"
+msgid "Context Window Tokens"
+msgstr ""
+
 #. js-lingui-id: cmBz2p
 #: src/engine/metadata-modules/object-permission/field-permission/field-permission.service.ts
 msgid "Contradicting field permissions have been detected on a relation field."
 msgstr "Αντιφατικές άδειες πεδίων ανιχνεύθηκαν σε ένα πεδίο σχέσης."
+
+#. js-lingui-id: RW9MzK
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-chat-thread-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.description"
+msgid "Conversation Size"
+msgstr ""
+
+#. js-lingui-id: Gi4NBy
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-chat-thread-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.label"
+msgid "Conversation Size"
+msgstr ""
 
 #. js-lingui-id: X/ryFh
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-workflow-run-standard-flat-field-metadata.util.ts
@@ -2618,6 +2824,41 @@ msgstr "Δεν ήταν δυνατός ο εντοπισμός του υπάρχ
 msgid "Could not resolve the existing object to reconcile its record-page label identifier view field"
 msgstr "Δεν ήταν δυνατός ο εντοπισμός του υπάρχοντος αντικειμένου για την τακτοποίηση του πεδίου προβολής του αναγνωριστικού της ετικέτας της σελίδας εγγραφής"
 
+#. js-lingui-id: wBMjJ2
+#: src/modules/dashboard/chart-data/utils/get-aggregate-operation-label.util.ts
+msgid "Count"
+msgstr ""
+
+#. js-lingui-id: EkZfen
+#: src/modules/dashboard/chart-data/utils/get-aggregate-operation-label.util.ts
+msgid "Count all"
+msgstr ""
+
+#. js-lingui-id: vQJINq
+#: src/modules/dashboard/chart-data/utils/get-aggregate-operation-label.util.ts
+msgid "Count empty"
+msgstr ""
+
+#. js-lingui-id: sLDQbp
+#: src/modules/dashboard/chart-data/utils/get-aggregate-operation-label.util.ts
+msgid "Count false"
+msgstr ""
+
+#. js-lingui-id: DzRsDJ
+#: src/modules/dashboard/chart-data/utils/get-aggregate-operation-label.util.ts
+msgid "Count not empty"
+msgstr ""
+
+#. js-lingui-id: ft6dHY
+#: src/modules/dashboard/chart-data/utils/get-aggregate-operation-label.util.ts
+msgid "Count true"
+msgstr ""
+
+#. js-lingui-id: 9FZBbf
+#: src/modules/dashboard/chart-data/utils/get-aggregate-operation-label.util.ts
+msgid "Count unique values"
+msgstr ""
+
 #. js-lingui-id: hYgDIe
 #: src/engine/core-modules/tool-provider/utils/get-crud-tool-label.util.ts
 #: src/engine/core-modules/tool-provider/utils/get-crud-tool-label.util.ts
@@ -2657,6 +2898,26 @@ msgstr "Δημιουργία προβολής"
 msgctxt "commandMenuItem.shortLabel"
 msgid "Create View"
 msgstr "Δημιουργία προβολής"
+
+#. js-lingui-id: 4lG6GV
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-chat-thread-standard-flat-field-metadata.util.ts
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-part-standard-flat-field-metadata.util.ts
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-standard-flat-field-metadata.util.ts
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-turn-evaluation-standard-flat-field-metadata.util.ts
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-turn-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.description"
+msgid "Created At"
+msgstr ""
+
+#. js-lingui-id: ZA1xqP
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-chat-thread-standard-flat-field-metadata.util.ts
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-part-standard-flat-field-metadata.util.ts
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-standard-flat-field-metadata.util.ts
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-turn-evaluation-standard-flat-field-metadata.util.ts
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-turn-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.label"
+msgid "Created At"
+msgstr ""
 
 #. js-lingui-id: V+Pnck
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/build-standard-target-flat-field-metadatas.util.ts
@@ -2698,7 +2959,7 @@ msgid "Created field metadata, parent object metadata not found"
 msgstr "Δημιουργήθηκαν μεταδεδομένα πεδίου, δεν βρέθηκαν μεταδεδομένα γονικού αντικειμένου"
 
 #. js-lingui-id: tpPGe6
-#: src/engine/record-share/utils/validate-share-with-arg-or-throw.util.ts
+#: src/engine/core-modules/record-share/utils/validate-share-with-arg-or-throw.util.ts
 msgid "Creating a record of a private object requires the shareWith argument"
 msgstr "Η δημιουργία μιας εγγραφής ιδιωτικού αντικειμένου απαιτεί το όρισμα shareWith"
 
@@ -3079,6 +3340,12 @@ msgctxt "pageLayout.name"
 msgid "Default Message Channel Message Association Message Folder Layout"
 msgstr "Προεπιλεγμένη Διάταξη Φακέλου Μηνύματος Συσχέτισης Μηνύματος Καναλιού"
 
+#. js-lingui-id: DkpJaY
+#: src/engine/workspace-manager/twenty-standard-application/utils/page-layout-config/standard-message-page-layout.config.ts
+msgctxt "pageLayout.name"
+msgid "Default Message Layout"
+msgstr ""
+
 #. js-lingui-id: jmaSDc
 #: src/engine/metadata-modules/page-layout/constants/standard-page-layout-names.ts
 msgctxt "pageLayout.name"
@@ -3231,6 +3498,26 @@ msgctxt "fieldMetadata.label"
 msgid "Deleted at"
 msgstr "Διαγράφηκε Στις"
 
+#. js-lingui-id: l+MMBR
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-chat-thread-standard-flat-field-metadata.util.ts
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-part-standard-flat-field-metadata.util.ts
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-standard-flat-field-metadata.util.ts
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-turn-evaluation-standard-flat-field-metadata.util.ts
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-turn-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.description"
+msgid "Deleted At"
+msgstr ""
+
+#. js-lingui-id: Lu8j/6
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-chat-thread-standard-flat-field-metadata.util.ts
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-part-standard-flat-field-metadata.util.ts
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-standard-flat-field-metadata.util.ts
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-turn-evaluation-standard-flat-field-metadata.util.ts
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-turn-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.label"
+msgid "Deleted At"
+msgstr ""
+
 #. js-lingui-id: bMSh++
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-message-campaign-standard-flat-field-metadata.util.ts
 msgctxt "fieldMetadata.label"
@@ -3351,6 +3638,11 @@ msgctxt "fieldMetadata.label"
 msgid "Draft"
 msgstr "Πρόχειρο"
 
+#. js-lingui-id: qOjRRW
+#: src/engine/core-modules/workflow/services/core-workflow-version-mutation.workspace-service.ts
+msgid "Draft creation failed, please retry"
+msgstr ""
+
 #. js-lingui-id: 43Mh2+
 #: src/engine/core-modules/tool-provider/constants/action-tool-label.constant.ts
 msgid "Draft Email"
@@ -3407,7 +3699,7 @@ msgid "Duplicated option {field}"
 msgstr "Διπλή επιλογή {field}"
 
 #. js-lingui-id: nTBzmZ
-#: src/engine/record-share/utils/resolve-share-with-principal-or-throw.util.ts
+#: src/engine/core-modules/record-share/utils/resolve-share-with-principal-or-throw.util.ts
 msgid "Each shareWith entry must target exactly one of workspaceMemberId, roleId or everyone"
 msgstr "Κάθε καταχώριση shareWith πρέπει να στοχεύει ακριβώς ένα από τα workspaceMemberId, roleId ή everyone"
 
@@ -3668,6 +3960,42 @@ msgstr "Η μεταβλητή περιβάλλοντος CLOUDFLARE_API_KEY πρ
 msgid "Error"
 msgstr "Σφάλμα"
 
+#. js-lingui-id: rG9Fzz
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-part-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.description"
+msgid "Error Details"
+msgstr ""
+
+#. js-lingui-id: vDV0oc
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-part-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.label"
+msgid "Error Details"
+msgstr ""
+
+#. js-lingui-id: MO6hxC
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-part-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.description"
+msgid "Error Message"
+msgstr ""
+
+#. js-lingui-id: z/ADSK
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-part-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.label"
+msgid "Error Message"
+msgstr ""
+
+#. js-lingui-id: dFBOz1
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-turn-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.description"
+msgid "Evaluations"
+msgstr ""
+
+#. js-lingui-id: e8MefK
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-turn-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.label"
+msgid "Evaluations"
+msgstr ""
+
 #. js-lingui-id: ++Dmjj
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-timeline-activity-standard-flat-field-metadata.util.ts
 msgctxt "fieldMetadata.label"
@@ -3815,6 +4143,11 @@ msgstr "Εξαγωγή"
 msgctxt "commandMenuItem.label"
 msgid "Export {objectLabel}"
 msgstr "Εξαγωγή {objectLabel}"
+
+#. js-lingui-id: YBwCnL
+#: src/engine/core-modules/record-export/services/record-export.workspace-service.ts
+msgid "Export not found."
+msgstr ""
 
 #. js-lingui-id: xvfw7w
 #: src/engine/workspace-manager/twenty-standard-application/constants/standard-command-menu-item.constant.ts
@@ -4315,6 +4648,30 @@ msgctxt "fieldMetadata.label"
 msgid "File category"
 msgstr "Κατηγορία αρχείου"
 
+#. js-lingui-id: iE7BL4
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-part-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.description"
+msgid "File Filename"
+msgstr ""
+
+#. js-lingui-id: K7OlYw
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-part-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.label"
+msgid "File Filename"
+msgstr ""
+
+#. js-lingui-id: vgJ2Zz
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-part-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.description"
+msgid "File ID"
+msgstr ""
+
+#. js-lingui-id: 84M/VT
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-part-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.label"
+msgid "File ID"
+msgstr ""
+
 #. js-lingui-id: OR7oBd
 #: src/engine/core-modules/sdk-client/exceptions/sdk-client.exception.ts
 msgid "File not found in SDK client archive."
@@ -4592,6 +4949,7 @@ msgstr "Γενικά"
 #: src/engine/workspace-manager/twenty-standard-application/utils/view-field-group/compute-standard-message-channel-message-association-message-folder-view-field-groups.util.ts
 #: src/engine/workspace-manager/twenty-standard-application/utils/view-field-group/compute-standard-message-channel-message-association-view-field-groups.util.ts
 #: src/engine/workspace-manager/twenty-standard-application/utils/view-field-group/compute-standard-message-participant-view-field-groups.util.ts
+#: src/engine/workspace-manager/twenty-standard-application/utils/view-field-group/compute-standard-message-view-field-groups.util.ts
 #: src/engine/workspace-manager/twenty-standard-application/utils/view-field-group/compute-standard-note-view-field-groups.util.ts
 #: src/engine/workspace-manager/twenty-standard-application/utils/view-field-group/compute-standard-person-view-field-groups.util.ts
 #: src/engine/workspace-manager/twenty-standard-application/utils/view-field-group/compute-standard-task-view-field-groups.util.ts
@@ -4823,6 +5181,11 @@ msgstr "Ταυτότητα iCal"
 
 #. js-lingui-id: OtYhMx
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/build-standard-target-flat-field-metadatas.util.ts
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-chat-thread-standard-flat-field-metadata.util.ts
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-part-standard-flat-field-metadata.util.ts
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-standard-flat-field-metadata.util.ts
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-turn-evaluation-standard-flat-field-metadata.util.ts
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-turn-standard-flat-field-metadata.util.ts
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-attachment-standard-flat-field-metadata.util.ts
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-blocklist-standard-flat-field-metadata.util.ts
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-calendar-channel-event-association-standard-flat-field-metadata.util.ts
@@ -4858,6 +5221,11 @@ msgstr "ID"
 
 #. js-lingui-id: dB826o
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/build-standard-target-flat-field-metadatas.util.ts
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-chat-thread-standard-flat-field-metadata.util.ts
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-part-standard-flat-field-metadata.util.ts
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-standard-flat-field-metadata.util.ts
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-turn-evaluation-standard-flat-field-metadata.util.ts
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-turn-standard-flat-field-metadata.util.ts
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-attachment-standard-flat-field-metadata.util.ts
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-blocklist-standard-flat-field-metadata.util.ts
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-calendar-channel-event-association-standard-flat-field-metadata.util.ts
@@ -5077,6 +5445,11 @@ msgstr "Μη έγκυρο Captcha, παρακαλώ δοκιμάστε μια ά
 #: src/engine/core-modules/captcha/captcha.exception.ts
 msgid "Invalid captcha. Please try again."
 msgstr "Μη έγκυρο captcha. Δοκιμάστε ξανά."
+
+#. js-lingui-id: 5CSWB5
+#: src/engine/metadata-modules/ai/ai.exception.ts
+msgid "Invalid classification request."
+msgstr ""
 
 #. js-lingui-id: lyfeGa
 #: src/engine/metadata-modules/command-menu-item/command-menu-item.exception.ts
@@ -5394,6 +5767,12 @@ msgstr "Μη έγκυρο newFieldDefaultVisibility για το widget πεδί�
 msgid "Invalid object input."
 msgstr "Μη έγκυρα δεδομένα εισόδου αντικειμένου."
 
+#. js-lingui-id: iZZwJc
+#: src/engine/core-modules/record-export/services/record-export.workspace-service.ts
+#: src/engine/core-modules/record-export/services/record-export.workspace-service.ts
+msgid "Invalid or expired export download link."
+msgstr ""
+
 #. js-lingui-id: t4AABW
 #: src/engine/api/rest/input-request-parsers/rest-input-request-parser.exception.ts
 msgid "Invalid order by parameter."
@@ -5600,7 +5979,7 @@ msgstr "Μη έγκυρη μορφή URL."
 
 #. js-lingui-id: Z3Su9z
 #: src/engine/api/graphql/workspace-query-runner/utils/assert-is-valid-uuid.util.ts
-#: src/engine/record-share/utils/resolve-share-with-principal-or-throw.util.ts
+#: src/engine/core-modules/record-share/utils/resolve-share-with-principal-or-throw.util.ts
 msgid "Invalid UUID format."
 msgstr "Μη έγκυρη μορφή UUID."
 
@@ -5852,6 +6231,18 @@ msgctxt "fieldMetadata.label"
 msgid "Is Full Day"
 msgstr "Είναι ολοήμερο"
 
+#. js-lingui-id: tiNFAr
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.description"
+msgid "Is Hidden"
+msgstr ""
+
+#. js-lingui-id: q42yQK
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.label"
+msgid "Is Hidden"
+msgstr ""
+
 #. js-lingui-id: fenRdq
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-calendar-event-participant-standard-flat-field-metadata.util.ts
 msgctxt "fieldMetadata.description"
@@ -5892,10 +6283,10 @@ msgctxt "objectMetadata.description"
 msgid "Join table linking message channel message associations to message folders"
 msgstr "Πίνακας σύζευξης που συνδέει τις συσχετίσεις μηνυμάτων καναλιού με φακέλους μηνυμάτων"
 
-#. js-lingui-id: PviVyk
+#. js-lingui-id: 1X5Cce
 #: src/engine/core-modules/workspace-invitation/services/workspace-invitation.service.ts
-msgid "Join your team on Twenty"
-msgstr "Συμμετέχετε στην ομάδα σας στο Twenty"
+msgid "Join your team on CRM"
+msgstr "Συμμετέχετε στην ομάδα σας στο CRM"
 
 #. js-lingui-id: +KEn4d
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-call-recording-standard-flat-field-metadata.util.ts
@@ -6040,8 +6431,6 @@ msgstr "Το πεδίο αναγνωριστικού ετικέτας δεν β�
 #. js-lingui-id: ACUSmL
 #: src/engine/metadata-modules/flat-view-field/validators/utils/validate-view-field-label-identifier-cross-entity.util.ts
 #: src/engine/metadata-modules/flat-view-field/validators/utils/validate-view-field-label-identifier-cross-entity.util.ts
-#: src/engine/workspace-manager/workspace-migration/workspace-migration-builder/validators/utils/validate-label-identifier-field-metadata-id-flat-view-field.util.ts
-#: src/engine/workspace-manager/workspace-migration/workspace-migration-builder/validators/utils/validate-label-identifier-field-metadata-id-flat-view-field.util.ts
 msgid "Label identifier view field cannot be deleted"
 msgstr "Το πεδίο προβολής αναγνωριστικού ετικέτας δεν μπορεί να διαγραφεί"
 
@@ -6093,6 +6482,18 @@ msgstr "Γλώσσα"
 msgctxt "fieldMetadata.label"
 msgid "Last published Version ID"
 msgstr "Αναγνωριστικό τελευταίας δημοσιευμένης έκδοσης"
+
+#. js-lingui-id: 2zq4LZ
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-chat-thread-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.description"
+msgid "Last Stream Error"
+msgstr ""
+
+#. js-lingui-id: 9/jQvG
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-chat-thread-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.label"
+msgid "Last Stream Error"
+msgstr ""
 
 #. js-lingui-id: OBGY97
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/build-standard-target-flat-field-metadatas.util.ts
@@ -6400,6 +6801,11 @@ msgstr "Μάρτιος"
 msgid "Marketing sending is on hold until the unsubscribe domain is verified."
 msgstr "Η αποστολή marketing έχει τεθεί σε αναμονή μέχρι να επαληθευτεί ο τομέας διαγραφής από τη λίστα (unsubscribe)."
 
+#. js-lingui-id: CK1KXz
+#: src/modules/dashboard/chart-data/utils/get-aggregate-operation-label.util.ts
+msgid "Max"
+msgstr ""
+
 #. js-lingui-id: Dq8Em0
 #: src/engine/twenty-orm/field-operations/files-field-sync/files-field-sync.ts
 msgid "Max number of files is {filesFieldMaxNumberOfValues}"
@@ -6502,12 +6908,14 @@ msgid "Merging blocklist entries is not allowed."
 msgstr "Η συγχώνευση καταχωρίσεων λίστας αποκλεισμού δεν επιτρέπεται."
 
 #. js-lingui-id: T+v4U0
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-part-standard-flat-field-metadata.util.ts
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-message-participant-standard-flat-field-metadata.util.ts
 msgctxt "fieldMetadata.description"
 msgid "Message"
 msgstr "Μήνυμα"
 
 #. js-lingui-id: 7B5mQ7
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-part-standard-flat-field-metadata.util.ts
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-message-participant-standard-flat-field-metadata.util.ts
 msgctxt "fieldMetadata.label"
 msgid "Message"
@@ -6812,7 +7220,16 @@ msgctxt "fieldMetadata.label"
 msgid "MessageList"
 msgstr "ΛίσταΜηνυμάτων"
 
+#. js-lingui-id: bDTY0A
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-chat-thread-standard-flat-field-metadata.util.ts
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-turn-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.description"
+msgid "Messages"
+msgstr ""
+
 #. js-lingui-id: KocG+N
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-chat-thread-standard-flat-field-metadata.util.ts
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-turn-standard-flat-field-metadata.util.ts
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-message-campaign-standard-flat-field-metadata.util.ts
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-message-thread-standard-flat-field-metadata.util.ts
 msgctxt "fieldMetadata.label"
@@ -6865,6 +7282,11 @@ msgstr "Η ταυτοποίηση μέσω Microsoft API είναι απενερ
 #: src/engine/workspace-manager/workspace-migration/workspace-migration-runner/exceptions/workspace-migration-runner.exception.ts
 msgid "Migration execution failed."
 msgstr "Η εκτέλεση της μετεγκατάστασης απέτυχε."
+
+#. js-lingui-id: eTUF28
+#: src/modules/dashboard/chart-data/utils/get-aggregate-operation-label.util.ts
+msgid "Min"
+msgstr ""
 
 #. js-lingui-id: G6wJK8
 #: src/modules/workflow/workflow-trigger/utils/assert-version-can-be-activated.util.ts
@@ -7108,6 +7530,11 @@ msgstr "Όχι"
 #: src/engine/core-modules/billing/billing.exception.ts
 msgid "No active subscription found."
 msgstr "Δεν βρέθηκε ενεργή συνδρομή."
+
+#. js-lingui-id: EFohyC
+#: src/engine/metadata-modules/ai/ai.exception.ts
+msgid "No classification model is configured."
+msgstr ""
 
 #. js-lingui-id: hQQZse
 #: src/modules/workflow/workflow-trigger/utils/assert-version-can-be-activated.util.ts
@@ -7659,6 +8086,16 @@ msgstr "Επιτρέπονται μόνο περιορισμοί πεδίων."
 msgid "Only one full-height widget is allowed per tab"
 msgstr "Επιτρέπεται μόνο ένα widget πλήρους ύψους ανά καρτέλα"
 
+#. js-lingui-id: xdu/vz
+#: src/engine/core-modules/workflow/services/core-workflow-mutation.workspace-service.ts
+msgid "Only one workflow version identifier may be provided"
+msgstr ""
+
+#. js-lingui-id: MPDvEo
+#: src/engine/core-modules/workflow/services/core-workflow-mutation.workspace-service.ts
+msgid "Only the person who created this workflow can change who sees it"
+msgstr ""
+
 #. js-lingui-id: lWLaJ5
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-workspace-member-standard-flat-field-metadata.util.ts
 msgctxt "fieldMetadata.label"
@@ -7859,6 +8296,18 @@ msgstr "Η τιμή επιλογής πρέπει να είναι μια χορ�
 msgid "Options are required for enum fields"
 msgstr "Απαιτούνται επιλογές για πεδία λίστας"
 
+#. js-lingui-id: piAYqn
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-part-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.description"
+msgid "Order Index"
+msgstr ""
+
+#. js-lingui-id: /dzBSj
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-part-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.label"
+msgid "Order Index"
+msgstr ""
+
 #. js-lingui-id: r4t1DT
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-attachment-standard-flat-field-metadata.util.ts
 msgctxt "fieldMetadata.label"
@@ -8039,6 +8488,18 @@ msgctxt "pageLayoutWidget.title"
 msgid "Participants"
 msgstr "Συμμετέχοντες"
 
+#. js-lingui-id: mZg7qC
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.description"
+msgid "Parts"
+msgstr ""
+
+#. js-lingui-id: eDJpwf
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.label"
+msgid "Parts"
+msgstr ""
+
 #. js-lingui-id: /GJDxy
 #: src/engine/core-modules/auth/services/auth.service.ts
 msgid "Password is too weak."
@@ -8063,6 +8524,18 @@ msgstr "το payload πρέπει να περιέχει μια μη κενή ι�
 #: src/engine/workspace-manager/workspace-migration/workspace-migration-builder/validators/services/flat-command-menu-item-validator.service.ts
 msgid "Payload must contain a path"
 msgstr "Το payload πρέπει να περιέχει μια διαδρομή"
+
+#. js-lingui-id: +1y7ep
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-chat-thread-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.description"
+msgid "Pending Question Message ID"
+msgstr ""
+
+#. js-lingui-id: 9j/qct
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-chat-thread-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.label"
+msgid "Pending Question Message ID"
+msgstr ""
 
 #. js-lingui-id: iJh5U7
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-company-standard-flat-field-metadata.util.ts
@@ -8099,6 +8572,16 @@ msgstr "Άνθρωποι συνδεδεμένοι με την εταιρεία."
 msgctxt "fieldMetadata.description"
 msgid "Per-step observability payload (token usage, tool calls, log entries)"
 msgstr "Δεδομένα παρατηρησιμότητας ανά βήμα (χρήση διακριτικών, κλήσεις εργαλείων, καταχωρήσεις αρχείου καταγραφής)"
+
+#. js-lingui-id: yIK1GU
+#: src/modules/dashboard/chart-data/utils/get-aggregate-operation-label.util.ts
+msgid "Percent empty"
+msgstr ""
+
+#. js-lingui-id: PWLd4c
+#: src/modules/dashboard/chart-data/utils/get-aggregate-operation-label.util.ts
+msgid "Percent not empty"
+msgstr ""
 
 #. js-lingui-id: 2TPvIG
 #: src/engine/workspace-manager/twenty-standard-application/constants/standard-command-menu-item.constant.ts
@@ -8284,10 +8767,10 @@ msgstr "Επιλέξτε ημερομηνία και ώρα λήξης μετά 
 msgid "Please confirm your updated email"
 msgstr ""
 
-#. js-lingui-id: Zm9s4F
+#. js-lingui-id: 6FZR/z
 #: src/engine/api/common/common-args-processors/data-arg-processor/validator-utils/validate-links-field-or-throw.util.ts
-msgid "Please enter a domain name, like twenty.com"
-msgstr "Εισαγάγετε ένα όνομα τομέα, όπως twenty.com"
+msgid "Please enter a domain name, like example.com"
+msgstr "Εισαγάγετε ένα όνομα τομέα, όπως example.com"
 
 #. js-lingui-id: qgasuj
 #: src/engine/core-modules/imap-smtp-caldav-connection/services/imap-smtp-caldav-connection-validator.service.ts
@@ -8464,6 +8947,18 @@ msgctxt "fieldMetadata.label"
 msgid "Principal type"
 msgstr "Τύπος οντότητας"
 
+#. js-lingui-id: 5BFz2t
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.description"
+msgid "Processed At"
+msgstr ""
+
+#. js-lingui-id: 8fgev4
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.label"
+msgid "Processed At"
+msgstr ""
+
 #. js-lingui-id: cTz6/1
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-call-recording-standard-flat-field-metadata.util.ts
 msgctxt "fieldMetadata.label"
@@ -8506,6 +9001,30 @@ msgstr "Ο παρεχόμενος κωδικός χώρας και ο κωδικ
 #: src/engine/core-modules/record-transformer/utils/transform-phones-value.util.ts
 msgid "Provided phone number is invalid {number}"
 msgstr "Ο παρεχόμενος αριθμός τηλεφώνου δεν είναι έγκυρος {number}"
+
+#. js-lingui-id: XRbtVv
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-part-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.description"
+msgid "Provider Executed"
+msgstr ""
+
+#. js-lingui-id: +Y6AEU
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-part-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.label"
+msgid "Provider Executed"
+msgstr ""
+
+#. js-lingui-id: ApKRV5
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-part-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.description"
+msgid "Provider Metadata"
+msgstr ""
+
+#. js-lingui-id: 3/Bns9
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-part-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.label"
+msgid "Provider Metadata"
+msgstr ""
 
 #. js-lingui-id: OL88cI
 #: src/engine/core-modules/public-domain/public-domain.service.ts
@@ -8564,6 +9083,18 @@ msgstr "Ανάγνωση"
 msgctxt "fieldMetadata.label"
 msgid "Read and write"
 msgstr "Ανάγνωση και εγγραφή"
+
+#. js-lingui-id: UkccBI
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-part-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.description"
+msgid "Reasoning Content"
+msgstr ""
+
+#. js-lingui-id: wmpjJK
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-part-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.label"
+msgid "Reasoning Content"
+msgstr ""
 
 #. js-lingui-id: KX0Su8
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-message-standard-flat-field-metadata.util.ts
@@ -8873,6 +9404,11 @@ msgstr "Ο τύπος μορφής απόκρισης πρέπει να είνα
 msgid "Response format with type \"json\" must include a schema"
 msgstr "Η μορφή απόκρισης με τύπο \"json\" πρέπει να περιλαμβάνει ένα σχήμα"
 
+#. js-lingui-id: dnvRft
+#: src/engine/workspace-manager/workspace-migration/workspace-migration-builder/validators/utils/validate-agent-response-format.util.ts
+msgid "Response format with type \"json\" must include output fields"
+msgstr ""
+
 #. js-lingui-id: JCqfz6
 #: src/engine/workspace-manager/workspace-migration/workspace-migration-builder/validators/utils/validate-agent-response-format.util.ts
 msgid "Response format with type \"text\" should not include a schema"
@@ -8921,12 +9457,14 @@ msgid "Revenue Timeline"
 msgstr "Χρονολόγιο εσόδων"
 
 #. js-lingui-id: DBEHo4
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-standard-flat-field-metadata.util.ts
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-message-participant-standard-flat-field-metadata.util.ts
 msgctxt "fieldMetadata.description"
 msgid "Role"
 msgstr "Ρόλος"
 
 #. js-lingui-id: YHMiZJ
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-standard-flat-field-metadata.util.ts
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-message-participant-standard-flat-field-metadata.util.ts
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-record-share-standard-flat-field-metadata.util.ts
 msgctxt "fieldMetadata.label"
@@ -9230,6 +9768,18 @@ msgstr "Προγραμματισμένο για"
 msgctxt "fieldMetadata.label"
 msgid "Scope"
 msgstr "Εμβέλεια"
+
+#. js-lingui-id: rhC6Nh
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-turn-evaluation-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.description"
+msgid "Score"
+msgstr ""
+
+#. js-lingui-id: F2sVun
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-turn-evaluation-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.label"
+msgid "Score"
+msgstr ""
 
 #. js-lingui-id: SiXwZL
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-opportunity-standard-flat-field-metadata.util.ts
@@ -9555,19 +10105,25 @@ msgid "Shared record"
 msgstr "Κοινόχρηστη εγγραφή"
 
 #. js-lingui-id: 4FadYd
-#: src/engine/record-share/utils/validate-share-with-principals-or-throw.util.ts
+#: src/engine/core-modules/record-share/utils/validate-share-with-principals-or-throw.util.ts
 msgid "shareWith names a role that does not belong to this workspace"
 msgstr "Το shareWith ορίζει έναν ρόλο που δεν ανήκει σε αυτόν τον χώρο εργασίας"
 
 #. js-lingui-id: 4PQnEW
-#: src/engine/record-share/utils/validate-share-with-principals-or-throw.util.ts
+#: src/engine/core-modules/record-share/utils/validate-share-with-principals-or-throw.util.ts
 msgid "shareWith names a workspace member that does not belong to this workspace"
 msgstr "Το shareWith ορίζει ένα μέλος χώρου εργασίας που δεν ανήκει σε αυτόν τον χώρο εργασίας"
 
 #. js-lingui-id: qTLqMS
-#: src/engine/record-share/utils/validate-share-with-arg-or-throw.util.ts
+#: src/engine/core-modules/record-share/utils/validate-share-with-arg-or-throw.util.ts
 msgid "shareWith names the same principal more than once"
 msgstr "Το shareWith ορίζει την ίδια οντότητα περισσότερες από μία φορές"
+
+#. js-lingui-id: dOTj0U
+#: src/engine/core-modules/record-export/services/record-export.workspace-service.ts
+#: src/engine/core-modules/record-export/services/record-export.workspace-service.ts
+msgid "Sign in to export records."
+msgstr ""
 
 #. js-lingui-id: e1k+No
 #: src/engine/core-modules/auth/auth.exception.ts
@@ -9667,6 +10223,54 @@ msgstr "Αναντιστοιχία καναλιού προέλευσης."
 msgid "Source component path is invalid"
 msgstr "Η διαδρομή του στοιχείου προέλευσης δεν είναι έγκυρη"
 
+#. js-lingui-id: J//Oe5
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-part-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.description"
+msgid "Source Document Filename"
+msgstr ""
+
+#. js-lingui-id: N0mz5F
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-part-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.label"
+msgid "Source Document Filename"
+msgstr ""
+
+#. js-lingui-id: K5eDSi
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-part-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.description"
+msgid "Source Document Media Type"
+msgstr ""
+
+#. js-lingui-id: t0U3qf
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-part-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.label"
+msgid "Source Document Media Type"
+msgstr ""
+
+#. js-lingui-id: d6uYtO
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-part-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.description"
+msgid "Source Document Source ID"
+msgstr ""
+
+#. js-lingui-id: ZxgXEV
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-part-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.label"
+msgid "Source Document Source ID"
+msgstr ""
+
+#. js-lingui-id: 5cu4d7
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-part-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.description"
+msgid "Source Document Title"
+msgstr ""
+
+#. js-lingui-id: cVO6/z
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-part-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.label"
+msgid "Source Document Title"
+msgstr ""
+
 #. js-lingui-id: o0N9e6
 #: src/engine/workspace-manager/workspace-migration/workspace-migration-builder/validators/services/flat-logic-function-validator.service.ts
 #: src/engine/workspace-manager/workspace-migration/workspace-migration-builder/validators/services/flat-logic-function-validator.service.ts
@@ -9682,6 +10286,42 @@ msgstr "Αναγνωριστικό πηγής"
 #. js-lingui-id: OmgwCE
 #: src/engine/metadata-modules/flat-field-metadata/validators/utils/validate-morph-relation-flat-field-metadata.util.ts
 msgid "Source object cannot be the target object"
+msgstr ""
+
+#. js-lingui-id: pdLYF5
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-part-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.description"
+msgid "Source URL Source ID"
+msgstr ""
+
+#. js-lingui-id: j9l+zA
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-part-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.label"
+msgid "Source URL Source ID"
+msgstr ""
+
+#. js-lingui-id: XqRRm3
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-part-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.description"
+msgid "Source URL Title"
+msgstr ""
+
+#. js-lingui-id: AlMHVf
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-part-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.label"
+msgid "Source URL Title"
+msgstr ""
+
+#. js-lingui-id: k0DblP
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-part-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.description"
+msgid "Source URL URL"
+msgstr ""
+
+#. js-lingui-id: eS+U4K
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-part-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.label"
+msgid "Source URL URL"
 msgstr ""
 
 #. js-lingui-id: Qc2uwm
@@ -9757,7 +10397,14 @@ msgctxt "fieldMetadata.label"
 msgid "Started At"
 msgstr "Ξεκίνησε στις"
 
+#. js-lingui-id: j0P/LV
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-part-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.description"
+msgid "State"
+msgstr ""
+
 #. js-lingui-id: WlLRwh
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-part-standard-flat-field-metadata.util.ts
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-workflow-run-standard-flat-field-metadata.util.ts
 msgctxt "fieldMetadata.label"
 msgid "State"
@@ -9775,7 +10422,14 @@ msgctxt "viewFieldGroup.name"
 msgid "Stats"
 msgstr "Στατιστικά"
 
+#. js-lingui-id: 45wQns
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.description"
+msgid "Status"
+msgstr ""
+
 #. js-lingui-id: a1tUtz
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-standard-flat-field-metadata.util.ts
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-call-recording-standard-flat-field-metadata.util.ts
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-message-campaign-standard-flat-field-metadata.util.ts
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-task-standard-flat-field-metadata.util.ts
@@ -9875,6 +10529,11 @@ msgstr "Η συνδρομή δεν βρέθηκε."
 msgid "Subscription phase not found."
 msgstr "Η φάση συνδρομής δεν βρέθηκε."
 
+#. js-lingui-id: AxQiPW
+#: src/modules/dashboard/chart-data/utils/get-aggregate-operation-label.util.ts
+msgid "Sum"
+msgstr ""
+
 #. js-lingui-id: RUXdNM
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-call-recording-standard-flat-field-metadata.util.ts
 msgctxt "fieldMetadata.label"
@@ -9920,6 +10579,7 @@ msgstr "Σύστημα"
 #: src/engine/workspace-manager/twenty-standard-application/utils/view-field-group/compute-standard-message-channel-message-association-message-folder-view-field-groups.util.ts
 #: src/engine/workspace-manager/twenty-standard-application/utils/view-field-group/compute-standard-message-channel-message-association-view-field-groups.util.ts
 #: src/engine/workspace-manager/twenty-standard-application/utils/view-field-group/compute-standard-message-participant-view-field-groups.util.ts
+#: src/engine/workspace-manager/twenty-standard-application/utils/view-field-group/compute-standard-message-view-field-groups.util.ts
 #: src/engine/workspace-manager/twenty-standard-application/utils/view-field-group/compute-standard-opportunity-view-field-groups.util.ts
 #: src/engine/workspace-manager/twenty-standard-application/utils/view-field-group/compute-standard-person-view-field-groups.util.ts
 #: src/engine/workspace-manager/twenty-standard-application/utils/view-field-group/compute-standard-workflow-automated-trigger-view-field-groups.util.ts
@@ -9939,10 +10599,10 @@ msgstr "Δεν είναι δυνατή η διαγραφή πεδίων συστ
 msgid "System fields cannot be updated"
 msgstr "Δεν είναι δυνατή η ενημέρωση πεδίων συστήματος"
 
-#. js-lingui-id: aK2k19
+#. js-lingui-id: Ybvces
 #: src/engine/metadata-modules/index-metadata/services/index-metadata.service.ts
-msgid "System indexes are required for Twenty to work and cannot be deleted."
-msgstr "Τα ευρετήρια συστήματος είναι απαραίτητα για να λειτουργεί το Twenty και δεν μπορούν να διαγραφούν."
+msgid "System indexes are required for the CRM to work and cannot be deleted."
+msgstr "Τα ευρετήρια συστήματος είναι απαραίτητα για να λειτουργεί το CRM και δεν μπορούν να διαγραφούν."
 
 #. js-lingui-id: /ojawH
 #: src/engine/workspace-manager/workspace-migration/workspace-migration-builder/validators/services/flat-object-metadata-validator.service.ts
@@ -9971,10 +10631,20 @@ msgstr "Καρτέλα 1"
 msgid "Tab not found for widget duplication."
 msgstr "Δεν βρέθηκε καρτέλα για τον διπλασιασμό του widget."
 
+#. js-lingui-id: DkjT6k
+#: src/engine/workspace-manager/workspace-migration/workspace-migration-builder/validators/services/flat-navigation-menu-item-validator.service.ts
+msgid "Target object metadata not found"
+msgstr ""
+
 #. js-lingui-id: 5y3Wbw
 #: src/engine/twenty-orm/utils/compute-relation-connect-query-configs.util.ts
 msgid "Target object metadata not found for {connectFieldName}"
 msgstr "Δεν βρέθηκαν μεταδεδομένα αντικειμένου προορισμού για {connectFieldName}"
+
+#. js-lingui-id: Pu+2aC
+#: src/engine/workspace-manager/workspace-migration/workspace-migration-builder/validators/services/flat-navigation-menu-item-validator.service.ts
+msgid "Target object not found"
+msgstr ""
 
 #. js-lingui-id: iVwZ6H
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/build-standard-target-flat-field-metadatas.util.ts
@@ -10010,6 +10680,12 @@ msgstr "Το πεδίο σχέσης προορισμού δεν αναφέρε�
 #: src/engine/workspace-manager/workspace-migration/workspace-migration-builder/validators/services/flat-webhook-validator.service.ts
 msgid "Target URL is required"
 msgstr "Απαιτείται η διεύθυνση URL προορισμού"
+
+#. js-lingui-id: 1UHEkd
+#: src/engine/workspace-manager/workspace-migration/workspace-migration-builder/validators/services/flat-navigation-menu-item-validator.service.ts
+#: src/engine/workspace-manager/workspace-migration/workspace-migration-builder/validators/services/flat-navigation-menu-item-validator.service.ts
+msgid "Target view not found"
+msgstr ""
 
 #. js-lingui-id: g6X4T4
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-attachment-standard-flat-field-metadata.util.ts
@@ -10207,6 +10883,18 @@ msgctxt "fieldMetadata.label"
 msgid "Text"
 msgstr "Κείμενο"
 
+#. js-lingui-id: WFWRnl
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-part-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.description"
+msgid "Text Content"
+msgstr ""
+
+#. js-lingui-id: yv2Pj4
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-part-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.label"
+msgid "Text Content"
+msgstr ""
+
 #. js-lingui-id: gaHTjP
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-attachment-standard-flat-field-metadata.util.ts
 msgctxt "fieldMetadata.label"
@@ -10386,6 +11074,34 @@ msgstr "Ο τομέας δεν ταιριάζει με τον τομέα του 
 msgctxt "fieldMetadata.description"
 msgid "The executor of the workflow"
 msgstr "Ο εκτελεστής της ροής εργασίας"
+
+#. js-lingui-id: Or3hQO
+#: src/engine/core-modules/record-export/jobs/generate-record-export.job.ts
+#: src/engine/core-modules/record-export/record-export.exception.ts
+msgid "The export failed. Please try again or export fewer records."
+msgstr ""
+
+#. js-lingui-id: 6jK2nv
+#: src/engine/core-modules/record-export/jobs/generate-record-export.job.ts
+msgid "The export file is too large. Please export fewer records."
+msgstr ""
+
+#. js-lingui-id: RKP94c
+#: src/engine/core-modules/record-export/services/record-export.workspace-service.ts
+#: src/engine/core-modules/record-export/services/record-export.workspace-service.ts
+msgid "The export requester is no longer a workspace member."
+msgstr ""
+
+#. js-lingui-id: ym+qL/
+#: src/engine/core-modules/record-export/jobs/generate-record-export.job.ts
+msgid "The export took too long. Please try exporting fewer records."
+msgstr ""
+
+#. js-lingui-id: qc958u
+#: src/engine/core-modules/record-export/services/record-export.workspace-service.ts
+#: src/engine/core-modules/record-export/services/record-export.workspace-service.ts
+msgid "The export was interrupted. Please try again."
+msgstr ""
 
 #. js-lingui-id: o6DGfJ
 #: src/engine/core-modules/workspace/services/workspace.service.ts
@@ -10795,6 +11511,11 @@ msgstr "Αυτή η ενέργεια δεν είναι διαθέσιμη για
 msgid "This address cannot be removed from the suppression list."
 msgstr "Αυτή η διεύθυνση δεν μπορεί να αφαιρεθεί από τη λίστα αποκλεισμού."
 
+#. js-lingui-id: GAvcvY
+#: src/engine/metadata-modules/ai/ai-agent-execution/utils/assert-agent-response-format-has-output-fields-or-throw.util.ts
+msgid "This agent has no output fields. Add at least one output field to its response format."
+msgstr ""
+
 #. js-lingui-id: Izdz+Y
 #: src/engine/core-modules/api-key/services/api-key.service.ts
 msgid "This API Key has been revoked and can no longer be used."
@@ -10825,11 +11546,11 @@ msgstr "Το κλειδί API έχει λήξει. Παρακαλώ δημιου
 msgid "This API key has no role assigned."
 msgstr "Σε αυτό το κλειδί API δεν έχει ανατεθεί ρόλος."
 
-#. js-lingui-id: zISk4k
+#. js-lingui-id: 1cA9wm
 #: src/engine/core-modules/application/application-registration/application-registration.exception.ts
 #: src/engine/core-modules/application/application.exception.ts
-msgid "This app requires a newer version of the Twenty server. Please upgrade your server or use a compatible app version."
-msgstr "Αυτή η εφαρμογή απαιτεί νεότερη έκδοση του διακομιστή Twenty. Αναβαθμίστε τον διακομιστή σας ή χρησιμοποιήστε μια συμβατή έκδοση της εφαρμογής."
+msgid "This app requires a newer version of the CRM server. Please upgrade your server or use a compatible app version."
+msgstr "Αυτή η εφαρμογή απαιτεί νεότερη έκδοση του διακομιστή CRM. Αναβαθμίστε τον διακομιστή σας ή χρησιμοποιήστε μια συμβατή έκδοση της εφαρμογής."
 
 #. js-lingui-id: y2nks/
 #: src/engine/core-modules/application/application.exception.ts
@@ -10871,6 +11592,16 @@ msgstr "Αυτή η καμπάνια δεν υπάρχει πλέον."
 #: src/modules/emailing/utils/compile-campaign-email-content.util.ts
 msgid "This campaign's email content is invalid."
 msgstr "Το περιεχόμενο του email αυτής της καμπάνιας δεν είναι έγκυρο."
+
+#. js-lingui-id: ++V0t/
+#: src/engine/core-modules/workflow/services/core-workflow-version-write.service.ts
+msgid "This change would corrupt the workflow, it was not saved"
+msgstr ""
+
+#. js-lingui-id: ACvsQ/
+#: src/engine/core-modules/application/application-registration/application-registration.exception.ts
+msgid "This claim was started in another browser or has already been used. Start the claim again from this browser."
+msgstr ""
 
 #. js-lingui-id: 99gsJ/
 #: src/engine/metadata-modules/index-metadata/utils/validate-no-duplicate-unique-index.util.ts
@@ -10937,6 +11668,16 @@ msgstr "Αυτό το endpoint δεν είναι πλέον διαθέσιμο �
 #: src/engine/metadata-modules/ai/ai-agent-monitor/services/agent-turn-grader.service.ts
 msgid "This evaluation target could not be found."
 msgstr "Ο στόχος της αξιολόγησης δεν βρέθηκε."
+
+#. js-lingui-id: jBNDRQ
+#: src/engine/core-modules/record-export/services/record-export.workspace-service.ts
+msgid "This export belongs to another session. Please create a new export."
+msgstr ""
+
+#. js-lingui-id: UYBB6k
+#: src/engine/core-modules/record-export/services/record-export.workspace-service.ts
+msgid "This export download has already started or expired."
+msgstr ""
 
 #. js-lingui-id: yKb71p
 #: src/engine/core-modules/enterprise/enterprise.exception.ts
@@ -11038,6 +11779,11 @@ msgstr "Αυτό το όριο δεν μπορεί να αποθηκευτεί."
 #: src/engine/metadata-modules/permissions/permissions.exception.ts
 msgid "This method is not allowed."
 msgstr "Αυτή η μέθοδος δεν επιτρέπεται."
+
+#. js-lingui-id: qr2BW+
+#: src/engine/metadata-modules/ai/ai.exception.ts
+msgid "This model cannot answer one of the questions asked."
+msgstr ""
 
 #. js-lingui-id: +AQIHh
 #: src/engine/core-modules/workspace/workspace.exception.ts
@@ -11250,15 +11996,15 @@ msgstr "Αυτή η έκδοση δεν είναι νεότερη από την 
 msgid "This version of the application is already installed in this workspace."
 msgstr "Αυτή η έκδοση της εφαρμογής είναι ήδη εγκατεστημένη σε αυτόν τον χώρο εργασίας."
 
-#. js-lingui-id: eL+KOJ
+#. js-lingui-id: xnwLD7
 #: src/modules/workflow/workflow-builder/workflow-validation/exceptions/workflow-version-validation.exception.ts
-msgid "This workflow version contains malformed data and cannot be saved."
-msgstr "Αυτή η έκδοση της ροής εργασίας περιέχει κακώς διαμορφωμένα δεδομένα και δεν μπορεί να αποθηκευτεί."
+msgid "This workflow version cannot be saved. {reasons}"
+msgstr ""
 
-#. js-lingui-id: YBQFPm
+#. js-lingui-id: bZ0qih
 #: src/modules/workflow/workflow-builder/workflow-validation/exceptions/workflow-version-validation.exception.ts
-msgid "This workflow version is not ready to be activated."
-msgstr "Αυτή η έκδοση της ροής εργασίας δεν είναι έτοιμη να ενεργοποιηθεί."
+msgid "This workflow version is not ready to be activated. {reasons}"
+msgstr ""
 
 #. js-lingui-id: o/Kt/Y
 #: src/engine/core-modules/billing/billing.exception.ts
@@ -11271,10 +12017,26 @@ msgstr "Αυτός ο χώρος εργασίας έχει ήδη συνδρομ
 msgid "This workspace has no active subscription."
 msgstr "Αυτός ο χώρος εργασίας δεν έχει ενεργή συνδρομή."
 
+#. js-lingui-id: CHG0Iz
+#: src/engine/core-modules/usage-limit/utils/get-stock-exhausted-user-friendly-message.util.ts
+msgid "This workspace has reached its record limit."
+msgstr ""
+
+#. js-lingui-id: ffJ+LQ
+#: src/engine/core-modules/usage-limit/exceptions/usage-limit.exception.ts
+#: src/engine/core-modules/usage-limit/utils/get-stock-exhausted-user-friendly-message.util.ts
+msgid "This workspace has reached its storage limit."
+msgstr ""
+
 #. js-lingui-id: ChHeV3
 #: src/engine/core-modules/billing/constants/subscription-inactive-reason-user-friendly-message.constant.ts
 msgid "This workspace is suspended."
 msgstr "Αυτός ο χώρος εργασίας έχει ανασταλεί."
+
+#. js-lingui-id: ZSp7x/
+#: src/engine/core-modules/auth/auth.exception.ts
+msgid "This workspace is suspended. Choose a plan to reactivate it."
+msgstr ""
 
 #. js-lingui-id: L7DDtt
 #: src/engine/workspace-manager/workspace-migration/workspace-migration-builder/validators/services/flat-row-level-permission-predicate-validator.service.ts
@@ -11285,6 +12047,20 @@ msgstr "Αυτό το πεδίο μέλους χώρου εργασίας δεν
 #: src/engine/core-modules/application/application.exception.ts
 msgid "This workspace's upgrade state could not be determined. Please try again once the workspace has finished upgrading."
 msgstr "Η κατάσταση αναβάθμισης αυτού του χώρου εργασίας δεν μπόρεσε να προσδιοριστεί. Παρακαλούμε δοκιμάστε ξανά μόλις ολοκληρωθεί η αναβάθμιση του χώρου εργασίας."
+
+#. js-lingui-id: P3L/tZ
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-standard-flat-field-metadata.util.ts
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-turn-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.description"
+msgid "Thread"
+msgstr ""
+
+#. js-lingui-id: KJ4+gp
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-standard-flat-field-metadata.util.ts
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-turn-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.label"
+msgid "Thread"
+msgstr ""
 
 #. js-lingui-id: YBkEbP
 #: src/engine/metadata-modules/page-layout-widget/constants/standard-page-layout-widget-titles.ts
@@ -11497,12 +12273,14 @@ msgid "Timeline activity type with name {0} already exists for this application"
 msgstr "Υπάρχει ήδη τύπος δραστηριότητας χρονολογίου με το όνομα {0} για αυτήν την εφαρμογή"
 
 #. js-lingui-id: o3xAcd
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-chat-thread-standard-flat-field-metadata.util.ts
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-calendar-event-standard-flat-field-metadata.util.ts
 msgctxt "fieldMetadata.description"
 msgid "Title"
 msgstr "Τίτλος"
 
 #. js-lingui-id: rB+mLn
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-chat-thread-standard-flat-field-metadata.util.ts
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-calendar-event-standard-flat-field-metadata.util.ts
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-call-recording-standard-flat-field-metadata.util.ts
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-dashboard-standard-flat-field-metadata.util.ts
@@ -11555,6 +12333,126 @@ msgstr "Πάρα πολλά αιτήματα. Δοκιμάστε ξανά αργ
 msgid "Too many workspace invitations sent. Please try again later."
 msgstr ""
 
+#. js-lingui-id: GT/+KO
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-part-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.description"
+msgid "Tool Call ID"
+msgstr ""
+
+#. js-lingui-id: cZVMnI
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-part-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.label"
+msgid "Tool Call ID"
+msgstr ""
+
+#. js-lingui-id: pns0OM
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-part-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.description"
+msgid "Tool Input"
+msgstr ""
+
+#. js-lingui-id: Ko+3AZ
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-part-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.label"
+msgid "Tool Input"
+msgstr ""
+
+#. js-lingui-id: LdSoAE
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-part-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.description"
+msgid "Tool Name"
+msgstr ""
+
+#. js-lingui-id: 9SWflq
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-part-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.label"
+msgid "Tool Name"
+msgstr ""
+
+#. js-lingui-id: K02ZIV
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-part-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.description"
+msgid "Tool Output"
+msgstr ""
+
+#. js-lingui-id: tTJAE4
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-part-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.label"
+msgid "Tool Output"
+msgstr ""
+
+#. js-lingui-id: on9AUZ
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-chat-thread-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.description"
+msgid "Total Cache Creation Tokens"
+msgstr ""
+
+#. js-lingui-id: iMvfZu
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-chat-thread-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.label"
+msgid "Total Cache Creation Tokens"
+msgstr ""
+
+#. js-lingui-id: wnDiV2
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-chat-thread-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.description"
+msgid "Total Cache Read Tokens"
+msgstr ""
+
+#. js-lingui-id: Z+48gD
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-chat-thread-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.label"
+msgid "Total Cache Read Tokens"
+msgstr ""
+
+#. js-lingui-id: oSHmRh
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-chat-thread-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.description"
+msgid "Total Input Credits"
+msgstr ""
+
+#. js-lingui-id: 0WCK4i
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-chat-thread-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.label"
+msgid "Total Input Credits"
+msgstr ""
+
+#. js-lingui-id: j6jCen
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-chat-thread-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.description"
+msgid "Total Input Tokens"
+msgstr ""
+
+#. js-lingui-id: vcK9+n
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-chat-thread-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.label"
+msgid "Total Input Tokens"
+msgstr ""
+
+#. js-lingui-id: Z3IqtP
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-chat-thread-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.description"
+msgid "Total Output Credits"
+msgstr ""
+
+#. js-lingui-id: jjlMIT
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-chat-thread-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.label"
+msgid "Total Output Credits"
+msgstr ""
+
+#. js-lingui-id: qc0WyQ
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-chat-thread-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.description"
+msgid "Total Output Tokens"
+msgstr ""
+
+#. js-lingui-id: ej4Lb8
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-chat-thread-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.label"
+msgid "Total Output Tokens"
+msgstr ""
+
 #. js-lingui-id: 4nPpGt
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-call-recording-standard-flat-field-metadata.util.ts
 msgctxt "fieldMetadata.label"
@@ -11597,6 +12495,32 @@ msgstr "Δεν βρέθηκαν μεταδεδομένα πεδίου TS_VECTOR"
 msgid "Tuesday"
 msgstr "Τρίτη"
 
+#. js-lingui-id: Ucgl3N
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-standard-flat-field-metadata.util.ts
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-turn-evaluation-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.description"
+msgid "Turn"
+msgstr ""
+
+#. js-lingui-id: VM2Yjp
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-standard-flat-field-metadata.util.ts
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-turn-evaluation-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.label"
+msgid "Turn"
+msgstr ""
+
+#. js-lingui-id: gpsyQ3
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-chat-thread-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.description"
+msgid "Turns"
+msgstr ""
+
+#. js-lingui-id: HOvM2t
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-chat-thread-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.label"
+msgid "Turns"
+msgstr ""
+
 #. js-lingui-id: T+yZIr
 #: src/engine/core-modules/two-factor-authentication/two-factor-authentication.exception.ts
 msgid "Two-factor authentication is already set up."
@@ -11617,10 +12541,27 @@ msgstr "Απαιτείται ρύθμιση ταυτοποίησης δύο πα
 msgid "Two-factor authentication verification is required."
 msgstr "Απαιτείται επαλήθευση ταυτοποίησης δύο παραγόντων."
 
+#. js-lingui-id: /OnFql
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-part-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.description"
+msgid "Type"
+msgstr ""
+
+#. js-lingui-id: qGjy2F
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-part-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.label"
+msgid "Type"
+msgstr ""
+
 #. js-lingui-id: Qx95XY
 #: src/engine/metadata-modules/flat-field-metadata/validators/utils/validate-morph-or-relation-flat-field-metadata.util.ts
 msgid "Udpated field is not a morph relation or a relation"
 msgstr "Το ενημερωμένο πεδίο δεν είναι morph relation ούτε σχέση."
+
+#. js-lingui-id: y1AZAF
+#: src/engine/metadata-modules/ai/ai-history/exceptions/agent-history-storage.exception.ts
+msgid "Unable to access AI history. Please try again."
+msgstr ""
 
 #. js-lingui-id: SpmRxi
 #: src/engine/core-modules/application/application.exception.ts
@@ -11774,6 +12715,26 @@ msgctxt "timelineActivityType.label"
 msgid "updated a related task"
 msgstr "ενημέρωσε μια σχετική εργασία"
 
+#. js-lingui-id: zYS9b3
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-chat-thread-standard-flat-field-metadata.util.ts
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-part-standard-flat-field-metadata.util.ts
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-standard-flat-field-metadata.util.ts
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-turn-evaluation-standard-flat-field-metadata.util.ts
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-turn-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.description"
+msgid "Updated At"
+msgstr ""
+
+#. js-lingui-id: LuWQ3A
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-chat-thread-standard-flat-field-metadata.util.ts
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-part-standard-flat-field-metadata.util.ts
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-message-standard-flat-field-metadata.util.ts
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-turn-evaluation-standard-flat-field-metadata.util.ts
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-turn-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.label"
+msgid "Updated At"
+msgstr ""
+
 #. js-lingui-id: U8sfYC
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/build-standard-target-flat-field-metadatas.util.ts
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-attachment-standard-flat-field-metadata.util.ts
@@ -11926,6 +12887,18 @@ msgstr "Ζώνη ώρας χρήστη"
 msgid "User was not created with email/password"
 msgstr "Ο χρήστης δεν δημιουργήθηκε με email/κωδικό πρόσβασης"
 
+#. js-lingui-id: 2S1QaS
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-chat-thread-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.description"
+msgid "User Workspace ID"
+msgstr ""
+
+#. js-lingui-id: UBndQ2
+#: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-agent-chat-thread-standard-flat-field-metadata.util.ts
+msgctxt "fieldMetadata.label"
+msgid "User Workspace ID"
+msgstr ""
+
 #. js-lingui-id: lUEEso
 #: src/engine/core-modules/auth/auth.exception.ts
 #: src/engine/core-modules/auth/strategies/jwt.auth.strategy.spec.ts
@@ -12072,7 +13045,6 @@ msgid "View field group parent view not found"
 msgstr "Δεν βρέθηκε η γονική προβολή της ομάδας πεδίων προβολής"
 
 #. js-lingui-id: uO9NF0
-#: src/engine/metadata-modules/flat-view-field-group/utils/from-delete-view-field-group-input-to-flat-view-field-group-or-throw.util.ts
 #: src/engine/workspace-manager/workspace-migration/workspace-migration-builder/validators/services/flat-view-field-group-validator.service.ts
 #: src/engine/workspace-manager/workspace-migration/workspace-migration-builder/validators/services/flat-view-field-group-validator.service.ts
 msgid "View field group to delete not found"
@@ -12118,7 +13090,6 @@ msgid "View field related view object metadata not found"
 msgstr "Δεν βρέθηκαν μεταδεδομένα σχετικού αντικειμένου πεδίου προβολής"
 
 #. js-lingui-id: XJlyZS
-#: src/engine/metadata-modules/flat-view-field/utils/from-delete-view-field-input-to-flat-view-field-or-throw.util.ts
 #: src/engine/workspace-manager/workspace-migration/workspace-migration-builder/validators/services/flat-view-field-validator.service.ts
 #: src/engine/workspace-manager/workspace-migration/workspace-migration-builder/validators/services/flat-view-field-validator.service.ts
 msgid "View field to delete not found"
@@ -12200,11 +13171,6 @@ msgstr "Η ομάδα φίλτρων προβολής με αυτό το καθ�
 msgid "View filter not found"
 msgstr "Δεν βρέθηκε φίλτρο προβολής"
 
-#. js-lingui-id: 3l1ppY
-#: src/engine/metadata-modules/flat-view-filter/utils/from-delete-view-filter-input-to-flat-view-filter-or-throw.util.ts
-msgid "View filter to delete not found"
-msgstr "Δεν βρέθηκε φίλτρο προβολής για διαγραφή"
-
 #. js-lingui-id: 9gedIx
 #: src/engine/metadata-modules/flat-view-filter/utils/from-destroy-view-filter-input-to-flat-view-filter-or-throw.util.ts
 msgid "View filter to destroy not found"
@@ -12231,7 +13197,6 @@ msgid "View group metadata with universal identifier {flatViewGroupUniversalIden
 msgstr "Τα μεταδεδομένα ομάδας προβολής με καθολικό αναγνωριστικό {flatViewGroupUniversalIdentifier} ήδη υπάρχουν"
 
 #. js-lingui-id: JdAvYa
-#: src/engine/metadata-modules/flat-view-group/utils/from-delete-view-group-input-to-flat-view-group-or-throw.util.ts
 #: src/engine/workspace-manager/workspace-migration/workspace-migration-builder/validators/services/flat-view-group-validator.service.ts
 #: src/engine/workspace-manager/workspace-migration/workspace-migration-builder/validators/services/flat-view-group-validator.service.ts
 msgid "View group to delete not found"
@@ -12309,7 +13274,6 @@ msgid "View sort already exists"
 msgstr "Η ταξινόμηση προβολής υπάρχει ήδη"
 
 #. js-lingui-id: 3zMs+f
-#: src/engine/metadata-modules/flat-view-sort/utils/from-delete-view-sort-input-to-flat-view-sort-or-throw.util.ts
 #: src/engine/metadata-modules/flat-view-sort/utils/from-destroy-view-sort-input-to-flat-view-sort-or-throw.util.ts
 #: src/engine/metadata-modules/flat-view-sort/utils/from-update-view-sort-input-to-flat-view-sort-to-update-or-throw.util.ts
 msgid "View sort not found"
@@ -12352,11 +13316,6 @@ msgstr "Ταξινόμηση προβολής με μη έγκυρη κατεύ�
 #: src/engine/workspace-manager/workspace-migration/workspace-migration-builder/validators/services/flat-view-sort-validator.service.ts
 msgid "View sort with same fieldMetadataId and viewId already exists"
 msgstr "Η ταξινόμηση προβολής με το ίδιο fieldMetadataId και viewId υπάρχει ήδη"
-
-#. js-lingui-id: toB/08
-#: src/engine/metadata-modules/flat-view/utils/from-delete-view-input-to-flat-view-or-throw.util.ts
-msgid "View to delete not found"
-msgstr "Προβολή για διαγραφή δεν βρέθηκε"
 
 #. js-lingui-id: NnD3Ti
 #: src/engine/metadata-modules/flat-view/utils/from-destroy-view-input-to-flat-view-or-throw.util.ts
@@ -12497,10 +13456,10 @@ msgstr "Το webhook δεν βρέθηκε."
 msgid "Wednesday"
 msgstr "Τετάρτη"
 
-#. js-lingui-id: TVkCrJ
+#. js-lingui-id: z/cmQj
 #: src/engine/core-modules/email-verification/services/email-verification.service.ts
-msgid "Welcome to Twenty: Please Confirm Your Email"
-msgstr "Καλώς ήρθατε στο Twenty: Παρακαλώ επιβεβαιώστε το email σας"
+msgid "Welcome to CRM: Please Confirm Your Email"
+msgstr "Καλώς ήρθατε στο CRM: Παρακαλώ επιβεβαιώστε το email σας"
 
 #. js-lingui-id: lKboI8
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-record-share-standard-flat-field-metadata.util.ts
@@ -12692,16 +13651,33 @@ msgctxt "fieldMetadata.description"
 msgid "Workflow automated triggers linked to the workflow."
 msgstr "Αυτοματοποιημένοι ενεργοποιητές ροής εργασίας που συνδέονται με τη ροή εργασίας."
 
+#. js-lingui-id: iOv1Fk
+#: src/engine/core-modules/workflow/services/core-workflow-mutation.workspace-service.ts
+#: src/engine/core-modules/workflow/services/core-workflow-mutation.workspace-service.ts
+msgid "Workflow duplication failed, please retry"
+msgstr ""
+
 #. js-lingui-id: KSK8fH
 #: src/modules/workflow/common/exceptions/workflow-version-edge.exception.ts
 msgid "Workflow edge not found."
 msgstr "Η ακμή ροής εργασίας δεν βρέθηκε."
+
+#. js-lingui-id: QWttrw
+#: src/engine/core-modules/workflow/services/core-workflow-id-resolution.service.ts
+msgid "Workflow is not correctly linked to its mirror"
+msgstr ""
 
 #. js-lingui-id: Dpef1i
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-workflow-run-standard-flat-field-metadata.util.ts
 msgctxt "fieldMetadata.description"
 msgid "Workflow linked to the run."
 msgstr "Ροή εργασίας που συνδέεται με την εκτέλεση."
+
+#. js-lingui-id: dNmZ33
+#: src/engine/core-modules/workflow/services/core-workflow-access.service.ts
+#: src/engine/core-modules/workflow/services/core-workflow-id-resolution.service.ts
+msgid "Workflow not found"
+msgstr ""
 
 #. js-lingui-id: R67jts
 #: src/modules/workflow/workflow-trigger/exceptions/workflow-trigger.exception.ts
@@ -12825,6 +13801,13 @@ msgctxt "objectMetadata.labelSingular"
 msgid "Workflow Version"
 msgstr "Έκδοση Ροής Εργασίας"
 
+#. js-lingui-id: PFXHn0
+#: src/engine/core-modules/workflow/services/core-workflow-lifecycle.workspace-service.ts
+#: src/engine/core-modules/workflow/services/core-workflow-version-write.service.ts
+#: src/modules/workflow/workflow-trigger/workspace-services/workflow-trigger.workspace-service.ts
+msgid "Workflow version changed, please reload and retry"
+msgstr ""
+
 #. js-lingui-id: n4/IOE
 #: src/modules/workflow/common/utils/assert-workflow-version-has-steps.ts
 msgid "Workflow version does not contain at least one step"
@@ -12835,6 +13818,33 @@ msgstr "Η έκδοση της ροής εργασίας δεν περιέχει
 #: src/modules/workflow/workflow-trigger/utils/assert-version-can-be-activated.util.ts
 msgid "Workflow version does not contain trigger"
 msgstr "Η έκδοση της ροής εργασίας δεν περιέχει ερέθισμα"
+
+#. js-lingui-id: NeW3NT
+#: src/engine/core-modules/workflow/services/core-workflow-mutation.workspace-service.ts
+msgid "Workflow version is missing from the request"
+msgstr ""
+
+#. js-lingui-id: my+JB0
+#: src/engine/core-modules/workflow/services/core-workflow-version-write.service.ts
+msgid "Workflow version is not a draft"
+msgstr ""
+
+#. js-lingui-id: Lg0DD+
+#: src/engine/core-modules/workflow/services/core-workflow-id-resolution.service.ts
+#: src/engine/core-modules/workflow/services/core-workflow-mutation.workspace-service.ts
+#: src/engine/core-modules/workflow/utils/assert-exactly-one-mirror-row-was-written.util.ts
+msgid "Workflow version is not correctly linked to its mirror"
+msgstr ""
+
+#. js-lingui-id: Xh9+qo
+#: src/engine/core-modules/workflow/services/core-workflow-mutation.workspace-service.ts
+msgid "Workflow version is not correctly linked to its workflow"
+msgstr ""
+
+#. js-lingui-id: S+fmLx
+#: src/engine/core-modules/workflow/services/core-workflow-lifecycle.workspace-service.ts
+msgid "Workflow version is not correctly linked, please retry later"
+msgstr ""
 
 #. js-lingui-id: bqFL4g
 #: src/engine/core-modules/workflow/services/core-workflow-mutation.workspace-service.ts
@@ -12864,11 +13874,24 @@ msgstr "Η έκδοση ροής εργασίας δεν πρέπει να ορ�
 msgid "Workflow version must not be set for this item type"
 msgstr "Η έκδοση ροής εργασίας δεν πρέπει να οριστεί για αυτόν τον τύπο στοιχείου"
 
+#. js-lingui-id: zuZGUs
+#: src/engine/core-modules/workflow/resolvers/workflow-builder.resolver.ts
+#: src/engine/core-modules/workflow/services/core-workflow-id-resolution.service.ts
+#: src/engine/core-modules/workflow/services/core-workflow-lifecycle.workspace-service.ts
+#: src/engine/core-modules/workflow/services/core-workflow-version-write.service.ts
+msgid "Workflow version not found"
+msgstr ""
+
 #. js-lingui-id: XoKTtx
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-workflow-version-standard-flat-field-metadata.util.ts
 msgctxt "fieldMetadata.description"
 msgid "Workflow version position"
 msgstr "Θέση έκδοσης ροής εργασίας"
+
+#. js-lingui-id: 7dQ4Kg
+#: src/engine/core-modules/workflow/services/core-workflow-mutation.workspace-service.ts
+msgid "Workflow version to copy not found"
+msgstr ""
 
 #. js-lingui-id: lrTHGl
 #: src/engine/workspace-manager/twenty-standard-application/utils/object-metadata/create-standard-flat-object-metadata.util.ts
@@ -13226,6 +14249,11 @@ msgstr "Μπορείτε να ενημερώσετε μόνο μία εγγρα�
 msgid "You can only update up to {QUERY_MAX_RECORDS} records at once."
 msgstr ""
 
+#. js-lingui-id: URSxTG
+#: src/engine/api/graphql/workspace-query-runner/constants/postgres-error-messages.constants.ts
+msgid "You cannot attach this record to a customer assigned to another member."
+msgstr ""
+
 #. js-lingui-id: 1SQnFB
 #: src/engine/metadata-modules/user-role/user-role.service.ts
 msgid "You cannot change your own role. Please ask another administrator to update your role."
@@ -13316,6 +14344,11 @@ msgstr "Δεν έχετε άδεια να διαγράψετε αυτόν τον
 #: src/engine/metadata-modules/navigation-menu-item/services/navigation-menu-item-access.service.ts
 msgid "You do not have permission to delete workspace-level navigation menu items. Please contact your workspace administrator for access."
 msgstr "Δεν έχετε άδεια να διαγράψετε στοιχεία μενού πλοήγησης σε επίπεδο χώρου εργασίας. Παρακαλώ επικοινωνήστε με τον διαχειριστή του χώρου εργασίας σας για πρόσβαση."
+
+#. js-lingui-id: TUrV+a
+#: src/engine/core-modules/record-export/services/record-export.workspace-service.ts
+msgid "You do not have permission to export records."
+msgstr ""
 
 #. js-lingui-id: +wZ6RO
 #: src/engine/core-modules/impersonation/constants/impersonation-denial-by-reason.constant.ts
@@ -13437,6 +14470,16 @@ msgstr "Ο λογαριασμός σας AWS SES βρίσκεται ακόμη �
 msgid "Your billing subscription is corrupted. Please contact support."
 msgstr "Η συνδρομή χρέωσης είναι χαλασμένη. Παρακαλώ επικοινωνήστε με την υποστήριξη."
 
+#. js-lingui-id: zswKN/
+#: src/engine/core-modules/billing/reminders/services/billing-reminder.service.ts
+msgid "Your CRM plan renews soon"
+msgstr "Το πρόγραμμα CRM σας θα ανανεωθεί σύντομα"
+
+#. js-lingui-id: wafp6B
+#: src/engine/core-modules/billing/reminders/services/billing-reminder.service.ts
+msgid "Your CRM trial is ending soon"
+msgstr "Η δοκιμαστική περίοδός σας στο CRM λήγει σύντομα"
+
 #. js-lingui-id: K48BuZ
 #: src/engine/core-modules/application/application-registration/application-registration.exception.ts
 msgid "Your GitHub account does not own the organization that publishes this package. If you are an owner, make sure you granted this app access to the organization on GitHub's authorization screen (Organization access section)."
@@ -13464,16 +14507,6 @@ msgstr "Ο ρόλος σας σε αυτό το workspace δεν μπορεί ν
 msgctxt "fieldMetadata.description"
 msgid "Your team member responsible for managing the company account"
 msgstr "Το μέλος της ομάδας σας υπεύθυνο για τη διαχείριση του λογαριασμού της εταιρείας"
-
-#. js-lingui-id: sOfbGC
-#: src/engine/core-modules/billing/reminders/services/billing-reminder.service.ts
-msgid "Your Twenty plan renews soon"
-msgstr "Το πρόγραμμα Twenty σας θα ανανεωθεί σύντομα"
-
-#. js-lingui-id: qW+K5e
-#: src/engine/core-modules/billing/reminders/services/billing-reminder.service.ts
-msgid "Your Twenty trial is ending soon"
-msgstr "Η δοκιμαστική περίοδός σας στο Twenty λήγει σύντομα"
 
 #. js-lingui-id: ej/tZF
 #: src/engine/core-modules/graphql/hooks/use-graphql-error-handler.hook.ts

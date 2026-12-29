@@ -1,6 +1,7 @@
 'use client';
 
 import { msg } from '@lingui/core/macro';
+import { withSourceMessage } from '@/platform/i18n/with-source-message';
 import { useLingui } from '@lingui/react';
 import { css } from '@linaria/core';
 import { styled } from '@linaria/react';
@@ -187,7 +188,7 @@ export function EnterpriseActivateClient() {
             </Heading>
             <Body size="sm">
               {i18n._(
-                msg`Copy this key and paste it into your Twenty self-hosted instance settings.`,
+                withSourceMessage(msg`Copy this key and paste it into your CRM self-hosted instance settings.`, `Copy this key and paste it into your CRM self-hosted instance settings.`),
               )}
             </Body>
             <KeyBlock>
@@ -223,7 +224,7 @@ export function EnterpriseActivateClient() {
               <li>
                 <Body size="sm">
                   {i18n._(
-                    msg`Open your Twenty self-hosted instance Settings → Admin Panel → Organization.`,
+                    withSourceMessage(msg`Open your CRM self-hosted instance Settings → Admin Panel → Organization.`, `Open your CRM self-hosted instance Settings → Admin Panel → Organization.`),
                   )}
                 </Body>
               </li>

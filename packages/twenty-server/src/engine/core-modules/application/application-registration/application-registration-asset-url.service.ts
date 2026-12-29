@@ -1,11 +1,11 @@
 import { Injectable } from '@nestjs/common';
 
-import { isAbsoluteUrl, isDefined, isNonEmptyArray } from 'twenty-shared/utils';
+import { isAbsoluteUrl, isDefined } from 'twenty-shared/utils';
 
 import { buildRegistryCdnUrl } from 'src/engine/core-modules/application/application-marketplace/utils/build-registry-cdn-url.util';
+import { getRegistryWebsiteUrl } from 'src/engine/core-modules/application/application-marketplace/utils/get-registry-website-url.util';
 import { type ApplicationRegistrationEntity } from 'src/engine/core-modules/application/application-registration/application-registration.entity';
 import { ApplicationRegistrationSourceType } from 'src/engine/core-modules/application/application-registration/enums/application-registration-source-type.enum';
-import { toGalleryImagePaths } from 'src/engine/core-modules/application/application-registration/utils/to-gallery-image-paths.util';
 import { TwentyConfigService } from 'src/engine/core-modules/twenty-config/twenty-config.service';
 
 type AssetSourceFields = Pick<
@@ -17,7 +17,7 @@ type AssetSourceFields = Pick<
 // Assets stored as instance-global server files (TARBALL, LOCAL, rehosted NPM)
 // are served path-addressed under /files/application-registrations; NPM assets
 // not yet rehosted are served straight from the registry CDN; absolute URLs
-// pass through untouched.
+// pass through only if they satisfy the outbound URL policy.
 @Injectable()
 export class ApplicationRegistrationAssetUrlService {
   constructor(private readonly twentyConfigService: TwentyConfigService) {}
@@ -34,36 +34,14 @@ export class ApplicationRegistrationAssetUrlService {
   }
 
   buildGalleryImageUrls(
-    registration: AssetSourceFields &
+    _registration: AssetSourceFields &
       Pick<
         ApplicationRegistrationEntity,
         'galleryImages' | 'screenshots' | 'manifest'
       >,
   ): string[] {
-    // TODO: read galleryImages only, once the deprecated screenshots column
-    // and manifest fallback are backfilled away.
-    const galleryImages = isNonEmptyArray(registration.galleryImages)
-      ? registration.galleryImages
-      : this.toGalleryImageFallbackEntries(registration);
-
-    return galleryImages
-      .map(({ path, fileId }) =>
-        this.resolveAssetUrl({ fileId, path, registration }),
-      )
-      .filter(isDefined);
-  }
-
-  private toGalleryImageFallbackEntries(
-    registration: Pick<
-      ApplicationRegistrationEntity,
-      'screenshots' | 'manifest'
-    >,
-  ): { path: string; fileId: null }[] {
-    const paths = isNonEmptyArray(registration.screenshots)
-      ? registration.screenshots
-      : toGalleryImagePaths(registration.manifest?.application);
-
-    return paths.map((path) => ({ path, fileId: null }));
+    // Keep both GraphQL APIs compatible without resolving stored or CDN URLs.
+    return [];
   }
 
   private resolveAssetUrl({
@@ -94,7 +72,7 @@ export class ApplicationRegistrationAssetUrlService {
     }
 
     if (isAbsoluteUrl(path)) {
-      return path;
+      return getRegistryWebsiteUrl(path) ?? null;
     }
 
     if (
@@ -102,12 +80,21 @@ export class ApplicationRegistrationAssetUrlService {
       isDefined(registration.sourcePackage) &&
       isDefined(registration.latestAvailableVersion)
     ) {
-      return buildRegistryCdnUrl({
-        cdnBaseUrl: this.twentyConfigService.get('APP_REGISTRY_CDN_URL'),
-        packageName: registration.sourcePackage,
-        version: registration.latestAvailableVersion,
-        filePath: path,
-      });
+      try {
+        return (
+          getRegistryWebsiteUrl(
+            buildRegistryCdnUrl({
+              cdnBaseUrl: this.twentyConfigService.get('APP_REGISTRY_CDN_URL'),
+              packageName: registration.sourcePackage,
+              version: registration.latestAvailableVersion,
+              filePath: path,
+            }),
+          ) ?? null
+        );
+      } catch {
+        // An unavailable CDN asset must not break the catalog query.
+        return null;
+      }
     }
 
     return null;

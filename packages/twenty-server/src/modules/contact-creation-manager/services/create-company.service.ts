@@ -3,7 +3,7 @@ import { Injectable } from '@nestjs/common';
 import { isNonEmptyString } from '@sniptt/guards';
 import { type AxiosInstance } from 'axios';
 import uniqBy from 'lodash.uniqby';
-import { TWENTY_COMPANIES_BASE_URL } from 'twenty-shared/constants';
+import { DISABLED_COMPANIES_BASE_URL } from 'twenty-shared/constants';
 import {
   type ConnectedAccountProvider,
   type FieldActorSource,
@@ -39,7 +39,7 @@ export class CreateCompanyService {
     private readonly secureHttpClientService: SecureHttpClientService,
   ) {
     this.httpService = this.secureHttpClientService.getHttpClient({
-      baseURL: TWENTY_COMPANIES_BASE_URL,
+      baseURL: DISABLED_COMPANIES_BASE_URL,
     });
   }
 

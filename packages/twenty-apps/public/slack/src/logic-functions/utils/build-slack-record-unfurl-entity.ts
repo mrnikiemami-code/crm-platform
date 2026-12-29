@@ -8,9 +8,6 @@ import { SLACK_RECORD_CONTENT_BUILDERS } from 'src/logic-functions/utils/build-s
 import { buildSlackEntityPayloadFields } from 'src/logic-functions/utils/build-slack-entity-payload-fields';
 import { toEpochSeconds } from 'src/logic-functions/utils/to-epoch-seconds';
 
-const TWENTY_PRODUCT_ICON_URL =
-  'https://raw.githubusercontent.com/twentyhq/twenty/main/packages/twenty-front/public/images/icons/ios/192.png';
-
 const DISPLAY_TYPE_BY_OBJECT: Record<SlackUnfurlObjectName, string> = {
   person: 'Person',
   company: 'Company',
@@ -48,10 +45,10 @@ export const buildSlackRecordUnfurlEntity = ({
       attributes: {
         title: { text: content.title },
         display_type: DISPLAY_TYPE_BY_OBJECT[recordLink.objectNameSingular],
-        product_name: 'Twenty',
+        product_name: 'CRM',
         product_icon: isDefined(content.iconUrl)
           ? { alt_text: content.title, url: content.iconUrl }
-          : { alt_text: 'Twenty', url: TWENTY_PRODUCT_ICON_URL },
+          : undefined,
         ...(isDefined(metadataLastModified)
           ? { metadata_last_modified: metadataLastModified }
           : {}),

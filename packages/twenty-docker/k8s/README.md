@@ -24,6 +24,7 @@ Before using these files, ensure you have the following installed and configured
 export DOMAIN=your-domain.com
 helm install my-twenty packages/twenty-docker/helm/twenty \
   --namespace twentycrm --create-namespace --wait \
+  --set-string db.internal.image.repository="${CRM_SPILO_REPOSITORY:?set compatible Spilo repository}" \
   --set server.ingress.hosts[0].host=$DOMAIN \
   --set server.ingress.hosts[0].paths[0].path=/ \
   --set server.ingress.hosts[0].paths[0].pathType=Prefix \
@@ -39,8 +40,8 @@ See [QUICKSTART](../helm/twenty/QUICKSTART.md) and [chart README](../helm/twenty
 Clone the repository to your local machine:
 
 ``` bash
-git clone https://github.com/twentyhq/twenty.git
-cd twenty/packages/twenty-docker/k8s
+# From your checked-out CRM release
+cd packages/twenty-docker/k8s
 ```
 
 ### Step 2: Customize the Manifests and Terraform Files

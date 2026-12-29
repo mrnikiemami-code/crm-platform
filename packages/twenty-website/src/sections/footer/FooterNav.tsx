@@ -16,7 +16,7 @@ import {
 } from '@/tokens';
 import { Button, ExternalLink, MarkedDivider } from '@/ui';
 
-import { FOOTER, type FooterNavGroup } from './footer.data';
+import { type FooterNavGroup } from './footer.data';
 
 const NavGrid = styled.nav`
   margin-block: ${spacing(10)};
@@ -143,7 +143,7 @@ function GroupBlock({ group }: { group: FooterNavGroup }) {
           </li>
         ))}
       </LinkList>
-      {group.ctas !== undefined && (
+      {(group.ctas?.length ?? 0) > 0 && group.ctas !== undefined && (
         <CtaColumn>
           {group.ctas.map((cta) =>
             cta.kind === 'contact-modal' ? (
@@ -167,12 +167,23 @@ function GroupBlock({ group }: { group: FooterNavGroup }) {
   );
 }
 
-export function FooterNav() {
+export function FooterNav({
+  navGroups,
+}: {
+  navGroups: readonly FooterNavGroup[];
+}) {
   const i18n = getServerI18n();
 
+  const groups = navGroups.filter(
+    (group) => group.links.length > 0 || (group.ctas?.length ?? 0) > 0,
+  );
+
   return (
-    <NavGrid aria-label={i18n._(msg`Footer`)}>
-      {FOOTER.navGroups.map((group, index) => (
+    <NavGrid
+      aria-label={i18n._(msg`Footer`)}
+      style={{ gridTemplateColumns: groups.map(() => '1fr').join(' auto ') }}
+    >
+      {groups.map((group, index) => (
         <Fragment key={group.id}>
           {index > 0 && (
             <GroupDividerSlot>

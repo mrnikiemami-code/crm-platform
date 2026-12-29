@@ -8,7 +8,7 @@
     "yarn": ">=4.0.2",
     "twenty": ">=2.41.0"
   },
-  "keywords": ["twenty-app"],
+  "keywords": ["crm-app"],
   "packageManager": "yarn@4.13.0",
   "scripts": {
     "twenty": "twenty",

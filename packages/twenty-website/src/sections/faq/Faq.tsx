@@ -1,12 +1,14 @@
 import { msg } from '@lingui/core/macro';
 
+import { withSourceMessage } from '@/platform/i18n/with-source-message';
+
 import { TalkToUsButton } from '@/contact-cal';
 
 import { FaqBackdrop } from './FaqBackdrop';
 import { styled } from '@linaria/react';
 
 import { getServerI18n } from '@/platform/i18n/get-server-i18n';
-import { SITE_URLS } from '@/platform/site-urls';
+import { getWebsiteShellConfig } from '@/platform/website-shell-config';
 import { buildFaqPageJsonLd } from '@/platform/seo/build-faq-page-json-ld';
 import { JsonLd } from '@/platform/seo/JsonLd';
 import { mediaUp, spacing } from '@/tokens';
@@ -38,6 +40,7 @@ const CtaRow = styled.div`
 
 export function Faq() {
   const i18n = getServerI18n();
+  const { appWelcome } = getWebsiteShellConfig();
 
   return (
     <SectionShell background={<FaqBackdrop />} rhythm="spacious" scheme="dark">
@@ -47,14 +50,16 @@ export function Faq() {
           <Eyebrow>{i18n._(msg`Any Questions?`)}</Eyebrow>
           <HeadingMeasure>
             <Heading as="h2" size="lg" weight="light">
-              {i18n._(msg`Stop fighting custom. *Start building, with Twenty*`)}
+              {i18n._(withSourceMessage(msg`Stop fighting custom. *Start building your CRM*`, "Stop fighting custom. *Start building your CRM*"))}
             </Heading>
           </HeadingMeasure>
           <CtaRow>
-            <Button
-              href={SITE_URLS.appWelcome}
-              label={i18n._(msg`Get started`)}
-            />
+            {appWelcome !== undefined && (
+              <Button
+                href={appWelcome}
+                label={i18n._(msg`Get started`)}
+              />
+            )}
             <TalkToUsButton label={msg`Talk to us`} variant="outlined" />
           </CtaRow>
         </SectionIntro>

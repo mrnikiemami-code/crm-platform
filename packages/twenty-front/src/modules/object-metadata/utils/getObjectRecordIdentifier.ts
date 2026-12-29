@@ -14,7 +14,7 @@ import { getLinkToShowPage } from './getLinkToShowPage';
 export const getObjectRecordIdentifier = ({
   objectMetadataItem,
   record,
-  allowRequestsToTwentyIcons,
+  allowExternalCompanyIcons = false,
   locale = SOURCE_LOCALE,
 }: {
   objectMetadataItem: Pick<
@@ -25,7 +25,9 @@ export const getObjectRecordIdentifier = ({
     | 'imageIdentifierFieldMetadataId'
   >;
   record: ObjectRecord;
-  allowRequestsToTwentyIcons: boolean;
+  allowExternalCompanyIcons?: boolean;
+  /** @deprecated Compatibility only; external icon lookup is disabled. */
+  allowRequestsToTwentyIcons?: boolean;
   locale?: string;
 }): ObjectRecordIdentifier => {
   const labelIdentifierFieldMetadataItem =
@@ -57,7 +59,7 @@ export const getObjectRecordIdentifier = ({
     objectMetadataItem.nameSingular,
     record,
     imageIdentifierFieldMetadata,
-    allowRequestsToTwentyIcons,
+    allowExternalCompanyIcons,
   );
 
   const linkToShowPage = getLinkToShowPage(

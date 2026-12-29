@@ -4,7 +4,7 @@ import {
   AuthException,
   AuthExceptionCode,
 } from 'src/engine/core-modules/auth/auth.exception';
-import { cleanServerUrl } from 'src/utils/clean-server-url';
+import { resolvePublishedHelpOrigin } from 'src/engine/core-modules/well-known/utils/resolve-published-help-url.util';
 
 export const assertIssuerIsPublishedOrThrow = ({
   issuer,
@@ -15,9 +15,10 @@ export const assertIssuerIsPublishedOrThrow = ({
   requestBaseUrl: string;
   serverUrl?: string;
 }): void => {
-  const publishedIssuers = [requestBaseUrl, cleanServerUrl(serverUrl)].filter(
-    isDefined,
-  );
+  const publishedIssuers = [
+    resolvePublishedHelpOrigin({ serverUrl: requestBaseUrl }),
+    resolvePublishedHelpOrigin({ serverUrl }),
+  ].filter(isDefined);
 
   if (!publishedIssuers.includes(issuer)) {
     throw new AuthException(

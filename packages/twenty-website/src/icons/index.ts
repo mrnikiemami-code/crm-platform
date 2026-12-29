@@ -19,5 +19,6 @@ export { MinusMark, type MinusMarkProps } from './MinusMark';
 export { PlusMark, type PlusMarkProps } from './PlusMark';
 export { RatingStar, type RatingStarProps } from './RatingStar';
 export { Search, type SearchProps } from './Search';
+export { CrmLogo } from './CrmLogo';
 export { TwentyLogo, type TwentyLogoProps } from './TwentyLogo';
 export { type IconComponent } from './icon-component';

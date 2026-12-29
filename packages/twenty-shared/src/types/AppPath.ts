@@ -37,7 +37,7 @@ export enum AppPath {
 
   Authorize = '/authorize',
 
-  // Deep link for twenty.com/dpa → in-app DPA generator (login-gated redirect).
+  // Deep link to the in-app DPA generator (login-gated redirect).
   Dpa = '/dpa',
 
   // Built-in help centre. Same-origin and self-contained: the pages render local

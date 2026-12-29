@@ -48,20 +48,20 @@ describe('getImageIdentifierFieldValue', () => {
   });
 
   describe('LINKS', () => {
-    it('returns the favicon url when requests to twenty-icons are allowed', () => {
+    it('ignores a stale opt-in for external favicons', () => {
       expect(
         getImageIdentifierFieldValue(
-          buildRecord({ primaryLinkUrl: 'twenty.com' }),
+          buildRecord({ primaryLinkUrl: 'example.com' }),
           buildFieldMetadataItem(FieldMetadataType.LINKS),
           true,
         ),
-      ).toBe('https://twenty-icons.com/twenty.com');
+      ).toBe(null);
     });
 
-    it('returns null when requests to twenty-icons are not allowed', () => {
+    it('returns null when remote icons are off', () => {
       expect(
         getImageIdentifierFieldValue(
-          buildRecord({ primaryLinkUrl: 'twenty.com' }),
+          buildRecord({ primaryLinkUrl: 'example.com' }),
           buildFieldMetadataItem(FieldMetadataType.LINKS),
           false,
         ),

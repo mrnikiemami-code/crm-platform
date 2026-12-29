@@ -1,5 +1,5 @@
-export const TWENTY_ICON_DICTIONARY_FIGMA_URL =
-  'https://www.figma.com/design/xt8O9mFeLl46C5InWwoMrN/Twenty?node-id=43908-39914';
+// Preserve the public export for consumers without linking to a remote site.
+export const TWENTY_ICON_DICTIONARY_FIGMA_URL = '/help';
 
 export const TWENTY_ICON_DICTIONARY_CATEGORIES = [
   { key: 'data-model', label: 'Data Model' },
@@ -379,7 +379,7 @@ export const TWENTY_ICON_DICTIONARY = [
     iconName: 'IconBrandTypescript',
     tablerName: 'brand-typescript',
     keywords: ['serverless function', 'logic function', 'TypeScript function'],
-    useWhen: 'Representing Twenty serverless or logic functions.',
+    useWhen: 'Representing CRM serverless or logic functions.',
     avoidWhen: 'Representing generic source code or non-TypeScript tools.',
   },
   {
@@ -588,7 +588,7 @@ export const TWENTY_ICON_DICTIONARY = [
     category: 'general',
     iconName: 'IconApps',
     tablerName: 'apps',
-    keywords: ['app', 'application', 'Twenty app'],
+    keywords: ['app', 'application', 'CRM app'],
     useWhen: 'Representing an application or the apps platform.',
     avoidWhen: 'Representing a widget, integration, or one navigation item.',
   },
@@ -616,7 +616,7 @@ export const TWENTY_ICON_DICTIONARY = [
       'admin settings',
     ],
     useWhen:
-      'Representing the Twenty admin panel or instance-level administration.',
+      'Representing the CRM admin panel or instance-level administration.',
     avoidWhen:
       'Representing infrastructure health, server status, or workspace settings.',
   },

@@ -3,6 +3,8 @@ import { promises as fs, statSync } from 'fs';
 import { join } from 'path';
 import { promisify } from 'util';
 
+import { BLOCKED_OUTBOUND_DOMAINS } from 'twenty-shared/utils';
+
 import { YARN_ENGINE_DIRNAME } from 'src/engine/core-modules/application/application-package/constants/yarn-engine-dirname';
 
 const execFilePromise = promisify(execFile);
@@ -26,10 +28,22 @@ export const copyYarnEngineAndBuildDependencies = async (
   try {
     await execFilePromise(
       process.execPath,
-      [localYarnPath, 'workspaces', 'focus', '--all', '--production'],
+      [
+        '--require',
+        join(YARN_ENGINE_DIRNAME, '.yarn/check-destination.cjs'),
+        localYarnPath,
+        'workspaces',
+        'focus',
+        '--all',
+        '--production',
+      ],
       {
         cwd: buildDirectory,
-        env: cleanEnv,
+        env: {
+          ...cleanEnv,
+          YARN_IGNORE_PATH: '1',
+          CRM_YARN_BLOCKED_DOMAINS: JSON.stringify(BLOCKED_OUTBOUND_DOMAINS),
+        },
       },
     );
     // oxlint-disable-next-line typescript/no-explicit-any

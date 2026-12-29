@@ -7,7 +7,12 @@ import { SettingsApplicationScreenshotGallery } from '@/settings/applications/co
 import { styled } from '@linaria/react';
 import { t } from '@lingui/core/macro';
 import { isNonEmptyString } from '@sniptt/guards';
-import { isDefined } from 'twenty-shared/utils';
+import { useCallback } from 'react';
+import {
+  getMarketplaceDisplayAssetUrl,
+  getMarketplaceMarkdownHref,
+  isDefined,
+} from 'twenty-shared/utils';
 import { themeCssVariables } from 'twenty-ui/theme-constants';
 import { getApplicationDescriptionSummary } from '~/pages/settings/applications/utils/getApplicationDescriptionSummary';
 
@@ -142,7 +147,16 @@ export const SettingsApplicationDetailAboutTab = ({
   developerLinks,
   onShare,
 }: SettingsApplicationDetailAboutTabProps) => {
-  const hasScreenshots = isDefined(screenshots) && screenshots.length > 0;
+  const displayScreenshots = (screenshots ?? [])
+    .map((screenshot) => getMarketplaceDisplayAssetUrl(screenshot))
+    .filter(isDefined);
+  const hasScreenshots = displayScreenshots.length > 0;
+
+  const termsUrl = developerLinks?.termsUrl;
+  const transformLinkUrl = useCallback(
+    (href: string) => getMarketplaceMarkdownHref(href, termsUrl),
+    [termsUrl],
+  );
 
   const descriptionSummary = getApplicationDescriptionSummary(description);
 
@@ -185,13 +199,17 @@ export const SettingsApplicationDetailAboutTab = ({
       <StyledMainColumn>
         {hasScreenshots && (
           <SettingsApplicationScreenshotGallery
-            screenshots={screenshots}
+            screenshots={displayScreenshots}
             displayName={displayName}
           />
         )}
         {isDefined(markdownText) && (
           <StyledMarkdownContent>
-            <LazyMarkdownRenderer text={markdownText} noImage />
+            <LazyMarkdownRenderer
+              text={markdownText}
+              noImage
+              linkUrlTransform={transformLinkUrl}
+            />
           </StyledMarkdownContent>
         )}
       </StyledMainColumn>

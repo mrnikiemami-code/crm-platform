@@ -98,7 +98,7 @@ import { SettingsPermissionGuard } from 'src/engine/guards/settings-permission.g
 import { UserAuthGuard } from 'src/engine/guards/user-auth.guard';
 import { WorkspaceAuthGuard } from 'src/engine/guards/workspace-auth.guard';
 import { PermissionsGraphqlApiExceptionFilter } from 'src/engine/metadata-modules/permissions/utils/permissions-graphql-api-exception.filter';
-import { getRequestBaseUrl } from 'src/utils/get-request-base-url.util';
+import { DiscoveryOriginService } from 'src/engine/core-modules/well-known/discovery-origin.service';
 import { streamToBuffer } from 'src/utils/stream-to-buffer';
 
 import { ApiKeyToken } from './dto/api-key-token.dto';
@@ -164,6 +164,7 @@ export class AuthResolver {
     private readonly fileCorePictureService: FileCorePictureService,
     private readonly userSessionService: UserSessionService,
     private readonly userSessionCookieService: UserSessionCookieService,
+    private readonly discoveryOrigin: DiscoveryOriginService,
   ) {}
 
   @UseGuards(CaptchaGuard, PublicEndpointGuard, NoPermissionGuard)
@@ -965,7 +966,7 @@ export class AuthResolver {
       authorizeAppInput,
       user,
       workspace,
-      requestBaseUrl: getRequestBaseUrl(context.req),
+      requestBaseUrl: await this.discoveryOrigin.resolve(context.req),
     });
   }
 

@@ -1,8 +1,10 @@
 import { styled } from '@linaria/react';
 import { msg } from '@lingui/core/macro';
+import { withSourceMessage } from '@/platform/i18n/with-source-message';
 
 import { GitHubMark } from '@/icons';
 import { getServerI18n } from '@/platform/i18n/get-server-i18n';
+import { getWebsiteShellConfig } from '@/platform/website-shell-config';
 import { GRADIENT, HERO_COMPOSITION, mediaUp, spacing } from '@/tokens';
 import { Body, Button, Heading, HeadingPair, SectionShell } from '@/ui';
 
@@ -60,6 +62,7 @@ const VisualStage = styled.div`
 
 export function ReleasesHero() {
   const i18n = getServerI18n();
+  const { github } = getWebsiteShellConfig();
 
   return (
     <SectionShell
@@ -77,19 +80,21 @@ export function ReleasesHero() {
           <BodyMeasure>
             <Body muted size="sm">
               {i18n._(
-                msg`Discover the newest features and improvements in Twenty, the #1 Open Source CRM.`,
+                withSourceMessage(msg`Browse the upstream release archive. Confirm which features are available in your installed CRM version.`, `Browse the upstream release archive. Confirm which features are available in your installed CRM version.`),
               )}
             </Body>
           </BodyMeasure>
         </HeadingPair>
-        <CtaRow>
-          <Button
-            href="https://github.com/twentyhq/twenty/releases"
-            label={i18n._(msg`Technical notes`)}
-            leadingIcon={<GitHubMark size={14} />}
-            variant="outlined"
-          />
-        </CtaRow>
+        {github !== undefined && (
+          <CtaRow>
+            <Button
+              href={github + '/releases'}
+              label={i18n._(msg`Technical notes`)}
+              leadingIcon={<GitHubMark size={14} />}
+              variant="outlined"
+            />
+          </CtaRow>
+        )}
       </IntroStack>
       <VisualStage>
         <ReleasesVisual />

@@ -1,0 +1,30 @@
+name: CRM R13 SDK generated covers
+on:
+  workflow_dispatch:
+  push:
+    branches: ['audit/issue-6-record-access-7fb3f3b98e3']
+    paths:
+      - '.github/workflows/crm-r13-sdk-cover.yml'
+      - 'scripts/check-r13-sdk-cover.mjs'
+      - 'packages/twenty-sdk/src/cli/utilities/build/cover/**'
+permissions:
+  contents: read
+jobs:
+  sdk-cover:
+    if: github.repository == 'mrnikiemami-code/crm-platform' && github.ref == 'refs/heads/audit/issue-6-record-access-7fb3f3b98e3'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - run: git config --global core.symlinks false
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - name: Install isolated lockfile-matched renderer dependencies
+        run: |
+          npm install --prefix "$RUNNER_TEMP/r13-sdk" --ignore-scripts --no-fund --no-audit esbuild@0.28.2 sharp@0.35.4 @sniptt/guards@0.2.0
+          cp scripts/check-r13-sdk-cover.mjs "$RUNNER_TEMP/r13-sdk/"
+      - name: Actual SDK Sharp image and manifest contract
+        run: node "$RUNNER_TEMP/r13-sdk/check-r13-sdk-cover.mjs" "$GITHUB_WORKSPACE"

@@ -38,7 +38,7 @@ Use English labels and prose. Keep user-provided names, record values, emails, U
 Link records back to their original Twenty context whenever the workspace origin and record identity are known.
 
 - Build record links with the Twenty show-page path: `/object/:objectNameSingular/:objectRecordId`.
-- For absolute links, combine the workspace origin with that path, for example `https://example.twenty.com/object/person/record-id`.
+- For absolute links, combine the workspace origin with that path, for example `https://crm.example.com/object/person/record-id`.
 - Use `recordReferences` from MCP responses when available to get `objectNameSingular`, `recordId`, and `displayName`.
 - If `recordReferences` is missing, use the record's `id` and the object name from the tool that returned it.
 - Prefer linking the record display name in tables and summaries instead of adding a raw ID column.
@@ -122,8 +122,8 @@ I found 5 recent opportunities, sorted by last updated date.
 
 | Name | Stage | Amount | Last updated |
 | :--- | :--- | ---: | :--- |
-| [Acme renewal](https://example.twenty.com/object/opportunity/record-id-1) | Negotiation | EUR 12,450 | May 5, 2026, 11:43 AM |
-| [Globex expansion](https://example.twenty.com/object/opportunity/record-id-2) | Discovery | EUR 8,000 | May 4, 2026, 4:10 PM |
+| [Acme renewal](https://crm.example.com/object/opportunity/record-id-1) | Negotiation | EUR 12,450 | May 5, 2026, 11:43 AM |
+| [Globex expansion](https://crm.example.com/object/opportunity/record-id-2) | Discovery | EUR 8,000 | May 4, 2026, 4:10 PM |
 ```
 
 ### Labeled block
@@ -131,7 +131,7 @@ I found 5 recent opportunities, sorted by last updated date.
 Use a labeled block for one important record:
 
 ```markdown
-**[Acme renewal](https://example.twenty.com/object/opportunity/record-id-1)**
+**[Acme renewal](https://crm.example.com/object/opportunity/record-id-1)**
 
 - Stage: Negotiation
 - Amount: EUR 12,450

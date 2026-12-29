@@ -1,3 +1,5 @@
+import { isBlockedOutboundHost } from 'twenty-shared/utils';
+
 // RFC 6749 redirect URI validation: must be absolute, HTTPS (except localhost), no fragments
 // Custom URI schemes (cursor://, vscode://) allowed for desktop app OAuth flows
 const ALLOWED_CUSTOM_SCHEMES = ['cursor:', 'vscode:', 'code:'];
@@ -11,6 +13,10 @@ export const validateRedirectUri = (
     parsed = new URL(uri);
   } catch {
     return { valid: false, reason: `Invalid redirect URI: ${uri}` };
+  }
+
+  if (isBlockedOutboundHost(parsed.hostname)) {
+    return { valid: false, reason: 'Redirect destination is not permitted' };
   }
 
   const isLocalhost =

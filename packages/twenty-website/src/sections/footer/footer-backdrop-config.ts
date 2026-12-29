@@ -2,13 +2,13 @@ import { paletteColorNumber } from '@/tokens';
 
 import { type HalftoneModelProps } from '@/platform/visuals/rigs/HalftoneModel';
 
-// The authored footer model: charcoal rows breathing on the black stage,
+// The CRM mark: charcoal rows breathing on the black stage,
 // held at its baked pose (the old hook's drag handler is authored-disabled).
 export const FOOTER_BACKDROP: Pick<
   HalftoneModelProps,
   'modelUrl' | 'settings' | 'initialPose'
 > = {
-  modelUrl: '/models/footer.glb',
+  modelUrl: '/models/crm-mark.glb',
   settings: {
     previewDistance: 4,
     lighting: {

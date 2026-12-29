@@ -19,11 +19,6 @@ import { type Tool } from 'src/engine/core-modules/tool/types/tool.type';
  * HTTP client, no retry, no API key and no fallback: the content is compiled into
  * this build, so the search works with the network entirely unavailable and
  * cannot leak a query to a third party.
- *
- * This deliberately replaces the previous implementation, which POSTed to
- * `twenty-help-search.com` and, when Mintlify credentials were configured, to
- * `api-dsc.mintlify.com`. Those settings may still exist in a workspace; they are
- * now unused, and a stale key can never cause an outbound request.
  */
 @Injectable()
 export class SearchHelpCenterTool implements Tool {

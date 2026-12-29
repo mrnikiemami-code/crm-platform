@@ -4,8 +4,6 @@ import path from 'node:path';
 import {
   PLUGIN_ROOT,
   REPO_ROOT,
-  PUBLIC_DOCS_MCP_SERVER_NAME,
-  PUBLIC_DOCS_MCP_URL,
   VALID_CAPABILITIES,
   VALID_CATEGORIES,
   SHORT_DESCRIPTION_MAX,
@@ -27,7 +25,7 @@ const assertJsonMetadata = (fail) => {
   }
 
   if (!packageJson?.files?.includes('.mcp.json')) {
-    fail('package.json files must include .mcp.json for the public docs MCP server');
+    fail('package.json files must include .mcp.json for the empty server registry');
   }
 
   if (!packageJson?.files?.includes('references')) {
@@ -43,26 +41,8 @@ const assertJsonMetadata = (fail) => {
   if (!servers || typeof servers !== 'object' || Array.isArray(servers)) {
     fail('.mcp.json must declare an mcpServers object');
   } else {
-    const serverNames = Object.keys(servers);
-
-    if (serverNames.length !== 1 || serverNames[0] !== PUBLIC_DOCS_MCP_SERVER_NAME) {
-      fail(`.mcp.json must only declare ${PUBLIC_DOCS_MCP_SERVER_NAME}`);
-    }
-
-    const docsServer = servers[PUBLIC_DOCS_MCP_SERVER_NAME];
-
-    if (!docsServer || typeof docsServer !== 'object' || Array.isArray(docsServer)) {
-      fail(`${PUBLIC_DOCS_MCP_SERVER_NAME} must be an object`);
-    } else {
-      const docsServerKeys = Object.keys(docsServer);
-
-      if (docsServerKeys.length !== 1 || docsServerKeys[0] !== 'url') {
-        fail(`${PUBLIC_DOCS_MCP_SERVER_NAME} must only declare a url`);
-      }
-
-      if (docsServer.url !== PUBLIC_DOCS_MCP_URL) {
-        fail(`${PUBLIC_DOCS_MCP_SERVER_NAME} url must be ${PUBLIC_DOCS_MCP_URL}`);
-      }
+    if (Object.keys(servers).length !== 0) {
+      fail('.mcp.json must not bundle MCP servers');
     }
   }
 
@@ -149,9 +129,6 @@ const assertInterfaceFields = (fail) => {
     'longDescription',
     'developerName',
     'category',
-    'websiteURL',
-    'privacyPolicyURL',
-    'termsOfServiceURL',
     'brandColor',
     'logo',
     'composerIcon',

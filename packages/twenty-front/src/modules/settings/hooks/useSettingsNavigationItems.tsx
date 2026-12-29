@@ -6,7 +6,7 @@ import { billingState } from '@/client-config/states/billingState';
 import { usePermissionFlagMap } from '@/settings/roles/hooks/usePermissionFlagMap';
 import { IS_CALENDAR_FEATURE_ENABLED } from '@/settings/constants/IsCalendarFeatureEnabled';
 import { IS_APPLICATIONS_SETTINGS_ENABLED } from '@/settings/constants/IsApplicationsSettingsEnabled';
-import { IS_TWENTY_PROMO_ENABLED } from '@/settings/constants/IsTwentyPromoEnabled';
+import { IS_UPSTREAM_PROMO_ENABLED } from '@/settings/constants/IsUpstreamPromoEnabled';
 import {
   type NavigationDrawerItemIndentationLevel,
   type NavigationDrawerItemModifier,
@@ -189,7 +189,7 @@ const useSettingsNavigationItems = (): SettingsNavigationSection[] => {
           path: SettingsPath.Community,
           Icon: IconUsers,
           isHidden:
-            !IS_TWENTY_PROMO_ENABLED ||
+            !IS_UPSTREAM_PROMO_ENABLED ||
             !permissionMap[PermissionFlagType.WORKSPACE],
         },
         {

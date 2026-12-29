@@ -1,11 +1,14 @@
 import { Injectable, Logger } from '@nestjs/common';
 
-import axios from 'axios';
 import { type Manifest } from 'twenty-shared/application';
 import { isDefined } from 'twenty-shared/utils';
 import { z } from 'zod';
 
 import { buildRegistryCdnUrl } from 'src/engine/core-modules/application/application-marketplace/utils/build-registry-cdn-url.util';
+import { buildRegistrySearchUrl } from 'src/engine/core-modules/application/application-marketplace/utils/build-registry-search-url.util';
+import { getRegistryHttpClientOptions } from 'src/engine/core-modules/application/application-marketplace/utils/get-registry-http-client-options.util';
+import { getRegistryWebsiteUrl } from 'src/engine/core-modules/application/application-marketplace/utils/get-registry-website-url.util';
+import { SecureHttpClientService } from 'src/engine/core-modules/secure-http-client/secure-http-client.service';
 import { TwentyConfigService } from 'src/engine/core-modules/twenty-config/twenty-config.service';
 
 const MAX_REGISTRY_ASSET_SIZE_BYTES = 10 * 1024 * 1024; // 10Mb
@@ -50,23 +53,30 @@ type RegistrySearchResult = z.infer<typeof registrySearchResultSchema>;
 export class MarketplaceService {
   private readonly logger = new Logger(MarketplaceService.name);
 
-  constructor(private readonly twentyConfigService: TwentyConfigService) {}
+  constructor(
+    private readonly twentyConfigService: TwentyConfigService,
+    private readonly secureHttpClientService: SecureHttpClientService,
+  ) {}
+
+  private getRegistryClient() {
+    return this.secureHttpClientService.getHttpClient(
+      getRegistryHttpClientOptions(),
+    );
+  }
 
   async fetchManifestFromRegistryCdn(
     packageName: string,
     version: string,
   ): Promise<Manifest | null> {
-    const cdnBaseUrl = this.twentyConfigService.get('APP_REGISTRY_CDN_URL');
-    const url = buildRegistryCdnUrl({
-      cdnBaseUrl,
-      packageName,
-      version,
-      filePath: 'manifest.json',
-    });
-
     try {
-      const { data } = await axios.get(url, {
-        headers: { 'User-Agent': 'Twenty-Marketplace' },
+      const url = buildRegistryCdnUrl({
+        cdnBaseUrl: this.twentyConfigService.get('APP_REGISTRY_CDN_URL'),
+        packageName,
+        version,
+        filePath: 'manifest.json',
+      });
+
+      const { data } = await this.getRegistryClient().get(url, {
         timeout: 5_000,
       });
 
@@ -76,9 +86,7 @@ export class MarketplaceService {
 
       return data as Manifest;
     } catch {
-      this.logger.debug(
-        `Could not fetch manifest from CDN for ${packageName}@${version}`,
-      );
+      this.logger.debug('Could not fetch manifest from the configured CDN');
 
       return null;
     }
@@ -89,17 +97,15 @@ export class MarketplaceService {
     version: string,
     filePath: string,
   ): Promise<Buffer | null> {
-    const cdnBaseUrl = this.twentyConfigService.get('APP_REGISTRY_CDN_URL');
-    const url = buildRegistryCdnUrl({
-      cdnBaseUrl,
-      packageName,
-      version,
-      filePath,
-    });
-
     try {
-      const { data } = await axios.get<ArrayBuffer>(url, {
-        headers: { 'User-Agent': 'Twenty-Marketplace' },
+      const url = buildRegistryCdnUrl({
+        cdnBaseUrl: this.twentyConfigService.get('APP_REGISTRY_CDN_URL'),
+        packageName,
+        version,
+        filePath,
+      });
+
+      const { data } = await this.getRegistryClient().get<ArrayBuffer>(url, {
         timeout: 10_000,
         responseType: 'arraybuffer',
         maxContentLength: MAX_REGISTRY_ASSET_SIZE_BYTES,
@@ -107,9 +113,7 @@ export class MarketplaceService {
 
       return Buffer.from(data);
     } catch {
-      this.logger.debug(
-        `Could not fetch asset "${filePath}" from CDN for ${packageName}@${version}`,
-      );
+      this.logger.debug('Could not fetch asset from the configured CDN');
 
       return null;
     }
@@ -117,6 +121,7 @@ export class MarketplaceService {
 
   async fetchAppsFromRegistry(): Promise<RegistryPackageInfo[]> {
     const registryUrl = this.twentyConfigService.get('APP_REGISTRY_URL');
+    const keyword = this.twentyConfigService.get('APP_REGISTRY_SEARCH_KEYWORD');
     const packageInfoByName = new Map<string, RegistryPackageInfo>();
 
     for (
@@ -127,6 +132,7 @@ export class MarketplaceService {
       const from = pageIndex * REGISTRY_SEARCH_PAGE_SIZE;
       const searchResult = await this.fetchRegistrySearchPage(
         registryUrl,
+        keyword,
         from,
       );
 
@@ -145,7 +151,7 @@ export class MarketplaceService {
             version,
             description: description ?? '',
             author: author?.name ?? 'Unknown',
-            websiteUrl: links?.homepage ?? links?.npm,
+            websiteUrl: getRegistryWebsiteUrl(links?.homepage, links?.npm),
           });
         }
       }
@@ -171,13 +177,18 @@ export class MarketplaceService {
 
   private async fetchRegistrySearchPage(
     registryUrl: string,
+    keyword: string,
     from: number,
   ): Promise<RegistrySearchResult | null> {
     try {
-      const { data } = await axios.get(
-        `${registryUrl}/-/v1/search?text=keywords:twenty-app&size=${REGISTRY_SEARCH_PAGE_SIZE}&from=${from}`,
+      const { data } = await this.getRegistryClient().get(
+        buildRegistrySearchUrl({
+          registryUrl,
+          keyword,
+          size: REGISTRY_SEARCH_PAGE_SIZE,
+          from,
+        }),
         {
-          headers: { 'User-Agent': 'Twenty-Marketplace' },
           timeout: 10_000,
         },
       );
@@ -193,10 +204,9 @@ export class MarketplaceService {
       }
 
       return parsed.data;
-    } catch (error) {
-      this.logger.warn(
-        `Failed to fetch apps from registry ${registryUrl}: ${error instanceof Error ? error.message : String(error)}`,
-      );
+    } catch {
+      // Neither registry URLs nor raw transport errors belong in logs.
+      this.logger.warn('Failed to fetch apps from the configured registry');
 
       return null;
     }

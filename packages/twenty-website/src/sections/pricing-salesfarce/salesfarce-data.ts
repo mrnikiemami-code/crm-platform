@@ -1,11 +1,15 @@
 import { msg } from '@lingui/core/macro';
+import { withSourceMessage } from '@/platform/i18n/with-source-message';
 
 import { type SalesfarceDataType } from './salesfarce-types';
 
 const SALESFARCE_POPUP_TITLE = msg`Good choice!`;
 
 export const SALESFARCE_DATA: SalesfarceDataType = {
-  body: msg`Feature-by-feature price checks against the CRMs you're probably comparing us with. Sources included.`,
+  body: withSourceMessage(
+    msg`Illustrative cost scenarios, with historical reference figures and sources. Not live quotes or current offers.`,
+    `Illustrative cost scenarios, with historical reference figures and sources. Not live quotes or current offers.`,
+  ),
   pricing: {
     addons: [
       {

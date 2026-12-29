@@ -31,7 +31,7 @@ const WORKSPACE_CUSTOM_APPLICATION_UNIVERSAL_IDENTIFIER =
   '20202020-aaaa-4aaa-8aaa-000000000001';
 
 describe('getRecordImageIdentifier', () => {
-  it('resolves a LINKS image identifier to a favicon url', async () => {
+  it('ignores legacy opt-in for external favicons', async () => {
     const domainNameField = getFlatFieldMetadataMock({
       universalIdentifier: 'domain-ui',
       objectMetadataId: 'company-id',
@@ -47,16 +47,16 @@ describe('getRecordImageIdentifier', () => {
     });
 
     const result = await getRecordImageIdentifier({
-      record: { domainName: { primaryLinkUrl: 'twenty.com' } },
+      record: { domainName: { primaryLinkUrl: 'example.com' } },
       flatObjectMetadata: company,
       flatFieldMetadataMaps: buildFieldMaps([domainNameField]),
-      allowRequestsToTwentyIcons: true,
+      allowExternalCompanyIcons: true,
     });
 
-    expect(result).toBe('https://twenty-icons.com/twenty.com');
+    expect(result).toBe(null);
   });
 
-  it('returns null for a LINKS image identifier when twenty-icons requests are disabled', async () => {
+  it('returns null for a LINKS image identifier when remote requests are disabled', async () => {
     const domainNameField = getFlatFieldMetadataMock({
       universalIdentifier: 'domain-ui',
       objectMetadataId: 'company-id',
@@ -72,10 +72,10 @@ describe('getRecordImageIdentifier', () => {
     });
 
     const result = await getRecordImageIdentifier({
-      record: { domainName: { primaryLinkUrl: 'twenty.com' } },
+      record: { domainName: { primaryLinkUrl: 'example.com' } },
       flatObjectMetadata: company,
       flatFieldMetadataMaps: buildFieldMaps([domainNameField]),
-      allowRequestsToTwentyIcons: false,
+      allowExternalCompanyIcons: false,
     });
 
     expect(result).toBe(null);
@@ -100,7 +100,7 @@ describe('getRecordImageIdentifier', () => {
       record: { avatarFile: [{ fileId: 'file-1' }] },
       flatObjectMetadata: person,
       flatFieldMetadataMaps: buildFieldMaps([avatarFileField]),
-      allowRequestsToTwentyIcons: true,
+      allowExternalCompanyIcons: true,
       signUrl,
     });
 
@@ -126,7 +126,7 @@ describe('getRecordImageIdentifier', () => {
       record: { avatarFile: [{ fileId: 'file-1' }] },
       flatObjectMetadata: person,
       flatFieldMetadataMaps: buildFieldMaps([avatarFileField]),
-      allowRequestsToTwentyIcons: true,
+      allowExternalCompanyIcons: true,
     });
 
     expect(result).toBe(null);
@@ -145,7 +145,7 @@ describe('getRecordImageIdentifier', () => {
       objectMetadataId: 'custom-id',
       id: 'domain-id',
       name: 'domainName',
-      type: FieldMetadataType.LINKS,
+      type: FieldMetadataType.FILES,
     });
     const customObject = getFlatObjectMetadataMock({
       universalIdentifier: 'custom-ui',
@@ -162,14 +162,15 @@ describe('getRecordImageIdentifier', () => {
     const result = await getRecordImageIdentifier({
       record: {
         baseText: 'ignored',
-        domainName: { primaryLinkUrl: 'acme.com' },
+        domainName: [{ fileId: 'override-file' }],
       },
       flatObjectMetadata: customObject,
       flatFieldMetadataMaps: buildFieldMaps([baseTextField, domainNameField]),
-      allowRequestsToTwentyIcons: true,
+      allowExternalCompanyIcons: true,
+      signUrl,
     });
 
-    expect(result).toBe('https://twenty-icons.com/acme.com');
+    expect(result).toBe(`signed:${FileFolder.FilesField}:override-file`);
   });
 
   it('respects an explicit null override (cleared image identifier)', async () => {
@@ -196,7 +197,7 @@ describe('getRecordImageIdentifier', () => {
       record: { domainName: { primaryLinkUrl: 'acme.com' } },
       flatObjectMetadata: customObject,
       flatFieldMetadataMaps: buildFieldMaps([domainNameField]),
-      allowRequestsToTwentyIcons: true,
+      allowExternalCompanyIcons: true,
     });
 
     expect(result).toBe(null);
@@ -214,7 +215,7 @@ describe('getRecordImageIdentifier', () => {
       record: {},
       flatObjectMetadata: customObject,
       flatFieldMetadataMaps: buildFieldMaps([]),
-      allowRequestsToTwentyIcons: true,
+      allowExternalCompanyIcons: true,
     });
 
     expect(result).toBe(null);
@@ -234,7 +235,7 @@ describe('getRecordImageIdentifier', () => {
       },
       flatObjectMetadata: workspaceMember,
       flatFieldMetadataMaps: buildFieldMaps([]),
-      allowRequestsToTwentyIcons: true,
+      allowExternalCompanyIcons: true,
       signUrl,
     });
 

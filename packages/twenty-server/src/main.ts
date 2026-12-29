@@ -1,3 +1,5 @@
+import './block-upstream-hosts';
+
 import { NestFactory } from '@nestjs/core';
 import { type NestExpressApplication } from '@nestjs/platform-express';
 

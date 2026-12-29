@@ -80,10 +80,9 @@ const BASE_TABLE_ROWS: ReadonlyArray<TableRow> = [
 const EXPANDED_TABLE_ROWS: ReadonlyArray<TableRow> = [
   ...BASE_TABLE_ROWS,
   {
-    company: 'Twenty',
-    domain: 'twenty.com',
+    company: 'Example CRM',
+    domain: 'example.com',
     isNew: true,
-    logoSrc: sharedAssetUrls.companyLogoForDomain('twenty.com'),
     status: 'Customer',
   },
   {

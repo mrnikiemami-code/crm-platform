@@ -6,10 +6,9 @@ import {
   StyledLabelWrapper,
 } from '@/ui/navigation/navigation-drawer/components/MultiWorkspaceDropdown/internal/MultiWorkspacesDropdownStyles';
 import { NavigationDrawerAnimatedCollapseWrapper } from '@/ui/navigation/navigation-drawer/components/NavigationDrawerAnimatedCollapseWrapper';
-import { DEFAULT_WORKSPACE_LOGO } from '@/ui/navigation/navigation-drawer/constants/DefaultWorkspaceLogo';
 import { useIsNavigationDrawerContentExpanded } from '@/navigation/hooks/useIsNavigationDrawerContentExpanded';
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
-import { getAbsoluteImageUrl } from '~/utils/image/getAbsoluteImageUrl';
+import { getWorkspaceLogoUrl } from '~/utils/image/getAbsoluteImageUrl';
 import { useContext } from 'react';
 import { Avatar } from 'twenty-ui/primitives/data-display';
 import { ThemeContext } from 'twenty-ui/theme-constants';
@@ -35,9 +34,7 @@ export const MultiWorkspaceDropdownClickableComponent = ({
     >
       <Avatar
         name={currentWorkspace?.displayName || ''}
-        src={getAbsoluteImageUrl(
-          currentWorkspace?.logo ?? DEFAULT_WORKSPACE_LOGO,
-        )}
+        src={getWorkspaceLogoUrl(currentWorkspace?.logo)}
       />
       {!shouldHideLabel && (
         <>

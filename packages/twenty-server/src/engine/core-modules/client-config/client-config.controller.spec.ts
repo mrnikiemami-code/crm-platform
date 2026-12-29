@@ -111,7 +111,7 @@ describe('ClientConfigController', () => {
         isBookCallOnboardingStepEnabled: false,
         isCompanyEnrichmentEnabled: false,
         isTwoFactorAuthenticationEnabled: false,
-        allowRequestsToTwentyIcons: true,
+        allowRequestsToTwentyIcons: false,
         isCloudflareIntegrationEnabled: false,
         isClickHouseConfigured: false,
         isWorkspaceSchemaDDLLocked: false,

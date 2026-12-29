@@ -1,17 +1,7 @@
-import { Img } from 'react-email';
+import { Text } from 'react-email';
 
-const logoStyle = {
-  marginBottom: '40px',
-};
-
-export const Logo = () => {
-  return (
-    <Img
-      src="https://app.twenty.com/images/icons/windows11/Square150x150Logo.scale-100.png"
-      alt="Twenty logo"
-      width="40"
-      height="40"
-      style={logoStyle}
-    />
-  );
-};
+export const Logo = () => (
+  <Text style={{ marginBottom: '40px', fontWeight: 700, fontSize: '22px' }}>
+    CRM
+  </Text>
+);
