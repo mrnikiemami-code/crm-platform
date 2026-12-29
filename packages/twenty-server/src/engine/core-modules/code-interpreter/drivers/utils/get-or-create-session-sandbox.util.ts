@@ -42,8 +42,10 @@ export const listSandboxesForSession = async (
   return sandboxes.filter(
     (sandbox) =>
       sandbox.metadata?.[metadataKey] === sessionId &&
-      (sandbox.metadata?.[LEGACY_SESSION_SANDBOX_METADATA_KEY] ?? sessionId) === sessionId &&
-      (sandbox.metadata?.[SESSION_SANDBOX_METADATA_KEY] ?? sessionId) === sessionId,
+      (sandbox.metadata?.[LEGACY_SESSION_SANDBOX_METADATA_KEY] ?? sessionId) ===
+        sessionId &&
+      (sandbox.metadata?.[SESSION_SANDBOX_METADATA_KEY] ?? sessionId) ===
+        sessionId,
   );
 };
 
@@ -106,47 +108,49 @@ export const getOrCreateSessionSandbox = async ({
   // auto-pauses, so take the larger of the two.
   const aliveTimeoutMs = Math.max(timeoutMs, idleTimeoutMs);
 
-  const active = await listSandboxesForSession(
-    sandboxApi,
-    apiKey,
-    sessionId,
-  );
+  // Prefer the new tag, but a stale/unconnectable new candidate must not
+  // hide a still-live legacy session. Never connect to the same ID twice.
+  const attemptedIds = new Set<string>();
 
-  const sessionSandboxes = active.length
-    ? active
-    : await listSandboxesForSession(
-        sandboxApi,
-        apiKey,
-        sessionId,
-        LEGACY_SESSION_SANDBOX_METADATA_KEY,
-      );
-
-  let reusedSandbox: Sandbox | undefined;
-  let reusedSandboxId: string | undefined;
-
-  for (const { sandboxId } of sessionSandboxes) {
-    const sandbox = await connectAndKeepAlive(
+  for (const metadataKey of [
+    SESSION_SANDBOX_METADATA_KEY,
+    LEGACY_SESSION_SANDBOX_METADATA_KEY,
+  ]) {
+    const sessionSandboxes = await listSandboxesForSession(
       sandboxApi,
       apiKey,
-      sandboxId,
-      aliveTimeoutMs,
+      sessionId,
+      metadataKey,
     );
 
-    if (isDefined(sandbox)) {
-      reusedSandbox = sandbox;
-      reusedSandboxId = sandboxId;
-      break;
+    for (const { sandboxId } of sessionSandboxes) {
+      if (attemptedIds.has(sandboxId)) {
+        continue;
+      }
+
+      attemptedIds.add(sandboxId);
+
+      const sandbox = await connectAndKeepAlive(
+        sandboxApi,
+        apiKey,
+        sandboxId,
+        aliveTimeoutMs,
+      );
+
+      if (!isDefined(sandbox)) {
+        continue;
+      }
+
+      await Promise.all(
+        sessionSandboxes
+          .filter((candidate) => candidate.sandboxId !== sandboxId)
+          .map((candidate) =>
+            killSandboxById(sandboxApi, apiKey, candidate.sandboxId),
+          ),
+      );
+
+      return { sandbox, isReused: true };
     }
-  }
-
-  if (isDefined(reusedSandbox)) {
-    await Promise.all(
-      sessionSandboxes
-        .filter(({ sandboxId }) => sandboxId !== reusedSandboxId)
-        .map(({ sandboxId }) => killSandboxById(sandboxApi, apiKey, sandboxId)),
-    );
-
-    return { sandbox: reusedSandbox, isReused: true };
   }
 
   const sandbox = await createSessionSandbox(

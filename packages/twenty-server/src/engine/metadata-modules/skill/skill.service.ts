@@ -11,6 +11,7 @@ import { fromCreateSkillInputToUniversalFlatSkillToCreate } from 'src/engine/met
 import { fromDeleteSkillInputToFlatSkillOrThrow } from 'src/engine/metadata-modules/flat-skill/utils/from-delete-skill-input-to-flat-skill-or-throw.util';
 import { fromFlatSkillToSkillDto } from 'src/engine/metadata-modules/flat-skill/utils/from-flat-skill-to-skill-dto.util';
 import { fromUpdateSkillInputToFlatSkillToUpdateOrThrow } from 'src/engine/metadata-modules/flat-skill/utils/from-update-skill-input-to-flat-skill-to-update-or-throw.util';
+import { resolveStandardPythonSkill } from 'src/engine/metadata-modules/flat-skill/utils/resolve-standard-python-skill.util';
 import { type CreateSkillInput } from 'src/engine/metadata-modules/skill/dtos/create-skill.input';
 import { type SkillDTO } from 'src/engine/metadata-modules/skill/dtos/skill.dto';
 import { type UpdateSkillInput } from 'src/engine/metadata-modules/skill/dtos/update-skill.input';
@@ -240,7 +241,8 @@ export class SkillService {
     return Object.values(flatSkillMaps.byUniversalIdentifier)
       .filter(isDefined)
       .filter((flatSkill) => flatSkill.isActive)
-      .sort((a, b) => a.label.localeCompare(b.label));
+      .sort((a, b) => a.label.localeCompare(b.label))
+      .map(resolveStandardPythonSkill);
   }
 
   async findFlatSkillsByNames(
@@ -263,7 +265,8 @@ export class SkillService {
       .filter(isDefined)
       .filter(
         (flatSkill) => names.includes(flatSkill.name) && flatSkill.isActive,
-      );
+      )
+      .map(resolveStandardPythonSkill);
   }
 
   async findFlatSkillsByIds(
@@ -284,7 +287,8 @@ export class SkillService {
 
     return Object.values(flatSkillMaps.byUniversalIdentifier)
       .filter(isDefined)
-      .filter((flatSkill) => ids.includes(flatSkill.id) && flatSkill.isActive);
+      .filter((flatSkill) => ids.includes(flatSkill.id) && flatSkill.isActive)
+      .map(resolveStandardPythonSkill);
   }
 
   async activate(id: string, workspaceId: string): Promise<SkillDTO> {

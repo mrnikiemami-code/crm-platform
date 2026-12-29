@@ -1,7 +1,5 @@
 import { type Sandbox } from '@e2b/code-interpreter';
 
-import { isDefined } from 'twenty-shared/utils';
-
 import {
   LEGACY_SESSION_SANDBOX_METADATA_KEY,
   SESSION_SANDBOX_METADATA_KEY,
@@ -28,13 +26,19 @@ export const sweepExpiredSessionSandboxes = async (
 
   const expiredBefore = Date.now() - maxAgeMs;
 
-  const expiredSandboxes = sandboxes.filter(
-    (sandbox) =>
-      (isDefined(sandbox.metadata?.[SESSION_SANDBOX_METADATA_KEY]) ||
-        isDefined(sandbox.metadata?.[LEGACY_SESSION_SANDBOX_METADATA_KEY])) &&
+  const expiredSandboxes = sandboxes.filter((sandbox) => {
+    const current = sandbox.metadata?.[SESSION_SANDBOX_METADATA_KEY];
+    const legacy = sandbox.metadata?.[LEGACY_SESSION_SANDBOX_METADATA_KEY];
+    const sessionId = current ?? legacy;
+
+    return (
+      typeof sessionId === 'string' &&
+      sessionId.length > 0 &&
+      (current === undefined || legacy === undefined || current === legacy) &&
       // startedAt is typed as Date but comes back as an ISO string at runtime.
-      new Date(sandbox.startedAt).getTime() < expiredBefore,
-  );
+      new Date(sandbox.startedAt).getTime() < expiredBefore
+    );
+  });
 
   await Promise.all(
     expiredSandboxes.map((sandbox) =>
