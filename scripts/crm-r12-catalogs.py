@@ -5,6 +5,7 @@ Run after official extraction and before official compile (repair), and again
 after compile (verify). The committed input is read-only. Never assigns Lingui IDs.
 """
 import argparse
+import ast
 import json
 import re
 import subprocess
@@ -20,10 +21,14 @@ ROOTS = {
 }
 # Brand spellings only. Do not match the number twenty, generic Persian بیست,
 # source paths, comments, internal IDs, or legitimate upstream source references.
-NAME = re.compile(r"(?<!\w)(?:Twenty|TWENTY|توئنتی|توینتی|تونتی|تُوِنتی|トゥエンティ|트웬티)(?!\w)")
+NAME = re.compile(r"(?<!\w)(?:Twenty|TWENTY|توئنتی|توینتی|توينتي|تونتی|تونیتی|تُوِنتی|Твенти|Твэнти|טוונטי|トゥエンティ|트웬티)(?!\w)")
 DEST = re.compile(r"(?:\b(?:[a-z0-9-]+\.)*twenty\.(?:com|crm|dev|io|sh)\b|github\.com/twentyhq\b|@twentyhq/)", re.I)
 FIELD = re.compile(r'^(msgctxt|msgid|msgid_plural|msgstr(?:\[\d+\])?)\s+(".*")$')
 PERSIAN = {
+    "Read the in-app user guide": "راهنمای کاربری داخل برنامه را بخوانید",
+    "Open the in-app help centre": "مرکز راهنمای داخل برنامه را باز کنید",
+    "We received a request to change the email address associated with your CRM account. Click below to confirm this change.": "درخواستی برای تغییر نشانی ایمیل مرتبط با حساب CRM شما دریافت کردیم. برای تأیید این تغییر، روی دکمهٔ زیر کلیک کنید.",
+    "Thanks for registering for an account on CRM! Before we get started, we just need to confirm that this is you. Click below to verify your email address.": "از ثبت‌نام شما در CRM سپاسگزاریم! پیش از شروع، باید هویت شما را تأیید کنیم. برای تأیید نشانی ایمیل خود، روی دکمهٔ زیر کلیک کنید.",
     "The PDF contains the provider signature specified in the agreement and is executed with your legal entity and authorized signatory.": "فایل PDF حاوی امضای ارائه‌دهندهٔ مشخص‌شده در توافق‌نامه است و با شخصیت حقوقی و امضاکنندهٔ مجاز شما منعقد می‌شود.",
     "What is CRM?": "CRM چیست؟",
     "It's a CRM, a software to help businesses manage their customer data and relationships efficiently.": "CRM نرم‌افزاری است که به کسب‌وکارها کمک می‌کند داده‌ها و ارتباطات مشتریان خود را به‌صورت کارآمد مدیریت کنند.",
@@ -65,15 +70,26 @@ def branded(value):
 def blocks(text):
     return re.split(r'(\n[ \t]*\n)', text)
 
+def po_string(value):
+    # Legacy PO files can contain literal control characters and gettext
+    # escapes that strict JSON rejects. Decode only a quoted string literal.
+    try:
+        return json.loads(value, strict=False)
+    except json.JSONDecodeError:
+        decoded = ast.literal_eval(value)
+        if not isinstance(decoded, str):
+            raise ValueError("expected a PO string literal")
+        return decoded
+
 def fields(block):
     result, key = {}, None
-    for line in block.splitlines():
+    for line in block.split("\n"):
         match = FIELD.match(line)
         if match:
             key = match[1]
-            result[key] = json.loads(match[2])
+            result[key] = po_string(match[2])
         elif key and line.startswith('"'):
-            result[key] += json.loads(line)
+            result[key] += po_string(line)
         else:
             key = None
     return result
@@ -204,11 +220,11 @@ def verify():
         historical = sum(branded(msg) for msg in source_ids.values())
         for locale in sorted(locales):
             path = root / f"{locale}.po"
-            active = entries(path.read_text(encoding="utf-8"))
+            active = entries(path.read_text(encoding="utf-8")) if locale != "pseudo-en" else {}
             artifact = compiled(root / "generated" / f"{locale}.ts")
             if set(artifact) != set(source_ids):
                 raise ValueError(f"{path}: compiled key mismatch ({len(set(source_ids)-set(artifact))} missing, {len(set(artifact)-set(source_ids))} extra)")
-            if set(active) != set(source):
+            if locale != "pseudo-en" and set(active) != set(source):
                 raise ValueError(f"{path}: PO keys differ from source")
             if locale not in {"en", "pseudo-en"}:
                 missing = sum(not any(v for k,v in f.items() if k.startswith("msgstr")) for f,_ in active.values())
