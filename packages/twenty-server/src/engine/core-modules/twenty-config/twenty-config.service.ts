@@ -4,6 +4,7 @@ import { isString } from 'class-validator';
 import { type LoggerOptions } from 'typeorm/logger/LoggerOptions';
 
 import { ConfigVariables } from 'src/engine/core-modules/twenty-config/config-variables';
+import { CRM_ENTERPRISE_ENABLED } from 'src/engine/core-modules/twenty-config/constants/crm-enterprise-distribution.constant';
 import { CONFIG_VARIABLES_MASKING_CONFIG } from 'src/engine/core-modules/twenty-config/constants/config-variables-masking-config';
 import { type ConfigVariablesMetadataOptions } from 'src/engine/core-modules/twenty-config/decorators/config-variables-metadata.decorator';
 import { DatabaseConfigDriver } from 'src/engine/core-modules/twenty-config/drivers/database-config.driver';
@@ -55,6 +56,16 @@ export class TwentyConfigService {
 
   get<T extends keyof ConfigVariables>(key: T): ConfigVariables[T] {
     // Distribution policy takes precedence over both DB and environment values.
+    if (!CRM_ENTERPRISE_ENABLED) {
+      if (key === 'IS_BILLING_ENABLED') {
+        return false as ConfigVariables[T];
+      }
+
+      if (key === 'ENTERPRISE_KEY' || key === 'ENTERPRISE_VALIDITY_TOKEN') {
+        return '' as ConfigVariables[T];
+      }
+    }
+
     if (key === 'ENTERPRISE_API_URL') {
       return '' as ConfigVariables[T];
     }
@@ -82,6 +93,7 @@ export class TwentyConfigService {
     key: T,
     value: ConfigVariables[T],
   ): Promise<void> {
+    this.validateEnterpriseDistributionWrite(key, value);
     this.validateDatabaseDriverActive('set');
     this.validateNotEnvOnly(key, 'create');
     this.validateConfigVariableExists(key as string);
@@ -93,6 +105,7 @@ export class TwentyConfigService {
     key: T,
     value: ConfigVariables[T],
   ): Promise<void> {
+    this.validateEnterpriseDistributionWrite(key, value);
     this.validateDatabaseDriverActive('update');
     this.validateNotEnvOnly(key, 'update');
     this.validateConfigVariableExists(key as string);
@@ -195,6 +208,29 @@ export class TwentyConfigService {
 
   private getConfigMetadata(): Record<string, ConfigVariablesMetadataOptions> {
     return TypedReflect.getMetadata('config-variables', ConfigVariables) ?? {};
+  }
+
+  private validateEnterpriseDistributionWrite<T extends keyof ConfigVariables>(
+    key: T,
+    value: ConfigVariables[T],
+  ): void {
+    if (CRM_ENTERPRISE_ENABLED) {
+      return;
+    }
+
+    const enablesBilling = key === 'IS_BILLING_ENABLED' && value !== false;
+    const enablesEnterprise =
+      (key === 'ENTERPRISE_KEY' ||
+        key === 'ENTERPRISE_VALIDITY_TOKEN' ||
+        key === 'ENTERPRISE_API_URL') &&
+      value !== '';
+
+    if (enablesBilling || enablesEnterprise) {
+      throw new ConfigVariableException(
+        'Enterprise and platform subscription billing are disabled in this distribution.',
+        ConfigVariableExceptionCode.VALIDATION_FAILED,
+      );
+    }
   }
 
   private validateDatabaseDriverActive(operation: string): void {

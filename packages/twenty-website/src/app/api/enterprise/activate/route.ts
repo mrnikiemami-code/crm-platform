@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import {
+  getEnterpriseConfigError,
   getLicenseeFromStripeCustomer,
   getStripeClient,
   signEnterpriseKey,
@@ -9,17 +10,14 @@ import {
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: Request) {
-  if (
-    !process.env.STRIPE_SECRET_KEY ||
-    !process.env.ENTERPRISE_JWT_PRIVATE_KEY
-  ) {
-    console.error(
-      '[enterprise-activate] 503 — STRIPE_SECRET_KEY and/or ENTERPRISE_JWT_PRIVATE_KEY are not configured',
-    );
-    return NextResponse.json(
-      { error: 'Organization activation is not configured.' },
-      { status: 503 },
-    );
+  const configError = getEnterpriseConfigError({
+    route: 'enterprise-activate',
+    feature: 'Organization activation',
+    requiredEnvVars: ['STRIPE_SECRET_KEY', 'ENTERPRISE_JWT_PRIVATE_KEY'],
+  });
+
+  if (configError) {
+    return configError;
   }
 
   try {

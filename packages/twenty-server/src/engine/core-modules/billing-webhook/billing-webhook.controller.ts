@@ -31,10 +31,12 @@ import { BillingWebhookEvent } from 'src/engine/core-modules/billing/enums/billi
 import { BillingRestApiExceptionFilter } from 'src/engine/core-modules/billing/filters/billing-api-exception.filter';
 import { BillingSubscriptionService } from 'src/engine/core-modules/billing/services/billing-subscription.service';
 import { StripeWebhookService } from 'src/engine/core-modules/billing/stripe/services/stripe-webhook.service';
+import { CrmEnterpriseDistributionGuard } from 'src/engine/guards/crm-enterprise-distribution.guard';
 import { NoPermissionGuard } from 'src/engine/guards/no-permission.guard';
 import { PublicEndpointGuard } from 'src/engine/guards/public-endpoint.guard';
 
 @Controller()
+@UseGuards(CrmEnterpriseDistributionGuard)
 @UseFilters(BillingRestApiExceptionFilter)
 export class BillingWebhookController {
   protected readonly logger = new Logger(BillingWebhookController.name);

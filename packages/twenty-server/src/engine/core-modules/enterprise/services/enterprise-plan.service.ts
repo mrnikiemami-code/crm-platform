@@ -23,6 +23,7 @@ import {
   type EnterpriseLicenseInfo,
   type EnterpriseValidityPayload,
 } from 'src/engine/core-modules/enterprise/types/organization-key-payload.type';
+import { CRM_ENTERPRISE_ENABLED } from 'src/engine/core-modules/twenty-config/constants/crm-enterprise-distribution.constant';
 import { NodeEnvironment } from 'src/engine/core-modules/twenty-config/interfaces/node-environment.interface';
 import {
   ConfigVariableException,
@@ -52,6 +53,10 @@ export class EnterprisePlanService implements OnModuleInit {
   ) {}
 
   async onModuleInit() {
+    if (!CRM_ENTERPRISE_ENABLED) {
+      return;
+    }
+
     this.refreshKeyPayload();
     await this.loadValidityToken();
   }
@@ -115,6 +120,10 @@ export class EnterprisePlanService implements OnModuleInit {
   }
 
   hasValidSignedEnterpriseKey(): boolean {
+    if (!CRM_ENTERPRISE_ENABLED) {
+      return false;
+    }
+
     if (this.isDevelopmentTestingOverrideEnabled()) {
       return true;
     }
@@ -124,6 +133,10 @@ export class EnterprisePlanService implements OnModuleInit {
   }
 
   hasValidEnterpriseValidityToken(): boolean {
+    if (!CRM_ENTERPRISE_ENABLED) {
+      return false;
+    }
+
     if (this.isDevelopmentTestingOverrideEnabled()) {
       return true;
     }
@@ -146,10 +159,12 @@ export class EnterprisePlanService implements OnModuleInit {
   }
 
   async getLicenseInfo(): Promise<EnterpriseLicenseInfo> {
-    this.refreshKeyPayload();
-    await this.loadValidityToken();
+    if (CRM_ENTERPRISE_ENABLED) {
+      this.refreshKeyPayload();
+      await this.loadValidityToken();
+    }
 
-    if (isDefined(this.cachedValidityPayload)) {
+    if (CRM_ENTERPRISE_ENABLED && isDefined(this.cachedValidityPayload)) {
       const now = Math.floor(Date.now() / 1000);
 
       return {
@@ -169,6 +184,13 @@ export class EnterprisePlanService implements OnModuleInit {
   }
 
   async setEnterpriseKey(enterpriseKey: string): Promise<void> {
+    if (!CRM_ENTERPRISE_ENABLED) {
+      throw new ConfigVariableException(
+        'Enterprise is disabled in this distribution.',
+        ConfigVariableExceptionCode.VALIDATION_FAILED,
+      );
+    }
+
     try {
       await this.twentyConfigService.set('ENTERPRISE_KEY', enterpriseKey);
     } catch (error) {
