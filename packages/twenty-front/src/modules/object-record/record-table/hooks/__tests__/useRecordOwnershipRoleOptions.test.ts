@@ -3,6 +3,7 @@ import { act, renderHook } from '@testing-library/react';
 
 const mockUseQuery = jest.fn();
 const mockRefetch = jest.fn();
+const mockFetchMore = jest.fn();
 
 jest.mock('@apollo/client/react', () => ({
   useQuery: (...args: unknown[]) => mockUseQuery(...args),
@@ -11,12 +12,17 @@ jest.mock('@apollo/client/react', () => ({
 describe('useRecordOwnershipRoleOptions', () => {
   beforeEach(() => {
     mockRefetch.mockClear().mockResolvedValue(undefined);
+    mockFetchMore.mockReset().mockResolvedValue(undefined);
     mockUseQuery.mockReset().mockReturnValue({
       data: {
-        recordOwnershipRoleOptions: [{ id: 'role-id', label: 'Sales' }],
+        recordOwnershipRoleOptionsPage: {
+          nodes: [{ id: 'role-id', label: 'Sales' }],
+          hasNextPage: true,
+        },
       },
       loading: false,
       refetch: mockRefetch,
+      fetchMore: mockFetchMore,
     });
   });
 
@@ -25,6 +31,7 @@ describe('useRecordOwnershipRoleOptions', () => {
       useRecordOwnershipRoleOptions({
         objectMetadataId: 'object',
         enabled: true,
+        preload: true,
       }),
     );
 
@@ -32,7 +39,7 @@ describe('useRecordOwnershipRoleOptions', () => {
       expect.anything(),
       expect.objectContaining({
         skip: false,
-        variables: { objectMetadataId: 'object' },
+        variables: { objectMetadataId: 'object', first: 200, search: '' },
       }),
     );
     expect(result.current.roleOptions.options).toEqual([
@@ -43,6 +50,27 @@ describe('useRecordOwnershipRoleOptions', () => {
     expect(mockRefetch).not.toHaveBeenCalled();
   });
 
+  it('does not request roles before selection and requests the next page by cursor only on scroll', async () => {
+    const { result, rerender } = renderHook(
+      ({ preload }) => useRecordOwnershipRoleOptions({
+        objectMetadataId: 'object',
+        enabled: true,
+        preload,
+      }),
+      { initialProps: { preload: false } },
+    );
+    expect(result.current.roleOptions.options).toBeUndefined();
+    expect(mockUseQuery.mock.calls.every(([, options]) => options.skip)).toBe(true);
+    rerender({ preload: true });
+    act(() => result.current.roleOptions.remoteSearch.onOpenChange(true));
+    await act(async () => result.current.roleOptions.remoteSearch.onLoadMore());
+    expect(mockFetchMore).toHaveBeenCalledWith(
+      expect.objectContaining({
+        variables: { afterLabel: 'Sales', afterId: 'role-id' },
+      }),
+    );
+  });
+
   it('refreshes stale options without suspending the warm picker', () => {
     const now = jest.spyOn(Date, 'now').mockReturnValue(1_000);
     try {
@@ -50,6 +78,7 @@ describe('useRecordOwnershipRoleOptions', () => {
         useRecordOwnershipRoleOptions({
           objectMetadataId: 'object',
           enabled: true,
+        preload: true,
         }),
       );
       now.mockReturnValue(61_001);
@@ -58,10 +87,14 @@ describe('useRecordOwnershipRoleOptions', () => {
 
       mockUseQuery.mockReturnValue({
         data: {
-          recordOwnershipRoleOptions: [{ id: 'role-id', label: 'Sales' }],
+          recordOwnershipRoleOptionsPage: {
+          nodes: [{ id: 'role-id', label: 'Sales' }],
+          hasNextPage: true,
+        },
         },
         loading: true,
         refetch: mockRefetch,
+      fetchMore: mockFetchMore,
       });
       rerender();
 
@@ -84,10 +117,14 @@ describe('useRecordOwnershipRoleOptions', () => {
 
     mockUseQuery.mockReturnValue({
       data: {
-        recordOwnershipRoleOptions: [{ id: 'role-id', label: 'Sales' }],
+        recordOwnershipRoleOptionsPage: {
+          nodes: [{ id: 'role-id', label: 'Sales' }],
+          hasNextPage: true,
+        },
       },
       loading: true,
       refetch: mockRefetch,
+      fetchMore: mockFetchMore,
     });
     rerender({ objectMetadataId: 'second-object' });
 
@@ -99,6 +136,7 @@ describe('useRecordOwnershipRoleOptions', () => {
       useRecordOwnershipRoleOptions({
         objectMetadataId: 'object',
         enabled: false,
+        preload: true,
       }),
     );
 

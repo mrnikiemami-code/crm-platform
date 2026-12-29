@@ -1,5 +1,7 @@
 import { UseFilters, UseGuards, UsePipes } from '@nestjs/common';
-import { Args, Query } from '@nestjs/graphql';
+import { Args, Int, Query } from '@nestjs/graphql';
+import { QUERY_MAX_RECORDS } from 'twenty-shared/constants';
+import { And, Equal, ILike, MoreThan, type FindOptionsWhere } from 'typeorm';
 
 import { MetadataWritability } from 'twenty-shared/types';
 import {
@@ -17,7 +19,10 @@ import { UserAuthGuard } from 'src/engine/guards/user-auth.guard';
 import { WorkspaceAuthGuard } from 'src/engine/guards/workspace-auth.guard';
 import { findFlatEntityByIdInFlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/utils/find-flat-entity-by-id-in-flat-entity-maps.util';
 import { buildObjectIdByNameMaps } from 'src/engine/metadata-modules/flat-object-metadata/utils/build-object-id-by-name-maps.util';
-import { RecordOwnershipRoleOptionDTO } from 'src/engine/metadata-modules/role/dtos/record-ownership-role-option.dto';
+import {
+  RecordOwnershipRoleOptionDTO,
+  RecordOwnershipRoleOptionsPageDTO,
+} from 'src/engine/metadata-modules/role/dtos/record-ownership-role-option.dto';
 import { RoleEntity } from 'src/engine/metadata-modules/role/role.entity';
 import {
   hasRecordOwnershipWritePermission,
@@ -48,6 +53,95 @@ export class RecordOwnershipRoleOptionsResolver {
     @Args('objectMetadataId', { type: () => UUIDScalarType })
     objectMetadataId: string,
   ): Promise<RecordOwnershipRoleOptionDTO[]> {
+    const page = await this.recordOwnershipRoleOptionsPage(objectMetadataId);
+
+    return page.nodes;
+  }
+
+  @Query(() => RecordOwnershipRoleOptionsPageDTO)
+  async recordOwnershipRoleOptionsPage(
+    @Args('objectMetadataId', { type: () => UUIDScalarType })
+    objectMetadataId: string,
+    @Args('first', { type: () => Int, nullable: true })
+    first?: number,
+    @Args('search', { type: () => String, nullable: true })
+    search?: string,
+    @Args('afterLabel', { type: () => String, nullable: true })
+    afterLabel?: string,
+    @Args('afterId', { type: () => UUIDScalarType, nullable: true })
+    afterId?: string,
+  ): Promise<RecordOwnershipRoleOptionsPageDTO> {
+    const workspaceId = await this.getAuthorizedWorkspaceId(objectMetadataId);
+
+    if (
+      !isDefined(workspaceId) ||
+      isDefined(afterLabel) !== isDefined(afterId)
+    ) {
+      return { nodes: [], hasNextPage: false };
+    }
+
+    const limit = Math.max(
+      1,
+      Math.min(first ?? QUERY_MAX_RECORDS, QUERY_MAX_RECORDS),
+    );
+    const searchText = search?.trim().slice(0, 200);
+    const searchFilter = searchText
+      ? ILike('%' + searchText.replace(/[\\%_]/g, (char) => '\\' + char) + '%')
+      : undefined;
+    const where: FindOptionsWhere<RoleEntity>[] =
+      isDefined(afterLabel) && isDefined(afterId)
+        ? [
+            {
+              label: searchFilter
+                ? And(searchFilter, MoreThan(afterLabel))
+                : MoreThan(afterLabel),
+            },
+            {
+              label: searchFilter
+                ? And(searchFilter, Equal(afterLabel))
+                : Equal(afterLabel),
+              id: MoreThan(afterId),
+            },
+          ]
+        : [searchFilter ? { label: searchFilter } : {}];
+
+    const roles = await this.roleRepository.find(workspaceId, {
+      select: { id: true, label: true },
+      where,
+      order: { label: 'ASC', id: 'ASC' },
+      take: limit + 1,
+    });
+
+    return {
+      nodes: roles.slice(0, limit).map(({ id, label }) => ({ id, label })),
+      hasNextPage: roles.length > limit,
+    };
+  }
+
+  @Query(() => RecordOwnershipRoleOptionDTO, { nullable: true })
+  async recordOwnershipRoleOption(
+    @Args('objectMetadataId', { type: () => UUIDScalarType })
+    objectMetadataId: string,
+    @Args('roleId', { type: () => UUIDScalarType })
+    roleId: string,
+  ): Promise<RecordOwnershipRoleOptionDTO | null> {
+    const workspaceId = await this.getAuthorizedWorkspaceId(objectMetadataId);
+
+    if (!isDefined(workspaceId)) {
+      return null;
+    }
+
+    const role = await this.roleRepository.findOne(workspaceId, {
+      select: { id: true, label: true },
+      where: { id: roleId },
+    });
+
+    return isDefined(role) ? { id: role.id, label: role.label } : null;
+  }
+
+  private async getAuthorizedWorkspaceId(
+    objectMetadataId: string,
+  ): Promise<string | undefined> {
     const authContext = getWorkspaceAuthContext();
     const workspaceId = authContext.workspace.id;
     const {
@@ -73,7 +167,7 @@ export class RecordOwnershipRoleOptionsResolver {
       objectMetadata.workspaceId !== workspaceId ||
       !isRecordOwnershipObjectEligible(objectMetadata)
     ) {
-      return [];
+      return undefined;
     }
 
     const fields = resolveRecordOwnershipFields(objectMetadata, {
@@ -93,7 +187,7 @@ export class RecordOwnershipRoleOptionsResolver {
       !isDefined(fields.member) ||
       !isDefined(rolePermissionConfig)
     ) {
-      return [];
+      return undefined;
     }
 
     const { objectRecordsPermissions } = resolveObjectRecordsPermissions({
@@ -107,14 +201,9 @@ export class RecordOwnershipRoleOptionsResolver {
       permissions.restrictedFields[fields.role.id]?.canRead === false ||
       !hasRecordOwnershipWritePermission(permissions, [fields.role.id])
     ) {
-      return [];
+      return undefined;
     }
 
-    const roles = await this.roleRepository.find(workspaceId, {
-      select: { id: true, label: true },
-      order: { label: 'ASC', id: 'ASC' },
-    });
-
-    return roles.map(({ id, label }) => ({ id, label }));
+    return workspaceId;
   }
 }

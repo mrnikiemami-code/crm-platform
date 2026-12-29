@@ -118,21 +118,21 @@ describe('RecordTableSelectionActions', () => {
     mockCanDelete = true;
     mockRefetchRoleOptions.mockResolvedValue(undefined);
     mockRoleOptionsQuery.mockReturnValue({
-      data: { recordOwnershipRoleOptions: [{ id: 'role-id', label: 'Sales' }] },
+      data: { recordOwnershipRoleOptionsPage: { nodes: [{ id: 'role-id', label: 'Sales' }], hasNextPage: false } },
       loading: false,
       refetch: mockRefetchRoleOptions,
     });
   });
 
-  it('loads authorized role options before any row is selected or the dialog opens', async () => {
+  it('starts only a bounded authorized first page after an explicit selection', async () => {
     mockSelectedRowIds = [];
     const { rerender } = render(renderActions());
 
     expect(mockRoleOptionsQuery).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({
-        skip: false,
-        variables: { objectMetadataId: 'company-object-id' },
+        skip: true,
+        variables: { objectMetadataId: 'company-object-id', first: 200, search: '' },
         fetchPolicy: 'network-only',
       }),
     );
@@ -140,6 +140,13 @@ describe('RecordTableSelectionActions', () => {
 
     mockSelectedRowIds = ['first'];
     rerender(renderActions());
+    expect(mockRoleOptionsQuery).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        skip: false,
+        variables: { objectMetadataId: 'company-object-id', first: 200, search: '' },
+      }),
+    );
     await userEvent.click(screen.getByRole('button', { name: 'Edit ownership' }));
 
     expect(mockRefetchRoleOptions).not.toHaveBeenCalled();

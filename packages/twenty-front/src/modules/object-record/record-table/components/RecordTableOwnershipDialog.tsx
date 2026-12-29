@@ -2,22 +2,28 @@ import { apiConfigState } from '@/client-config/states/apiConfigState';
 import { type EnrichedObjectMetadataItem } from '@/object-metadata/types/EnrichedObjectMetadataItem';
 import { type FieldMetadataItem } from '@/object-metadata/types/FieldMetadataItem';
 import { DEFAULT_MUTATION_BATCH_SIZE } from '@/object-record/constants/DefaultMutationBatchSize';
+import { useFindOneRecord } from '@/object-record/hooks/useFindOneRecord';
 import { useRefetchAggregateQueries } from '@/object-record/hooks/useRefetchAggregateQueries';
 import { useUpdateManyRecords } from '@/object-record/hooks/useUpdateManyRecords';
+import { RECORD_OWNERSHIP_ROLE_OPTION } from '@/object-record/record-table/graphql/queries/recordOwnershipRoleOptions';
 import { type RecordOwnershipRoleOptionsState } from '@/object-record/record-table/hooks/useRecordOwnershipRoleOptions';
 import { useResetTableRowSelection } from '@/object-record/record-table/hooks/internal/useResetTableRowSelection';
 import { useRecordsForSelect } from '@/object-record/select/hooks/useRecordsForSelect';
 import { DialogInstance } from '@/ui/layout/dialog/components/DialogInstance';
 import { useDialog } from '@/ui/layout/dialog/hooks/useDialog';
-import { Select } from '@/ui/input/components/Select';
+import { Select, type SelectProps } from '@/ui/input/components/Select';
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
 import { CombinedGraphQLErrors } from '@apollo/client/errors';
+import { useQuery } from '@apollo/client/react';
 import { styled } from '@linaria/react';
 import { plural, t } from '@lingui/core/macro';
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useDebounce } from 'use-debounce';
 import { QUERY_MAX_RECORDS } from 'twenty-shared/constants';
-import { CoreObjectNameSingular } from 'twenty-shared/types';
+import {
+  CoreObjectNameSingular,
+  type RecordGqlOperationGqlRecordFields,
+} from 'twenty-shared/types';
 import {
   computeRelationGqlFieldJoinColumnName,
   isDefined,
@@ -72,17 +78,68 @@ const getOwnershipSaveError = (error: unknown): string => {
   return t`Could not save ownership changes. Please try again.`;
 };
 
+type OwnershipOption = { value: string; label: string };
+
+const getKeepOption = (): OwnershipOption => ({
+  value: KEEP_OWNERSHIP,
+  label: t`Leave unchanged`,
+});
+
+type OwnershipPickerProps = {
+  dropdownId: string;
+  label: string;
+  selection: OwnershipOption;
+  options: OwnershipOption[];
+  onChange: (option: OwnershipOption) => void;
+  disabled: boolean;
+  remoteSearch: NonNullable<SelectProps<string>['remoteSearch']>;
+};
+
+// Both ownership fields use the same searchable, scroll-paginated native
+// control. The selected label remains visible outside the loaded page.
+const OwnershipPicker = ({
+  dropdownId,
+  label,
+  selection,
+  options,
+  onChange,
+  disabled,
+  remoteSearch,
+}: OwnershipPickerProps) => (
+  <Select<string>
+    dropdownId={dropdownId}
+    label={label}
+    appearance="form"
+    value={selection.value}
+    emptyOption={selection}
+    options={options}
+    withSearchInput
+    fullWidth
+    dropdownWidthAuto
+    isDropdownInModal
+    needIconCheck
+    disabled={disabled}
+    remoteSearch={remoteSearch}
+    onChange={(value) => {
+      const option = options.find((item) => item.value === value);
+      if (option) {
+        onChange(option);
+      }
+    }}
+  />
+);
+
 type OwnershipMemberSelectProps = {
   dropdownId: string;
-  value: string;
-  onChange: (value: string) => void;
+  selection: OwnershipOption;
+  onChange: (option: OwnershipOption) => void;
   allowClear: boolean;
   disabled: boolean;
 };
 
 const OwnershipMemberSelect = ({
   dropdownId,
-  value,
+  selection,
   onChange,
   allowClear,
   disabled,
@@ -93,10 +150,6 @@ const OwnershipMemberSelect = ({
     search.trim(),
     OWNERSHIP_PICKER_DEBOUNCE_MS,
   );
-  const [selectedMember, setSelectedMember] = useState<{
-    value: string;
-    label: string;
-  }>();
   const [loadMoreError, setLoadMoreError] = useState(false);
   const paging = useRef<symbol | null>(null);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
@@ -119,7 +172,7 @@ const OwnershipMemberSelect = ({
     recordGqlFields: OWNERSHIP_MEMBER_FIELDS,
   });
   const fixedOptions = [
-    { value: KEEP_OWNERSHIP, label: t`Leave unchanged` },
+    getKeepOption(),
     ...(allowClear
       ? [{ value: CLEAR_OWNERSHIP, label: t`Clear member` }]
       : []),
@@ -137,9 +190,6 @@ const OwnershipMemberSelect = ({
           ).values(),
         ]),
   ];
-  const selectedOption =
-    options.find((option) => option.value === value) ??
-    (selectedMember?.value === value ? selectedMember : fixedOptions[0]);
 
   const loadMore = async () => {
     if (
@@ -173,26 +223,13 @@ const OwnershipMemberSelect = ({
   };
 
   return (
-    <Select<string>
+    <OwnershipPicker
       dropdownId={dropdownId}
       label={t`Responsible member`}
-      appearance="form"
-      value={value}
-      emptyOption={selectedOption}
+      selection={selection}
       options={options}
-      withSearchInput
-      fullWidth
-      dropdownWidthAuto
-      isDropdownInModal
-      needIconCheck
       disabled={disabled}
-      onChange={(nextValue) => {
-        const option = options.find((item) => item.value === nextValue);
-        if (option) {
-          setSelectedMember(option);
-          onChange(nextValue);
-        }
-      }}
+      onChange={onChange}
       remoteSearch={{
         onOpenChange: setIsOpen,
         onSearchChange: (nextSearch) => {
@@ -250,25 +287,81 @@ export const RecordTableOwnershipDialog = ({
     apiConfig?.mutationMaximumAffectedRecords ?? DEFAULT_MUTATION_BATCH_SIZE,
     QUERY_MAX_RECORDS,
   );
-  const [roleSelection, setRoleSelection] = useState({
-    value: KEEP_OWNERSHIP,
-    label: t`Leave unchanged`,
-  });
-  const role = roleSelection.value;
-  const [member, setMember] = useState(KEEP_OWNERSHIP);
+  const [roleChange, setRoleChange] = useState<OwnershipOption>();
+  const [memberChange, setMemberChange] = useState<OwnershipOption>();
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string>();
-
-  const isRoleSelectionValid =
-    role === KEEP_OWNERSHIP ||
-    (isDefined(roleOptions.options) &&
-      (role === CLEAR_OWNERSHIP
-        ? roleField?.isNullable === true
-        : roleOptions.options.some(({ id }) => id === role)));
+  const singleRecordId = recordIds.length === 1 ? recordIds[0] : undefined;
+  const memberIdFieldName = isDefined(memberField)
+    ? computeRelationGqlFieldJoinColumnName(memberField)
+    : undefined;
+  const currentRecordFields = useMemo<RecordGqlOperationGqlRecordFields>(
+    () => ({
+      id: true,
+      ...(roleField ? { [roleField.name]: true } : {}),
+      ...(memberField && memberIdFieldName
+        ? {
+            [memberIdFieldName]: true,
+            [memberField.name]: OWNERSHIP_MEMBER_FIELDS,
+          }
+        : {}),
+    }),
+    [roleField, memberField, memberIdFieldName],
+  );
+  const { record, loading: currentRecordLoading } = useFindOneRecord({
+    objectNameSingular: objectMetadataItem.nameSingular,
+    objectRecordId: singleRecordId,
+    recordGqlFields: currentRecordFields,
+    skip: !singleRecordId,
+  });
+  const currentRecord =
+    singleRecordId && record?.id === singleRecordId ? record : undefined;
+  const currentRoleId: unknown = roleField && currentRecord?.[roleField.name];
+  const currentMember = memberField && currentRecord?.[memberField.name];
+  const currentMemberId: unknown =
+    currentMember?.id ??
+    (memberIdFieldName && currentRecord?.[memberIdFieldName]);
+  const currentMemberName = [
+    currentMember?.name?.firstName,
+    currentMember?.name?.lastName,
+  ]
+    .filter((part) => typeof part === 'string' && part.length > 0)
+    .join(' ');
+  const cachedRole = roleOptions.firstPageOptions?.find(
+    ({ id }) => id === currentRoleId,
+  );
+  const { data: exactRoleData, loading: exactRoleLoading } = useQuery(
+    RECORD_OWNERSHIP_ROLE_OPTION,
+    {
+      skip: !singleRecordId || typeof currentRoleId !== 'string' || !!cachedRole,
+      variables: {
+        objectMetadataId: objectMetadataItem.id,
+        roleId: typeof currentRoleId === 'string' ? currentRoleId : '',
+      },
+      fetchPolicy: 'network-only',
+    },
+  );
+  const exactRole = exactRoleData?.recordOwnershipRoleOption;
+  const currentRole =
+    cachedRole ?? (exactRole?.id === currentRoleId ? exactRole : undefined);
+  const roleSelection =
+    roleChange ??
+    (currentRole
+      ? { value: currentRole.id, label: currentRole.label }
+      : singleRecordId && (currentRecordLoading || exactRoleLoading)
+        ? { value: 'loading-current', label: t`Loading…` }
+        : getKeepOption());
+  const memberSelection =
+    memberChange ??
+    (typeof currentMemberId === 'string' && currentMemberName
+      ? { value: currentMemberId, label: currentMemberName }
+      : singleRecordId && currentRecordLoading
+        ? { value: 'loading-current', label: t`Loading…` }
+        : getKeepOption());
 
   const rolePickerOptions = [
-    { value: KEEP_OWNERSHIP, label: t`Leave unchanged` },
-    ...(roleField?.isNullable && isDefined(roleOptions.options)
+    getKeepOption(),
+    ...(roleField?.isNullable && isDefined(roleOptions.firstPageOptions)
       ? [{ value: CLEAR_OWNERSHIP, label: t`Clear role` }]
       : []),
     ...(roleOptions.options ?? []).map(({ id, label }) => ({
@@ -278,18 +371,23 @@ export const RecordTableOwnershipDialog = ({
   ];
 
   const updateInput: Record<string, string | null> = {};
-  if (isDefined(roleField) && role !== KEEP_OWNERSHIP) {
-    updateInput[roleField.name] = role === CLEAR_OWNERSHIP ? null : role;
+  if (isDefined(roleField) && roleChange) {
+    const value = roleChange.value === CLEAR_OWNERSHIP ? null : roleChange.value;
+    if (value !== currentRoleId && (value !== null || roleField.isNullable)) {
+      updateInput[roleField.name] = value;
+    }
   }
-  if (isDefined(memberField) && member !== KEEP_OWNERSHIP) {
-    updateInput[computeRelationGqlFieldJoinColumnName(memberField)] =
-      member === CLEAR_OWNERSHIP ? null : member;
+  if (isDefined(memberIdFieldName) && memberChange) {
+    const value =
+      memberChange.value === CLEAR_OWNERSHIP ? null : memberChange.value;
+    if (value !== currentMemberId && (value !== null || memberField?.isNullable)) {
+      updateInput[memberIdFieldName] = value;
+    }
   }
 
   const isTooManySelectedRecords = recordIds.length > maximumBatchSize;
   const isSaveDisabled =
     isSaving ||
-    !isRoleSelectionValid ||
     recordIds.length === 0 ||
     isTooManySelectedRecords ||
     Object.keys(updateInput).length === 0;
@@ -367,51 +465,29 @@ export const RecordTableOwnershipDialog = ({
           <Dialog.Body>
             <StyledFields>
               {isDefined(roleField) && (
-                <>
-                  <Select<string>
-                    dropdownId={`${dialogId}-responsible-role`}
-                    label={t`Responsible role`}
-                    appearance="form"
-                    value={role}
-                    emptyOption={roleSelection}
-                    options={rolePickerOptions}
-                    withSearchInput
-                    fullWidth
-                    dropdownWidthAuto
-                    isDropdownInModal
-                    needIconCheck
-                    disabled={isSaving}
-                    optionsStatus={{
-                      loading:
-                        roleOptions.loading && !isDefined(roleOptions.options),
-                      hasError: roleOptions.hasError,
-                      errorMessage: t`Could not load roles.`,
-                      onRetry: roleOptions.retry,
-                    }}
-                    onChange={(value) => {
-                      const option = rolePickerOptions.find(
-                        (item) => item.value === value,
-                      );
-
-                      if (isDefined(option)) {
-                        setRoleSelection(option);
-                      }
-                    }}
-                  />
-                  {!isRoleSelectionValid && !roleOptions.loading && (
-                    <StyledSaveError role="alert">
-                      {roleOptions.hasError
-                        ? t`Could not load roles.`
-                        : t`The selected role is no longer available. Choose another role.`}
-                    </StyledSaveError>
-                  )}
-                </>
+                <OwnershipPicker
+                  dropdownId={`${dialogId}-responsible-role`}
+                  label={t`Responsible role`}
+                  selection={roleSelection}
+                  options={rolePickerOptions}
+                  remoteSearch={roleOptions.remoteSearch}
+                  disabled={isSaving}
+                  onChange={(option) =>
+                    setRoleChange(
+                      option.value === KEEP_OWNERSHIP ? undefined : option,
+                    )
+                  }
+                />
               )}
               {isDefined(memberField) && (
                 <OwnershipMemberSelect
                   dropdownId={`${dialogId}-responsible-member`}
-                  value={member}
-                  onChange={setMember}
+                  selection={memberSelection}
+                  onChange={(option) =>
+                    setMemberChange(
+                      option.value === KEEP_OWNERSHIP ? undefined : option,
+                    )
+                  }
                   allowClear={memberField.isNullable === true}
                   disabled={isSaving}
                 />

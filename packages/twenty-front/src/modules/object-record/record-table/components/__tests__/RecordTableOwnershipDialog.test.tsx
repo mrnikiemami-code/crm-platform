@@ -12,6 +12,15 @@ const mockUpdateManyRecords = jest.fn();
 const mockRefetchAggregateQueries = jest.fn();
 const mockEnqueueToast = jest.fn();
 const mockUseRecordsForSelect = jest.fn();
+const mockFindOneRecord = jest.fn();
+const mockExactRoleQuery = jest.fn();
+
+jest.mock('@/object-record/hooks/useFindOneRecord', () => ({
+  useFindOneRecord: (...args: unknown[]) => mockFindOneRecord(...args),
+}));
+jest.mock('@apollo/client/react', () => ({
+  useQuery: (...args: unknown[]) => mockExactRoleQuery(...args),
+}));
 let mockMaximumAffectedRecords = 100;
 
 jest.mock('@/object-record/hooks/useRefetchAggregateQueries', () => ({
@@ -53,14 +62,14 @@ jest.mock('@/ui/input/components/Select', () => ({
     onChange,
     remoteSearch,
     disabled,
-    optionsStatus,
+    emptyOption,
   }: {
     label: string;
     options: { value: string; label: string }[];
     onChange: (value: string) => void;
-    remoteSearch?: { onOpenChange: (open: boolean) => void };
+    remoteSearch?: { onOpenChange: (open: boolean) => void; loading: boolean };
     disabled?: boolean;
-    optionsStatus?: { loading: boolean };
+    emptyOption?: { value: string; label: string };
   }) => {
     const { useState } = jest.requireActual<typeof import('react')>('react');
     const [open, setOpen] = useState(false);
@@ -76,9 +85,9 @@ jest.mock('@/ui/input/components/Select', () => ({
             remoteSearch?.onOpenChange(true);
           }}
         >
-          {label}
+          {emptyOption?.label ?? label}
         </button>
-        {open && optionsStatus?.loading && (
+        {open && remoteSearch?.loading && (
           <span role="status">Loading…</span>
         )}
         {open &&
@@ -122,13 +131,26 @@ jest.mock('twenty-ui/primitives/surfaces', () => ({
   },
 }));
 
-const renderDialog = (
-  initialRoleOptions: RecordOwnershipRoleOptionsState = {
-    options: [{ id: 'role-id', label: 'Sales' }],
-    loading: false,
+const createRoleOptions = (
+  options: RecordOwnershipRoleOptionsState['options'],
+  loading = false,
+): RecordOwnershipRoleOptionsState => ({
+  options,
+  firstPageOptions: options,
+  remoteSearch: {
+    loading,
     hasError: false,
-    retry: jest.fn(),
+    hasMore: false,
+    onOpenChange: jest.fn(),
+    onSearchChange: jest.fn(),
+    onLoadMore: jest.fn(),
+    onRetry: jest.fn(),
   },
+});
+
+const renderDialog = (
+  initialRoleOptions = createRoleOptions([{ id: 'role-id', label: 'Sales' }]),
+  recordIds = ['first-record', 'second-record'],
 ) => {
   const onClose = jest.fn();
   const contents = (roleOptions: RecordOwnershipRoleOptionsState) => (
@@ -143,7 +165,7 @@ const renderDialog = (
             namePlural: 'companies',
           } as EnrichedObjectMetadataItem
         }
-        recordIds={['first-record', 'second-record']}
+        recordIds={recordIds}
         roleOptions={roleOptions}
         roleField={
           { name: 'responsibleRoleId', isNullable: true } as FieldMetadataItem
@@ -173,16 +195,12 @@ describe('RecordTableOwnershipDialog', () => {
     mockRefetchAggregateQueries.mockReset().mockResolvedValue(undefined);
     mockEnqueueToast.mockClear();
     mockUseRecordsForSelect.mockClear();
+    mockFindOneRecord.mockReset().mockReturnValue({ loading: false });
+    mockExactRoleQuery.mockReset().mockReturnValue({ loading: false });
   });
 
   it('opens the role picker immediately and displays roles as the preload completes', async () => {
-    const retry = jest.fn();
-    const { updateRoleOptions } = renderDialog({
-      options: undefined,
-      loading: true,
-      hasError: false,
-      retry,
-    });
+    const { updateRoleOptions } = renderDialog(createRoleOptions(undefined, true));
 
     const combo = screen.getByRole('combobox', { name: 'Responsible role' });
     expect(combo).toBeEnabled();
@@ -192,12 +210,7 @@ describe('RecordTableOwnershipDialog', () => {
       screen.queryByRole('option', { name: 'Clear role' }),
     ).not.toBeInTheDocument();
 
-    updateRoleOptions({
-      options: [{ id: 'role-id', label: 'Sales' }],
-      loading: false,
-      hasError: false,
-      retry,
-    });
+    updateRoleOptions(createRoleOptions([{ id: 'role-id', label: 'Sales' }]));
 
     await userEvent.click(screen.getByRole('option', { name: 'Sales' }));
     await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
@@ -205,17 +218,56 @@ describe('RecordTableOwnershipDialog', () => {
   });
 
   it('keeps the warm role options selectable during a background refresh', async () => {
-    renderDialog({
-      options: [{ id: 'role-id', label: 'Sales' }],
-      loading: true,
-      hasError: false,
-      retry: jest.fn(),
-    });
+    renderDialog(createRoleOptions([{ id: 'role-id', label: 'Sales' }], true));
     await userEvent.click(
       screen.getByRole('combobox', { name: 'Responsible role' }),
     );
     await userEvent.click(screen.getByRole('option', { name: 'Sales' }));
     expect(screen.getByRole('button', { name: 'Save changes' })).toBeEnabled();
+  });
+
+  it('shows current ownership for one record, including a role outside the loaded page', async () => {
+    mockFindOneRecord.mockReturnValue({
+      loading: false,
+      record: {
+        id: 'first-record',
+        responsibleRoleId: 'current-role',
+        accountOwnerId: 'current-member',
+        accountOwner: {
+          id: 'current-member',
+          name: { firstName: 'Current', lastName: 'Member' },
+        },
+      },
+    });
+    mockExactRoleQuery.mockReturnValue({
+      loading: false,
+      data: { recordOwnershipRoleOption: { id: 'current-role', label: 'Current role' } },
+    });
+    mockUpdateManyRecords.mockResolvedValueOnce([{ id: 'first-record' }]);
+    renderDialog(undefined, ['first-record']);
+
+    expect(screen.getByRole('combobox', { name: 'Responsible role' }))
+      .toHaveTextContent('Current role');
+    expect(screen.getByRole('combobox', { name: 'Responsible member' }))
+      .toHaveTextContent('Current Member');
+    expect(mockExactRoleQuery).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        skip: false,
+        variables: { objectMetadataId: 'object-id', roleId: 'current-role' },
+      }),
+    );
+    expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled();
+
+    await userEvent.click(screen.getByRole('combobox', { name: 'Responsible member' }));
+    await userEvent.click(screen.getByRole('option', { name: 'Example Member' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(mockUpdateManyRecords).toHaveBeenCalledWith(
+      expect.objectContaining({
+        recordIdsToUpdate: ['first-record'],
+        updateOneRecordInput: { accountOwnerId: 'member-id' },
+      }),
+    );
   });
 
   it('sends the selected IDs and role in one request without changing the member', async () => {

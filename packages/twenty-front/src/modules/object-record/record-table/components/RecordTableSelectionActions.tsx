@@ -109,10 +109,6 @@ export const RecordTableSelectionActionsContent = ({
     isDefined(roleField) &&
     isDefined(memberField) &&
     (canEditRole || canEditMember);
-  const { roleOptions, refreshIfStale } = useRecordOwnershipRoleOptions({
-    objectMetadataId: objectMetadataItem.id,
-    enabled: canEditOwnership && canEditRole,
-  });
   const canDelete =
     showDeleteButton &&
     canUseWriteActions &&
@@ -124,6 +120,12 @@ export const RecordTableSelectionActionsContent = ({
     !isSelectionDisabled &&
     !hasUserSelectedAllRows &&
     selectedRecordIds.length > 0;
+
+  const { roleOptions, refreshIfStale } = useRecordOwnershipRoleOptions({
+    objectMetadataId: objectMetadataItem.id,
+    enabled: canEditOwnership && canEditRole,
+    preload: hasExplicitSelection,
+  });
 
   const actions = (
     <>
@@ -181,7 +183,11 @@ export const RecordTableSelectionActionsContent = ({
           roleField={canEditRole ? roleField : undefined}
           roleOptions={roleOptions}
           memberField={canEditMember ? memberField : undefined}
-          onClose={() => setOwnershipRecordIds([])}
+          onClose={() => {
+            roleOptions.remoteSearch.onSearchChange('');
+            roleOptions.remoteSearch.onOpenChange(false);
+            setOwnershipRecordIds([]);
+          }}
         />
       )}
     </>

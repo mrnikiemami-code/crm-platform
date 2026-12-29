@@ -10,3 +10,12 @@ export class RecordOwnershipRoleOptionDTO {
   @Field(() => String)
   label: string;
 }
+
+@ObjectType('RecordOwnershipRoleOptionsPage')
+export class RecordOwnershipRoleOptionsPageDTO {
+  @Field(() => [RecordOwnershipRoleOptionDTO])
+  nodes: RecordOwnershipRoleOptionDTO[];
+
+  @Field(() => Boolean)
+  hasNextPage: boolean;
+}
