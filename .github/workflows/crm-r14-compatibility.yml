@@ -7,6 +7,8 @@ on:
       - 'scripts/crm-release-inventory.cjs'
       - '.github/workflows/crm-r14-compatibility.yml'
       - 'scripts/check-r14-compatibility.mjs'
+      - 'scripts/check-crm-lambda.mjs'
+      - 'scripts/check-raw-node-egress.test.mjs'
       - 'packages/twenty-front/src/**'
       - 'packages/twenty-server/src/**'
       - 'packages/twenty-shared/src/**'
@@ -30,10 +32,11 @@ jobs:
       - name: Install isolated fixture dependencies
         run: |
           npm install --prefix "$RUNNER_TEMP/r14" --ignore-scripts --no-fund --no-audit esbuild@0.28.2
-          cp scripts/check-r14-compatibility.mjs "$RUNNER_TEMP/r14/"
+          cp scripts/check-r14-compatibility.mjs scripts/check-crm-lambda.mjs "$RUNNER_TEMP/r14/"
       - name: Run actual job with a synthetic legacy receiver and compatibility aliases
         run: |
           node "$RUNNER_TEMP/r14/check-r14-compatibility.mjs" "$GITHUB_WORKSPACE"
+          node "$RUNNER_TEMP/r14/check-crm-lambda.mjs" "$GITHUB_WORKSPACE"
           node --experimental-transform-types --test scripts/check-raw-node-egress.test.mjs scripts/check-vendor-egress.test.mjs
   consumers:
     if: github.repository == 'mrnikiemami-code/crm-platform' && github.ref == 'refs/heads/audit/issue-6-record-access-7fb3f3b98e3'

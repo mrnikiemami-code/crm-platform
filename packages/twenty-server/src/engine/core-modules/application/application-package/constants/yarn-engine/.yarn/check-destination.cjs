@@ -77,8 +77,40 @@ for (const transport of [http, https]) {
   }
 }
 
-// Native fetch's first request can tunnel without node:http. Socket/DNS checks
-// cover direct connections too; redirect-aware clients must check each hop.
+// Node fetch follows redirects inside Undici, including proxy tunnels.
+// Wrap only this request's dispatcher; keep its pool and redirect semantics.
+const withGuardedDispatch = (args) => {
+  const init = args[1];
+
+  if (init != null && typeof init !== 'object') {
+    return args;
+  }
+
+  const dispatcher =
+    (init && Reflect.get(init, 'dispatcher')) ??
+    Reflect.get(globalThis, Symbol.for('undici.globalDispatcher.2')) ??
+    Reflect.get(globalThis, Symbol.for('undici.globalDispatcher.1'));
+
+  if (typeof dispatcher?.dispatch !== 'function') {
+    return args;
+  }
+
+  const guarded = {
+    dispatch(options, handler) {
+      if (blocked(options.origin)) {
+        throw denied();
+      }
+
+      return dispatcher.dispatch(options, handler);
+    },
+  };
+
+  return [
+    args[0],
+    Object.create(init ?? null, { dispatcher: { value: guarded } }),
+  ];
+};
+
 if (typeof globalThis.fetch === 'function') {
   globalThis.fetch = new Proxy(globalThis.fetch, {
     apply(fetch, receiver, args) {
@@ -86,7 +118,7 @@ if (typeof globalThis.fetch === 'function') {
       const value = input instanceof Request ? input.url : input;
       return blocked(value)
         ? Promise.reject(denied())
-        : Reflect.apply(fetch, receiver, args);
+        : Reflect.apply(fetch, receiver, withGuardedDispatch(args));
     },
   });
 }
@@ -103,11 +135,16 @@ Socket.prototype.connect = new Proxy(Socket.prototype.connect, {
 });
 
 for (const [resolver, promises] of [
-  [dns, false], [dns.Resolver.prototype, false],
-  [dns.promises, true], [dns.promises.Resolver.prototype, true],
+  [dns, false],
+  [dns.Resolver.prototype, false],
+  [dns.promises, true],
+  [dns.promises.Resolver.prototype, true],
 ]) {
   for (const name of Object.getOwnPropertyNames(resolver)) {
-    if (!/^(lookup$|resolve)/.test(name) || typeof resolver[name] !== 'function')
+    if (
+      !/^(lookup$|resolve)/.test(name) ||
+      typeof resolver[name] !== 'function'
+    )
       continue;
     resolver[name] = new Proxy(resolver[name], {
       apply(method, receiver, args) {

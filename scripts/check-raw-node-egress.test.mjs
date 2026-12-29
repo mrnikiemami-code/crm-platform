@@ -113,47 +113,56 @@ test('raw HTTP checks effective proxy targets before the proxy receives a reques
   assert.deepEqual(hits, accepted);
 });
 
-test('native fetch checks initial and redirected targets even with Node environment proxy', async (t) => {
-  const { hits, url } = await listen(t);
-  const child = `
+const childGuard = new URL(
+  '../packages/twenty-server/src/engine/core-modules/application/application-package/constants/yarn-engine/.yarn/check-destination.cjs',
+  import.meta.url,
+);
+for (const context of ['server', 'yarn', 'logic-function']) {
+  test(`native fetch checks initial and redirected targets through proxy: ${context}`, async (t) => {
+    const { hits, url } = await listen(t);
+    const child = `
     import assert from 'node:assert/strict';
     import { registerHooks } from 'node:module';
     const h=registerHooks({resolve(n,c,next){return n==='twenty-shared/utils'?{url:${JSON.stringify(policy.href)},shortCircuit:true}:next(n,c)}});
-    await import(${JSON.stringify(guard.href)}); h.deregister();
-    await assert.rejects(fetch(new Request('http://cdn.twenty.com/synthetic')), {code:'EACCES'});
-    await assert.rejects(fetch('http://crm.example.com/forbidden'), e => e.cause?.code === 'EACCES');
+    await import(${JSON.stringify(context === 'server' ? guard.href : childGuard.href)}); h.deregister();
+    const expected = process.env.CRM_OUTBOUND_POLICY_CONTEXT === 'yarn' ? 'ERR_CRM_YARN_DESTINATION' : 'EACCES';
+    await assert.rejects(fetch(new Request('http://cdn.twenty.com/synthetic')), {code:expected});
+    await assert.rejects(fetch('http://crm.example.com/forbidden'), e => e.cause?.code === expected);
     const res = await fetch('http://crm.example.com/permitted', {headers:{'X-Probe':'ok'}});
     assert.equal(await res.text(), 'accepted');
     assert.equal(res.redirected, true);
     console.log('blocked');
   `;
-  const result = await promisify(execFile)(
-    process.execPath,
-    ['--input-type=module', '-e', child],
-    {
-      env: {
-        PATH: process.env.PATH,
-        HOME: process.env.HOME,
-        NODE_USE_ENV_PROXY: '1',
-        HTTP_PROXY: url.href,
-        HTTPS_PROXY: url.href,
-        NO_PROXY: '',
+    const result = await promisify(execFile)(
+      process.execPath,
+      ['--input-type=module', '-e', child],
+      {
+        env: {
+          PATH: process.env.PATH,
+          HOME: process.env.HOME,
+          CRM_OUTBOUND_POLICY_CONTEXT: context,
+          CRM_YARN_BLOCKED_DOMAINS: JSON.stringify(['twenty.com']),
+          NODE_USE_ENV_PROXY: '1',
+          HTTP_PROXY: url.href,
+          HTTPS_PROXY: url.href,
+          NO_PROXY: '',
+        },
+        timeout: 10000,
       },
-      timeout: 10000,
-    },
-  );
-  assert.match(result.stdout, /blocked/);
-  assert.deepEqual(
-    hits
-      .filter(([method]) => method === 'GET')
-      .map(([, path]) => new URL(path, 'http://loopback.invalid').pathname),
-    ['/forbidden', '/permitted', '/second'],
-  );
-  assert.equal(
-    hits.some(([, path]) => path.includes('twenty.com')),
-    false,
-  );
-});
+    );
+    assert.match(result.stdout, /blocked/);
+    assert.deepEqual(
+      hits
+        .filter(([method]) => method === 'GET')
+        .map(([, path]) => new URL(path, 'http://loopback.invalid').pathname),
+      ['/forbidden', '/permitted', '/second'],
+    );
+    assert.equal(
+      hits.some(([, path]) => path.includes('twenty.com')),
+      false,
+    );
+  });
+}
 
 test('independent requests retain init, abort and custom dispatcher behavior', async (t) => {
   const { url, hits } = await listen(t);
