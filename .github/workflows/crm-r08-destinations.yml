@@ -59,6 +59,5 @@ jobs:
           npx nx build twenty-shared
           npx nx build twenty-ui
           npx nx build twenty-website
-      - name: Verify organization activation redirects
-        working-directory: packages/twenty-website
-        run: yarn exec jest --config jest.config.mjs --selectProjects node --runInBand --runTestsByPath src/platform/routing/organization-activation-redirects.test.ts
+      - name: Verify generated redirects and locale pages
+        run: node scripts/check-crm-r12-website-build.mjs
