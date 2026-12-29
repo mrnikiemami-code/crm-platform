@@ -52,7 +52,9 @@ jobs:
       - name: Inventory source files and distribution indicators
         run: node scripts/crm-release-inventory.cjs source
       - name: Verify reviewed destination hashes
-        run: node scripts/check-crm-disposition.cjs
+        run: |
+          node scripts/check-crm-disposition.cjs
+          node --test scripts/check-crm-release.test.cjs
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
