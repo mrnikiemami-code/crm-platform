@@ -87,7 +87,7 @@ SendInviteLinkEmail.PreviewProps = {
   link: 'https://crm.example.com/invite/123',
   workspace: {
     name: 'Acme Inc.',
-    logo: 'https://fakeimg.pl/200x200/?text=ACME&font=lobster',
+    logo: undefined,
   },
   sender: { email: 'john.doe@example.com', firstName: 'John', lastName: 'Doe' },
   serverUrl: 'https://crm.example.com',

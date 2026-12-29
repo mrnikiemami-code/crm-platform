@@ -85,7 +85,7 @@ SendApprovedAccessDomainValidation.PreviewProps = {
   domain: 'example.com',
   workspace: {
     name: 'Acme Inc.',
-    logo: 'https://fakeimg.pl/200x200/?text=ACME&font=lobster',
+    logo: undefined,
   },
   sender: {
     email: 'john.doe@example.com',
