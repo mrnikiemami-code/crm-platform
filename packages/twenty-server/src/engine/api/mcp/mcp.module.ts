@@ -19,8 +19,11 @@ import { WorkspaceCacheStorageModule } from 'src/engine/workspace-cache-storage/
 
 import { WorkspaceCacheModule } from 'src/engine/workspace-cache/workspace-cache.module';
 
+import { WellKnownModule } from 'src/engine/core-modules/well-known/well-known.module';
+
 @Module({
   imports: [
+    WellKnownModule,
     ApiKeyModule,
     MetricsModule,
     TokenModule,

@@ -1,5 +1,7 @@
 import { HELP_CENTER_BASE_PATH } from 'twenty-shared/constants';
 
+import { isBlockedOutboundHost } from 'twenty-shared/utils';
+
 /**
  * Resolves the published, operator-configured origin of this installation's UI.
  *
@@ -45,7 +47,7 @@ const toHttpOrigin = (value?: string | null): string | null => {
     return null;
   }
 
-  if (parsed.hostname.length === 0) {
+  if (parsed.hostname.length === 0 || isBlockedOutboundHost(parsed.hostname)) {
     return null;
   }
 

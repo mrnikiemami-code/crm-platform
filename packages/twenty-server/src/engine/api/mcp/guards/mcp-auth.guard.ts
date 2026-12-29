@@ -10,20 +10,25 @@ import { type Request, type Response } from 'express';
 import { ALL_OAUTH_SCOPES } from 'src/engine/core-modules/application/application-oauth/constants/oauth-scopes';
 import { JwtAuthGuard } from 'src/engine/guards/jwt-auth.guard';
 
+import { DiscoveryOriginService } from 'src/engine/core-modules/well-known/discovery-origin.service';
+
 // RFC 9728 / MCP authorization spec: when the MCP endpoint returns 401,
 // include a WWW-Authenticate header pointing to the path-aware Protected
 // Resource Metadata URL so the client discovers the correct resource
 // identifier. The `scope` parameter tells the client which scopes to request.
 @Injectable()
 export class McpAuthGuard implements CanActivate {
-  constructor(private readonly jwtAuthGuard: JwtAuthGuard) {}
+  constructor(
+    private readonly jwtAuthGuard: JwtAuthGuard,
+    private readonly discoveryOrigin: DiscoveryOriginService,
+  ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const isAuthenticated = await this.jwtAuthGuard.canActivate(context);
 
     if (!isAuthenticated) {
       const request = context.switchToHttp().getRequest<Request>();
-      const baseUrl = `${request.protocol}://${request.get('host')}`;
+      const baseUrl = await this.discoveryOrigin.resolve(request);
       const resourceMetadataUrl = `${baseUrl}/.well-known/oauth-protected-resource/mcp`;
       const scope = ALL_OAUTH_SCOPES.join(' ');
 
