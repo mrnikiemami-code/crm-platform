@@ -49,6 +49,10 @@ npx nx run twenty-front:graphql:generate      # after GraphQL schema changes (--
 - A read-only Postgres MCP server is configured in `.mcp.json` for inspecting workspace data, metadata, and migration results. Writes go through the CLI commands above.
 - E2E login: click "Continue with Email" and use the prefilled credentials.
 
+## CRM searchable combobox standard
+
+All CRM searchable record/reference and finite-list selection controls must reuse the single shared combobox (including custom entity and guest app screens). Use data adapters, not per-feature combobox implementations. Follow [the mandatory shared combobox architecture and RA-COMBOBOX-GLOBAL acceptance contract](docs/architecture/CRM-SHARED-COMBOBOX.md). Do not eagerly load unbounded collections.
+
 ## CRM feature delivery
 
 For CRM development tasks, follow [the outcome-driven CRM feature delivery protocol](docs/CRM_FEATURE_DELIVERY_PROTOCOL.md). It defines end-to-end task ownership, the Autonomous Task Closure Policy (single-assignment closure, in-scope self-repair, evidence reuse, and affected-gate verification), Dev-only autonomy, acceptance criteria, and mandatory STOP_FOR_ARCHITECT boundaries.
