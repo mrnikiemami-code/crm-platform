@@ -51,7 +51,7 @@ npx nx run twenty-front:graphql:generate      # after GraphQL schema changes (--
 
 ## CRM searchable combobox standard
 
-All CRM searchable record/reference and finite-list selection controls must reuse the single shared combobox (including custom entity and guest app screens). Use data adapters, not per-feature combobox implementations. Follow [the mandatory shared combobox architecture and RA-COMBOBOX-GLOBAL acceptance contract](docs/architecture/CRM-SHARED-COMBOBOX.md). Do not eagerly load unbounded collections.
+All newly developed or materially changed CRM searchable record/reference and finite-list selection controls must reuse the single shared combobox (including custom entity and guest app screens). Use data adapters, not per-feature combobox implementations. Untouched legacy pickers are exempt from immediate migration; do not retrofit existing screens without an explicit task. Follow [the mandatory shared combobox architecture](docs/architecture/CRM-SHARED-COMBOBOX.md). Do not eagerly load unbounded collections.
 
 ## CRM feature delivery
 
