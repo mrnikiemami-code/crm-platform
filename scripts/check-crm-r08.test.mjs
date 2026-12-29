@@ -161,7 +161,7 @@ fs.appendFileSync(process.env.FIXTURE_LOG, JSON.stringify({command,flag,configFi
 
 test('favicon source uses configured origin with bundled and initials fallback, no vendor optimizer entry', () => {
   const component = readFileSync(join(webDir, 'src/app-preview/primitives/FaviconLogo.tsx'), 'utf8');
-  const config = readFileSync(join(webDir, 'next.config.ts'), 'utf8');
+  const config = readFileSync(join(webDir, 'next.config.mjs'), 'utf8');
   assert.match(component, /NEXT_PUBLIC_CRM_ICON_BASE_URL/);
   assert.match(component, /getPublicWebsiteHttpsDestination/);
   assert.match(component, /sharedAssetUrls\.companyLogoForDomain/);

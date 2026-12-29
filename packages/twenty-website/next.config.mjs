@@ -1,12 +1,22 @@
-import { initOpenNextCloudflareForDev } from '@opennextjs/cloudflare';
-import withLinaria, { type LinariaConfig } from 'next-with-linaria';
-import path from 'path';
+import { fileURLToPath } from 'node:url';
+import { tsImport } from 'tsx/esm/api';
+import withLinariaModule from 'next-with-linaria';
 
-import { WEBSITE_LOCALE_LIST } from './src/platform/i18n/website-locale-list';
-import { buildLocaleRewrites } from './src/platform/routing/locale-rewrite-patterns';
-import { buildWebsiteExternalRedirects } from './src/platform/routing/website-external-redirects';
+// Load the existing typed, unit-tested helpers using the repository's TS ESM
+// loader. Next's transpiled CommonJS config cannot safely require these ESM
+// modules under Node 24.
+const { WEBSITE_LOCALE_LIST } = await tsImport(
+  './src/platform/i18n/website-locale-list.ts', import.meta.url,
+);
+const { buildLocaleRewrites } = await tsImport(
+  './src/platform/routing/locale-rewrite-patterns.ts', import.meta.url,
+);
+const { buildWebsiteExternalRedirects } = await tsImport(
+  './src/platform/routing/website-external-redirects.ts', import.meta.url,
+);
+const withLinaria = withLinariaModule.default ?? withLinariaModule;
 
-const SECURITY_HEADERS: { key: string; value: string }[] = [
+const SECURITY_HEADERS = [
   {
     key: 'Strict-Transport-Security',
     value: 'max-age=63072000; includeSubDomains; preload',
@@ -28,7 +38,8 @@ const SECURITY_HEADERS: { key: string; value: string }[] = [
 // open-next.config.ts has cloudflare.skewProtection.enabled.
 const deploymentId = process.env.DEPLOYMENT_ID;
 
-const nextConfig: LinariaConfig = {
+/** @type {import('next-with-linaria').LinariaConfig} */
+const nextConfig = {
   deploymentId,
   reactCompiler: true,
   images: {
@@ -42,7 +53,7 @@ const nextConfig: LinariaConfig = {
     ],
   },
   linaria: {
-    configFile: path.resolve(__dirname, 'wyw-in-js.config.cjs'),
+    configFile: fileURLToPath(new URL('./wyw-in-js.config.cjs', import.meta.url)),
   },
   experimental: {
     swcPlugins: [
@@ -150,4 +161,7 @@ export default withLinaria(nextConfig);
 
 // Binds the Cloudflare dev context (R2 incremental cache, env vars) into
 // `next dev` so local runs mirror the deployed OpenNext worker.
-initOpenNextCloudflareForDev();
+if (process.env.NODE_ENV === 'development') {
+  const { initOpenNextCloudflareForDev } = await import('@opennextjs/cloudflare');
+  initOpenNextCloudflareForDev();
+}

@@ -6,6 +6,8 @@ on:
     paths:
       - '.github/workflows/crm-r12-catalogs.yml'
       - 'scripts/crm-r12-catalogs.py'
+      - 'packages/twenty-front/src/locales/fa-IR.po'
+      - 'packages/twenty-server/src/engine/core-modules/i18n/locales/fa-IR.po'
       - 'scripts/crm-r12-locale-smoke.ts'
       - 'packages/twenty-emails/scripts/crm-r12-render.ts'
       - 'packages/twenty-emails/src/components/BaseEmail.tsx'

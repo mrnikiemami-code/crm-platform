@@ -238,8 +238,12 @@ def verify():
                         key = message_id(f, block)
                         if artifact[key] != source_artifact[key]:
                             raise ValueError(f"{path}: incorrect English fallback for {key}")
+                if missing and locale == "fa-IR":
+                    raise ValueError(f"{path}: {missing} untranslated Persian entries; R12 acceptance requires zero")
                 if missing:
                     print(f"{area}/{locale}: {missing} untranslated entries (configured source fallback)")
+                elif locale == "fa-IR":
+                    print(f"PASS {area}/fa-IR: zero untranslated entries")
             for key, value in artifact.items():
                 if not branded(source_ids[key]) and branded(text_leaves(value)):
                     raise ValueError(f"{path}: obsolete brand in compiled message {key}")
