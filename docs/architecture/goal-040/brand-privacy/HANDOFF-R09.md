@@ -1,6 +1,6 @@
 # تحویل R09 — دستیار، Python و داده‌های استاندارد
 
-مبنا: `e055fc5307e10c6438203e8e93121d11d97ae0e9` شاخهٔ معمار. **وضعیت: SOURCE + ISOLATED FIXTURES VERIFIED / F00-G99 ACCEPTANCE OPEN**. ادامهٔ [A01](./HANDOFF-A01.md)، نه بازنویسی دستیار یا تاریخچه. شاخهٔ کلاد، داده‌های عملیاتی، تنظیم مدل، مجوزها، نقش‌ها، schema، شناسه‌ها و استقرار تغییر نکردند.
+مبنا: `e055fc5307e10c6438203e8e93121d11d97ae0e9` شاخهٔ معمار. **وضعیت: بسته در محدودهٔ معماری (SOURCE + ISOLATED FIXTURES + CI VERIFIED) / F00-G99 ACCEPTANCE OPEN**. ادامهٔ [A01](./HANDOFF-A01.md)، نه بازنویسی دستیار یا تاریخچه. شاخهٔ کلاد، داده‌های عملیاتی، تنظیم مدل، مجوزها، نقش‌ها، schema، شناسه‌ها و استقرار تغییر نکردند.
 
 ## تغییرات و دلیل آنها
 
@@ -25,7 +25,7 @@ env -i PATH="$R09_TMP/venv/bin:$PATH" HOME="$R09_TMP" node "$R09_TMP/check-r09-p
 node --test scripts/check-helper-brand-identity.mjs
 ```
 
-Workflow `crm-r09-python.yml` فقط روی شاخهٔ معمار برای fixtureها تعریف شده است، بدون deploy و بدون secret. نصب وابستگی تست از registry عمومی است؛ اجرای Python fixture فقط loopback و دادهٔ مصنوعی دارد. تست A01 کمک داخلی را با شبکهٔ مسدود بررسی می‌کند.
+Workflow `crm-r09-python.yml` فقط روی شاخهٔ معمار برای fixtureها تعریف شده است، بدون deploy و بدون secret. [CI موفق روی کامیت `19c07118`](https://github.com/mrnikiemami-code/crm-platform/actions/runs/52454925230): job fixtures و همهٔ مراحل آن با conclusion=success پایان یافتند. نصب وابستگی تست از registry عمومی است؛ اجرای Python fixture فقط loopback و دادهٔ مصنوعی دارد. تست A01 کمک داخلی را با شبکهٔ مسدود بررسی می‌کند.
 
 ## مرز پذیرش و نقطهٔ ادامه
 
