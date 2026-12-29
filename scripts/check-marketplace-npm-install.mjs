@@ -23,6 +23,8 @@ async function loadServices() {
       resolveDir: modules,
       contents: `
     export * from './application-install/application-install.service';
+    export * from './application-package/utils/copy-yarn-engine-and-build-dependencies';
+    export {BLOCKED_OUTBOUND_DOMAINS} from 'twenty-shared/utils';
     export * from './application-package/application-package-fetcher.service';
     export * from './application-marketplace/marketplace.service';
     export * from '../secure-http-client/secure-http-client.service';
@@ -59,6 +61,7 @@ async function loadServices() {
             resolveDir: shared,
             contents: `
        export * from './isBlockedOutboundHost';
+       export const YARN_ENGINE_DIRNAME = ${JSON.stringify(join(modules, 'application-package/constants/yarn-engine'))};
        export * from './getMarketplaceDisplayLinks';
        export {randomUUID as v4} from 'node:crypto';
        export const Injectable=()=>()=>{},InjectRepository=()=>()=>{},InjectMessageQueue=()=>()=>{};
@@ -87,6 +90,8 @@ async function loadServices() {
 test('npm pack, npm install and CRM installation over separate registry/CDN origins', async (t) => {
   const {
     ApplicationInstallService,
+    copyYarnEngineAndBuildDependencies,
+    BLOCKED_OUTBOUND_DOMAINS,
     ApplicationPackageFetcherService,
     MarketplaceService,
     SecureHttpClientService,
@@ -151,6 +156,12 @@ test('npm pack, npm install and CRM installation over separate registry/CDN orig
             ? 'fixture'
             : 'unexpected',
       ]);
+      if (path === '/vendor-redirect') {
+        res.writeHead(302, {
+          Location: 'https://CDN.Twenty.Com./synthetic.tgz',
+        });
+        return res.end();
+      }
       if (path.endsWith('.tgz')) return res.end(archive);
       if (path.endsWith('logo.svg')) return res.end(logo);
       if (path.endsWith('/redirect')) {
@@ -303,6 +314,118 @@ test('npm pack, npm install and CRM installation over separate registry/CDN orig
   await runYarn(production, local);
   console.log('Yarn lockfile production install', trace);
   assert.deepEqual(trace.splice(0), [['other', '/dependency.tgz', 'none']]);
+  // Exercise the actual launchers. The only proxy records CONNECT locally
+  // and never opens an upstream socket, even on a regression.
+  const goodLock = await readFile(join(layer, 'yarn.lock'), 'utf8');
+  const badLock = goodLock.replace(
+    encodeURIComponent(target),
+    encodeURIComponent('https://cdn.twenty.com/synthetic.tgz'),
+  );
+  assert.notEqual(goodLock, badLock);
+  const redirectLock = goodLock.replace(
+    encodeURIComponent(target),
+    encodeURIComponent(third + '/vendor-redirect'),
+  );
+  const packageJson = await readFile(join(layer, 'package.json'), 'utf8');
+  const lambda = join(temp, 'lambda');
+  await mkdir(lambda);
+  await cp(engine, join(lambda, 'yarn-engine'), { recursive: true });
+  const priorDirectory = process.cwd();
+  const priorEnvironment = process.env;
+  attempts.length = 0;
+  let uploads = 0;
+  const upload = createServer((req, res) => {
+    const chunks = [];
+    req.on('data', (chunk) => chunks.push(chunk));
+    req.on('end', () => {
+      const archive = Buffer.concat(chunks);
+      if (
+        req.method === 'PUT' &&
+        archive.toString('ascii', 0, 2) === 'PK' &&
+        archive.includes(Buffer.from('/' + name + '/manifest.json'))
+      )
+        uploads++;
+      res.end();
+    });
+  });
+  upload.listen(0, '127.0.0.1');
+  await once(upload, 'listening');
+  t.after(() => upload.close());
+  try {
+    process.chdir(lambda);
+    process.env = {
+      PATH: priorEnvironment.PATH,
+      HOME: temp,
+      YARN_ENABLE_TELEMETRY: '0',
+      YARN_HTTP_RETRY: '0',
+      YARN_HTTPS_PROXY: 'http://127.0.0.1:' + recorder.address().port,
+      ...local,
+    };
+    const handlerSource = await readFile(
+      join(
+        modules,
+        '../logic-function/logic-function-drivers/constants/yarn-install/index.mjs',
+      ),
+      'utf8',
+    );
+    const { handler } = await import(
+      'data:text/javascript;base64,' +
+        Buffer.from(
+          handlerSource.replace(
+            "'archiver'",
+            JSON.stringify(import.meta.resolve('archiver')),
+          ),
+        ).toString('base64')
+    );
+    const localInstall = async (yarnLock) => {
+      await writeFile(join(layer, 'yarn.lock'), yarnLock);
+      return copyYarnEngineAndBuildDependencies(layer);
+    };
+    const lambdaInstall = (yarnLock) =>
+      handler({
+        action: 'createLayer',
+        packageJson,
+        yarnLock,
+        presignedUploadUrl:
+          'http://127.0.0.1:' + upload.address().port + '/layer.zip',
+      });
+    for (const install of [localInstall, lambdaInstall]) {
+      if (install === lambdaInstall) {
+        process.env.CRM_YARN_BLOCKED_DOMAINS = JSON.stringify(
+          BLOCKED_OUTBOUND_DOMAINS,
+        );
+      }
+      for (const lock of [badLock, redirectLock, goodLock]) {
+        await clearFixtureCache();
+        process.env.YARN_GLOBAL_FOLDER = join(temp, randomUUID());
+        if (lock !== goodLock) {
+          await assert.rejects(
+            install(lock),
+            /Yarn destination blocked by outbound policy/,
+          );
+          assert.deepEqual(attempts, []);
+          assert.deepEqual(
+            trace.splice(0),
+            lock === badLock ? [] : [['other', '/vendor-redirect', 'none']],
+          );
+          assert.equal(uploads, 0);
+        } else {
+          await install(lock);
+          assert.deepEqual(trace.splice(0), [
+            ['other', '/dependency.tgz', 'none'],
+          ]);
+          assert.deepEqual(attempts, []);
+        }
+      }
+    }
+    assert.equal(uploads, 1);
+    console.log(
+      'Local and Lambda: blocked before CONNECT, allowed archives installed',
+    );
+  } finally {
+    process.env = priorEnvironment;
+    process.chdir(priorDirectory);
+  }
   const config = {
     get: (key) =>
       ({

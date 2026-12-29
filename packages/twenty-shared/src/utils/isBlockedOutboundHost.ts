@@ -1,5 +1,5 @@
 // Transport policy is independent of the private-address allowlist.
-const blockedDomains = [
+export const BLOCKED_OUTBOUND_DOMAINS = Object.freeze([
   'twenty.com',
   'twenty.dev',
   'withtwenty.com',
@@ -11,7 +11,7 @@ const blockedDomains = [
   // Website deployment routes and account-specific preview hosts.
   'twenty-main.com',
   'twentyhq.workers.dev',
-];
+]);
 
 export const isBlockedOutboundHost = (hostname: string): boolean => {
   // Redirect and proxy options can contain an authority including the port.
@@ -29,7 +29,7 @@ export const isBlockedOutboundHost = (hostname: string): boolean => {
 
   host = host.replace(/\.+$/, '');
 
-  return blockedDomains.some(
+  return BLOCKED_OUTBOUND_DOMAINS.some(
     (domain) => host === domain || host.endsWith('.' + domain),
   );
 };

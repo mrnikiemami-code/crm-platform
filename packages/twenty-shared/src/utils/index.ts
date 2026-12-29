@@ -204,7 +204,10 @@ export {
   getGroupByConnectionTypename,
 } from './graphql/graphql-get-typename.util';
 export { isLocalReportingEndpoint } from './isLocalReportingEndpoint';
-export { isBlockedOutboundHost } from './isBlockedOutboundHost';
+export {
+  BLOCKED_OUTBOUND_DOMAINS,
+  isBlockedOutboundHost,
+} from './isBlockedOutboundHost';
 export { getImageAbsoluteURI } from './image/getImageAbsoluteURI';
 export { getLinkFaviconUrl } from './image/getLinkFaviconUrl';
 export {
