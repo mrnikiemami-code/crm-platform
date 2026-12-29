@@ -4,6 +4,15 @@
 
 کار روی همین شاخه انجام شده است. توسعه، دادهٔ مشتری، تاریخچهٔ قراردادها، مجوزها و زیرساخت تغییر نکرده‌اند. تأیید انتشار F00/G99 به شواهد همان نسخهٔ ادغام‌شده و تصمیم مالک بستگی دارد. هیچ درخواست یا پرداخت واقعی برای پذیرش نفرستید.
 
+## آخرین تغییرات قابل بازتولید
+
+نسخهٔ کد [f2d0263c](https://github.com/mrnikiemami-code/crm-platform/commit/f2d0263cc1d26afcda476736df2196fe080098e2) بعد از تحویل اولیه، مبنای بازبینی است. برای بازتولید روی همین نسخه، خروجی‌های زیر را در یک دایرکتوری استخراج کنید. برای پذیرش محیط اجرا، خروجی‌ها را روی SHA ادغام‌شده از ابتدا بسازید.
+
+- [G00](https://github.com/mrnikiemami-code/crm-platform/actions/runs/52636153511) فایل‌های inventory-source.jsonl و reviewed-source.jsonl را برای ۳۷٬۱۰۸ مسیر ثبت کرد. ۸۲۲ فایل دارای عبارت مقصد بودند. اثرانگشت‌های فهرست با محتوا مطابقت داشتند. گزارش‌های [R14 سرور و رابط](https://github.com/mrnikiemami-code/crm-platform/actions/runs/52636153523) و [R13 سایت](https://github.com/mrnikiemami-code/crm-platform/actions/runs/52636153546) را برای همان SHA انتخاب کنید. شواهد Actions زمان نگهداری محدود دارند.
+- d641baa0 نام و پیام پیش‌فرض ضبط جلسه را بدون تغییر هشدار ضبط و حق مخالفت اصلاح کرد. گزارش محرمانهٔ آسیب‌پذیری به مسئول همان نصب یا مسیر خصوصی مخزن هدایت می‌شود. تماس تأییدنشده، تعهد پاسخ و وعدهٔ حقوقی قبلی به مالک جدید منتسب نشد. آزمون بازگشت در scripts/check-crm-defaults.cjs و [قفل Enterprise](https://github.com/mrnikiemami-code/crm-platform/actions/runs/52636073520) اجرا شد.
+- f2d0263c هر دو حساب شناخته‌شدهٔ ترجمه را در تنظیم Crowdin، MCP و سیاست مشترک یکسان کرد. [آزمون DNS فعلی](https://github.com/mrnikiemami-code/crm-platform/actions/runs/52636153532) ۱۴ دامنهٔ ممنوع و ۷ مقصد مجاز را بررسی کرد. دستور `node scripts/check-crm-policy-parity.mjs` دو حساب مستقل را هم آزمایش می‌کند. پس از تغییر فهرست، overlayهای DNS و بسته‌های Lambda را مجدد تولید کنید.
+- نتیجهٔ [۴۷ آزمون DB و افزونه](https://github.com/mrnikiemami-code/crm-platform/actions/runs/52630740294) مربوط به 74c4aa76 است. [ساخت سایت بدون انتشار](https://github.com/mrnikiemami-code/crm-platform/actions/runs/52636153524) و [آزمون Python](https://github.com/mrnikiemami-code/crm-platform/actions/runs/52636153651) روی f2d0263c پیگیری می‌شوند. بررسی هر گزارش را با SHA و وضعیت همان اجرا انجام دهید. تعدادهای بخش‌های بعد مربوط به مبناهای ذکرشده در آن بخش‌ها هستند.
+
 ## تغییرات و شواهد
 
 | محدوده | تغییر و روش کنترل |
