@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import sharp from 'sharp';
 
-import { TWENTY_LOGO_MARK_PATH } from '@/cli/utilities/build/cover/assets/twenty-logo-mark-path';
+import { CRM_LOGO_MARK_PATH } from '@/cli/utilities/build/cover/assets/crm-logo-mark-path';
 
 const readHalftoneBackdropDataUri = async (): Promise<string> => {
   const backdropBuffer = await readFile(
@@ -24,8 +24,8 @@ const CENTER_Y = CANVAS_HEIGHT / 2;
 const CROSS_ARM = 19;
 const CROSS_STROKE = 8;
 const CROSS_COLOR = '#b3b3b3';
-const TWENTY_MARK_VIEWBOX = 40;
-const TWENTY_MARK_SCALE = TILE_SIZE / TWENTY_MARK_VIEWBOX;
+const CRM_MARK_VIEWBOX = 40;
+const CRM_MARK_SCALE = TILE_SIZE / CRM_MARK_VIEWBOX;
 
 type GenerateCoverImageOptions = {
   logoBuffer: Buffer;
@@ -53,11 +53,11 @@ export const generateCoverImage = async ({
     '</defs>',
     '<g filter="url(#tileShadow)">',
     `<rect x="${LEFT_TILE_X}" y="${TILE_Y}" width="${TILE_SIZE}" height="${TILE_SIZE}" rx="${TILE_RADIUS}" fill="#ffffff" />`,
-    `<rect x="${RIGHT_TILE_X}" y="${TILE_Y}" width="${TILE_SIZE}" height="${TILE_SIZE}" rx="${TILE_RADIUS}" fill="#000000" />`,
+    `<rect x="${RIGHT_TILE_X}" y="${TILE_Y}" width="${TILE_SIZE}" height="${TILE_SIZE}" rx="${TILE_RADIUS}" fill="#0f766e" />`,
     '</g>',
     `<image href="${logoDataUri}" x="${LEFT_TILE_X}" y="${TILE_Y}" width="${TILE_SIZE}" height="${TILE_SIZE}" preserveAspectRatio="xMidYMid slice" clip-path="url(#leftLogoClip)" />`,
     `<rect x="${LEFT_TILE_X}" y="${TILE_Y}" width="${TILE_SIZE}" height="${TILE_SIZE}" rx="${TILE_RADIUS}" fill="none" stroke="#000000" stroke-opacity="0.08" stroke-width="1" />`,
-    `<g transform="translate(${RIGHT_TILE_X} ${TILE_Y}) scale(${TWENTY_MARK_SCALE})"><path d="${TWENTY_LOGO_MARK_PATH}" fill="#ffffff" /></g>`,
+    `<g transform="translate(${RIGHT_TILE_X} ${TILE_Y}) scale(${CRM_MARK_SCALE})"><path d="${CRM_LOGO_MARK_PATH}" fill="#ffffff" /></g>`,
     `<line x1="${CENTER_X - CROSS_ARM}" y1="${CENTER_Y - CROSS_ARM}" x2="${CENTER_X + CROSS_ARM}" y2="${CENTER_Y + CROSS_ARM}" stroke="${CROSS_COLOR}" stroke-width="${CROSS_STROKE}" stroke-linecap="round" />`,
     `<line x1="${CENTER_X - CROSS_ARM}" y1="${CENTER_Y + CROSS_ARM}" x2="${CENTER_X + CROSS_ARM}" y2="${CENTER_Y - CROSS_ARM}" stroke="${CROSS_COLOR}" stroke-width="${CROSS_STROKE}" stroke-linecap="round" />`,
     '</svg>',
