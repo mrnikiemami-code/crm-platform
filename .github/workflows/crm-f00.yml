@@ -53,7 +53,7 @@ jobs:
         ports:
           - 5432:5432
         options: >-
-          --health-cmd pg_isready
+          --health-cmd "pg_isready -U postgres -d postgres"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
@@ -118,11 +118,11 @@ jobs:
           yarn nx clickhouse:migrate twenty-server
           yarn nx clickhouse:seed twenty-server
           cd packages/twenty-server
-          NODE_OPTIONS="--max-old-space-size=12288 --import tsx/esm" yarn nx database:reset > "$RUNNER_TEMP/f00-init.log"
+          NODE_OPTIONS="--max-old-space-size=12288 --import tsx/esm" npx --no-install nx database:reset > "$RUNNER_TEMP/f00-init.log"
       - name: Run isolated integration suites without bailing on the first failure
         working-directory: packages/twenty-server
         run: |
-          NODE_OPTIONS="--max-old-space-size=6144" yarn nx jest --config ./jest-integration.config.ts --runInBand --bail=false --runTestsByPath \
+          NODE_OPTIONS="--max-old-space-size=6144" npx --no-install nx jest --config ./jest-integration.config.ts --runInBand --bail=false --runTestsByPath \
             test/integration/oauth/suites/crm-mcp.integration-spec.ts \
             test/integration/oauth/suites/oauth.integration-spec.ts \
             test/integration/graphql/suites/auth/user-sessions/cors-credentialed-origins.integration-spec.ts \
