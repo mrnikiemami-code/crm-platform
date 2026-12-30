@@ -119,7 +119,21 @@ jobs:
           yarn nx clickhouse:seed twenty-server
           cd packages/twenty-server
           NODE_OPTIONS="--max-old-space-size=12288 --import tsx/esm" npx --no-install nx database:reset > "$RUNNER_TEMP/f00-init.log"
+      - name: Seed a separate ownership fixture before other suites mutate test
+        id: ownership
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          docker exec -i "$PG_CONTAINER" psql -U postgres -v ON_ERROR_STOP=1 -d postgres <<'SQL'
+          CREATE ROLE access01_phase3_runner LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE PASSWORD 'runner-local';
+          CREATE DATABASE crm_company_access_test OWNER access01_phase3_runner;
+          SQL
+          # Use matching PostgreSQL 18 tools and copy only the freshly seeded CI data.
+          docker exec "$PG_CONTAINER" pg_dump -U postgres --no-owner --no-acl -d test |
+            docker exec -i "$PG_CONTAINER" psql -X -U access01_phase3_runner -v ON_ERROR_STOP=1 -d crm_company_access_test > "$RUNNER_TEMP/ownership-seed.log"
       - name: Run isolated integration suites without bailing on the first failure
+        if: ${{ !cancelled() && (steps.ownership.outcome == 'success' || steps.ownership.outcome == 'failure') }}
         working-directory: packages/twenty-server
         run: |
           NODE_OPTIONS="--max-old-space-size=6144" npx --no-install nx jest --config ./jest-integration.config.ts --runInBand --bail=false --runTestsByPath \
@@ -128,7 +142,6 @@ jobs:
             test/integration/graphql/suites/auth/user-sessions/cors-credentialed-origins.integration-spec.ts \
             test/integration/rest/suites/rest-api-core-create-one.integration-spec.ts \
             test/integration/rest/suites/rest-api-core-find-one.integration-spec.ts \
-            test/integration/twenty-orm/company-record-access.integration-spec.ts \
             test/integration/caldav/suites/caldav-events-import.integration-spec.ts \
             test/integration/imap/suites/imap-smtp-outbound.integration-spec.ts \
             test/integration/graphql/suites/dpa/dpa.integration-spec.ts \
@@ -138,3 +151,18 @@ jobs:
             test/integration/metadata/suites/application/successful-manifest-update-field.integration-spec.ts \
             test/integration/metadata/suites/logic-function/logic-function-execution.integration-spec.ts \
             test/integration/metadata/suites/application/successful-uninstall-application-logic-function-hook.integration-spec.ts
+
+      - name: Run ownership and cross-process persistence on their dedicated database
+        if: ${{ !cancelled() && steps.ownership.outcome == 'success' }}
+        working-directory: packages/twenty-server
+        env:
+          PG_DATABASE_URL: postgres://access01_phase3_runner:runner-local@localhost:5432/crm_company_access_test
+          REDIS_URL: redis://localhost:6379/3
+          NODE_OPTIONS: --max-old-space-size=6144
+        run: |
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          sed -i -e "s|^PG_DATABASE_URL=.*|PG_DATABASE_URL=$PG_DATABASE_URL|" -e "s|^REDIS_URL=.*|REDIS_URL=$REDIS_URL|" .env.test
+          export ACCESS01_RESTART_RUN_ID="$(openssl rand -hex 16)"
+          suite=test/integration/twenty-orm/company-record-access.integration-spec.ts
+          ACCESS01_RESTART_STAGE=save npx --no-install nx jest --config ./jest-integration.config.ts --runInBand --bail=false --runTestsByPath "$suite"
+          ACCESS01_RESTART_STAGE=read npx --no-install nx jest --config ./jest-integration.config.ts --runInBand --testNamePattern='persists and reapplies rules across separate integration app processes' --runTestsByPath "$suite"
