@@ -597,6 +597,37 @@ describe('Stored record access', () => {
 
       expect(fieldResponse.body.errors).toBeUndefined();
       jestExpectToBeDefined(fieldResponse.body.data.createOneField.id);
+      const [companyObject] = await global.testDataSource.query(
+        `SELECT id FROM core."objectMetadata"
+         WHERE "workspaceId" = $1 AND "nameSingular" = 'company' AND "isActive"`,
+        [workspaceId],
+      );
+
+      jestExpectToBeDefined(companyObject);
+      const codeResponse = await makeMetadataAPIRequest(
+        createOneFieldMetadataQueryFactory({
+          input: {
+            name: 'customerCode',
+            label: 'Customer Code',
+            type: FieldMetadataType.TEXT,
+            objectMetadataId: companyObject.id,
+          },
+          expectToFail: false,
+        }),
+        adminToken,
+      );
+
+      expect(codeResponse.body.errors).toBeUndefined();
+      jestExpectToBeDefined(codeResponse.body.data.createOneField.id);
+
+      const flags =
+        getAppProviderByClassName<FeatureFlagService>('FeatureFlagService');
+
+      await flags.upsertWorkspaceFeatureFlag({
+        workspaceId,
+        featureFlag: FeatureFlagKey.IS_INDEPENDENT_RECORD_ACCESS_ENABLED,
+        value: true,
+      });
     }
 
     const context = await tokens.validateToken(memberToken);
@@ -2398,7 +2429,60 @@ describe('Stored record access', () => {
     }
   }, 60000);
 
-  it('rejects unlicensed rule saves without changing stored rules', async () => {
+  const hostedOffline =
+    runtimeEnv.F00_SEED_EVENT_LEAD === 'true' &&
+    runtimeEnv.RUNNER_ENVIRONMENT === 'github-hosted';
+
+  if (hostedOffline) {
+    it('denies writes without independent access in the offline distribution', async () => {
+      const flags =
+        getAppProviderByClassName<FeatureFlagService>('FeatureFlagService');
+      const service =
+        getAppProviderByClassName<RowLevelPermissionPredicateService>(
+          'RowLevelPermissionPredicateService',
+        );
+      const { company } = await getStorageTargets();
+      const featureFlag = FeatureFlagKey.IS_INDEPENDENT_RECORD_ACCESS_ENABLED;
+      const readRules = () =>
+        global.testDataSource.query(
+          `SELECT id, value FROM core."rowLevelPermissionPredicate"
+           WHERE "workspaceId" = $1 AND "roleId" = $2 AND "objectMetadataId" = $3
+           AND "deletedAt" IS NULL ORDER BY id`,
+          [workspaceId, roleId, company.id],
+        );
+      const before = await readRules();
+
+      expect(service['enterprisePlanService'].isValid()).toBe(false);
+      expect(service['billingService'].isBillingEnabled()).toBe(false);
+      try {
+        await flags.upsertWorkspaceFeatureFlag({
+          workspaceId,
+          featureFlag,
+          value: false,
+        });
+        const response = await saveStorageRules(company.id, [
+          storageCondition(company.fieldId, FIXTURE_LABEL),
+        ]);
+
+        expect(response.body.errors[0].extensions.subCode).toBe(
+          'ROW_LEVEL_PERMISSION_FEATURE_DISABLED',
+        );
+        expect(await readRules()).toEqual(before);
+      } finally {
+        await flags.upsertWorkspaceFeatureFlag({
+          workspaceId,
+          featureFlag,
+          value: true,
+        });
+      }
+    });
+  }
+
+  // Both legacy cases require an initially valid Enterprise license.
+  // Keep them visible as skipped in offline CI. Do not simulate a license.
+  const licensedTest = hostedOffline ? it.skip : it;
+
+  licensedTest('rejects unlicensed rule saves without changing stored rules', async () => {
     const { company } = await getStorageTargets();
     const service =
       getAppProviderByClassName<RowLevelPermissionPredicateService>(
@@ -2445,7 +2529,7 @@ describe('Stored record access', () => {
     expect(await readRules()).toEqual(before);
   });
 
-  it('rejects rule saves with a valid license but no RLS entitlement', async () => {
+  licensedTest('rejects rule saves with a valid license but no RLS entitlement', async () => {
     const { company } = await getStorageTargets();
     const activeService =
       getAppProviderByClassName<RowLevelPermissionPredicateService>(

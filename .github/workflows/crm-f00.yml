@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/crm-f00.yml'
       - 'scripts/f00/**'
+      - 'packages/twenty-server/test/integration/twenty-orm/company-record-access.integration-spec.ts'
 permissions:
   contents: read
 
