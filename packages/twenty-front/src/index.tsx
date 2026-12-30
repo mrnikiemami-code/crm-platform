@@ -1,4 +1,5 @@
 import './block-upstream-destinations';
+import './register-crm-worker';
 
 import ReactDOM from 'react-dom/client';
 
