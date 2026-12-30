@@ -11,6 +11,7 @@ import {
 } from 'src/engine/core-modules/auth/auth.exception';
 import { type AccessTokenJwtPayload } from 'src/engine/core-modules/auth/types/access-token-jwt-payload.type';
 import { type ApiKeyTokenJwtPayload } from 'src/engine/core-modules/auth/types/api-key-token-jwt-payload.type';
+import { assertOAuthApiScope } from 'src/engine/core-modules/application/application-oauth/utils/assert-oauth-api-scope.util';
 import { ApplicationAccessTokenJwtPayload } from 'src/engine/core-modules/auth/types/application-access-token-jwt-payload.type';
 import {
   type AuthContext,
@@ -332,6 +333,8 @@ export class JwtAuthStrategy extends PassportStrategy(Strategy, 'jwt') {
   private async validateApplicationToken(
     payload: ApplicationAccessTokenJwtPayload,
   ): Promise<AuthContext> {
+    assertOAuthApiScope(payload.oauthScopes);
+
     const workspace = await this.resolveWorkspaceForApplicationToken(payload);
 
     if (!isDefined(workspace)) {

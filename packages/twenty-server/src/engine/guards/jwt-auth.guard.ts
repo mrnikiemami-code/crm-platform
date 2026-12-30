@@ -7,6 +7,7 @@ import {
 
 import { isDefined } from 'twenty-shared/utils';
 
+import { InsufficientOAuthScopeException } from 'src/engine/core-modules/application/application-oauth/utils/assert-oauth-api-scope.util';
 import { AccessTokenService } from 'src/engine/core-modules/auth/token/services/access-token.service';
 import { bindDataToRequestObject } from 'src/engine/utils/bind-data-to-request-object.util';
 import { WorkspaceCacheStorageService } from 'src/engine/workspace-cache-storage/workspace-cache-storage.service';
@@ -48,6 +49,18 @@ export class JwtAuthGuard implements CanActivate {
 
       return true;
     } catch (error) {
+      if (error instanceof InsufficientOAuthScopeException) {
+        context
+          .switchToHttp()
+          .getResponse()
+          .setHeader(
+            'WWW-Authenticate',
+            'Bearer error="insufficient_scope", scope="api"',
+          );
+
+        throw error;
+      }
+
       const errorMessage =
         error instanceof Error ? error.message : String(error);
 

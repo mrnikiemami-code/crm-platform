@@ -139,9 +139,22 @@ export class OAuthRegistrationController {
     }
 
     const validScopes: readonly string[] = ALL_OAUTH_SCOPES;
-    const requestedScopes = body.scope
-      ? body.scope.split(' ').filter((s) => validScopes.includes(s))
-      : [...ALL_OAUTH_SCOPES];
+    const requestedScopes =
+      body.scope === undefined
+        ? [...ALL_OAUTH_SCOPES]
+        : (body.scope ?? '').split(' ').filter(Boolean);
+
+    if (
+      !requestedScopes.length ||
+      requestedScopes.some((scope) => !validScopes.includes(scope))
+    ) {
+      res.status(400);
+
+      return {
+        error: 'invalid_client_metadata',
+        error_description: 'Invalid OAuth scope',
+      };
+    }
 
     const issuer = await this.discoveryOrigin.resolve(req);
     const clientId = v4();

@@ -5,6 +5,7 @@ export type ApplicationRefreshTokenJwtPayload = CommonPropertiesJwtPayload & {
   type: JwtTokenTypeEnum.APPLICATION_REFRESH;
   workspaceId: string;
   applicationId: string;
+  oauthScopes?: string[];
   userWorkspaceId?: string;
   userId?: string;
 };

@@ -45,11 +45,13 @@ export class ApplicationTokenService {
     applicationId,
     userWorkspaceId,
     userId,
+    oauthScopes,
   }: {
     workspaceId: string;
     applicationId: string;
     userWorkspaceId?: string;
     userId?: string;
+    oauthScopes?: string[];
   }): Promise<AuthToken> {
     await this.validateWorkspaceAndApplication(workspaceId, applicationId);
 
@@ -62,6 +64,7 @@ export class ApplicationTokenService {
       applicationId,
       userWorkspaceId,
       userId,
+      oauthScopes,
       tokenType: JwtTokenTypeEnum.APPLICATION_ACCESS,
       expiresIn,
     });
@@ -123,11 +126,13 @@ export class ApplicationTokenService {
     applicationId,
     userWorkspaceId,
     userId,
+    oauthScopes,
   }: {
     workspaceId: string;
     applicationId: string;
     userWorkspaceId?: string;
     userId?: string;
+    oauthScopes?: string[];
   }): Promise<{
     applicationAccessToken: AuthToken;
     applicationRefreshToken: AuthToken;
@@ -148,6 +153,7 @@ export class ApplicationTokenService {
           applicationId,
           userWorkspaceId,
           userId,
+          oauthScopes,
           tokenType: JwtTokenTypeEnum.APPLICATION_ACCESS,
           expiresIn: accessTokenExpiresIn,
         }),
@@ -156,6 +162,7 @@ export class ApplicationTokenService {
           applicationId,
           userWorkspaceId,
           userId,
+          oauthScopes,
           tokenType: JwtTokenTypeEnum.APPLICATION_REFRESH,
           expiresIn: refreshTokenExpiresIn,
         }),
@@ -214,6 +221,13 @@ export class ApplicationTokenService {
   }): Promise<ApplicationRefreshTokenJwtPayload> {
     const applicationRefreshTokenPayload =
       await this.validateApplicationRefreshToken(applicationRefreshToken);
+
+    if (applicationRefreshTokenPayload.oauthScopes !== undefined) {
+      throw new ApplicationException(
+        'OAuth tokens must be refreshed at the OAuth endpoint',
+        ApplicationExceptionCode.FORBIDDEN,
+      );
+    }
 
     if (applicationRefreshTokenPayload.workspaceId !== workspaceId) {
       throw new ApplicationException(
@@ -282,6 +296,7 @@ export class ApplicationTokenService {
     applicationId: string;
     userWorkspaceId?: string;
     userId?: string;
+    oauthScopes?: string[];
   }): Promise<{
     applicationAccessToken: AuthToken;
     applicationRefreshToken: AuthToken;
@@ -291,6 +306,7 @@ export class ApplicationTokenService {
       applicationId: payload.applicationId,
       userWorkspaceId: payload.userWorkspaceId,
       userId: payload.userId,
+      oauthScopes: payload.oauthScopes,
     });
   }
 
@@ -322,6 +338,7 @@ export class ApplicationTokenService {
     applicationId,
     userWorkspaceId,
     userId,
+    oauthScopes,
     tokenType,
     expiresIn,
     workspaceDeletionRequestTimestamp,
@@ -330,6 +347,7 @@ export class ApplicationTokenService {
     applicationId: string;
     userWorkspaceId?: string;
     userId?: string;
+    oauthScopes?: string[];
     tokenType:
       | JwtTokenTypeEnum.APPLICATION_ACCESS
       | JwtTokenTypeEnum.APPLICATION_REFRESH;
@@ -342,6 +360,7 @@ export class ApplicationTokenService {
       | ApplicationAccessTokenJwtPayload
       | ApplicationRefreshTokenJwtPayload = {
       sub: applicationId,
+      ...(oauthScopes !== undefined ? { oauthScopes } : {}),
       applicationId,
       workspaceId,
       type: tokenType,

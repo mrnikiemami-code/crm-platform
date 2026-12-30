@@ -595,10 +595,17 @@ export class AuthService {
       ? authorizeAppInput.scope.split(' ').filter(Boolean)
       : [];
 
+    if (authorizeAppInput.scope !== undefined && !parsedScopes.length) {
+      throw new AuthException(
+        'Invalid OAuth scope',
+        AuthExceptionCode.FORBIDDEN_EXCEPTION,
+      );
+    }
+
     const requestedScopes =
-      parsedScopes.length > 0
-        ? parsedScopes
-        : applicationRegistration.oAuthScopes;
+      authorizeAppInput.scope === undefined
+        ? applicationRegistration.oAuthScopes
+        : parsedScopes;
 
     const invalidScopes = requestedScopes.filter(
       (scope) => !applicationRegistration.oAuthScopes.includes(scope),

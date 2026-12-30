@@ -18,6 +18,7 @@ import { ApplicationRegistrationEntity } from 'src/engine/core-modules/applicati
 import { ApplicationRegistrationService } from 'src/engine/core-modules/application/application-registration/application-registration.service';
 import { ApplicationEntity } from 'src/engine/core-modules/application/application.entity';
 import { ApplicationService } from 'src/engine/core-modules/application/application.service';
+import { resolveOAuthScopes } from 'src/engine/core-modules/application/application-oauth/utils/resolve-oauth-scopes.util';
 import { OAuthErrorResponse } from 'src/engine/core-modules/application/application-oauth/types/oauth-error-response.type';
 import { OAuthTokenResponse } from 'src/engine/core-modules/application/application-oauth/types/oauth-token-response.type';
 import { isConfidentialApplicationOAuthClient } from 'src/engine/core-modules/application/application-oauth/utils/is-confidential-application-oauth-client.util';
@@ -196,6 +197,15 @@ export class OAuthService {
       );
     }
 
+    const oauthScopes = resolveOAuthScopes(
+      applicationRegistration.oAuthScopes,
+      authCodeToken.context?.scope,
+    );
+
+    if (!oauthScopes) {
+      return this.errorResponse('invalid_scope', 'Invalid authorization scope');
+    }
+
     // Atomic single-use consume: only the request that flips revokedAt from null proceeds, closing the check-then-use race.
     const consumeResult = await this.appTokenRepository.update(
       { id: authCodeToken.id, revokedAt: IsNull() },
@@ -239,10 +249,6 @@ export class OAuthService {
       );
     }
 
-    const grantedScope =
-      authCodeToken.context?.scope ??
-      applicationRegistration.oAuthScopes.join(' ');
-
     // Recorded before the tokens exist, so a refresh token is never handed out
     // without the grant that makes it redeemable and revocable.
     await this.applicationAuthorizationService.recordAuthorization({
@@ -250,11 +256,12 @@ export class OAuthService {
       workspaceId: authCodeToken.workspaceId,
       userWorkspaceId: userWorkspace.id,
       applicationId: application.id,
-      scopes: this.parseScopes(grantedScope),
+      scopes: oauthScopes,
     });
 
     const { applicationAccessToken, applicationRefreshToken } =
       await this.applicationTokenService.generateApplicationTokenPair({
+        oauthScopes,
         workspaceId: authCodeToken.workspaceId,
         applicationId: application.id,
         userId: authCodeToken.userId,
@@ -270,11 +277,12 @@ export class OAuthService {
       token_type: 'Bearer',
       expires_in: this.getAccessTokenExpiresInSeconds(),
       refresh_token: applicationRefreshToken.token,
-      scope: grantedScope,
+      scope: oauthScopes.join(' '),
     };
   }
 
   async clientCredentialsGrant(params: {
+    scope?: string;
     clientId: string;
     clientSecret: string;
   }): Promise<OAuthTokenResponse | OAuthErrorResponse> {
@@ -295,6 +303,15 @@ export class OAuthService {
 
     if (secretError) {
       return secretError;
+    }
+
+    const oauthScopes = resolveOAuthScopes(
+      applicationRegistration.oAuthScopes,
+      params.scope,
+    );
+
+    if (!oauthScopes) {
+      return this.errorResponse('invalid_scope', 'Invalid client scope');
     }
 
     const applications = await this.applicationRepository.find({
@@ -319,6 +336,7 @@ export class OAuthService {
 
     const applicationAccessToken =
       await this.applicationTokenService.generateApplicationAccessToken({
+        oauthScopes,
         workspaceId: application.workspaceId,
         applicationId: application.id,
       });
@@ -331,11 +349,12 @@ export class OAuthService {
       access_token: applicationAccessToken.token,
       token_type: 'Bearer',
       expires_in: this.getAccessTokenExpiresInSeconds(),
-      scope: applicationRegistration.oAuthScopes.join(' '),
+      scope: oauthScopes.join(' '),
     };
   }
 
   async refreshTokenGrant(params: {
+    scope?: string;
     refreshToken: string;
     clientId: string;
     clientSecret?: string;
@@ -393,20 +412,45 @@ export class OAuthService {
         );
       }
 
+      // A registration describes a ceiling, never proof of the original grant.
+      if (!Array.isArray(payload.oauthScopes)) {
+        return this.errorResponse(
+          'invalid_grant',
+          'Please authorize this application again',
+        );
+      }
+
+      let allowed = payload.oauthScopes.filter((scope) =>
+        applicationRegistration.oAuthScopes.includes(scope),
+      );
+
       if (isDefined(payload.userId)) {
-        const authorizationError = await this.consumeUserAuthorization({
+        const authorization = await this.consumeUserAuthorization({
           userId: payload.userId,
           workspaceId: payload.workspaceId,
           applicationId: application.id,
         });
 
-        if (authorizationError) {
-          return authorizationError;
+        if (authorization && 'error' in authorization) {
+          return authorization;
+        }
+
+        if (authorization) {
+          allowed = allowed.filter((scope) => authorization.includes(scope));
         }
       }
 
+      const oauthScopes = resolveOAuthScopes(allowed, params.scope);
+
+      if (!oauthScopes) {
+        return this.errorResponse('invalid_scope', 'Invalid refresh scope');
+      }
+
       const { applicationAccessToken, applicationRefreshToken } =
-        await this.applicationTokenService.renewApplicationTokens(payload);
+        await this.applicationTokenService.renewApplicationTokens({
+          ...payload,
+          oauthScopes,
+        });
 
       this.logger.log(
         `Refresh token exchanged: client=${clientId} application=${payload.applicationId}`,
@@ -417,7 +461,7 @@ export class OAuthService {
         token_type: 'Bearer',
         expires_in: this.getAccessTokenExpiresInSeconds(),
         refresh_token: applicationRefreshToken.token,
-        scope: applicationRegistration.oAuthScopes.join(' '),
+        scope: oauthScopes.join(' '),
       };
     } catch (error) {
       this.logger.warn(`Refresh token grant failed: client=${clientId}`, error);
@@ -566,7 +610,7 @@ export class OAuthService {
         sub: decoded.sub,
         client_id: clientId,
         token_type: 'Bearer',
-        scope: clientValidation.oAuthScopes.join(' '),
+        scope: decoded.oauthScopes?.join(' ') ?? '',
         aud: decoded.workspaceId,
         iss: this.twentyConfigService.get('SERVER_URL'),
         exp: decoded.exp,
@@ -595,7 +639,7 @@ export class OAuthService {
           sub: payload.sub,
           client_id: clientId,
           token_type: 'Bearer',
-          scope: clientValidation.oAuthScopes.join(' '),
+          scope: payload.oauthScopes?.join(' ') ?? '',
           aud: payload.workspaceId,
           iss: this.twentyConfigService.get('SERVER_URL'),
         };
@@ -635,11 +679,8 @@ export class OAuthService {
     return null;
   }
 
-  // Refresh tokens issued before authorizations were recorded have no row to
-  // check against. Rejecting them would sign every live integration out the
-  // moment this ships, so the first refresh backfills the grant that was always
-  // implied. A revoked authorization keeps its row, so this never resurrects
-  // access the user turned off.
+  // The signed grant is the upper bound. A recorded consent can further
+  // restrict it. A missing row must never expand the signed grant.
   private async consumeUserAuthorization({
     userId,
     workspaceId,
@@ -648,7 +689,7 @@ export class OAuthService {
     userId: string;
     workspaceId: string;
     applicationId: string;
-  }): Promise<OAuthErrorResponse | null> {
+  }): Promise<OAuthErrorResponse | string[] | null> {
     const authorization =
       await this.applicationAuthorizationService.findByUserAndApplication({
         userId,
@@ -693,7 +734,7 @@ export class OAuthService {
       authorization.id,
     );
 
-    return null;
+    return authorization.scopes;
   }
 
   // A token predating the authorization record has no row to mark revoked, and
@@ -747,12 +788,6 @@ export class OAuthService {
       });
 
     return isDefined(authorization?.revokedAt);
-  }
-
-  // RFC 6749 §3.3: scope is a space-delimited list, so an empty value has to
-  // collapse to no scopes rather than to one blank one.
-  private parseScopes(scope: string): string[] {
-    return scope.split(' ').filter((entry) => entry.length > 0);
   }
 
   private async findOrInstallApplication(

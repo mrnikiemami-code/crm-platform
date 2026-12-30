@@ -89,7 +89,7 @@ describe('R02 independent CRM MCP and OAuth (integration)', () => {
     const registration = await request(base()).post('/oauth/register').send({
       client_name: 'R02 synthetic public MCP',
       redirect_uris: [callback],
-      scope: 'api',
+      scope: 'api profile',
     }).expect(201);
     const clientId = registration.body.client_id;
     expect(registration.body.registration_client_uri).toBe(issuer + '/oauth/register/' + clientId);
@@ -110,6 +110,35 @@ describe('R02 independent CRM MCP and OAuth (integration)', () => {
     expect(blocked.body.errors).toBeDefined();
     const badScope = await makeMetadataAPIRequest({ query, variables: { ...variables, scope: 'unregistered' } });
     expect(badScope.body.errors).toBeDefined();
+    const limited = await makeMetadataAPIRequest({
+      query,
+      variables: { ...variables, scope: 'profile' },
+    });
+    expect(limited.body.errors).toBeUndefined();
+    const limitedCode = new URL(limited.body.data.authorizeApp.redirectUrl).searchParams.get('code');
+    const issued = await request(base()).post('/oauth/token').send({
+      grant_type: 'authorization_code',
+      client_id: clientId,
+      code: limitedCode,
+      code_verifier: verifier,
+      redirect_uri: callback,
+    }).expect(200);
+    const refresh = {
+      grant_type: 'refresh_token',
+      client_id: clientId,
+      refresh_token: issued.body.refresh_token,
+    };
+    const expanded = await request(base()).post('/oauth/token').send({
+      ...refresh, scope: 'api',
+    }).expect(400);
+    expect(expanded.body.error).toBe('invalid_scope');
+    const renewed = await request(base()).post('/oauth/token').send(refresh).expect(200);
+    for (const pair of [issued.body, renewed.body]) {
+      expect(pair.scope).toBe('profile');
+      const denied = await rpc(pair.access_token, 'tools/list').expect(403);
+      expect(denied.headers['www-authenticate']).toContain('insufficient_scope');
+    }
+
     const granted = await makeMetadataAPIRequest({ query, variables });
     expect(granted.body.errors).toBeUndefined();
     const redirect = new URL(granted.body.data.authorizeApp.redirectUrl);

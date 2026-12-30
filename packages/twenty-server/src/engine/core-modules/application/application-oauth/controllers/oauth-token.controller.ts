@@ -65,12 +65,14 @@ export class OAuthTokenController {
         result = await this.oauthService.clientCredentialsGrant({
           clientId: body.client_id ?? '',
           clientSecret: body.client_secret ?? '',
+          scope: body.scope,
         });
         break;
 
       case 'refresh_token':
         result = await this.oauthService.refreshTokenGrant({
           refreshToken: body.refresh_token ?? '',
+          scope: body.scope,
           clientId: body.client_id ?? '',
           clientSecret: body.client_secret,
         });

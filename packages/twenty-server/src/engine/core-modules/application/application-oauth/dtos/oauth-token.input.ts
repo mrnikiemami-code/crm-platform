@@ -7,6 +7,11 @@ export class OAuthTokenInput {
 
   @IsOptional()
   @IsString()
+  @MaxLength(2048)
+  scope?: string;
+
+  @IsOptional()
+  @IsString()
   @MaxLength(512)
   code?: string;
 

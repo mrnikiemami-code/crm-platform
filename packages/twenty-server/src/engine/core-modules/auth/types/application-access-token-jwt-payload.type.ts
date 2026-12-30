@@ -5,6 +5,7 @@ export type ApplicationAccessTokenJwtPayload = CommonPropertiesJwtPayload & {
   type: JwtTokenTypeEnum.APPLICATION_ACCESS;
   workspaceId: string;
   applicationId: string;
+  oauthScopes?: string[];
   userWorkspaceId?: string;
   userId?: string;
   workspaceDeletionRequestTimestamp?: string;
