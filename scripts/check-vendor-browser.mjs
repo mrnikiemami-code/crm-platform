@@ -87,6 +87,23 @@ try {
     'tapi.bale.ai',
     'api.telegram.org',
   ]);
+  const images = await page.evaluate(async () => {
+    const load = (url, attribute) => new Promise((resolve) => {
+      const img = new Image();
+      img.onload = img.onerror = () => resolve(img.src);
+      if (attribute) img.setAttribute('SRC', url);
+      else img.src = url;
+      document.body.append(img);
+    });
+    return [
+      await load('https://twentyhq.github.io/assets/avatar.png', false),
+      await load('//TWENTYHQ.github.io./assets/avatar.png', true),
+      await load('https://independent.github.io/logo.png', true),
+    ];
+  });
+  assert.ok(images.slice(0, 2).every((url) => url.startsWith('data:image/')));
+  assert.equal(images[2], 'https://independent.github.io/logo.png');
+  assert.deepEqual(hits.slice(3), ['independent.github.io']);
   console.log('PASS: browser service fixtures and upstream blocks');
 } finally {
   await browser.close();

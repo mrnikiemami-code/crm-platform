@@ -58,6 +58,9 @@ export const getFooter = (config: WebsiteShellConfig): {
       id: 'footer-help',
       title: msg`Help`,
       links: [
+        ...(config.trustCenter
+          ? [{ label: msg`Trust Center`, href: config.trustCenter, external: true }]
+          : []),
         ...(config.docsDevelopers
           ? [{ label: msg`Developers`, href: config.docsDevelopers, external: true }]
           : []),

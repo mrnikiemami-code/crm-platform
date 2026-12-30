@@ -50,7 +50,8 @@ RUN npx nx run twenty-server:lingui:extract && \
     npx nx run twenty-emails:lingui:extract && \
     npx nx run twenty-emails:lingui:compile
 
-RUN npx nx run twenty-server:build
+RUN rm -rf /app/packages/twenty-server/dist && npx nx run twenty-server:build --skip-nx-cache
+RUN node /app/packages/twenty-server/scripts/check-crm-enterprise-dist.cjs
 
 # Clean server build output (type declarations and compiled tests are not needed at runtime;
 # source maps are kept because twenty-infra extracts them from the image for Sentry uploads)
@@ -75,14 +76,9 @@ COPY ./packages/twenty-sdk /app/packages/twenty-sdk
 COPY ./packages/twenty-client-sdk /app/packages/twenty-client-sdk
 RUN npx nx run twenty-front:lingui:extract && \
     npx nx run twenty-front:lingui:compile
-# To skip the memory-intensive frontend build, pre-build on the host:
-#   npx nx build twenty-front
-# The check below will use packages/twenty-front/build/ if it already exists.
-RUN if [ -d /app/packages/twenty-front/build ]; then \
-      echo "Using pre-built frontend from host"; \
-    else \
-      NODE_OPTIONS="--max-old-space-size=8192" npx nx build twenty-front; \
-    fi
+# Never ship an unverified build directory copied from the host.
+RUN rm -rf /app/packages/twenty-front/build && \
+    NODE_OPTIONS="--max-old-space-size=8192" npx nx build twenty-front --skip-nx-cache
 
 
 # ===========================================================================
@@ -137,6 +133,9 @@ COPY --chown=1000 --from=twenty-server-build /app/packages/twenty-client-sdk/pac
 COPY --chown=1000 --from=twenty-server-build /app/packages/twenty-client-sdk/dist /app/packages/twenty-client-sdk/dist
 
 LABEL org.opencontainers.image.source=https://github.com/twentyhq/twenty
+ARG CRM_REVISION
+LABEL org.opencontainers.image.revision="${CRM_REVISION}"
+RUN node /app/packages/twenty-server/scripts/check-crm-enterprise-dist.cjs
 LABEL org.opencontainers.image.description="Twenty server image (no frontend)."
 
 # Remove unused, unpatchable components the scanner flags (none are executed at

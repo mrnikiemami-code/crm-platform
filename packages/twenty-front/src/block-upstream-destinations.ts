@@ -14,6 +14,45 @@ const blocked = (value: unknown): boolean => {
   }
 };
 
+// Browser image loads do not pass through fetch or XMLHttpRequest.
+// Keep the policy local to image elements, including detached preloaders.
+const safeImageSource = (value: unknown) =>
+  blocked(value)
+    ? 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw=='
+    : value;
+
+const imagePrototype = HTMLImageElement.prototype;
+const imageSrc = Object.getOwnPropertyDescriptor(imagePrototype, 'src');
+
+if (imageSrc?.set && imageSrc.configurable) {
+  const setSrc = imageSrc.set;
+
+  Object.defineProperty(imagePrototype, 'src', {
+    ...imageSrc,
+    set(value: string) {
+      Reflect.apply(setSrc, this, [safeImageSource(value)]);
+    },
+  });
+}
+
+Object.defineProperty(imagePrototype, 'setAttribute', {
+  configurable: true,
+  writable: true,
+  value: new Proxy(imagePrototype.setAttribute, {
+    apply(setAttribute, receiver, args: unknown[]) {
+      if (
+        args.length >= 2 &&
+        typeof args[0] === 'string' &&
+        args[0].toLowerCase() === 'src'
+      ) {
+        args[1] = safeImageSource(args[1]);
+      }
+
+      return Reflect.apply(setAttribute, receiver, args);
+    },
+  }),
+});
+
 const denied = () =>
   new DOMException('Destination blocked by outbound policy', 'SecurityError');
 

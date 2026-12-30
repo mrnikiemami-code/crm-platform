@@ -84,7 +84,7 @@ beforeEach(() => {
 });
 afterEach(() => { process.env = originalEnv; globalThis.fetch = originalFetch; });
 
-test('unset destinations hide external menu/footer actions and preserve local legal navigation', () => {
+test('unset destinations hide external menu/footer actions and omit historical legal links', () => {
   const config = getWebsiteShellConfig();
   assert.ok(Object.values(config).every((value) => value === undefined));
   const menu = getMenu(config);
@@ -93,7 +93,9 @@ test('unset destinations hide external menu/footer actions and preserve local le
   assert.deepEqual(menu.socialLinks, []);
   assert.deepEqual(footer.socialLinks, []);
   assert.ok(menu.navItems.flatMap((item) => item.children ?? []).every((child) => !child.external));
-  assert.deepEqual(footer.navGroups.find((group) => group.id === 'footer-legal').links.map((link) => link.href), ['/privacy-policy', '/terms']);
+  const links = footer.navGroups.flatMap((group) => group.links);
+  assert.ok(!links.some(({ href }) => ['/privacy-policy', '/terms'].includes(href)));
+  assert.ok(links.every((link) => !link.external));
   assert.deepEqual(footer.navGroups.find((group) => group.id === 'footer-connect').ctas, []);
 });
 
@@ -120,7 +122,9 @@ test('explicit deployment prefix and provider canonicalization are shared by men
   assert.equal(menu.socialLinks.length, 4);
   assert.ok(menu.navItems.flatMap((item) => item.children ?? []).some((child) => child.href === config.docsUserGuide));
   assert.deepEqual(footer.navGroups.find((group) => group.id === 'footer-connect').ctas.map((cta) => cta.kind), ['contact-modal', 'link']);
-  assert.ok(footer.navGroups.find((group) => group.id === 'footer-legal').links.some((link) => link.href === config.trustCenter));
+  const links = footer.navGroups.flatMap((group) => group.links);
+  assert.ok(links.some((link) => link.external && link.href === 'https://trust.example.test'));
+  assert.ok(!links.some(({ href }) => ['/privacy-policy', '/terms'].includes(href)));
 });
 
 test('known upstream domains and provider accounts are rejected even if configured explicitly', () => {
