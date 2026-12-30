@@ -1,0 +1,139 @@
+name: CRM F00 acceptance checks
+on:
+  workflow_dispatch:
+  push:
+    branches: ['feat/crm129-g040-fast-dev']
+    paths:
+      - '.github/workflows/crm-f00.yml'
+      - 'scripts/f00/**'
+permissions:
+  contents: read
+
+jobs:
+  components:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - name: Verify runner behaviour
+        run: node --test scripts/f00/run.test.mjs
+      - name: Prepare isolated Python
+        id: python
+        continue-on-error: true
+        run: |
+          python3 -m venv "$RUNNER_TEMP/f00-venv"
+          "$RUNNER_TEMP/f00-venv/bin/pip" install --disable-pip-version-check requests==2.32.5
+          echo "$RUNNER_TEMP/f00-venv/bin" >> "$GITHUB_PATH"
+      - name: Exercise components independently of server installation
+        run: |
+          export CRM_CHROMIUM_PATH="$(command -v google-chrome || command -v chromium || true)"
+          node scripts/f00/run.mjs --fetch --out "$RUNNER_TEMP/acceptance"
+      - name: Publish sanitized summary
+        if: always()
+        run: |
+          for file in "$RUNNER_TEMP"/acceptance/crm-f00-*/checks.md; do
+            if test -f "$file"; then cat "$file" >> "$GITHUB_STEP_SUMMARY"; fi
+          done
+
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis
+        ports:
+          - 6379:6379
+      clickhouse:
+        image: clickhouse/clickhouse-server:25.8.8
+        env:
+          CLICKHOUSE_PASSWORD: clickhousePassword
+        ports:
+          - 8123:8123
+          - 9000:9000
+        options: >-
+          --health-cmd "clickhouse-client --host=localhost --port=9000 --user=default --password=clickhousePassword --query='SELECT 1'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      NODE_ENV: test
+      ANALYTICS_ENABLED: true
+      CLICKHOUSE_URL: http://default:clickhousePassword@localhost:8123/twenty
+      CLICKHOUSE_PASSWORD: clickhousePassword
+      NX_DAEMON: 'false'
+      NX_NO_CLOUD: 'true'
+    steps:
+      - run: git config --global core.symlinks false
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/yarn-install
+      - name: Bind the test process to disposable runner services
+        run: |
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          file=packages/twenty-server/.env.test
+          sed -i -E '/^(PG_DATABASE_URL|REDIS_URL|CLICKHOUSE_URL|IS_BILLING_ENABLED|ENTERPRISE_.*|SENTRY_DSN|TELEMETRY_ENABLED|APP_REGISTRY_URL|APP_REGISTRY_CDN_URL|SERVER_URL|FRONTEND_URL)=/d' "$file"
+          cat >> "$file" <<'EOF'
+
+          PG_DATABASE_URL=postgres://postgres:postgres@localhost:5432/test
+          REDIS_URL=redis://localhost:6379
+          CLICKHOUSE_URL=http://default:clickhousePassword@localhost:8123/twenty
+          SERVER_URL=http://localhost:4000
+          FRONTEND_URL=http://localhost:3001
+          IS_BILLING_ENABLED=false
+          ENTERPRISE_KEY=
+          ENTERPRISE_VALIDITY_TOKEN=
+          APP_REGISTRY_URL=http://127.0.0.1:4873
+          APP_REGISTRY_CDN_URL=http://127.0.0.1:4874
+          SENTRY_DSN=
+          TELEMETRY_ENABLED=false
+          EOF
+      - name: Compile the checked-out server
+        run: |
+          yarn nx build twenty-shared
+          yarn nx build twenty-emails
+          yarn nx build twenty-server
+      - name: Create a fresh test database only on GitHub-hosted services
+        run: |
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          PGPASSWORD=postgres psql -v ON_ERROR_STOP=1 -h localhost -p 5432 -U postgres -d postgres -c 'CREATE DATABASE "test";'
+          yarn nx clickhouse:migrate twenty-server
+          yarn nx clickhouse:seed twenty-server
+          cd packages/twenty-server
+          NODE_OPTIONS="--max-old-space-size=12288 --import tsx/esm" yarn nx database:reset > "$RUNNER_TEMP/f00-init.log"
+      - name: Run isolated integration suites without bailing on the first failure
+        working-directory: packages/twenty-server
+        run: |
+          NODE_OPTIONS="--max-old-space-size=6144" yarn nx jest --config ./jest-integration.config.ts --runInBand --bail=false --runTestsByPath \
+            test/integration/oauth/suites/crm-mcp.integration-spec.ts \
+            test/integration/oauth/suites/oauth.integration-spec.ts \
+            test/integration/graphql/suites/auth/user-sessions/cors-credentialed-origins.integration-spec.ts \
+            test/integration/rest/suites/rest-api-core-create-one.integration-spec.ts \
+            test/integration/rest/suites/rest-api-core-find-one.integration-spec.ts \
+            test/integration/twenty-orm/company-record-access.integration-spec.ts \
+            test/integration/caldav/suites/caldav-events-import.integration-spec.ts \
+            test/integration/imap/suites/imap-smtp-outbound.integration-spec.ts \
+            test/integration/graphql/suites/dpa/dpa.integration-spec.ts \
+            test/integration/metadata/suites/application/marketplace-catalog-sync.integration-spec.ts \
+            test/integration/metadata/suites/application/npm-application-install-package-identity.integration-spec.ts \
+            test/integration/metadata/suites/application/failing-install-application.integration-spec.ts \
+            test/integration/metadata/suites/application/successful-manifest-update-field.integration-spec.ts \
+            test/integration/metadata/suites/logic-function/logic-function-execution.integration-spec.ts \
+            test/integration/metadata/suites/application/successful-uninstall-application-logic-function-hook.integration-spec.ts
