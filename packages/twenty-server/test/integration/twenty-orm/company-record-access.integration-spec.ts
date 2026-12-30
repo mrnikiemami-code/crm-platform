@@ -23,6 +23,9 @@ import { type UpsertRowLevelPermissionPredicatesInput } from 'src/engine/metadat
 import { type RowLevelPermissionPredicateGroupService } from 'src/engine/metadata-modules/row-level-permission-predicate/services/row-level-permission-predicate-group.service';
 import { upsertRowLevelPermissionPredicatesQueryFactory } from 'test/integration/metadata/suites/row-level-permission-predicate/utils/upsert-row-level-permission-predicates-query-factory.util';
 import { findRoles } from 'test/integration/metadata/suites/role/utils/find-roles.util';
+import { createOneFieldMetadataQueryFactory } from 'test/integration/metadata/suites/field-metadata/utils/create-one-field-metadata-query-factory.util';
+import { createOneObjectMetadataQueryFactory } from 'test/integration/metadata/suites/object-metadata/utils/create-one-object-metadata-query-factory.util';
+import { RelationType } from 'src/engine/metadata-modules/field-metadata/interfaces/relation-type.interface';
 import { makeMetadataAPIRequest } from 'test/integration/metadata/suites/utils/make-metadata-api-request.util';
 
 import { type AccessTokenService } from 'src/engine/core-modules/auth/token/services/access-token.service';
@@ -541,6 +544,60 @@ describe('Stored record access', () => {
     [memberToken, otherMemberToken, adminToken] = await Promise.all(
       FIXTURE_MEMBERS.map(({ userId }) => issueToken(userId)),
     );
+
+    // Only the disposable CI database lacks the custom object from the original fixture.
+    // Use the same workspace and authenticated metadata API as the suite.
+    if (runtimeEnv.F00_SEED_EVENT_LEAD === 'true') {
+      expect(runtimeEnv.RUNNER_ENVIRONMENT).toBe('github-hosted');
+      expect(runtimeEnv.ACCESS01_RESTART_STAGE).toBe('save');
+      const [memberObject] = await global.testDataSource.query(
+        `SELECT id FROM core."objectMetadata"
+         WHERE "workspaceId" = $1 AND "nameSingular" = 'workspaceMember' AND "isActive"`,
+        [workspaceId],
+      );
+
+      jestExpectToBeDefined(memberObject);
+      const objectResponse = await makeMetadataAPIRequest(
+        createOneObjectMetadataQueryFactory({
+          input: {
+            nameSingular: 'eventLead',
+            namePlural: 'eventLeads',
+            labelSingular: 'Event Lead',
+            labelPlural: 'Event Leads',
+            icon: 'IconUser',
+          },
+          expectToFail: false,
+        }),
+        adminToken,
+      );
+
+      expect(objectResponse.body.errors).toBeUndefined();
+      const leadId = objectResponse.body.data.createOneObject.id;
+
+      jestExpectToBeDefined(leadId);
+      const fieldResponse = await makeMetadataAPIRequest(
+        createOneFieldMetadataQueryFactory({
+          input: {
+            name: 'assignedTo',
+            label: 'Assigned To',
+            isLabelSyncedWithName: false,
+            type: FieldMetadataType.RELATION,
+            objectMetadataId: leadId,
+            relationCreationPayload: {
+              type: RelationType.MANY_TO_ONE,
+              targetObjectMetadataId: memberObject.id,
+              targetFieldLabel: 'Assigned Event Leads',
+              targetFieldIcon: 'IconUser',
+            },
+          },
+          expectToFail: false,
+        }),
+        adminToken,
+      );
+
+      expect(fieldResponse.body.errors).toBeUndefined();
+      jestExpectToBeDefined(fieldResponse.body.data.createOneField.id);
+    }
 
     const context = await tokens.validateToken(memberToken);
     const { user, workspace, userWorkspaceId, workspaceMember } = context;

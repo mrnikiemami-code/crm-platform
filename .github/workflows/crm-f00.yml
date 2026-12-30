@@ -164,5 +164,5 @@ jobs:
           sed -i -e "s|^PG_DATABASE_URL=.*|PG_DATABASE_URL=$PG_DATABASE_URL|" -e "s|^REDIS_URL=.*|REDIS_URL=$REDIS_URL|" .env.test
           export ACCESS01_RESTART_RUN_ID="$(openssl rand -hex 16)"
           suite=test/integration/twenty-orm/company-record-access.integration-spec.ts
-          ACCESS01_RESTART_STAGE=save npx --no-install nx jest --config ./jest-integration.config.ts --runInBand --bail=false --runTestsByPath "$suite"
+          F00_SEED_EVENT_LEAD=true ACCESS01_RESTART_STAGE=save npx --no-install nx jest --config ./jest-integration.config.ts --runInBand --bail=false --runTestsByPath "$suite"
           ACCESS01_RESTART_STAGE=read npx --no-install nx jest --config ./jest-integration.config.ts --runInBand --testNamePattern='persists and reapplies rules across separate integration app processes' --runTestsByPath "$suite"
