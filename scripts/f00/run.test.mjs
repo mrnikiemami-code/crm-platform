@@ -55,3 +55,47 @@ test('missing tools, stalled process and assertion failures stay distinct', () =
   assert.equal(diagnose({ problem: 'ETIMEDOUT' }), 'TIMEOUT');
   assert.equal(diagnose({ text: 'AssertionError' }), 'CHECK_FAILED');
 });
+
+test('all five anonymous probes stay local and reject redirects', async (t) => {
+  const base = 'http://127.0.0.1:17408';
+  const docs = {
+    '/healthz': 'ok',
+    '/manifest.json': JSON.stringify({ display: 'standalone' }),
+    '/crm-sw.js': 'offlineDocument',
+    '/.well-known/oauth-authorization-server': JSON.stringify({
+      issuer: base,
+      authorization_endpoint: base + '/authorize',
+      token_endpoint: base + '/token',
+      code_challenge_methods_supported: ['S256'],
+    }),
+    '/mcp': 'no',
+  };
+  let result;
+  t.mock.method(console, 'log', (r) => {
+    result = JSON.parse(r);
+  });
+  for (const failure of [false, true]) {
+    const calls = [];
+    const fetchMock = t.mock.method(globalThis, 'fetch', async (url, opts) => {
+      const { origin, pathname } = new URL(url);
+      assert.equal(origin, base);
+      assert.equal(opts.redirect, 'manual');
+      assert.ok(!opts.headers?.authorization);
+      calls.push(pathname);
+      return new Response(docs[pathname], {
+        status: failure ? 302 : pathname === '/mcp' ? 401 : 200,
+        headers: {
+          'content-type': 'application/javascript',
+          'www-authenticate': 'Bearer',
+        },
+      });
+    });
+    await import('./probe.mjs?redirect=' + failure);
+    fetchMock.mock.restore();
+    assert.deepEqual(calls, Object.keys(docs));
+    assert.equal(Object.keys(result).length, 5);
+    assert.ok(
+      Object.values(result).every((x) => x.state === (failure ? 'FAIL' : 'OK')),
+    );
+  }
+});
