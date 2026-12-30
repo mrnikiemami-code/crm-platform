@@ -1,4 +1,5 @@
 import { StyledAuthContent } from '@/auth/components/StyledAuthContent';
+import { resolveConsentScopes } from '@/auth/utils/resolveConsentScopes';
 import { styled } from '@linaria/react';
 import { useContext, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -164,6 +165,11 @@ export const Authorize = () => {
   });
 
   const applicationRegistration = data?.findApplicationRegistrationByClientId;
+  const requestedScopes = resolveConsentScopes(
+    searchParam,
+    applicationRegistration?.oAuthScopes ?? [],
+  );
+  const scope = requestedScopes?.join(' ');
   const [authorizeApp] = useMutation(AuthorizeAppDocument);
   const [authorizeError, setAuthorizeError] = useState<string | null>(null);
   const [isAuthorizing, setIsAuthorizing] = useState(false);
@@ -190,7 +196,7 @@ export const Authorize = () => {
   };
 
   const handleAuthorize = async () => {
-    if (isDefined(clientId) && isDefined(redirectUrl)) {
+    if (isDefined(clientId) && isDefined(redirectUrl) && isDefined(scope)) {
       setIsAuthorizing(true);
       setAuthorizeError(null);
 
@@ -201,6 +207,7 @@ export const Authorize = () => {
           redirectUrl,
           state: state ?? undefined,
           issuer: issuer ?? undefined,
+          scope,
         },
         onCompleted: (responseData) => {
           redirect(appendThemeToUrl(responseData.authorizeApp.redirectUrl));
@@ -236,13 +243,20 @@ export const Authorize = () => {
       applicationRegistration,
       clientId,
       redirectUrl,
+      scope,
+      codeChallenge,
+      state,
+      issuer,
     ],
     options: {
       preventDefault: false,
     },
   });
 
-  if (isDefined(queryError)) {
+  if (
+    isDefined(queryError) ||
+    (isDefined(applicationRegistration) && !requestedScopes)
+  ) {
     return (
       <StyledAuthContent>
         <StyledCardWrapper>
@@ -261,13 +275,12 @@ export const Authorize = () => {
     );
   }
 
-  if (loading || !applicationRegistration) {
+  if (loading || !applicationRegistration || !requestedScopes) {
     return null;
   }
 
   const appName = applicationRegistration.name;
   const appLogoUrl = applicationRegistration.logoUrl;
-  const requestedScopes: string[] = applicationRegistration.oAuthScopes ?? [];
 
   return (
     <StyledAuthContent>

@@ -7,6 +7,7 @@ export const AUTHORIZE_APP = gql`
     $redirectUrl: String!
     $state: String
     $issuer: String
+    $scope: String
   ) {
     authorizeApp(
       clientId: $clientId
@@ -14,6 +15,7 @@ export const AUTHORIZE_APP = gql`
       redirectUrl: $redirectUrl
       state: $state
       issuer: $issuer
+      scope: $scope
     ) {
       redirectUrl
     }
