@@ -3024,6 +3024,13 @@ describe('Stored record access', () => {
       fieldId: company.fieldId,
     };
     const other = { ...secondary, roleId: secondaryRole.id };
+    const flags =
+      getAppProviderByClassName<FeatureFlagService>('FeatureFlagService');
+    const featureFlag = FeatureFlagKey.IS_INDEPENDENT_RECORD_ACCESS_ENABLED;
+    const secondaryFlagWasEnabled = await flags.isFeatureEnabled(
+      featureFlag,
+      other.workspaceId,
+    );
     const recordId = randomUUID();
     const primaryValue = `${FIXTURE_LABEL} primary`;
     const secondaryValue = `${FIXTURE_LABEL} secondary`;
@@ -3043,6 +3050,11 @@ describe('Stored record access', () => {
         buildSystemAuthContext(targetWorkspaceId),
       );
 
+    await flags.upsertWorkspaceFeatureFlag({
+      workspaceId: other.workspaceId,
+      featureFlag,
+      value: true,
+    });
     try {
       const [first, second] = await Promise.all([
         save(primary, primaryValue),
@@ -3085,18 +3097,26 @@ describe('Stored record access', () => {
         )?.name,
       ).toBe(secondaryValue);
     } finally {
-      await withCompany(primary.workspaceId, (repository) =>
-        repository.delete(recordId),
-      );
-      await withCompany(other.workspaceId, (repository) =>
-        repository.delete(recordId),
-      );
-      await save(primary);
-      await save(other);
-      await roles.deleteRole({
-        workspaceId: secondary.workspaceId,
-        roleId: secondaryRole.id,
-      });
+      try {
+        await withCompany(primary.workspaceId, (repository) =>
+          repository.delete(recordId),
+        );
+        await withCompany(other.workspaceId, (repository) =>
+          repository.delete(recordId),
+        );
+        await save(primary);
+        await save(other);
+        await roles.deleteRole({
+          workspaceId: secondary.workspaceId,
+          roleId: secondaryRole.id,
+        });
+      } finally {
+        await flags.upsertWorkspaceFeatureFlag({
+          workspaceId: other.workspaceId,
+          featureFlag,
+          value: secondaryFlagWasEnabled,
+        });
+      }
     }
   }, 60000);
 
