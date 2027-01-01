@@ -1,0 +1,98 @@
+name: Issue 11 image build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['build/issue-11-a7663721']
+    paths:
+      - '.github/workflows/issue-11-image.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build-image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    env:
+      REV: a7663721f18ac9eb80ca92ef2ccb884283fe9edd
+      IMAGE_TAG: ghcr.io/mrnikiemami-code/crm-f00:a7663721
+    steps:
+      - name: Restrict runner egress
+        uses: step-security/harden-runner@05e31511f85b41b11d1cf0ef85d0992719546e2c
+        with:
+          egress-policy: block
+          allowed-endpoints: >
+            api.github.com:443
+            github.com:443
+            ghcr.io:443
+            pkg-containers.githubusercontent.com:443
+            auth.docker.io:443
+            registry-1.docker.io:443
+            production.cloudflare.docker.com:443
+            production.cloudfront.docker.com:443
+            dl-cdn.alpinelinux.org:443
+            registry.yarnpkg.com:443
+            registry.npmjs.org:443
+      - name: Require a private target package before building
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          visibility=$(gh api /users/mrnikiemami-code/packages/container/crm-f00 --jq .visibility)
+          if [ "$visibility" != private ]; then
+            echo 'Refusing to publish: the destination package is not private.' >&2
+            exit 1
+          fi
+      - name: Check runner capacity
+        run: |
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          test "$RUNNER_ARCH" = X64
+          df -h "$(docker info --format '{{.DockerRootDir}}')"
+          available=$(df -PB1 "$(docker info --format '{{.DockerRootDir}}')" | awk 'NR == 2 {print $4}')
+          test "$available" -ge "$((30 * 1024 * 1024 * 1024))" || {
+            echo 'The runner needs at least 30 GiB free for image build layers.' >&2
+            exit 1
+          }
+      - run: git config --global core.symlinks false
+      - name: Checkout product revision separately
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          ref: a7663721f18ac9eb80ca92ef2ccb884283fe9edd
+          path: product
+          persist-credentials: false
+      - name: Verify product revision
+        working-directory: product
+        run: test "$(git rev-parse HEAD)" = "$REV"
+      - name: Build Linux image
+        working-directory: product
+        run: |
+          docker buildx build --platform linux/amd64 --target twenty \
+            --build-arg CRM_REVISION="$REV" \
+            --build-arg APP_VERSION="2.42.0+$REV" \
+            -f packages/twenty-docker/twenty/Dockerfile \
+            -t "$IMAGE_TAG" --load .
+      - name: Publish privately and verify the registry image
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          package=/users/mrnikiemami-code/packages/container/crm-f00
+          test "$(gh api "$package" --jq .visibility)" = private
+          test "$(docker image inspect "$IMAGE_TAG" --format '{{.Os}}/{{.Architecture}} {{index .Config.Labels "org.opencontainers.image.revision"}}')" = "linux/amd64 $REV"
+          image_id=$(docker image inspect "$IMAGE_TAG" --format '{{.Id}}')
+          export DOCKER_CONFIG
+          DOCKER_CONFIG=$(mktemp -d)
+          trap 'docker logout ghcr.io >/dev/null 2>&1; rmdir "$DOCKER_CONFIG" 2>/dev/null || true' EXIT
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE_TAG" | tee "$RUNNER_TEMP/issue-11-push.log"
+          digest=$(sed -nE 's/^a7663721: digest: (sha256:[0-9a-f]{64}) size: .*/\1/p' "$RUNNER_TEMP/issue-11-push.log")
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          remote_image="${IMAGE_TAG%:*}@$digest"
+          test "$(docker buildx imagetools inspect "$IMAGE_TAG" --format '{{.Manifest.Digest}}')" = "$digest"
+          docker pull --platform linux/amd64 "$remote_image"
+          test "$(docker image inspect "$remote_image" --format '{{.Id}} {{.Os}}/{{.Architecture}} {{index .Config.Labels "org.opencontainers.image.revision"}}')" = "$image_id linux/amd64 $REV"
+          test "$(gh api "$package" --jq .visibility)" = private
+          printf 'Package: private\nTag: %s\nDigest: %s\nImage ID: %s\nArchitecture: linux/amd64\nRevision: %s\n' \
+            "$IMAGE_TAG" "$digest" "$image_id" "$REV" | tee -a "$GITHUB_STEP_SUMMARY"
