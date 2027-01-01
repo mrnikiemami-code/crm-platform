@@ -46,9 +46,18 @@ jobs:
           package=/users/mrnikiemami-code/packages/container/crm-f00
           response=$(mktemp)
           status() {
-            curl -sS -o "$response" -w '%{http_code}' \
-              -H "Authorization: Bearer $GH_TOKEN" \
-              -H 'Accept: application/vnd.github+json' "https://api.github.com$package"
+            local headers="$response.headers"
+            for attempt in 1 2 3; do
+              if gh api --include "$package" > "$headers" 2>"$response.err"; then
+                sed '1,/^\r*$/d' "$headers" > "$response"
+                echo 200
+                return
+              fi
+              if grep -q '(HTTP 404)' "$response.err"; then echo 404; return; fi
+              cat "$response.err" >&2
+              sleep "$attempt"
+            done
+            return 1
           }
           code=$(status)
           echo "GHCR package lookup HTTP $code"
