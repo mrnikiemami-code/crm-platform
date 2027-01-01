@@ -46,10 +46,8 @@ jobs:
           package=/users/mrnikiemami-code/packages/container/crm-f00
           response=$(mktemp)
           status() {
-            local headers="$response.headers"
             for attempt in 1 2 3; do
-              if gh api --include "$package" > "$headers" 2>"$response.err"; then
-                sed '1,/^\r*$/d' "$headers" > "$response"
+              if gh api "$package" > "$response" 2>"$response.err"; then
                 echo 200
                 return
               fi
@@ -74,6 +72,7 @@ jobs:
               [[ $code == 404 ]] || break
             done
           fi
+          if [[ $code == 200 ]]; then jq -c '{name,visibility}' "$response"; fi
           if [[ $code != 200 ]] || ! jq -e '.visibility == "private" and .name == "crm-f00"' "$response" >/dev/null; then
             echo "::error::Private crm-f00 could not be confirmed (HTTP $code). Product build stopped."
             exit 1
