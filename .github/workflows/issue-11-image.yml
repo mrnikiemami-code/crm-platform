@@ -19,7 +19,7 @@ jobs:
       packages: write
     env:
       REV: a7663721f18ac9eb80ca92ef2ccb884283fe9edd
-      IMAGE_TAG: ghcr.io/mrnikiemami-code/crm-f00:a7663721
+      IMAGE_TAG: ghcr.io/mrnikiemami-code/crm-f00-private:a7663721
     steps:
       - name: Restrict runner egress
         uses: step-security/harden-runner@05e31511f85b41b11d1cf0ef85d0992719546e2c
@@ -43,7 +43,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          package=/users/mrnikiemami-code/packages/container/crm-f00
+          package=/users/mrnikiemami-code/packages/container/crm-f00-private
           response=$(mktemp)
           status() {
             for attempt in 1 2 3; do
@@ -64,7 +64,7 @@ jobs:
             trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
             printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
             init="${IMAGE_TAG%:*}:bootstrap-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-            printf 'FROM scratch\nLABEL org.opencontainers.image.source="https://github.com/%s"\nCMD ["/noop"]\n' "$GITHUB_REPOSITORY" |
+            printf 'FROM scratch\nCMD ["/noop"]\n' |
               docker buildx build --platform linux/amd64 --provenance=false --push -t "$init" -
             for delay in 1 2 4 8 16; do
               sleep "$delay"
@@ -73,11 +73,11 @@ jobs:
             done
           fi
           if [[ $code == 200 ]]; then jq -c '{name,visibility}' "$response"; fi
-          if [[ $code != 200 ]] || ! jq -e '.visibility == "private" and .name == "crm-f00"' "$response" >/dev/null; then
-            echo "::error::Private crm-f00 could not be confirmed (HTTP $code). Product build stopped."
+          if [[ $code != 200 ]] || ! jq -e '.visibility == "private" and .name == "crm-f00-private"' "$response" >/dev/null; then
+            echo "::error::Private crm-f00-private could not be confirmed (HTTP $code). Product build stopped."
             exit 1
           fi
-          echo 'Confirmed private crm-f00'
+          echo 'Confirmed private crm-f00-private'
       - name: Check runner capacity
         run: |
           test "$RUNNER_ENVIRONMENT" = github-hosted
@@ -112,7 +112,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          package=/users/mrnikiemami-code/packages/container/crm-f00
+          package=/users/mrnikiemami-code/packages/container/crm-f00-private
           test "$(gh api "$package" --jq .visibility)" = private
           test "$(docker image inspect "$IMAGE_TAG" --format '{{.Os}}/{{.Architecture}} {{index .Config.Labels "org.opencontainers.image.revision"}}')" = "linux/amd64 $REV"
           image_id=$(docker image inspect "$IMAGE_TAG" --format '{{.Id}}')
