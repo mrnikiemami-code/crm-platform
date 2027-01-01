@@ -37,15 +37,39 @@ jobs:
             dl-cdn.alpinelinux.org:443
             registry.yarnpkg.com:443
             registry.npmjs.org:443
-      - name: Require a private target package before building
+      - name: Initialize missing GHCR package and confirm private visibility
         env:
           GH_TOKEN: ${{ github.token }}
+        shell: bash
         run: |
-          visibility=$(gh api /users/mrnikiemami-code/packages/container/crm-f00 --jq .visibility)
-          if [ "$visibility" != private ]; then
-            echo 'Refusing to publish: the destination package is not private.' >&2
+          set -euo pipefail
+          package=/users/mrnikiemami-code/packages/container/crm-f00
+          response=$(mktemp)
+          status() {
+            curl -sS -o "$response" -w '%{http_code}' \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H 'Accept: application/vnd.github+json' "https://api.github.com$package"
+          }
+          code=$(status)
+          echo "GHCR package lookup HTTP $code"
+          if [[ $code == 404 ]]; then
+            export DOCKER_CONFIG=$(mktemp -d)
+            trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
+            printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+            init="${IMAGE_TAG%:*}:bootstrap-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+            printf 'FROM scratch\nLABEL org.opencontainers.image.source="https://github.com/%s"\nCMD ["/noop"]\n' "$GITHUB_REPOSITORY" |
+              docker buildx build --platform linux/amd64 --provenance=false --push -t "$init" -
+            for delay in 1 2 4 8 16; do
+              sleep "$delay"
+              code=$(status)
+              [[ $code == 404 ]] || break
+            done
+          fi
+          if [[ $code != 200 ]] || ! jq -e '.visibility == "private" and .name == "crm-f00"' "$response" >/dev/null; then
+            echo "::error::Private crm-f00 could not be confirmed (HTTP $code). Product build stopped."
             exit 1
           fi
+          echo 'Confirmed private crm-f00'
       - name: Check runner capacity
         run: |
           test "$RUNNER_ENVIRONMENT" = github-hosted
@@ -73,11 +97,13 @@ jobs:
             --build-arg CRM_REVISION="$REV" \
             --build-arg APP_VERSION="2.42.0+$REV" \
             -f packages/twenty-docker/twenty/Dockerfile \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
             -t "$IMAGE_TAG" --load .
       - name: Publish privately and verify the registry image
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
           package=/users/mrnikiemami-code/packages/container/crm-f00
           test "$(gh api "$package" --jq .visibility)" = private
           test "$(docker image inspect "$IMAGE_TAG" --format '{{.Os}}/{{.Architecture}} {{index .Config.Labels "org.opencontainers.image.revision"}}')" = "linux/amd64 $REV"
@@ -90,7 +116,8 @@ jobs:
           digest=$(sed -nE 's/^a7663721: digest: (sha256:[0-9a-f]{64}) size: .*/\1/p' "$RUNNER_TEMP/issue-11-push.log")
           [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
           remote_image="${IMAGE_TAG%:*}@$digest"
-          test "$(docker buildx imagetools inspect "$IMAGE_TAG" --format '{{.Manifest.Digest}}')" = "$digest"
+          docker buildx imagetools inspect "$IMAGE_TAG" > "$RUNNER_TEMP/manifest.txt"
+          test "$(awk '$1 == "Digest:" {print $2; exit}' "$RUNNER_TEMP/manifest.txt")" = "$digest"
           docker pull --platform linux/amd64 "$remote_image"
           test "$(docker image inspect "$remote_image" --format '{{.Id}} {{.Os}}/{{.Architecture}} {{index .Config.Labels "org.opencontainers.image.revision"}}')" = "$image_id linux/amd64 $REV"
           test "$(gh api "$package" --jq .visibility)" = private
