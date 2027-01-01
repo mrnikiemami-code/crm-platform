@@ -2,6 +2,10 @@ name: Issue 11 image build
 
 on:
   workflow_dispatch:
+  push:
+    branches: ['feat/crm129-g040-fast-dev']
+    paths:
+      - '.github/workflows/issue-11-image.yml'
 
 permissions:
   contents: read
