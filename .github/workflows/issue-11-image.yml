@@ -1,0 +1,55 @@
+name: Issue 11 image build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      REV: a7663721f18ac9eb80ca92ef2ccb884283fe9edd
+      IMAGE_TAG: crm-f00:a7663721f18ac9eb80ca92ef2ccb884283fe9edd
+    steps:
+      - name: Check runner capacity
+        run: df -h /
+      - name: Checkout workflow branch
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+      - name: Checkout product revision separately
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          ref: a7663721f18ac9eb80ca92ef2ccb884283fe9edd
+          path: product
+          persist-credentials: false
+      - name: Verify product revision
+        working-directory: product
+        run: test "$(git rev-parse HEAD)" = "$REV"
+      - name: Build image archive
+        working-directory: product
+        run: |
+          docker buildx build --platform linux/amd64 --target twenty \
+            --build-arg CRM_REVISION="$REV" \
+            --build-arg APP_VERSION="2.42.0+$REV" \
+            -f packages/twenty-docker/twenty/Dockerfile \
+            -t "$IMAGE_TAG" \
+            --output "type=docker,dest=$RUNNER_TEMP/crm-f00-a7663721.tar" .
+      - name: Inspect image and prepare artifact
+        run: |
+          docker load --input "$RUNNER_TEMP/crm-f00-a7663721.tar"
+          docker image inspect "$IMAGE_TAG" --format 'tag={{index .RepoTags 0}} id={{.Id}} architecture={{.Architecture}} revision={{index .Config.Labels "org.opencontainers.image.revision"}}' | tee "$RUNNER_TEMP/image-metadata.txt"
+          grep -F "revision=$REV" "$RUNNER_TEMP/image-metadata.txt"
+          gzip -c "$RUNNER_TEMP/crm-f00-a7663721.tar" > "$RUNNER_TEMP/crm-f00-a7663721.tar.gz"
+          sha256sum "$RUNNER_TEMP/crm-f00-a7663721.tar.gz" | tee "$RUNNER_TEMP/crm-f00-a7663721.tar.gz.sha256"
+          mkdir -p "$RUNNER_TEMP/issue-11-artifact"
+          cp "$RUNNER_TEMP/crm-f00-a7663721.tar.gz" "$RUNNER_TEMP/crm-f00-a7663721.tar.gz.sha256" "$RUNNER_TEMP/image-metadata.txt" "$RUNNER_TEMP/issue-11-artifact/"
+      - name: Upload image artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: issue-11-crm-f00-a7663721
+          path: ${{ runner.temp }}/issue-11-artifact
+          retention-days: 7
